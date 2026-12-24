@@ -1,0 +1,18 @@
+# Critérios de Organização — VerticeLab
+
+## 1. Networks
+- **`proxy` (externa):** Apenas o container principal do app que será exposto pelo Traefik entra nessa rede.
+- **Rede interna da stack:** Bancos de dados (`postgres`, `redis`, `mongo`) ficam isolados na rede interna padrão do Compose — nunca na rede `proxy`.
+
+## 2. Containers
+- `container_name` padronizado: `<app>` para o serviço principal, `<app>-db` / `<app>-redis` para dependências.
+- Sempre `restart: unless-stopped`.
+- Sem mapeamento `ports:` no host para apps web (o Traefik acessa direto via rede `proxy`).
+
+## 3. Volumes
+- Sempre *bind mount* em `/srv/stacks/<app>/...` (ex: `/srv/stacks/jellyfin/data`).
+- Nunca usar volumes anônimos do Docker, garantindo que o **Kopia** faça backup de 100% dos dados olhando apenas para `/srv/stacks`.
+
+## 4. Variáveis de Ambiente (`.env`)
+- Segredos reais (senhas, tokens) ficam no **Komodo** (criptografados) ou em `.env` fora do Git.
+- No Git vai apenas `.env.example` e variáveis não-sensíveis (`TZ`, `PUID`, `PGID`).

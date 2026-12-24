@@ -1,10 +1,12 @@
+import json
 import os
 import subprocess
 from pathlib import Path
 from typing import Optional
 
 import docker
-from fastapi import FastAPI, HTTPException
+import httpx
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -17,64 +19,54 @@ GIT_BRANCH = os.getenv("GIT_BRANCH", "main")
 GIT_USER_NAME = os.getenv("GIT_USER_NAME", "VerticeLab")
 GIT_USER_EMAIL = os.getenv("GIT_USER_EMAIL", "verticelab@localhost")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
+TRAEFIK_API_URL = os.getenv("TRAEFIK_API_URL", "http://verticelab-traefik:8080")
 REPO_DIR = Path("/tmp/verticelab-gitops")
+CATALOG_FILE = Path("data/selfhst-index.json")
 
-CATALOG = [
-    {
-        "id": "jellyfin",
-        "name": "Jellyfin",
-        "description": "Servidor de mídia livre (filmes, séries e músicas)",
-        "image": "lscr.io/linuxserver/jellyfin:latest",
-        "port": 8096,
-        "icon": "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/jellyfin.svg",
-        "category": "Mídia",
-    },
-    {
-        "id": "nextcloud",
-        "name": "Nextcloud",
-        "description": "Nuvem pessoal para arquivos, calendário e sincronização",
-        "image": "nextcloud:latest",
-        "port": 80,
-        "icon": "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/nextcloud.svg",
-        "category": "Produtividade",
-    },
-    {
-        "id": "vaultwarden",
-        "name": "Vaultwarden",
-        "description": "Gerenciador de senhas compatível com Bitwarden",
-        "image": "vaultwarden/server:latest",
-        "port": 80,
-        "icon": "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/vaultwarden.svg",
-        "category": "Segurança",
-    },
-    {
-        "id": "paperless-ngx",
-        "name": "Paperless-ngx",
-        "description": "Gerenciador e digitalizador de documentos com OCR",
-        "image": "ghcr.io/paperless-ngx/paperless-ngx:latest",
-        "port": 8000,
-        "icon": "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/paperless-ngx.svg",
-        "category": "Produtividade",
-    },
-    {
-        "id": "uptime-kuma",
-        "name": "Uptime Kuma",
-        "description": "Monitoramento de disponibilidade e alertas",
-        "image": "louislam/uptime-kuma:1",
-        "port": 3001,
-        "icon": "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/uptime-kuma.svg",
-        "category": "Monitoramento",
-    },
-    {
-        "id": "it-tools",
-        "name": "IT-Tools",
-        "description": "Coleção de utilitários para desenvolvedores",
-        "image": "corentinth/it-tools:latest",
-        "port": 80,
-        "icon": "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/it-tools.svg",
-        "category": "Utilitários",
-    },
-]
+FEATURED_DEFAULTS = {
+    "jellyfin": {"image": "lscr.io/linuxserver/jellyfin:latest", "port": 8096},
+    "nextcloud": {"image": "nextcloud:latest", "port": 80},
+    "vaultwarden": {"image": "vaultwarden/server:latest", "port": 80},
+    "paperless-ngx": {"image": "ghcr.io/paperless-ngx/paperless-ngx:latest", "port": 8000},
+    "uptime-kuma": {"image": "louislam/uptime-kuma:1", "port": 3001},
+    "it-tools": {"image": "corentinth/it-tools:latest", "port": 80},
+    "homepage": {"image": "ghcr.io/gethomepage/homepage:latest", "port": 3000},
+    "n8n": {"image": "docker.n8n.io/n8nio/n8n:latest", "port": 5678},
+}
+
+
+def _load_catalog() -> list[dict]:
+    if not CATALOG_FILE.exists():
+        return []
+    raw = json.loads(CATALOG_FILE.read_text(encoding="utf-8"))
+    items = raw if isinstance(raw, list) else raw.get("icons", raw.get("apps", []))
+    apps = []
+    for item in items:
+        if isinstance(item, str):
+            ref = item
+            name = item.replace("-", " ").title()
+            tags = ["Self-Hosted"]
+        else:
+            ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
+            name = item.get("Name") or ref
+            tags = item.get("Tags") or ["Self-Hosted"]
+        if not ref:
+            continue
+        defaults = FEATURED_DEFAULTS.get(ref, {"image": f"{ref}:latest", "port": 8080})
+        apps.append(
+            {
+                "id": ref,
+                "name": name,
+                "category": tags[0] if isinstance(tags, list) and tags else "Self-Hosted",
+                "image": defaults["image"],
+                "port": defaults["port"],
+                "icon": f"https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{ref}.svg",
+            }
+        )
+    return apps
+
+
+CATALOG_CACHE = _load_catalog()
 
 
 class PublishRequest(BaseModel):
@@ -83,6 +75,7 @@ class PublishRequest(BaseModel):
     port: int
     subdomain: Optional[str] = None
     custom_compose: Optional[str] = None
+    env_example: Optional[str] = None
 
 
 def _auth_repo_url() -> str:
@@ -108,12 +101,20 @@ def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "domain": DOMAIN}
+    return {"status": "ok", "domain": DOMAIN, "catalog_count": len(CATALOG_CACHE)}
 
 
 @app.get("/api/catalog")
-def get_catalog():
-    return {"apps": CATALOG, "domain": DOMAIN}
+def get_catalog(q: str = Query("", description="Filtro de busca"), limit: int = Query(36, ge=1, le=200)):
+    query = q.strip().lower()
+    if query:
+        filtered = [a for a in CATALOG_CACHE if query in a["name"].lower() or query in a["id"].lower() or query in a["category"].lower()]
+    else:
+        featured_ids = set(FEATURED_DEFAULTS.keys())
+        featured = [a for a in CATALOG_CACHE if a["id"] in featured_ids]
+        others = [a for a in CATALOG_CACHE if a["id"] not in featured_ids]
+        filtered = featured + others
+    return {"apps": filtered[:limit], "total": len(filtered), "domain": DOMAIN}
 
 
 @app.get("/api/containers")
@@ -133,6 +134,24 @@ def get_containers():
         }
     except Exception as exc:
         return {"containers": [], "error": str(exc)}
+
+
+@app.get("/api/routes")
+async def get_traefik_routes():
+    try:
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            resp = await client.get(f"{TRAEFIK_API_URL}/api/http/routers")
+            resp.raise_for_status()
+            routers = resp.json()
+            return {
+                "routes": [
+                    {"name": r.get("name"), "rule": r.get("rule"), "status": r.get("status")}
+                    for r in routers
+                    if r.get("provider") == "docker"
+                ]
+            }
+    except Exception as exc:
+        return {"routes": [], "error": str(exc)}
 
 
 @app.post("/api/publish")
@@ -170,8 +189,10 @@ services:
     stack_dir = REPO_DIR / "stacks" / req.app_id
     stack_dir.mkdir(parents=True, exist_ok=True)
     (stack_dir / "docker-compose.yml").write_text(compose_content, encoding="utf-8")
+    if req.env_example:
+        (stack_dir / ".env.example").write_text(req.env_example, encoding="utf-8")
 
-    _run_git(["add", f"stacks/{req.app_id}/docker-compose.yml"], cwd=REPO_DIR)
+    _run_git(["add", f"stacks/{req.app_id}/"], cwd=REPO_DIR)
     status = _run_git(["status", "--porcelain"], cwd=REPO_DIR)
     if not status:
         return {"status": "unchanged", "message": f"Stack {req.app_id} já está atualizada."}
