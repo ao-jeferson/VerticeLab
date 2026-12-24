@@ -110,7 +110,7 @@
             <h2 class="text-base sm:text-lg font-semibold">Containers em Execução</h2>
             <button onclick="loadContainers()" class="text-xs px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">Atualizar</button>
           </div>
-          <div id="containers-grid" class="space-y-2 text-sm max-h-80 overflow-y-auto pr-1"></div>
+          <div id="containers-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm max-h-96 overflow-y-auto pr-1"></div>
         </div>
         <div>
           <div class="flex items-center justify-between mb-3">
@@ -398,17 +398,16 @@ PGID=1000</textarea>
         grid.innerHTML = `<p class="text-slate-500">Nenhum container encontrado.</p>`;
         return;
       }
-      grid.innerHTML = data.containers.map(c => `
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2 relative">
-          <div class="truncate">
-            <div class="font-medium truncate">${c.name}</div>
-            <div class="text-xs text-slate-500 truncate">${c.image}</div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-xs px-2 py-0.5 rounded ${c.status === "running" ? "bg-emerald-950 text-emerald-400" : "bg-slate-800 text-slate-400"}">${c.status}</span>
+      grid.innerHTML = data.containers.map(c => {
+        const isUp = c.status === "running";
+        const initial = (c.name || "?").charAt(0).toUpperCase();
+        return `
+        <div class="aspect-square p-3 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 flex flex-col justify-between relative transition">
+          <div class="flex items-start justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center font-bold text-cyan-400 text-sm">${initial}</div>
             <div class="relative">
-              <button onclick="toggleMenu('${c.name}')" class="px-2 py-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white font-bold">⋮</button>
-              <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-36 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-30 py-1 text-xs">
+              <button onclick="toggleMenu('${c.name}')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white font-bold">⋮</button>
+              <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-32 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-30 py-1 text-xs">
                 <button onclick="inspectContainer('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">⚙️ Settings</button>
                 <button onclick="showToast('Atualize ${c.name} via Komodo / GitOps')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">🔄 Update</button>
                 <button onclick="openLogs('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">📄 Logs</button>
@@ -416,8 +415,16 @@ PGID=1000</textarea>
               </div>
             </div>
           </div>
+          <div class="min-w-0">
+            <div class="font-medium text-xs sm:text-sm truncate">${c.name}</div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span class="w-2 h-2 rounded-full ${isUp ? "bg-emerald-400" : "bg-slate-500"}"></span>
+              <span class="text-[11px] ${isUp ? "text-emerald-400" : "text-slate-400"}">${c.status}</span>
+            </div>
+          </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function toggleMenu(name) {
