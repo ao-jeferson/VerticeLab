@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VerticeLab — Command Deck & GitOps Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-cyan-400">VerticeLab</h1>
+        <p class="text-xs text-slate-400">Command Deck & Loja GitOps (selfh.st → Git → Komodo)</p>
+      </div>
+      <nav class="flex gap-3 text-sm">
+        <a id="link-komodo" href="#" target="_blank" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">Komodo</a>
+        <a id="link-traefik" href="#" target="_blank" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">Traefik</a>
+        <a id="link-kopia" href="#" target="_blank" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">Kopia</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-8 space-y-10">
+    <section>
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-semibold">Containers em Execução</h2>
+        <button onclick="loadContainers()" class="text-xs px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">Atualizar</button>
+      </div>
+      <div id="containers-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-sm"></div>
+    </section>
+
+    <section>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <h2 class="text-lg font-semibold">Loja GitOps (Catálogo selfh.st)</h2>
+        <input id="search" type="text" placeholder="Buscar app..." oninput="renderCatalog()"
+          class="px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-sm w-full sm:w-64 focus:outline-none focus:border-cyan-500" />
+      </div>
+      <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 hidden bg-slate-800 border border-cyan-500/50 text-sm px-4 py-3 rounded shadow-lg max-w-md"></div>
+
+  <script>
+    let catalog = [];
+    let domain = "seudominio.com";
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = `fixed bottom-5 right-5 px-4 py-3 rounded shadow-lg max-w-md text-sm border ${
+        isError ? "bg-red-950 border-red-500 text-red-200" : "bg-slate-800 border-cyan-500/50 text-slate-100"
+      }`;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 5000);
+    }
+
+    async function loadContainers() {
+      const res = await fetch("/api/containers");
+      const data = await res.json();
+      const grid = document.getElementById("containers-grid");
+      if (!data.containers.length) {
+        grid.innerHTML = `<p class="text-slate-500 col-span-full">Nenhum container encontrado.</p>`;
+        return;
+      }
+      grid.innerHTML = data.containers.map(c => `
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between">
+          <div class="truncate pr-2">
+            <div class="font-medium truncate">${c.name}</div>
+            <div class="text-xs text-slate-500 truncate">${c.image}</div>
+          </div>
+          <span class="text-xs px-2 py-0.5 rounded ${c.status === "running" ? "bg-emerald-950 text-emerald-400" : "bg-slate-800 text-slate-400"}">${c.status}</span>
+        </div>
+      `).join("");
+    }
+
+    async function loadCatalog() {
+      const res = await fetch("/api/catalog");
+      const data = await res.json();
+      catalog = data.apps;
+      domain = data.domain;
+      document.getElementById("link-komodo").href = `https://komodo.${domain}`;
+      document.getElementById("link-traefik").href = `https://traefik.${domain}`;
+      document.getElementById("link-kopia").href = `https://kopia.${domain}`;
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const q = document.getElementById("search").value.toLowerCase();
+      const filtered = catalog.filter(a => a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q));
+      document.getElementById("catalog-grid").innerHTML = filtered.map(a => `
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <img src="${a.icon}" alt="${a.name}" class="w-10 h-10 rounded bg-slate-800 p-1.5 object-contain" />
+            <div>
+              <div class="font-semibold">${a.name}</div>
+              <div class="text-xs text-cyan-400 mb-1">${a.category}</div>
+              <p class="text-xs text-slate-400">${a.description}</p>
+            </div>
+          </div>
+          <button onclick='publishApp(${JSON.stringify(a)})'
+            class="w-full py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-sm font-medium transition">
+            Publicar via GitOps
+          </button>
+        </div>
+      `).join("");
+    }
+
+    async function publishApp(app) {
+      showToast(`Enviando ${app.id} para o Git...`);
+      const res = await fetch("/api/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ app_id: app.id, image: app.image, port: app.port })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || "Erro ao publicar", true);
+        return;
+      }
+      showToast(data.message);
+    }
+
+    loadContainers();
+    loadCatalog();
+  </script>
+</body>
+</html>
