@@ -188,6 +188,7 @@
           <div><label class="block text-xs text-slate-400 mb-1">Repositório GitOps</label><input id="cfg-repo" type="text" value="https://github.com/ao-jeferson/VerticeLab.git" oninput="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>
           <div><label class="block text-xs text-slate-400 mb-1">Provedor DNS</label><select id="cfg-dns" onchange="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700"><option value="adguard">AdGuard Home</option><option value="pihole">Pi-hole</option></select></div>
           <div><label class="block text-xs text-slate-400 mb-1">URL API DNS</label><input id="cfg-dns-url" type="text" placeholder="http://adguard:3000" oninput="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs text-slate-400 mb-1">Webhook de Alertas (Discord / ntfy)</label><input id="cfg-webhook" type="text" placeholder="https://discord.com/api/webhooks/..." class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>
         </div>
 
         <div id="adm-mode-yaml" class="hidden">
@@ -547,6 +548,7 @@ PGID=1000</textarea>
         git_repo_url: document.getElementById("cfg-repo").value,
         dns_type: document.getElementById("cfg-dns").value,
         dns_api_url: document.getElementById("cfg-dns-url").value,
+        webhook_url: document.getElementById("cfg-webhook").value,
       };
       const res = await fetch("/api/admin/config", {
         method: "POST",

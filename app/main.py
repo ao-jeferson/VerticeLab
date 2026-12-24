@@ -125,6 +125,7 @@ class AdminConfigUpdate(BaseModel):
     git_repo_url: str
     dns_type: str = "adguard"
     dns_api_url: str = ""
+    webhook_url: str = ""
 
 
 @app.on_event("startup")
@@ -197,6 +198,7 @@ def get_admin_config():
         "traefik_api_url": TRAEFIK_API_URL,
         "dns_type": os.getenv("DNS_TYPE", "adguard"),
         "dns_api_url": os.getenv("DNS_API_URL", ""),
+        "webhook_url": os.getenv("WEBHOOK_URL", ""),
     }
 
 
@@ -207,6 +209,7 @@ def update_admin_config(cfg: AdminConfigUpdate):
     GIT_REPO_URL = cfg.git_repo_url.strip()
     os.environ["DNS_TYPE"] = cfg.dns_type.strip()
     os.environ["DNS_API_URL"] = cfg.dns_api_url.strip()
+    os.environ["WEBHOOK_URL"] = cfg.webhook_url.strip()
     RUNTIME_CONFIG_FILE.write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
     return {"status": "saved", "message": "Configurações atualizadas com sucesso."}
 
@@ -381,9 +384,23 @@ def inspect_container(name: str):
     try:
         client = docker.from_env()
         c = client.containers.get(name)
+        mem_mb = 0.0
+        cpu_pct = 0.0
+        if c.status == "running":
+            try:
+                st = c.stats(stream=False)
+                mem_mb = round(st.get("memory_stats", {}).get("usage", 0) / (1024 * 1024), 1)
+                cpu_delta = st["cpu_stats"]["cpu_usage"]["total_usage"] - st["precpu_stats"]["cpu_usage"]["total_usage"]
+                sys_delta = st["cpu_stats"]["system_cpu_usage"] - st["precpu_stats"]["system_cpu_usage"]
+                if sys_delta > 0:
+                    cpu_pct = round((cpu_delta / sys_delta) * len(st["cpu_stats"]["cpu_usage"].get("percpu_usage", [1])) * 100, 2)
+            except Exception:
+                pass
         return {
             "name": c.name,
             "status": c.status,
+            "cpu_percent": cpu_pct,
+            "memory_mb": mem_mb,
             "image": c.image.tags[0] if c.image.tags else str(c.image.id)[:12],
             "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
             "mounts": [m.get("Destination") for m in c.attrs.get("Mounts", [])],
@@ -594,6 +611,13 @@ services:
 
     _run_git(["commit", "-m", f"feat(stack): publica {req.app_id} via VerticeLab"], cwd=REPO_DIR)
     _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
+
+    webhook = os.getenv("WEBHOOK_URL", "").strip()
+    if webhook:
+        try:
+            httpx.post(webhook, json={"content": f"🚀 VerticeLab: Stack `{req.app_id}` publicada em https://{sub}.{DOMAIN}"}, timeout=2.0)
+        except Exception:
+            pass
 
     return {
         "status": "published",
