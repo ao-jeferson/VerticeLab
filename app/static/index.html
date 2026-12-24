@@ -21,10 +21,12 @@
           <button onclick="switchTab('admin')" id="tab-admin" class="px-3.5 py-1.5 rounded-full hover:bg-white/5 text-zinc-400">⚙️ Configuração</button>
         </nav>
       </div>
-      <div class="flex gap-2 text-xs">
+      <div class="flex flex-wrap gap-2 text-xs">
         <a id="link-komodo" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Komodo</a>
         <a id="link-traefik" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Traefik</a>
         <a id="link-kopia" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Kopia</a>
+        <a id="link-adguard" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">AdGuard</a>
+        <a href="https://login.tailscale.com/admin/machines" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Tailscale</a>
       </div>
     </div>
   </header>
@@ -185,6 +187,31 @@
         <span id="device-badge" class="text-xs px-2.5 py-1 rounded bg-slate-800 text-cyan-400"></span>
       </div>
       <div id="admin-config" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"></div>
+
+      <div class="p-5 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/10 space-y-4">
+        <h3 class="font-semibold text-indigo-400">Aparência & Tema (Atrio / HexCasa)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Modo</label>
+            <select id="theme-mode" onchange="applyThemeSettings()" class="w-full px-3 py-1.5 rounded bg-zinc-950/60 border border-white/10">
+              <option value="dark">Escuro (Dark)</option>
+              <option value="light">Claro (Light)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Cor Primária</label>
+            <input id="theme-primary" type="color" value="#6366f1" onchange="applyThemeSettings()" class="w-full h-9 rounded bg-transparent border border-white/10 cursor-pointer" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Cor Secundária</label>
+            <input id="theme-secondary" type="color" value="#22d3ee" onchange="applyThemeSettings()" class="w-full h-9 rounded bg-transparent border border-white/10 cursor-pointer" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Papel de Parede (URL)</label>
+            <input id="theme-wallpaper" type="text" placeholder="Opcional (URL imagem)" onchange="applyThemeSettings()" class="w-full px-3 py-1.5 rounded bg-zinc-950/60 border border-white/10" />
+          </div>
+        </div>
+      </div>
 
       <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
         <div class="flex items-center justify-between">
@@ -366,6 +393,52 @@ PGID=1000</textarea>
       document.getElementById("cfg-yaml").value = `verticelab:\n  domain: ${d}\n  git_repo: ${r}\n  dns:\n    provider: ${dns}\n    url: ${dnsUrl}`;
     }
 
+    function applyThemeSettings() {
+      const mode = document.getElementById("theme-mode")?.value || localStorage.getItem("vl_theme_mode") || "dark";
+      const primary = document.getElementById("theme-primary")?.value || localStorage.getItem("vl_theme_primary") || "#6366f1";
+      const secondary = document.getElementById("theme-secondary")?.value || localStorage.getItem("vl_theme_secondary") || "#22d3ee";
+      const wallpaper = document.getElementById("theme-wallpaper")?.value ?? (localStorage.getItem("vl_theme_wallpaper") || "");
+
+      localStorage.setItem("vl_theme_mode", mode);
+      localStorage.setItem("vl_theme_primary", primary);
+      localStorage.setItem("vl_theme_secondary", secondary);
+      localStorage.setItem("vl_theme_wallpaper", wallpaper);
+
+      document.documentElement.style.setProperty("--vl-primary", primary);
+      document.documentElement.style.setProperty("--vl-secondary", secondary);
+
+      if (mode === "light") {
+        document.body.classList.remove("bg-[#070b14]", "text-zinc-100");
+        document.body.classList.add("bg-zinc-100", "text-zinc-900");
+        document.body.dataset.theme = "light";
+      } else {
+        document.body.classList.remove("bg-zinc-100", "text-zinc-900");
+        document.body.classList.add("bg-[#070b14]", "text-zinc-100");
+        document.body.dataset.theme = "dark";
+      }
+
+      if (wallpaper.trim()) {
+        document.body.style.backgroundImage = `url('${wallpaper.trim()}')`;
+        document.body.style.backgroundSize = "cover";
+        document.body.style.backgroundAttachment = "fixed";
+      } else {
+        document.body.style.backgroundImage = mode === "dark"
+          ? `radial-gradient(ellipse 80% 50% at 50% -20%, ${primary}33, transparent)`
+          : `radial-gradient(ellipse 80% 50% at 50% -20%, ${primary}22, transparent)`;
+      }
+
+      document.querySelectorAll("#containers-grid img").forEach(img => {
+        img.style.filter = mode === "light" ? "brightness(0.25) contrast(1.2)" : "none";
+      });
+    }
+
+    if (document.getElementById("theme-mode")) {
+      document.getElementById("theme-mode").value = localStorage.getItem("vl_theme_mode") || "dark";
+      document.getElementById("theme-primary").value = localStorage.getItem("vl_theme_primary") || "#6366f1";
+      document.getElementById("theme-secondary").value = localStorage.getItem("vl_theme_secondary") || "#22d3ee";
+      document.getElementById("theme-wallpaper").value = localStorage.getItem("vl_theme_wallpaper") || "";
+    }
+    applyThemeSettings();
     detectDeviceInterface();
     window.addEventListener("resize", detectDeviceInterface);
     syncAdminYaml();
@@ -703,6 +776,7 @@ PGID=1000</textarea>
       document.getElementById("link-komodo").href = `https://komodo.${domain}`;
       document.getElementById("link-traefik").href = `https://traefik.${domain}`;
       document.getElementById("link-kopia").href = `https://kopia.${domain}`;
+      document.getElementById("link-adguard").href = `https://adguard.${domain}`;
       document.getElementById("catalog-count").textContent = `(${data.total} apps)`;
       document.getElementById("catalog-grid").innerHTML = data.apps.map(a => {
         const badge = a.installed
@@ -935,6 +1009,52 @@ ${appNets}
       document.getElementById("cfg-yaml").value = `verticelab:\n  domain: ${d}\n  git_repo: ${r}\n  dns:\n    provider: ${dns}\n    url: ${dnsUrl}`;
     }
 
+    function applyThemeSettings() {
+      const mode = document.getElementById("theme-mode")?.value || localStorage.getItem("vl_theme_mode") || "dark";
+      const primary = document.getElementById("theme-primary")?.value || localStorage.getItem("vl_theme_primary") || "#6366f1";
+      const secondary = document.getElementById("theme-secondary")?.value || localStorage.getItem("vl_theme_secondary") || "#22d3ee";
+      const wallpaper = document.getElementById("theme-wallpaper")?.value ?? (localStorage.getItem("vl_theme_wallpaper") || "");
+
+      localStorage.setItem("vl_theme_mode", mode);
+      localStorage.setItem("vl_theme_primary", primary);
+      localStorage.setItem("vl_theme_secondary", secondary);
+      localStorage.setItem("vl_theme_wallpaper", wallpaper);
+
+      document.documentElement.style.setProperty("--vl-primary", primary);
+      document.documentElement.style.setProperty("--vl-secondary", secondary);
+
+      if (mode === "light") {
+        document.body.classList.remove("bg-[#070b14]", "text-zinc-100");
+        document.body.classList.add("bg-zinc-100", "text-zinc-900");
+        document.body.dataset.theme = "light";
+      } else {
+        document.body.classList.remove("bg-zinc-100", "text-zinc-900");
+        document.body.classList.add("bg-[#070b14]", "text-zinc-100");
+        document.body.dataset.theme = "dark";
+      }
+
+      if (wallpaper.trim()) {
+        document.body.style.backgroundImage = `url('${wallpaper.trim()}')`;
+        document.body.style.backgroundSize = "cover";
+        document.body.style.backgroundAttachment = "fixed";
+      } else {
+        document.body.style.backgroundImage = mode === "dark"
+          ? `radial-gradient(ellipse 80% 50% at 50% -20%, ${primary}33, transparent)`
+          : `radial-gradient(ellipse 80% 50% at 50% -20%, ${primary}22, transparent)`;
+      }
+
+      document.querySelectorAll("#containers-grid img").forEach(img => {
+        img.style.filter = mode === "light" ? "brightness(0.25) contrast(1.2)" : "none";
+      });
+    }
+
+    if (document.getElementById("theme-mode")) {
+      document.getElementById("theme-mode").value = localStorage.getItem("vl_theme_mode") || "dark";
+      document.getElementById("theme-primary").value = localStorage.getItem("vl_theme_primary") || "#6366f1";
+      document.getElementById("theme-secondary").value = localStorage.getItem("vl_theme_secondary") || "#22d3ee";
+      document.getElementById("theme-wallpaper").value = localStorage.getItem("vl_theme_wallpaper") || "";
+    }
+    applyThemeSettings();
     detectDeviceInterface();
     window.addEventListener("resize", detectDeviceInterface);
     syncAdminYaml();
