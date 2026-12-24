@@ -1,0 +1,176 @@
+"""Autenticação do VerticeLab.
+
+- Usuários ficam em AUTH_FILE com senha em scrypt (nunca em texto puro).
+- Sessões são tokens aleatórios guardados em memória e enviados em cookie HttpOnly.
+- No primeiro start é criado o usuário padrão (jef). Ele precisa trocar a senha no primeiro login.
+"""
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import threading
+import time
+from pathlib import Path
+from typing import Optional
+
+AUTH_FILE = Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))
+SESSION_COOKIE = "vl_session"
+SESSION_TTL = 12 * 3600
+MIN_PASSWORD_LEN = 8
+DEFAULT_USER = "jef"
+# Senha inicial. Pode ser trocada por VERTICELAB_DEFAULT_PASSWORD antes do primeiro start.
+DEFAULT_PASSWORD = os.getenv("VERTICELAB_DEFAULT_PASSWORD") or "vertice!0"
+
+LOCK_WINDOW = 300
+LOCK_MAX_FAILURES = 5
+
+_lock = threading.RLock()
+_sessions: dict[str, tuple[str, float]] = {}  # token -> (usuário, expira em)
+_failures: dict[str, list[float]] = {}  # ip -> instantes das falhas recentes
+
+
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    n, r, p = 2**14, 8, 1
+    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=n, r=r, p=p, dklen=64)
+    return f"scrypt${n}${r}${p}${_b64(salt)}${_b64(digest)}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        _, n, r, p, salt_b64, digest_b64 = stored.split("$")
+        salt = base64.b64decode(salt_b64)
+        expected = base64.b64decode(digest_b64)
+        actual = hashlib.scrypt(
+            password.encode("utf-8"), salt=salt, n=int(n), r=int(r), p=int(p), dklen=len(expected)
+        )
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(actual, expected)
+
+
+def _read_store() -> dict:
+    if not AUTH_FILE.exists():
+        return {"users": {}}
+    return json.loads(AUTH_FILE.read_text(encoding="utf-8"))
+
+
+def _write_store(store: dict) -> None:
+    AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = AUTH_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(store, indent=2), encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    tmp.replace(AUTH_FILE)
+
+
+def ensure_auth_store() -> None:
+    """Cria o usuário padrão se o arquivo de usuários ainda não existir."""
+    with _lock:
+        if AUTH_FILE.exists():
+            return
+        _write_store({
+            "users": {
+                DEFAULT_USER: {
+                    "password": hash_password(DEFAULT_PASSWORD),
+                    "must_change_password": True,
+                    "created_at": int(time.time()),
+                }
+            }
+        })
+
+
+def get_user(username: str) -> Optional[dict]:
+    return _read_store()["users"].get(username)
+
+
+def check_credentials(username: str, password: str) -> Optional[dict]:
+    user = get_user(username)
+    if not user or not verify_password(password, user["password"]):
+        return None
+    return {"username": username, "must_change_password": bool(user.get("must_change_password"))}
+
+
+def create_session(username: str) -> str:
+    token = secrets.token_urlsafe(32)
+    with _lock:
+        _purge_expired()
+        _sessions[token] = (username, time.time() + SESSION_TTL)
+    return token
+
+
+def user_from_token(token: Optional[str]) -> Optional[dict]:
+    if not token:
+        return None
+    with _lock:
+        item = _sessions.get(token)
+        if not item:
+            return None
+        username, expires = item
+        if time.time() >= expires:
+            _sessions.pop(token, None)
+            return None
+    user = get_user(username)
+    if not user:
+        return None
+    return {"username": username, "must_change_password": bool(user.get("must_change_password")), "token": token}
+
+
+def destroy_session(token: Optional[str]) -> None:
+    if token:
+        with _lock:
+            _sessions.pop(token, None)
+
+
+def _purge_expired() -> None:
+    now = time.time()
+    for token in [t for t, (_, exp) in _sessions.items() if exp <= now]:
+        _sessions.pop(token, None)
+
+
+def change_password(username: str, current: str, new: str, keep_token: Optional[str]) -> None:
+    """Troca a senha. Levanta ValueError com mensagem para o usuário em caso de erro."""
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(username)
+        if not user:
+            raise ValueError("Usuário não encontrado.")
+        if not verify_password(current, user["password"]):
+            raise ValueError("Senha atual incorreta.")
+        if len(new) < MIN_PASSWORD_LEN:
+            raise ValueError(f"A nova senha precisa ter pelo menos {MIN_PASSWORD_LEN} caracteres.")
+        if new == current:
+            raise ValueError("A nova senha precisa ser diferente da atual.")
+        if new.lower() == username.lower():
+            raise ValueError("A senha não pode ser igual ao usuário.")
+        user["password"] = hash_password(new)
+        user["must_change_password"] = False
+        user["password_changed_at"] = int(time.time())
+        _write_store(store)
+        # Derruba as outras sessões desse usuário; a atual continua válida.
+        for token in [t for t, (u, _) in _sessions.items() if u == username and t != keep_token]:
+            _sessions.pop(token, None)
+
+
+def is_locked(ip: str) -> bool:
+    now = time.time()
+    with _lock:
+        recent = [t for t in _failures.get(ip, []) if now - t < LOCK_WINDOW]
+        _failures[ip] = recent
+        return len(recent) >= LOCK_MAX_FAILURES
+
+
+def register_failure(ip: str) -> None:
+    with _lock:
+        _failures.setdefault(ip, []).append(time.time())
+
+
+def clear_failures(ip: str) -> None:
+    with _lock:
+        _failures.pop(ip, None)

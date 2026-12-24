@@ -1,35 +1,324 @@
+//! VerticeLab backend em Rust (Axum + bollard).
+//!
+//! Porta do app/main.py: login com sessão (mesmo auth.json), Docker pelo socket,
+//! métricas do host, catálogo e publicação GitOps (compose → git → Komodo).
+//! Estado em tempo real por SSE em /api/stream.
+//!
+//! Segurança: toda rota /api exige sessão, exceto health e as rotas de login.
+//! Escuta em 127.0.0.1:8100 por padrão; para expor, passe pelo Traefik como
+//! o FastAPI (o login é o mesmo).
+
+mod auth;
+mod catalog;
+mod docker;
+mod publish;
+mod system;
+
+use auth::{Auth, SessionUser, SESSION_COOKIE, SESSION_TTL};
 use axum::{
-    extract::{Path, Query, State},
-    http::StatusCode,
-    response::IntoResponse,
+    extract::{ConnectInfo, Extension, Path, Query, Request, State},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    middleware::{self, Next},
+    response::{
+        sse::{Event, KeepAlive, Sse},
+        IntoResponse, Response,
+    },
     routing::{get, post},
     Json, Router,
 };
-use bollard::container::{ListContainersOptions, LogsOptions};
-use bollard::Docker;
-use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, env, fs, path::PathBuf, process::Command, sync::Arc};
-use tokio::sync::RwLock;
-use tower_http::services::ServeDir;
+use catalog::Catalog;
+use futures_util::{stream::unfold, Stream};
+use publish::{GitConfig, GitOutcome, KomodoConfig, PublishRequest};
+use serde::Deserialize;
+use serde_json::json;
+use std::{convert::Infallible, env, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
+use tokio::sync::Mutex;
 
 #[derive(Clone)]
 struct AppState {
-    domain: Arc<RwLock<String>>,
-    git_repo_url: Arc<RwLock<String>>,
-    github_token: String,
-    traefik_url: String,
-    catalog: Arc<Vec<CatalogApp>>,
+    sampler: Arc<Mutex<system::Sampler>>,
+    auth: Arc<Auth>,
+    catalog: Arc<Catalog>,
+    http: reqwest::Client,
+    cfg: Arc<Config>,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
-struct CatalogApp {
-    id: String,
-    name: String,
-    category: String,
-    image: String,
-    port: u16,
-    icon: String,
+struct Config {
+    domain: String,
+    git: GitConfig,
+    komodo: KomodoConfig,
+    webhook: String,
 }
+
+const PUBLIC_PATHS: &[&str] = &["/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout"];
+const PASSWORD_CHANGE_PATHS: &[&str] = &["/api/auth/password", "/api/auth/me", "/api/auth/logout"];
+
+fn env_or(key: &str, default: &str) -> String {
+    env::var(key).ok().filter(|v| !v.is_empty()).unwrap_or_else(|| default.into())
+}
+
+fn config_from_env() -> Config {
+    Config {
+        domain: env_or("DOMAIN", "seudominio.com"),
+        git: GitConfig {
+            repo_url: env_or("GIT_REPO_URL", ""),
+            token: env_or("GITHUB_TOKEN", ""),
+            branch: env_or("GIT_BRANCH", "main"),
+            user_name: env_or("GIT_USER_NAME", "VerticeLab"),
+            user_email: env_or("GIT_USER_EMAIL", "verticelab@localhost"),
+            repo_dir: PathBuf::from("/tmp/verticelab-gitops"),
+        },
+        komodo: KomodoConfig {
+            url: env_or("KOMODO_API_URL", "http://verticelab-komodo-core:9120"),
+            key: env_or("KOMODO_API_KEY", ""),
+            secret: env_or("KOMODO_API_SECRET", ""),
+            sync_name: env_or("KOMODO_SYNC_NAME", ""),
+        },
+        webhook: env_or("WEBHOOK_URL", ""),
+    }
+}
+
+#[tokio::main]
+async fn main() {
+    let auth = Arc::new(Auth::new(PathBuf::from(env_or("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))));
+    if let Err(e) = auth.ensure_store() {
+        eprintln!("aviso: não foi possível criar o usuário padrão: {e}");
+    }
+    let catalog = Catalog::load(
+        &PathBuf::from(env_or("CATALOG_INDEX", "data/selfhst-index.json")),
+        &PathBuf::from(env_or("APP_DETAILS_FILE", "data/app-details.json")),
+    );
+    let state = AppState {
+        sampler: Arc::new(Mutex::new(system::Sampler::new())),
+        auth,
+        catalog: Arc::new(catalog),
+        http: reqwest::Client::new(),
+        cfg: Arc::new(config_from_env()),
+    };
+
+    let app = Router::new()
+        .route("/api/health", get(health))
+        .route("/api/auth/login", post(auth_login))
+        .route("/api/auth/me", get(auth_me))
+        .route("/api/auth/logout", post(auth_logout))
+        .route("/api/auth/password", post(auth_password))
+        .route("/api/system", get(system_metrics))
+        .route("/api/storage", get(storage))
+        .route("/api/containers", get(list_containers))
+        .route("/api/containers/:name/logs", get(container_logs))
+        .route("/api/containers/:name/action", post(container_action))
+        .route("/api/catalog", get(get_catalog))
+        .route("/api/catalog/:id", get(get_catalog_app))
+        .route("/api/publish", post(publish_app))
+        .route("/api/stream", get(stream))
+        .layer(middleware::from_fn_with_state(state.clone(), require_session))
+        .with_state(state);
+
+    let bind = env_or("VL_RUST_BIND", "127.0.0.1:8100");
+    let listener = tokio::net::TcpListener::bind(&bind).await.expect("não foi possível abrir a porta");
+    println!("VerticeLab (Rust) em {bind}");
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
+        .await
+        .expect("servidor encerrado");
+}
+
+fn err(status: StatusCode, detail: impl Into<String>) -> Response {
+    (status, Json(json!({"detail": detail.into()}))).into_response()
+}
+
+fn session_token(headers: &HeaderMap) -> Option<String> {
+    let raw = headers.get(header::COOKIE)?.to_str().ok()?;
+    raw.split(';').find_map(|pair| {
+        let (k, v) = pair.trim().split_once('=')?;
+        (k == SESSION_COOKIE && !v.is_empty()).then(|| v.to_string())
+    })
+}
+
+/// Exige sessão válida em /api (exceto rotas públicas). Senha pendente só libera troca.
+async fn require_session(State(st): State<AppState>, mut req: Request, next: Next) -> Response {
+    let path = req.uri().path().to_string();
+    if !path.starts_with("/api/") || PUBLIC_PATHS.contains(&path.as_str()) {
+        return next.run(req).await;
+    }
+    let user = session_token(req.headers()).and_then(|t| st.auth.user_from_token(&t));
+    let Some(user) = user else {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    };
+    if user.must_change_password && !PASSWORD_CHANGE_PATHS.contains(&path.as_str()) {
+        return err(StatusCode::FORBIDDEN, "password_change_required");
+    }
+    req.extensions_mut().insert(user);
+    next.run(req).await
+}
+
+async fn health(State(st): State<AppState>) -> impl IntoResponse {
+    Json(json!({
+        "status": "ok",
+        "version": env!("CARGO_PKG_VERSION"),
+        "backend": "rust",
+        "domain": st.cfg.domain,
+        "catalog_count": st.catalog.apps.len(),
+    }))
+}
+
+// ---------- autenticação ----------
+
+#[derive(Deserialize)]
+struct LoginReq {
+    username: String,
+    password: String,
+}
+
+#[derive(Deserialize)]
+struct PasswordReq {
+    current: String,
+    new: String,
+}
+
+async fn auth_login(State(st): State<AppState>, ConnectInfo(addr): ConnectInfo<SocketAddr>, Json(req): Json<LoginReq>) -> Response {
+    let ip = addr.ip();
+    let username = req.username.trim().to_string();
+    if st.auth.is_locked(ip) {
+        return err(StatusCode::TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde 5 minutos.");
+    }
+    let Some((user, must_change)) = st.auth.check_credentials(&username, &req.password) else {
+        st.auth.register_failure(ip);
+        return err(StatusCode::UNAUTHORIZED, "Usuário ou senha inválidos.");
+    };
+    st.auth.clear_failures(ip);
+    let token = st.auth.create_session(&user);
+    let cookie = format!("{SESSION_COOKIE}={token}; Max-Age={}; Path=/; HttpOnly; SameSite=Strict", SESSION_TTL.as_secs());
+    let mut res = Json(json!({"username": user, "must_change_password": must_change})).into_response();
+    if let Ok(v) = HeaderValue::from_str(&cookie) {
+        res.headers_mut().insert(header::SET_COOKIE, v);
+    }
+    res
+}
+
+async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let user = session_token(&headers).and_then(|t| st.auth.user_from_token(&t));
+    match user {
+        Some(u) => Json(json!({"username": u.username, "must_change_password": u.must_change_password})).into_response(),
+        None => err(StatusCode::UNAUTHORIZED, "Não autenticado."),
+    }
+}
+
+async fn auth_logout(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if let Some(t) = session_token(&headers) {
+        st.auth.destroy_session(&t);
+    }
+    let mut res = Json(json!({"status": "logged_out"})).into_response();
+    let cookie = format!("{SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict");
+    if let Ok(v) = HeaderValue::from_str(&cookie) {
+        res.headers_mut().insert(header::SET_COOKIE, v);
+    }
+    res
+}
+
+async fn auth_password(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(req): Json<PasswordReq>) -> Response {
+    match st.auth.change_password(&user.username, &req.current, &req.new, &user.token) {
+        Ok(()) => Json(json!({"status": "saved", "message": "Senha alterada com sucesso. Outras sessões foram encerradas."})).into_response(),
+        Err(msg) => err(StatusCode::BAD_REQUEST, msg),
+    }
+}
+
+// ---------- sistema e Docker ----------
+
+async fn system_metrics(State(st): State<AppState>) -> impl IntoResponse {
+    let snap = st.sampler.lock().await.sample();
+    Json(snap)
+}
+
+async fn storage() -> Response {
+    match tokio::task::spawn_blocking(system::storage).await {
+        Ok(Ok(vols)) => Json(json!({"volumes": vols})).into_response(),
+        Ok(Err(e)) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    }
+}
+
+async fn list_containers() -> Response {
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return err(StatusCode::SERVICE_UNAVAILABLE, e),
+    };
+    match docker::list(&docker).await {
+        Ok(list) => Json(json!({"containers": list})).into_response(),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+#[derive(Deserialize)]
+struct LogsQuery {
+    #[serde(default = "default_tail")]
+    tail: String,
+}
+fn default_tail() -> String {
+    "200".into()
+}
+
+async fn container_logs(Path(name): Path<String>, Query(q): Query<LogsQuery>) -> Response {
+    if !docker::is_valid_name(&name) {
+        return err(StatusCode::BAD_REQUEST, "nome inválido");
+    }
+    let tail: String = q.tail.chars().filter(|c| c.is_ascii_digit()).take(5).collect();
+    let tail = if tail.is_empty() { "200".to_string() } else { tail };
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return err(StatusCode::SERVICE_UNAVAILABLE, e),
+    };
+    match docker::logs(&docker, &name, &tail).await {
+        Ok(logs) => Json(json!({"name": name, "logs": logs})).into_response(),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+#[derive(Deserialize)]
+struct ActionQuery {
+    action: String,
+}
+
+async fn container_action(Path(name): Path<String>, Query(q): Query<ActionQuery>) -> Response {
+    if !docker::is_valid_name(&name) {
+        return err(StatusCode::BAD_REQUEST, "nome inválido");
+    }
+    if !matches!(q.action.as_str(), "start" | "stop" | "restart") {
+        return err(StatusCode::BAD_REQUEST, "ação inválida");
+    }
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return err(StatusCode::SERVICE_UNAVAILABLE, e),
+    };
+    match docker::action(&docker, &name, &q.action).await {
+        Ok(()) => Json(json!({"status": "ok", "message": format!("Container {name}: {} executado.", q.action)})).into_response(),
+        Err(e) if e.contains("plataforma") => err(StatusCode::CONFLICT, e),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+/// Estado em tempo real: a cada 2 s envia host + containers.
+async fn stream(State(st): State<AppState>) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    let events = unfold(st, |st| async move {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let system = st.sampler.lock().await.sample();
+        let containers = match docker::connect() {
+            Ok(d) => match docker::list(&d).await {
+                Ok(list) => json!(list),
+                Err(e) => json!({"error": e}),
+            },
+            Err(e) => json!({"error": e}),
+        };
+        let payload = json!({"system": system, "containers": containers});
+        let event = Event::default()
+            .event("tick")
+            .json_data(payload)
+            .unwrap_or_else(|_| Event::default());
+        Some((Ok::<Event, Infallible>(event), st))
+    });
+    Sse::new(events).keep_alive(KeepAlive::default())
+}
+
+// ---------- catálogo ----------
 
 #[derive(Deserialize)]
 struct CatalogQuery {
@@ -42,166 +331,72 @@ struct CatalogQuery {
     #[serde(default = "default_per_page")]
     per_page: usize,
 }
-fn default_page() -> usize { 1 }
-fn default_per_page() -> usize { 24 }
-
-#[derive(Deserialize)]
-struct PublishReq {
-    app_id: String,
-    image: String,
-    port: u16,
-    subdomain: Option<String>,
-    custom_compose: Option<String>,
+fn default_page() -> usize {
+    1
+}
+fn default_per_page() -> usize {
+    24
 }
 
-#[tokio::main]
-async fn main() {
-    let catalog = load_catalog();
-    let state = AppState {
-        domain: Arc::new(RwLock::new(env::var("DOMAIN").unwrap_or_else(|_| "seudominio.com".into()))),
-        git_repo_url: Arc::new(RwLock::new(env::var("GIT_REPO_URL").unwrap_or_default())),
-        github_token: env::var("GITHUB_TOKEN").unwrap_or_default(),
-        traefik_url: env::var("TRAEFIK_API_URL").unwrap_or_else(|_| "http://verticelab-traefik:8080".into()),
-        catalog: Arc::new(catalog),
-    };
-
-    let app = Router::new()
-        .route("/api/health", get(health))
-        .route("/api/system", get(system_metrics))
-        .route("/api/containers", get(list_containers))
-        .route("/api/containers/:name/logs", get(container_logs))
-        .route("/api/catalog", get(get_catalog))
-        .route("/api/publish", post(publish_app))
-        .fallback_service(ServeDir::new("static"))
-        .with_state(state);
-
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:8000").await.unwrap();
-    println!("VerticeLab Rust (Axum) rodando em 0.0.0.0:8000");
-    axum::serve(listener, app).await.unwrap();
-}
-
-async fn health(State(st): State<AppState>) -> impl IntoResponse {
-    Json(serde_json::json!({
-        "status": "ok",
-        "version": "4.0.0-rust",
-        "domain": *st.domain.read().await,
-        "catalog_count": st.catalog.len()
-    }))
-}
-
-async fn system_metrics() -> impl IntoResponse {
-    let meminfo = fs::read_to_string("/proc/meminfo").unwrap_or_default();
-    let mut mem_total_kb: u64 = 0;
-    let mut mem_avail_kb: u64 = 0;
-    for line in meminfo.lines() {
-        if line.starts_with("MemTotal:") {
-            mem_total_kb = line.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0);
-        } else if line.starts_with("MemAvailable:") {
-            mem_avail_kb = line.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0);
-        }
+async fn installed_names() -> Vec<String> {
+    match docker::connect() {
+        Ok(d) => docker::names(&d).await,
+        Err(_) => vec![],
     }
-    let mem_used_gb = ((mem_total_kb.saturating_sub(mem_avail_kb)) as f64 / 1024.0 / 1024.0 * 10.0).round() / 10.0;
-    let mem_total_gb = (mem_total_kb as f64 / 1024.0 / 1024.0 * 10.0).round() / 10.0;
-    Json(serde_json::json!({
-        "mem_used_gb": mem_used_gb,
-        "mem_total_gb": mem_total_gb,
-        "cpu_cores": std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)
-    }))
 }
 
-async fn list_containers() -> impl IntoResponse {
-    let Ok(docker) = Docker::connect_with_socket_defaults() else {
-        return Json(serde_json::json!({"containers": []}));
-    };
-    let opts = Some(ListContainersOptions::<String> { all: true, ..Default::default() });
-    let list = docker.list_containers(opts).await.unwrap_or_default();
-    let containers: Vec<_> = list.into_iter().map(|c| {
-        let name = c.names.and_then(|n| n.into_iter().next()).unwrap_or_default().trim_start_matches('/').to_string();
-        serde_json::json!({
-            "name": name,
-            "image": c.image.unwrap_or_default(),
-            "status": c.state.unwrap_or_default()
-        })
-    }).collect();
-    Json(serde_json::json!({"containers": containers}))
+async fn get_catalog(State(st): State<AppState>, Query(q): Query<CatalogQuery>) -> Response {
+    let installed = installed_names().await;
+    Json(st.catalog.list(&q.q, &q.category, q.page, q.per_page, &installed, &st.cfg.domain)).into_response()
 }
 
-async fn container_logs(Path(name): Path<String>) -> impl IntoResponse {
-    let Ok(docker) = Docker::connect_with_socket_defaults() else {
-        return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"detail": "Docker indisponível"}))).into_response();
-    };
-    use futures_util::StreamExt;
-    let opts = Some(LogsOptions::<String> { stdout: true, stderr: true, tail: "100".into(), ..Default::default() });
-    let mut stream = docker.logs(&name, opts);
-    let mut out = String::new();
-    while let Some(Ok(msg)) = stream.next().await {
-        out.push_str(&msg.to_string());
+async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> Response {
+    let valid = !id.is_empty()
+        && id.len() <= 81
+        && id.chars().next().is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'));
+    if !valid {
+        return err(StatusCode::BAD_REQUEST, "Identificador de app inválido");
     }
-    Json(serde_json::json!({"name": name, "logs": out})).into_response()
-}
-
-async fn get_catalog(State(st): State<AppState>, Query(q): Query<CatalogQuery>) -> impl IntoResponse {
-    let query = q.q.trim().to_lowercase();
-    let mut counts: HashMap<String, usize> = HashMap::new();
-    counts.insert("".into(), st.catalog.len());
-    for a in st.catalog.iter() {
-        *counts.entry(a.category.clone()).or_insert(0) += 1;
+    let installed = installed_names().await;
+    let is_installed = installed.iter().any(|n| n.contains(&id));
+    match st.catalog.detail(&id, is_installed) {
+        Some(v) => Json(v).into_response(),
+        None => err(StatusCode::NOT_FOUND, "App não encontrado no catálogo"),
     }
-    let filtered: Vec<_> = st.catalog.iter().filter(|a| {
-        (q.category.is_empty() || a.category == q.category)
-            && (query.is_empty() || a.name.to_lowercase().contains(&query) || a.id.contains(&query))
-    }).cloned().collect();
-    let total = filtered.len();
-    let total_pages = (total + q.per_page - 1) / q.per_page.max(1);
-    let start = (q.page.saturating_sub(1)) * q.per_page;
-    let apps: Vec<_> = filtered.into_iter().skip(start).take(q.per_page).collect();
-    Json(serde_json::json!({
-        "apps": apps,
-        "total": total,
-        "page": q.page,
-        "total_pages": total_pages.max(1),
-        "counts": counts,
-        "domain": *st.domain.read().await
-    }))
 }
 
-async fn publish_app(State(st): State<AppState>, Json(req): Json<PublishReq>) -> impl IntoResponse {
-    let domain = st.domain.read().await.clone();
-    let sub = req.subdomain.unwrap_or_else(|| req.app_id.clone());
-    let compose = req.custom_compose.unwrap_or_else(|| format!(
-        "networks:\n  proxy:\n    external: true\n\nservices:\n  {}:\n    image: {}\n    container_name: {}\n    restart: unless-stopped\n    networks:\n      - proxy\n    labels:\n      - \"traefik.enable=true\"\n      - \"traefik.http.routers.{}.rule=Host(`{}.{}`)\"\n      - \"traefik.http.routers.{}.entrypoints=web\"\n      - \"traefik.http.services.{}.loadbalancer.server.port={}\"\n",
-        req.app_id, req.image, req.app_id, req.app_id, sub, domain, req.app_id, req.app_id, req.port
-    ));
-    let repo_dir = PathBuf::from("/tmp/verticelab-gitops");
-    let stack_dir = repo_dir.join("stacks").join(&req.app_id);
-    let _ = fs::create_dir_all(&stack_dir);
-    let _ = fs::write(stack_dir.join("docker-compose.yml"), compose);
-    let _ = Command::new("git").args(["add", "."]).current_dir(&repo_dir).status();
-    let _ = Command::new("git").args(["commit", "-m", &format!("feat(stack): publica {}", req.app_id)]).current_dir(&repo_dir).status();
-    let _ = Command::new("git").args(["push"]).current_dir(&repo_dir).status();
-    Json(serde_json::json!({"status": "published", "message": format!("Stack {} enviada via Rust GitOps!", req.app_id)}))
-}
+// ---------- publicação GitOps ----------
 
-fn load_catalog() -> Vec<CatalogApp> {
-    let Ok(raw) = fs::read_to_string("data/selfhst-index.json") else {
-        return vec![];
+async fn publish_app(State(st): State<AppState>, Json(req): Json<PublishRequest>) -> Response {
+    let compose = publish::build_compose(&req, &st.cfg.domain);
+    let git = st.cfg.git.clone();
+    let (req_c, compose_c) = (req.clone(), compose.clone());
+    let outcome = tokio::task::spawn_blocking(move || publish::git_publish(&git, &req_c, &compose_c)).await;
+    let outcome = match outcome {
+        Ok(Ok(o)) => o,
+        Ok(Err(e)) if e == "GIT_REPO_URL não configurada" => return err(StatusCode::BAD_REQUEST, e),
+        Ok(Err(e)) => return err(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
     };
-    let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        return vec![];
+    if let GitOutcome::Unchanged = outcome {
+        return Json(json!({"status": "unchanged", "message": format!("Stack {} já está atualizada.", req.app_id)})).into_response();
+    }
+
+    let warnings = publish::komodo_sync_and_deploy(&st.http, &st.cfg.komodo, &req.app_id).await;
+    let sub = publish::subdomain_of(&req);
+    let domain = st.cfg.domain.clone();
+    publish::notify_webhook(
+        &st.http,
+        &st.cfg.webhook,
+        format!("🚀 VerticeLab: Stack `{}` publicada em https://{sub}.{domain}", req.app_id),
+    )
+    .await;
+
+    let msg = if warnings.is_empty() {
+        format!("Stack {} enviada para o Git e enviada ao Komodo para deploy em https://{sub}.{domain}", req.app_id)
+    } else {
+        format!("Stack {} enviada para o Git, mas o Komodo não confirmou o deploy: {}", req.app_id, warnings.join("; "))
     };
-    let arr = val.as_array().cloned().unwrap_or_default();
-    arr.into_iter().filter_map(|v| {
-        let name = v.as_str().map(|s| s.to_string())
-            .or_else(|| v.as_array().and_then(|a| a.first()).and_then(|x| x.as_str()).map(|s| s.to_string()))
-            .or_else(|| v.get("Name").and_then(|x| x.as_str()).map(|s| s.to_string()))?;
-        let id = name.to_lowercase().replace(' ', "-");
-        Some(CatalogApp {
-            icon: format!("https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{id}.svg"),
-            image: format!("{id}:latest"),
-            port: 8080,
-            category: "Self-Hosted".into(),
-            id,
-            name,
-        })
-    }).collect()
+    Json(json!({"status": "published", "message": msg, "komodo_warnings": warnings})).into_response()
 }

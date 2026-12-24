@@ -15,10 +15,12 @@ from urllib.parse import urlparse
 import docker
 import httpx
 import yaml
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+
+import auth as authn
 
 app = FastAPI(title="VerticeLab")
 
@@ -1260,6 +1262,10 @@ async def terminal_ws(websocket: WebSocket, name: str):
     if origin and urlparse(origin).netloc != websocket.headers.get("host", ""):
         await websocket.close(code=1008)
         return
+    # Exige sessão de login (o middleware HTTP não cobre WebSocket).
+    if not authn.user_from_token(websocket.cookies.get(authn.SESSION_COOKIE)):
+        await websocket.close(code=1008)
+        return
     if not TERMINAL_TOKEN:
         await websocket.accept()
         await websocket.send_text("Terminal desativado: defina TERMINAL_TOKEN em infra/.env.\r\n")
@@ -1345,3 +1351,88 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 @app.get("/")
 def index():
     return FileResponse("static/index.html")
+
+
+# ---------- autenticação: login, sessão e troca de senha ----------
+# Todas as rotas /api exigem sessão, exceto as listadas aqui.
+AUTH_PUBLIC_PATHS = {"/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout"}
+# Com senha pendente de troca, só estas rotas funcionam.
+AUTH_PASSWORD_CHANGE_PATHS = {"/api/auth/password", "/api/auth/me", "/api/auth/logout"}
+
+
+@app.middleware("http")
+async def require_session(request: Request, call_next):
+    path = request.url.path
+    if not path.startswith("/api/") or path in AUTH_PUBLIC_PATHS:
+        return await call_next(request)
+    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
+    if not user:
+        return JSONResponse({"detail": "Não autenticado."}, status_code=401)
+    if user["must_change_password"] and path not in AUTH_PASSWORD_CHANGE_PATHS:
+        return JSONResponse({"detail": "password_change_required"}, status_code=403)
+    return await call_next(request)
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class PasswordChangeRequest(BaseModel):
+    current: str
+    new: str
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "desconhecido"
+
+
+@app.post("/api/auth/login")
+def auth_login(req: LoginRequest, request: Request, response: Response):
+    ip = _client_ip(request)
+    username = req.username.strip()
+    if authn.is_locked(ip):
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Aguarde 5 minutos.")
+    user = authn.check_credentials(username, req.password)
+    if not user:
+        authn.register_failure(ip)
+        _log_activity("auth", f"login falhou para '{username[:40]}' de {ip}")
+        raise HTTPException(status_code=401, detail="Usuário ou senha inválidos.")
+    authn.clear_failures(ip)
+    token = authn.create_session(user["username"])
+    response.set_cookie(
+        authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
+    )
+    _log_activity("auth", f"login de {user['username']} ({ip})")
+    return user
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request):
+    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autenticado.")
+    return {"username": user["username"], "must_change_password": user["must_change_password"]}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request, response: Response):
+    authn.destroy_session(request.cookies.get(authn.SESSION_COOKIE))
+    response.delete_cookie(authn.SESSION_COOKIE, path="/")
+    return {"status": "logged_out"}
+
+
+@app.post("/api/auth/password")
+def auth_password(req: PasswordChangeRequest, request: Request):
+    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autenticado.")
+    try:
+        authn.change_password(user["username"], req.current, req.new, keep_token=user["token"])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("auth", f"senha alterada por {user['username']}")
+    return {"status": "saved", "message": "Senha alterada com sucesso. Outras sessões foram encerradas."}
+
+
+authn.ensure_auth_store()

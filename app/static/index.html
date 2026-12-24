@@ -424,8 +424,34 @@
         <button data-adm-btn="aparencia" onclick="switchAdminCategory('aparencia')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">🎨 Aparência</button>
         <button data-adm-btn="komodo" onclick="switchAdminCategory('komodo')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">🦎 Komodo</button>
         <button data-adm-btn="producao" onclick="switchAdminCategory('producao')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">✅ Produção</button>
+        <button data-adm-btn="conta" onclick="switchAdminCategory('conta')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">👤 Conta</button>
         </nav>
         <div class="flex-1 min-w-0 space-y-6">
+      <section data-adm="conta" class="space-y-6">
+      <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-cyan-400">Conta de acesso</h3>
+          <span class="text-xs text-zinc-400">Logado como <strong id="acc-user" class="text-zinc-200">—</strong></span>
+        </div>
+        <form id="acc-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm" onsubmit="changeAccountPassword(event)">
+          <input id="acc-current" type="password" autocomplete="current-password" required placeholder="Senha atual" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:outline-none focus:border-cyan-400/60">
+          <input id="acc-new" type="password" autocomplete="new-password" required minlength="8" placeholder="Nova senha (mín. 8)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:outline-none focus:border-cyan-400/60">
+          <input id="acc-new2" type="password" autocomplete="new-password" required minlength="8" placeholder="Confirmar nova senha" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:outline-none focus:border-cyan-400/60">
+          <div class="sm:col-span-3 flex items-center gap-3">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-600/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-600/30">Alterar senha</button>
+            <span id="acc-msg" class="text-sm"></span>
+          </div>
+        </form>
+      </div>
+      <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="font-semibold text-slate-200">Sessão</h3>
+          <p class="text-xs text-zinc-400">Encerra o acesso neste navegador.</p>
+        </div>
+        <button onclick="logoutNow()" class="px-4 py-2 rounded-xl bg-rose-600/20 text-rose-300 border border-rose-500/30 text-sm">Sair</button>
+      </div>
+      </section>
+
       <section data-adm="geral" class="space-y-6">
       <div id="admin-config" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"></div>
 
@@ -669,6 +695,151 @@ PGID=1000</textarea>
   </div>
 
   <div id="toast" class="fixed bottom-16 md:bottom-5 right-5 hidden bg-slate-800 border border-cyan-500/50 text-sm px-4 py-3 rounded shadow-lg max-w-md z-50"></div>
+
+  <!-- Login: overlay de entrada e troca de senha obrigatória no primeiro acesso -->
+  <div id="login-overlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80">
+    <div class="w-full max-w-sm rounded-3xl p-6 space-y-5" style="background: rgba(15,23,42,.6); backdrop-filter: blur(48px); -webkit-backdrop-filter: blur(48px); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 64px rgba(0,0,0,.45);">
+      <div class="text-center space-y-1">
+        <div class="text-3xl">🔐</div>
+        <h1 class="text-lg font-semibold bg-gradient-to-r from-cyan-400 to-indigo-500 bg-clip-text text-transparent">VerticeLab</h1>
+        <p id="login-subtitle" class="text-xs text-zinc-400">Entre para acessar o painel</p>
+      </div>
+      <form id="login-form" class="space-y-3" onsubmit="submitLogin(event)">
+        <input id="login-user" autocomplete="username" required placeholder="Usuário" class="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-sm focus:outline-none focus:border-cyan-400/60">
+        <input id="login-pass" type="password" autocomplete="current-password" required placeholder="Senha" class="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-sm focus:outline-none focus:border-cyan-400/60">
+        <button type="submit" class="w-full py-2 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-cyan-500 to-indigo-500 hover:opacity-90">Entrar</button>
+      </form>
+      <form id="newpass-form" class="hidden space-y-3" onsubmit="submitNewPassword(event)">
+        <p class="text-xs text-amber-300">Primeiro acesso: defina uma nova senha antes de usar o painel.</p>
+        <input id="newpass-current" type="password" autocomplete="current-password" required placeholder="Senha atual" class="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-sm focus:outline-none focus:border-cyan-400/60">
+        <input id="newpass-1" type="password" autocomplete="new-password" required minlength="8" placeholder="Nova senha (mín. 8)" class="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-sm focus:outline-none focus:border-cyan-400/60">
+        <input id="newpass-2" type="password" autocomplete="new-password" required minlength="8" placeholder="Confirmar nova senha" class="w-full px-3 py-2 rounded-xl bg-slate-900/70 border border-white/10 text-sm focus:outline-none focus:border-cyan-400/60">
+        <button type="submit" class="w-full py-2 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-cyan-500 to-indigo-500 hover:opacity-90">Salvar e entrar</button>
+      </form>
+      <p id="login-error" class="hidden text-xs text-rose-400 text-center"></p>
+    </div>
+  </div>
+
+  <script>
+    // ---------- sessão: login, validação e expiração ----------
+    // Todas as chamadas /api passam por aqui. 401 abre o login; 403 com
+    // password_change_required abre a troca de senha obrigatória.
+    const _vlFetch = window.fetch.bind(window);
+    let _vlPanel = null;
+
+    window.fetch = async function (input, init) {
+      const res = await _vlFetch(input, init);
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      if (url.includes("/api/") && !url.includes("/api/auth/")) {
+        if (res.status === 401) showLoginPanel("login");
+        else if (res.status === 403) {
+          const body = await res.clone().json().catch(() => ({}));
+          if (body.detail === "password_change_required") showLoginPanel("newpass");
+        }
+      }
+      return res;
+    };
+
+    function showLoginPanel(name, prefillCurrent = "") {
+      const overlay = document.getElementById("login-overlay");
+      if (_vlPanel === name && !overlay.classList.contains("hidden")) return;
+      _vlPanel = name;
+      overlay.classList.remove("hidden");
+      document.getElementById("login-form").classList.toggle("hidden", name !== "login");
+      document.getElementById("newpass-form").classList.toggle("hidden", name !== "newpass");
+      document.getElementById("login-subtitle").textContent =
+        name === "login" ? "Entre para acessar o painel" : "Troca de senha obrigatória";
+      if (prefillCurrent) document.getElementById("newpass-current").value = prefillCurrent;
+      showLoginError("");
+    }
+
+    function showLoginError(msg) {
+      const el = document.getElementById("login-error");
+      el.textContent = msg;
+      el.classList.toggle("hidden", !msg);
+    }
+
+    async function submitLogin(event) {
+      event.preventDefault();
+      const username = document.getElementById("login-user").value.trim();
+      const password = document.getElementById("login-pass").value;
+      showLoginError("");
+      const res = await _vlFetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showLoginError(data.detail || "Não foi possível entrar.");
+        return;
+      }
+      if (data.must_change_password) {
+        showLoginPanel("newpass", password);
+        return;
+      }
+      location.reload();
+    }
+
+    async function submitNewPassword(event) {
+      event.preventDefault();
+      const current = document.getElementById("newpass-current").value;
+      const n1 = document.getElementById("newpass-1").value;
+      const n2 = document.getElementById("newpass-2").value;
+      if (n1 !== n2) {
+        showLoginError("As senhas não coincidem.");
+        return;
+      }
+      const res = await _vlFetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ current, new: n1 }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showLoginError(data.detail || "Não foi possível trocar a senha.");
+        return;
+      }
+      location.reload();
+    }
+
+    async function logoutNow() {
+      await _vlFetch("/api/auth/logout", { method: "POST" });
+      location.reload();
+    }
+
+    async function changeAccountPassword(event) {
+      event.preventDefault();
+      const msg = document.getElementById("acc-msg");
+      const current = document.getElementById("acc-current").value;
+      const n1 = document.getElementById("acc-new").value;
+      const n2 = document.getElementById("acc-new2").value;
+      const show = (text, ok) => {
+        msg.className = `text-sm ${ok ? "text-emerald-400" : "text-rose-400"}`;
+        msg.textContent = text;
+      };
+      if (n1 !== n2) return show("As senhas não coincidem.", false);
+      const res = await _vlFetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ current, new: n1 }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return show(data.detail || "Não foi possível trocar a senha.", false);
+      document.getElementById("acc-form").reset();
+      show(data.message || "Senha alterada.", true);
+    }
+
+    // Validação ao abrir a página: sem sessão, mostra o login.
+    (async function checkSession() {
+      const res = await _vlFetch("/api/auth/me");
+      if (res.status === 401) return showLoginPanel("login");
+      const me = await res.json();
+      document.getElementById("acc-user").textContent = me.username;
+      if (me.must_change_password) return showLoginPanel("newpass");
+      document.getElementById("login-overlay").classList.add("hidden");
+    })();
+  </script>
 
   <script>
     (function greet() {
