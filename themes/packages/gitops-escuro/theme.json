@@ -1,0 +1,30 @@
+{
+  "id": "gitops-escuro",
+  "name": "GitOps Escuro",
+  "author": "VerticeLab",
+  "version": "1.0.0",
+  "verticelab": ">=0.1.0",
+  "mode": "dark",
+  "description": "Mockup 02 — detalhe GitOps escuro, acento verde-azulado e cartões densos.",
+  "accent": "#2dd4bf",
+  "wallpaper": "nenhum",
+  "tokens": {
+    "--vl-bg": "#0b0f14",
+    "--vl-surface": "#111820",
+    "--vl-surface-muted": "#16202b",
+    "--vl-border": "#243242",
+    "--vl-text": "#edf2f7",
+    "--vl-text-muted": "#9fb0c3",
+    "--vl-accent": "#2dd4bf",
+    "--vl-success": "#35b26f",
+    "--vl-warning": "#d97706",
+    "--vl-danger": "#e5484d",
+    "--vl-radius-card": "10px",
+    "--vl-radius-control": "10px",
+    "--vl-panel-opacity": "0.88",
+    "--vl-wallpaper-blur": "18px",
+    "--vl-wallpaper-overlay": "0.35",
+    "--vl-font": "system-ui, sans-serif",
+    "--vl-space": "12px"
+  }
+}

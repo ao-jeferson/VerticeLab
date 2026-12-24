@@ -139,3 +139,50 @@ Não vender como produto pronto. Postar como construção pública:
 7. Abrir o repositório.
 8. Post no Reddit pedindo crítica e colaboradores.
 9. Migrar serviços reais do Caronte um por vez, só depois da prova.
+
+## 4. Front novo — estado após a branch `feat/front-casa-gitops` (24/12/2026)
+
+> Para o Claude continuar: leia `docs/design/CLAUDE_THEME_GUIDE.md`, `docs/design/FRONT_API_INVENTORY.md` e o plano de implementação do front antes de mexer. Esta seção registra o que foi provado nesta branch e o que continua aberto. **Não faça merge sem aprovação do Jeferson. Não abra o repositório. Não invente dado na tela. Sem termos de Kubernetes.**
+
+### Implementado e provado nesta branch
+- [x] Fase 0: inventário de APIs e telas em `docs/design/FRONT_API_INVENTORY.md` (rotas reais de `app/main.py`, funções de `app/static/index.html`, estado de `frontend/`).
+- [x] Fundação Svelte em `frontend/` sem Tailwind via CDN: rotas Início/Apps/Loja/Alertas/Mais e detalhe de app em `#/app/<nome>`, navegação lateral no desktop e inferior no mobile.
+- [x] Tela inicial Casa com AppCard, busca, cartões de saúde/armazenamento em linguagem simples e alertas acionáveis derivados de containers, rotas e disco reais.
+- [x] Login pela API real (`/api/auth/me`, `/api/auth/login`); dados reais de containers, rotas, sistema, catálogo, Komodo, SMART e histórico onde a API entrega.
+- [x] Motor de temas encapsulados: manifesto `theme.json`, validação contra lista permitida de tokens, recusa de JavaScript/valores inseguros, importar/exportar tema na interface (Mais → Temas prontos).
+- [x] Temas dos prints prontos como pacotes em `themes/packages/`: `casa-escuro` (01), `gitops-escuro` (02), `operacao-escuro` (03), `claro-carro` (04), `aparencia-papel-de-parede` (05), `mobile-claro-carro` (06) e `mobile-gitops-claro` (07), cada um com `theme.json`, `tokens.css`, `preview.svg` e `README.md`.
+- [x] Papel de parede trocável: presets genéricos em `themes/wallpapers/` e `frontend/public/wallpapers/` (carro/estrada/céu, nenhuma foto pessoal), upload local só no dispositivo, desfoque, escurecimento/clareamento e transparência dos cartões persistidos por dispositivo.
+- [x] Correção do build preexistente: `@sveltejs/vite-plugin-svelte` alinhado à linha 3 (Svelte 4 + Vite 5); `npm test` e `npm run build` passam.
+- [x] Front atual `app/static/index.html` preservado e acessível; nada foi apagado.
+
+### Lacunas de API encontradas (não inventar dado para cobrir)
+- [ ] Backup/Kopia: nenhuma API de último backup, próximo backup ou restore testado, nem por app. A tela mostra "não configurado".
+- [ ] Drift/commit/deploy/rollback por app: nenhuma API; só existe `GET /api/history` geral do repositório de stacks.
+- [ ] Alertas com idade/origem: nenhuma API; alertas atuais são derivados no front de containers/rotas/disco.
+- [ ] Ícone e descrição curta por app instalado: `/api/containers` não entrega; catálogo entrega para a loja.
+- [ ] Troca de senha obrigatória (`must_change_password`) ainda não tem tela no front novo.
+- [ ] Ações de container (start/stop/restart) existem na API, mas não foram expostas nesta entrega.
+
+### Próximas fases (plano de implementação do front)
+- [ ] Fase 3 — detalhe GitOps completo: depende de API de commit/drift/deploy/rollback por app; DriftBanner com diff e decisão explícita, DeployTimeline, BackupCard real.
+- [ ] Fase 4 — operação: HostCard completo, alertas com idade e próxima ação, backup/restore com confirmação.
+- [ ] Fase 5 — loja e instalação GitOps nesta interface: mostrar stack/rota/redes/volumes/backup gerados, confirmar antes de commitar e disparar deploy, provar com app descartável.
+- [ ] Fase 6 — polimento e prova: contraste WCAG AA nos dois temas sobre papel de parede, teclado/foco, prints desktop/mobile claro/escuro para aprovação do Jeferson antes de merge.
+- [ ] Servir o front novo pelo FastAPI sem derrubar o atual (rota própria ou flag), só depois da prova visual.
+
+### Critérios de aceite para continuar
+1. Usuário de CasaOS entende a tela inicial em poucos segundos.
+2. Usuário técnico encontra commit, drift e rollback sem caçar menu — quando a API existir.
+3. Alerta diz o que quebrou, desde quando e qual é a próxima ação.
+4. Tema claro com papel de parede continua legível no desktop e no mobile.
+5. Nenhum estado importante depende só de cor.
+6. `npm test` e `npm run build` verdes em `frontend/` antes de qualquer PR.
+
+### O que não fazer
+- Sem merge na `main` sem aprovação do Jeferson; trabalho em branch e PR.
+- Sem abrir o repositório nem postar em lugar nenhum sem autorização nova.
+- Sem inventar métrica, commit, backup, drift ou app para deixar a tela bonita.
+- Sem termos de Kubernetes; o produto é Docker Compose, Komodo, Traefik e Git.
+- Sem JavaScript arbitrário dentro de tema; tema é manifesto + tokens validados.
+- Sem versionar foto pessoal como papel de parede; só imagem genérica permitida ou referência substituível.
+- Sem reescrever backend em Rust nem trocar a arquitetura GitOps/Komodo/Traefik neste escopo.
