@@ -1,0 +1,30 @@
+{
+  "id": "mobile-claro-carro",
+  "name": "Mobile Claro Carro",
+  "author": "VerticeLab",
+  "version": "1.0.0",
+  "verticelab": ">=0.1.0",
+  "mode": "light",
+  "description": "Mockup 06 — claro romã para mobile, painéis mais opacos e raio maior.",
+  "accent": "#c92a42",
+  "wallpaper": "carro-generico.svg",
+  "tokens": {
+    "--vl-bg": "#f4f6f8",
+    "--vl-surface": "#ffffff",
+    "--vl-surface-muted": "#eef2f5",
+    "--vl-border": "#d7e0e8",
+    "--vl-text": "#17212b",
+    "--vl-text-muted": "#5b6b7b",
+    "--vl-accent": "#c92a42",
+    "--vl-success": "#178a50",
+    "--vl-warning": "#b45309",
+    "--vl-danger": "#c92a42",
+    "--vl-radius-card": "18px",
+    "--vl-radius-control": "10px",
+    "--vl-panel-opacity": "0.94",
+    "--vl-wallpaper-blur": "16px",
+    "--vl-wallpaper-overlay": "0.18",
+    "--vl-font": "system-ui, sans-serif",
+    "--vl-space": "14px"
+  }
+}

@@ -1,0 +1,188 @@
+# VerticeLab — checklist de abertura pública e melhorias
+
+Data: 24/12/2026
+Tese: **“Cosmos-like experience, GitOps-native underneath.”**
+Experiência integrada de dashboard e loja, mas o repositório Git é a fonte da verdade.
+
+## 1. Antes de abrir o repositório
+
+### Segurança — bloqueante
+- [ ] Tirar o `komodo-mongo` da rede `proxy`; banco só na rede interna da stack.
+- [ ] Fixar versões de todas as imagens; eliminar `latest` de cloudflared, Komodo, Kopia e demais serviços.
+- [ ] Desligar o dashboard inseguro do Traefik (`insecure: true`).
+- [ ] Remover `--insecure` do Kopia ou documentar por que ele só pode rodar atrás de autenticação forte.
+- [ ] Exigir Cloudflare Access, ou autenticação equivalente, nas rotas administrativas: VerticeLab, Komodo, Traefik e Kopia.
+- [ ] Rodar varredura de segredos no histórico inteiro do Git, não só nos arquivos atuais.
+- [ ] Confirmar que nenhum `.env`, token, domínio pessoal, IP interno ou dado do homelab real está versionado.
+- [ ] Revisar permissões do socket Docker e deixar claro no README que acesso à UI equivale, na prática, a controle do host.
+- [ ] Criar `SECURITY.md` com canal privado para reportar vulnerabilidade.
+
+### Prova de que funciona — bloqueante
+- [ ] Subir a infra completa numa máquina limpa, de preferência o Dell 5400, seguindo só o README.
+- [ ] Validar os parâmetros reais do Komodo para Resource Sync, `RunSync` e `DeployStack` na versão fixada.
+- [ ] Publicar um app descartável pela Loja: gerar compose, commitar, push, webhook, Komodo sobe a stack e a rota `<app>.dominio` responde.
+- [ ] Remover esse app pelo fluxo previsto e confirmar que Git, Komodo e proxy ficam consistentes.
+- [ ] Testar reconstrução: apagar uma stack da máquina, sincronizar do Git e confirmar que ela volta.
+- [ ] Testar backup e restauração de pelo menos um volume com o Kopia. Backup sem restore testado é esperança, não backup.
+- [ ] Registrar tempo de instalação do zero e os pré-requisitos reais: Debian, domínio, Cloudflare Tunnel, GitHub e recursos mínimos.
+
+### Produto e documentação
+- [ ] Escolher a licença antes do primeiro post. Decidir se quer permitir uso comercial livre, copyleft ou modelo source-available.
+- [ ] README em inglês, curto na primeira tela: problema, tese, screenshot, arquitetura e instalação.
+- [ ] Diagrama simples: Loja gera compose → commit no Git → Komodo aplica → Traefik publica `<app>.dominio` → Kopia protege os dados.
+- [ ] Tabela honesta de comparação com Cosmos, CasaOS, Runtipi, Sencho, Dockhand/Arcane e Komodo puro.
+- [ ] Seção “What VerticeLab is not”: não é Kubernetes, não é PaaS para publicar código, não substitui backup externo, não promete suporte 24/7.
+- [ ] `CONTRIBUTING.md`: como rodar local, padrão de commit/PR, como propor app para a loja e como reportar bug.
+- [ ] `CODE_OF_CONDUCT.md` simples.
+- [ ] Templates de issue: bug, feature, novo app e dúvida de instalação.
+- [ ] Roadmap público em três horizontes: agora, próximo, depois. Sem prometer data que não vai cumprir.
+- [ ] Issues iniciais pequenas e bem descritas, com etiqueta `good first issue` só onde realmente for simples.
+- [ ] Changelog com a primeira versão pública claramente marcada como alpha/protótipo validado, conforme o teste no Dell.
+
+## 2. Melhorias de arquitetura
+
+### Prioridade alta
+1. **Contrato de stack versionado**
+   - Definir um schema mínimo para cada app: nome, imagem, porta interna, volumes, variáveis, healthcheck, backup e exposição.
+   - A Loja gera compose a partir desse contrato; o usuário pode editar o compose depois sem a UI sobrescrever tudo.
+
+2. **Drift visível**
+   - Mostrar quando o que roda difere do Git: stack alterada na mão, container parado, imagem divergente ou rota sem stack correspondente.
+   - Botão “reconciliar” deve mostrar diff antes de aplicar. Nada de mágica silenciosa.
+
+3. **Atualizações por PR**
+   - Renovate abre PR de imagem; merge dispara deploy.
+   - Para apps críticos, permitir janela de atualização e rollback pelo commit anterior.
+
+4. **Segredos fora do Git, mas com caminho claro**
+   - Começar com `.env` local e `.env.example`.
+   - Depois avaliar SOPS/age ou OpenBao para quem quiser GitOps mais sério.
+   - A UI nunca deve exibir segredo inteiro depois de salvo.
+
+5. **Backup por app**
+   - Cada stack declara volumes e bancos que entram no backup.
+   - Mostrar último backup, último restore testado e destino.
+   - Separar backup local de cópia fora da máquina.
+
+6. **Healthchecks obrigatórios**
+   - App sem healthcheck entra como “não verificado”.
+   - Deploy só é sucesso quando o container está saudável ou quando o app declara que não tem healthcheck.
+
+### Prioridade média
+7. **Catálogo de apps curado, não infinito**
+   - Começar com poucos apps bem testados: Immich, Nextcloud, Paperless, Jellyfin, Vaultwarden, Homepage e Uptime Kuma.
+   - Cada app do catálogo precisa de compose testado, volumes, backup e notas de exposição.
+
+8. **Multi-host sem complicar o começo**
+   - Primeiro um host excelente.
+   - Depois usar Komodo Periphery para Dell, IdeaPad e desktop, com stacks por host no repositório.
+
+9. **Autenticação em camadas**
+   - Cloudflare Access na borda para administração.
+   - Autenticação própria do VerticeLab para uso local.
+   - Futuro: OIDC para apps que suportam, sem tentar virar provedor de identidade completo no início.
+
+10. **Observabilidade simples**
+    - CPU, RAM, disco, temperatura, containers parados e último deploy.
+    - Alertas só para o que exige ação: disco cheio, backup falhou, stack caiu, certificado/túnel quebrou.
+
+11. **Modo somente leitura**
+    - Permitir abrir o dashboard para ver estado sem poder deployar, apagar ou abrir terminal.
+    - Terminal web deve ser recurso administrativo, desligável.
+
+12. **Importação do homelab existente**
+    - Ferramenta para ler compose existente e gerar stack no padrão VerticeLab.
+    - Isso ajuda quem já tem Caronte bagunçado, começando por você.
+
+### Evitar por enquanto
+- Kubernetes.
+- Loja com centenas de apps não testados.
+- Provedor de identidade próprio completo.
+- Cluster, alta disponibilidade e promessas enterprise.
+- Reescrever tudo em Rust antes de provar o fluxo. A migração pode esperar o produto andar.
+
+## 3. Post no Reddit
+
+### Antes de postar
+- [ ] Repositório público, README com screenshot e instalação testada.
+- [ ] Pelo menos uma issue boa para contribuidor e uma discussão aberta para feedback.
+- [ ] Ler as regras do subreddit escolhido, especialmente autopromoção.
+- [ ] Preparar respostas honestas para: “por que não Cosmos?”, “por que não Sencho?”, “por que não só Komodo?”, “qual a licença?” e “isso roda em Raspberry Pi?”.
+
+### Ângulo recomendado
+Não vender como produto pronto. Postar como construção pública:
+
+> I wanted a Cosmos/CasaOS-like homelab dashboard, but with Git as the source of truth. So I built VerticeLab: an app store generates Compose stacks, commits them to Git, Komodo deploys them, Traefik exposes `<app>.domain` behind a Cloudflare Tunnel, and Kopia handles backups. It is early and I am looking for criticism and contributors, especially around the Komodo sync flow and stack contract.
+
+### O que pedir no post
+- Crítica da arquitetura.
+- Teste de instalação em hardware diferente.
+- Apps que deveriam entrar no catálogo inicial.
+- Colaboradores para documentação, catálogo e validação do Komodo.
+- Comparações que você pode ter perdido.
+
+### Depois do post
+- [ ] Responder rápido e sem defensiva nas primeiras horas.
+- [ ] Transformar críticas válidas em issues públicas.
+- [ ] Agradecer quem testar e registrar hardware/resultado.
+- [ ] Não prometer feature para ganhar upvote.
+- [ ] Publicar um follow-up só quando houver progresso real: primeiro app publicado, restore testado ou primeira contribuição externa.
+
+## 4. Ordem prática sugerida
+
+1. Dell limpo + VerticeLab em paralelo ao Caronte.
+2. Corrigir segurança bloqueante.
+3. Provar um app descartável ponta a ponta.
+4. Testar restore de um volume.
+5. Licença, README em inglês, screenshot e diagrama.
+6. Issues iniciais e roadmap.
+7. Abrir o repositório.
+8. Post no Reddit pedindo crítica e colaboradores.
+9. Migrar serviços reais do Caronte um por vez, só depois da prova.
+
+## 4. Front novo — estado após a branch `feat/front-casa-gitops` (24/12/2026)
+
+> Para o Claude continuar: leia `docs/design/CLAUDE_THEME_GUIDE.md`, `docs/design/FRONT_API_INVENTORY.md` e o plano de implementação do front antes de mexer. Esta seção registra o que foi provado nesta branch e o que continua aberto. **Não faça merge sem aprovação do Jeferson. Não abra o repositório. Não invente dado na tela. Sem termos de Kubernetes.**
+
+### Implementado e provado nesta branch
+- [x] Fase 0: inventário de APIs e telas em `docs/design/FRONT_API_INVENTORY.md` (rotas reais de `app/main.py`, funções de `app/static/index.html`, estado de `frontend/`).
+- [x] Fundação Svelte em `frontend/` sem Tailwind via CDN: rotas Início/Apps/Loja/Alertas/Mais e detalhe de app em `#/app/<nome>`, navegação lateral no desktop e inferior no mobile.
+- [x] Tela inicial Casa com AppCard, busca, cartões de saúde/armazenamento em linguagem simples e alertas acionáveis derivados de containers, rotas e disco reais.
+- [x] Login pela API real (`/api/auth/me`, `/api/auth/login`); dados reais de containers, rotas, sistema, catálogo, Komodo, SMART e histórico onde a API entrega.
+- [x] Motor de temas encapsulados: manifesto `theme.json`, validação contra lista permitida de tokens, recusa de JavaScript/valores inseguros, importar/exportar tema na interface (Mais → Temas prontos).
+- [x] Temas dos prints prontos como pacotes em `themes/packages/`: `casa-escuro` (01), `gitops-escuro` (02), `operacao-escuro` (03), `claro-carro` (04), `aparencia-papel-de-parede` (05), `mobile-claro-carro` (06) e `mobile-gitops-claro` (07), cada um com `theme.json`, `tokens.css`, `preview.svg` e `README.md`.
+- [x] Papel de parede trocável: presets genéricos em `themes/wallpapers/` e `frontend/public/wallpapers/` (carro/estrada/céu, nenhuma foto pessoal), upload local só no dispositivo, desfoque, escurecimento/clareamento e transparência dos cartões persistidos por dispositivo.
+- [x] Correção do build preexistente: `@sveltejs/vite-plugin-svelte` alinhado à linha 3 (Svelte 4 + Vite 5); `npm test` e `npm run build` passam.
+- [x] Front atual `app/static/index.html` preservado e acessível; nada foi apagado.
+
+### Lacunas de API encontradas (não inventar dado para cobrir)
+- [ ] Backup/Kopia: nenhuma API de último backup, próximo backup ou restore testado, nem por app. A tela mostra "não configurado".
+- [ ] Drift/commit/deploy/rollback por app: nenhuma API; só existe `GET /api/history` geral do repositório de stacks.
+- [ ] Alertas com idade/origem: nenhuma API; alertas atuais são derivados no front de containers/rotas/disco.
+- [ ] Ícone e descrição curta por app instalado: `/api/containers` não entrega; catálogo entrega para a loja.
+- [ ] Troca de senha obrigatória (`must_change_password`) ainda não tem tela no front novo.
+- [ ] Ações de container (start/stop/restart) existem na API, mas não foram expostas nesta entrega.
+
+### Próximas fases (plano de implementação do front)
+- [ ] Fase 3 — detalhe GitOps completo: depende de API de commit/drift/deploy/rollback por app; DriftBanner com diff e decisão explícita, DeployTimeline, BackupCard real.
+- [ ] Fase 4 — operação: HostCard completo, alertas com idade e próxima ação, backup/restore com confirmação.
+- [ ] Fase 5 — loja e instalação GitOps nesta interface: mostrar stack/rota/redes/volumes/backup gerados, confirmar antes de commitar e disparar deploy, provar com app descartável.
+- [ ] Fase 6 — polimento e prova: contraste WCAG AA nos dois temas sobre papel de parede, teclado/foco, prints desktop/mobile claro/escuro para aprovação do Jeferson antes de merge.
+- [ ] Servir o front novo pelo FastAPI sem derrubar o atual (rota própria ou flag), só depois da prova visual.
+
+### Critérios de aceite para continuar
+1. Usuário de CasaOS entende a tela inicial em poucos segundos.
+2. Usuário técnico encontra commit, drift e rollback sem caçar menu — quando a API existir.
+3. Alerta diz o que quebrou, desde quando e qual é a próxima ação.
+4. Tema claro com papel de parede continua legível no desktop e no mobile.
+5. Nenhum estado importante depende só de cor.
+6. `npm test` e `npm run build` verdes em `frontend/` antes de qualquer PR.
+
+### O que não fazer
+- Sem merge na `main` sem aprovação do Jeferson; trabalho em branch e PR.
+- Sem abrir o repositório nem postar em lugar nenhum sem autorização nova.
+- Sem inventar métrica, commit, backup, drift ou app para deixar a tela bonita.
+- Sem termos de Kubernetes; o produto é Docker Compose, Komodo, Traefik e Git.
+- Sem JavaScript arbitrário dentro de tema; tema é manifesto + tokens validados.
+- Sem versionar foto pessoal como papel de parede; só imagem genérica permitida ou referência substituível.
+- Sem reescrever backend em Rust nem trocar a arquitetura GitOps/Komodo/Traefik neste escopo.
