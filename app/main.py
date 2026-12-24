@@ -46,10 +46,16 @@ def _load_catalog() -> list[dict]:
             ref = item
             name = item.replace("-", " ").title()
             tags = ["Self-Hosted"]
-        else:
+        elif isinstance(item, list) and item:
+            ref = str(item[0]).lower().replace(" ", "-")
+            name = str(item[0])
+            tags = ["Self-Hosted"]
+        elif isinstance(item, dict):
             ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
             name = item.get("Name") or ref
             tags = item.get("Tags") or ["Self-Hosted"]
+        else:
+            continue
         if not ref:
             continue
         defaults = FEATURED_DEFAULTS.get(ref, {"image": f"{ref}:latest", "port": 8080})
