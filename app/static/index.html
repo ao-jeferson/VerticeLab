@@ -69,7 +69,12 @@
       <section>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 class="text-base sm:text-lg font-semibold">Containers em Execução</h2>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="grid-density" onchange="setGridDensity(this.value)" class="text-xs px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300">
+              <option value="compact">Grade: Compacta</option>
+              <option value="default" selected>Grade: Padrão</option>
+              <option value="wide">Grade: Ampla</option>
+            </select>
             <select id="filter-stack-net" onchange="applyContainerFilter()" class="text-xs px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300">
               <option value="">Todas Stacks / Redes</option>
             </select>
@@ -442,9 +447,20 @@ PGID=1000</textarea>
       renderMoreContainers();
     }
 
+    function setGridDensity(mode) {
+      localStorage.setItem("verticelab_density", mode);
+      const grid = document.getElementById("containers-grid");
+      const map = {
+        compact: "grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2.5 text-sm",
+        default: "grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 text-sm",
+        wide: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 text-sm",
+      };
+      grid.className = map[mode] || map.default;
+    }
+
     async function loadContainers() {
       const grid = document.getElementById("containers-grid");
-      const cachedRaw = localStorage.getItem("verticelab_containers");
+      const cachedRaw = localStorage.getItem("verticelab_containers_v2");
       if (cachedRaw && !allContainersCache.length) {
         try {
           allContainersCache = JSON.parse(cachedRaw);
@@ -461,7 +477,7 @@ PGID=1000</textarea>
       const freshRaw = JSON.stringify(fresh);
       if (freshRaw === cachedRaw && renderedContainers > 0) return;
 
-      localStorage.setItem("verticelab_containers", freshRaw);
+      localStorage.setItem("verticelab_containers_v2", freshRaw);
       allContainersCache = fresh;
       populateStackNetFilter();
       applyContainerFilter();
@@ -482,11 +498,12 @@ PGID=1000</textarea>
         const slug = (c.name || "").toLowerCase().replace(/_migrated.*$/, "").replace(/-\d+$/, "").replace(/^verticelab-/, "");
         const shortName = slug || c.name;
         const iconUrl = `https://cdn.jsdelivr.net/gh/selfhst/icons/svg/${slug}.svg`;
-        const clickAttr = c.url ? `onclick="window.open('${c.url}', '_blank')"` : "";
-        const cursorCls = c.url ? "cursor-pointer" : "";
+        const clickAttr = c.url
+          ? `onclick="window.open('${c.url}', '_blank')"`
+          : `onclick="showToast('${c.name} não possui rota/porta web exposta')"`;
         return `
-        <div ${clickAttr} class="aspect-square p-3 rounded-2xl bg-zinc-900/80 border border-zinc-800 hover:border-indigo-500/40 flex flex-col justify-between relative transition ${cursorCls}">
-          <div class="flex items-center justify-between">
+        <div ${clickAttr} class="aspect-square p-2.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 hover:border-indigo-500/50 flex flex-col justify-between relative transition cursor-pointer">
+          <div class="flex items-center justify-between z-10">
             <span class="w-2 h-2 rounded-full ${isUp ? "bg-emerald-400" : "bg-zinc-500"}" title="${c.status}"></span>
             <div class="relative" onclick="event.stopPropagation()">
               <button onclick="toggleMenu('${c.name}')" class="px-1.5 py-0.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white font-bold">⋮</button>
@@ -499,9 +516,9 @@ PGID=1000</textarea>
               </div>
             </div>
           </div>
-          <div class="flex-1 flex items-center justify-center p-2">
-            <img src="${iconUrl}" loading="lazy" alt="${shortName}" class="w-14 h-14 sm:w-16 sm:h-16 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-            <div style="display:none" class="w-14 h-14 rounded-2xl bg-zinc-800 items-center justify-center font-bold text-indigo-400 text-2xl">${initial}</div>
+          <div class="flex-1 flex items-center justify-center p-1 overflow-hidden">
+            <img src="${iconUrl}" loading="lazy" alt="${shortName}" class="w-20 h-20 sm:w-24 sm:h-24 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <div style="display:none" class="w-16 h-16 rounded-2xl bg-zinc-800 items-center justify-center font-bold text-indigo-400 text-2xl">${initial}</div>
           </div>
           <div class="font-medium text-xs text-center truncate text-zinc-200">${shortName}</div>
         </div>
@@ -588,7 +605,10 @@ PGID=1000</textarea>
       const data = await res.json();
       if (!res.ok) return showToast(data.detail || "Erro na ação", true);
       showToast(data.message);
-      loadContainers();
+      const savedDensity = localStorage.getItem("verticelab_density") || "default";
+    document.getElementById("grid-density").value = savedDensity;
+    setGridDensity(savedDensity);
+    loadContainers();
     }
 
     let currentEditingFilePath = "";
@@ -919,6 +939,9 @@ ${appNets}
     window.addEventListener("resize", detectDeviceInterface);
     syncAdminYaml();
     renderCategoryChips();
+    const savedDensity = localStorage.getItem("verticelab_density") || "default";
+    document.getElementById("grid-density").value = savedDensity;
+    setGridDensity(savedDensity);
     loadContainers();
     loadSystem();
     loadWeather();
