@@ -1,22 +1,31 @@
-# Roadmap — VerticeLab
+# Roadmap Curado — VerticeLab (HexCasa + Atrio + Cosmos Cloud)
 
-## v1.0.0 (Concluída)
-- Infra base (`Traefik + cloudflared + Komodo + Kopia + VerticeLab UI`).
-- Loja GitOps com catálogo `selfh.st` + `git push`.
+## Curadoria: O que entra vs. O que fica fora
+- **Fica fora (anti-bagunça):** Instalação local fora do Git, proxy próprio (usamos **Traefik**), autenticação própria pesada (usamos **Cloudflare Access / Authelia**).
+- **Entra (melhor dos 3 mundos):** Visual limpo e *Command Deck* (**Atrio / HexCasa**), métricas por container e file manager (**HexCasa**), segurança de rotas e marketplace curado (**Cosmos Cloud**), tudo 100% **GitOps** via **Komodo**.
 
-## v1.1.0 (Concluída)
-- Métricas do sistema (CPU Load, RAM, Disco).
-- Visualizador de logs por container e rotas ativas do Traefik.
-- Política de versionamento SemVer.
+---
 
-## v1.2.0 (Atual)
-- Explorador de arquivos estilo Atrio (`/srv/stacks`).
-- Página de Administração com status das integrações e checklist de produção.
+## Entregue (v1.0 → v2.7)
+- **Dashboard & UX:** Cards quadrados estilo Atrio com ícones `selfh.st`, menu `⋮` (Settings com CPU/RAM, Logs), Widgets (Tempo, Tarefas, Komodo) e detecção automática PC/Mobile.
+- **Monitoramento:** CPU, Temperatura, RAM, Partições, Redes (WAN/LAN/Tailscale), DNS (AdGuard/Pi-hole), Rotas Traefik clicáveis com health-check HTTP e Histórico GitOps.
+- **Loja GitOps:** Catálogo `selfh.st` com categorizador persistente, paginação, sinalização de instalados, preview YAML, `.env` e notificações Webhook.
+- **Admin & Arquivos:** Explorador de arquivos `/srv/stacks` e Configuração Form/YAML.
 
-## v1.3.0 (Próxima)
-- Envio de variáveis `.env` direto para a API do Komodo na publicação.
-- Templates completos (multi-container com Postgres/Redis) na Loja GitOps.
+---
 
-## v2.0.0 (Produto Final)
-- Histórico de deploys do Komodo integrado dentro do Command Deck.
-- Terminal web por container (estilo HexCasa) e multi-nó (gerenciar `caronte` + novos servidores).
+## Próximas Versões
+
+### v2.8 — Operação & Controle
+- **Ações de Container via API do Komodo:** Start, Stop, Restart e Update direto pelo menu `⋮` mantendo o GitOps sincronizado.
+- **Terminal Web:** Console rápido por container/host integrado ao painel (inspirado no HexCasa).
+- **Edição no File Manager:** Editar arquivos de configuração em `/srv/stacks` direto pelo navegador.
+
+### v2.9 — Hardware, Rede & Segurança (HexCasa + Cosmos)
+- **Saúde de Discos (SMART):** Temperatura e status de HDs/NVMe/MergerFS no Monitoramento.
+- **Middlewares Traefik (estilo Cosmos):** Ativar/desativar Rate Limit e GeoBlock por rota direto na interface.
+
+### v3.0 — Produto Final (Multi-Nó)
+- **Multi-Servidor:** Gerenciar `caronte` e novos servidores a partir de um único VerticeLab (via Komodo Periphery).
+- **Templates Multi-Container:** Apps completos (App + Postgres + Redis) com 1 clique na Loja GitOps.
+- **Activity Feed Unificado:** Linha do tempo única de deploys, alertas, backups (Kopia) e atualizações (Renovate).
