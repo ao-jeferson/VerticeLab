@@ -457,15 +457,23 @@ PGID=1000</textarea>
         grid.innerHTML = `<p class="text-slate-500">Nenhuma rota Traefik ativa no momento.</p>`;
         return;
       }
-      grid.innerHTML = data.routes.map(r => `
-        <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between">
-          <div class="truncate pr-2">
-            <div class="font-medium truncate">${r.name}</div>
-            <div class="text-xs text-cyan-400 truncate">${r.rule}</div>
+      grid.innerHTML = data.routes.map(r => {
+        const badge = r.ok
+          ? `<span class="text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-400">● ${r.http_code} OK</span>`
+          : `<span class="text-xs px-2 py-0.5 rounded bg-red-950 text-red-400">● ${r.http_code || "OFF"}</span>`;
+        const link = r.url
+          ? `<a href="${r.url}" target="_blank" class="font-medium text-cyan-400 hover:underline truncate block">${r.name} ↗</a>`
+          : `<div class="font-medium truncate">${r.name}</div>`;
+        return `
+          <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+            <div class="truncate pr-2">
+              ${link}
+              <div class="text-xs text-slate-500 truncate">${r.host || r.rule}</div>
+            </div>
+            <div class="shrink-0">${badge}</div>
           </div>
-          <span class="text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-400">${r.status || "enabled"}</span>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     async function loadHistory() {

@@ -2,8 +2,10 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -405,20 +407,49 @@ def get_containers():
         return {"containers": [], "error": str(exc)}
 
 
+ROUTES_HEALTH_CACHE: dict[str, tuple[float, dict]] = {}
+
+
+async def _check_route_health(url: str) -> dict:
+    now = time.time()
+    cached = ROUTES_HEALTH_CACHE.get(url)
+    if cached and (now - cached[0]) < 60:
+        return cached[1]
+    try:
+        async with httpx.AsyncClient(timeout=2.0, follow_redirects=True) as client:
+            r = await client.get(url)
+            ok = r.status_code < 400
+            res = {"ok": ok, "code": r.status_code}
+    except Exception:
+        res = {"ok": False, "code": 0}
+    ROUTES_HEALTH_CACHE[url] = (now, res)
+    return res
+
+
 @app.get("/api/routes")
 async def get_traefik_routes():
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
             resp = await client.get(f"{TRAEFIK_API_URL}/api/http/routers")
             resp.raise_for_status()
-            routers = resp.json()
-            return {
-                "routes": [
-                    {"name": r.get("name"), "rule": r.get("rule"), "status": r.get("status")}
-                    for r in routers
-                    if r.get("provider") == "docker"
-                ]
-            }
+            routers = [r for r in resp.json() if r.get("provider") == "docker"]
+
+        routes = []
+        tasks = []
+        for r in routers:
+            rule = r.get("rule", "")
+            m = re.search(r"Host\(`([^`]+)`\)", rule)
+            host = m.group(1) if m else ""
+            url = f"https://{host}" if host else ""
+            app_name = r.get("name", "").split("@")[0]
+            routes.append({"name": app_name, "host": host, "url": url, "rule": rule})
+            tasks.append(_check_route_health(url) if url else asyncio.sleep(0, result={"ok": False, "code": 0}))
+
+        health_results = await asyncio.gather(*tasks)
+        for route, h in zip(routes, health_results):
+            route["ok"] = h["ok"]
+            route["http_code"] = h["code"]
+        return {"routes": routes}
     except Exception as exc:
         return {"routes": [], "error": str(exc)}
 
