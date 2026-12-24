@@ -493,6 +493,22 @@ def get_catalog(
     }
 
 
+def _extract_container_url(c) -> str:
+    for k, v in (c.labels or {}).items():
+        if k.startswith("traefik.http.routers.") and k.endswith(".rule"):
+            m = re.search(r"Host\(`([^`]+)`\)", str(v))
+            if m:
+                return f"https://{m.group(1)}"
+    ports = c.attrs.get("NetworkSettings", {}).get("Ports", {}) or {}
+    for _, bindings in ports.items():
+        if bindings and isinstance(bindings, list):
+            hp = bindings[0].get("HostPort")
+            if hp:
+                lan_ip = os.getenv("LAN_IP", "192.168.0.253")
+                return f"http://{lan_ip}:{hp}"
+    return ""
+
+
 @app.get("/api/containers")
 def get_containers():
     try:
@@ -506,6 +522,7 @@ def get_containers():
                     "status": c.status,
                     "stack": c.labels.get("com.docker.compose.project", "avulso"),
                     "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
+                    "url": _extract_container_url(c),
                 }
                 for c in containers
             ]

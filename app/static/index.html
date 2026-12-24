@@ -482,11 +482,13 @@ PGID=1000</textarea>
         const slug = (c.name || "").toLowerCase().replace(/_migrated.*$/, "").replace(/-\d+$/, "").replace(/^verticelab-/, "");
         const shortName = slug || c.name;
         const iconUrl = `https://cdn.jsdelivr.net/gh/selfhst/icons/svg/${slug}.svg`;
+        const clickAttr = c.url ? `onclick="window.open('${c.url}', '_blank')"` : "";
+        const cursorCls = c.url ? "cursor-pointer" : "";
         return `
-        <div class="aspect-square p-3 rounded-2xl bg-zinc-900/80 border border-zinc-800 hover:border-indigo-500/40 flex flex-col justify-between relative transition">
+        <div ${clickAttr} class="aspect-square p-3 rounded-2xl bg-zinc-900/80 border border-zinc-800 hover:border-indigo-500/40 flex flex-col justify-between relative transition ${cursorCls}">
           <div class="flex items-center justify-between">
             <span class="w-2 h-2 rounded-full ${isUp ? "bg-emerald-400" : "bg-zinc-500"}" title="${c.status}"></span>
-            <div class="relative">
+            <div class="relative" onclick="event.stopPropagation()">
               <button onclick="toggleMenu('${c.name}')" class="px-1.5 py-0.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white font-bold">⋮</button>
               <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-32 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-30 py-1 text-xs">
                 <button onclick="inspectContainer('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800">⚙️ Settings</button>
