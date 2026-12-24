@@ -1,6 +1,8 @@
 api:
   dashboard: true
-  insecure: true
+  # Dashboard sem entrypoint inseguro (:8080 aberto). Exposto só pela rota
+  # do compose, que usa api@internal. Proteger a rota com Cloudflare Access.
+  insecure: false
 
 entryPoints:
   web:
