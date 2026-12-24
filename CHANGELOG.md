@@ -1,0 +1,26 @@
+# Changelog
+
+## v3.5.0
+
+### Novidades
+- **Loja:** cada card abre um detalhe com descrição, formatos de ícone, variantes clara/escura, imagem e porta. "Voltar à loja" mantém filtro e posição.
+- **Loja:** o formulário de instalação tem "Ver YAML" com cópia do compose e "← Detalhes" para voltar.
+- **Descrições curadas:** 8 apps em destaque têm descrição escrita manualmente (`app/data/app-details.json`). O índice selfh.st não traz descrições nem prints, então os demais apps mostram "sem descrição".
+- **GitOps:** depois do push, o publish dispara `RunSync` (se `KOMODO_SYNC_NAME` estiver definido) e `DeployStack` no Komodo. Falhas do Komodo não desfazem a publicação no Git; retornam avisos.
+- **Configuração:** `KOMODO_SYNC_NAME` adicionado ao compose e ao `.env.example`.
+
+### Correções
+- O carregador do catálogo usava o nome do app como referência quando o índice está em formato posicional. Isso quebrava ícones e ids de instalação. O cache persistente é invalidado automaticamente.
+- A senha do Postgres deixou de ser `changeme` fixo: o compose usa `${NOME_DB_PASSWORD:?...}`, definida no Komodo, e não vai para o Git.
+
+### Limitações conhecidas
+- Os nomes dos parâmetros de `RunSync` (`{"sync": ...}`) e `DeployStack` (`{"stack": ...}`) não estão confirmados na documentação do Komodo 2.4. Validar num Core real antes de produção.
+- A migração para Rust (`backend-rs/`) ainda está em andamento e não faz parte desta versão.
+
+## v3.4.0
+- Monitoramento: velocidade por interface com histórico, temperatura da CPU (hwmon) e uso real de CPU.
+- Cache TTL para rotas do Traefik, containers, IP público, clima e DNS.
+- Geoblock e rate limit por rota, gravados via GitOps, de forma idempotente.
+- Terminal web por container, com token, checagem de origem e bloqueio de containers da plataforma.
+- Configuração em categorias (Geral, Dashboard, Aparência, Komodo, Produção) e visibilidade dos widgets.
+- Cliente da API do Komodo: GetVersion, ListStacks e DeployStack.

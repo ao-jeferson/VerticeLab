@@ -1,0 +1,42 @@
+{
+  "jellyfin": {
+    "description": "Servidor de mídia livre para organizar e transmitir filmes, séries, músicas e fotos para seus dispositivos.",
+    "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
+    "screenshots": []
+  },
+  "nextcloud": {
+    "description": "Plataforma de arquivos e colaboração self-hosted: sincronização, compartilhamento, calendário e contatos.",
+    "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
+    "screenshots": []
+  },
+  "vaultwarden": {
+    "description": "Servidor compatível com os clientes Bitwarden para guardar senhas e segredos, mais leve que a versão oficial.",
+    "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
+    "screenshots": []
+  },
+  "paperless-ngx": {
+    "description": "Gestão de documentos digitalizados com OCR, busca de texto completo e classificação automática.",
+    "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
+    "screenshots": []
+  },
+  "uptime-kuma": {
+    "description": "Monitoramento de disponibilidade de sites e serviços, com alertas por notificação.",
+    "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
+    "screenshots": []
+  },
+  "it-tools": {
+    "description": "Coleção de ferramentas para desenvolvedores e administradores: conversores, geradores e formatadores.",
+    "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
+    "screenshots": []
+  },
+  "homepage": {
+    "description": "Painel inicial configurável com links e widgets para os serviços da homelab.",
+    "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
+    "screenshots": []
+  },
+  "n8n": {
+    "description": "Automação de fluxos de trabalho com editor visual e conexão a muitos serviços.",
+    "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
+    "screenshots": []
+  }
+}

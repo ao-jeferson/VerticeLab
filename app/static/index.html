@@ -216,7 +216,7 @@
         <div class="hex-logo-badge">V</div>
         <div class="hex-brand-text">
           <span class="hex-brand-name">VerticeLab</span>
-          <span class="hex-brand-sub">GitOps Command Deck · v3.4.0</span>
+          <span class="hex-brand-sub">GitOps Command Deck · v3.5.0</span>
         </div>
       </div>
       <nav class="hex-nav">
@@ -544,6 +544,14 @@
         </div>
         <button onclick="closeModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <button onclick="backToDetail()" class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10">← Detalhes</button>
+        <div class="flex gap-1">
+          <button id="inst-btn-form" onclick="setInstallView('form')" class="px-3 py-1 rounded-full bg-indigo-600/30 text-indigo-200">Formulário</button>
+          <button id="inst-btn-yaml" onclick="setInstallView('yaml')" class="px-3 py-1 rounded-full bg-white/5 text-zinc-300">Ver YAML</button>
+        </div>
+      </div>
+      <div id="m-form" class="space-y-4">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
         <div>
           <label class="block text-xs text-slate-400 mb-1">Subdomínio</label>
@@ -565,6 +573,7 @@
         <label class="flex items-center gap-2 cursor-pointer"><input id="m-ratelimit" type="checkbox" onchange="updateComposePreview()" /> Ativar Rate Limit (Traefik)</label>
         <label class="flex items-center gap-2 cursor-pointer"><input id="m-postgres" type="checkbox" onchange="updateComposePreview()" /> Incluir Postgres 16 (Multi-Container)</label>
       </div>
+      </div>
       <div>
         <label class="block text-xs text-slate-400 mb-1">Variáveis de Ambiente (.env.example)</label>
         <textarea id="m-env" rows="2" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700 font-mono text-xs">TZ=America/Sao_Paulo
@@ -572,7 +581,7 @@ PUID=1000
 PGID=1000</textarea>
       </div>
       <div>
-        <label class="block text-xs text-slate-400 mb-1">docker-compose.yml (editável)</label>
+        <div class="flex items-center justify-between mb-1"><label class="block text-xs text-slate-400">docker-compose.yml (editável)</label><button onclick="copyCompose()" class="text-[11px] text-slate-400 hover:text-white">Copiar YAML</button></div>
         <textarea id="m-compose" rows="10" class="w-full px-3 py-2 rounded bg-slate-950 border border-slate-700 font-mono text-xs"></textarea>
       </div>
       <div id="publish-progress" class="hidden space-y-1.5 bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs">
@@ -582,6 +591,42 @@ PGID=1000</textarea>
       <div class="flex justify-end gap-3 pt-2">
         <button onclick="closeModal()" class="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-sm">Cancelar</button>
         <button onclick="confirmPublish()" class="px-4 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-sm font-medium">Confirmar & Git Push</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALHE DO APP (loja) -->
+  <div id="app-detail-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-0 sm:p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 sm:rounded-xl max-w-2xl w-full h-full sm:h-auto max-h-screen overflow-y-auto p-5 sm:p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="d-icon" src="" class="w-12 h-12 rounded bg-slate-800 p-1.5 object-contain" />
+          <div class="min-w-0">
+            <h3 id="d-title" class="text-lg font-bold text-cyan-400 truncate"></h3>
+            <p id="d-meta" class="text-xs text-slate-400"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="d-badge"></span>
+          <button onclick="closeAppDetail()" class="text-slate-400 hover:text-white text-lg">✕</button>
+        </div>
+      </div>
+      <div>
+        <h4 class="text-xs uppercase tracking-wide text-slate-500 mb-1.5">O que é</h4>
+        <p id="d-desc" class="text-sm text-slate-200"></p>
+        <p id="d-desc-src" class="text-[11px] text-slate-500 mt-1"></p>
+      </div>
+      <div>
+        <h4 class="text-xs uppercase tracking-wide text-slate-500 mb-1.5">Prints</h4>
+        <div id="d-shots" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+      <div>
+        <h4 class="text-xs uppercase tracking-wide text-slate-500 mb-1.5">Detalhes técnicos</h4>
+        <div id="d-facts" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+      </div>
+      <div class="flex flex-wrap justify-end gap-3 pt-2">
+        <button onclick="closeAppDetail(true)" class="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-sm">← Voltar à loja</button>
+        <button id="d-install" onclick="installFromDetail()" class="px-4 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-sm font-medium">Instalar…</button>
       </div>
     </div>
   </div>
@@ -634,6 +679,8 @@ PGID=1000</textarea>
 
     let domain = "seudominio.com";
     let selectedApp = null;
+    let catalogItems = [];
+    let storeSnapshot = null;
     let searchTimer = null;
     let activeCategory = "";
     let categoryCounts = {};
@@ -1272,11 +1319,12 @@ PGID=1000</textarea>
       document.getElementById("link-kopia").href = `https://kopia.${domain}`;
       document.getElementById("link-adguard").href = `https://adguard.${domain}`;
       document.getElementById("catalog-count").textContent = `(${data.total} apps)`;
+      catalogItems = data.apps;
       document.getElementById("catalog-grid").innerHTML = data.apps.map(a => {
         const badge = a.installed
           ? `<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/30">✅ Instalado</span>`
           : "";
-        const btnText = a.installed ? "Recriar / Atualizar (GitOps)" : "Detalhes & Publicar";
+        const btnText = a.installed ? "Ver detalhes / Atualizar" : "Ver detalhes";
         const btnClass = a.installed
           ? "w-full py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-emerald-300 border border-emerald-500/30 text-sm font-medium transition"
           : "w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium transition";
@@ -1293,7 +1341,7 @@ PGID=1000</textarea>
               <div class="text-xs text-zinc-500 truncate">${a.image}</div>
             </div>
           </div>
-          <button onclick='openModal(${JSON.stringify(a)})' class="${btnClass}">
+          <button onclick="openAppDetail('${a.id}')" class="${btnClass}">
             ${btnText}
           </button>
         </div>
@@ -1315,6 +1363,7 @@ PGID=1000</textarea>
 
     function openModal(app) {
       selectedApp = app;
+      setInstallView("form");
       document.getElementById("modal-title").textContent = app.name;
       document.getElementById("m-icon").src = app.icon;
       document.getElementById("m-meta").textContent = `${app.category} • ${app.image}`;
@@ -1323,6 +1372,88 @@ PGID=1000</textarea>
       updateComposePreview();
       document.getElementById("modal").classList.remove("hidden");
       document.getElementById("modal").classList.add("flex");
+    }
+
+    const vlEsc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+    async function openAppDetail(id) {
+      const item = catalogItems.find(a => a.id === id);
+      if (!item) return;
+      storeSnapshot = { q: document.getElementById("search").value, category: activeCategory, page: currentPage, scrollY: window.scrollY };
+      selectedApp = item;
+      let d = {};
+      try {
+        const res = await fetch(`/api/catalog/${encodeURIComponent(id)}`);
+        if (res.ok) d = await res.json();
+      } catch (e) { d = {}; }
+      const f = d.formats || {}, v = d.variants || {};
+      const yn = x => (x ? "Sim" : "Não");
+      document.getElementById("d-icon").src = item.icon;
+      document.getElementById("d-title").textContent = item.name;
+      document.getElementById("d-meta").textContent = `${item.category} • ${item.id}`;
+      document.getElementById("d-badge").innerHTML = (d.installed ?? item.installed)
+        ? `<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/30">✅ Instalado</span>` : "";
+      document.getElementById("d-desc").textContent = d.description
+        || "Sem descrição disponível. O índice selfh.st traz só nome, referência, formatos de ícone e tags.";
+      document.getElementById("d-desc-src").textContent = d.description_source || "";
+      const shots = d.screenshots || [];
+      document.getElementById("d-shots").innerHTML = shots.length
+        ? shots.map(s => `<img src="${vlEsc(s)}" alt="" class="rounded-lg border border-slate-800 w-full" />`).join("")
+        : `<p class="text-xs text-slate-500 sm:col-span-2">Sem prints: o índice selfh.st não traz prints.</p>`;
+      const facts = [
+        ["Imagem Docker", item.image], ["Porta padrão", item.port], ["Referência", item.id], ["Categoria", item.category],
+        ["Ícone SVG", yn(f.SVG)], ["Ícone PNG", yn(f.PNG)], ["Ícone WebP", yn(f.WebP)], ["Clara / escura", `${yn(v.light)} / ${yn(v.dark)}`],
+      ];
+      document.getElementById("d-facts").innerHTML = facts.map(([k, val]) =>
+        `<div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800"><div class="text-[10px] uppercase text-slate-500">${k}</div><div class="text-slate-200 break-all">${vlEsc(val)}</div></div>`).join("");
+      document.getElementById("d-install").textContent = (d.installed ?? item.installed) ? "Recriar / Atualizar (GitOps)" : "Instalar…";
+      const m = document.getElementById("app-detail-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeAppDetail(restore = false) {
+      const m = document.getElementById("app-detail-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      if (restore && storeSnapshot) {
+        // O grid não é recarregado enquanto o detalhe está aberto: filtro e página continuam os mesmos.
+        document.getElementById("search").value = storeSnapshot.q;
+        window.scrollTo({ top: storeSnapshot.scrollY });
+      }
+      storeSnapshot = null;
+    }
+
+    function installFromDetail() {
+      const app = selectedApp;
+      closeAppDetail();
+      if (app) openModal(app);
+    }
+
+    function backToDetail() {
+      if (!selectedApp) return;
+      closeModal();
+      openAppDetail(selectedApp.id);
+    }
+
+    function setInstallView(view) {
+      const yaml = view === "yaml";
+      document.getElementById("m-form").classList.toggle("hidden", yaml);
+      const compose = document.getElementById("m-compose");
+      compose.rows = yaml ? 28 : 10;
+      compose.classList.toggle("font-mono", true);
+      document.getElementById("inst-btn-form").className = `px-3 py-1 rounded-full ${yaml ? "bg-white/5 text-zinc-300" : "bg-indigo-600/30 text-indigo-200"}`;
+      document.getElementById("inst-btn-yaml").className = `px-3 py-1 rounded-full ${yaml ? "bg-indigo-600/30 text-indigo-200" : "bg-white/5 text-zinc-300"}`;
+    }
+
+    async function copyCompose() {
+      const text = document.getElementById("m-compose").value;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("YAML copiado.");
+      } catch (e) {
+        showToast("Não consegui copiar: selecione o texto e use Ctrl+C.", true);
+      }
     }
 
     function closeModal() {
@@ -1344,7 +1475,7 @@ PGID=1000</textarea>
       const rlLines = rateLimit ? `\n      - "traefik.http.middlewares.${selectedApp.id}-ratelimit.ratelimit.average=100"\n      - "traefik.http.middlewares.${selectedApp.id}-ratelimit.ratelimit.burst=50"` : "";
       const netBlock = withPostgres ? "networks:\n  proxy:\n    external: true\n  internal:\n    driver: bridge" : "networks:\n  proxy:\n    external: true";
       const appNets = withPostgres ? "      - proxy\n      - internal" : "      - proxy";
-      const pgBlock = withPostgres ? `\n  ${selectedApp.id}-db:\n    image: postgres:16-alpine\n    container_name: ${selectedApp.id}-db\n    restart: unless-stopped\n    networks:\n      - internal\n    environment:\n      POSTGRES_DB: ${selectedApp.id}\n      POSTGRES_USER: ${selectedApp.id}\n      POSTGRES_PASSWORD: changeme` : "";
+      const pgBlock = withPostgres ? `\n  ${selectedApp.id}-db:\n    image: postgres:16-alpine\n    container_name: ${selectedApp.id}-db\n    restart: unless-stopped\n    networks:\n      - internal\n    environment:\n      POSTGRES_DB: ${selectedApp.id}\n      POSTGRES_USER: ${selectedApp.id}\n      POSTGRES_PASSWORD: \${${selectedApp.id.toUpperCase().replace(/-/g, "_")}_DB_PASSWORD:?defina no Komodo}` : "";
       document.getElementById("m-compose").value = `${netBlock}
 
 services:

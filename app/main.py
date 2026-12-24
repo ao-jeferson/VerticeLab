@@ -45,6 +45,7 @@ FEATURED_DEFAULTS = {
 
 
 CATALOG_PERSISTENT_CACHE = Path("/tmp/verticelab-catalog-cache.json")
+APP_DETAILS_FILE = Path("data/app-details.json")
 
 CATEGORY_RULES = {
     "Mídia": ["jellyfin", "plex", "emby", "navidrome", "calibre", "audiobook", "metube", "pinchflat", "immich", "photo", "music", "video", "media", "kavita", "komga"],
@@ -73,7 +74,8 @@ def _categorize_app(ref: str, name: str, raw_tags: list[str]) -> str:
 def _load_catalog(force_rebuild: bool = False) -> list[dict]:
     if not CATALOG_FILE.exists():
         return []
-    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes()).hexdigest()
+    # "v2" invalida o cache persistente gerado com a referência errada (nome em vez de Reference).
+    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + b"|loader-v2").hexdigest()
     if not force_rebuild and CATALOG_PERSISTENT_CACHE.exists():
         try:
             cached = json.loads(CATALOG_PERSISTENT_CACHE.read_text(encoding="utf-8"))
@@ -91,9 +93,11 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
             name = item.replace("-", " ").title()
             tags = []
         elif isinstance(item, list) and item:
-            ref = str(item[0]).lower().replace(" ", "-")
+            # Formato posicional do índice: [Name, Reference, SVG, PNG, WebP, Light, Dark, Category, Tags, ...]
             name = str(item[0])
-            tags = []
+            ref = str(item[1]) if len(item) > 1 and item[1] else name.lower().replace(" ", "-")
+            ref = ref.strip().lower()
+            tags = item[8] if len(item) > 8 and isinstance(item[8], list) else []
         elif isinstance(item, dict):
             ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
             name = item.get("Name") or ref
@@ -120,6 +124,50 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
 
 
 CATALOG_CACHE = _load_catalog()
+
+_INDEX_ROWS: Optional[dict] = None
+_APP_DETAILS: Optional[dict] = None
+
+
+def _is_yes(v) -> bool:
+    return str(v).strip().lower() in ("y", "yes", "true", "1")
+
+
+def _index_row(ref: str) -> dict:
+    """Formatos de ícone e variantes do índice selfh.st para um app (lido uma vez)."""
+    global _INDEX_ROWS
+    if _INDEX_ROWS is None:
+        rows: dict = {}
+        try:
+            raw = json.loads(CATALOG_FILE.read_text(encoding="utf-8")) if CATALOG_FILE.exists() else []
+        except Exception:
+            raw = []
+        items = raw if isinstance(raw, list) else raw.get("icons", raw.get("apps", []))
+        for it in items:
+            if isinstance(it, dict):
+                key = str(it.get("Reference") or "").lower()
+                info = {"SVG": _is_yes(it.get("SVG")), "PNG": _is_yes(it.get("PNG")), "WebP": _is_yes(it.get("WebP"))}
+                variants = {"light": _is_yes(it.get("Light")), "dark": _is_yes(it.get("Dark"))}
+            elif isinstance(it, list) and len(it) >= 7:
+                key = str(it[1]).lower()
+                info = {"SVG": _is_yes(it[2]), "PNG": _is_yes(it[3]), "WebP": _is_yes(it[4])}
+                variants = {"light": _is_yes(it[5]), "dark": _is_yes(it[6])}
+            else:
+                continue
+            if key:
+                rows[key] = {"formats": info, "variants": variants}
+        _INDEX_ROWS = rows
+    return _INDEX_ROWS.get(ref.lower(), {"formats": {}, "variants": {}})
+
+
+def _app_details(ref: str) -> dict:
+    global _APP_DETAILS
+    if _APP_DETAILS is None:
+        try:
+            _APP_DETAILS = json.loads(APP_DETAILS_FILE.read_text(encoding="utf-8")) if APP_DETAILS_FILE.exists() else {}
+        except Exception:
+            _APP_DETAILS = {}
+    return _APP_DETAILS.get(ref, {})
 CATALOG_HASH = hashlib.sha256(CATALOG_FILE.read_bytes()).hexdigest() if CATALOG_FILE.exists() else ""
 RUNTIME_CONFIG_FILE = Path("/tmp/verticelab-runtime-config.json")
 
@@ -513,6 +561,7 @@ async def get_weather(city: str = Query("Sao Paulo")):
 KOMODO_API_URL = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120").rstrip("/")
 KOMODO_API_KEY = os.getenv("KOMODO_API_KEY", "")
 KOMODO_API_SECRET = os.getenv("KOMODO_API_SECRET", "")
+KOMODO_SYNC_NAME = os.getenv("KOMODO_SYNC_NAME", "").strip()
 
 
 def _komodo_configured() -> bool:
@@ -536,6 +585,45 @@ async def _komodo_call(kind: str, type_name: str, params: Optional[dict] = None)
         return r.json()
     except Exception:
         return r.text
+
+
+def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
+    """Mesma chamada de _komodo_call, para endpoints síncronos (publish usa git via subprocess)."""
+    if kind not in ("read", "execute"):
+        raise ValueError("kind inválido")
+    if not _komodo_configured():
+        raise HTTPException(status_code=503, detail="Komodo sem credenciais (KOMODO_API_KEY / KOMODO_API_SECRET)")
+    headers = {"X-API-KEY": KOMODO_API_KEY, "X-API-SECRET": KOMODO_API_SECRET}
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            r = client.post(f"{KOMODO_API_URL}/{kind}/{type_name}", headers=headers, json=params or {})
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Komodo inacessível em {KOMODO_API_URL}: {exc}")
+    if r.status_code >= 400:
+        raise HTTPException(status_code=502, detail=f"{type_name}: HTTP {r.status_code} {r.text[:200]}")
+    try:
+        return r.json()
+    except Exception:
+        return r.text
+
+
+def _komodo_sync_and_deploy(app_id: str) -> list[str]:
+    """Após o push: (1) RunSync do resource sync, se KOMODO_SYNC_NAME estiver definido; (2) DeployStack.
+    Parâmetros {"sync": ...} e {"stack": ...} NÃO estão confirmados na documentação do Komodo 2.4 — validar em um Core real."""
+    if not _komodo_configured():
+        return ["Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET para deploy automático"]
+    warnings: list[str] = []
+    if KOMODO_SYNC_NAME:
+        try:
+            _komodo_call_sync("execute", "RunSync", {"sync": KOMODO_SYNC_NAME})
+        except HTTPException as e:
+            warnings.append(f"RunSync: {e.detail}")
+    try:
+        _komodo_call_sync("execute", "DeployStack", {"stack": app_id})
+    except HTTPException as e:
+        warnings.append(f"DeployStack: {e.detail}")
+    _invalidate("komodo_stacks")
+    return warnings
 
 
 @app.get("/api/komodo/status")
@@ -689,6 +777,27 @@ def _installed_container_names() -> set[str]:
         return {c.name.lower() for c in client.containers.list(all=True)}
     except Exception:
         return set()
+
+
+@app.get("/api/catalog/{app_id}")
+def get_catalog_app(app_id: str):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,80}", app_id):
+        raise HTTPException(status_code=400, detail="Identificador de app inválido")
+    item = next((a for a in CATALOG_CACHE if a["id"] == app_id), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail="App não encontrado no catálogo")
+    row = _index_row(app_id)
+    det = _app_details(app_id)
+    installed = any(app_id in cname for cname in _installed_container_names())
+    return {
+        **item,
+        "installed": installed,
+        "formats": row["formats"],
+        "variants": row["variants"],
+        "description": det.get("description"),
+        "description_source": det.get("source"),
+        "screenshots": det.get("screenshots", []),
+    }
 
 
 @app.get("/api/catalog")
@@ -916,6 +1025,7 @@ def publish_app(req: PublishRequest):
         if req.rate_limit
         else ""
     )
+    db_var = req.app_id.upper().replace("-", "_") + "_DB_PASSWORD"
     pg_service = (
         f"""
   {req.app_id}-db:
@@ -927,7 +1037,7 @@ def publish_app(req: PublishRequest):
     environment:
       POSTGRES_DB: {req.app_id}
       POSTGRES_USER: {req.app_id}
-      POSTGRES_PASSWORD: changeme
+      POSTGRES_PASSWORD: ${{{db_var}:?defina {db_var} no Komodo}}
     volumes:
       - /srv/stacks/{req.app_id}/db:/var/lib/postgresql/data
 """
@@ -977,6 +1087,8 @@ services:
     _run_git(["commit", "-m", f"feat(stack): publica {req.app_id} via VerticeLab"], cwd=REPO_DIR)
     _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
 
+    komodo_warnings = _komodo_sync_and_deploy(req.app_id)
+
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
         try:
@@ -984,10 +1096,11 @@ services:
         except Exception:
             pass
 
-    return {
-        "status": "published",
-        "message": f"Stack {req.app_id} enviada para o Git! O Komodo fará o deploy em https://{sub}.{DOMAIN}",
-    }
+    if komodo_warnings:
+        msg = f"Stack {req.app_id} enviada para o Git, mas o Komodo não confirmou o deploy: " + "; ".join(komodo_warnings)
+    else:
+        msg = f"Stack {req.app_id} enviada para o Git e enviada ao Komodo para deploy em https://{sub}.{DOMAIN}"
+    return {"status": "published", "message": msg, "komodo_warnings": komodo_warnings}
 
 
 # ---------- v2.9: SMART de discos ----------
