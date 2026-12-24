@@ -1,4 +1,3 @@
-
 <script>
   import { onMount } from 'svelte';
   import AppCard from './components/AppCard.svelte';
@@ -11,52 +10,124 @@
   let route = location.hash.replace('#','') || '/';
   let loading = true, error = '', needLogin = false, user = null;
   let containers = [], routes = [], system = null, catalog = [], stacks = [], smart = null, history = [], health = null;
+  let komodoState = 'idle', komodoMsg = '';
   let search = '', catalogSearch = '';
   let username = '', password = '', loginError = '';
   let themes = [...officialThemes];
   let themeId = localStorage.getItem('vl-theme') || 'casa-escuro';
   let wallpaper = localStorage.getItem('vl-wallpaper') || '';
   let blur = Number(localStorage.getItem('vl-blur') || 0);
-  let overlay = Number(localStorage.getItem('vl-overlay') || 0.18);
-  let opacity = Number(localStorage.getItem('vl-opacity') || 0.9);
+  let overlay = Number(localStorage.getItem('vl-overlay') || 0.35);
+  let opacity = Number(localStorage.getItem('vl-opacity') || 0.88);
   let themeMsg = '';
 
   $: currentTheme = themes.find(t => t.id === themeId) || themes[0];
   $: if (currentTheme) { applyTheme(currentTheme); localStorage.setItem('vl-theme', themeId); }
+  // Migração: quem abriu a primeira versão ficou com papel de parede vazio e
+  // opacidade genérica salvos, escondendo o tema. Na primeira abertura desta
+  // versão, a aparência volta a ser a do tema escolhido.
+  if (!localStorage.getItem('vl-appearance-v2')) {
+    const t = themes.find(x => x.id === themeId) || themes[0];
+    if (t) {
+      wallpaper = t.wallpaper && t.wallpaper !== 'nenhum' ? '/wallpapers/' + t.wallpaper : '';
+      overlay = Number(t.tokens['--vl-wallpaper-overlay'] ?? 0.35);
+      opacity = Number(t.tokens['--vl-panel-opacity'] ?? 0.88);
+      blur = 0;
+    }
+    localStorage.setItem('vl-appearance-v2', '1');
+  }
   $: { localStorage.setItem('vl-wallpaper', wallpaper); localStorage.setItem('vl-blur', blur); localStorage.setItem('vl-overlay', overlay); localStorage.setItem('vl-opacity', opacity);
        document.documentElement.style.setProperty('--wp-blur', blur + 'px');
        document.documentElement.style.setProperty('--wp-overlay', overlay);
        document.documentElement.style.setProperty('--vl-panel-opacity', opacity); }
+
+  function selectTheme(t) {
+    themeId = t.id;
+    wallpaper = t.wallpaper && t.wallpaper !== 'nenhum' ? '/wallpapers/' + t.wallpaper : '';
+    overlay = Number(t.tokens['--vl-wallpaper-overlay'] ?? overlay);
+    opacity = Number(t.tokens['--vl-panel-opacity'] ?? opacity);
+    blur = 0;
+    themeMsg = `Tema ${t.name} aplicado.`;
+  }
+
   $: filtered = containers.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
-  $: alerts = [
-    ...containers.filter(c => c.status !== 'running').map(c => ({title:`${c.name} está ${c.status}`, action:'Verifique o app ou inicie pelo painel atual.'})),
-    ...routes.filter(r => !r.ok).map(r => ({title:`Rota ${r.host} não respondeu`, action:'Confira o container e o Traefik.'})),
-    ...((system?.disks||[]).filter(d => d.percent >= 85).map(d => ({title:`Disco ${d.mount} em ${d.percent}%`, action:'Libere espaço ou amplie o armazenamento.'})))
-  ];
+  $: running = containers.filter(c => c.status === 'running').length;
+
+  // Alertas agrupados: um grupo por estado/tipo, nunca um banner por container.
+  $: alertGroups = (() => {
+    const groups = [];
+    const byStatus = {};
+    for (const c of containers.filter(c => c.status !== 'running')) (byStatus[c.status] ||= []).push(c.name);
+    const labels = { exited:'parado', created:'criado e não iniciado', paused:'pausado', restarting:'reiniciando', dead:'com falha' };
+    for (const [status, names] of Object.entries(byStatus)) {
+      groups.push({
+        title: names.length === 1 ? `1 app ${labels[status] || status}` : `${names.length} apps ${labels[status] || status}s`,
+        action: 'Verifique se devem estar rodando ou inicie pelo painel em /legado.',
+        items: names
+      });
+    }
+    const badRoutes = routes.filter(r => !r.ok);
+    if (badRoutes.length) groups.push({
+      title: badRoutes.length === 1 ? '1 rota não respondeu' : `${badRoutes.length} rotas não responderam`,
+      action: 'Confira o container e o Traefik.',
+      items: badRoutes.map(r => r.host)
+    });
+    for (const d of (system?.disks || []).filter(d => d.percent >= 85)) groups.push({
+      title: `Disco ${d.mount} em ${d.percent}%`,
+      action: 'Libere espaço ou amplie o armazenamento.',
+      items: [`${d.used_gb}/${d.total_gb} GB em ${d.mount}`]
+    });
+    if (system?.temp_c >= 80) groups.push({
+      title: `Temperatura alta: ${system.temp_c}°C`,
+      action: 'Confira ventilação e carga da máquina.',
+      items: [`Sensor retornado pela API: ${system.temp_c}°C`]
+    });
+    return groups;
+  })();
+  $: alertSummary = alertGroups.map(g => g.title.toLowerCase()).join(' · ');
+
   $: detailName = route.startsWith('/app/') ? decodeURIComponent(route.slice(5)) : '';
   $: detail = containers.find(c => c.name === detailName);
   $: detailRoute = routes.find(r => detailName.includes(r.name) || r.name.includes(detailName));
+  $: memPercent = system?.mem_total_gb ? Math.round(100 * system.mem_used_gb / system.mem_total_gb) : null;
+  $: mainDisk = system?.disks?.[0] || null;
 
   function nav(){ route = location.hash.replace('#','') || '/'; }
   async function load(){
     loading = true; error = '';
     try {
       user = await api('/api/auth/me'); needLogin = false;
-      const [h,c,r,s,cat,st,sm,hi] = await Promise.allSettled([
+      // Komodo NÃO entra na carga inicial: só é consultado na tela Mais,
+      // para a tela Casa não gerar 503 no console quando ele está fora.
+      const [h,c,r,s,cat,sm,hi] = await Promise.allSettled([
         api('/api/health'), api('/api/containers'), api('/api/routes'), api('/api/system'),
-        api('/api/catalog?per_page=24'), api('/api/komodo/stacks'), api('/api/disks/smart'), api('/api/history')]);
+        api('/api/catalog?per_page=24'), api('/api/disks/smart'), api('/api/history')]);
       if (h.status==='fulfilled') health=h.value;
       if (c.status==='fulfilled') containers=c.value.containers||[];
       if (r.status==='fulfilled') routes=r.value.routes||[];
       if (s.status==='fulfilled') system=s.value;
       if (cat.status==='fulfilled') catalog=cat.value.apps||[];
-      if (st.status==='fulfilled') stacks=st.value.stacks||[];
       if (sm.status==='fulfilled') smart=sm.value;
       if (hi.status==='fulfilled') history=hi.value.history||[];
     } catch(e) {
-      if (e.status === 401) needLogin = true; else error = 'Não foi possível falar com a API do VerticeLab. O painel atual continua disponível na raiz do serviço.';
+      if (e.status === 401) needLogin = true; else error = 'Não foi possível falar com a API do VerticeLab. O painel anterior continua em /legado.';
     } finally { loading = false; }
   }
+  async function loadKomodo(){
+    if (komodoState === 'loading' || komodoState === 'done') return;
+    komodoState = 'loading';
+    try {
+      const d = await api('/api/komodo/stacks');
+      stacks = d.stacks || [];
+      komodoMsg = d.available === false ? (d.message || 'Komodo não configurado ou inacessível agora.') : '';
+      komodoState = 'done';
+    } catch(e) {
+      stacks = [];
+      komodoMsg = 'Komodo indisponível agora. O restante do painel segue funcionando.';
+      komodoState = 'done';
+    }
+  }
+  $: if (route === '/mais' && user) loadKomodo();
   async function login(){
     loginError='';
     try { user = await apiPost('/api/auth/login', {username, password}); password=''; await load(); }
@@ -69,7 +140,7 @@
     const f=e.target.files[0]; if(!f) return;
     f.text().then(t=>{ try{ const m=JSON.parse(t); const v=validateTheme(m);
       if(!v.ok){ themeMsg='Tema recusado: '+v.errors.join('; '); return; }
-      themes=[...themes.filter(x=>x.id!==m.id), m]; themeId=m.id; themeMsg=`Tema ${m.name} aplicado.`; }
+      themes=[...themes.filter(x=>x.id!==m.id), m]; selectTheme(m); }
       catch{ themeMsg='Tema recusado: arquivo não é um theme.json válido.'; } });
   }
   function exportTheme(){
@@ -77,18 +148,25 @@
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='theme.json'; a.click(); URL.revokeObjectURL(a.href);
   }
   onMount(()=>{ window.addEventListener('hashchange',nav); load(); return ()=>window.removeEventListener('hashchange',nav); });
-  const links=[['/','Início'],['/apps','Apps'],['/loja','Loja'],['/alertas','Alertas'],['/mais','Mais']];
+  const links=[['/','Início','⌂'],['/apps','Apps','▦'],['/loja','Loja','◈'],['/alertas','Alertas','▲'],['/mais','Mais','☰']];
 </script>
 
 {#if wallpaper}<div class="wallpaper" style={`background-image:url(${wallpaper})`}></div><div class="wallpaper-shade"></div>{/if}
 <div class="shell">
   <aside class="side">
-    <div class="brand"><span class="mark"></span> VerticeLab</div>
+    <div class="brand"><span class="mark"></span><span>VerticeLab<small>HOMELAB · SELF-HOSTED</small></span></div>
     <nav class="side-nav" aria-label="Principal">
-      {#each links as [href,label]}<a class:active={route===href} href={'#'+href}>{label}{#if href==='/alertas' && alerts.length} ({alerts.length}){/if}</a>{/each}
+      {#each links as [href,label,ico]}
+        <a class:active={route===href} href={'#'+href}><span class="ico" aria-hidden="true">{ico}</span>{label}{#if href==='/alertas' && alertGroups.length}<span class="count" title="Grupos de alertas acionáveis">{alertGroups.length}</span>{/if}</a>
+      {/each}
     </nav>
-    <p class="muted">Cosmos-like experience,<br/>GitOps-native underneath.</p>
-    {#if user}<p class="muted">Olá, {user.username}</p>{/if}
+    <div class="side-foot">
+      <div class="host-card">
+        <strong>{health?.domain || 'VerticeLab'}</strong>
+        <span class="muted">{containers.length ? `${running} de ${containers.length} apps rodando` : 'Sem dados ainda'}</span>
+      </div>
+      {#if user}<div class="user-card"><span class="avatar">{user.username.charAt(0).toUpperCase()}</span><span>{user.username}<br/><span class="muted">administrador</span></span></div>{/if}
+    </div>
   </aside>
 
   <main>
@@ -105,26 +183,101 @@
     {:else if loading}
       <p aria-live="polite">Carregando sua casa digital…</p>
     {:else}
+      <div class="topbar">
+        <input class="search" placeholder="Buscar aplicativo…" bind:value={search} aria-label="Buscar aplicativo"/>
+        <span class="status-pill"><span class="dot" class:warn={alertGroups.length > 0}></span>{alertGroups.length ? `${alertGroups.length} grupo${alertGroups.length > 1 ? 's' : ''} de atenção` : 'Tudo rodando'}</span>
+        <button class="btn secondary" on:click={load}>Atualizar</button>
+        <a class="btn" href="#/loja">+ Instalar app</a>
+      </div>
       {#if error}<div class="alert" role="alert">{error}</div>{/if}
 
       {#if route === '/' || route === '/apps'}
         <section class="hero">
-          <h1>{route==='/' ? 'Sua casa digital' : 'Aplicativos'}</h1>
-          <p>O que está rodando, o que precisa de você e onde clicar. Git e detalhes técnicos ficam dentro de cada app.</p>
+          <h1>{route==='/' ? 'Início' : 'Aplicativos'}</h1>
+          <p>{user ? `Olá, ${user.username}. ` : ''}{containers.length ? `${running} de ${containers.length} apps rodando.` : 'Sem containers retornados pela API.'} Git e detalhes técnicos ficam dentro de cada app.</p>
         </section>
-        {#if route==='/' && alerts.length}
-          <section aria-label="Alertas que exigem ação">
-            {#each alerts.slice(0,3) as a}<div class="alert"><strong>{a.title}</strong><br/><span class="muted">{a.action}</span></div>{/each}
-          </section>
-          <section class="cards3">
-            <article class="panel"><h3>Saúde do sistema</h3>{#if system}<p class="big">{system.cpu_percent_est ?? '—'}%</p><p class="muted">CPU · {system.mem_used_gb}/{system.mem_total_gb} GB de RAM{#if system.temp_c} · {system.temp_c}°C{/if}</p>{:else}<p class="muted">Sem dados ainda.</p>{/if}</article>
-            <article class="panel"><h3>Armazenamento</h3>{#if system?.disks?.length}{#each system.disks as d}<p><strong>{d.used_gb}/{d.total_gb} GB</strong> <span class="muted">{d.mount} · {d.percent}%</span></p>{/each}{:else}<p class="muted">Sem dados ainda.</p>{/if}</article>
-            <article class="panel"><h3>Backup</h3><p class="muted">Não configurado nesta interface: ainda não há API de backup/Kopia. Nenhum estado de backup é inventado aqui.</p></article>
+
+        {#if route==='/' && alertGroups.length}
+          <section class="alert-summary" aria-label="Resumo de alertas">
+            <strong>▲ Atenção</strong>
+            <span class="muted">{alertSummary}</span>
+            <a class="btn secondary" href="#/alertas">Ver alertas</a>
           </section>
         {/if}
-        <input class="search" placeholder="Buscar aplicativo…" bind:value={search} aria-label="Buscar aplicativo"/>
-        {#if filtered.length}<section class="grid">{#each filtered as app}<AppCard {app}/>{/each}</section>
-        {:else}<section class="panel"><h2>Nenhum aplicativo encontrado</h2><p class="muted">Sem containers retornados pela API, ou a busca não encontrou nada.</p></section>{/if}
+
+        {#if route==='/'}
+          <section class="metrics" aria-label="Saúde do sistema">
+            <article class="metric">
+              <div class="label">CPU</div>
+              <div class="value">{system?.cpu_percent_est ?? '—'}<small>%</small></div>
+              <div class="sub">{system ? 'uso estimado agora' : 'sem dados ainda'}</div>
+              {#if system?.cpu_percent_est != null}<div class="bar"><i style={`width:${Math.min(100, system.cpu_percent_est)}%`}></i></div>{/if}
+            </article>
+            <article class="metric">
+              <div class="label">Memória</div>
+              <div class="value">{system ? system.mem_used_gb : '—'}<small>{system ? ` / ${system.mem_total_gb} GB` : ''}</small></div>
+              <div class="sub">{memPercent != null ? `${memPercent}% em uso` : 'sem dados ainda'}</div>
+              {#if memPercent != null}<div class="bar"><i style={`width:${memPercent}%`}></i></div>{/if}
+            </article>
+            <article class="metric" class:attention={system?.temp_c >= 80}>
+              <div class="label">Temperatura</div>
+              <div class="value">{system?.temp_c ?? '—'}<small>°C</small></div>
+              <div class="sub">{#if system?.temp_c >= 80}<span class="attention-text">▲ Atenção: temperatura alta</span>{:else if system?.temp_c}dentro do esperado{:else}sem sensor retornado{/if}</div>
+            </article>
+            <article class="metric" class:attention={mainDisk?.percent >= 85}>
+              <div class="label">Armazenamento</div>
+              <div class="value">{mainDisk ? mainDisk.percent : '—'}<small>% usado</small></div>
+              <div class="sub">{mainDisk ? `${mainDisk.used_gb}/${mainDisk.total_gb} GB · ${mainDisk.mount}` : 'sem dados ainda'}</div>
+              {#if mainDisk}<div class="bar"><i class:hot={mainDisk.percent >= 85} style={`width:${Math.min(100, mainDisk.percent)}%`}></i></div>{/if}
+            </article>
+          </section>
+        {/if}
+
+        <div class="section-head">
+          <h2>Aplicações</h2>
+          <span class="muted">{filtered.length} de {containers.length}</span>
+          {#if route==='/'}<a href="#/apps">Ver todas →</a>{/if}
+        </div>
+        {#if filtered.length}
+          <section class="grid">
+            {#each filtered as app}<AppCard {app}/>{/each}
+            <a class="install-card" href="#/loja">
+              <span class="plus" aria-hidden="true">+</span>
+              <strong>Instalar app</strong>
+              <span class="muted">Procurar na Loja ou adicionar Docker</span>
+              <span>Explorar loja →</span>
+            </a>
+          </section>
+        {:else}
+          <section class="panel"><h2>Nenhum aplicativo encontrado</h2><p class="muted">Sem containers retornados pela API, ou a busca não encontrou nada.</p></section>
+        {/if}
+
+        {#if route==='/'}
+          <section class="cards3">
+            <article class="panel">
+              <h3>Backup</h3>
+              <p class="big">Não configurado</p>
+              <p class="muted">Ainda não há API de backup/Kopia nesta interface. Nenhum estado de backup é inventado aqui.</p>
+            </article>
+            <article class="panel">
+              <h3>Armazenamento</h3>
+              {#if system?.disks?.length}
+                {#each system.disks as d}
+                  <p><strong>{d.used_gb}/{d.total_gb} GB</strong> <span class="muted">{d.mount} · {d.percent}%</span></p>
+                  <div class="bar"><i class:hot={d.percent >= 85} style={`width:${Math.min(100, d.percent)}%`}></i></div>
+                {/each}
+              {:else}<p class="muted">Sem dados ainda.</p>{/if}
+            </article>
+            <article class="panel">
+              <h3>Atividade recente</h3>
+              {#if history.length}
+                <ul style="margin:0;padding-left:1.1rem">
+                  {#each history.slice(0,4) as h}<li><code>{h.hash}</code> {h.message} <span class="muted">{h.date}</span></li>{/each}
+                </ul>
+              {:else}<p class="muted">Sem histórico retornado pela API.</p>{/if}
+            </article>
+          </section>
+        {/if}
 
       {:else if route === '/loja'}
         <section class="hero"><h1>Loja</h1><p>Catálogo real retornado pela API. Instalar continua pelo fluxo atual até a Fase 5 provar a instalação GitOps nesta interface.</p></section>
@@ -134,9 +287,15 @@
         {/each}</section>{:else}<section class="panel">Catálogo vazio ou indisponível agora.</section>{/if}
 
       {:else if route === '/alertas'}
-        <section class="hero"><h1>Alertas</h1><p>Só aparece o que exige ação, derivado de containers, rotas e disco reais.</p></section>
-        {#if alerts.length}{#each alerts as a}<div class="alert"><strong>{a.title}</strong><br/><span class="muted">{a.action}</span></div>{/each}
-        {:else}<section class="panel"><h2>Nada exigindo ação</h2><p class="muted">Nenhum container parado, rota sem resposta ou disco acima de 85% foi retornado agora.</p></section>{/if}
+        <section class="hero"><h1>Alertas</h1><p>Agrupados por tipo, só o que exige ação: containers parados, rotas sem resposta, disco e temperatura.</p></section>
+        {#if alertGroups.length}
+          {#each alertGroups as g}
+            <div class="alert">
+              <strong>▲ {g.title}</strong><br/><span class="muted">{g.action}</span>
+              <details><summary>Ver itens ({g.items.length})</summary><ul>{#each g.items as item}<li>{item}</li>{/each}</ul></details>
+            </div>
+          {/each}
+        {:else}<section class="panel"><h2>Nada exigindo ação</h2><p class="muted">Nenhum container parado, rota sem resposta, disco acima de 85% ou temperatura alta foi retornado agora.</p></section>{/if}
         <section class="panel"><h2>Discos (SMART)</h2>{#if smart?.available && smart.disks?.length}<pre>{JSON.stringify(smart.disks,null,2)}</pre>{:else}<p class="muted">{smart?.message || 'SMART não configurado ou sem dados ainda.'}</p>{/if}</section>
 
       {:else if route.startsWith('/app/')}
@@ -156,11 +315,11 @@
         <section class="hero"><h1>Mais</h1><p>Aparência, temas encapsulados e estado da plataforma.</p></section>
         <section class="panel">
           <h2>Temas prontos</h2>
-          <p class="muted">Toque num tema para aplicar na hora. A escolha fica salva neste dispositivo. Temas são pacotes com manifesto e tokens validados; nenhum JavaScript de tema é executado.</p>
+          <p class="muted">Toque num tema para aplicar na hora: fundo, papel de parede, acento e transparência mudam juntos. A escolha fica salva neste dispositivo. Temas são pacotes com manifesto e tokens validados; nenhum JavaScript de tema é executado.</p>
           <div class="theme-grid">
             {#each themes as t}
-              <button class="theme-card" class:active={themeId===t.id} on:click={()=>{themeId=t.id; if(t.wallpaper && t.wallpaper!=='nenhum') wallpaper='/wallpapers/'+t.wallpaper;}}>
-                <span class="swatch" style={`background:${t.tokens['--vl-bg']};color:${t.tokens['--vl-text']};border-color:${t.tokens['--vl-border']}`}>
+              <button class="theme-card" class:active={themeId===t.id} on:click={()=>selectTheme(t)}>
+                <span class="swatch" style={`background-color:${t.tokens['--vl-bg']};${t.wallpaper && t.wallpaper!=='nenhum' ? `background-image:linear-gradient(160deg,transparent,${t.tokens['--vl-bg']}cc),url(/wallpapers/${t.wallpaper});` : ''}color:${t.tokens['--vl-text']};border-color:${t.tokens['--vl-border']}`}>
                   <span style={`color:${t.tokens['--vl-accent']}`}>▲</span>&nbsp;{t.name}
                 </span>
                 <strong>{t.name}</strong><br/><span class="muted">{t.description}</span>
@@ -177,13 +336,19 @@
         <WallpaperPicker bind:wallpaper bind:blur bind:overlay bind:opacity />
         <section class="cards3">
           <article class="panel"><h3>Plataforma</h3><p class="muted">{health ? `API ${health.version} · domínio ${health.domain} · catálogo ${health.catalog_count}` : 'Sem dados ainda.'}</p></article>
-          <article class="panel"><h3>Stacks Komodo</h3>{#if stacks.length}<ul>{#each stacks as s}<li>{s.name} <span class="muted">{s.state}</span></li>{/each}</ul>{:else}<p class="muted">Komodo sem stacks retornadas ou não configurado.</p>{/if}</article>
-          <article class="panel"><h3>Painel atual</h3><p class="muted">O front anterior continua acessível e não foi apagado nesta entrega.</p></article>
+          <article class="panel"><h3>Stacks Komodo</h3>
+            {#if komodoState==='loading'}<p class="muted">Consultando Komodo…</p>
+            {:else if stacks.length}<ul>{#each stacks as s}<li>{s.name} <span class="muted">{s.state}</span></li>{/each}</ul>
+            {:else}<p class="muted">{komodoMsg || 'Komodo sem stacks retornadas.'}</p>{/if}
+          </article>
+          <article class="panel"><h3>Painel anterior</h3><p class="muted">O front anterior continua acessível em <a href="/legado">/legado</a> e não foi apagado.</p></article>
         </section>
       {/if}
     {/if}
   </main>
 </div>
 <nav class="bottom-nav" aria-label="Principal móvel">
-  {#each links as [href,label]}<a class:active={route===href} href={'#'+href}>{label}{#if href==='/alertas' && alerts.length} ({alerts.length}){/if}</a>{/each}
+  {#each links as [href,label]}
+    <a class:active={route===href} href={'#'+href}>{label}{#if href==='/alertas' && alertGroups.length} ({alertGroups.length}){/if}</a>
+  {/each}
 </nav>
