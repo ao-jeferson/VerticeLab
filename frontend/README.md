@@ -11,7 +11,7 @@ npm test
 npm run build
 ```
 
-O front atual em `app/static/index.html` continua acessível e não foi apagado. Este front consome as APIs reais do FastAPI; onde não há API (backup/Kopia, drift/commit por app), mostra estado vazio honesto.
+Em produção (Docker), a raiz `/` serve este front compilado: o `app/Dockerfile` roda `npm ci && npm run build` num estágio Node e copia o `dist` para a imagem. O front antigo em `app/static/index.html` continua acessível em `/legado` e não foi apagado. Este front consome as APIs reais do FastAPI; onde não há API (backup/Kopia, drift/commit por app), mostra estado vazio honesto.
 
 ## Temas prontos
 

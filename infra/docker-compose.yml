@@ -97,7 +97,9 @@ services:
 
   verticelab-ui:
     build:
-      context: ../app
+      # Contexto na raiz: o Dockerfile compila frontend/ e copia app/.
+      context: ..
+      dockerfile: app/Dockerfile
     container_name: verticelab-ui
     restart: unless-stopped
     networks:

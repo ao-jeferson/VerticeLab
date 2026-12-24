@@ -1417,12 +1417,35 @@ async def terminal_ws(websocket: WebSocket, name: str):
         _log_activity("terminal", f"sessão encerrada em {name}")
 
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+BASE_DIR = Path(__file__).resolve().parent
+LEGACY_INDEX = BASE_DIR / "static" / "index.html"
+# Build do front novo (frontend/dist) copiado para a imagem pelo Dockerfile.
+# Em desenvolvimento, aponte FRONTEND_DIST_DIR para ../frontend/dist.
+FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST_DIR", BASE_DIR / "frontend-dist"))
+
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+
+def _frontend_index() -> FileResponse:
+    index_file = FRONTEND_DIST / "index.html"
+    if not index_file.is_file():
+        raise HTTPException(
+            status_code=503,
+            detail="Front novo não compilado. Rode o build de frontend/ ou use /legado.",
+        )
+    return FileResponse(index_file)
 
 
 @app.get("/")
 def index():
-    return FileResponse("static/index.html")
+    """Raiz: front novo (Svelte compilado)."""
+    return _frontend_index()
+
+
+@app.get("/legado")
+def legacy_index():
+    """Front antigo preservado, com as funções ainda não migradas."""
+    return FileResponse(LEGACY_INDEX)
 
 
 # ---------- autenticação: login, sessão e troca de senha ----------
@@ -1508,3 +1531,25 @@ def auth_password(req: PasswordChangeRequest, request: Request):
 
 
 authn.ensure_auth_store()
+
+
+@app.get("/{path:path}")
+def frontend_fallback(path: str):
+    """Assets do dist e fallback da SPA.
+
+    Registrado por último para não sombrear /api/*, /static nem /legado.
+    Erro de API continua JSON; arquivo com extensão que não existe é 404,
+    não HTML disfarçado.
+    """
+    if path.startswith("api/"):
+        return JSONResponse({"detail": "Não encontrado."}, status_code=404)
+    candidate = (FRONTEND_DIST / path).resolve()
+    try:
+        candidate.relative_to(FRONTEND_DIST.resolve())
+    except ValueError:
+        return JSONResponse({"detail": "Não encontrado."}, status_code=404)
+    if candidate.is_file():
+        return FileResponse(candidate)
+    if Path(path).suffix:
+        return JSONResponse({"detail": "Não encontrado."}, status_code=404)
+    return _frontend_index()
