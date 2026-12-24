@@ -142,6 +142,7 @@
       </div>
       <div id="category-chips" class="flex flex-wrap gap-2 text-xs"></div>
       <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="catalog-pagination" class="flex items-center justify-center gap-3 pt-4 text-xs"></div>
     </div>
 
     <!-- TAB: ARQUIVOS -->
@@ -291,8 +292,9 @@ PGID=1000</textarea>
     let activeCategory = "";
     let categoryCounts = {};
     let currentFilesPath = "";
+    let currentPage = 1;
 
-    const CATEGORIES = ["", "Mídia", "Produtividade", "Segurança", "Monitoramento", "Utilitários", "Self-Hosted"];
+    const CATEGORIES = ["", "Mídia", "Produtividade", "Segurança", "Monitoramento", "Rede/DNS", "Automação", "Utilitários", "Outros"];
 
     function switchTab(tab) {
       ["deck", "monitor", "store", "files", "admin"].forEach(t => {
@@ -563,8 +565,9 @@ PGID=1000</textarea>
       `;
     }
 
-    async function fetchCatalog(q = "") {
-      const res = await fetch(`/api/catalog?q=${encodeURIComponent(q)}&limit=36`);
+    async function fetchCatalog(q = "", page = 1) {
+      currentPage = page;
+      const res = await fetch(`/api/catalog?q=${encodeURIComponent(q)}&category=${encodeURIComponent(activeCategory)}&page=${page}&per_page=24`);
       const data = await res.json();
       domain = data.domain;
       categoryCounts = data.counts || {};
@@ -573,27 +576,45 @@ PGID=1000</textarea>
       document.getElementById("link-traefik").href = `https://traefik.${domain}`;
       document.getElementById("link-kopia").href = `https://kopia.${domain}`;
       document.getElementById("catalog-count").textContent = `(${data.total} apps)`;
-      document.getElementById("catalog-grid").innerHTML = data.apps.map(a => `
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between gap-4">
+      document.getElementById("catalog-grid").innerHTML = data.apps.map(a => {
+        const badge = a.installed
+          ? `<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-500/30">✅ Instalado</span>`
+          : "";
+        const btnText = a.installed ? "Recriar / Atualizar (GitOps)" : "Detalhes & Publicar";
+        const btnClass = a.installed
+          ? "w-full py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-emerald-300 border border-emerald-500/30 text-sm font-medium transition"
+          : "w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium transition";
+        return `
+        <div class="p-4 rounded-xl bg-zinc-900/70 border ${a.installed ? "border-emerald-500/30" : "border-zinc-800"} flex flex-col justify-between gap-4">
           <div class="flex items-start gap-3">
-            <img src="${a.icon}" onerror="this.style.display='none'" alt="${a.name}" class="w-10 h-10 rounded bg-slate-800 p-1.5 object-contain" />
-            <div class="min-w-0">
-              <div class="font-semibold truncate">${a.name}</div>
-              <div class="text-xs text-cyan-400">${a.category}</div>
-              <div class="text-xs text-slate-500 truncate">${a.image}</div>
+            <img src="${a.icon}" onerror="this.style.display='none'" alt="${a.name}" class="w-10 h-10 rounded bg-zinc-800 p-1.5 object-contain" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-semibold truncate">${a.name}</div>
+                ${badge}
+              </div>
+              <div class="text-xs text-indigo-400">${a.category}</div>
+              <div class="text-xs text-zinc-500 truncate">${a.image}</div>
             </div>
           </div>
-          <button onclick='openModal(${JSON.stringify(a)})'
-            class="w-full py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-sm font-medium transition">
-            Detalhes & Publicar
+          <button onclick='openModal(${JSON.stringify(a)})' class="${btnClass}">
+            ${btnText}
           </button>
         </div>
-      `).join("");
+      `;
+      }).join("");
+
+      const pag = document.getElementById("catalog-pagination");
+      pag.innerHTML = `
+        <button ${data.page <= 1 ? "disabled" : ""} onclick="fetchCatalog(document.getElementById('search').value, ${data.page - 1})" class="px-3 py-1.5 rounded bg-zinc-900 border border-zinc-800 disabled:opacity-40">← Anterior</button>
+        <span class="text-zinc-400">Página ${data.page} de ${data.total_pages}</span>
+        <button ${data.page >= data.total_pages ? "disabled" : ""} onclick="fetchCatalog(document.getElementById('search').value, ${data.page + 1})" class="px-3 py-1.5 rounded bg-zinc-900 border border-zinc-800 disabled:opacity-40">Próxima →</button>
+      `;
     }
 
     function searchCatalog() {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => fetchCatalog(document.getElementById("search").value), 250);
+      searchTimer = setTimeout(() => fetchCatalog(document.getElementById("search").value, 1), 250);
     }
 
     function openModal(app) {

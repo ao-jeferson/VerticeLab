@@ -40,9 +40,39 @@ FEATURED_DEFAULTS = {
 }
 
 
-def _load_catalog() -> list[dict]:
+CATALOG_PERSISTENT_CACHE = Path("/tmp/verticelab-catalog-cache.json")
+
+CATEGORY_RULES = {
+    "Mídia": ["jellyfin", "plex", "emby", "sonarr", "radarr", "lidarr", "readarr", "navidrome", "calibre", "audiobook", "metube", "pinchflat", "immich", "photo", "music", "video", "media"],
+    "Produtividade": ["nextcloud", "paperless", "joplin", "trilium", "wekan", "planka", "tasks", "note", "wiki", "bookstack", "outline", "affine", "doc", "office", "calendar"],
+    "Segurança": ["vaultwarden", "bitwarden", "authelia", "authentik", "keycloak", "fail2ban", "crowdsec", "vpn", "wireguard", "tailscale", "auth", "pass"],
+    "Monitoramento": ["uptime", "grafana", "prometheus", "beszel", "dozzle", "netdata", "glance", "watchyourlan", "monitor", "status", "alert"],
+    "Rede/DNS": ["traefik", "caddy", "nginx", "pihole", "adguard", "cloudflared", "dns", "proxy", "unbound"],
+    "Automação": ["n8n", "home-assistant", "homeassistant", "node-red", "changedetection", "cron", "komodo", "renovate"],
+    "Utilitários": ["it-tools", "librespeed", "pairdrop", "filebrowser", "portainer", "dockge", "kopia", "restic", "searxng", "libretranslate", "ollama", "open-webui"],
+}
+
+
+def _categorize_app(ref: str, name: str, raw_tags: list[str]) -> str:
+    text = f"{ref} {name} {' '.join(raw_tags)}".lower()
+    for cat, keywords in CATEGORY_RULES.items():
+        if any(k in text for k in keywords):
+            return cat
+    return "Outros"
+
+
+def _load_catalog(force_rebuild: bool = False) -> list[dict]:
     if not CATALOG_FILE.exists():
         return []
+    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes()).hexdigest()
+    if not force_rebuild and CATALOG_PERSISTENT_CACHE.exists():
+        try:
+            cached = json.loads(CATALOG_PERSISTENT_CACHE.read_text(encoding="utf-8"))
+            if cached.get("hash") == current_hash and isinstance(cached.get("apps"), list):
+                return cached["apps"]
+        except Exception:
+            pass
+
     raw = json.loads(CATALOG_FILE.read_text(encoding="utf-8"))
     items = raw if isinstance(raw, list) else raw.get("icons", raw.get("apps", []))
     apps = []
@@ -50,15 +80,15 @@ def _load_catalog() -> list[dict]:
         if isinstance(item, str):
             ref = item
             name = item.replace("-", " ").title()
-            tags = ["Self-Hosted"]
+            tags = []
         elif isinstance(item, list) and item:
             ref = str(item[0]).lower().replace(" ", "-")
             name = str(item[0])
-            tags = ["Self-Hosted"]
+            tags = []
         elif isinstance(item, dict):
             ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
             name = item.get("Name") or ref
-            tags = item.get("Tags") or ["Self-Hosted"]
+            tags = item.get("Tags") or []
         else:
             continue
         if not ref:
@@ -68,12 +98,15 @@ def _load_catalog() -> list[dict]:
             {
                 "id": ref,
                 "name": name,
-                "category": tags[0] if isinstance(tags, list) and tags else "Self-Hosted",
+                "category": _categorize_app(ref, name, tags if isinstance(tags, list) else []),
                 "image": defaults["image"],
                 "port": defaults["port"],
                 "icon": f"https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{ref}.svg",
             }
         )
+    CATALOG_PERSISTENT_CACHE.write_text(
+        json.dumps({"hash": current_hash, "apps": apps}), encoding="utf-8"
+    )
     return apps
 
 
@@ -370,22 +403,57 @@ def list_files(path: str = Query("", description="Subcaminho dentro de /srv/stac
     return {"type": "dir", "path": str(target.relative_to(base.resolve())), "entries": entries}
 
 
+def _installed_container_names() -> set[str]:
+    try:
+        client = docker.from_env()
+        return {c.name.lower() for c in client.containers.list(all=True)}
+    except Exception:
+        return set()
+
+
 @app.get("/api/catalog")
-def get_catalog(q: str = Query("", description="Filtro de busca"), limit: int = Query(36, ge=1, le=200)):
+def get_catalog(
+    q: str = Query("", description="Filtro de busca"),
+    category: str = Query("", description="Filtro de categoria"),
+    page: int = Query(1, ge=1),
+    per_page: int = Query(24, ge=1, le=100),
+):
     query = q.strip().lower()
+    cat_filter = category.strip()
     counts: dict[str, int] = {"": len(CATALOG_CACHE)}
     for a in CATALOG_CACHE:
-        cat = a["category"]
-        counts[cat] = counts.get(cat, 0) + 1
+        c = a["category"]
+        counts[c] = counts.get(c, 0) + 1
 
+    filtered = CATALOG_CACHE
+    if cat_filter:
+        filtered = [a for a in filtered if a["category"] == cat_filter]
     if query:
-        filtered = [a for a in CATALOG_CACHE if query in a["name"].lower() or query in a["id"].lower() or query in a["category"].lower()]
-    else:
+        filtered = [a for a in filtered if query in a["name"].lower() or query in a["id"].lower()]
+    elif not cat_filter:
         featured_ids = set(FEATURED_DEFAULTS.keys())
-        featured = [a for a in CATALOG_CACHE if a["id"] in featured_ids]
-        others = [a for a in CATALOG_CACHE if a["id"] not in featured_ids]
+        featured = [a for a in filtered if a["id"] in featured_ids]
+        others = [a for a in filtered if a["id"] not in featured_ids]
         filtered = featured + others
-    return {"apps": filtered[:limit], "total": len(filtered), "counts": counts, "domain": DOMAIN}
+
+    total = len(filtered)
+    total_pages = max(1, (total + per_page - 1) // per_page)
+    start = (page - 1) * per_page
+    installed_names = _installed_container_names()
+    page_items = []
+    for a in filtered[start : start + per_page]:
+        is_inst = any(a["id"] in cname for cname in installed_names)
+        page_items.append({**a, "installed": is_inst})
+
+    return {
+        "apps": page_items,
+        "total": total,
+        "page": page,
+        "per_page": per_page,
+        "total_pages": total_pages,
+        "counts": counts,
+        "domain": DOMAIN,
+    }
 
 
 @app.get("/api/containers")
