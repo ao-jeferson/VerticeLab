@@ -198,6 +198,37 @@
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 64px rgba(0, 0, 0, 0.4);
     }
     #containers-grid > div:hover, #catalog-grid > div:hover { transform: none; box-shadow: none; }
+
+    /* ===== Acabamento: foco visível, modo claro e estados vazios ===== */
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent-bright);
+      outline-offset: 2px;
+    }
+    body[data-theme="light"] .hex-service { background: rgba(15, 23, 42, 0.04); }
+    body[data-theme="light"] .hex-service:hover { background: rgba(15, 23, 42, 0.08); }
+    body[data-theme="light"] .adm-nav-scroll { background-color: rgba(15, 23, 42, 0.03); }
+    body[data-theme="light"] .hex-content code { background: rgba(15, 23, 42, 0.06); }
+    .hex-notice {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .hex-notice-error { background: rgba(248, 113, 113, 0.08); color: #fecaca; box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.25); }
+    .hex-notice-ok { background: rgba(52, 211, 153, 0.08); color: var(--ok-text); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.25); }
+    .hex-empty {
+      grid-column: 1 / -1;
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+    }
     input:not([type="checkbox"]):not([type="color"]):not([type="range"]), select, textarea {
       background: var(--bg-surface-2);
       border-color: var(--border-strong);
@@ -1159,6 +1190,11 @@ PGID=1000</textarea>
       allContainersCache = fresh;
       populateStackNetFilter();
       applyContainerFilter();
+      if (!fresh.length) {
+        grid.innerHTML = res.ok
+          ? `<div class="hex-empty">Nenhum container em execução.</div>`
+          : `<div class="hex-empty">Não foi possível listar os containers (${escHtml(data.detail || res.status)}).</div>`;
+      }
     }
 
     function renderMoreContainers() {
@@ -1763,10 +1799,10 @@ ${appNets}
       const res = await fetch("/api/komodo/status");
       const data = await res.json();
       if (!res.ok) {
-        el.innerHTML = `<span class="text-red-400 font-medium">❌ Erro: ${data.detail}</span>`;
+        el.innerHTML = `<div class="hex-notice hex-notice-error"><span>❌</span><span>${escHtml(data.detail || "Erro desconhecido")}</span></div>`;
         return;
       }
-      el.innerHTML = `<span class="text-emerald-400 font-medium">✅ ${data.status}</span>`;
+      el.innerHTML = `<div class="hex-notice hex-notice-ok"><span>✅</span><span>${escHtml(data.status)}</span></div>`;
     }
 
     function switchAdminCategory(key) {
