@@ -114,8 +114,13 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /proc:/host/proc:ro
+      - verticelab-data:/var/lib/verticelab
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.vertice.rule=Host(`vertice.${DOMAIN}`)"
       - "traefik.http.routers.vertice.entrypoints=web"
       - "traefik.http.services.vertice.loadbalancer.server.port=8000"
+
+volumes:
+  # Usuários e hashes de senha do VerticeLab (auth.json).
+  verticelab-data:
