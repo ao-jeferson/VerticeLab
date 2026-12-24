@@ -407,10 +407,15 @@ PGID=1000</textarea>
       grid.innerHTML = data.containers.map(c => {
         const isUp = c.status === "running";
         const initial = (c.name || "?").charAt(0).toUpperCase();
+        const slug = (c.name || "").toLowerCase().replace(/_migrated.*$/, "").replace(/-\d+$/, "").replace(/^verticelab-/, "");
+        const iconUrl = `https://cdn.jsdelivr.net/gh/selfhst/icons/svg/${slug}.svg`;
         return `
-        <div class="aspect-square p-3 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 flex flex-col justify-between relative transition">
+        <div class="aspect-square p-3 rounded-2xl bg-zinc-900/80 border border-zinc-800 hover:border-indigo-500/40 flex flex-col justify-between relative transition">
           <div class="flex items-start justify-between">
-            <div class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center font-bold text-cyan-400 text-sm">${initial}</div>
+            <div class="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-indigo-400 text-sm overflow-hidden p-1.5">
+              <img src="${iconUrl}" alt="${c.name}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+              <span style="display:none">${initial}</span>
+            </div>
             <div class="relative">
               <button onclick="toggleMenu('${c.name}')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white font-bold">⋮</button>
               <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-32 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-30 py-1 text-xs">
