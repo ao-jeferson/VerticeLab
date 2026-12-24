@@ -3,51 +3,264 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VerticeLab v2.0 — Command Deck & GitOps OS</title>
+  <title>VerticeLab — GitOps Command Deck</title>
   <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-[#070b14] text-zinc-100 min-h-screen font-sans pb-20 md:pb-8 antialiased selection:bg-indigo-500/30" style="background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.18), transparent);">
-  <header class="border-b border-white/10 bg-white/[0.03] backdrop-blur-xl sticky top-0 z-20">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-6">
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text text-transparent">VerticeLab <span class="text-xs font-normal text-zinc-500">v3.2</span></h1>
-        </div>
-        <nav class="hidden md:flex gap-1 text-sm">
-          <button onclick="switchTab('deck')" id="tab-deck" class="px-3.5 py-1.5 rounded-full bg-white/10 text-white font-medium border border-white/10">🏠 Dashboard</button>
-          <button onclick="switchTab('monitor')" id="tab-monitor" class="px-3.5 py-1.5 rounded-full hover:bg-white/5 text-zinc-400">📈 Monitoramento</button>
-          <button onclick="switchTab('store')" id="tab-store" class="px-3.5 py-1.5 rounded-full hover:bg-white/5 text-zinc-400">🛒 Loja GitOps</button>
-          <button onclick="switchTab('files')" id="tab-files" class="px-3.5 py-1.5 rounded-full hover:bg-white/5 text-zinc-400">📁 Arquivos</button>
-          <button onclick="switchTab('admin')" id="tab-admin" class="px-3.5 py-1.5 rounded-full hover:bg-white/5 text-zinc-400">⚙️ Configuração</button>
-        </nav>
-      </div>
-      <div class="flex flex-wrap gap-2 text-xs">
-        <a id="link-komodo" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Komodo</a>
-        <a id="link-traefik" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Traefik</a>
-        <a id="link-kopia" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Kopia</a>
-        <a id="link-adguard" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">AdGuard</a>
-        <a href="https://login.tailscale.com/admin/machines" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Tailscale</a>
-      </div>
-    </div>
-  </header>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+  <style>
+    /* ===== Tokens (Atrio: calm glass) ===== */
+    :root {
+      --bg-canvas: #070b14;
+      --bg-sidebar: rgba(15, 23, 42, 0.55);
+      --bg-surface: rgba(15, 23, 42, 0.45);
+      --bg-surface-strong: rgba(15, 23, 42, 0.72);
+      --bg-surface-2: rgba(255, 255, 255, 0.06);
+      --bg-surface-hover: rgba(255, 255, 255, 0.1);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --border-accent: color-mix(in srgb, var(--accent) 45%, transparent);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: var(--vl-primary, #6366f1);
+      --accent-bright: var(--vl-secondary, #22d3ee);
+      --accent-dim: color-mix(in srgb, var(--accent) 16%, transparent);
+      --accent-gradient: linear-gradient(135deg, var(--vl-secondary, #22d3ee), var(--accent));
+      --atrio-glass-blur: blur(48px) saturate(140%);
+      --ok: #34d399;
+      --ok-text: #a7f3d0;
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --radius-sm: 12px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.3);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body[data-theme="light"] {
+      --bg-canvas: #f4f4f8;
+      --bg-sidebar: rgba(255, 255, 255, 0.8);
+      --bg-surface: rgba(255, 255, 255, 0.78);
+      --bg-surface-strong: rgba(255, 255, 255, 0.92);
+      --bg-surface-2: rgba(15, 23, 42, 0.04);
+      --bg-surface-hover: rgba(15, 23, 42, 0.07);
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.14);
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    /* ===== Base & shell ===== */
+    .hex-canvas {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .hex-shell { display: flex; min-height: 100vh; }
+    .hex-sidebar {
+      display: none;
+      width: 260px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-direction: column;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      z-index: 20;
+    }
+    @media (min-width: 768px) { .hex-sidebar { display: flex; } }
+    .hex-brand {
+      display: flex; align-items: center; gap: 12px;
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .hex-logo-badge {
+      width: 38px; height: 38px; border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent) 0%, #4f46e5 100%);
+      box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+    .hex-logo-sm { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
+    .hex-brand-text { display: flex; flex-direction: column; }
+    .hex-brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+    .hex-brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+    .hex-nav { display: flex; flex-direction: column; gap: 4px; padding: 12px; flex: 1; overflow-y: auto; }
+    .hex-section-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-muted); padding: 12px 12px 6px;
+    }
+    .hex-nav button {
+      display: flex; align-items: center; width: 100%;
+      padding: 9px 12px; border-radius: var(--radius-sm);
+      border: 1px solid transparent; background: none;
+      font-size: 14px; text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .hex-nav button:hover { background: var(--bg-surface-hover); }
+    .hex-service {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; border-radius: var(--radius-sm);
+      font-size: 14px; color: var(--text-secondary);
+    }
+    .hex-service:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+    .hex-sidebar-foot {
+      padding: 14px 20px; border-top: 1px solid var(--border-subtle);
+      font-size: 11px; color: var(--text-muted);
+    }
+    .hex-main { flex: 1; min-width: 0; }
+    .hex-content { max-width: 1200px; margin: 0 auto; padding: 20px 16px 96px; }
+    @media (min-width: 768px) { .hex-content { padding: 28px 28px 40px; } }
+
+    /* ===== Componentes ===== */
+    .hex-content [class*="rounded-xl"] { border-radius: var(--radius-md); }
+    .hex-content [class*="rounded-2xl"] { border-radius: var(--radius-lg); }
+    #containers-grid > div, #catalog-grid > div {
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+    #containers-grid > div:hover, #catalog-grid > div:hover { border-color: var(--border-accent); }
+    #modal > div, #logs-modal > div, #confirm-modal > div {
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(24px);
+    }
+    #toast { border-radius: var(--radius-md); backdrop-filter: blur(16px); }
+    input:not([type="checkbox"]):not([type="color"]):not([type="range"]), select, textarea {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      outline: none;
+    }
+    input:not([type="checkbox"]):not([type="color"]):not([type="range"]):focus,
+    select:focus, textarea:focus { border-color: var(--border-accent); }
+
+    /* ===== Mapeamento de classes Tailwind legadas para os tokens =====
+       Mantém os IDs e as funções; só troca a aparência. */
+    [class^="bg-zinc-900"], [class*=" bg-zinc-900"],
+    [class^="bg-slate-900"], [class*=" bg-slate-900"] {
+      background-color: var(--bg-surface);
+    }
+    [class^="bg-zinc-950"], [class*=" bg-zinc-950"],
+    [class^="bg-slate-950"], [class*=" bg-slate-950"],
+    [class^="bg-zinc-800"], [class*=" bg-zinc-800"],
+    [class^="bg-slate-800"], [class*=" bg-slate-800"] {
+      background-color: var(--bg-surface-2);
+    }
+    [class*="bg-cyan-600/20"] { background-color: rgba(255, 255, 255, 0.14); }
+    [class*="bg-indigo-500/15"] { background-color: var(--accent-dim); }
+    [class*="bg-indigo-600"], [class*="bg-indigo-500/80"] { background: var(--accent-gradient); }
+    [class*="border-zinc-800"], [class*="border-zinc-700"],
+    [class*="border-slate-800"], [class*="border-slate-700"],
+    [class*="border-slate-600"] { border-color: var(--border-subtle); }
+    [class*="border-cyan-500"], [class*="border-indigo-500"] { border-color: var(--border-accent); }
+    [class^="text-cyan-"], [class*=" text-cyan-"],
+    [class^="text-indigo-"], [class*=" text-indigo-"] { color: var(--accent-bright); }
+    [class^="text-zinc-100"], [class*=" text-zinc-100"],
+    [class^="text-zinc-200"], [class*=" text-zinc-200"],
+    [class^="text-white"], [class*=" text-white"] { color: var(--text-primary); }
+    [class^="text-zinc-300"], [class*=" text-zinc-300"],
+    [class^="text-zinc-400"], [class*=" text-zinc-400"],
+    [class^="text-slate-300"], [class*=" text-slate-300"],
+    [class^="text-slate-400"], [class*=" text-slate-400"] { color: var(--text-secondary); }
+    [class^="text-zinc-500"], [class*=" text-zinc-500"],
+    [class^="text-slate-500"], [class*=" text-slate-500"] { color: var(--text-muted); }
+    /* ===== Atrio: acabamento (glass, status, gradiente) ===== */
+    .hex-greeting { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .adm-nav-scroll { scrollbar-width: none; background-color: rgba(255, 255, 255, 0.03); }
+    .adm-nav-scroll::-webkit-scrollbar { display: none; }
+    .hex-content code { font-size: 0.85em; background: rgba(255, 255, 255, 0.06); padding: 0 4px; border-radius: 6px; }
+    .hex-content h2, .hex-content h3 { font-weight: 700; letter-spacing: -0.01em; }
+    .hex-sidebar { backdrop-filter: var(--atrio-glass-blur); -webkit-backdrop-filter: var(--atrio-glass-blur); }
+    .hex-nav button[class*="bg-cyan-600/20"] {
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+    .hex-service {
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      box-shadow: inset 0 0 0 1px var(--border-subtle);
+      margin-top: 2px;
+    }
+    .hex-service:hover { background: rgba(255, 255, 255, 0.1); }
+    .hex-content section, #containers-grid > div, #catalog-grid > div, #widgets-grid > div,
+    #modal > div, #logs-modal > div, #confirm-modal > div, #terminal-modal > div {
+      -webkit-backdrop-filter: var(--atrio-glass-blur);
+      backdrop-filter: var(--atrio-glass-blur);
+    }
+    #modal > div, #logs-modal > div, #confirm-modal > div, #terminal-modal > div {
+      background-color: var(--bg-surface-strong);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 64px rgba(0, 0, 0, 0.4);
+    }
+    #containers-grid > div:hover, #catalog-grid > div:hover { transform: none; box-shadow: none; }
+    input:not([type="checkbox"]):not([type="color"]):not([type="range"]), select, textarea {
+      background: var(--bg-surface-2);
+      border-color: var(--border-strong);
+    }
+    [class~="bg-emerald-950"] { background-color: rgba(52, 211, 153, 0.14); }
+    [class~="bg-red-950"] { background-color: rgba(248, 113, 113, 0.14); }
+    [class~="text-emerald-400"] { color: var(--ok); }
+    [class~="text-red-400"] { color: var(--danger); }
+    [class~="bg-violet-500"], [class~="bg-cyan-500"] { background: var(--accent-gradient); }
+  </style>
+</head>
+<body class="hex-canvas min-h-screen pb-20 md:pb-8 antialiased selection:bg-violet-500/30" style="background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(139, 92, 246, 0.16), transparent);">
+  <div class="hex-shell">
+    <aside class="hex-sidebar">
+      <div class="hex-brand">
+        <div class="hex-logo-badge">V</div>
+        <div class="hex-brand-text">
+          <span class="hex-brand-name">VerticeLab</span>
+          <span class="hex-brand-sub">GitOps Command Deck · v3.4.0</span>
+        </div>
+      </div>
+      <nav class="hex-nav">
+        <div class="hex-section-label">Painel</div>
+        <button onclick="switchTab('deck')" id="tab-deck" class="bg-cyan-600/20 text-cyan-300 font-medium">🏠 Dashboard</button>
+        <button onclick="switchTab('monitor')" id="tab-monitor" class="hover:bg-slate-800 text-slate-300">📈 Monitoramento</button>
+        <button onclick="switchTab('store')" id="tab-store" class="hover:bg-slate-800 text-slate-300">🛒 Loja GitOps</button>
+        <button onclick="switchTab('files')" id="tab-files" class="hover:bg-slate-800 text-slate-300">📁 Arquivos</button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="hover:bg-slate-800 text-slate-300">⚙️ Configuração</button>
+        <div class="hex-section-label">Serviços</div>
+        <a id="link-komodo" href="#" target="_blank" class="hex-service">Komodo <span>↗</span></a>
+        <a id="link-traefik" href="#" target="_blank" class="hex-service">Traefik <span>↗</span></a>
+        <a id="link-kopia" href="#" target="_blank" class="hex-service">Kopia <span>↗</span></a>
+        <a id="link-adguard" href="#" target="_blank" class="hex-service">AdGuard <span>↗</span></a>
+        <a href="https://login.tailscale.com/admin/machines" target="_blank" class="hex-service">Tailscale <span>↗</span></a>
+      </nav>
+      <div class="hex-sidebar-foot">Git → Komodo → Docker · Traefik</div>
+    </aside>
+    <div class="hex-main">
+      <div class="md:hidden flex items-center gap-2 px-4 pt-4">
+        <span class="hex-logo-badge hex-logo-sm">V</span>
+        <span class="font-bold">VerticeLab</span>
+      </div>
+      <main class="hex-content space-y-8">
     <!-- TAB: DASHBOARD -->
     <div id="view-deck" class="space-y-6">
+      <header class="space-y-1">
+        <p id="greeting" class="hex-greeting">Olá</p>
+        <p class="atrio-widget-hint">Seu homelab em um lugar só: painel, GitOps e serviços.</p>
+      </header>
       <section class="space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-base sm:text-lg font-semibold">Widgets</h2>
           <button onclick="addCustomWidget()" class="text-xs px-3 py-1.5 rounded bg-cyan-600/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-600/30">+ Criar Widget</button>
         </div>
         <div id="widgets-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+          <div data-widget="weather" class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-sm font-semibold">🌤️ Tempo</span>
               <input id="weather-city" type="text" value="Sao Paulo" onchange="loadWeather()" class="w-28 px-2 py-0.5 text-xs rounded bg-slate-950 border border-slate-700" />
             </div>
             <div id="weather-body" class="text-xs text-slate-300">Carregando...</div>
           </div>
-          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+          <div data-widget="todos" class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-sm font-semibold">✅ Tarefas Homelab</span>
             </div>
@@ -57,7 +270,7 @@
               <button onclick="addTodo()" class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700">+</button>
             </div>
           </div>
-          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+          <div data-widget="komodo" class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-sm font-semibold">🦎 Komodo (GitOps)</span>
               <button onclick="loadKomodoStatus()" class="text-[11px] text-slate-400 hover:text-white">↻</button>
@@ -88,6 +301,14 @@
 
     <!-- TAB: MONITORAMENTO -->
     <div id="view-monitor" class="hidden space-y-6">
+      <section class="p-4 rounded-xl bg-zinc-900/70 border border-zinc-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold">Saúde dos discos (SMART)</h3>
+          <button onclick="loadSmart()" class="text-xs px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10">↻ Atualizar</button>
+        </div>
+        <div id="smart-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm"></div>
+      </section>
+      <div class="flex justify-end text-[11px] text-slate-500"><span id="monitor-updated"></span></div>
       <section class="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
           <div class="flex items-center justify-between">
@@ -96,11 +317,12 @@
           </div>
           <div id="sys-cpu" class="text-xl sm:text-2xl font-bold text-cyan-400 mt-1">--</div>
           <div id="sys-cpu-model" class="text-[11px] text-slate-500 truncate mt-1">--</div>
+          <div class="w-full bg-white/10 rounded-full h-1.5 mt-2 overflow-hidden"><div id="cpu-bar" class="h-1.5 rounded-full transition-all duration-500" style="width:0%;background:var(--accent-gradient)"></div></div>
         </div>
         <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
           <div class="text-xs text-slate-400">Temperatura</div>
           <div id="sys-temp" class="text-xl sm:text-2xl font-bold text-amber-400 mt-1">--</div>
-          <div class="text-[11px] text-slate-500 mt-1">Sensor térmico</div>
+          <div id="sys-temp-detail" class="text-[11px] text-slate-500 mt-1 truncate">Sensor de CPU</div>
         </div>
         <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
           <div class="text-xs text-slate-400">Memória RAM</div>
@@ -117,9 +339,17 @@
           <h3 class="text-sm font-semibold text-slate-200">Armazenamento & Partições</h3>
           <div id="disks-list" class="space-y-2 text-xs"></div>
         </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-          <h3 class="text-sm font-semibold text-slate-200">Redes (WAN / LAN / Tailscale)</h3>
-          <div id="network-info" class="space-y-1.5 text-xs text-slate-300"></div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3 lg:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-slate-200">Rede: velocidade em tempo real</h3>
+            <div class="flex gap-3 text-[11px] text-slate-400">
+              <span><span class="inline-block w-2 h-2 rounded-full align-middle" style="background:#22d3ee"></span> ↓ download</span>
+              <span><span class="inline-block w-2 h-2 rounded-full align-middle" style="background:#818cf8"></span> ↑ upload</span>
+            </div>
+          </div>
+          <div id="net-spark" class="w-full h-16 rounded-lg bg-white/[0.03]"></div>
+          <div id="net-ifaces" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+          <div id="network-info" class="space-y-1.5 text-xs text-slate-300 pt-2 border-t border-white/10"></div>
         </div>
         <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
           <h3 class="text-sm font-semibold text-slate-200">DNS (AdGuard / Pi-hole)</h3>
@@ -172,11 +402,12 @@
         <div class="flex items-center justify-between">
           <span id="viewer-name" class="font-mono text-xs text-indigo-400"></span>
           <div class="flex gap-2">
-            <button onclick="saveCurrentFile()" class="text-xs px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white">Salvar</button>
-            <button onclick="document.getElementById('file-viewer').classList.add('hidden')" class="text-xs text-zinc-400 hover:text-white">Fechar</button>
+            <span id="viewer-dirty" class="hidden text-xs text-amber-400 self-center">● não salvo</span>
+            <button onclick="saveCurrentFile()" class="text-xs px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white">Salvar (Ctrl+S)</button>
+            <button onclick="closeFileViewer()" class="text-xs text-zinc-400 hover:text-white">Fechar</button>
           </div>
         </div>
-        <textarea id="viewer-content" rows="14" class="w-full bg-zinc-950 p-3 rounded text-xs font-mono text-zinc-300 border border-zinc-800 focus:outline-none focus:border-indigo-500"></textarea>
+        <textarea id="viewer-content" oninput="markFileDirty()" onkeydown="handleEditorKey(event)" rows="14" class="w-full bg-zinc-950 p-3 rounded text-xs font-mono text-zinc-300 border border-zinc-800 focus:outline-none focus:border-indigo-500"></textarea>
       </div>
     </div>
 
@@ -186,32 +417,17 @@
         <h2 class="text-lg font-semibold">Administração & Instalação</h2>
         <span id="device-badge" class="text-xs px-2.5 py-1 rounded bg-slate-800 text-cyan-400"></span>
       </div>
+      <div class="flex flex-col md:flex-row gap-6">
+        <nav class="adm-nav-scroll flex md:flex-col gap-1 overflow-x-auto md:w-52 shrink-0 p-1 rounded-2xl bg-white/[0.03] border border-white/10">
+        <button data-adm-btn="geral" onclick="switchAdminCategory('geral')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">⚙️ Geral</button>
+        <button data-adm-btn="dashboard" onclick="switchAdminCategory('dashboard')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">📊 Dashboard</button>
+        <button data-adm-btn="aparencia" onclick="switchAdminCategory('aparencia')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">🎨 Aparência</button>
+        <button data-adm-btn="komodo" onclick="switchAdminCategory('komodo')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">🦎 Komodo</button>
+        <button data-adm-btn="producao" onclick="switchAdminCategory('producao')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">✅ Produção</button>
+        </nav>
+        <div class="flex-1 min-w-0 space-y-6">
+      <section data-adm="geral" class="space-y-6">
       <div id="admin-config" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"></div>
-
-      <div class="p-5 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/10 space-y-4">
-        <h3 class="font-semibold text-indigo-400">Aparência & Tema (Atrio / HexCasa)</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">Modo</label>
-            <select id="theme-mode" onchange="applyThemeSettings()" class="w-full px-3 py-1.5 rounded bg-zinc-950/60 border border-white/10">
-              <option value="dark">Escuro (Dark)</option>
-              <option value="light">Claro (Light)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">Cor Primária</label>
-            <input id="theme-primary" type="color" value="#6366f1" onchange="applyThemeSettings()" class="w-full h-9 rounded bg-transparent border border-white/10 cursor-pointer" />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">Cor Secundária</label>
-            <input id="theme-secondary" type="color" value="#22d3ee" onchange="applyThemeSettings()" class="w-full h-9 rounded bg-transparent border border-white/10 cursor-pointer" />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">Papel de Parede (URL)</label>
-            <input id="theme-wallpaper" type="text" placeholder="Opcional (URL imagem)" onchange="applyThemeSettings()" class="w-full px-3 py-1.5 rounded bg-zinc-950/60 border border-white/10" />
-          </div>
-        </div>
-      </div>
 
       <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
         <div class="flex items-center justify-between">
@@ -238,7 +454,56 @@
           <button onclick="saveAdminConfig()" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-medium">Salvar Configurações</button>
         </div>
       </div>
-
+      </section>
+      <section data-adm="dashboard" class="hidden space-y-6">
+      <div class="p-5 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/10 space-y-3">
+        <h3 class="font-semibold text-violet-300">Widgets do Dashboard</h3>
+        <p class="atrio-widget-hint">Escolha quais cartões aparecem no Dashboard. A escolha fica salva neste navegador.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+          <label class="flex items-center gap-2 p-3 rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer"><input type="checkbox" data-widget-toggle="weather" onchange="setWidgetVisible('weather', this.checked)" /> 🌤️ Tempo</label>
+          <label class="flex items-center gap-2 p-3 rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer"><input type="checkbox" data-widget-toggle="todos" onchange="setWidgetVisible('todos', this.checked)" /> ✅ Tarefas</label>
+          <label class="flex items-center gap-2 p-3 rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer"><input type="checkbox" data-widget-toggle="komodo" onchange="setWidgetVisible('komodo', this.checked)" /> 🦎 Komodo</label>
+        </div>
+      </div>
+      </section>
+      <section data-adm="aparencia" class="hidden space-y-6">
+      <div class="p-5 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/10 space-y-4">
+        <h3 class="font-semibold text-indigo-400">Aparência & Tema (Atrio / HexCasa)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Modo</label>
+            <select id="theme-mode" onchange="applyThemeSettings()" class="w-full px-3 py-1.5 rounded bg-zinc-950/60 border border-white/10">
+              <option value="dark">Escuro (Dark)</option>
+              <option value="light">Claro (Light)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Cor Primária</label>
+            <input id="theme-primary" type="color" value="#6366f1" onchange="applyThemeSettings()" class="w-full h-9 rounded bg-transparent border border-white/10 cursor-pointer" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Cor Secundária</label>
+            <input id="theme-secondary" type="color" value="#22d3ee" onchange="applyThemeSettings()" class="w-full h-9 rounded bg-transparent border border-white/10 cursor-pointer" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Papel de Parede (URL)</label>
+            <input id="theme-wallpaper" type="text" placeholder="Opcional (URL imagem)" onchange="applyThemeSettings()" class="w-full px-3 py-1.5 rounded bg-zinc-950/60 border border-white/10" />
+          </div>
+        </div>
+      </div>
+      </section>
+      <section data-adm="komodo" class="hidden space-y-6">
+      <div class="p-5 rounded-2xl bg-white/[0.04] backdrop-blur-xl border border-white/10 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-violet-300">Komodo (GitOps)</h3>
+          <button onclick="loadKomodoStacks()" class="text-xs px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10">↻ Atualizar</button>
+        </div>
+        <div id="komodo-panel-status" class="text-sm text-zinc-300">Carregando...</div>
+        <div id="komodo-stacks" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm"></div>
+        <p class="atrio-widget-hint">Deploy envia <code>DeployStack</code> ao Komodo. Credenciais vêm de <code>KOMODO_API_KEY</code> e <code>KOMODO_API_SECRET</code> no infra/.env.</p>
+      </div>
+      </section>
+      <section data-adm="producao" class="hidden space-y-6">
       <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
         <h3 class="font-semibold text-cyan-400">Checklist de Produção (Etapas 1 a 5)</h3>
         <ul class="space-y-2 text-sm text-slate-300">
@@ -249,8 +514,13 @@
           <li>5. <strong>Backup no Kopia:</strong> Agendar snapshot diário de <code>/data/stacks</code> para Google Drive / S3 / HD externo.</li>
         </ul>
       </div>
+      </section>
+        </div>
+      </div>
     </div>
   </main>
+    </div>
+  </div>
 
   <!-- MOBILE BOTTOM NAV -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 flex justify-around py-2 z-30 text-xs">
@@ -327,9 +597,41 @@ PGID=1000</textarea>
     </div>
   </div>
 
+  <!-- MODAL: CONFIRMAÇÃO (padrão glass, como o header) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-[60]">
+    <div class="bg-white/[0.06] backdrop-blur-xl border border-white/10 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <p id="confirm-text" class="text-sm text-zinc-200"></p>
+      <div class="flex justify-end gap-2 text-sm">
+        <button onclick="resolveConfirm(false)" class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10">Cancelar</button>
+        <button id="confirm-ok" onclick="resolveConfirm(true)" class="px-3.5 py-1.5 rounded-full text-white">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TERMINAL WEB -->
+  <div id="terminal-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-2 sm:p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-3xl w-full p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="term-title" class="text-base font-bold text-cyan-400">Terminal</h3>
+        <div class="flex gap-2 text-xs">
+          <button onclick="termSend(String.fromCharCode(3))" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10">Ctrl+C</button>
+          <button onclick="closeTerminal()" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10">Fechar</button>
+        </div>
+      </div>
+      <pre id="term-out" class="bg-slate-950 border border-slate-800 rounded p-3 text-xs font-mono text-slate-300 h-80 overflow-y-auto whitespace-pre-wrap"></pre>
+      <input id="term-in" type="text" onkeydown="termSubmit(event)" placeholder="Digite um comando e Enter (/bin/sh no container)" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700 font-mono text-xs" />
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-16 md:bottom-5 right-5 hidden bg-slate-800 border border-cyan-500/50 text-sm px-4 py-3 rounded shadow-lg max-w-md z-50"></div>
 
   <script>
+    (function greet() {
+      const h = new Date().getHours();
+      const el = document.getElementById("greeting");
+      if (el) el.textContent = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+    })();
+
     let domain = "seudominio.com";
     let selectedApp = null;
     let searchTimer = null;
@@ -352,7 +654,7 @@ PGID=1000</textarea>
           ? "flex flex-col items-center text-cyan-400 font-medium"
           : "flex flex-col items-center text-slate-400";
       });
-      if (tab === "monitor") { loadRoutes(); loadHistory(); loadNetworkAndDns(); }
+      if (tab === "monitor") { loadRoutes(); loadHistory(); loadNetworkAndDns(); loadSmart(); }
       if (tab === "files") loadFiles("");
       if (tab === "admin") loadAdmin();
     }
@@ -407,15 +709,8 @@ PGID=1000</textarea>
       document.documentElement.style.setProperty("--vl-primary", primary);
       document.documentElement.style.setProperty("--vl-secondary", secondary);
 
-      if (mode === "light") {
-        document.body.classList.remove("bg-[#070b14]", "text-zinc-100");
-        document.body.classList.add("bg-zinc-100", "text-zinc-900");
-        document.body.dataset.theme = "light";
-      } else {
-        document.body.classList.remove("bg-zinc-100", "text-zinc-900");
-        document.body.classList.add("bg-[#070b14]", "text-zinc-100");
-        document.body.dataset.theme = "dark";
-      }
+      document.body.classList.add("hex-canvas");
+      document.body.dataset.theme = mode === "light" ? "light" : "dark";
 
       if (wallpaper.trim()) {
         document.body.style.backgroundImage = `url('${wallpaper.trim()}')`;
@@ -459,23 +754,60 @@ PGID=1000</textarea>
     async function loadSystem() {
       const res = await fetch("/api/system");
       const s = await res.json();
-      document.getElementById("sys-cpu").textContent = `${s.cpu_percent_est}% (Load ${s.load_1m})`;
-      document.getElementById("sys-cpu-model").textContent = `${s.cpu_model} • ${s.cpu_cores} cores`;
-      document.getElementById("sys-temp").textContent = s.temp_c ? `${s.temp_c}°C` : "N/D";
+      document.getElementById("sys-cpu").textContent = `${s.cpu_percent_est}%`;
+      document.getElementById("sys-cpu-model").textContent = `${s.cpu_model} • ${s.cpu_cores} cores • load ${s.load_1m}`;
+      document.getElementById("cpu-bar").style.width = `${Math.min(100, s.cpu_percent_est)}%`;
+      const t = s.temp_c;
+      const tEl = document.getElementById("sys-temp");
+      tEl.textContent = t != null ? `${t}°C` : "N/D";
+      tEl.className = `text-xl sm:text-2xl font-bold mt-1 ${t == null ? "text-slate-500" : t >= 80 ? "text-red-400" : t >= 65 ? "text-amber-400" : "text-emerald-400"}`;
+      const sensors = (s.cpu_temps || []).map(x => `${x.label} ${x.temp_c}°`).join(" · ");
+      document.getElementById("sys-temp-detail").textContent = sensors || "Sensor de CPU não encontrado (ver docs/ROADMAP.md)";
+      document.getElementById("sys-temp-detail").title = sensors;
       document.getElementById("sys-mem").textContent = `${s.mem_used_gb} / ${s.mem_total_gb} GB`;
       document.getElementById("sys-disk").textContent = `${s.disk_used_gb} / ${s.disk_total_gb} GB`;
       document.getElementById("disks-list").innerHTML = (s.disks || []).map(d => `
         <div>
           <div class="flex justify-between mb-1"><span class="font-mono">${d.mount}</span><span>${d.used_gb}/${d.total_gb} GB (${d.percent}%)</span></div>
-          <div class="w-full bg-slate-800 rounded-full h-1.5"><div class="bg-violet-500 h-1.5 rounded-full" style="width:${d.percent}%"></div></div>
+          <div class="w-full bg-white/10 rounded-full h-1.5"><div class="h-1.5 rounded-full" style="width:${d.percent}%;background:var(--accent-gradient)"></div></div>
         </div>
       `).join("");
+    }
+
+    function fmtRate(bytesPerSec) {
+      const mbps = (bytesPerSec * 8) / 1e6;
+      if (mbps >= 1000) return `${(mbps / 1000).toFixed(2)} Gb/s`;
+      if (mbps >= 1) return `${mbps.toFixed(1)} Mb/s`;
+      return `${Math.round(mbps * 1000)} kb/s`;
+    }
+
+    function sparkPolyline(history, key, color) {
+      const max = Math.max(1, ...history.map(p => p.rx), ...history.map(p => p.tx));
+      const step = history.length > 1 ? 300 / (history.length - 1) : 300;
+      const pts = history.map((p, i) => `${(i * step).toFixed(1)},${(58 - (p[key] / max) * 54).toFixed(1)}`).join(" ");
+      return `<polyline fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${pts}"/>`;
+    }
+
+    function renderNetwork(net) {
+      const hist = net.history || [];
+      document.getElementById("net-spark").innerHTML = hist.length > 1
+        ? `<svg viewBox="0 0 300 60" preserveAspectRatio="none" class="w-full h-full">${sparkPolyline(hist, "rx", "#22d3ee")}${sparkPolyline(hist, "tx", "#818cf8")}</svg>`
+        : `<div class="h-full flex items-center justify-center text-[11px] text-slate-500">Coletando amostras...</div>`;
+      const ifaces = net.interfaces || [];
+      document.getElementById("net-ifaces").innerHTML = ifaces.length
+        ? ifaces.map(i => `
+          <div class="p-2.5 rounded-lg bg-white/[0.03] border border-white/10 flex flex-col gap-1">
+            <div class="flex justify-between"><span class="font-mono font-semibold">${i.name}</span><span class="text-[10px] text-slate-500">total ↓ ${i.rx_total_gb} GB · ↑ ${i.tx_total_gb} GB</span></div>
+            <div class="flex justify-between text-sm"><span class="text-cyan-300">↓ ${fmtRate(i.rx_bps)}</span><span class="text-indigo-300">↑ ${fmtRate(i.tx_bps)}</span></div>
+          </div>`).join("")
+        : `<p class="text-slate-500">Nenhuma interface amostrada ainda.</p>`;
     }
 
     async function loadNetworkAndDns() {
       const [netRes, dnsRes] = await Promise.all([fetch("/api/network"), fetch("/api/dns/status")]);
       const net = await netRes.json();
       const dns = await dnsRes.json();
+      renderNetwork(net);
       document.getElementById("network-info").innerHTML = `
         <div class="flex justify-between"><span class="text-slate-400">WAN (Público):</span><span class="font-mono text-cyan-400">${net.wan_ip}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">LAN:</span><span class="font-mono">${net.lan_ip}</span></div>
@@ -486,6 +818,14 @@ PGID=1000</textarea>
         <div class="flex justify-between"><span class="text-slate-400">Status:</span><span class="${dns.status === 'online' ? 'text-emerald-400' : 'text-amber-400'}">${dns.status}</span></div>
       `;
     }
+
+    function refreshMonitor() {
+      if (document.getElementById("view-monitor").classList.contains("hidden")) return;
+      loadSystem();
+      loadNetworkAndDns();
+      document.getElementById("monitor-updated").textContent = `atualizado às ${new Date().toLocaleTimeString("pt-BR")}`;
+    }
+    setInterval(refreshMonitor, 3000);
 
     let allContainersCache = [];
     let filteredContainersCache = [];
@@ -587,6 +927,7 @@ PGID=1000</textarea>
                 <button onclick="containerAction('${c.name}', 'restart')" class="w-full text-left px-3 py-1.5 hover:bg-white/10">🔄 Restart</button>
                 <button onclick="containerAction('${c.name}', '${isUp ? "stop" : "start"}')" class="w-full text-left px-3 py-1.5 hover:bg-white/10">${isUp ? "⏸️ Stop" : "▶️ Start"}</button>
                 <button onclick="openLogs('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-white/10">📄 Logs</button>
+                <button onclick="openTerminal('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-white/10">🖥️ Terminal</button>
                 <button onclick="showToast('Remova a stack ${c.name} via GitOps para excluir', true)" class="w-full text-left px-3 py-1.5 hover:bg-white/10 text-red-400">🗑️ Excluir</button>
               </div>
             </div>
@@ -656,10 +997,115 @@ PGID=1000</textarea>
               ${link}
               <div class="text-xs text-slate-500 truncate">${r.host || r.rule}</div>
             </div>
-            <div class="shrink-0">${badge}</div>
+            <div class="shrink-0 flex items-center gap-1.5">
+              ${badge}
+              <button onclick="toggleRateLimit('${r.name}', ${!r.ratelimit})" title="Rate limit (grava no Git)" class="text-[11px] px-2 py-0.5 rounded-full border ${r.ratelimit ? "border-violet-500/50 bg-violet-500/15 text-violet-300" : "border-white/10 text-zinc-400 hover:bg-white/5"}">RL ${r.ratelimit ? "on" : "off"}</button>
+              <button onclick="toggleGeoblock('${r.name}', ${!r.geoblock})" title="Geoblock por país (grava no Git)" class="text-[11px] px-2 py-0.5 rounded-full border ${r.geoblock ? "border-violet-500/50 bg-violet-500/15 text-violet-300" : "border-white/10 text-zinc-400 hover:bg-white/5"}">GB ${r.geoblock ? "on" : "off"}</button>
+            </div>
           </div>
         `;
       }).join("");
+    }
+
+    async function toggleRateLimit(app, enable) {
+      const verb = enable ? "Ativar" : "Desativar";
+      const ok = await askConfirm(`${verb} rate limit em ${app}? A mudança vai para o Git e é aplicada no próximo deploy do Komodo.`, verb, !enable);
+      if (!ok) return;
+      showToast(`Atualizando rate limit de ${app}...`);
+      const res = await fetch(`/api/stacks/${encodeURIComponent(app)}/ratelimit?enabled=${enable}`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || "Erro ao alterar rate limit", true);
+      showToast(data.message);
+      loadRoutes();
+    }
+
+    async function loadSmart() {
+      const box = document.getElementById("smart-list");
+      const res = await fetch("/api/disks/smart");
+      const data = await res.json();
+      if (!data.available || !data.disks.length) {
+        box.innerHTML = `<p class="text-slate-500 col-span-full">${data.message || "Nenhum disco encontrado."}</p>`;
+        return;
+      }
+      box.innerHTML = data.disks.map(d => {
+        if (d.error) return `<div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800"><div class="font-mono text-xs">${d.device}</div><div class="text-xs text-red-400">${d.error}</div></div>`;
+        const badge = d.healthy === true
+          ? `<span class="text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-400">● Saudável</span>`
+          : d.healthy === false
+            ? `<span class="text-xs px-2 py-0.5 rounded bg-red-950 text-red-400">● Falhou</span>`
+            : `<span class="text-xs text-slate-500">sem status</span>`;
+        return `<div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0"><div class="font-medium truncate">${d.model}</div><div class="text-xs text-slate-500 font-mono">${d.device} · ${d.temp_c ?? "N/D"}°C · ${d.power_on_hours ?? "?"} h ligado</div></div>
+            <div class="shrink-0">${badge}</div>
+          </div>`;
+      }).join("");
+    }
+
+    async function toggleGeoblock(app, enable) {
+      let countries = "BR";
+      if (enable) {
+        countries = window.prompt("Países permitidos (códigos ISO separados por vírgula):", "BR");
+        if (!countries) return;
+      }
+      const verb = enable ? "Ativar" : "Desativar";
+      const ok = await askConfirm(`${verb} geoblock em ${app}? Com geoblock ativo, só os países listados acessam a rota. A mudança vai para o Git e é aplicada no próximo deploy do Komodo.`, verb, !enable);
+      if (!ok) return;
+      showToast(`Atualizando geoblock de ${app}...`);
+      const url = `/api/stacks/${encodeURIComponent(app)}/geoblock?enabled=${enable}&countries=${encodeURIComponent(countries)}`;
+      const res = await fetch(url, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || "Erro ao alterar geoblock", true);
+      showToast(data.message);
+      loadRoutes();
+    }
+
+    let termSocket = null;
+    function termWrite(text) {
+      const out = document.getElementById("term-out");
+      out.textContent += text.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "").replace(/\r/g, "");
+      out.scrollTop = out.scrollHeight;
+    }
+    function termSend(text) {
+      if (termSocket && termSocket.readyState === WebSocket.OPEN) termSocket.send(text);
+    }
+    function termSubmit(event) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      const input = document.getElementById("term-in");
+      termSend(input.value + "\n");
+      input.value = "";
+    }
+    function openTerminal(name) {
+      toggleMenu(name);
+      let token = sessionStorage.getItem("vl_terminal_token");
+      if (!token) {
+        token = window.prompt("Token do terminal (TERMINAL_TOKEN do infra/.env):");
+        if (!token) return;
+        sessionStorage.setItem("vl_terminal_token", token);
+      }
+      closeTerminal(true);
+      document.getElementById("term-title").textContent = `Terminal — ${name}`;
+      document.getElementById("term-out").textContent = "";
+      const m = document.getElementById("terminal-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      termSocket = new WebSocket(`${proto}://${location.host}/ws/terminal/${encodeURIComponent(name)}`);
+      termSocket.onopen = () => termSocket.send(JSON.stringify({ token }));
+      termSocket.onmessage = e => {
+        if (e.data.includes("[acesso negado]")) sessionStorage.removeItem("vl_terminal_token");
+        termWrite(e.data);
+      };
+      termSocket.onclose = () => { termWrite("\n[sessão encerrada]\n"); termSocket = null; };
+      setTimeout(() => document.getElementById("term-in").focus(), 50);
+    }
+    function closeTerminal(silent = false) {
+      if (termSocket) { termSocket.onclose = null; termSocket.close(); termSocket = null; }
+      if (!silent) {
+        const m = document.getElementById("terminal-modal");
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      }
     }
 
     async function loadHistory() {
@@ -673,8 +1119,31 @@ PGID=1000</textarea>
       `).join("") || `<p class="text-slate-500">Nenhum deploy registrado ainda.</p>`;
     }
 
+    let confirmResolver = null;
+    function askConfirm(text, okLabel = "Confirmar", danger = false) {
+      document.getElementById("confirm-text").textContent = text;
+      const ok = document.getElementById("confirm-ok");
+      ok.textContent = okLabel;
+      ok.className = `px-3.5 py-1.5 rounded-full text-white ${danger ? "bg-rose-600/80 hover:bg-rose-500" : "bg-indigo-500/80 hover:bg-indigo-500"}`;
+      const m = document.getElementById("confirm-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      return new Promise(resolve => { confirmResolver = resolve; });
+    }
+    function resolveConfirm(value) {
+      const m = document.getElementById("confirm-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+      if (confirmResolver) { confirmResolver(value); confirmResolver = null; }
+    }
+
     async function containerAction(name, action) {
       toggleMenu(name);
+      if (action !== "start") {
+        const verb = action === "stop" ? "Parar" : "Reiniciar";
+        const ok = await askConfirm(`${verb} o container ${name}? Serviços que dependem dele ficarão indisponíveis até voltar.`, verb, true);
+        if (!ok) return;
+      }
       showToast(`Executando ${action} em ${name}...`);
       const res = await fetch(`/api/containers/${encodeURIComponent(name)}/action?action=${action}`, { method: "POST" });
       const data = await res.json();
@@ -696,6 +1165,7 @@ PGID=1000</textarea>
         currentEditingFilePath = path;
         document.getElementById("viewer-name").textContent = data.name;
         document.getElementById("viewer-content").value = data.content;
+        setFileDirty(false);
         document.getElementById("file-viewer").classList.remove("hidden");
         return;
       }
@@ -728,7 +1198,29 @@ PGID=1000</textarea>
       });
       const data = await res.json();
       if (!res.ok) return showToast(data.detail || "Erro ao salvar", true);
+      setFileDirty(false);
       showToast(data.message);
+    }
+
+    let fileDirty = false;
+    function setFileDirty(value) {
+      fileDirty = value;
+      document.getElementById("viewer-dirty").classList.toggle("hidden", !value);
+    }
+    function markFileDirty() { setFileDirty(true); }
+    function handleEditorKey(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        saveCurrentFile();
+      }
+    }
+    async function closeFileViewer() {
+      if (fileDirty) {
+        const ok = await askConfirm("Há alterações não salvas neste arquivo. Descartar?", "Descartar", true);
+        if (!ok) return;
+      }
+      setFileDirty(false);
+      document.getElementById("file-viewer").classList.add("hidden");
     }
 
     function goBackFiles() {
@@ -928,6 +1420,66 @@ ${appNets}
       el.innerHTML = `<span class="text-emerald-400 font-medium">✅ ${data.status}</span>`;
     }
 
+    function switchAdminCategory(key) {
+      document.querySelectorAll("[data-adm]").forEach(sec => sec.classList.toggle("hidden", sec.dataset.adm !== key));
+      document.querySelectorAll("[data-adm-btn]").forEach(btn => {
+        const on = btn.dataset.admBtn === key;
+        btn.className = `text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap ${on ? "bg-white/10 text-white font-semibold" : "text-zinc-400 hover:bg-white/5"}`;
+      });
+      if (key === "komodo") loadKomodoStacks();
+    }
+
+    function getWidgetConfig() {
+      try { return JSON.parse(localStorage.getItem("vl_widgets") || "{}"); } catch { return {}; }
+    }
+    function applyWidgetVisibility() {
+      const cfg = getWidgetConfig();
+      document.querySelectorAll("[data-widget]").forEach(el => el.classList.toggle("hidden", cfg[el.dataset.widget] === false));
+      document.querySelectorAll("[data-widget-toggle]").forEach(cb => { cb.checked = cfg[cb.dataset.widgetToggle] !== false; });
+    }
+    function setWidgetVisible(key, on) {
+      const cfg = getWidgetConfig();
+      cfg[key] = on;
+      localStorage.setItem("vl_widgets", JSON.stringify(cfg));
+      applyWidgetVisibility();
+    }
+    applyWidgetVisibility();
+    switchAdminCategory("geral");
+
+    async function loadKomodoStacks() {
+      const panel = document.getElementById("komodo-panel-status");
+      const list = document.getElementById("komodo-stacks");
+      panel.textContent = "Consultando Komodo...";
+      const res = await fetch("/api/komodo/stacks");
+      const data = await res.json();
+      if (!res.ok) {
+        panel.innerHTML = `<span class="text-red-400">${data.detail || "Erro ao consultar o Komodo"}</span>`;
+        list.innerHTML = "";
+        return;
+      }
+      const ver = typeof data.version === "object" ? (data.version.version || "") : data.version;
+      panel.innerHTML = `<span class="text-emerald-400 font-medium">● Conectado</span> · versão ${ver} · ${data.stacks.length} stack(s)`;
+      list.innerHTML = data.stacks.map(st => `
+        <div class="p-3 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-medium truncate">${st.name}</div>
+            <div class="text-xs text-zinc-500 truncate">${st.state || "estado desconhecido"}</div>
+          </div>
+          <button onclick="deployKomodoStack('${st.name}')" class="shrink-0 text-xs px-3 py-1 rounded-full text-white bg-indigo-600 hover:bg-indigo-500">Deploy</button>
+        </div>`).join("") || `<p class="text-zinc-500">Nenhuma stack encontrada no Komodo.</p>`;
+    }
+
+    async function deployKomodoStack(name) {
+      const ok = await askConfirm(`Fazer deploy da stack ${name} no Komodo agora?`, "Deploy", false);
+      if (!ok) return;
+      showToast(`Enviando deploy de ${name}...`);
+      const res = await fetch(`/api/komodo/stacks/${encodeURIComponent(name)}/deploy`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || "Erro no deploy", true);
+      showToast(data.message);
+      loadKomodoStacks();
+    }
+
     function addCustomWidget() {
       const title = prompt("Título do Widget:");
       if (!title) return;
@@ -1025,15 +1577,8 @@ ${appNets}
       document.documentElement.style.setProperty("--vl-primary", primary);
       document.documentElement.style.setProperty("--vl-secondary", secondary);
 
-      if (mode === "light") {
-        document.body.classList.remove("bg-[#070b14]", "text-zinc-100");
-        document.body.classList.add("bg-zinc-100", "text-zinc-900");
-        document.body.dataset.theme = "light";
-      } else {
-        document.body.classList.remove("bg-zinc-100", "text-zinc-900");
-        document.body.classList.add("bg-[#070b14]", "text-zinc-100");
-        document.body.dataset.theme = "dark";
-      }
+      document.body.classList.add("hex-canvas");
+      document.body.dataset.theme = mode === "light" ? "light" : "dark";
 
       if (wallpaper.trim()) {
         document.body.style.backgroundImage = `url('${wallpaper.trim()}')`;

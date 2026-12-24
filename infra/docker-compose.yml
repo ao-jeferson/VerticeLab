@@ -105,8 +105,14 @@ services:
       GIT_USER_NAME: ${GIT_USER_NAME}
       GIT_USER_EMAIL: ${GIT_USER_EMAIL}
       GITHUB_TOKEN: ${GITHUB_TOKEN}
+      TERMINAL_TOKEN: ${TERMINAL_TOKEN:-}
+      HOST_PROC: /host/proc
+      KOMODO_API_URL: ${KOMODO_API_URL:-http://verticelab-komodo-core:9120}
+      KOMODO_API_KEY: ${KOMODO_API_KEY:-}
+      KOMODO_API_SECRET: ${KOMODO_API_SECRET:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.vertice.rule=Host(`vertice.${DOMAIN}`)"

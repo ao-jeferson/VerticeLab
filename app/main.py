@@ -1,17 +1,21 @@
 import asyncio
 import hashlib
+import hmac
 import json
 import os
 import re
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 import docker
 import httpx
-from fastapi import FastAPI, HTTPException, Query
+import yaml
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -229,6 +233,178 @@ def update_admin_config(cfg: AdminConfigUpdate):
     return {"status": "saved", "message": "Configurações atualizadas com sucesso."}
 
 
+# ---------- cache TTL (evita refazer chamadas externas e leituras caras a cada requisição) ----------
+_TTL_CACHE: dict[str, tuple[float, object]] = {}
+
+
+def _ttl_get(key: str, ttl: float):
+    item = _TTL_CACHE.get(key)
+    if item and (time.time() - item[0]) < ttl:
+        return item[1]
+    return None
+
+
+def _is_error_payload(value) -> bool:
+    return isinstance(value, dict) and bool(value.get("error"))
+
+
+async def _cached_async(key: str, ttl: float, producer):
+    hit = _ttl_get(key, ttl)
+    if hit is not None:
+        return hit
+    value = await producer()
+    if not _is_error_payload(value):
+        _TTL_CACHE[key] = (time.time(), value)
+    return value
+
+
+def _cached_sync(key: str, ttl: float, producer):
+    hit = _ttl_get(key, ttl)
+    if hit is not None:
+        return hit
+    value = producer()
+    if not _is_error_payload(value):
+        _TTL_CACHE[key] = (time.time(), value)
+    return value
+
+
+def _invalidate(*keys: str) -> None:
+    for key in keys:
+        _TTL_CACHE.pop(key, None)
+
+
+# ---------- métricas do host: amostragem em segundo plano ----------
+# Dentro do container, /proc é o do container. Com /proc do host montado em HOST_PROC,
+# lemos o namespace de rede do PID 1 do host (interfaces reais: eth0, wlan0, tailscale0...).
+HOST_PROC = Path(os.getenv("HOST_PROC", "/proc"))
+NET_IGNORED_PREFIXES = ("lo", "docker", "veth", "br-", "virbr")
+CPU_TEMP_DRIVERS = {"coretemp", "k10temp", "zenpower", "cpu_thermal"}
+NET_HISTORY_MAX = 60
+METRICS: dict = {
+    "cpu_percent": 0.0,
+    "cpu_temp_c": None,
+    "cpu_temps": [],
+    "net": [],
+    "net_history": [],
+    "sampled_at": None,
+}
+
+
+def _read_net_counters() -> dict[str, tuple[int, int]]:
+    path = HOST_PROC / "1" / "net" / "dev"
+    if not path.exists():
+        path = HOST_PROC / "net" / "dev"
+    counters: dict[str, tuple[int, int]] = {}
+    for line in path.read_text().splitlines()[2:]:
+        if ":" not in line:
+            continue
+        name, data = line.split(":", 1)
+        name = name.strip()
+        if name.startswith(NET_IGNORED_PREFIXES):
+            continue
+        fields = data.split()
+        counters[name] = (int(fields[0]), int(fields[8]))
+    return counters
+
+
+def _read_cpu_times() -> tuple[int, int]:
+    """(ociosos, total) em jiffies, a partir da linha agregada de /proc/stat."""
+    values = [int(v) for v in (HOST_PROC / "stat").read_text().splitlines()[0].split()[1:9]]
+    idle = values[3] + values[4]
+    return idle, sum(values)
+
+
+def _read_cpu_temps() -> tuple[Optional[float], list[dict]]:
+    readings: list[dict] = []
+    primary: Optional[float] = None
+    for hw in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+        try:
+            driver = (hw / "name").read_text().strip()
+        except Exception:
+            continue
+        if driver not in CPU_TEMP_DRIVERS:
+            continue
+        for inp in sorted(hw.glob("temp*_input")):
+            idx = inp.name.split("_")[0]
+            label_file = hw / f"{idx}_label"
+            label = label_file.read_text().strip() if label_file.exists() else idx
+            try:
+                val = int(inp.read_text().strip()) / 1000.0
+            except Exception:
+                continue
+            if not 0 < val < 150:
+                continue
+            readings.append({"label": label, "temp_c": round(val, 1)})
+            if primary is None and re.search(r"Package|Tctl|Tdie", label, re.I):
+                primary = val
+    if primary is None and readings:
+        primary = max(r["temp_c"] for r in readings)
+    if primary is None:
+        zones = []
+        for tz in sorted(Path("/sys/class/thermal").glob("thermal_zone*/temp")):
+            try:
+                val = int(tz.read_text().strip()) / 1000.0
+                if 0 < val < 130:
+                    zones.append(val)
+            except Exception:
+                pass
+        if zones:
+            primary = max(zones)
+    return (round(primary, 1) if primary is not None else None), readings
+
+
+async def _metrics_loop() -> None:
+    prev_net: Optional[dict] = None
+    prev_cpu: Optional[tuple[int, int]] = None
+    prev_time: Optional[float] = None
+    while True:
+        now = time.time()
+        try:
+            counters = _read_net_counters()
+            cpu = _read_cpu_times()
+            temp, temps = _read_cpu_temps()
+            METRICS["cpu_temp_c"] = temp
+            METRICS["cpu_temps"] = temps
+            if prev_net is not None and prev_time is not None:
+                dt = max(now - prev_time, 0.001)
+                ifaces = []
+                total_rx = total_tx = 0.0
+                for name, (rx, tx) in counters.items():
+                    rx_rate = tx_rate = 0.0
+                    if name in prev_net:
+                        prx, ptx = prev_net[name]
+                        rx_rate = max(rx - prx, 0) / dt
+                        tx_rate = max(tx - ptx, 0) / dt
+                    ifaces.append({
+                        "name": name,
+                        "rx_bps": round(rx_rate),
+                        "tx_bps": round(tx_rate),
+                        "rx_total_gb": round(rx / 1e9, 2),
+                        "tx_total_gb": round(tx / 1e9, 2),
+                    })
+                    total_rx += rx_rate
+                    total_tx += tx_rate
+                METRICS["net"] = ifaces
+                history = METRICS["net_history"]
+                history.append({"t": round(now), "rx": round(total_rx), "tx": round(total_tx)})
+                del history[:-NET_HISTORY_MAX]
+                if prev_cpu is not None:
+                    idle_d = cpu[0] - prev_cpu[0]
+                    total_d = cpu[1] - prev_cpu[1]
+                    if total_d > 0:
+                        METRICS["cpu_percent"] = round(100.0 * (1 - idle_d / total_d), 1)
+            prev_net, prev_cpu, prev_time = counters, cpu, now
+            METRICS["sampled_at"] = round(now)
+        except Exception:
+            pass
+        await asyncio.sleep(2)
+
+
+@app.on_event("startup")
+async def start_metrics_sampler():
+    asyncio.create_task(_metrics_loop())
+
+
 @app.get("/api/system")
 def get_system_metrics():
     load1, load5, load15 = os.getloadavg()
@@ -267,21 +443,14 @@ def get_system_metrics():
                     "percent": round((d.used / d.total) * 100, 1) if d.total else 0,
                 })
 
-    temps = []
-    for tz in sorted(Path("/sys/class/thermal").glob("thermal_zone*/temp")):
-        try:
-            val = int(tz.read_text().strip()) / 1000.0
-            if 0 < val < 130:
-                temps.append(round(val, 1))
-        except Exception:
-            pass
-
     return {
         "cpu_model": cpu_model,
         "cpu_cores": cpu_count,
         "load_1m": round(load1, 2),
-        "cpu_percent_est": min(100, round((load1 / cpu_count) * 100, 1)),
-        "temp_c": max(temps) if temps else None,
+        "cpu_percent_est": METRICS["cpu_percent"],
+        "temp_c": METRICS["cpu_temp_c"],
+        "cpu_temps": METRICS["cpu_temps"],
+        "sampled_at": METRICS["sampled_at"],
         "mem_used_gb": mem_used_gb,
         "mem_total_gb": mem_total_gb,
         "disk_used_gb": disks[0]["used_gb"] if disks else 0,
@@ -316,8 +485,7 @@ def save_todos(items: list[TodoItem]):
     return {"status": "ok"}
 
 
-@app.get("/api/weather")
-async def get_weather(city: str = Query("Sao Paulo")):
+async def _fetch_weather(city: str) -> dict:
     try:
         async with httpx.AsyncClient(timeout=4.0) as client:
             r = await client.get(f"https://wttr.in/{city}?format=j1")
@@ -333,30 +501,98 @@ async def get_weather(city: str = Query("Sao Paulo")):
         return {"city": city, "error": str(exc)}
 
 
+@app.get("/api/weather")
+async def get_weather(city: str = Query("Sao Paulo")):
+    # Clima muda devagar: 10 min por cidade.
+    return await _cached_async(f"weather:{city}", 600, lambda: _fetch_weather(city))
+
+
+# ---------- Komodo: cliente da API (X-API-KEY / X-API-SECRET) ----------
+# Paths documentados: POST {url}/read/<Tipo> e POST {url}/execute/<Tipo>, corpo = parâmetros.
+# Tipos usados: GetVersion, ListStacks (read) e DeployStack (execute).
+KOMODO_API_URL = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120").rstrip("/")
+KOMODO_API_KEY = os.getenv("KOMODO_API_KEY", "")
+KOMODO_API_SECRET = os.getenv("KOMODO_API_SECRET", "")
+
+
+def _komodo_configured() -> bool:
+    return bool(KOMODO_API_KEY and KOMODO_API_SECRET)
+
+
+async def _komodo_call(kind: str, type_name: str, params: Optional[dict] = None):
+    if kind not in ("read", "execute"):
+        raise ValueError("kind inválido")
+    if not _komodo_configured():
+        raise HTTPException(status_code=503, detail="Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET no infra/.env")
+    headers = {"X-API-KEY": KOMODO_API_KEY, "X-API-SECRET": KOMODO_API_SECRET}
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            r = await client.post(f"{KOMODO_API_URL}/{kind}/{type_name}", headers=headers, json=params or {})
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Komodo inacessível em {KOMODO_API_URL}: {exc}")
+    if r.status_code >= 400:
+        raise HTTPException(status_code=502, detail=f"Komodo {type_name} falhou: HTTP {r.status_code} {r.text[:200]}")
+    try:
+        return r.json()
+    except Exception:
+        return r.text
+
+
 @app.get("/api/komodo/status")
 async def get_komodo_status():
-    komodo_url = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120")
-    try:
-        async with httpx.AsyncClient(timeout=2.5) as client:
-            r = await client.get(komodo_url)
-            return {"installed": True, "url": komodo_url, "status": f"online (HTTP {r.status_code})"}
-    except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail=f"Komodo não instalado ou inacessível em {komodo_url}: {exc}",
-        )
+    if not _komodo_configured():
+        raise HTTPException(status_code=503, detail="Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET no infra/.env")
+    version = await _komodo_call("read", "GetVersion")
+    return {"installed": True, "url": KOMODO_API_URL, "status": "online", "version": version}
+
+
+async def _fetch_komodo_stacks() -> dict:
+    version = await _komodo_call("read", "GetVersion")
+    raw = await _komodo_call("read", "ListStacks", {})
+    items = raw if isinstance(raw, list) else (raw.get("stacks", []) if isinstance(raw, dict) else [])
+    stacks = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        info = item.get("info") or {}
+        stacks.append({
+            "name": item.get("name") or item.get("id") or "?",
+            "server": info.get("server_id") or item.get("server") or "",
+            "state": info.get("state") or item.get("state") or "",
+        })
+    return {"version": version, "stacks": stacks}
+
+
+@app.get("/api/komodo/stacks")
+async def get_komodo_stacks():
+    # Lista de stacks do Komodo: 30 s. Erros não entram no cache.
+    return await _cached_async("komodo_stacks", 30, _fetch_komodo_stacks)
+
+
+@app.post("/api/komodo/stacks/{name}/deploy")
+async def deploy_komodo_stack(name: str):
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de stack inválido")
+    result = await _komodo_call("execute", "DeployStack", {"stack": name})
+    _invalidate("komodo_stacks")
+    _log_activity("komodo", f"Deploy de {name} enviado ao Komodo")
+    return {"status": "ok", "message": f"Deploy de {name} enviado ao Komodo.", "update": result}
+
+
+async def _fetch_wan_ip() -> str:
+    async with httpx.AsyncClient(timeout=2.5) as client:
+        r = await client.get("https://api.ipify.org")
+        r.raise_for_status()
+        return r.text.strip()
 
 
 @app.get("/api/network")
 async def get_network_info():
-    wan_ip = "Indisponível"
     try:
-        async with httpx.AsyncClient(timeout=2.5) as client:
-            r = await client.get("https://api.ipify.org")
-            if r.status_code == 200:
-                wan_ip = r.text.strip()
+        # IP público muda raramente: 10 min. Falha não entra no cache.
+        wan_ip = await _cached_async("wan_ip", 600, _fetch_wan_ip)
     except Exception:
-        pass
+        wan_ip = "Indisponível"
 
     lan_ip = os.getenv("LAN_IP", "192.168.0.253")
     tailscale_ip = os.getenv("TAILSCALE_IP", "100.73.59.108")
@@ -365,11 +601,13 @@ async def get_network_info():
         "lan_ip": lan_ip,
         "tailscale_ip": tailscale_ip,
         "tailscale_status": "connected" if tailscale_ip else "disconnected",
+        "interfaces": METRICS["net"],
+        "history": METRICS["net_history"],
+        "sampled_at": METRICS["sampled_at"],
     }
 
 
-@app.get("/api/dns/status")
-async def get_dns_status():
+async def _fetch_dns_status() -> dict:
     dns_url = os.getenv("DNS_API_URL", "")
     dns_type = os.getenv("DNS_TYPE", "adguard")
     if not dns_url:
@@ -381,6 +619,11 @@ async def get_dns_status():
             return {"configured": True, "type": dns_type, "status": "online" if r.status_code < 400 else f"HTTP {r.status_code}"}
     except Exception as exc:
         return {"configured": True, "type": dns_type, "status": f"offline ({exc})"}
+
+
+@app.get("/api/dns/status")
+async def get_dns_status():
+    return await _cached_async("dns", 30, _fetch_dns_status)
 
 
 @app.get("/api/containers/{name}/logs")
@@ -509,8 +752,7 @@ def _extract_container_url(c) -> str:
     return ""
 
 
-@app.get("/api/containers")
-def get_containers():
+def _build_containers():
     try:
         client = docker.from_env()
         containers = client.containers.list(all=True)
@@ -529,6 +771,12 @@ def get_containers():
         }
     except Exception as exc:
         return {"containers": [], "error": str(exc)}
+
+
+@app.get("/api/containers")
+def get_containers():
+    # Lista do Docker: 5 s (o painel atualiza com frequência); ações invalidam o cache.
+    return _cached_sync("containers", 5, _build_containers)
 
 
 ROUTES_HEALTH_CACHE: dict[str, tuple[float, dict]] = {}
@@ -550,8 +798,7 @@ async def _check_route_health(url: str) -> dict:
     return res
 
 
-@app.get("/api/routes")
-async def get_traefik_routes():
+async def _build_routes():
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
             resp = await client.get(f"{TRAEFIK_API_URL}/api/http/routers")
@@ -566,7 +813,14 @@ async def get_traefik_routes():
             host = m.group(1) if m else ""
             url = f"https://{host}" if host else ""
             app_name = r.get("name", "").split("@")[0]
-            routes.append({"name": app_name, "host": host, "url": url, "rule": rule})
+            routes.append({
+                "name": app_name,
+                "host": host,
+                "url": url,
+                "rule": rule,
+                "ratelimit": any(str(m).split("@")[0] == f"{app_name}-ratelimit" for m in r.get("middlewares", [])),
+                "geoblock": any(str(m).split("@")[0] == f"{app_name}-geoblock" for m in r.get("middlewares", [])),
+            })
             tasks.append(_check_route_health(url) if url else asyncio.sleep(0, result={"ok": False, "code": 0}))
 
         health_results = await asyncio.gather(*tasks)
@@ -578,12 +832,34 @@ async def get_traefik_routes():
         return {"routes": [], "error": str(exc)}
 
 
+@app.get("/api/routes")
+async def get_traefik_routes():
+    # Routers do Traefik: 15 s. Mudanças de middleware invalidam o cache (ver _patch_stack).
+    return await _cached_async("routes", 15, _build_routes)
+
+
+# Containers da própria plataforma: parar/reiniciar aqui derrubaria o painel ou o GitOps.
+PROTECTED_CONTAINERS = {
+    "verticelab-ui",
+    "verticelab-traefik",
+    "verticelab-cloudflared",
+    "verticelab-komodo-core",
+    "verticelab-komodo-periphery",
+}
+
+
 @app.post("/api/containers/{name}/action")
 def container_action(name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+    if name.lower() in PROTECTED_CONTAINERS and action in ("stop", "restart"):
+        raise HTTPException(
+            status_code=409,
+            detail=f"{name} é um serviço da plataforma e não pode ser {action}ado pela UI.",
+        )
     try:
         client = docker.from_env()
         c = client.containers.get(name)
         getattr(c, action)()
+        _invalidate("containers")
         _log_activity("container", f"{action.upper()} em {name}")
         return {"status": "ok", "message": f"Container {name}: {action} executado."}
     except Exception as exc:
@@ -712,6 +988,242 @@ services:
         "status": "published",
         "message": f"Stack {req.app_id} enviada para o Git! O Komodo fará o deploy em https://{sub}.{DOMAIN}",
     }
+
+
+# ---------- v2.9: SMART de discos ----------
+@app.get("/api/disks/smart")
+def disks_smart():
+    smartctl = shutil.which("smartctl")
+    if not smartctl:
+        return {
+            "available": False,
+            "disks": [],
+            "message": "smartctl não está no container. Reconstrua a imagem e exponha os discos (ver docs/ROADMAP.md, v2.9).",
+        }
+    try:
+        scan = subprocess.run([smartctl, "--scan", "-j"], capture_output=True, text=True, timeout=10)
+        devices = json.loads(scan.stdout or "{}").get("devices", [])
+    except Exception as exc:
+        return {"available": True, "disks": [], "message": f"Falha ao listar discos: {exc}"}
+
+    disks = []
+    for dev in devices:
+        name = dev.get("name", "")
+        try:
+            out = subprocess.run([smartctl, "-a", "-j", name], capture_output=True, text=True, timeout=20)
+            data = json.loads(out.stdout or "{}")
+        except Exception:
+            disks.append({"device": name, "error": "leitura SMART falhou"})
+            continue
+        disks.append({
+            "device": name,
+            "model": data.get("model_name") or data.get("model_family") or "desconhecido",
+            "healthy": (data.get("smart_status") or {}).get("passed"),
+            "temp_c": (data.get("temperature") or {}).get("current"),
+            "power_on_hours": (data.get("power_on_time") or {}).get("hours"),
+        })
+    return {"available": True, "disks": disks, "message": ""}
+
+
+# ---------- v2.9: middleware Traefik por rota (GitOps) ----------
+STACK_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+CONTAINER_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,126}$")
+GEO_COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
+
+
+def _sync_repo() -> None:
+    repo_url = _auth_repo_url()
+    if not REPO_DIR.exists():
+        _run_git(["clone", "--branch", GIT_BRANCH, repo_url, str(REPO_DIR)])
+    else:
+        _run_git(["pull", "--rebase", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
+    _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
+
+
+def _set_middleware_labels(labels: list, app_id: str, suffix: str, config: list, enabled: bool) -> list:
+    """Liga/desliga o middleware <app>-<suffix> no router do app, preservando as demais chains.
+    config: pares (chave, valor) relativos ao middleware, ex.: ("ratelimit.average", "100")."""
+    mw = f"{app_id}-{suffix}"
+    mw_prefix = f"traefik.http.middlewares.{mw}."
+    chain_prefix = f"traefik.http.routers.{app_id}.middlewares="
+    out, chains = [], []
+    for label in labels:
+        text = str(label)
+        if text.startswith(mw_prefix):
+            continue
+        if text.startswith(chain_prefix):
+            chains = [c for c in text[len(chain_prefix):].split(",") if c]
+            continue
+        out.append(label)
+    target = f"{mw}@docker"
+    if enabled:
+        if target not in chains:
+            chains.append(target)
+        out += [f"{mw_prefix}{key}={value}" for key, value in config]
+    else:
+        chains = [c for c in chains if c != target]
+    if chains:
+        out.append(f"{chain_prefix}{','.join(chains)}")
+    return out
+
+
+def _patch_stack(app_id: str, change, state_label: str, commit_msg: str) -> dict:
+    if not STACK_NAME_RE.match(app_id):
+        raise HTTPException(status_code=400, detail="Nome de stack inválido")
+    try:
+        _sync_repo()
+        compose_path = REPO_DIR / "stacks" / app_id / "docker-compose.yml"
+        if not compose_path.exists():
+            raise HTTPException(status_code=404, detail=f"Stack {app_id} não existe no repositório GitOps")
+        doc = yaml.safe_load(compose_path.read_text(encoding="utf-8")) or {}
+        target = next(
+            (s for s in (doc.get("services") or {}).values() if isinstance(s, dict) and isinstance(s.get("labels"), list)),
+            None,
+        )
+        if target is None:
+            raise HTTPException(status_code=409, detail="Labels em formato não suportado (use lista)")
+        before = [str(x) for x in target["labels"]]
+        after = change(target["labels"])
+        if sorted(before) == sorted(str(x) for x in after):
+            return {"status": "unchanged", "message": f"Nada mudou em {app_id}."}
+        target["labels"] = after
+        compose_path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+        _run_git(["add", f"stacks/{app_id}/"], cwd=REPO_DIR)
+        if not _run_git(["status", "--porcelain"], cwd=REPO_DIR):
+            return {"status": "unchanged", "message": f"Nada mudou em {app_id}."}
+        _run_git(["commit", "-m", commit_msg], cwd=REPO_DIR)
+        _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+    _invalidate("routes")
+    _log_activity("traefik", f"{state_label} em {app_id}")
+    return {"status": "published", "message": f"{state_label} em {app_id}. Será aplicado no próximo deploy do Komodo."}
+
+
+@app.post("/api/stacks/{app_id}/ratelimit")
+def toggle_ratelimit(app_id: str, enabled: bool = Query(...)):
+    label = "Rate limit ativado" if enabled else "Rate limit desativado"
+    config = [("ratelimit.average", "100"), ("ratelimit.burst", "50")]
+    return _patch_stack(
+        app_id,
+        lambda labels: _set_middleware_labels(labels, app_id, "ratelimit", config, enabled),
+        label,
+        f"feat(traefik): {label.lower()} em {app_id} via VerticeLab",
+    )
+
+
+@app.post("/api/stacks/{app_id}/geoblock")
+def toggle_geoblock(app_id: str, enabled: bool = Query(...), countries: str = Query("BR")):
+    codes = [c.strip().upper() for c in countries.split(",") if c.strip()]
+    if enabled and (not codes or not all(GEO_COUNTRY_RE.match(c) for c in codes)):
+        raise HTTPException(status_code=400, detail="Use códigos ISO de 2 letras separados por vírgula (ex.: BR,PT)")
+    config = [
+        ("plugin.geoblock.countries", ",".join(codes)),
+        ("plugin.geoblock.allowLocalRequests", "true"),
+        ("plugin.geoblock.silentStartUp", "false"),
+    ]
+    label = "Geoblock ativado" if enabled else "Geoblock desativado"
+    return _patch_stack(
+        app_id,
+        lambda labels: _set_middleware_labels(labels, app_id, "geoblock", config, enabled),
+        label,
+        f"feat(traefik): {label.lower()} em {app_id} via VerticeLab",
+    )
+
+
+# ---------- v2.9: terminal web por container (WebSocket, token obrigatório) ----------
+TERMINAL_TOKEN = os.getenv("TERMINAL_TOKEN", "")
+
+
+@app.websocket("/ws/terminal/{name}")
+async def terminal_ws(websocket: WebSocket, name: str):
+    # Anti cross-site WebSocket: a origem do navegador precisa ser o mesmo host.
+    origin = websocket.headers.get("origin", "")
+    if origin and urlparse(origin).netloc != websocket.headers.get("host", ""):
+        await websocket.close(code=1008)
+        return
+    if not TERMINAL_TOKEN:
+        await websocket.accept()
+        await websocket.send_text("Terminal desativado: defina TERMINAL_TOKEN em infra/.env.\r\n")
+        await websocket.close(code=1008)
+        return
+    if not CONTAINER_NAME_RE.match(name) or name.lower() in PROTECTED_CONTAINERS:
+        await websocket.close(code=1008)
+        return
+
+    await websocket.accept()
+    try:
+        auth = json.loads(await asyncio.wait_for(websocket.receive_text(), timeout=10))
+        token_ok = hmac.compare_digest(str(auth.get("token", "")), TERMINAL_TOKEN)
+    except Exception:
+        token_ok = False
+    if not token_ok:
+        await websocket.send_text("[acesso negado]\r\n")
+        await websocket.close(code=1008)
+        _log_activity("terminal", f"tentativa negada em {name}")
+        return
+
+    try:
+        client = docker.from_env()
+        container = client.containers.get(name)
+        if container.status != "running":
+            await websocket.send_text("Container não está em execução.\r\n")
+            await websocket.close(code=1008)
+            return
+        exec_id = client.api.exec_create(name, ["/bin/sh"], stdin=True, tty=True)["Id"]
+        raw = client.api.exec_start(exec_id, socket=True, tty=True)
+        sock = getattr(raw, "_sock", raw)
+    except Exception as exc:
+        await websocket.send_text(f"Falha ao abrir sessão: {exc}\r\n")
+        await websocket.close(code=1011)
+        return
+
+    _log_activity("terminal", f"sessão aberta em {name}")
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue = asyncio.Queue()
+    stop = threading.Event()
+
+    def reader() -> None:
+        try:
+            while not stop.is_set():
+                data = sock.recv(4096)
+                if not data:
+                    break
+                loop.call_soon_threadsafe(queue.put_nowait, data)
+        except Exception:
+            pass
+        finally:
+            loop.call_soon_threadsafe(queue.put_nowait, None)
+
+    threading.Thread(target=reader, daemon=True).start()
+
+    async def pump_out() -> None:
+        while True:
+            data = await queue.get()
+            if data is None:
+                break
+            await websocket.send_text(data.decode("utf-8", "replace"))
+
+    out_task = asyncio.create_task(pump_out())
+    try:
+        while True:
+            msg = await websocket.receive_text()
+            sock.sendall(msg.encode("utf-8"))
+    except (WebSocketDisconnect, Exception):
+        pass
+    finally:
+        stop.set()
+        out_task.cancel()
+        try:
+            sock.close()
+        except Exception:
+            pass
+        _log_activity("terminal", f"sessão encerrada em {name}")
 
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
