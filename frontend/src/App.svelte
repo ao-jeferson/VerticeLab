@@ -3,6 +3,7 @@
   import AppCard from './components/AppCard.svelte';
   import HealthBadge from './components/HealthBadge.svelte';
   import WallpaperPicker from './components/WallpaperPicker.svelte';
+  import AppGitops from './components/AppGitops.svelte';
   import { api, apiPost } from './lib/api.js';
   import { readCache, writeCache } from './lib/cache.js';
   import { applyTheme, validateTheme } from './lib/theme.js';
@@ -380,16 +381,9 @@
 
       {:else if route.startsWith('/app/')}
         <p><a href="#/apps">← Voltar aos aplicativos</a></p>
-        {#if detail}
-          <section class="hero"><h1>{detail.name}</h1><p><HealthBadge state={detail.status}/> <span class="muted">Stack {detail.stack} · imagem {detail.image}</span></p></section>
-          <section class="cards3">
-            <article class="panel"><h3>Rota</h3>{#if detail.url || detailRoute}<p><a href={detail.url || detailRoute.url} target="_blank" rel="noreferrer">{detail.url || detailRoute.url}</a></p><p class="muted">Healthcheck da rota: {detailRoute ? (detailRoute.ok ? 'respondeu' : 'não respondeu') : 'sem dado de rota'}.</p>{:else}<p class="muted">Sem rota pública retornada pela API.</p>{/if}</article>
-            <article class="panel"><h3>GitOps</h3><p class="muted">Commit, drift, deploy e rollback por app ainda não têm API. Esta tela não inventa esses dados; a Fase 3 depende dessa lacuna.</p>
-            {#if history.length}<h4>Histórico recente do repositório</h4><ul>{#each history.slice(0,5) as h}<li><code>{h.hash}</code> {h.message} <span class="muted">{h.date}</span></li>{/each}</ul>{/if}</article>
-            <article class="panel"><h3>Backup</h3><p class="muted">Sem API de backup por app ainda. Último backup e restore testado: não configurado.</p></article>
-          </section>
-          <section class="panel"><h3>Redes Docker Compose</h3><p>{detail.networks?.join(', ') || 'Sem redes retornadas.'}</p></section>
-        {:else}<section class="panel"><h2>App não encontrado</h2><p class="muted">A API não retornou um container com esse nome.</p></section>{/if}
+        {#if detailName}
+          <AppGitops name={detailName} container={detail || null} route={detailRoute || null} />
+        {:else}<section class="panel"><h2>App não encontrado</h2><p class="muted">Nome de app ausente na rota.</p></section>{/if}
 
       {:else if route === '/mais'}
         <section class="hero"><h1>Mais</h1><p>Aparência, temas encapsulados e estado da plataforma.</p></section>
@@ -428,7 +422,11 @@
   </main>
 </div>
 <nav class="bottom-nav" aria-label="Principal móvel">
-  {#each links as [href,label]}
-    <a class:active={route===href} href={'#'+href}>{label}{#if href==='/alertas' && alertGroups.length} ({alertGroups.length}){/if}</a>
+  {#each links as [href,label,ico]}
+    <a class:active={route===href || (href==='/apps' && route.startsWith('/app/'))} href={'#'+href} aria-current={route===href ? 'page' : undefined}>
+      <span class="bn-ico" aria-hidden="true">{ico}</span>
+      <span class="bn-label">{label}</span>
+      {#if href==='/alertas' && alertGroups.length}<span class="bn-count" aria-label={`${alertGroups.length} grupos de alerta`}>{alertGroups.length}</span>{/if}
+    </a>
   {/each}
 </nav>
