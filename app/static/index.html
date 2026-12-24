@@ -67,9 +67,14 @@
       </section>
 
       <section>
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 class="text-base sm:text-lg font-semibold">Containers em Execução</h2>
-          <button onclick="loadContainers()" class="text-xs px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700">Atualizar</button>
+          <div class="flex items-center gap-2">
+            <select id="filter-stack-net" onchange="applyContainerFilter()" class="text-xs px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300">
+              <option value="">Todas Stacks / Redes</option>
+            </select>
+            <button onclick="loadContainers()" class="text-xs px-3 py-1 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700">Atualizar</button>
+          </div>
         </div>
         <div id="containers-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 text-sm"></div>
       </section>
@@ -406,7 +411,36 @@ PGID=1000</textarea>
     }
 
     let allContainersCache = [];
+    let filteredContainersCache = [];
     let renderedContainers = 0;
+
+    function populateStackNetFilter() {
+      const sel = document.getElementById("filter-stack-net");
+      if (!sel) return;
+      const cur = sel.value;
+      const stacks = [...new Set(allContainersCache.map(c => c.stack).filter(Boolean))].sort();
+      const nets = [...new Set(allContainersCache.flatMap(c => c.networks || []))].sort();
+      sel.innerHTML = `<option value="">Todas Stacks / Redes (${allContainersCache.length})</option>` +
+        stacks.map(s => `<option value="stack:${s}">📦 Stack: ${s}</option>`).join("") +
+        nets.map(n => `<option value="net:${n}">🌐 Rede: ${n}</option>`).join("");
+      sel.value = cur;
+    }
+
+    function applyContainerFilter() {
+      const val = document.getElementById("filter-stack-net")?.value || "";
+      if (!val) {
+        filteredContainersCache = allContainersCache;
+      } else if (val.startsWith("stack:")) {
+        const s = val.slice(6);
+        filteredContainersCache = allContainersCache.filter(c => c.stack === s);
+      } else if (val.startsWith("net:")) {
+        const n = val.slice(4);
+        filteredContainersCache = allContainersCache.filter(c => (c.networks || []).includes(n));
+      }
+      renderedContainers = 0;
+      document.getElementById("containers-grid").innerHTML = "";
+      renderMoreContainers();
+    }
 
     async function loadContainers() {
       const grid = document.getElementById("containers-grid");
@@ -414,9 +448,8 @@ PGID=1000</textarea>
       if (cachedRaw && !allContainersCache.length) {
         try {
           allContainersCache = JSON.parse(cachedRaw);
-          renderedContainers = 0;
-          grid.innerHTML = "";
-          if (allContainersCache.length) renderMoreContainers();
+          populateStackNetFilter();
+          applyContainerFilter();
         } catch (e) {}
       } else if (!allContainersCache.length) {
         grid.innerHTML = `<p class="text-zinc-500 col-span-full">Carregando containers...</p>`;
@@ -430,13 +463,8 @@ PGID=1000</textarea>
 
       localStorage.setItem("verticelab_containers", freshRaw);
       allContainersCache = fresh;
-      renderedContainers = 0;
-      grid.innerHTML = "";
-      if (!allContainersCache.length) {
-        grid.innerHTML = `<p class="text-zinc-500 col-span-full">Nenhum container encontrado.</p>`;
-        return;
-      }
-      renderMoreContainers();
+      populateStackNetFilter();
+      applyContainerFilter();
     }
 
     function renderMoreContainers() {
@@ -444,7 +472,8 @@ PGID=1000</textarea>
       const oldBtn = document.getElementById("btn-more-containers");
       if (oldBtn) oldBtn.remove();
 
-      const batch = allContainersCache.slice(renderedContainers, renderedContainers + 18);
+      const list = filteredContainersCache.length ? filteredContainersCache : allContainersCache;
+      const batch = list.slice(renderedContainers, renderedContainers + 18);
       renderedContainers += batch.length;
 
       const html = batch.map(c => {

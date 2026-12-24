@@ -504,6 +504,8 @@ def get_containers():
                     "name": c.name,
                     "image": c.image.tags[0] if c.image.tags else str(c.image.id)[:12],
                     "status": c.status,
+                    "stack": c.labels.get("com.docker.compose.project", "avulso"),
+                    "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
                 }
                 for c in containers
             ]
