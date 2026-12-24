@@ -455,6 +455,7 @@ PGID=1000</textarea>
         wide: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 text-sm",
       };
       grid.className = map[mode] || map.default;
+      if (allContainersCache.length) applyContainerFilter();
     }
 
     async function loadContainers() {
@@ -491,6 +492,8 @@ PGID=1000</textarea>
       const batch = list.slice(renderedContainers, renderedContainers + 18);
       renderedContainers += batch.length;
 
+      const density = localStorage.getItem("verticelab_density") || "default";
+      const iconSize = density === "compact" ? "w-10 h-10 sm:w-12 sm:h-12" : density === "wide" ? "w-20 h-20 sm:w-24 sm:h-24" : "w-16 h-16 sm:w-20 sm:h-20";
       const html = batch.map(c => {
         const isUp = c.status === "running";
         const initial = (c.name || "?").charAt(0).toUpperCase();
@@ -515,7 +518,7 @@ PGID=1000</textarea>
             </div>
           </div>
           <div class="flex-1 flex items-center justify-center p-1 overflow-hidden">
-            <img src="${iconUrl}" loading="lazy" alt="${shortName}" class="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-lg" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <img src="${iconUrl}" loading="lazy" alt="${shortName}" class="${iconSize} object-contain drop-shadow-lg" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
             <div style="display:none" class="w-16 h-16 rounded-2xl bg-white/10 items-center justify-center font-bold text-indigo-300 text-2xl">${initial}</div>
           </div>
           <div class="font-medium text-xs text-center truncate text-zinc-100 tracking-tight">${shortName}</div>
