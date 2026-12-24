@@ -122,8 +122,33 @@
 
     <!-- TAB: ADMINISTRAÇÃO -->
     <div id="view-admin" class="hidden space-y-6">
-      <h2 class="text-lg font-semibold">Administração & Status de Produção</h2>
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Administração & Instalação</h2>
+        <span id="device-badge" class="text-xs px-2.5 py-1 rounded bg-slate-800 text-cyan-400"></span>
+      </div>
       <div id="admin-config" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"></div>
+
+      <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-cyan-400">Configuração da Instalação (Form ou YAML)</h3>
+          <div class="flex gap-1 text-xs">
+            <button onclick="switchAdminMode('form')" id="adm-btn-form" class="px-3 py-1 rounded bg-cyan-600/20 text-cyan-300">Formulário</button>
+            <button onclick="switchAdminMode('yaml')" id="adm-btn-yaml" class="px-3 py-1 rounded bg-slate-800 text-slate-300">YAML</button>
+          </div>
+        </div>
+
+        <div id="adm-mode-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div><label class="block text-xs text-slate-400 mb-1">Domínio Principal</label><input id="cfg-domain" type="text" value="cerbero.top" oninput="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1">Repositório GitOps</label><input id="cfg-repo" type="text" value="https://github.com/ao-jeferson/VerticeLab.git" oninput="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1">Provedor DNS</label><select id="cfg-dns" onchange="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700"><option value="adguard">AdGuard Home</option><option value="pihole">Pi-hole</option></select></div>
+          <div><label class="block text-xs text-slate-400 mb-1">URL API DNS</label><input id="cfg-dns-url" type="text" placeholder="http://adguard:3000" oninput="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>
+        </div>
+
+        <div id="adm-mode-yaml" class="hidden">
+          <textarea id="cfg-yaml" rows="8" class="w-full px-3 py-2 rounded bg-slate-950 border border-slate-700 font-mono text-xs"></textarea>
+        </div>
+      </div>
+
       <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
         <h3 class="font-semibold text-cyan-400">Checklist de Produção (Etapas 1 a 5)</h3>
         <ul class="space-y-2 text-sm text-slate-300">
@@ -241,7 +266,33 @@ PGID=1000</textarea>
 
     function selectCategory(cat) {
       activeCategory = cat;
-      renderCategoryChips();
+      function detectDeviceInterface() {
+      const isMobile = window.innerWidth < 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      document.body.dataset.device = isMobile ? "mobile" : "desktop";
+      const badge = document.getElementById("device-badge");
+      if (badge) badge.textContent = isMobile ? "📱 Interface Mobile" : "🖥️ Interface Desktop";
+    }
+
+    function switchAdminMode(mode) {
+      document.getElementById("adm-mode-form").classList.toggle("hidden", mode !== "form");
+      document.getElementById("adm-mode-yaml").classList.toggle("hidden", mode !== "yaml");
+      document.getElementById("adm-btn-form").className = mode === "form" ? "px-3 py-1 rounded bg-cyan-600/20 text-cyan-300" : "px-3 py-1 rounded bg-slate-800 text-slate-300";
+      document.getElementById("adm-btn-yaml").className = mode === "yaml" ? "px-3 py-1 rounded bg-cyan-600/20 text-cyan-300" : "px-3 py-1 rounded bg-slate-800 text-slate-300";
+      if (mode === "yaml") syncAdminYaml();
+    }
+
+    function syncAdminYaml() {
+      const d = document.getElementById("cfg-domain").value;
+      const r = document.getElementById("cfg-repo").value;
+      const dns = document.getElementById("cfg-dns").value;
+      const dnsUrl = document.getElementById("cfg-dns-url").value || `http://${dns}:3000`;
+      document.getElementById("cfg-yaml").value = `verticelab:\n  domain: ${d}\n  git_repo: ${r}\n  dns:\n    provider: ${dns}\n    url: ${dnsUrl}`;
+    }
+
+    detectDeviceInterface();
+    window.addEventListener("resize", detectDeviceInterface);
+    syncAdminYaml();
+    renderCategoryChips();
       fetchCatalog(cat || document.getElementById("search").value);
     }
 
@@ -492,6 +543,32 @@ services:
       loadHistory();
     }
 
+    function detectDeviceInterface() {
+      const isMobile = window.innerWidth < 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      document.body.dataset.device = isMobile ? "mobile" : "desktop";
+      const badge = document.getElementById("device-badge");
+      if (badge) badge.textContent = isMobile ? "📱 Interface Mobile" : "🖥️ Interface Desktop";
+    }
+
+    function switchAdminMode(mode) {
+      document.getElementById("adm-mode-form").classList.toggle("hidden", mode !== "form");
+      document.getElementById("adm-mode-yaml").classList.toggle("hidden", mode !== "yaml");
+      document.getElementById("adm-btn-form").className = mode === "form" ? "px-3 py-1 rounded bg-cyan-600/20 text-cyan-300" : "px-3 py-1 rounded bg-slate-800 text-slate-300";
+      document.getElementById("adm-btn-yaml").className = mode === "yaml" ? "px-3 py-1 rounded bg-cyan-600/20 text-cyan-300" : "px-3 py-1 rounded bg-slate-800 text-slate-300";
+      if (mode === "yaml") syncAdminYaml();
+    }
+
+    function syncAdminYaml() {
+      const d = document.getElementById("cfg-domain").value;
+      const r = document.getElementById("cfg-repo").value;
+      const dns = document.getElementById("cfg-dns").value;
+      const dnsUrl = document.getElementById("cfg-dns-url").value || `http://${dns}:3000`;
+      document.getElementById("cfg-yaml").value = `verticelab:\n  domain: ${d}\n  git_repo: ${r}\n  dns:\n    provider: ${dns}\n    url: ${dnsUrl}`;
+    }
+
+    detectDeviceInterface();
+    window.addEventListener("resize", detectDeviceInterface);
+    syncAdminYaml();
     renderCategoryChips();
     loadSystem();
     loadNetworkAndDns();
