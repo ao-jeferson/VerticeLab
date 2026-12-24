@@ -81,6 +81,8 @@ class PublishRequest(BaseModel):
     image: str
     port: int
     subdomain: Optional[str] = None
+    auth_mode: str = "auth"
+    env_vars: Optional[str] = None
     custom_compose: Optional[str] = None
     env_example: Optional[str] = None
 
@@ -286,9 +288,30 @@ async def get_traefik_routes():
         return {"routes": [], "error": str(exc)}
 
 
+@app.get("/api/history")
+def get_deploy_history():
+    if not REPO_DIR.exists():
+        return {"history": []}
+    try:
+        out = _run_git(["log", "-n", "15", "--pretty=format:%h|%ad|%s", "--date=short"], cwd=REPO_DIR)
+        items = []
+        for line in out.splitlines():
+            parts = line.split("|", 2)
+            if len(parts) == 3:
+                items.append({"hash": parts[0], "date": parts[1], "message": parts[2]})
+        return {"history": items}
+    except Exception:
+        return {"history": []}
+
+
 @app.post("/api/publish")
 def publish_app(req: PublishRequest):
     sub = (req.subdomain or req.app_id).strip().lower()
+    auth_label = (
+        '\n      - "traefik.http.routers.' + req.app_id + '.middlewares=authelia@docker"'
+        if req.auth_mode == "auth"
+        else ""
+    )
     compose_content = req.custom_compose or f"""networks:
   proxy:
     external: true
@@ -306,7 +329,7 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
       - "traefik.http.routers.{req.app_id}.entrypoints=web"
-      - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"
+      - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{auth_label}
 """
 
     repo_url = _auth_repo_url()
@@ -321,8 +344,9 @@ services:
     stack_dir = REPO_DIR / "stacks" / req.app_id
     stack_dir.mkdir(parents=True, exist_ok=True)
     (stack_dir / "docker-compose.yml").write_text(compose_content, encoding="utf-8")
-    if req.env_example:
-        (stack_dir / ".env.example").write_text(req.env_example, encoding="utf-8")
+    env_content = req.env_vars or req.env_example
+    if env_content:
+        (stack_dir / ".env.example").write_text(env_content, encoding="utf-8")
 
     _run_git(["add", f"stacks/{req.app_id}/"], cwd=REPO_DIR)
     status = _run_git(["status", "--porcelain"], cwd=REPO_DIR)

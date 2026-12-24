@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VerticeLab v1.2 — Command Deck & GitOps OS</title>
+  <title>VerticeLab v2.0 — Command Deck & GitOps OS</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans pb-20 md:pb-6">
   <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
-    <div class="max-w-6xl mx-auto px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
       <div class="flex items-center gap-6">
         <div>
-          <h1 class="text-xl font-bold tracking-tight text-cyan-400">VerticeLab <span class="text-xs font-normal text-slate-400">v1.2.0</span></h1>
-          <p class="text-[11px] text-slate-400">Cosmos-like GitOps OS</p>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-cyan-400">VerticeLab <span class="text-xs font-normal text-slate-400">v2.0.0</span></h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Cosmos-like GitOps OS</p>
         </div>
-        <nav class="flex gap-1 text-sm">
+        <nav class="hidden md:flex gap-1 text-sm">
           <button onclick="switchTab('deck')" id="tab-deck" class="px-3 py-1.5 rounded-lg bg-cyan-600/20 text-cyan-300 font-medium">Command Deck</button>
           <button onclick="switchTab('store')" id="tab-store" class="px-3 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300">Loja GitOps</button>
           <button onclick="switchTab('files')" id="tab-files" class="px-3 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300">Arquivos</button>
@@ -29,9 +29,9 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-6 py-8">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-8">
     <!-- TAB: COMMAND DECK -->
-    <div id="view-deck" class="space-y-8">
+    <div id="view-deck" class="space-y-6">
       <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
           <div class="flex items-center justify-between">
@@ -69,18 +69,26 @@
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
           <div class="flex items-center justify-between mb-3">
-            <h2 class="text-lg font-semibold">Containers em Execução</h2>
+            <h2 class="text-base sm:text-lg font-semibold">Containers em Execução</h2>
             <button onclick="loadContainers()" class="text-xs px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">Atualizar</button>
           </div>
-          <div id="containers-grid" class="space-y-2 text-sm max-h-96 overflow-y-auto pr-1"></div>
+          <div id="containers-grid" class="space-y-2 text-sm max-h-80 overflow-y-auto pr-1"></div>
         </div>
         <div>
           <div class="flex items-center justify-between mb-3">
-            <h2 class="text-lg font-semibold">Rotas Ativas (Traefik)</h2>
+            <h2 class="text-base sm:text-lg font-semibold">Rotas Ativas (Traefik)</h2>
             <button onclick="loadRoutes()" class="text-xs px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">Atualizar</button>
           </div>
-          <div id="routes-grid" class="space-y-2 text-sm max-h-96 overflow-y-auto pr-1"></div>
+          <div id="routes-grid" class="space-y-2 text-sm max-h-80 overflow-y-auto pr-1"></div>
         </div>
+      </section>
+
+      <section class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold">Histórico de Deploys (GitOps)</h2>
+          <button onclick="loadHistory()" class="text-xs px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">Atualizar</button>
+        </div>
+        <div id="history-list" class="space-y-1.5 text-xs text-slate-300"></div>
       </section>
     </div>
 
@@ -89,12 +97,13 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 class="text-lg font-semibold">Loja GitOps <span id="catalog-count" class="text-xs text-slate-400 font-normal"></span></h2>
         <input id="search" type="text" placeholder="Buscar no catálogo selfh.st..." oninput="searchCatalog()"
-          class="px-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-sm w-full sm:w-72 focus:outline-none focus:border-cyan-500" />
+          class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm w-full sm:w-72 focus:outline-none focus:border-cyan-500" />
       </div>
-      <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+      <div id="category-chips" class="flex flex-wrap gap-2 text-xs"></div>
+      <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </div>
 
-    <!-- TAB: ARQUIVOS (Estilo Atrio) -->
+    <!-- TAB: ARQUIVOS -->
     <div id="view-files" class="hidden space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-semibold">Explorador de Arquivos <span class="text-xs text-slate-400 font-normal">(/srv/stacks)</span></h2>
@@ -128,14 +137,28 @@
     </div>
   </main>
 
-  <!-- MODAL: PUBLICAR -->
-  <div id="modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-2xl w-full p-6 space-y-4">
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 flex justify-around py-2 z-30 text-xs">
+    <button onclick="switchTab('deck')" id="mob-deck" class="flex flex-col items-center text-cyan-400 font-medium"><span>📊</span><span>Deck</span></button>
+    <button onclick="switchTab('store')" id="mob-store" class="flex flex-col items-center text-slate-400"><span>🛒</span><span>Loja</span></button>
+    <button onclick="switchTab('files')" id="mob-files" class="flex flex-col items-center text-slate-400"><span>📁</span><span>Arquivos</span></button>
+    <button onclick="switchTab('admin')" id="mob-admin" class="flex flex-col items-center text-slate-400"><span>⚙️</span><span>Admin</span></button>
+  </nav>
+
+  <!-- MODAL: DETALHES & PUBLICAÇÃO -->
+  <div id="modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-0 sm:p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 sm:rounded-xl max-w-2xl w-full h-full sm:h-auto max-h-screen overflow-y-auto p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 id="modal-title" class="text-lg font-bold text-cyan-400">Publicar Stack</h3>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-white">✕</button>
+        <div class="flex items-center gap-3">
+          <img id="m-icon" src="" class="w-9 h-9 rounded bg-slate-800 p-1 object-contain" />
+          <div>
+            <h3 id="modal-title" class="text-lg font-bold text-cyan-400">Publicar Stack</h3>
+            <p id="m-meta" class="text-xs text-slate-400"></p>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
-      <div class="grid grid-cols-2 gap-3 text-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
         <div>
           <label class="block text-xs text-slate-400 mb-1">Subdomínio</label>
           <input id="m-sub" type="text" oninput="updateComposePreview()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" />
@@ -144,12 +167,25 @@
           <label class="block text-xs text-slate-400 mb-1">Porta Interna</label>
           <input id="m-port" type="number" oninput="updateComposePreview()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" />
         </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Acesso</label>
+          <select id="m-auth" onchange="updateComposePreview()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700">
+            <option value="auth">Protegido (Auth)</option>
+            <option value="public">Aberto (Público)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Variáveis de Ambiente (.env.example)</label>
+        <textarea id="m-env" rows="2" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700 font-mono text-xs">TZ=America/Sao_Paulo
+PUID=1000
+PGID=1000</textarea>
       </div>
       <div>
         <label class="block text-xs text-slate-400 mb-1">docker-compose.yml (editável)</label>
         <textarea id="m-compose" rows="10" class="w-full px-3 py-2 rounded bg-slate-950 border border-slate-700 font-mono text-xs"></textarea>
       </div>
-      <div class="flex justify-end gap-3">
+      <div class="flex justify-end gap-3 pt-2">
         <button onclick="closeModal()" class="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-sm">Cancelar</button>
         <button onclick="confirmPublish()" class="px-4 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-sm font-medium">Confirmar & Git Push</button>
       </div>
@@ -167,29 +203,52 @@
     </div>
   </div>
 
-  <div id="toast" class="fixed bottom-5 right-5 hidden bg-slate-800 border border-cyan-500/50 text-sm px-4 py-3 rounded shadow-lg max-w-md z-50"></div>
+  <div id="toast" class="fixed bottom-16 md:bottom-5 right-5 hidden bg-slate-800 border border-cyan-500/50 text-sm px-4 py-3 rounded shadow-lg max-w-md z-50"></div>
 
   <script>
     let domain = "seudominio.com";
     let selectedApp = null;
     let searchTimer = null;
+    let activeCategory = "";
+
+    const CATEGORIES = ["", "Mídia", "Produtividade", "Segurança", "Monitoramento", "Utilitários", "Self-Hosted"];
 
     function switchTab(tab) {
       ["deck", "store", "files", "admin"].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById(`tab-${t}`);
-        btn.className = t === tab
+        if (btn) btn.className = t === tab
           ? "px-3 py-1.5 rounded-lg bg-cyan-600/20 text-cyan-300 font-medium"
           : "px-3 py-1.5 rounded-lg hover:bg-slate-800 text-slate-300";
+        const mob = document.getElementById(`mob-${t}`);
+        if (mob) mob.className = t === tab
+          ? "flex flex-col items-center text-cyan-400 font-medium"
+          : "flex flex-col items-center text-slate-400";
       });
       if (tab === "files") loadFiles("");
       if (tab === "admin") loadAdmin();
     }
 
+    function renderCategoryChips() {
+      document.getElementById("category-chips").innerHTML = CATEGORIES.map(cat => {
+        const label = cat || "Todos";
+        const active = activeCategory === cat;
+        return `<button onclick="selectCategory('${cat}')" class="px-3 py-1 rounded-full border ${
+          active ? "bg-cyan-600/20 border-cyan-500 text-cyan-300" : "bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700"
+        }">${label}</button>`;
+      }).join("");
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCategoryChips();
+      fetchCatalog(cat || document.getElementById("search").value);
+    }
+
     function showToast(msg, isError = false) {
       const t = document.getElementById("toast");
       t.textContent = msg;
-      t.className = `fixed bottom-5 right-5 px-4 py-3 rounded shadow-lg max-w-md text-sm border z-50 ${
+      t.className = `fixed bottom-16 md:bottom-5 right-5 px-4 py-3 rounded shadow-lg max-w-md text-sm border z-50 ${
         isError ? "bg-red-950 border-red-500 text-red-200" : "bg-slate-800 border-cyan-500/50 text-slate-100"
       }`;
       t.classList.remove("hidden");
@@ -278,6 +337,17 @@
       `).join("");
     }
 
+    async function loadHistory() {
+      const res = await fetch("/api/history");
+      const data = await res.json();
+      document.getElementById("history-list").innerHTML = (data.history || []).map(h => `
+        <div class="flex items-center justify-between py-1 border-b border-slate-800/60">
+          <span class="truncate"><code class="text-cyan-400 mr-2">${h.hash}</code>${h.message}</span>
+          <span class="text-slate-500 shrink-0 ml-2">${h.date}</span>
+        </div>
+      `).join("") || `<p class="text-slate-500">Nenhum deploy registrado ainda.</p>`;
+    }
+
     async function loadFiles(path) {
       const res = await fetch(`/api/files?path=${encodeURIComponent(path)}`);
       const data = await res.json();
@@ -324,7 +394,7 @@
       document.getElementById("link-komodo").href = `https://komodo.${domain}`;
       document.getElementById("link-traefik").href = `https://traefik.${domain}`;
       document.getElementById("link-kopia").href = `https://kopia.${domain}`;
-      document.getElementById("catalog-count").textContent = `(${data.total} apps disponíveis)`;
+      document.getElementById("catalog-count").textContent = `(${data.total} apps)`;
       document.getElementById("catalog-grid").innerHTML = data.apps.map(a => `
         <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col justify-between gap-4">
           <div class="flex items-start gap-3">
@@ -337,7 +407,7 @@
           </div>
           <button onclick='openModal(${JSON.stringify(a)})'
             class="w-full py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-sm font-medium transition">
-            Configurar & Publicar
+            Detalhes & Publicar
           </button>
         </div>
       `).join("");
@@ -350,7 +420,9 @@
 
     function openModal(app) {
       selectedApp = app;
-      document.getElementById("modal-title").textContent = `Publicar ${app.name}`;
+      document.getElementById("modal-title").textContent = app.name;
+      document.getElementById("m-icon").src = app.icon;
+      document.getElementById("m-meta").textContent = `${app.category} • ${app.image}`;
       document.getElementById("m-sub").value = app.id;
       document.getElementById("m-port").value = app.port;
       updateComposePreview();
@@ -367,6 +439,8 @@
       if (!selectedApp) return;
       const sub = document.getElementById("m-sub").value.trim() || selectedApp.id;
       const port = document.getElementById("m-port").value || selectedApp.port;
+      const auth = document.getElementById("m-auth").value;
+      const authLine = auth === "auth" ? `\n      - "traefik.http.routers.${selectedApp.id}.middlewares=authelia@docker"` : "";
       document.getElementById("m-compose").value = `networks:
   proxy:
     external: true
@@ -384,13 +458,15 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.${selectedApp.id}.rule=Host(\`${sub}.${domain}\`)"
       - "traefik.http.routers.${selectedApp.id}.entrypoints=web"
-      - "traefik.http.services.${selectedApp.id}.loadbalancer.server.port=${port}"`;
+      - "traefik.http.services.${selectedApp.id}.loadbalancer.server.port=${port}"${authLine}`;
     }
 
     async function confirmPublish() {
       if (!selectedApp) return;
       const sub = document.getElementById("m-sub").value.trim();
       const port = parseInt(document.getElementById("m-port").value, 10);
+      const auth_mode = document.getElementById("m-auth").value;
+      const env_vars = document.getElementById("m-env").value;
       const custom_compose = document.getElementById("m-compose").value;
       closeModal();
       showToast(`Enviando ${selectedApp.id} para o Git...`);
@@ -402,6 +478,8 @@ services:
           image: selectedApp.image,
           port,
           subdomain: sub,
+          auth_mode,
+          env_vars,
           custom_compose
         })
       });
@@ -411,12 +489,15 @@ services:
         return;
       }
       showToast(data.message);
+      loadHistory();
     }
 
+    renderCategoryChips();
     loadSystem();
     loadNetworkAndDns();
     loadContainers();
     loadRoutes();
+    loadHistory();
     fetchCatalog();
     setInterval(loadSystem, 5000);
   </script>
