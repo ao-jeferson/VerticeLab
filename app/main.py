@@ -108,7 +108,19 @@ def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "1.1.0", "domain": DOMAIN, "catalog_count": len(CATALOG_CACHE)}
+    return {"status": "ok", "version": "1.2.0", "domain": DOMAIN, "catalog_count": len(CATALOG_CACHE)}
+
+
+@app.get("/api/admin/config")
+def get_admin_config():
+    return {
+        "version": "1.2.0",
+        "domain": DOMAIN,
+        "git_repo_url": GIT_REPO_URL or "Não configurado",
+        "git_branch": GIT_BRANCH,
+        "github_token_configured": bool(GITHUB_TOKEN),
+        "traefik_api_url": TRAEFIK_API_URL,
+    }
 
 
 @app.get("/api/system")
