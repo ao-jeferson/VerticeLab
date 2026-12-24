@@ -43,13 +43,18 @@ FEATURED_DEFAULTS = {
 CATALOG_PERSISTENT_CACHE = Path("/tmp/verticelab-catalog-cache.json")
 
 CATEGORY_RULES = {
-    "Mídia": ["jellyfin", "plex", "emby", "sonarr", "radarr", "lidarr", "readarr", "navidrome", "calibre", "audiobook", "metube", "pinchflat", "immich", "photo", "music", "video", "media"],
+    "Mídia": ["jellyfin", "plex", "emby", "navidrome", "calibre", "audiobook", "metube", "pinchflat", "immich", "photo", "music", "video", "media", "kavita", "komga"],
+    "Downloads & *Arr": ["sonarr", "radarr", "lidarr", "readarr", "prowlarr", "bazarr", "qbittorrent", "transmission", "sabnzbd", "nzbget", "seerr", "overseerr", "jellyseerr"],
+    "IA & LLMs": ["ollama", "open-webui", "libretranslate", "comfyui", "stable-diffusion", "whisper", "localai", "litellm", "ai", "llm"],
     "Produtividade": ["nextcloud", "paperless", "joplin", "trilium", "wekan", "planka", "tasks", "note", "wiki", "bookstack", "outline", "affine", "doc", "office", "calendar"],
     "Segurança": ["vaultwarden", "bitwarden", "authelia", "authentik", "keycloak", "fail2ban", "crowdsec", "vpn", "wireguard", "tailscale", "auth", "pass"],
-    "Monitoramento": ["uptime", "grafana", "prometheus", "beszel", "dozzle", "netdata", "glance", "watchyourlan", "monitor", "status", "alert"],
+    "Monitoramento": ["uptime", "grafana", "prometheus", "beszel", "dozzle", "netdata", "glance", "watchyourlan", "monitor", "status", "alert", "speedtest"],
     "Rede/DNS": ["traefik", "caddy", "nginx", "pihole", "adguard", "cloudflared", "dns", "proxy", "unbound"],
-    "Automação": ["n8n", "home-assistant", "homeassistant", "node-red", "changedetection", "cron", "komodo", "renovate"],
-    "Utilitários": ["it-tools", "librespeed", "pairdrop", "filebrowser", "portainer", "dockge", "kopia", "restic", "searxng", "libretranslate", "ollama", "open-webui"],
+    "Backup & Storage": ["kopia", "restic", "duplicati", "syncthing", "rclone", "filebrowser", "minio", "s3", "nas", "backup"],
+    "Desenvolvimento & Git": ["gitea", "forgejo", "gitlab", "github", "code-server", "vscode", "jenkins", "drone", "woodpecker", "it-tools", "portainer", "dockge"],
+    "Banco de Dados": ["postgres", "mariadb", "mysql", "mongo", "redis", "sqlite", "phpmyadmin", "pgadmin", "adminer", "nocodb", "baserow"],
+    "Automação": ["n8n", "home-assistant", "homeassistant", "node-red", "changedetection", "cron", "komodo", "renovate", "ntfy", "gotify"],
+    "Utilitários": ["librespeed", "pairdrop", "searxng", "linkwarden", "archivebox", "shlink", "yourls", "stirling-pdf"],
 }
 
 
