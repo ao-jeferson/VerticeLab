@@ -127,6 +127,14 @@ def get_admin_config():
 def get_system_metrics():
     load1, load5, load15 = os.getloadavg()
     cpu_count = os.cpu_count() or 1
+    cpu_model = "CPU"
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.exists():
+        for line in cpuinfo.read_text(errors="replace").splitlines():
+            if line.startswith("model name"):
+                cpu_model = line.split(":", 1)[1].strip()
+                break
+
     mem_total_kb, mem_avail_kb = 0, 0
     meminfo = Path("/proc/meminfo")
     if meminfo.exists():
@@ -137,16 +145,69 @@ def get_system_metrics():
                 mem_avail_kb = int(line.split()[1])
     mem_used_gb = round((mem_total_kb - mem_avail_kb) / 1024 / 1024, 1)
     mem_total_gb = round(mem_total_kb / 1024 / 1024, 1)
-    disk_path = "/srv/stacks" if Path("/srv/stacks").exists() else "/"
-    disk = shutil.disk_usage(disk_path)
+
+    disks = []
+    seen_devs = set()
+    for path in ["/", "/srv/stacks", "/var"]:
+        if Path(path).exists():
+            d = shutil.disk_usage(path)
+            key = (d.total, d.used)
+            if key not in seen_devs:
+                seen_devs.add(key)
+                disks.append({
+                    "mount": path,
+                    "used_gb": round(d.used / (1024**3), 1),
+                    "total_gb": round(d.total / (1024**3), 1),
+                    "percent": round((d.used / d.total) * 100, 1) if d.total else 0,
+                })
+
     return {
+        "cpu_model": cpu_model,
         "cpu_cores": cpu_count,
         "load_1m": round(load1, 2),
+        "cpu_percent_est": min(100, round((load1 / cpu_count) * 100, 1)),
         "mem_used_gb": mem_used_gb,
         "mem_total_gb": mem_total_gb,
-        "disk_used_gb": round(disk.used / (1024**3), 1),
-        "disk_total_gb": round(disk.total / (1024**3), 1),
+        "disk_used_gb": disks[0]["used_gb"] if disks else 0,
+        "disk_total_gb": disks[0]["total_gb"] if disks else 0,
+        "disks": disks,
     }
+
+
+@app.get("/api/network")
+async def get_network_info():
+    wan_ip = "Indisponível"
+    try:
+        async with httpx.AsyncClient(timeout=2.5) as client:
+            r = await client.get("https://api.ipify.org")
+            if r.status_code == 200:
+                wan_ip = r.text.strip()
+    except Exception:
+        pass
+
+    lan_ip = os.getenv("LAN_IP", "192.168.0.253")
+    tailscale_ip = os.getenv("TAILSCALE_IP", "100.73.59.108")
+    return {
+        "wan_ip": wan_ip,
+        "lan_ip": lan_ip,
+        "tailscale_ip": tailscale_ip,
+        "tailscale_status": "connected" if tailscale_ip else "disconnected",
+    }
+
+
+@app.get("/api/dns/status")
+async def get_dns_status():
+    dns_url = os.getenv("DNS_API_URL", "")
+    dns_type = os.getenv("DNS_TYPE", "adguard")
+    if not dns_url:
+        return {"configured": False, "type": dns_type, "status": "Não configurado (defina DNS_API_URL)"}
+    try:
+        async with httpx.AsyncClient(timeout=2.5) as client:
+            endpoint = f"{dns_url}/control/status" if dns_type == "adguard" else f"{dns_url}/admin/api.php?summary"
+            r = await client.get(endpoint)
+            return {"configured": True, "type": dns_type, "status": "online" if r.status_code < 400 else f"HTTP {r.status_code}"}
+    except Exception as exc:
+        return {"configured": True, "type": dns_type, "status": f"offline ({exc})"}
 
 
 @app.get("/api/containers/{name}/logs")
