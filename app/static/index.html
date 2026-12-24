@@ -198,6 +198,37 @@
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 64px rgba(0, 0, 0, 0.4);
     }
     #containers-grid > div:hover, #catalog-grid > div:hover { transform: none; box-shadow: none; }
+
+    /* ===== Acabamento: foco visível, modo claro e estados vazios ===== */
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent-bright);
+      outline-offset: 2px;
+    }
+    body[data-theme="light"] .hex-service { background: rgba(15, 23, 42, 0.04); }
+    body[data-theme="light"] .hex-service:hover { background: rgba(15, 23, 42, 0.08); }
+    body[data-theme="light"] .adm-nav-scroll { background-color: rgba(15, 23, 42, 0.03); }
+    body[data-theme="light"] .hex-content code { background: rgba(15, 23, 42, 0.06); }
+    .hex-notice {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .hex-notice-error { background: rgba(248, 113, 113, 0.08); color: #fecaca; box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.25); }
+    .hex-notice-ok { background: rgba(52, 211, 153, 0.08); color: var(--ok-text); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.25); }
+    .hex-empty {
+      grid-column: 1 / -1;
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+    }
     input:not([type="checkbox"]):not([type="color"]):not([type="range"]), select, textarea {
       background: var(--bg-surface-2);
       border-color: var(--border-strong);
@@ -424,6 +455,9 @@
         <button data-adm-btn="aparencia" onclick="switchAdminCategory('aparencia')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">🎨 Aparência</button>
         <button data-adm-btn="komodo" onclick="switchAdminCategory('komodo')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">🦎 Komodo</button>
         <button data-adm-btn="producao" onclick="switchAdminCategory('producao')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">✅ Produção</button>
+        <button data-adm-btn="rede" onclick="switchAdminCategory('rede')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">🌐 Rede</button>
+        <button data-adm-btn="sistema" onclick="switchAdminCategory('sistema')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">🖥️ Sistema</button>
+        <button data-adm-btn="backups" onclick="switchAdminCategory('backups')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">💾 Backups</button>
         <button data-adm-btn="conta" onclick="switchAdminCategory('conta')" class="text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap">👤 Conta</button>
         </nav>
         <div class="flex-1 min-w-0 space-y-6">
@@ -527,6 +561,50 @@
         <div id="komodo-panel-status" class="text-sm text-zinc-300">Carregando...</div>
         <div id="komodo-stacks" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm"></div>
         <p class="atrio-widget-hint">Deploy envia <code>DeployStack</code> ao Komodo. Credenciais vêm de <code>KOMODO_API_KEY</code> e <code>KOMODO_API_SECRET</code> no infra/.env.</p>
+      </div>
+      </section>
+      <section data-adm="rede" class="hidden space-y-6">
+      <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4 text-sm">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-cyan-400">Rede</h3>
+          <button onclick="loadRede()" class="text-xs px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10">↻ Atualizar</button>
+        </div>
+        <div class="flex justify-between gap-3 border-b border-white/5 pb-2"><span class="text-zinc-400">Porta da interface web</span><span id="rede-port" class="text-zinc-200">—</span></div>
+        <div class="flex justify-between gap-3 border-b border-white/5 pb-2"><span class="text-zinc-400">IP na LAN</span><span id="rede-lan" class="text-zinc-200">—</span></div>
+        <div class="flex justify-between gap-3 border-b border-white/5 pb-2"><span class="text-zinc-400">Acesso remoto (Tailscale)</span><span id="rede-ts" class="text-zinc-200">—</span></div>
+        <p class="text-xs text-zinc-500">Valores vêm das variáveis <code>VERTICELAB_UI_PORT</code>, <code>LAN_IP</code> e <code>TAILSCALE_IP</code> do infra/.env. Para trocar a porta, edite o compose e recrie o container.</p>
+      </div>
+      </section>
+      <section data-adm="sistema" class="hidden space-y-6">
+      <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4 text-sm">
+        <h3 class="font-semibold text-cyan-400">Energia do servidor</h3>
+        <p class="text-xs text-zinc-500">Pede ao host para reiniciar ou desligar. Precisa de <code>VERTICELAB_POWER_CMD</code> configurado; sem ele, o botão retorna erro.</p>
+        <div class="flex flex-wrap gap-3">
+          <button id="pwr-restart" onclick="confirmPower('restart')" class="px-4 py-2 rounded-xl bg-amber-600/20 text-amber-300 border border-amber-500/30">Reiniciar</button>
+          <button id="pwr-shutdown" onclick="confirmPower('shutdown')" class="px-4 py-2 rounded-xl bg-rose-600/20 text-rose-300 border border-rose-500/30">Desligar</button>
+        </div>
+        <div id="pwr-msg" class="text-xs"></div>
+      </div>
+      <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-3 text-sm">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-cyan-400">Atividade</h3>
+          <button onclick="loadSistema()" class="text-xs px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10">↻ Atualizar</button>
+        </div>
+        <ul id="sys-activity" class="space-y-1 text-zinc-300 max-h-80 overflow-y-auto"></ul>
+      </div>
+      </section>
+      <section data-adm="backups" class="hidden space-y-6">
+      <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-4 text-sm">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="font-semibold text-cyan-400">Backups da plataforma</h3>
+            <p class="text-xs text-zinc-500">Guarda o arquivo de usuários e os detalhes dos apps. Inclui hashes de senha, por isso mantenha o diretório protegido.</p>
+          </div>
+          <button id="bkp-create" onclick="createBackup()" class="px-4 py-2 rounded-xl bg-cyan-600/20 text-cyan-300 border border-cyan-500/30 whitespace-nowrap">Criar backup agora</button>
+        </div>
+        <div id="bkp-msg" class="text-xs"></div>
+        <div id="bkp-dir" class="text-xs text-zinc-500"></div>
+        <ul id="bkp-list" class="space-y-2"></ul>
       </div>
       </section>
       <section data-adm="producao" class="hidden space-y-6">
@@ -1112,6 +1190,11 @@ PGID=1000</textarea>
       allContainersCache = fresh;
       populateStackNetFilter();
       applyContainerFilter();
+      if (!fresh.length) {
+        grid.innerHTML = res.ok
+          ? `<div class="hex-empty">Nenhum container em execução.</div>`
+          : `<div class="hex-empty">Não foi possível listar os containers (${escHtml(data.detail || res.status)}).</div>`;
+      }
     }
 
     function renderMoreContainers() {
@@ -1716,10 +1799,10 @@ ${appNets}
       const res = await fetch("/api/komodo/status");
       const data = await res.json();
       if (!res.ok) {
-        el.innerHTML = `<span class="text-red-400 font-medium">❌ Erro: ${data.detail}</span>`;
+        el.innerHTML = `<div class="hex-notice hex-notice-error"><span>❌</span><span>${escHtml(data.detail || "Erro desconhecido")}</span></div>`;
         return;
       }
-      el.innerHTML = `<span class="text-emerald-400 font-medium">✅ ${data.status}</span>`;
+      el.innerHTML = `<div class="hex-notice hex-notice-ok"><span>✅</span><span>${escHtml(data.status)}</span></div>`;
     }
 
     function switchAdminCategory(key) {
@@ -1729,6 +1812,81 @@ ${appNets}
         btn.className = `text-left px-3 py-2 rounded-xl text-sm whitespace-nowrap ${on ? "bg-white/10 text-white font-semibold" : "text-zinc-400 hover:bg-white/5"}`;
       });
       if (key === "komodo") loadKomodoStacks();
+      if (key === "rede") loadRede();
+      if (key === "sistema") loadSistema();
+      if (key === "backups") loadBackups();
+    }
+
+    const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+    async function loadRede() {
+      const res = await fetch("/api/settings/network");
+      const data = await res.json();
+      document.getElementById("rede-port").textContent = data.ui_port || "não configurada";
+      document.getElementById("rede-lan").textContent = data.lan_ip || "não configurado";
+      document.getElementById("rede-ts").textContent = data.tailscale_ip
+        ? `conectado · ${data.tailscale_ip}`
+        : "não configurado";
+    }
+
+    async function loadSistema() {
+      const res = await fetch("/api/activity");
+      const data = await res.json();
+      const list = document.getElementById("sys-activity");
+      list.innerHTML = (data.activity || []).length
+        ? data.activity.map(a => `<li><span class="text-zinc-500">${escHtml(a.time)}</span> · ${escHtml(a.action)} — ${escHtml(a.detail)}</li>`).join("")
+        : `<li class="text-zinc-500">Nenhuma atividade nesta sessão do servidor.</li>`;
+    }
+
+    let powerPending = null;
+    function confirmPower(action) {
+      const btn = document.getElementById(action === "restart" ? "pwr-restart" : "pwr-shutdown");
+      const label = action === "restart" ? "Reiniciar" : "Desligar";
+      if (powerPending !== action) {
+        powerPending = action;
+        btn.textContent = "Confirmar " + label.toLowerCase() + "?";
+        setTimeout(() => { if (powerPending === action) { powerPending = null; btn.textContent = label; } }, 5000);
+        return;
+      }
+      powerPending = null;
+      btn.textContent = label;
+      sendPower(action);
+    }
+
+    async function sendPower(action) {
+      const msg = document.getElementById("pwr-msg");
+      msg.textContent = "Enviando...";
+      const res = await fetch("/api/system/power", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      msg.innerHTML = res.ok
+        ? `<span class="text-emerald-400">${escHtml(data.message)}</span>`
+        : `<span class="text-red-400">${escHtml(data.detail || "Falha ao enviar o pedido")}</span>`;
+      loadSistema();
+    }
+
+    async function loadBackups() {
+      const res = await fetch("/api/backups");
+      const data = await res.json();
+      document.getElementById("bkp-dir").textContent = "Diretório: " + data.dir;
+      const list = document.getElementById("bkp-list");
+      list.innerHTML = data.backups.length
+        ? data.backups.map(b => `<li class="flex justify-between gap-2 p-2 rounded-lg bg-white/[0.03] border border-white/5"><span class="text-zinc-200">${escHtml(b.name)}</span><span class="text-zinc-500">${escHtml(b.created)} · ${(b.size / 1024).toFixed(1)} KB</span></li>`).join("")
+        : `<li class="text-zinc-500">Nenhum backup ainda.</li>`;
+    }
+
+    async function createBackup() {
+      const msg = document.getElementById("bkp-msg");
+      msg.textContent = "Criando backup...";
+      const res = await fetch("/api/backups", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      msg.innerHTML = res.ok
+        ? `<span class="text-emerald-400">Backup criado: ${escHtml(data.name)}</span>`
+        : `<span class="text-red-400">${escHtml(data.detail || "Falha no backup")}</span>`;
+      loadBackups();
     }
 
     function getWidgetConfig() {

@@ -1,6 +1,9 @@
 networks:
   proxy:
     external: true
+  # Rede interna da stack Komodo: o banco não entra na rede proxy.
+  komodo-internal:
+    internal: true
 
 services:
   traefik:
@@ -16,7 +19,7 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN}`)"
       - "traefik.http.routers.traefik.entrypoints=web"
-      - "traefik.http.services.traefik.loadbalancer.server.port=8080"
+      - "traefik.http.routers.traefik.service=api@internal"
 
   cloudflared:
     image: cloudflare/cloudflared:latest
@@ -31,7 +34,7 @@ services:
     container_name: verticelab-komodo-mongo
     restart: unless-stopped
     networks:
-      - proxy
+      - komodo-internal
     volumes:
       - /srv/stacks/komodo/mongo:/data/db
 
@@ -43,6 +46,7 @@ services:
       - komodo-mongo
     networks:
       - proxy
+      - komodo-internal
     environment:
       KOMODO_DATABASE_ADDRESS: verticelab-komodo-mongo:27017
       KOMODO_PASSKEY: ${KOMODO_PASSKEY}
