@@ -316,6 +316,7 @@ PGID=1000</textarea>
           ? "flex flex-col items-center text-cyan-400 font-medium"
           : "flex flex-col items-center text-slate-400";
       });
+      if (tab === "monitor") { loadRoutes(); loadHistory(); loadNetworkAndDns(); }
       if (tab === "files") loadFiles("");
       if (tab === "admin") loadAdmin();
     }
@@ -404,15 +405,33 @@ PGID=1000</textarea>
       `;
     }
 
+    let allContainersCache = [];
+    let renderedContainers = 0;
+
     async function loadContainers() {
+      const grid = document.getElementById("containers-grid");
+      grid.innerHTML = `<p class="text-zinc-500 col-span-full">Carregando containers...</p>`;
       const res = await fetch("/api/containers");
       const data = await res.json();
-      const grid = document.getElementById("containers-grid");
-      if (!data.containers.length) {
-        grid.innerHTML = `<p class="text-slate-500">Nenhum container encontrado.</p>`;
+      allContainersCache = data.containers || [];
+      renderedContainers = 0;
+      grid.innerHTML = "";
+      if (!allContainersCache.length) {
+        grid.innerHTML = `<p class="text-zinc-500 col-span-full">Nenhum container encontrado.</p>`;
         return;
       }
-      grid.innerHTML = data.containers.map(c => {
+      renderMoreContainers();
+    }
+
+    function renderMoreContainers() {
+      const grid = document.getElementById("containers-grid");
+      const oldBtn = document.getElementById("btn-more-containers");
+      if (oldBtn) oldBtn.remove();
+
+      const batch = allContainersCache.slice(renderedContainers, renderedContainers + 18);
+      renderedContainers += batch.length;
+
+      const html = batch.map(c => {
         const isUp = c.status === "running";
         const initial = (c.name || "?").charAt(0).toUpperCase();
         const slug = (c.name || "").toLowerCase().replace(/_migrated.*$/, "").replace(/-\d+$/, "").replace(/^verticelab-/, "");
@@ -421,7 +440,7 @@ PGID=1000</textarea>
         <div class="aspect-square p-3 rounded-2xl bg-zinc-900/80 border border-zinc-800 hover:border-indigo-500/40 flex flex-col justify-between relative transition">
           <div class="flex items-start justify-between">
             <div class="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-indigo-400 text-sm overflow-hidden p-1.5">
-              <img src="${iconUrl}" alt="${c.name}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+              <img src="${iconUrl}" loading="lazy" alt="${c.name}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
               <span style="display:none">${initial}</span>
             </div>
             <div class="relative">
@@ -445,6 +464,11 @@ PGID=1000</textarea>
         </div>
       `;
       }).join("");
+
+      grid.insertAdjacentHTML("beforeend", html);
+      if (renderedContainers < allContainersCache.length) {
+        grid.insertAdjacentHTML("beforeend", `<button id="btn-more-containers" onclick="renderMoreContainers()" class="col-span-full py-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-indigo-500/40 text-xs text-zinc-300">Carregar mais (${allContainersCache.length - renderedContainers} restantes)</button>`);
+      }
     }
 
     function toggleMenu(name) {
@@ -852,14 +876,11 @@ ${appNets}
     window.addEventListener("resize", detectDeviceInterface);
     syncAdminYaml();
     renderCategoryChips();
+    loadContainers();
     loadSystem();
     loadWeather();
     loadTodos();
     loadKomodoStatus();
-    loadNetworkAndDns();
-    loadContainers();
-    loadRoutes();
-    loadHistory();
     fetchCatalog();
     setInterval(loadSystem, 5000);
     document.addEventListener("keydown", e => {
