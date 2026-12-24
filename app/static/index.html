@@ -541,7 +541,7 @@ PGID=1000</textarea>
           applyContainerFilter();
         } catch (e) {}
       } else if (!allContainersCache.length) {
-        grid.innerHTML = `<p class="text-zinc-500 col-span-full">Carregando containers...</p>`;
+        grid.innerHTML = `<div class="col-span-full flex items-center gap-2 text-zinc-400 py-8 justify-center"><span class="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></span><span>Carregando containers...</span></div>`;
       }
 
       const res = await fetch("/api/containers");
@@ -576,6 +576,7 @@ PGID=1000</textarea>
         const clickAttr = c.url
           ? `onclick="window.open('${c.url}', '_blank')"`
           : `onclick="showToast('${c.name} não possui rota/porta web exposta')"`;
+        return `
         <div ${clickAttr} class="group aspect-square p-3 rounded-3xl bg-white/[0.04] backdrop-blur-xl border border-white/10 hover:bg-white/[0.08] hover:border-white/25 hover:-translate-y-1 flex flex-col justify-between relative transition-all duration-200 cursor-pointer shadow-lg">
           <div class="flex items-center justify-between z-10">
             <span class="w-2 h-2 rounded-full ${isUp ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" : "bg-zinc-500"}" title="${c.status}"></span>
@@ -596,6 +597,7 @@ PGID=1000</textarea>
           </div>
           <div class="font-medium text-xs text-center truncate text-zinc-100 tracking-tight">${shortName}</div>
         </div>
+      `;
       }).join("");
 
       grid.insertAdjacentHTML("beforeend", html);
