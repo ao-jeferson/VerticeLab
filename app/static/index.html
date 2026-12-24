@@ -435,32 +435,28 @@ PGID=1000</textarea>
         const isUp = c.status === "running";
         const initial = (c.name || "?").charAt(0).toUpperCase();
         const slug = (c.name || "").toLowerCase().replace(/_migrated.*$/, "").replace(/-\d+$/, "").replace(/^verticelab-/, "");
+        const shortName = slug || c.name;
         const iconUrl = `https://cdn.jsdelivr.net/gh/selfhst/icons/svg/${slug}.svg`;
         return `
         <div class="aspect-square p-3 rounded-2xl bg-zinc-900/80 border border-zinc-800 hover:border-indigo-500/40 flex flex-col justify-between relative transition">
-          <div class="flex items-start justify-between">
-            <div class="w-9 h-9 rounded-xl bg-zinc-800 flex items-center justify-center font-bold text-indigo-400 text-sm overflow-hidden p-1.5">
-              <img src="${iconUrl}" loading="lazy" alt="${c.name}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-              <span style="display:none">${initial}</span>
-            </div>
+          <div class="flex items-center justify-between">
+            <span class="w-2 h-2 rounded-full ${isUp ? "bg-emerald-400" : "bg-zinc-500"}" title="${c.status}"></span>
             <div class="relative">
-              <button onclick="toggleMenu('${c.name}')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white font-bold">⋮</button>
-              <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-32 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-30 py-1 text-xs">
-                <button onclick="inspectContainer('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">⚙️ Settings</button>
-                <button onclick="containerAction('${c.name}', 'restart')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">🔄 Restart</button>
-                <button onclick="containerAction('${c.name}', '${isUp ? "stop" : "start"}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">${isUp ? "⏸️ Stop" : "▶️ Start"}</button>
-                <button onclick="openLogs('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">📄 Logs</button>
-                <button onclick="showToast('Remova a stack ${c.name} via GitOps para excluir', true)" class="w-full text-left px-3 py-1.5 hover:bg-slate-800 text-red-400">🗑️ Excluir</button>
+              <button onclick="toggleMenu('${c.name}')" class="px-1.5 py-0.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white font-bold">⋮</button>
+              <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-32 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-30 py-1 text-xs">
+                <button onclick="inspectContainer('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800">⚙️ Settings</button>
+                <button onclick="containerAction('${c.name}', 'restart')" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800">🔄 Restart</button>
+                <button onclick="containerAction('${c.name}', '${isUp ? "stop" : "start"}')" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800">${isUp ? "⏸️ Stop" : "▶️ Start"}</button>
+                <button onclick="openLogs('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800">📄 Logs</button>
+                <button onclick="showToast('Remova a stack ${c.name} via GitOps para excluir', true)" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800 text-red-400">🗑️ Excluir</button>
               </div>
             </div>
           </div>
-          <div class="min-w-0">
-            <div class="font-medium text-xs sm:text-sm truncate">${c.name}</div>
-            <div class="flex items-center gap-1.5 mt-1">
-              <span class="w-2 h-2 rounded-full ${isUp ? "bg-emerald-400" : "bg-slate-500"}"></span>
-              <span class="text-[11px] ${isUp ? "text-emerald-400" : "text-slate-400"}">${c.status}</span>
-            </div>
+          <div class="flex-1 flex items-center justify-center p-2">
+            <img src="${iconUrl}" loading="lazy" alt="${shortName}" class="w-14 h-14 sm:w-16 sm:h-16 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <div style="display:none" class="w-14 h-14 rounded-2xl bg-zinc-800 items-center justify-center font-bold text-indigo-400 text-2xl">${initial}</div>
           </div>
+          <div class="font-medium text-xs text-center truncate text-zinc-200">${shortName}</div>
         </div>
       `;
       }).join("");
