@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VerticeLab — Command Deck & GitOps Store</title>
+  <title>VerticeLab v1.1 — Command Deck & GitOps Store</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
   <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-10">
     <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
       <div>
-        <h1 class="text-xl font-bold tracking-tight text-cyan-400">VerticeLab</h1>
+        <h1 class="text-xl font-bold tracking-tight text-cyan-400">VerticeLab <span class="text-xs font-normal text-slate-400">v1.1.0</span></h1>
         <p class="text-xs text-slate-400">Command Deck & Loja GitOps (selfh.st → Git → Komodo)</p>
       </div>
       <nav class="flex gap-3 text-sm">
@@ -21,7 +21,22 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-6 py-8 space-y-10">
+  <main class="max-w-6xl mx-auto px-6 py-8 space-y-8">
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+        <div class="text-xs text-slate-400">CPU Load (1m)</div>
+        <div id="sys-cpu" class="text-2xl font-bold text-cyan-400 mt-1">--</div>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+        <div class="text-xs text-slate-400">Memória RAM</div>
+        <div id="sys-mem" class="text-2xl font-bold text-emerald-400 mt-1">--</div>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+        <div class="text-xs text-slate-400">Armazenamento</div>
+        <div id="sys-disk" class="text-2xl font-bold text-violet-400 mt-1">--</div>
+      </div>
+    </section>
+
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div>
         <div class="flex items-center justify-between mb-3">
@@ -76,6 +91,16 @@
     </div>
   </div>
 
+  <div id="logs-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-3xl w-full p-6 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="logs-title" class="text-base font-bold text-cyan-400">Logs</h3>
+        <button onclick="document.getElementById('logs-modal').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <pre id="logs-content" class="bg-slate-950 border border-slate-800 rounded p-3 text-xs font-mono text-slate-300 max-h-96 overflow-y-auto whitespace-pre-wrap"></pre>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-5 right-5 hidden bg-slate-800 border border-cyan-500/50 text-sm px-4 py-3 rounded shadow-lg max-w-md z-50"></div>
 
   <script>
@@ -93,6 +118,14 @@
       setTimeout(() => t.classList.add("hidden"), 5000);
     }
 
+    async function loadSystem() {
+      const res = await fetch("/api/system");
+      const s = await res.json();
+      document.getElementById("sys-cpu").textContent = `${s.load_1m} (${s.cpu_cores} cores)`;
+      document.getElementById("sys-mem").textContent = `${s.mem_used_gb} / ${s.mem_total_gb} GB`;
+      document.getElementById("sys-disk").textContent = `${s.disk_used_gb} / ${s.disk_total_gb} GB`;
+    }
+
     async function loadContainers() {
       const res = await fetch("/api/containers");
       const data = await res.json();
@@ -102,14 +135,28 @@
         return;
       }
       grid.innerHTML = data.containers.map(c => `
-        <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between">
-          <div class="truncate pr-2">
+        <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+          <div class="truncate">
             <div class="font-medium truncate">${c.name}</div>
             <div class="text-xs text-slate-500 truncate">${c.image}</div>
           </div>
-          <span class="text-xs px-2 py-0.5 rounded ${c.status === "running" ? "bg-emerald-950 text-emerald-400" : "bg-slate-800 text-slate-400"}">${c.status}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openLogs('${c.name}')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Logs</button>
+            <span class="text-xs px-2 py-0.5 rounded ${c.status === "running" ? "bg-emerald-950 text-emerald-400" : "bg-slate-800 text-slate-400"}">${c.status}</span>
+          </div>
         </div>
       `).join("");
+    }
+
+    async function openLogs(name) {
+      document.getElementById("logs-title").textContent = `Logs — ${name}`;
+      document.getElementById("logs-content").textContent = "Carregando...";
+      const m = document.getElementById("logs-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      const res = await fetch(`/api/containers/${encodeURIComponent(name)}/logs?tail=100`);
+      const data = await res.json();
+      document.getElementById("logs-content").textContent = data.logs || data.detail || "Sem logs.";
     }
 
     async function loadRoutes() {
@@ -227,6 +274,7 @@ services:
       showToast(data.message);
     }
 
+    loadSystem();
     loadContainers();
     loadRoutes();
     fetchCatalog();

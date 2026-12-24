@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Optional
@@ -107,7 +108,59 @@ def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "domain": DOMAIN, "catalog_count": len(CATALOG_CACHE)}
+    return {"status": "ok", "version": "1.1.0", "domain": DOMAIN, "catalog_count": len(CATALOG_CACHE)}
+
+
+@app.get("/api/system")
+def get_system_metrics():
+    load1, load5, load15 = os.getloadavg()
+    cpu_count = os.cpu_count() or 1
+    mem_total_kb, mem_avail_kb = 0, 0
+    meminfo = Path("/proc/meminfo")
+    if meminfo.exists():
+        for line in meminfo.read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                mem_total_kb = int(line.split()[1])
+            elif line.startswith("MemAvailable:"):
+                mem_avail_kb = int(line.split()[1])
+    mem_used_gb = round((mem_total_kb - mem_avail_kb) / 1024 / 1024, 1)
+    mem_total_gb = round(mem_total_kb / 1024 / 1024, 1)
+    disk_path = "/srv/stacks" if Path("/srv/stacks").exists() else "/"
+    disk = shutil.disk_usage(disk_path)
+    return {
+        "cpu_cores": cpu_count,
+        "load_1m": round(load1, 2),
+        "mem_used_gb": mem_used_gb,
+        "mem_total_gb": mem_total_gb,
+        "disk_used_gb": round(disk.used / (1024**3), 1),
+        "disk_total_gb": round(disk.total / (1024**3), 1),
+    }
+
+
+@app.get("/api/containers/{name}/logs")
+def get_container_logs(name: str, tail: int = Query(100, ge=10, le=500)):
+    try:
+        client = docker.from_env()
+        container = client.containers.get(name)
+        logs = container.logs(tail=tail).decode("utf-8", errors="replace")
+        return {"name": name, "logs": logs}
+    except Exception as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.get("/api/files")
+def list_files(path: str = Query("", description="Subcaminho dentro de /srv/stacks")):
+    base = Path("/srv/stacks") if Path("/srv/stacks").exists() else Path("/app")
+    target = (base / path.lstrip("/")).resolve()
+    if not str(target).startswith(str(base.resolve())) or not target.exists():
+        raise HTTPException(status_code=404, detail="Caminho inválido")
+    if target.is_file():
+        return {"type": "file", "name": target.name, "content": target.read_text(errors="replace")[:20000]}
+    entries = [
+        {"name": p.name, "is_dir": p.is_dir(), "size": p.stat().st_size if p.is_file() else 0}
+        for p in sorted(target.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower()))
+    ]
+    return {"type": "dir", "path": str(target.relative_to(base.resolve())), "entries": entries}
 
 
 @app.get("/api/catalog")
