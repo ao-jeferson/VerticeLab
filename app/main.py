@@ -1,3 +1,5 @@
+import asyncio
+import hashlib
 import json
 import os
 import shutil
@@ -74,6 +76,37 @@ def _load_catalog() -> list[dict]:
 
 
 CATALOG_CACHE = _load_catalog()
+CATALOG_HASH = hashlib.sha256(CATALOG_FILE.read_bytes()).hexdigest() if CATALOG_FILE.exists() else ""
+RUNTIME_CONFIG_FILE = Path("/tmp/verticelab-runtime-config.json")
+
+
+class AdminConfigUpdate(BaseModel):
+    domain: str
+    git_repo_url: str
+    dns_type: str = "adguard"
+    dns_api_url: str = ""
+
+
+@app.on_event("startup")
+async def start_catalog_watcher():
+    async def _watch():
+        global CATALOG_CACHE, CATALOG_HASH
+        while True:
+            await asyncio.sleep(3600)
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    r = await client.get("https://raw.githubusercontent.com/selfhst/icons/main/index-consolidated.json")
+                    if r.status_code == 200:
+                        new_hash = hashlib.sha256(r.content).hexdigest()
+                        if new_hash != CATALOG_HASH:
+                            CATALOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+                            CATALOG_FILE.write_bytes(r.content)
+                            CATALOG_HASH = new_hash
+                            CATALOG_CACHE = _load_catalog()
+            except Exception:
+                pass
+
+    asyncio.create_task(_watch())
 
 
 class PublishRequest(BaseModel):
@@ -116,13 +149,26 @@ def health():
 @app.get("/api/admin/config")
 def get_admin_config():
     return {
-        "version": "1.2.0",
+        "version": "2.2.0",
         "domain": DOMAIN,
         "git_repo_url": GIT_REPO_URL or "Não configurado",
         "git_branch": GIT_BRANCH,
         "github_token_configured": bool(GITHUB_TOKEN),
         "traefik_api_url": TRAEFIK_API_URL,
+        "dns_type": os.getenv("DNS_TYPE", "adguard"),
+        "dns_api_url": os.getenv("DNS_API_URL", ""),
     }
+
+
+@app.post("/api/admin/config")
+def update_admin_config(cfg: AdminConfigUpdate):
+    global DOMAIN, GIT_REPO_URL
+    DOMAIN = cfg.domain.strip()
+    GIT_REPO_URL = cfg.git_repo_url.strip()
+    os.environ["DNS_TYPE"] = cfg.dns_type.strip()
+    os.environ["DNS_API_URL"] = cfg.dns_api_url.strip()
+    RUNTIME_CONFIG_FILE.write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
+    return {"status": "saved", "message": "Configurações atualizadas com sucesso."}
 
 
 @app.get("/api/system")
@@ -223,6 +269,23 @@ def get_container_logs(name: str, tail: int = Query(100, ge=10, le=500)):
         raise HTTPException(status_code=404, detail=str(exc))
 
 
+@app.get("/api/containers/{name}/inspect")
+def inspect_container(name: str):
+    try:
+        client = docker.from_env()
+        c = client.containers.get(name)
+        return {
+            "name": c.name,
+            "status": c.status,
+            "image": c.image.tags[0] if c.image.tags else str(c.image.id)[:12],
+            "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
+            "mounts": [m.get("Destination") for m in c.attrs.get("Mounts", [])],
+            "labels": c.labels,
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
 @app.get("/api/files")
 def list_files(path: str = Query("", description="Subcaminho dentro de /srv/stacks")):
     base = Path("/srv/stacks") if Path("/srv/stacks").exists() else Path("/app")
@@ -241,6 +304,11 @@ def list_files(path: str = Query("", description="Subcaminho dentro de /srv/stac
 @app.get("/api/catalog")
 def get_catalog(q: str = Query("", description="Filtro de busca"), limit: int = Query(36, ge=1, le=200)):
     query = q.strip().lower()
+    counts: dict[str, int] = {"": len(CATALOG_CACHE)}
+    for a in CATALOG_CACHE:
+        cat = a["category"]
+        counts[cat] = counts.get(cat, 0) + 1
+
     if query:
         filtered = [a for a in CATALOG_CACHE if query in a["name"].lower() or query in a["id"].lower() or query in a["category"].lower()]
     else:
@@ -248,7 +316,7 @@ def get_catalog(q: str = Query("", description="Filtro de busca"), limit: int = 
         featured = [a for a in CATALOG_CACHE if a["id"] in featured_ids]
         others = [a for a in CATALOG_CACHE if a["id"] not in featured_ids]
         filtered = featured + others
-    return {"apps": filtered[:limit], "total": len(filtered), "domain": DOMAIN}
+    return {"apps": filtered[:limit], "total": len(filtered), "counts": counts, "domain": DOMAIN}
 
 
 @app.get("/api/containers")

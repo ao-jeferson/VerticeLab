@@ -105,9 +105,13 @@
 
     <!-- TAB: ARQUIVOS -->
     <div id="view-files" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-semibold">Explorador de Arquivos <span class="text-xs text-slate-400 font-normal">(/srv/stacks)</span></h2>
-        <button onclick="loadFiles('')" class="text-xs px-3 py-1 rounded bg-slate-800 hover:bg-slate-700">Raiz</button>
+        <div class="flex gap-2 text-xs">
+          <button onclick="goBackFiles()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">← Voltar</button>
+          <button onclick="loadFiles('')" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">🏠 Raiz</button>
+          <button onclick="loadFiles(currentFilesPath)" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">↻ Atualizar</button>
+        </div>
       </div>
       <div id="files-breadcrumb" class="text-xs text-cyan-400 flex flex-wrap gap-1 items-center bg-slate-900 px-3 py-2 rounded-lg border border-slate-800"></div>
       <div id="files-list" class="bg-slate-900 border border-slate-800 rounded-xl divide-y divide-slate-800 text-sm"></div>
@@ -146,6 +150,10 @@
 
         <div id="adm-mode-yaml" class="hidden">
           <textarea id="cfg-yaml" rows="8" class="w-full px-3 py-2 rounded bg-slate-950 border border-slate-700 font-mono text-xs"></textarea>
+        </div>
+
+        <div class="flex justify-end">
+          <button onclick="saveAdminConfig()" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-medium">Salvar Configurações</button>
         </div>
       </div>
 
@@ -235,6 +243,8 @@ PGID=1000</textarea>
     let selectedApp = null;
     let searchTimer = null;
     let activeCategory = "";
+    let categoryCounts = {};
+    let currentFilesPath = "";
 
     const CATEGORIES = ["", "Mídia", "Produtividade", "Segurança", "Monitoramento", "Utilitários", "Self-Hosted"];
 
@@ -257,10 +267,11 @@ PGID=1000</textarea>
     function renderCategoryChips() {
       document.getElementById("category-chips").innerHTML = CATEGORIES.map(cat => {
         const label = cat || "Todos";
+        const count = categoryCounts[cat] ?? 0;
         const active = activeCategory === cat;
         return `<button onclick="selectCategory('${cat}')" class="px-3 py-1 rounded-full border ${
           active ? "bg-cyan-600/20 border-cyan-500 text-cyan-300" : "bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700"
-        }">${label}</button>`;
+        }">${label} <span class="opacity-70">(${count})</span></button>`;
       }).join("");
     }
 
@@ -345,17 +356,43 @@ PGID=1000</textarea>
         return;
       }
       grid.innerHTML = data.containers.map(c => `
-        <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2 relative">
           <div class="truncate">
             <div class="font-medium truncate">${c.name}</div>
             <div class="text-xs text-slate-500 truncate">${c.image}</div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button onclick="openLogs('${c.name}')" class="text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Logs</button>
             <span class="text-xs px-2 py-0.5 rounded ${c.status === "running" ? "bg-emerald-950 text-emerald-400" : "bg-slate-800 text-slate-400"}">${c.status}</span>
+            <div class="relative">
+              <button onclick="toggleMenu('${c.name}')" class="px-2 py-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white font-bold">⋮</button>
+              <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-36 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-30 py-1 text-xs">
+                <button onclick="inspectContainer('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">⚙️ Settings</button>
+                <button onclick="showToast('Atualize ${c.name} via Komodo / GitOps')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">🔄 Update</button>
+                <button onclick="openLogs('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">📄 Logs</button>
+                <button onclick="showToast('Remova a stack ${c.name} via GitOps para excluir', true)" class="w-full text-left px-3 py-1.5 hover:bg-slate-800 text-red-400">🗑️ Excluir</button>
+              </div>
+            </div>
           </div>
         </div>
       `).join("");
+    }
+
+    function toggleMenu(name) {
+      document.querySelectorAll('[id^="menu-"]').forEach(el => {
+        if (el.id !== `menu-${name}`) el.classList.add("hidden");
+      });
+      document.getElementById(`menu-${name}`)?.classList.toggle("hidden");
+    }
+
+    async function inspectContainer(name) {
+      toggleMenu(name);
+      const res = await fetch(`/api/containers/${encodeURIComponent(name)}/inspect`);
+      const data = await res.json();
+      document.getElementById("logs-title").textContent = `Settings — ${name}`;
+      document.getElementById("logs-content").textContent = JSON.stringify(data, null, 2);
+      const m = document.getElementById("logs-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
     }
 
     async function openLogs(name) {
@@ -400,6 +437,7 @@ PGID=1000</textarea>
     }
 
     async function loadFiles(path) {
+      currentFilesPath = path;
       const res = await fetch(`/api/files?path=${encodeURIComponent(path)}`);
       const data = await res.json();
       if (data.type === "file") {
@@ -427,6 +465,31 @@ PGID=1000</textarea>
       }).join("") || `<div class="p-4 text-slate-500">Pasta vazia.</div>`;
     }
 
+    function goBackFiles() {
+      if (!currentFilesPath || currentFilesPath === ".") return loadFiles("");
+      const parts = currentFilesPath.split("/");
+      parts.pop();
+      loadFiles(parts.join("/"));
+    }
+
+    async function saveAdminConfig() {
+      const payload = {
+        domain: document.getElementById("cfg-domain").value,
+        git_repo_url: document.getElementById("cfg-repo").value,
+        dns_type: document.getElementById("cfg-dns").value,
+        dns_api_url: document.getElementById("cfg-dns-url").value,
+      };
+      const res = await fetch("/api/admin/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      showToast(data.message || "Configurações salvas");
+      loadAdmin();
+      loadNetworkAndDns();
+    }
+
     async function loadAdmin() {
       const res = await fetch("/api/admin/config");
       const cfg = await res.json();
@@ -442,6 +505,8 @@ PGID=1000</textarea>
       const res = await fetch(`/api/catalog?q=${encodeURIComponent(q)}&limit=36`);
       const data = await res.json();
       domain = data.domain;
+      categoryCounts = data.counts || {};
+      renderCategoryChips();
       document.getElementById("link-komodo").href = `https://komodo.${domain}`;
       document.getElementById("link-traefik").href = `https://traefik.${domain}`;
       document.getElementById("link-kopia").href = `https://kopia.${domain}`;
