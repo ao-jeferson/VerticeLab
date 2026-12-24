@@ -209,17 +209,84 @@ def get_system_metrics():
                     "percent": round((d.used / d.total) * 100, 1) if d.total else 0,
                 })
 
+    temps = []
+    for tz in sorted(Path("/sys/class/thermal").glob("thermal_zone*/temp")):
+        try:
+            val = int(tz.read_text().strip()) / 1000.0
+            if 0 < val < 130:
+                temps.append(round(val, 1))
+        except Exception:
+            pass
+
     return {
         "cpu_model": cpu_model,
         "cpu_cores": cpu_count,
         "load_1m": round(load1, 2),
         "cpu_percent_est": min(100, round((load1 / cpu_count) * 100, 1)),
+        "temp_c": max(temps) if temps else None,
         "mem_used_gb": mem_used_gb,
         "mem_total_gb": mem_total_gb,
         "disk_used_gb": disks[0]["used_gb"] if disks else 0,
         "disk_total_gb": disks[0]["total_gb"] if disks else 0,
         "disks": disks,
     }
+
+
+TODOS_FILE = Path("/tmp/verticelab-todos.json")
+
+
+class TodoItem(BaseModel):
+    text: str
+    done: bool = False
+
+
+@app.get("/api/todos")
+def get_todos():
+    if not TODOS_FILE.exists():
+        default = [
+            {"text": "Configurar Webhook GitHub → Komodo", "done": False},
+            {"text": "Proteger rotas no Cloudflare Access", "done": False},
+            {"text": "Agendar backup no Kopia", "done": False},
+        ]
+        TODOS_FILE.write_text(json.dumps(default), encoding="utf-8")
+    return {"todos": json.loads(TODOS_FILE.read_text(encoding="utf-8"))}
+
+
+@app.post("/api/todos")
+def save_todos(items: list[TodoItem]):
+    TODOS_FILE.write_text(json.dumps([i.model_dump() for i in items], indent=2), encoding="utf-8")
+    return {"status": "ok"}
+
+
+@app.get("/api/weather")
+async def get_weather(city: str = Query("Sao Paulo")):
+    try:
+        async with httpx.AsyncClient(timeout=4.0) as client:
+            r = await client.get(f"https://wttr.in/{city}?format=j1")
+            r.raise_for_status()
+            cur = r.json()["current_condition"][0]
+            return {
+                "city": city,
+                "temp_c": cur["temp_C"],
+                "desc": cur["weatherDesc"][0]["value"],
+                "humidity": cur["humidity"],
+            }
+    except Exception as exc:
+        return {"city": city, "error": str(exc)}
+
+
+@app.get("/api/komodo/status")
+async def get_komodo_status():
+    komodo_url = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120")
+    try:
+        async with httpx.AsyncClient(timeout=2.5) as client:
+            r = await client.get(komodo_url)
+            return {"installed": True, "url": komodo_url, "status": f"online (HTTP {r.status_code})"}
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Komodo não instalado ou inacessível em {komodo_url}: {exc}",
+        )
 
 
 @app.get("/api/network")

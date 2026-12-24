@@ -32,22 +32,60 @@
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-8">
     <!-- TAB: COMMAND DECK -->
     <div id="view-deck" class="space-y-6">
-      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
           <div class="flex items-center justify-between">
-            <span class="text-xs text-slate-400">Processador (Tempo Real)</span>
+            <span class="text-xs text-slate-400">Processador</span>
             <span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-400">5s</span>
           </div>
-          <div id="sys-cpu" class="text-2xl font-bold text-cyan-400 mt-1">--</div>
+          <div id="sys-cpu" class="text-xl sm:text-2xl font-bold text-cyan-400 mt-1">--</div>
           <div id="sys-cpu-model" class="text-[11px] text-slate-500 truncate mt-1">--</div>
         </div>
         <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-          <div class="text-xs text-slate-400">Memória RAM</div>
-          <div id="sys-mem" class="text-2xl font-bold text-emerald-400 mt-1">--</div>
+          <div class="text-xs text-slate-400">Temperatura</div>
+          <div id="sys-temp" class="text-xl sm:text-2xl font-bold text-amber-400 mt-1">--</div>
+          <div class="text-[11px] text-slate-500 mt-1">Sensor térmico</div>
         </div>
         <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-          <div class="text-xs text-slate-400">Armazenamento Principal</div>
-          <div id="sys-disk" class="text-2xl font-bold text-violet-400 mt-1">--</div>
+          <div class="text-xs text-slate-400">Memória RAM</div>
+          <div id="sys-mem" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1">--</div>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+          <div class="text-xs text-slate-400">Armazenamento</div>
+          <div id="sys-disk" class="text-xl sm:text-2xl font-bold text-violet-400 mt-1">--</div>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-semibold">Widgets</h2>
+          <button onclick="addCustomWidget()" class="text-xs px-3 py-1.5 rounded bg-cyan-600/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-600/30">+ Criar Widget</button>
+        </div>
+        <div id="widgets-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold">🌤️ Tempo</span>
+              <input id="weather-city" type="text" value="Sao Paulo" onchange="loadWeather()" class="w-28 px-2 py-0.5 text-xs rounded bg-slate-950 border border-slate-700" />
+            </div>
+            <div id="weather-body" class="text-xs text-slate-300">Carregando...</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold">✅ Tarefas Homelab</span>
+            </div>
+            <div id="todos-list" class="space-y-1 text-xs max-h-28 overflow-y-auto"></div>
+            <div class="flex gap-1 pt-1">
+              <input id="todo-input" type="text" placeholder="Nova tarefa..." class="flex-1 px-2 py-1 text-xs rounded bg-slate-950 border border-slate-700" />
+              <button onclick="addTodo()" class="px-2.5 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700">+</button>
+            </div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold">🦎 Komodo (GitOps)</span>
+              <button onclick="loadKomodoStatus()" class="text-[11px] text-slate-400 hover:text-white">↻</button>
+            </div>
+            <div id="komodo-status" class="text-xs text-slate-300">Verificando...</div>
+          </div>
         </div>
       </section>
 
@@ -218,6 +256,10 @@ PGID=1000</textarea>
         <label class="block text-xs text-slate-400 mb-1">docker-compose.yml (editável)</label>
         <textarea id="m-compose" rows="10" class="w-full px-3 py-2 rounded bg-slate-950 border border-slate-700 font-mono text-xs"></textarea>
       </div>
+      <div id="publish-progress" class="hidden space-y-1.5 bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs">
+        <div id="pub-step-text" class="text-cyan-400 font-medium">Preparando...</div>
+        <div class="w-full bg-slate-800 rounded-full h-1.5"><div id="pub-bar" class="bg-cyan-500 h-1.5 rounded-full transition-all duration-300" style="width: 10%"></div></div>
+      </div>
       <div class="flex justify-end gap-3 pt-2">
         <button onclick="closeModal()" class="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-sm">Cancelar</button>
         <button onclick="confirmPublish()" class="px-4 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-sm font-medium">Confirmar & Git Push</button>
@@ -322,6 +364,7 @@ PGID=1000</textarea>
       const s = await res.json();
       document.getElementById("sys-cpu").textContent = `${s.cpu_percent_est}% (Load ${s.load_1m})`;
       document.getElementById("sys-cpu-model").textContent = `${s.cpu_model} • ${s.cpu_cores} cores`;
+      document.getElementById("sys-temp").textContent = s.temp_c ? `${s.temp_c}°C` : "N/D";
       document.getElementById("sys-mem").textContent = `${s.mem_used_gb} / ${s.mem_total_gb} GB`;
       document.getElementById("sys-disk").textContent = `${s.disk_used_gb} / ${s.disk_total_gb} GB`;
       document.getElementById("disks-list").innerHTML = (s.disks || []).map(d => `
@@ -577,15 +620,92 @@ services:
       - "traefik.http.services.${selectedApp.id}.loadbalancer.server.port=${port}"${authLine}`;
     }
 
+    let todosCache = [];
+
+    async function loadWeather() {
+      const city = document.getElementById("weather-city").value || "Sao Paulo";
+      const res = await fetch(`/api/weather?city=${encodeURIComponent(city)}`);
+      const w = await res.json();
+      document.getElementById("weather-body").innerHTML = w.error
+        ? `<span class="text-amber-400">Indisponível</span>`
+        : `<div class="text-xl font-bold text-cyan-300">${w.temp_c}°C</div><div>${w.desc} • Umidade ${w.humidity}%</div>`;
+    }
+
+    async function loadTodos() {
+      const res = await fetch("/api/todos");
+      const data = await res.json();
+      todosCache = data.todos || [];
+      renderTodos();
+    }
+
+    function renderTodos() {
+      document.getElementById("todos-list").innerHTML = todosCache.map((t, i) => `
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 cursor-pointer truncate ${t.done ? 'line-through text-slate-500' : ''}">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${i})" />
+            <span class="truncate">${t.text}</span>
+          </label>
+          <button onclick="removeTodo(${i})" class="text-slate-500 hover:text-red-400">✕</button>
+        </div>
+      `).join("");
+    }
+
+    async function saveTodos() {
+      await fetch("/api/todos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(todosCache) });
+    }
+
+    function addTodo() {
+      const inp = document.getElementById("todo-input");
+      if (!inp.value.trim()) return;
+      todosCache.push({ text: inp.value.trim(), done: false });
+      inp.value = "";
+      renderTodos();
+      saveTodos();
+    }
+
+    function toggleTodo(i) { todosCache[i].done = !todosCache[i].done; renderTodos(); saveTodos(); }
+    function removeTodo(i) { todosCache.splice(i, 1); renderTodos(); saveTodos(); }
+
+    async function loadKomodoStatus() {
+      const el = document.getElementById("komodo-status");
+      const res = await fetch("/api/komodo/status");
+      const data = await res.json();
+      if (!res.ok) {
+        el.innerHTML = `<span class="text-red-400 font-medium">❌ Erro: ${data.detail}</span>`;
+        return;
+      }
+      el.innerHTML = `<span class="text-emerald-400 font-medium">✅ ${data.status}</span>`;
+    }
+
+    function addCustomWidget() {
+      const title = prompt("Título do Widget:");
+      if (!title) return;
+      const content = prompt("Texto ou URL:");
+      if (!content) return;
+      const grid = document.getElementById("widgets-grid");
+      const div = document.createElement("div");
+      div.className = "p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2";
+      div.innerHTML = `<div class="text-sm font-semibold">🧩 ${title}</div><div class="text-xs text-cyan-400 break-all">${content}</div>`;
+      grid.appendChild(div);
+    }
+
     async function confirmPublish() {
       if (!selectedApp) return;
+      const prog = document.getElementById("publish-progress");
+      const bar = document.getElementById("pub-bar");
+      const txt = document.getElementById("pub-step-text");
+      prog.classList.remove("hidden");
+      txt.textContent = "1/3 Gerando docker-compose.yml...";
+      bar.style.width = "30%";
+
       const sub = document.getElementById("m-sub").value.trim();
       const port = parseInt(document.getElementById("m-port").value, 10);
       const auth_mode = document.getElementById("m-auth").value;
       const env_vars = document.getElementById("m-env").value;
       const custom_compose = document.getElementById("m-compose").value;
-      closeModal();
-      showToast(`Enviando ${selectedApp.id} para o Git...`);
+
+      txt.textContent = "2/3 Enviando commit & push para o GitHub...";
+      bar.style.width = "65%";
       const res = await fetch("/api/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -601,11 +721,18 @@ services:
       });
       const data = await res.json();
       if (!res.ok) {
+        prog.classList.add("hidden");
         showToast(data.detail || "Erro ao publicar", true);
         return;
       }
-      showToast(data.message);
-      loadHistory();
+      txt.textContent = "3/3 Concluído! Komodo sincronizando...";
+      bar.style.width = "100%";
+      setTimeout(() => {
+        prog.classList.add("hidden");
+        closeModal();
+        showToast(data.message);
+        loadHistory();
+      }, 900);
     }
 
     function detectDeviceInterface() {
@@ -636,6 +763,9 @@ services:
     syncAdminYaml();
     renderCategoryChips();
     loadSystem();
+    loadWeather();
+    loadTodos();
+    loadKomodoStatus();
     loadNetworkAndDns();
     loadContainers();
     loadRoutes();
