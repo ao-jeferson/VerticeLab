@@ -410,10 +410,26 @@ PGID=1000</textarea>
 
     async function loadContainers() {
       const grid = document.getElementById("containers-grid");
-      grid.innerHTML = `<p class="text-zinc-500 col-span-full">Carregando containers...</p>`;
+      const cachedRaw = localStorage.getItem("verticelab_containers");
+      if (cachedRaw && !allContainersCache.length) {
+        try {
+          allContainersCache = JSON.parse(cachedRaw);
+          renderedContainers = 0;
+          grid.innerHTML = "";
+          if (allContainersCache.length) renderMoreContainers();
+        } catch (e) {}
+      } else if (!allContainersCache.length) {
+        grid.innerHTML = `<p class="text-zinc-500 col-span-full">Carregando containers...</p>`;
+      }
+
       const res = await fetch("/api/containers");
       const data = await res.json();
-      allContainersCache = data.containers || [];
+      const fresh = data.containers || [];
+      const freshRaw = JSON.stringify(fresh);
+      if (freshRaw === cachedRaw && renderedContainers > 0) return;
+
+      localStorage.setItem("verticelab_containers", freshRaw);
+      allContainersCache = fresh;
       renderedContainers = 0;
       grid.innerHTML = "";
       if (!allContainersCache.length) {
