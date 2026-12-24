@@ -168,7 +168,7 @@ Não vender como produto pronto. Postar como construção pública:
 - [ ] Fase 4 — operação: HostCard completo, alertas com idade e próxima ação, backup/restore com confirmação.
 - [ ] Fase 5 — loja e instalação GitOps nesta interface: mostrar stack/rota/redes/volumes/backup gerados, confirmar antes de commitar e disparar deploy, provar com app descartável.
 - [ ] Fase 6 — polimento e prova: contraste WCAG AA nos dois temas sobre papel de parede, teclado/foco, prints desktop/mobile claro/escuro para aprovação do Jeferson antes de merge.
-- [ ] Servir o front novo pelo FastAPI sem derrubar o atual (rota própria ou flag), só depois da prova visual.
+- [x] Servir o front novo pelo FastAPI: raiz `/` entrega o Svelte compilado (build multi-estágio no `app/Dockerfile`, contexto na raiz do repo) e o front antigo segue acessível em `/legado`, sem apagar `app/static/index.html`. Lacunas do front novo em relação ao legado continuam listadas acima (troca de senha obrigatória, ações de container, abas Rede/Sistema/Backups do legado).
 
 ### Critérios de aceite para continuar
 1. Usuário de CasaOS entende a tela inicial em poucos segundos.
