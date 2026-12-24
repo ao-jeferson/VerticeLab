@@ -157,12 +157,15 @@
       </div>
       <div id="files-breadcrumb" class="text-xs text-cyan-400 flex flex-wrap gap-1 items-center bg-slate-900 px-3 py-2 rounded-lg border border-slate-800"></div>
       <div id="files-list" class="bg-slate-900 border border-slate-800 rounded-xl divide-y divide-slate-800 text-sm"></div>
-      <div id="file-viewer" class="hidden bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+      <div id="file-viewer" class="hidden bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
         <div class="flex items-center justify-between">
-          <span id="viewer-name" class="font-mono text-xs text-cyan-400"></span>
-          <button onclick="document.getElementById('file-viewer').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white">Fechar</button>
+          <span id="viewer-name" class="font-mono text-xs text-indigo-400"></span>
+          <div class="flex gap-2">
+            <button onclick="saveCurrentFile()" class="text-xs px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white">Salvar</button>
+            <button onclick="document.getElementById('file-viewer').classList.add('hidden')" class="text-xs text-zinc-400 hover:text-white">Fechar</button>
+          </div>
         </div>
-        <pre id="viewer-content" class="bg-slate-950 p-3 rounded text-xs font-mono text-slate-300 max-h-96 overflow-auto"></pre>
+        <textarea id="viewer-content" rows="14" class="w-full bg-zinc-950 p-3 rounded text-xs font-mono text-zinc-300 border border-zinc-800 focus:outline-none focus:border-indigo-500"></textarea>
       </div>
     </div>
 
@@ -251,6 +254,10 @@
             <option value="public">Aberto (Público)</option>
           </select>
         </div>
+      </div>
+      <div class="flex flex-wrap gap-4 text-xs text-zinc-300">
+        <label class="flex items-center gap-2 cursor-pointer"><input id="m-ratelimit" type="checkbox" onchange="updateComposePreview()" /> Ativar Rate Limit (Traefik)</label>
+        <label class="flex items-center gap-2 cursor-pointer"><input id="m-postgres" type="checkbox" onchange="updateComposePreview()" /> Incluir Postgres 16 (Multi-Container)</label>
       </div>
       <div>
         <label class="block text-xs text-slate-400 mb-1">Variáveis de Ambiente (.env.example)</label>
@@ -421,7 +428,8 @@ PGID=1000</textarea>
               <button onclick="toggleMenu('${c.name}')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white font-bold">⋮</button>
               <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-32 bg-slate-900 border border-slate-700 rounded-lg shadow-xl z-30 py-1 text-xs">
                 <button onclick="inspectContainer('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">⚙️ Settings</button>
-                <button onclick="showToast('Atualize ${c.name} via Komodo / GitOps')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">🔄 Update</button>
+                <button onclick="containerAction('${c.name}', 'restart')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">🔄 Restart</button>
+                <button onclick="containerAction('${c.name}', '${isUp ? "stop" : "start"}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">${isUp ? "⏸️ Stop" : "▶️ Start"}</button>
                 <button onclick="openLogs('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-800">📄 Logs</button>
                 <button onclick="showToast('Remova a stack ${c.name} via GitOps para excluir', true)" class="w-full text-left px-3 py-1.5 hover:bg-slate-800 text-red-400">🗑️ Excluir</button>
               </div>
@@ -506,13 +514,26 @@ PGID=1000</textarea>
       `).join("") || `<p class="text-slate-500">Nenhum deploy registrado ainda.</p>`;
     }
 
+    async function containerAction(name, action) {
+      toggleMenu(name);
+      showToast(`Executando ${action} em ${name}...`);
+      const res = await fetch(`/api/containers/${encodeURIComponent(name)}/action?action=${action}`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || "Erro na ação", true);
+      showToast(data.message);
+      loadContainers();
+    }
+
+    let currentEditingFilePath = "";
+
     async function loadFiles(path) {
       currentFilesPath = path;
       const res = await fetch(`/api/files?path=${encodeURIComponent(path)}`);
       const data = await res.json();
       if (data.type === "file") {
+        currentEditingFilePath = path;
         document.getElementById("viewer-name").textContent = data.name;
-        document.getElementById("viewer-content").textContent = data.content;
+        document.getElementById("viewer-content").value = data.content;
         document.getElementById("file-viewer").classList.remove("hidden");
         return;
       }
@@ -533,6 +554,19 @@ PGID=1000</textarea>
           </button>
         `;
       }).join("") || `<div class="p-4 text-slate-500">Pasta vazia.</div>`;
+    }
+
+    async function saveCurrentFile() {
+      if (!currentEditingFilePath) return;
+      const content = document.getElementById("viewer-content").value;
+      const res = await fetch("/api/files/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: currentEditingFilePath, content })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || "Erro ao salvar", true);
+      showToast(data.message);
     }
 
     function goBackFiles() {
@@ -646,10 +680,17 @@ PGID=1000</textarea>
       const sub = document.getElementById("m-sub").value.trim() || selectedApp.id;
       const port = document.getElementById("m-port").value || selectedApp.port;
       const auth = document.getElementById("m-auth").value;
-      const authLine = auth === "auth" ? `\n      - "traefik.http.routers.${selectedApp.id}.middlewares=authelia@docker"` : "";
-      document.getElementById("m-compose").value = `networks:
-  proxy:
-    external: true
+      const rateLimit = document.getElementById("m-ratelimit").checked;
+      const withPostgres = document.getElementById("m-postgres").checked;
+      const mws = [];
+      if (auth === "auth") mws.push("authelia@docker");
+      if (rateLimit) mws.push(`${selectedApp.id}-ratelimit@docker`);
+      const mwLine = mws.length ? `\n      - "traefik.http.routers.${selectedApp.id}.middlewares=${mws.join(",")}"` : "";
+      const rlLines = rateLimit ? `\n      - "traefik.http.middlewares.${selectedApp.id}-ratelimit.ratelimit.average=100"\n      - "traefik.http.middlewares.${selectedApp.id}-ratelimit.ratelimit.burst=50"` : "";
+      const netBlock = withPostgres ? "networks:\n  proxy:\n    external: true\n  internal:\n    driver: bridge" : "networks:\n  proxy:\n    external: true";
+      const appNets = withPostgres ? "      - proxy\n      - internal" : "      - proxy";
+      const pgBlock = withPostgres ? `\n  ${selectedApp.id}-db:\n    image: postgres:16-alpine\n    container_name: ${selectedApp.id}-db\n    restart: unless-stopped\n    networks:\n      - internal\n    environment:\n      POSTGRES_DB: ${selectedApp.id}\n      POSTGRES_USER: ${selectedApp.id}\n      POSTGRES_PASSWORD: changeme` : "";
+      document.getElementById("m-compose").value = `${netBlock}
 
 services:
   ${selectedApp.id}:
@@ -657,14 +698,14 @@ services:
     container_name: ${selectedApp.id}
     restart: unless-stopped
     networks:
-      - proxy
+${appNets}
     volumes:
       - /srv/stacks/${selectedApp.id}/data:/data
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${selectedApp.id}.rule=Host(\`${sub}.${domain}\`)"
       - "traefik.http.routers.${selectedApp.id}.entrypoints=web"
-      - "traefik.http.services.${selectedApp.id}.loadbalancer.server.port=${port}"${authLine}`;
+      - "traefik.http.services.${selectedApp.id}.loadbalancer.server.port=${port}"${mwLine}${rlLines}${pgBlock}`;
     }
 
     let todosCache = [];
@@ -762,6 +803,8 @@ services:
           port,
           subdomain: sub,
           auth_mode,
+          rate_limit: document.getElementById("m-ratelimit").checked,
+          with_postgres: document.getElementById("m-postgres").checked,
           env_vars,
           custom_compose
         })
@@ -819,6 +862,13 @@ services:
     loadHistory();
     fetchCatalog();
     setInterval(loadSystem, 5000);
+    document.addEventListener("keydown", e => {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        switchTab("store");
+        document.getElementById("search").focus();
+      }
+    });
   </script>
 </body>
 </html>

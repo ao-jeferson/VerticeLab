@@ -156,9 +156,24 @@ class PublishRequest(BaseModel):
     port: int
     subdomain: Optional[str] = None
     auth_mode: str = "auth"
+    rate_limit: bool = False
+    with_postgres: bool = False
     env_vars: Optional[str] = None
     custom_compose: Optional[str] = None
     env_example: Optional[str] = None
+
+
+class FileSaveRequest(BaseModel):
+    path: str
+    content: str
+
+
+ACTIVITY_LOG: list[dict] = []
+
+
+def _log_activity(action: str, detail: str):
+    ACTIVITY_LOG.insert(0, {"time": time.strftime("%H:%M:%S"), "action": action, "detail": detail})
+    del ACTIVITY_LOG[30:]
 
 
 def _auth_repo_url() -> str:
@@ -544,6 +559,37 @@ async def get_traefik_routes():
         return {"routes": [], "error": str(exc)}
 
 
+@app.post("/api/containers/{name}/action")
+def container_action(name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+    try:
+        client = docker.from_env()
+        c = client.containers.get(name)
+        getattr(c, action)()
+        _log_activity("container", f"{action.upper()} em {name}")
+        return {"status": "ok", "message": f"Container {name}: {action} executado."}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/api/files/save")
+def save_file(req: FileSaveRequest):
+    base = Path("/srv/stacks") if Path("/srv/stacks").exists() else Path("/app")
+    target = (base / req.path.lstrip("/")).resolve()
+    if not str(target).startswith(str(base.resolve())) or not target.exists() or not target.is_file():
+        raise HTTPException(status_code=404, detail="Arquivo inválido")
+    try:
+        target.write_text(req.content, encoding="utf-8")
+        _log_activity("file", f"Editado {req.path}")
+        return {"status": "ok", "message": f"Arquivo {target.name} salvo."}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.get("/api/activity")
+def get_activity():
+    return {"activity": ACTIVITY_LOG}
+
+
 @app.get("/api/history")
 def get_deploy_history():
     if not REPO_DIR.exists():
@@ -563,30 +609,54 @@ def get_deploy_history():
 @app.post("/api/publish")
 def publish_app(req: PublishRequest):
     sub = (req.subdomain or req.app_id).strip().lower()
-    auth_label = (
-        '\n      - "traefik.http.routers.' + req.app_id + '.middlewares=authelia@docker"'
-        if req.auth_mode == "auth"
+    middlewares = []
+    if req.auth_mode == "auth":
+        middlewares.append("authelia@docker")
+    if req.rate_limit:
+        middlewares.append(f"{req.app_id}-ratelimit@docker")
+    mw_label = f'\n      - "traefik.http.routers.{req.app_id}.middlewares={",".join(middlewares)}"' if middlewares else ""
+    rl_labels = (
+        f'\n      - "traefik.http.middlewares.{req.app_id}-ratelimit.ratelimit.average=100"'
+        f'\n      - "traefik.http.middlewares.{req.app_id}-ratelimit.ratelimit.burst=50"'
+        if req.rate_limit
         else ""
     )
-    compose_content = req.custom_compose or f"""networks:
-  proxy:
-    external: true
-
+    pg_service = (
+        f"""
+  {req.app_id}-db:
+    image: postgres:16-alpine
+    container_name: {req.app_id}-db
+    restart: unless-stopped
+    networks:
+      - internal
+    environment:
+      POSTGRES_DB: {req.app_id}
+      POSTGRES_USER: {req.app_id}
+      POSTGRES_PASSWORD: changeme
+    volumes:
+      - /srv/stacks/{req.app_id}/db:/var/lib/postgresql/data
+"""
+        if req.with_postgres
+        else ""
+    )
+    net_block = "networks:\n  proxy:\n    external: true\n  internal:\n    driver: bridge\n" if req.with_postgres else "networks:\n  proxy:\n    external: true\n"
+    app_nets = "      - proxy\n      - internal" if req.with_postgres else "      - proxy"
+    compose_content = req.custom_compose or f"""{net_block}
 services:
   {req.app_id}:
     image: {req.image}
     container_name: {req.app_id}
     restart: unless-stopped
     networks:
-      - proxy
+{app_nets}
     volumes:
       - /srv/stacks/{req.app_id}/data:/data
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
       - "traefik.http.routers.{req.app_id}.entrypoints=web"
-      - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{auth_label}
-"""
+      - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{mw_label}{rl_labels}
+{pg_service}"""
 
     repo_url = _auth_repo_url()
     if not REPO_DIR.exists():
