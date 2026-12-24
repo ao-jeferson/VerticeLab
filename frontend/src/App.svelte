@@ -4,14 +4,19 @@
   import HealthBadge from './components/HealthBadge.svelte';
   import WallpaperPicker from './components/WallpaperPicker.svelte';
   import { api, apiPost } from './lib/api.js';
+  import { readCache, writeCache } from './lib/cache.js';
   import { applyTheme, validateTheme } from './lib/theme.js';
   import officialThemes from './lib/official-themes.json';
 
   let route = location.hash.replace('#','') || '/';
   let loading = true, error = '', needLogin = false, user = null;
-  let containers = [], routes = [], system = null, catalog = [], stacks = [], smart = null, history = [], health = null;
+  // Último snapshot salvo neste dispositivo: a tela abre com ele e depois atualiza.
+  let containers = readCache('vl-cache-containers', []), routes = [], system = null, stacks = [], smart = null, history = [], health = null;
   let komodoState = 'idle', komodoMsg = '';
-  let search = '', catalogSearch = '';
+  let search = '';
+  let catalogData = readCache('vl-cache-catalog', { apps: [], total: 0, total_pages: 1, page: 1, counts: {} });
+  let catalogQ = '', catalogCat = '', catalogPage = 1, catalogLoaded = false, catalogLoading = false, catalogErr = '';
+  let selectedApp = null, selectedDetail = null, detailLoading = false;
   let username = '', password = '', loginError = '';
   let themes = [...officialThemes];
   let themeId = localStorage.getItem('vl-theme') || 'casa-escuro';
@@ -94,7 +99,8 @@
 
   function nav(){ route = location.hash.replace('#','') || '/'; }
   async function load(){
-    loading = true; error = '';
+    // Com cache, a tela já aparece com os dados salvos; sem cache, mostra "Carregando".
+    loading = containers.length === 0; error = '';
     try {
       user = await api('/api/auth/me'); needLogin = false;
       // Komodo NÃO entra na carga inicial: só é consultado na tela Mais,
@@ -103,10 +109,10 @@
         api('/api/health'), api('/api/containers'), api('/api/routes'), api('/api/system'),
         api('/api/catalog?per_page=24'), api('/api/disks/smart'), api('/api/history')]);
       if (h.status==='fulfilled') health=h.value;
-      if (c.status==='fulfilled') containers=c.value.containers||[];
+      if (c.status==='fulfilled') { containers=c.value.containers||[]; writeCache('vl-cache-containers', containers); }
       if (r.status==='fulfilled') routes=r.value.routes||[];
       if (s.status==='fulfilled') system=s.value;
-      if (cat.status==='fulfilled') catalog=cat.value.apps||[];
+      if (cat.status==='fulfilled') { catalogData=cat.value; writeCache('vl-cache-catalog', catalogData); }
       if (sm.status==='fulfilled') smart=sm.value;
       if (hi.status==='fulfilled') history=hi.value.history||[];
     } catch(e) {
@@ -133,9 +139,26 @@
     try { user = await apiPost('/api/auth/login', {username, password}); password=''; await load(); }
     catch(e){ loginError='Usuário ou senha inválidos, ou muitas tentativas. Aguarde e tente de novo.'; }
   }
-  async function loadCatalog(){
-    try { const d = await api(`/api/catalog?q=${encodeURIComponent(catalogSearch)}&per_page=24`); catalog=d.apps||[]; } catch(e){ error='Catálogo indisponível agora.'; }
+  // Loja: mesma API e mesmos parâmetros do painel anterior (busca, categoria, página).
+  async function loadCatalog(page = 1){
+    catalogLoading = true; catalogErr = ''; catalogPage = page;
+    try {
+      const qs = new URLSearchParams({ q: catalogQ, category: catalogCat, page: String(page), per_page: '24' });
+      catalogData = await api('/api/catalog?' + qs.toString());
+      if (!catalogQ && !catalogCat && page === 1) writeCache('vl-cache-catalog', catalogData);
+    } catch(e) {
+      catalogErr = 'Catálogo indisponível agora. Mostrando o último resultado salvo, se houver.';
+    } finally { catalogLoading = false; }
   }
+  $: if (route === '/loja' && user && !catalogLoaded) { catalogLoaded = true; loadCatalog(1); }
+  async function openDetail(app){
+    selectedApp = app; selectedDetail = null; detailLoading = true;
+    try { selectedDetail = await api(`/api/catalog/${encodeURIComponent(app.id)}`); }
+    catch(e) { selectedDetail = {}; }
+    finally { detailLoading = false; }
+  }
+  // Voltar mantém busca, categoria e página, porque a lista não é recarregada.
+  function closeDetail(){ selectedApp = null; selectedDetail = null; }
   function importTheme(e){
     const f=e.target.files[0]; if(!f) return;
     f.text().then(t=>{ try{ const m=JSON.parse(t); const v=validateTheme(m);
@@ -280,11 +303,68 @@
         {/if}
 
       {:else if route === '/loja'}
-        <section class="hero"><h1>Loja</h1><p>Catálogo real retornado pela API. Instalar continua pelo fluxo atual até a Fase 5 provar a instalação GitOps nesta interface.</p></section>
-        <input class="search" placeholder="Buscar na loja…" bind:value={catalogSearch} on:input={loadCatalog} aria-label="Buscar na loja"/>
-        {#if catalog.length}<section class="grid">{#each catalog as app}
-          <article class="panel"><h3>{app.name}</h3><p class="muted">{app.category || 'Aplicativo'}{app.installed ? ' · já instalado' : ''}</p></article>
-        {/each}</section>{:else}<section class="panel">Catálogo vazio ou indisponível agora.</section>{/if}
+        <section class="hero"><h1>Loja</h1><p>Catálogo real da API, com busca, categorias e detalhes. A instalação GitOps ainda roda no painel anterior até a Fase 5.</p></section>
+        {#if selectedApp}
+          <p><button class="btn secondary" on:click={closeDetail}>← Voltar à loja</button></p>
+          <section class="panel store-detail">
+            <div class="store-head">
+              {#if selectedApp.icon}<img src={selectedApp.icon} alt="" width="56" height="56" onerror="this.style.display='none'"/>{/if}
+              <div>
+                <h2>{selectedApp.name}</h2>
+                <p class="muted">{selectedApp.category || 'Aplicativo'} · {selectedApp.id}{selectedApp.installed ? ' · ✅ instalado' : ''}</p>
+              </div>
+            </div>
+            {#if detailLoading}<p class="muted" aria-live="polite">Carregando detalhes…</p>
+            {:else}
+              <p>{selectedDetail?.description || 'Sem descrição disponível. O índice selfh.st traz só nome, referência, formatos de ícone e tags.'}</p>
+              <dl class="facts">
+                <div><dt>Imagem Docker</dt><dd>{selectedApp.image || '—'}</dd></div>
+                <div><dt>Porta padrão</dt><dd>{selectedApp.port ?? '—'}</dd></div>
+                <div><dt>Referência</dt><dd>{selectedApp.id}</dd></div>
+              </dl>
+              {#if selectedDetail?.screenshots?.length}
+                <div class="shots">{#each selectedDetail.screenshots as s}<img src={s} alt="" loading="lazy"/>{/each}</div>
+              {:else}<p class="muted">Sem prints: o índice não traz prints.</p>{/if}
+            {/if}
+            <p>
+              <a class="btn" href="/legado">{selectedApp.installed ? 'Atualizar no painel anterior' : 'Instalar no painel anterior'}</a>
+            </p>
+          </section>
+        {:else}
+          <div class="store-bar">
+            <input class="search" placeholder="Buscar na loja…" bind:value={catalogQ} on:input={() => loadCatalog(1)} aria-label="Buscar na loja"/>
+          </div>
+          {#if Object.keys(catalogData.counts || {}).length}
+            <div class="chips" role="group" aria-label="Categorias">
+              <button class="chip" class:active={catalogCat===''} on:click={() => { catalogCat=''; loadCatalog(1); }}>Todas <span class="muted">({catalogData.total ?? 0})</span></button>
+              {#each Object.entries(catalogData.counts) as [cat, n]}
+                <button class="chip" class:active={catalogCat===cat} on:click={() => { catalogCat=cat; loadCatalog(1); }}>{cat} <span class="muted">({n})</span></button>
+              {/each}
+            </div>
+          {/if}
+          {#if catalogErr}<div class="alert" role="alert">{catalogErr}</div>{/if}
+          <p class="muted" aria-live="polite">{catalogLoading ? 'Atualizando…' : `${catalogData.total ?? 0} apps`}</p>
+          {#if catalogData.apps?.length}
+            <section class="grid">
+              {#each catalogData.apps as app}
+                <article class="panel store-card">
+                  <div class="store-head">
+                    {#if app.icon}<img src={app.icon} alt="" width="40" height="40" onerror="this.style.display='none'"/>{/if}
+                    <div><h3>{app.name}</h3><p class="muted">{app.category || 'Aplicativo'}{app.installed ? ' · ✅ instalado' : ''}</p></div>
+                  </div>
+                  <button class="btn secondary" on:click={() => openDetail(app)}>{app.installed ? 'Ver detalhes / atualizar' : 'Ver detalhes'}</button>
+                </article>
+              {/each}
+            </section>
+            <nav class="pager" aria-label="Paginação da loja">
+              <button class="btn secondary" disabled={catalogPage <= 1 || catalogLoading} on:click={() => loadCatalog(catalogPage - 1)}>← Anterior</button>
+              <span class="muted">Página {catalogData.page ?? 1} de {catalogData.total_pages ?? 1}</span>
+              <button class="btn secondary" disabled={catalogPage >= (catalogData.total_pages ?? 1) || catalogLoading} on:click={() => loadCatalog(catalogPage + 1)}>Próxima →</button>
+            </nav>
+          {:else}
+            <section class="panel">{catalogLoading ? 'Carregando catálogo…' : 'Nenhum app encontrado com esses filtros.'}</section>
+          {/if}
+        {/if}
 
       {:else if route === '/alertas'}
         <section class="hero"><h1>Alertas</h1><p>Agrupados por tipo, só o que exige ação: containers parados, rotas sem resposta, disco e temperatura.</p></section>
