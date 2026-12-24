@@ -6,26 +6,25 @@
   <title>VerticeLab v2.0 — Command Deck & GitOps OS</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans pb-20 md:pb-8 antialiased">
-  <header class="border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md sticky top-0 z-20">
+<body class="bg-[#070b14] text-zinc-100 min-h-screen font-sans pb-20 md:pb-8 antialiased selection:bg-indigo-500/30" style="background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.18), transparent);">
+  <header class="border-b border-white/10 bg-white/[0.03] backdrop-blur-xl sticky top-0 z-20">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
       <div class="flex items-center gap-6">
         <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-indigo-400">VerticeLab <span class="text-xs font-normal text-zinc-500">v2.5.1</span></h1>
-          <p class="text-[11px] text-zinc-500 hidden sm:block">Cosmos-like GitOps OS</p>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text text-transparent">VerticeLab <span class="text-xs font-normal text-zinc-500">v3.2</span></h1>
         </div>
         <nav class="hidden md:flex gap-1 text-sm">
-          <button onclick="switchTab('deck')" id="tab-deck" class="px-3 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-300 font-medium">🏠 Dashboard</button>
-          <button onclick="switchTab('monitor')" id="tab-monitor" class="px-3 py-1.5 rounded-lg hover:bg-zinc-900 text-zinc-400">📈 Monitoramento</button>
-          <button onclick="switchTab('store')" id="tab-store" class="px-3 py-1.5 rounded-lg hover:bg-zinc-900 text-zinc-400">🛒 Loja GitOps</button>
-          <button onclick="switchTab('files')" id="tab-files" class="px-3 py-1.5 rounded-lg hover:bg-zinc-900 text-zinc-400">📁 Arquivos</button>
-          <button onclick="switchTab('admin')" id="tab-admin" class="px-3 py-1.5 rounded-lg hover:bg-zinc-900 text-zinc-400">⚙️ Configuração</button>
+          <button onclick="switchTab('deck')" id="tab-deck" class="px-3.5 py-1.5 rounded-full bg-white/10 text-white font-medium border border-white/10">🏠 Dashboard</button>
+          <button onclick="switchTab('monitor')" id="tab-monitor" class="px-3.5 py-1.5 rounded-full hover:bg-white/5 text-zinc-400">📈 Monitoramento</button>
+          <button onclick="switchTab('store')" id="tab-store" class="px-3.5 py-1.5 rounded-full hover:bg-white/5 text-zinc-400">🛒 Loja GitOps</button>
+          <button onclick="switchTab('files')" id="tab-files" class="px-3.5 py-1.5 rounded-full hover:bg-white/5 text-zinc-400">📁 Arquivos</button>
+          <button onclick="switchTab('admin')" id="tab-admin" class="px-3.5 py-1.5 rounded-full hover:bg-white/5 text-zinc-400">⚙️ Configuração</button>
         </nav>
       </div>
       <div class="flex gap-2 text-xs">
-        <a id="link-komodo" href="#" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300">Komodo</a>
-        <a id="link-traefik" href="#" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300">Traefik</a>
-        <a id="link-kopia" href="#" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300">Kopia</a>
+        <a id="link-komodo" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Komodo</a>
+        <a id="link-traefik" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Traefik</a>
+        <a id="link-kopia" href="#" target="_blank" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300">Kopia</a>
       </div>
     </div>
   </header>
@@ -501,28 +500,26 @@ PGID=1000</textarea>
         const clickAttr = c.url
           ? `onclick="window.open('${c.url}', '_blank')"`
           : `onclick="showToast('${c.name} não possui rota/porta web exposta')"`;
-        return `
-        <div ${clickAttr} class="aspect-square p-2.5 rounded-2xl bg-zinc-900/80 border border-zinc-800 hover:border-indigo-500/50 flex flex-col justify-between relative transition cursor-pointer">
+        <div ${clickAttr} class="group aspect-square p-3 rounded-3xl bg-white/[0.04] backdrop-blur-xl border border-white/10 hover:bg-white/[0.08] hover:border-white/25 hover:-translate-y-1 flex flex-col justify-between relative transition-all duration-200 cursor-pointer shadow-lg">
           <div class="flex items-center justify-between z-10">
-            <span class="w-2 h-2 rounded-full ${isUp ? "bg-emerald-400" : "bg-zinc-500"}" title="${c.status}"></span>
-            <div class="relative" onclick="event.stopPropagation()">
-              <button onclick="toggleMenu('${c.name}')" class="px-1.5 py-0.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white font-bold">⋮</button>
-              <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-32 bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-30 py-1 text-xs">
-                <button onclick="inspectContainer('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800">⚙️ Settings</button>
-                <button onclick="containerAction('${c.name}', 'restart')" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800">🔄 Restart</button>
-                <button onclick="containerAction('${c.name}', '${isUp ? "stop" : "start"}')" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800">${isUp ? "⏸️ Stop" : "▶️ Start"}</button>
-                <button onclick="openLogs('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800">📄 Logs</button>
-                <button onclick="showToast('Remova a stack ${c.name} via GitOps para excluir', true)" class="w-full text-left px-3 py-1.5 hover:bg-zinc-800 text-red-400">🗑️ Excluir</button>
+            <span class="w-2 h-2 rounded-full ${isUp ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" : "bg-zinc-500"}" title="${c.status}"></span>
+            <div class="relative opacity-60 group-hover:opacity-100 transition" onclick="event.stopPropagation()">
+              <button onclick="toggleMenu('${c.name}')" class="px-1.5 py-0.5 rounded-full hover:bg-white/10 text-zinc-300 font-bold">⋮</button>
+              <div id="menu-${c.name}" class="hidden absolute right-0 mt-1 w-32 bg-zinc-900/95 backdrop-blur-xl border border-white/15 rounded-xl shadow-2xl z-30 py-1 text-xs">
+                <button onclick="inspectContainer('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-white/10">⚙️ Settings</button>
+                <button onclick="containerAction('${c.name}', 'restart')" class="w-full text-left px-3 py-1.5 hover:bg-white/10">🔄 Restart</button>
+                <button onclick="containerAction('${c.name}', '${isUp ? "stop" : "start"}')" class="w-full text-left px-3 py-1.5 hover:bg-white/10">${isUp ? "⏸️ Stop" : "▶️ Start"}</button>
+                <button onclick="openLogs('${c.name}')" class="w-full text-left px-3 py-1.5 hover:bg-white/10">📄 Logs</button>
+                <button onclick="showToast('Remova a stack ${c.name} via GitOps para excluir', true)" class="w-full text-left px-3 py-1.5 hover:bg-white/10 text-red-400">🗑️ Excluir</button>
               </div>
             </div>
           </div>
           <div class="flex-1 flex items-center justify-center p-1 overflow-hidden">
-            <img src="${iconUrl}" loading="lazy" alt="${shortName}" class="w-20 h-20 sm:w-24 sm:h-24 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-            <div style="display:none" class="w-16 h-16 rounded-2xl bg-zinc-800 items-center justify-center font-bold text-indigo-400 text-2xl">${initial}</div>
+            <img src="${iconUrl}" loading="lazy" alt="${shortName}" class="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-lg" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <div style="display:none" class="w-16 h-16 rounded-2xl bg-white/10 items-center justify-center font-bold text-indigo-300 text-2xl">${initial}</div>
           </div>
-          <div class="font-medium text-xs text-center truncate text-zinc-200">${shortName}</div>
+          <div class="font-medium text-xs text-center truncate text-zinc-100 tracking-tight">${shortName}</div>
         </div>
-      `;
       }).join("");
 
       grid.insertAdjacentHTML("beforeend", html);
