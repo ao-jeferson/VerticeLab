@@ -4,8 +4,10 @@ import hmac
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
+import tarfile
 import threading
 import time
 from pathlib import Path
@@ -994,6 +996,76 @@ def save_file(req: FileSaveRequest):
 @app.get("/api/activity")
 def get_activity():
     return {"activity": ACTIVITY_LOG}
+
+
+# --- Rede, Sistema e Backups (equivalentes às abas do Atrio) ---
+
+@app.get("/api/settings/network")
+def get_network_settings():
+    tailscale_ip = os.getenv("TAILSCALE_IP", "").strip()
+    return {
+        "ui_port": os.getenv("VERTICELAB_UI_PORT", "").strip() or None,
+        "lan_ip": os.getenv("LAN_IP", "").strip() or None,
+        "tailscale_ip": tailscale_ip or None,
+        "tailscale_status": "connected" if tailscale_ip else "not_configured",
+    }
+
+
+class PowerRequest(BaseModel):
+    action: str
+
+
+@app.post("/api/system/power")
+def system_power(body: PowerRequest):
+    # Reinício e desligamento precisam de acesso ao host, que o container não tem por padrão.
+    # VERTICELAB_POWER_CMD aponta para um comando do host (ex.: um script sudo liberado só para isso).
+    if body.action not in ("restart", "shutdown"):
+        raise HTTPException(status_code=400, detail="Ação inválida.")
+    power_cmd = os.getenv("VERTICELAB_POWER_CMD", "").strip()
+    if not power_cmd:
+        raise HTTPException(
+            status_code=501,
+            detail="Energia desativada. Defina VERTICELAB_POWER_CMD com um comando do host.",
+        )
+    try:
+        subprocess.run(shlex.split(power_cmd) + [body.action], check=True, timeout=20, capture_output=True)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Falha ao executar {body.action}: {exc}")
+    _log_activity("sistema", f"Pedido de {body.action}")
+    return {"status": "ok", "message": f"{body.action} solicitado."}
+
+
+BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
+BACKUP_SOURCES = [Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json")), APP_DETAILS_FILE]
+
+
+@app.get("/api/backups")
+def list_backups():
+    items = []
+    if BACKUP_DIR.exists():
+        for p in sorted(BACKUP_DIR.glob("verticelab-*.tar.gz"), reverse=True):
+            st = p.stat()
+            items.append({
+                "name": p.name,
+                "size": st.st_size,
+                "created": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime)),
+            })
+    return {"dir": str(BACKUP_DIR), "backups": items}
+
+
+@app.post("/api/backups")
+def create_backup():
+    try:
+        BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+        target = BACKUP_DIR / f"verticelab-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+        with tarfile.open(target, "w:gz") as tar:
+            for src in BACKUP_SOURCES:
+                if src.exists():
+                    tar.add(src, arcname=src.name)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Falha no backup: {exc}")
+    _log_activity("backup", f"Backup criado: {target.name}")
+    return {"status": "ok", "name": target.name}
 
 
 @app.get("/api/history")
