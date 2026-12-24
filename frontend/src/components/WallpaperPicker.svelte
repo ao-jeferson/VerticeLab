@@ -1,7 +1,7 @@
 
 <script>
   export let wallpaper; export let blur; export let overlay; export let opacity;
-  const presets=[['nenhum','Limpo',''],['carro','Carro genérico','/wallpapers/carro-generico.svg'],['estrada','Estrada','/wallpapers/estrada-generica.svg'],['ceu','Céu','/wallpapers/ceu-generico.svg']];
+  const presets=[['nenhum','Limpo',''],['carro','Carro genérico','/wallpapers/carro-generico.svg'],['estrada','Estrada','/wallpapers/estrada-generica.svg'],['ceu','Céu','/wallpapers/ceu-generico.svg'],['noite','Noite','/wallpapers/noite-generica.svg']];
   function upload(e){const f=e.target.files[0]; if(!f) return; if(f.size>1500000){alert('Imagem maior que 1,5 MB. Escolha uma menor para guardar neste dispositivo.');return;} const r=new FileReader(); r.onload=()=>{wallpaper=r.result;}; r.readAsDataURL(f);}
 </script>
 <section class="panel" aria-label="Papel de parede">

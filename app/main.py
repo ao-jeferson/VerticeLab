@@ -658,7 +658,19 @@ async def _fetch_komodo_stacks() -> dict:
 @app.get("/api/komodo/stacks")
 async def get_komodo_stacks():
     # Lista de stacks do Komodo: 30 s. Erros não entram no cache.
-    return await _cached_async("komodo_stacks", 30, _fetch_komodo_stacks)
+    # Leitura degrada com estado honesto: sem credenciais ou com o Komodo
+    # inacessível, responde available=False em vez de 503, para a tela Casa
+    # não quebrar nem poluir o console. Deploy e status seguem estritos.
+    if not _komodo_configured():
+        return {"available": False, "stacks": [],
+                "message": "Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET no infra/.env"}
+    try:
+        data = await _cached_async("komodo_stacks", 30, _fetch_komodo_stacks)
+    except HTTPException as exc:
+        if exc.status_code in (502, 503):
+            return {"available": False, "stacks": [], "message": str(exc.detail)}
+        raise
+    return {"available": True, **data}
 
 
 @app.post("/api/komodo/stacks/{name}/deploy")

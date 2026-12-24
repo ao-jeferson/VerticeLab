@@ -169,6 +169,11 @@ Não vender como produto pronto. Postar como construção pública:
 - [ ] Fase 5 — loja e instalação GitOps nesta interface: mostrar stack/rota/redes/volumes/backup gerados, confirmar antes de commitar e disparar deploy, provar com app descartável.
 - [ ] Fase 6 — polimento e prova: contraste WCAG AA nos dois temas sobre papel de parede, teclado/foco, prints desktop/mobile claro/escuro para aprovação do Jeferson antes de merge.
 - [x] Servir o front novo pelo FastAPI: raiz `/` entrega o Svelte compilado (build multi-estágio no `app/Dockerfile`, contexto na raiz do repo) e o front antigo segue acessível em `/legado`, sem apagar `app/static/index.html`. Lacunas do front novo em relação ao legado continuam listadas acima (troca de senha obrigatória, ações de container, abas Rede/Sistema/Backups do legado).
+- [x] Fidelidade visual à tela Casa dos mockups (correção após print real em 24/12/2026): papel de parede padrão aplicado nos temas escuros (`noite-generica.svg`) e claro, cartões em vidro fosco, barra superior com busca/estado/ações, faixa de métricas (CPU, memória, temperatura com atenção textual a partir de 80 °C, armazenamento), apps como protagonistas em grade generosa com cartão de instalar, navegação lateral enxuta com ícones e cartão do usuário/host.
+- [x] Alertas agrupados por estado/tipo: a tela inicial mostra um resumo acionável em uma linha e o contador da navegação conta grupos, não containers; a tela Alertas lista grupos com itens expansíveis.
+- [x] Troca de tema aplica fundo, papel de parede, acento, véu e transparência juntos; migração de aparência (`vl-appearance-v2`) desfaz o papel de parede vazio salvo pela primeira versão. Tema Casa Escuro usa acento romã, como no mockup 01.
+- [x] `GET /api/komodo/stacks` degrada com `available: false` e mensagem honesta quando o Komodo está sem credenciais ou inacessível, em vez de 503; o front só consulta o Komodo na tela Mais, não na carga da tela Casa. Deploy e status do Komodo seguem estritos.
+- [ ] Prova visual final pelo Jeferson no ambiente real (desktop e mobile, claro e escuro) antes de considerar a Fase 6 concluída.
 
 ### Critérios de aceite para continuar
 1. Usuário de CasaOS entende a tela inicial em poucos segundos.

@@ -7,7 +7,7 @@
   "mode": "dark",
   "description": "Mockup 02 — detalhe GitOps escuro, acento verde-azulado e cartões densos.",
   "accent": "#2dd4bf",
-  "wallpaper": "nenhum",
+  "wallpaper": "noite-generica.svg",
   "tokens": {
     "--vl-bg": "#0b0f14",
     "--vl-surface": "#111820",
