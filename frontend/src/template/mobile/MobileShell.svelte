@@ -6,10 +6,11 @@
   } from 'lucide-svelte';
   import { readable } from 'svelte/store';
   import StoreView from '../views/StoreView.svelte';
-  import { mobileTab, themeState } from '../store.js';
+  import { mobileTab, storeApp, themeState } from '../store.js';
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
   import AppVersions from '../../components/AppVersions.svelte';
   import Loading from '../../components/Loading.svelte';
+  import AppSuggestions from '../../components/AppSuggestions.svelte';
 
   // Tudo vem de APIs reais. Nenhum valor de exemplo.
   let chosenApp = null;
@@ -190,6 +191,10 @@
           {#if $routes.loading}<Loading text="Carregando aplicações…" />{:else}<p class="muted">{$routes.data?.error ? `Traefik indisponível: ${$routes.data.error}` : 'Nenhuma aplicação publicada pelo Traefik.'}</p>{/if}
         {/each}
       </div>
+
+      {#if $mobileTab === 'inicio'}
+        <AppSuggestions onPick={(app) => { storeApp.set(app); mobileTab.set('loja'); }} />
+      {/if}
 
       <div class="m-sec-head">
         <strong>Resumo</strong>
