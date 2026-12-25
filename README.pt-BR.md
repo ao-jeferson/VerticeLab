@@ -61,10 +61,13 @@ Escolha o usuário e a senha do administrador do painel. A senha precisa de pelo
 
 ![Etapa do administrador](docs/img/assistente-2-senha.png)
 
-### 2. Domínio
-Informe o domínio (por exemplo `seudominio.com`) e, se tiver, o token do Cloudflare Tunnel. O token é opcional: sem ele, o `cloudflared` não sobe.
+### 2. Acesso
+O domínio é opcional:
+- **Em branco:** o acesso é pelo IP do servidor. O painel abre na porta `8000`, o Komodo na `9120`, e cada app publicado recebe uma porta própria. O Kopia sobe, mas não abre pelo IP (veja o [SECURITY.md](SECURITY.md)). O tráfego é HTTP, então use na rede local ou por VPN.
+- **Com domínio e Cloudflare Tunnel:** informe o token do túnel. Sem ele, o `cloudflared` não sobe e só o painel abre, na rede local.
+- **Com domínio e acesso direto:** as portas `80` e `443` precisam chegar ao servidor. O HTTPS é automático.
 
-![Etapa de domínio](docs/img/assistente-3-dominio.png)
+![Etapa de acesso](docs/img/assistente-3-dominio.png)
 
 ### 3. Repositório
 Informe a URL HTTPS do repositório Git que vai guardar as stacks publicadas, a branch (padrão `main`) e um e-mail opcional para os commits.
@@ -72,17 +75,26 @@ Informe a URL HTTPS do repositório Git que vai guardar as stacks publicadas, a 
 ![Etapa de repositório](docs/img/assistente-4-repositorio.png)
 
 ### 4. Token
-Token do GitHub para o VerticeLab fazer `push` no repositório. Pode ser deixado em branco e informado depois.
+Token do GitHub para o VerticeLab fazer `push` no repositório. Pode ser deixado em branco e informado depois. O assistente consulta o repositório e avisa se o token for recusado.
 
 ![Etapa de token](docs/img/assistente-5-token.png)
 
 ### 5. Concluir
-Revise o resumo e clique em **Concluir configuração**. Ao concluir, o assistente sobe as dependências com o domínio informado:
-- **Traefik** e **Kopia** sempre;
+Revise o resumo e clique em **Concluir configuração**. Ao concluir, o assistente grava a configuração no `infra/.env`, sobe os serviços e reinicia o painel:
+- **Kopia** sempre;
+- **Traefik** somente se houver domínio;
 - **Komodo** (MongoDB, core e periphery) sempre;
 - **cloudflared** somente se houver token do túnel.
 
 ![Etapa de conclusão](docs/img/assistente-6-concluir.png)
+
+No fim, o assistente mostra os endereços de acesso local e público, para copiar ou baixar em `.txt`.
+
+Se você sair no meio, entre com o administrador criado na etapa 1 para continuar. Perdeu a senha antes de concluir? Recomece pelo servidor:
+
+```bash
+docker exec verticelab-ui python -c "import auth; auth.reset_store()" && docker restart verticelab-ui
+```
 
 ## Credenciais e sincronização
 

@@ -14,8 +14,14 @@
 
 - **Stacks imutáveis:** o histórico do compose de cada stack vem do Git. Voltar, avançar ou aplicar uma versão cria um commit novo; nada é editado no lugar.
 - **Acesso direto ao domínio:** opção no assistente para usar HTTPS com Let's Encrypt, sem Cloudflare Tunnel.
+- **Domínio opcional:** sem domínio, o acesso é pelo IP. O Komodo abre na porta 9120 e cada app publicado recebe uma porta própria.
+- **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar.
 
 ### Correções
+- **Assistente:** o domínio, o repositório e o token passam a valer no painel ao concluir. Antes ficavam só no banco.
+- **Assistente:** retoma de onde parou, com login. Tokens de túnel e do GitHub recusados são avisados. Recomeçar exige sessão depois que o administrador existe.
+- **Configurações:** recriar o painel não o derruba mais, e recriar outro serviço mantém o domínio e o modo de acesso.
+- **Início:** as rotas do Traefik voltam a aparecer, sem abrir a porta 8080.
 - **Modo direto:** `http://` no domínio redireciona para `https://`, e o e-mail do certificado passa a valer. O acesso por IP não é redirecionado.
 - Os IPs de rede local e Tailscale não têm mais valor padrão. Defina `LAN_IP` e `TAILSCALE_IP` no `infra/.env`. Sem `LAN_IP`, apps que só têm porta publicada ficam sem link.
 

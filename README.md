@@ -61,10 +61,13 @@ Choose the user and password of the panel administrator. The password needs at l
 
 ![Administrator step](docs/img/assistente-2-senha.png)
 
-### 2. Domain
-Enter your domain (for example `yourdomain.com`) and, if you have one, the Cloudflare Tunnel token. The token is optional: without it, `cloudflared` does not start.
+### 2. Access
+The domain is optional:
+- **Blank:** access is through the server's IP. The panel opens on port `8000`, Komodo on `9120`, and each published app gets its own port. Kopia runs but is not reachable by IP (see [SECURITY.md](SECURITY.md)). Traffic is plain HTTP, so use it on your local network or over a VPN.
+- **Domain with Cloudflare Tunnel:** enter the tunnel token. Without it, `cloudflared` does not start and only the panel opens, on the local network.
+- **Domain with direct access:** ports `80` and `443` must reach the server. HTTPS is automatic.
 
-![Domain step](docs/img/assistente-3-dominio.png)
+![Access step](docs/img/assistente-3-dominio.png)
 
 ### 3. Repository
 Enter the HTTPS URL of the Git repository that will store the published stacks, the branch (default `main`), and an optional e-mail for commits.
@@ -72,17 +75,26 @@ Enter the HTTPS URL of the Git repository that will store the published stacks, 
 ![Repository step](docs/img/assistente-4-repositorio.png)
 
 ### 4. Token
-A GitHub token so VerticeLab can `push` to the repository. You can leave it blank and add it later.
+A GitHub token so VerticeLab can `push` to the repository. You can leave it blank and add it later. The wizard queries the repository and tells you if the token is rejected.
 
 ![Token step](docs/img/assistente-5-token.png)
 
 ### 5. Finish
-Review the summary and click **Concluir configuração** (Finish setup). When you finish, the wizard starts the dependencies with the domain you entered:
-- **Traefik** and **Kopia**, always;
+Review the summary and click **Concluir configuração** (Finish setup). When you finish, the wizard writes the configuration to `infra/.env`, starts the services and restarts the panel:
+- **Kopia**, always;
+- **Traefik**, only if there is a domain;
 - **Komodo** (MongoDB, core, and periphery), always;
 - **cloudflared**, only if a tunnel token was provided.
 
 ![Finish step](docs/img/assistente-6-concluir.png)
+
+At the end, the wizard shows the local and public addresses, to copy or download as `.txt`.
+
+If you leave halfway, sign in with the administrator from step 1 to continue. Lost the password before finishing? Start over from the server:
+
+```bash
+docker exec verticelab-ui python -c "import auth; auth.reset_store()" && docker restart verticelab-ui
+```
 
 ## Credentials and Password Sync
 
