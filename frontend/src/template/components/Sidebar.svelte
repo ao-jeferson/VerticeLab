@@ -71,7 +71,7 @@
     <div class="host-card">
       <div class="host-row">
         <Server size={15} />
-        <span class="host-name">{$system.data?.hostname ?? 'Host'}</span>
+        <span class="host-name">{$system.data?.hostname || 'Host'}</span>
       </div>
       <div class="host-meta">{$system.data?.cpu_model ?? 'Sem dados do host'}</div>
       <div class="host-status">

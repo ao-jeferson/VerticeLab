@@ -65,6 +65,8 @@ themeState.subscribe(saveTheme);
 export const resolvedTheme = writable(resolveTheme({ ...loadTheme(), extremes: null }));
 
 export const activeRoute = writable('inicio'); // 'inicio' | 'gitops' | 'loja' | 'operacao' | 'aparencia'
+// Detalhe do host aberto por cima da tela: 'sensors' ou null.
+export const hostDetail = writable(null);
 export const settingsSection = writable('geral');
 export const storeApp = writable(null); // app escolhido fora da Loja, para abrir direto na instalação
 export const mobileTab = writable('inicio'); // 'inicio' | 'apps' | 'loja' | 'alertas' | 'mais'

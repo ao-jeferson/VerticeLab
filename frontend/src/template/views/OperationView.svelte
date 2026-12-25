@@ -1,6 +1,8 @@
 <script>
   import { AlertTriangle, Server, Thermometer, Activity, Box } from 'lucide-svelte';
   import { system, containers, routes, history } from '../../lib/live.js';
+  import { formatUptime } from '../../lib/host.js';
+  import { hostDetail } from '../store.js';
   import { splitPlatform } from '../../lib/stacks.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
   import Loading from '../../components/Loading.svelte';
@@ -21,7 +23,6 @@
     ...stopped.map((c) => `Container parado: ${c.name}`),
     ...downRoutes.map((r) => `Rota fora do ar: ${r.name}`),
   ];
-  $: uptimeDays = s ? Math.floor((s.uptime_seconds || 0) / 86400) : null;
   $: deploys = $history.data?.history ?? [];
 </script>
 
@@ -64,7 +65,7 @@
           <span class="vl-badge {alerts.length ? 'vl-badge-amber' : 'vl-badge-green'}">{alerts.length ? 'Atenção' : 'Operacional'}</span>
         </div>
 
-        <div class="host-ip">Uptime {uptimeDays} dias</div>
+        <div class="host-ip">Ligado há {formatUptime(s.uptime_seconds)}</div>
 
         <div class="metrics-row">
           <div class="metric-box">
@@ -85,7 +86,7 @@
         </div>
 
         <div class="hw-row">
-          <span><Thermometer size={14} /> {s.temp_c != null ? `${s.temp_c} °C` : 'sem sensor'}</span>
+          <button type="button" class="hw-btn" on:click={() => hostDetail.set('sensors')}><Thermometer size={14} /> {s.temp_c != null ? `${s.temp_c} °C` : 'Processador sem sensor'} · ver sensores</button>
           <span>Carga 1 min: {s.load_1m}</span>
         </div>
 
@@ -153,6 +154,8 @@
 
 
 <style>
+  .hw-btn { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .hw-btn:hover { text-decoration: underline; }
   .page {
     display: flex;
     flex-direction: column;
