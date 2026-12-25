@@ -12,6 +12,9 @@
 - **Configurações em módulos**, com idiomas pt-BR e en.
 - **Assistente de primeiro uso** antes do login, com data de instalação e reset.
 
+- **Stacks imutáveis:** o histórico do compose de cada stack vem do Git. Voltar, avançar ou aplicar uma versão cria um commit novo; nada é editado no lugar.
+- **Acesso direto ao domínio:** opção no assistente para usar HTTPS com Let's Encrypt, sem Cloudflare Tunnel.
+
 ### Alterações
 - Senha mínima passou a ser de 3 caracteres.
 
