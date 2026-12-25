@@ -112,6 +112,11 @@
   }
 
   .brand {
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 10px;

@@ -28,6 +28,7 @@ import admin_sync
 import config_history
 import host_net
 import infra_apply
+import komodo_setup
 import notify
 import auth as authn
 from version import COMMIT, VERSION
@@ -603,10 +604,10 @@ KOMODO_SYNC_NAME = os.getenv("KOMODO_SYNC_NAME", "").strip()
 
 
 def _komodo_headers() -> Optional[dict]:
-    """Credenciais do env; sem elas, usa a API key criada na troca de senha (admin_sync)."""
-    key, secret = KOMODO_API_KEY, KOMODO_API_SECRET
+    """API key do infra/.env, que o painel cria ou troca sem reiniciar; sem ela, a do ambiente."""
+    key, secret = admin_sync.stored_komodo_credentials()
     if not (key and secret):
-        key, secret = admin_sync.stored_komodo_credentials()
+        key, secret = KOMODO_API_KEY, KOMODO_API_SECRET
     if not (key and secret):
         return None
     return {"X-API-KEY": key, "X-API-SECRET": secret}
@@ -656,16 +657,25 @@ def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
 
 
 def _komodo_sync_and_deploy(app_id: str) -> list[str]:
-    """Após o push: (1) RunSync do resource sync, se KOMODO_SYNC_NAME estiver definido; (2) DeployStack.
-    Parâmetros {"sync": ...} e {"stack": ...} NÃO estão confirmados na documentação do Komodo 2.4 — validar em um Core real."""
-    if not _komodo_configured():
-        return ["Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET para deploy automático"]
+    """Após o push: RunSync, se KOMODO_SYNC_NAME estiver definido; senão, registra o app como Stack.
+    Por fim, pede o deploy."""
     warnings: list[str] = []
     if KOMODO_SYNC_NAME:
         try:
             _komodo_call_sync("execute", "RunSync", {"sync": KOMODO_SYNC_NAME})
         except HTTPException as e:
             warnings.append(f"RunSync: {e.detail}")
+    else:
+        app_dir = REPO_DIR / APPS_DIR / app_id
+        env_file = app_dir / ".env.example"
+        try:
+            komodo_setup.ensure_stack(
+                app_id,
+                (app_dir / "docker-compose.yml").read_text(encoding="utf-8"),
+                env_file.read_text(encoding="utf-8") if env_file.exists() else "",
+            )
+        except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError) as exc:
+            return [str(exc) or type(exc).__name__]
     try:
         _komodo_call_sync("execute", "DeployStack", {"stack": app_id})
     except HTTPException as e:
@@ -1814,11 +1824,10 @@ def publish_app(req: PublishRequest):
 
     _run_git(["add", f"{APPS_DIR}/{req.app_id}/"], cwd=REPO_DIR)
     status = _run_git(["status", "--porcelain"], cwd=REPO_DIR)
-    if not status:
-        return {"status": "unchanged", "message": f"App {req.app_id} já está atualizada."}
-
-    _run_git(["commit", "-m", f"feat(app): publica {req.app_id} via VerticeLab"], cwd=REPO_DIR)
-    _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    # Sem mudança no Git, ainda pede o deploy: é como repetir uma publicação que o Komodo recusou.
+    if status:
+        _run_git(["commit", "-m", f"feat(app): publica {req.app_id} via VerticeLab"], cwd=REPO_DIR)
+        _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
     _log_activity("publicar", f"{req.app_id} enviado ao Git e ao Komodo")
 
     komodo_warnings = _komodo_sync_and_deploy(req.app_id)
@@ -1898,7 +1907,7 @@ def app_versions(name: str, request: Request):
     }
 
 
-def _apply_app_version(name: str, sha: str, actor: str) -> dict:
+def _apply_app_version(name: str, sha: str, actor: str, verb: str = "foi trocado para") -> dict:
     path = f"{APPS_DIR}/{name}/docker-compose.yml"
     _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
     _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
@@ -1913,7 +1922,7 @@ def _apply_app_version(name: str, sha: str, actor: str) -> dict:
     warnings = _komodo_sync_and_deploy(name)
     if warnings:
         return {"status": "committed", "message": f"Versão {sha[:7]} enviada ao Git, mas o Komodo não confirmou: " + "; ".join(warnings)}
-    return {"status": "ok", "message": f"{name} voltou para a versão {sha[:7]} e foi enviada ao Komodo."}
+    return {"status": "ok", "message": f"{name} {verb} a versão {sha[:7]}, enviada ao Komodo."}
 
 
 @app.post("/api/apps/{name}/versions/{sha}/apply")
@@ -1941,7 +1950,8 @@ def app_history_move(name: str, direction: str, request: Request):
     target = pos + 1 if direction == "back" else pos - 1
     if target < 0 or target >= len(versions):
         raise HTTPException(status_code=409, detail="Não há versão para este lado.")
-    return _apply_app_version(name, versions[target]["sha"], actor["username"])
+    return _apply_app_version(name, versions[target]["sha"], actor["username"],
+                              "voltou para" if direction == "back" else "avançou para")
 
 
 # ---------- v2.9: SMART de discos ----------
@@ -2544,6 +2554,38 @@ async def setup_access(request: Request):
     return {"lan_ip": lan, "wan_ip": wan, "local": local, "public": public, "public_note": note}
 
 
+def _setup_services(cfg: dict) -> list[str]:
+    """Serviços que a configuração usa.
+
+    Sem token do túnel o cloudflared não tem o que rodar: fica de fora (inclusive no modo direto).
+    Sem domínio o Traefik não tem rotas para atender.
+    """
+    tunnel = cfg.get("cloudflare_tunnel_token") and cfg.get("exposure") != "direct"
+    off = {name for name, on in (("cloudflared", tunnel), ("traefik", cfg.get("domain"))) if not on}
+    return [name for name in DEPS_SERVICES if name not in off]
+
+
+# Etapa em curso da conclusão, lida pela tela enquanto espera.
+_setup_phase = ""
+_setup_lock = threading.Lock()
+
+
+def _set_phase(text: str) -> None:
+    global _setup_phase
+    _setup_phase = text
+
+
+@app.get("/api/setup/progress")
+def setup_progress(request: Request):
+    """Etapa em curso e estado de cada serviço, durante a conclusão do assistente."""
+    _require_session(request)
+    try:
+        services = infra_apply.service_states(_setup_services(_db(setupdb.get_config)))
+    except docker.errors.DockerException:
+        services = []
+    return {"phase": _setup_phase, "services": services}
+
+
 def _setup_deps(cfg: dict) -> None:
     """Grava o infra/.env e sobe Traefik, Cloudflare, Komodo e Kopia com o docker compose do host."""
     try:
@@ -2552,11 +2594,9 @@ def _setup_deps(cfg: dict) -> None:
     except (OSError, RuntimeError) as exc:
         print(f"[setup] infra/.env não gravado: {exc}", flush=True)
         raise HTTPException(status_code=500, detail="Infra não encontrada: rode o install.sh.")
-    tunnel = bool(admin_sync.read_setting("CLOUDFLARE_TUNNEL_TOKEN"))
-    # Sem token do túnel o cloudflared não tem o que rodar: fica de fora (inclusive no modo direto).
-    # Sem domínio o Traefik não tem rotas para atender.
-    skip = {name for name, on in (("cloudflared", tunnel), ("traefik", bool(cfg.get("domain")))) if not on}
-    services = [s for s in DEPS_SERVICES if s not in skip]
+    services = _setup_services(cfg)
+    skip = [name for name in DEPS_SERVICES if name in ("cloudflared", "traefik") and name not in services]
+    _set_phase("Baixando e iniciando os serviços")
     try:
         for name in skip:
             infra_apply.remove_container(f"verticelab-{name}")
@@ -2568,23 +2608,47 @@ def _setup_deps(cfg: dict) -> None:
         tail = (result.stderr or result.stdout or "").strip()[-600:]
         print(f"[setup] docker compose saiu com {result.returncode}: {tail}", flush=True)
         raise HTTPException(status_code=500, detail="Falha ao subir as dependências. Veja os logs do verticelab-ui.")
-    if tunnel and infra_apply.cloudflared_rejected():
+    if "cloudflared" in services and infra_apply.cloudflared_rejected():
         raise HTTPException(
             status_code=400,
             detail="A Cloudflare recusou o token do túnel. Volte à etapa Acesso e informe outro token ou use o acesso direto.",
         )
+    _set_phase("Verificando se os serviços respondem")
+    pending = infra_apply.wait_services(services)
+    if pending:
+        names = ", ".join(s["label"] for s in pending)
+        logs = " ou ".join(f"docker logs verticelab-{s['name']}" for s in pending[:2])
+        raise HTTPException(status_code=500, detail=f"Não ficou pronto: {names}. Tente de novo. Se continuar, veja no servidor: {logs}.")
     _log_activity("setup", "dependências do Traefik/Cloudflare/Komodo/Kopia no ar")
 
 
 @app.post("/api/setup/complete")
 def setup_complete(request: Request):
     actor = _require_session(request)
+    if not _setup_lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="A configuração já está sendo concluída. Aguarde alguns instantes.")
+    try:
+        return _finish_setup(actor)
+    finally:
+        _set_phase("")
+        _setup_lock.release()
+
+
+def _finish_setup(actor: dict) -> dict:
     cfg = _db(setupdb.get_config)
     if not cfg.get("repo_url"):
         raise HTTPException(status_code=400, detail="Configure o repositório antes de concluir.")
     if not cfg.get("exposure"):
         raise HTTPException(status_code=400, detail="Escolha a forma de acesso antes de concluir.")
     _setup_deps(cfg)
+    warnings = []
+    _set_phase("Preparando o Komodo")
+    try:
+        komodo_setup.ensure_ready()
+    except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError) as exc:
+        # Os serviços estão no ar: a instalação vale, e a publicação tenta de novo.
+        print(f"[setup] Komodo não preparado: {type(exc).__name__}: {exc}", flush=True)
+        warnings.append(f"O Komodo está no ar, mas ainda não instala apps: {exc or type(exc).__name__}.")
     _db(setupdb.set_config, {"completed": "1"})
     # Marca de instalação: enquanto ela existir no infra/.env, a rota padrão é o login.
     admin_sync.write_setting(admin_sync.INSTALLED_AT_KEY, time.strftime("%Y-%m-%dT%H:%M:%S%z"))
@@ -2600,7 +2664,7 @@ def setup_complete(request: Request):
         restarting = False
         print(f"[setup] falha ao recriar o painel: {type(exc).__name__}: {exc}", flush=True)
         _log_activity("setup", "painel não recriado: rode o install.sh de novo para abrir pelo domínio")
-    return {**_setup_status(), "restarting": restarting, "boot_id": BOOT_ID}
+    return {**_setup_status(), "restarting": restarting, "boot_id": BOOT_ID, "warnings": warnings}
 
 
 @app.post("/api/setup/reset")

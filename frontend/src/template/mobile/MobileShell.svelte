@@ -9,6 +9,7 @@
   import { mobileTab, themeState } from '../store.js';
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
   import AppVersions from '../../components/AppVersions.svelte';
+  import Loading from '../../components/Loading.svelte';
 
   // Tudo vem de APIs reais. Nenhum valor de exemplo.
   let chosenApp = null;
@@ -112,7 +113,7 @@
           </div>
         </div>
       {:else}
-        <div class="m-card vl-glass"><p>Nenhum app encontrado.</p></div>
+        <div class="m-card vl-glass">{#if $apps.loading}<Loading text="Carregando apps…" />{:else}<p>Nenhum app encontrado.</p>{/if}</div>
       {/if}
     </main>
   {:else}
@@ -186,7 +187,7 @@
             </div>
           </button>
         {:else}
-          <p class="muted">{$routes.data?.error ? `Traefik indisponível: ${$routes.data.error}` : 'Nenhuma aplicação publicada pelo Traefik.'}</p>
+          {#if $routes.loading}<Loading text="Carregando aplicações…" />{:else}<p class="muted">{$routes.data?.error ? `Traefik indisponível: ${$routes.data.error}` : 'Nenhuma aplicação publicada pelo Traefik.'}</p>{/if}
         {/each}
       </div>
 

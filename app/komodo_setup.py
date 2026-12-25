@@ -1,0 +1,114 @@
+"""Prepara o Komodo para instalar os apps publicados pelo painel.
+
+Para um deploy funcionar, o Komodo precisa de três coisas, criadas aqui quando faltam:
+- uma API key do VerticeLab, gravada no infra/.env;
+- o servidor (periphery) registrado;
+- um Stack para cada app, com o docker-compose.yml que está no Git.
+
+Tudo pode ser repetido: o que já existe é aproveitado. Nomes e campos da API conferidos no
+cliente oficial 1.19.5 (npm komodo_client). Este módulo ainda não rodou contra um Komodo real.
+"""
+
+import threading
+import time
+
+import httpx
+
+import admin_sync
+from admin_sync import KomodoError
+
+PERIPHERY_ADDRESS = "https://verticelab-komodo-periphery:8120"
+SERVER_NAME = "verticelab"
+# Evita criar duas chaves ou dois servidores quando duas publicações chegam juntas.
+_lock = threading.Lock()
+
+
+def _call(client: httpx.Client, kind: str, type_name: str, params: dict):
+    r = client.post(f"{admin_sync.KOMODO_API_URL}/{kind}/{type_name}", json=params)
+    if r.status_code >= 400:
+        raise KomodoError(f"{type_name} falhou (HTTP {r.status_code}) {r.text[:200]}")
+    return r.json()
+
+
+def _key_works(key: str, secret: str) -> bool:
+    if not (key and secret):
+        return False
+    with _client(key, secret) as client:
+        r = client.post(f"{admin_sync.KOMODO_API_URL}/read/GetVersion", json={})
+    return r.status_code < 400
+
+
+def _client(key: str, secret: str) -> httpx.Client:
+    return httpx.Client(timeout=15.0, headers={"X-API-KEY": key, "X-API-SECRET": secret})
+
+
+def _ensure_key() -> tuple[str, str]:
+    key, secret = admin_sync.stored_komodo_credentials()
+    if _key_works(key, secret):
+        return key, secret
+    # Lê do arquivo: o ambiente do processo pode ser anterior ao infra/.env atual.
+    password = admin_sync.read_setting("KOMODO_INIT_ADMIN_PASSWORD")
+    with httpx.Client(timeout=15.0) as client:
+        try:
+            jwt = admin_sync._komodo_login(client, password)
+        except KomodoError as exc:
+            raise KomodoError(
+                f"não foi possível criar a API key, {exc}. Crie uma no Komodo, em Settings, "
+                "e grave KOMODO_API_KEY e KOMODO_API_SECRET nas variáveis de ambiente do painel"
+            ) from exc
+        return admin_sync.create_komodo_key(client, jwt)
+
+
+def _ensure_server(client: httpx.Client) -> str:
+    """Id do servidor deste host no Komodo. Registra o periphery se ele ainda não estiver lá."""
+    servers = _call(client, "read", "ListServers", {})
+    for server in servers:
+        if (server.get("info") or {}).get("address", "").rstrip("/") == PERIPHERY_ADDRESS:
+            return server["id"]
+    if len(servers) == 1:
+        # Registrado à mão com outro endereço: é o servidor que a pessoa já usa.
+        return servers[0]["id"]
+    if servers:
+        raise KomodoError(f"há {len(servers)} servidores no Komodo e nenhum usa o endereço {PERIPHERY_ADDRESS}")
+    created = _call(
+        client, "write", "CreateServer",
+        {"name": SERVER_NAME, "config": {"address": PERIPHERY_ADDRESS, "enabled": True}},
+    )
+    return created["_id"]["$oid"]
+
+
+def _wait_server(client: httpx.Client, server_id: str, seconds: float) -> None:
+    deadline = time.monotonic() + seconds
+    while True:
+        status = _call(client, "read", "GetServerState", {"server": server_id}).get("status")
+        if status == "Ok":
+            return
+        if time.monotonic() > deadline:
+            raise KomodoError(f"o servidor foi registrado, mas está com o estado {status}")
+        time.sleep(2)
+
+
+def ensure_ready(wait: float = 30.0) -> None:
+    """Deixa a API key e o servidor prontos. Levanta KomodoError ou httpx.HTTPError se não conseguir."""
+    with _lock:
+        with _client(*_ensure_key()) as client:
+            _wait_server(client, _ensure_server(client), wait)
+
+
+def ensure_stack(app_id: str, compose: str, environment: str = "") -> None:
+    """Cria o Stack do app, ou atualiza o compose dele. As variáveis só são gravadas na criação:
+    depois disso valem as que a pessoa cadastrou no Komodo."""
+    with _lock:
+        with _client(*_ensure_key()) as client:
+            stack = next((s for s in _call(client, "read", "ListStacks", {}) if s.get("name") == app_id), None)
+            if stack is None:
+                config = {"server_id": _ensure_server(client), "file_contents": compose}
+                if environment.strip():
+                    config["environment"] = environment
+                _call(client, "write", "CreateStack", {"name": app_id, "config": config})
+                return
+            info = stack.get("info") or {}
+            # Stack ligado a um repositório ou a arquivos do servidor já busca o compose sozinho.
+            if info.get("repo") or info.get("linked_repo") or info.get("files_on_host"):
+                return
+            _call(client, "write", "UpdateStack", {"id": stack["id"], "config": {"file_contents": compose}})

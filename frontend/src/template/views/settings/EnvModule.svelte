@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { KeyRound, Save, RotateCw, ArrowLeft, ArrowRight } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
+  import Loading from '../../../components/Loading.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -12,7 +13,7 @@
   let target = '';
   let password = '';
   let history = { versions: [], can_back: false, can_forward: false };
-  let busy = false;
+  let busy = false, loading = true;
 
   async function load() {
     try {
@@ -24,6 +25,7 @@
       containers = (Array.isArray(c) ? c : c.containers || []).filter((x) => x.name);
       if (!target && containers.length) target = containers[0].name;
     } catch (e) { onError(e.message); }
+    finally { loading = false; }
   }
 
   async function save(item) {
@@ -73,6 +75,7 @@
   <div class="panel-head"><h3><KeyRound size={16} /> Variáveis de ambiente</h3></div>
   <p class="muted">Valores do infra/.env. Segredos ficam ocultos: deixe o campo vazio para manter o valor salvo. Depois de salvar, recrie o serviço para ele ler o valor novo.</p>
 
+  {#if loading}<Loading text="Carregando variáveis…" />{/if}
   <div class="env-list">
     {#each items as item (item.key)}
       <div class="env-row">
@@ -114,6 +117,7 @@
 
   <div class="apply">
     <h4><RotateCw size={14} /> Serviço</h4>
+    {#if busy}<p class="muted"><Loading inline text="Aplicando…" /></p>{/if}
     <div class="apply-row">
       <select class="vl-input" bind:value={target} aria-label="Serviço">
         {#each containers as c}<option value={c.name}>{c.name}</option>{/each}

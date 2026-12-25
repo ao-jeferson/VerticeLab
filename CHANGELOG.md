@@ -20,7 +20,13 @@
 - **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular.
 - **Versão visível:** o login e o assistente mostram a versão e o commit em uso.
 
+- **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
+- **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
+- **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.
+
 ### Correções
+- **Publicação:** publicar de novo um app sem mudanças repete o pedido de deploy, útil quando o Komodo recusou o anterior.
+- **Versões dos apps:** a mensagem distingue voltar, avançar e aplicar uma versão.
 - **Assistente:** com o banco indisponível ou uma conta de instalação anterior, a tela explica o que houve em vez de só pedir login. O `install.sh` corrige a senha do banco quando o `infra/.env` é recriado.
 - `/legado`: os botões de rate limit e geoblock e o filtro por stack voltaram a funcionar após a mudança para `/api/apps/...` e `project`.
 - **Assistente:** o domínio, o repositório e o token passam a valer no painel ao concluir. Antes ficavam só no banco.

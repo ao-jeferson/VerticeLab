@@ -3,6 +3,7 @@
   import { system, containers, routes, backups } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
   import { activeRoute } from '../store.js';
+  import Loading from '../../components/Loading.svelte';
 
   // Dados reais: /api/system, /api/containers e /api/routes. Nada de exemplo aqui.
   $: s = $system.data;
@@ -97,7 +98,7 @@
         </div>
       </div>
     {:else}
-      <p class="muted">{$routes.error || $routes.data?.error ? `Traefik indisponível: ${$routes.data?.error ?? $routes.error}` : 'Nenhuma aplicação publicada pelo Traefik ainda.'}</p>
+      {#if $routes.loading}<Loading text="Carregando aplicações…" />{:else}<p class="muted">{$routes.error || $routes.data?.error ? `Traefik indisponível: ${$routes.data?.error ?? $routes.error}` : 'Nenhuma aplicação publicada pelo Traefik ainda.'}</p>{/if}
     {/each}
   </div>
 

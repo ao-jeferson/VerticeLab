@@ -4,6 +4,7 @@
   import { createEventDispatcher } from 'svelte';
   import { apiPost } from '../../lib/api.js';
   import VersionTag from '../../components/VersionTag.svelte';
+  import Loading from '../../components/Loading.svelte';
 
   // Assistente começado e não concluído: o login serve para retomá-lo.
   export let resuming = false;
@@ -94,7 +95,7 @@
       {#if error}<p role="alert" class="login-error">{error}</p>{/if}
 
       <button type="submit" class="vl-btn vl-btn-primary vl-btn-lg full-btn" disabled={busy}>
-        <LogIn size={16} /> Entrar no painel
+        {#if busy}<Loading inline text="Entrando…" />{:else}<LogIn size={16} /> Entrar no painel{/if}
       </button>
     </form>
     <VersionTag />
