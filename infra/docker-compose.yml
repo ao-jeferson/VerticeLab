@@ -1,3 +1,9 @@
+# Nome fixo: o backend sobe as dependências com o mesmo projeto (ver setup_deps).
+name: verticelab
+
+# Base (sem profile): verticelab-postgres e verticelab-ui, subidos pelo install.sh.
+# Profile "deps": Traefik, Cloudflare, Komodo e Kopia, subidos pelo assistente
+# de primeiro uso, depois que o domínio e o token estiverem salvos no Postgres.
 networks:
   proxy:
     external: true
@@ -31,6 +37,7 @@ services:
     image: traefik:v3.2
     container_name: verticelab-traefik
     restart: unless-stopped
+    profiles: ["deps"]
     networks:
       - proxy
     volumes:
@@ -46,6 +53,7 @@ services:
     image: cloudflare/cloudflared:latest
     container_name: verticelab-cloudflared
     restart: unless-stopped
+    profiles: ["deps"]
     networks:
       - proxy
     command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
@@ -54,6 +62,7 @@ services:
     image: mongo:7
     container_name: verticelab-komodo-mongo
     restart: unless-stopped
+    profiles: ["deps"]
     networks:
       - komodo-internal
     volumes:
@@ -63,6 +72,7 @@ services:
     image: ghcr.io/moghtech/komodo-core:latest
     container_name: verticelab-komodo-core
     restart: unless-stopped
+    profiles: ["deps"]
     depends_on:
       - komodo-mongo
     networks:
@@ -85,6 +95,7 @@ services:
     image: ghcr.io/moghtech/komodo-periphery:latest
     container_name: verticelab-komodo-periphery
     restart: unless-stopped
+    profiles: ["deps"]
     networks:
       - proxy
     environment:
@@ -98,6 +109,7 @@ services:
     image: kopia/kopia:latest
     container_name: verticelab-kopia
     restart: unless-stopped
+    profiles: ["deps"]
     networks:
       - proxy
     command:
@@ -130,8 +142,13 @@ services:
     depends_on:
       verticelab-postgres:
         condition: service_healthy
+    # Porta da rede local: sem Traefik ainda, é por aqui que o assistente é aberto.
+    ports:
+      - "8000:8000"
     environment:
-      DOMAIN: ${DOMAIN}
+      # Mesmo caminho do host: o backend roda docker compose com este arquivo.
+      VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
+      DOMAIN: ${DOMAIN:-}
       VERTICELAB_DATABASE_URL: postgresql://verticelab:${VERTICELAB_PG_PASSWORD}@verticelab-postgres:5432/verticelab
       GIT_REPO_URL: ${GIT_REPO_URL}
       GIT_BRANCH: ${GIT_BRANCH}
@@ -148,6 +165,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /proc:/host/proc:ro
       - verticelab-data:/var/lib/verticelab
+      # infra/ no mesmo caminho do host (compose das dependências e .env).
+      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}:ro
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.vertice.rule=Host(`vertice.${DOMAIN}`)"

@@ -1,6 +1,7 @@
 <script>
   // Assistente de primeiro uso: uma etapa por vez. Cada etapa grava na API
-  // (/api/auth/password e /api/setup/*). Não pede o que o compose já definiu.
+  // (/api/auth/password e /api/setup/*). Ao concluir, o backend sobe Traefik,
+  // Cloudflare, Komodo e Kopia com o domínio e o token salvos aqui.
   import { createEventDispatcher } from 'svelte';
   import { apiPost } from '../lib/api.js';
 
@@ -8,13 +9,14 @@
   export let status = { steps: {} };
 
   const dispatch = createEventDispatcher();
-  const STEPS = ['Senha', 'Repositório', 'Token', 'Concluir'];
+  const STEPS = ['Senha', 'Domínio', 'Repositório', 'Token', 'Concluir'];
 
   let step = user?.must_change_password ? 0 : 1;
   let current = '', next = '', confirm = '';
+  let domain = '', tunnelToken = '';
   let repoUrl = '', branch = 'main', gitEmail = '';
   let token = '';
-  let busy = false, err = '';
+  let busy = false, err = '', info = '';
 
   function fail(e) { err = e.message || 'Algo deu errado. Tente de novo.'; }
 
@@ -30,6 +32,19 @@
     finally { busy = false; }
   }
 
+  async function saveDomain() {
+    err = '';
+    const d = domain.trim().toLowerCase();
+    if (!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)) { err = 'Informe um domínio válido, como cerbero.top.'; return; }
+    busy = true;
+    try {
+      await apiPost('/api/setup/domain', { domain: d, cloudflare_tunnel_token: tunnelToken.trim() });
+      tunnelToken = '';
+      step = 2;
+    } catch (e) { fail(e); }
+    finally { busy = false; }
+  }
+
   async function saveRepo() {
     err = '';
     const url = repoUrl.trim();
@@ -37,7 +52,7 @@
     busy = true;
     try {
       await apiPost('/api/setup/config', { repo_url: url, branch: branch.trim() || 'main', git_user_email: gitEmail.trim() });
-      step = 2;
+      step = 3;
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
@@ -52,18 +67,20 @@
         git_user_email: gitEmail.trim(), github_token: token.trim(),
       });
       token = '';
-      step = 3;
+      step = 4;
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
 
   async function finish() {
     err = '';
+    info = 'Subindo Traefik, Cloudflare, Komodo e Kopia. Isso pode levar alguns minutos.';
     busy = true;
     try {
       await apiPost('/api/setup/complete', {});
+      info = '';
       dispatch('done');
-    } catch (e) { fail(e); }
+    } catch (e) { info = ''; fail(e); }
     finally { busy = false; }
   }
 </script>
@@ -89,6 +106,16 @@
     </form>
 
   {:else if step === 1}
+    <form on:submit|preventDefault={saveDomain}>
+      <p class="muted">Domínio público do VerticeLab, como cerbero.top. Os serviços (painel, Komodo, Kopia) ficam em subdomínios dele.</p>
+      <label>Domínio <input class="search" bind:value={domain} placeholder="cerbero.top" required/></label>
+      <label>Token do túnel Cloudflare <input class="search" type="password" bind:value={tunnelToken} autocomplete="off" placeholder="opcional"/></label>
+      <p class="muted">Sem o token do túnel, o acesso fica só na rede local. Ele é criado no painel Zero Trust da Cloudflare, em Networks → Tunnels.</p>
+      {#if err}<p role="alert">{err}</p>{/if}
+      <button class="btn" type="submit" disabled={busy}>Salvar domínio</button>
+    </form>
+
+  {:else if step === 2}
     <form on:submit|preventDefault={saveRepo}>
       <p class="muted">Repositório GitOps que guarda o estado dos apps. Use uma URL HTTPS.</p>
       <label>URL do repositório <input class="search" bind:value={repoUrl} placeholder="https://github.com/usuario/repo.git" required/></label>
@@ -98,9 +125,15 @@
       <button class="btn" type="submit" disabled={busy}>Salvar repositório</button>
     </form>
 
-  {:else if step === 2}
+  {:else if step === 3}
     <form on:submit|preventDefault={saveToken}>
-      <p class="muted">Token do GitHub com acesso ao repositório: leitura para ver o drift e escrita para publicar. Fica guardado no banco, não é exibido de volta.</p>
+      <p class="muted">O token (PAT) é a chave que deixa o VerticeLab ler e publicar no repositório. Fica guardado no banco e não é exibido de volta.</p>
+      <ol class="muted">
+        <li>No GitHub, abra Settings → Developer settings → Personal access tokens → Fine-grained tokens.</li>
+        <li>Clique em Generate new token e escolha só o repositório GitOps.</li>
+        <li>Em Repository permissions → Contents, marque Read and write.</li>
+        <li>Gere o token e cole aqui. Ele começa com github_pat_.</li>
+      </ol>
       <label>Token <input class="search" type="password" bind:value={token} autocomplete="off" placeholder="opcional agora"/></label>
       {#if status.steps?.github_token}<p class="muted">Já existe um token salvo. Deixe em branco para manter.</p>{/if}
       {#if err}<p role="alert">{err}</p>{/if}
@@ -108,11 +141,13 @@
     </form>
 
   {:else}
-    <p class="muted">Tudo pronto. Depois de concluir, o reset da configuração ainda não tem tela; ele existe na API (/api/setup/reset).</p>
+    <p class="muted">Tudo pronto. Ao concluir, as dependências sobem com o domínio informado.</p>
     <ul>
-      <li>Repositório: {repoUrl.trim()} ({branch.trim() || 'main'})</li>
+      <li>Domínio: {domain.trim().toLowerCase() || (status.steps?.domain ? 'salvo' : 'não configurado')}</li>
+      <li>Repositório: {repoUrl.trim() || 'salvo'} ({branch.trim() || 'main'})</li>
       <li>Token do GitHub: {status.steps?.github_token ? 'salvo' : 'não configurado'}</li>
     </ul>
+    {#if info}<p class="muted" role="status">{info}</p>{/if}
     {#if err}<p role="alert">{err}</p>{/if}
     <button class="btn" on:click={finish} disabled={busy}>Concluir configuração</button>
   {/if}

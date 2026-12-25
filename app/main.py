@@ -1747,6 +1747,7 @@ def _setup_status() -> dict:
         "db_ok": True,
         "complete": cfg.get("completed") == "1",
         "steps": {
+            "domain": bool(cfg.get("domain")),
             "repo": bool(cfg.get("repo_url")),
             "github_token": bool(cfg.get("github_token")),
         },
@@ -1776,12 +1777,77 @@ def setup_save_config(req: SetupConfigRequest, request: Request):
     return _setup_status()
 
 
+class SetupDomainRequest(BaseModel):
+    domain: str
+    cloudflare_tunnel_token: str = ""
+
+
+DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+# Serviços que o assistente sobe depois do domínio. verticelab-ui e o Postgres
+# já estão no ar (install.sh) e ficam de fora: não dá para o painel se recriar.
+DEPS_SERVICES = ["traefik", "cloudflared", "komodo-mongo", "komodo-core", "komodo-periphery", "kopia"]
+
+
+@app.post("/api/setup/domain")
+def setup_save_domain(req: SetupDomainRequest, request: Request):
+    _require_session(request)
+    domain = req.domain.strip().lower()
+    if not DOMAIN_RE.match(domain):
+        raise HTTPException(status_code=400, detail="Informe um domínio válido, como cerbero.top.")
+    values = {"domain": domain}
+    token = req.cloudflare_tunnel_token.strip()
+    if token:
+        values["cloudflare_tunnel_token"] = token
+    _db(setupdb.set_config, values)
+    _log_activity("setup", "domínio salvo")
+    return _setup_status()
+
+
+def _setup_deps(cfg: dict) -> None:
+    """Sobe Traefik, Cloudflare, Komodo e Kopia com o docker compose do host.
+
+    Usa o socket já montado em verticelab-ui. O domínio e o token do túnel vêm do
+    Postgres e entram como variáveis do processo, que têm prioridade sobre o .env.
+    """
+    infra = os.getenv("VERTICELAB_HOST_INFRA", "")
+    if not infra or not os.path.isfile(os.path.join(infra, "docker-compose.yml")):
+        print("[setup] VERTICELAB_HOST_INFRA ausente ou sem docker-compose.yml", flush=True)
+        raise HTTPException(status_code=500, detail="Infra não encontrada: rode o install.sh.")
+    env = {
+        "PATH": os.getenv("PATH", "/usr/local/bin:/usr/bin:/bin"),
+        "DOMAIN": cfg["domain"],
+        "CLOUDFLARE_TUNNEL_TOKEN": cfg.get("cloudflare_tunnel_token", ""),
+    }
+    # Sem token do túnel o cloudflared não tem o que rodar: fica de fora.
+    services = [s for s in DEPS_SERVICES if s != "cloudflared" or env["CLOUDFLARE_TUNNEL_TOKEN"]]
+    cmd = [
+        "docker", "compose",
+        "-f", os.path.join(infra, "docker-compose.yml"),
+        "--env-file", os.path.join(infra, ".env"),
+        "--profile", "deps",
+        "up", "-d", *services,
+    ]
+    try:
+        result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"[setup] falha ao rodar docker compose: {type(exc).__name__}", flush=True)
+        raise HTTPException(status_code=500, detail="Não foi possível subir as dependências.")
+    if result.returncode != 0:
+        tail = (result.stderr or result.stdout or "").strip()[-600:]
+        print(f"[setup] docker compose saiu com {result.returncode}: {tail}", flush=True)
+        raise HTTPException(status_code=500, detail="Falha ao subir as dependências. Veja os logs do verticelab-ui.")
+    _log_activity("setup", "dependências do Traefik/Cloudflare/Komodo/Kopia no ar")
+
+
 @app.post("/api/setup/complete")
 def setup_complete(request: Request):
     _require_session(request)
     cfg = _db(setupdb.get_config)
     if not cfg.get("repo_url"):
         raise HTTPException(status_code=400, detail="Configure o repositório antes de concluir.")
+    if not cfg.get("domain"):
+        raise HTTPException(status_code=400, detail="Configure o domínio antes de concluir.")
+    _setup_deps(cfg)
     _db(setupdb.set_config, {"completed": "1"})
     _log_activity("setup", "assistente de primeiro uso concluído")
     return _setup_status()

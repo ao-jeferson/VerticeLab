@@ -23,26 +23,19 @@ mkdir -p /srv/stacks /srv/backups
 
 docker network inspect proxy >/dev/null 2>&1 || docker network create proxy
 
-# Gera infra/.env com segredos aleatórios. Só pergunta o que o compose precisa
-# na subida (domínio e túnel). Repositório, token do GitHub e admin ficam
-# para o assistente de primeiro uso na UI.
-if [[ ! -f infra/.env ]]; then
-  if [[ ! -t 0 ]]; then
-    echo "ERRO: infra/.env não existe. Rode o install.sh num terminal interativo."
-    exit 1
-  fi
-  read -rp "Domínio (ex.: cerbero.top): " DOMAIN_IN
-  if [[ -z "$DOMAIN_IN" ]]; then
-    echo "ERRO: o domínio é obrigatório."
-    exit 1
-  fi
-  read -rsp "Token do túnel Cloudflare (Enter para pular): " CF_IN
-  echo
+# Caminho absoluto de infra/ no host. O backend monta este mesmo caminho dentro
+# do container para rodar o docker compose das dependências depois do assistente.
+INFRA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/infra" && pwd)"
+
+# Gera infra/.env com segredos aleatórios. Domínio e token do túnel NÃO são
+# perguntados aqui: o assistente de primeiro uso coleta e sobe as dependências.
+if [[ ! -f "$INFRA_DIR/.env" ]]; then
   umask 077
   gen() { openssl rand -hex 32; }
-  cat > infra/.env <<EOF
-DOMAIN=$DOMAIN_IN
-CLOUDFLARE_TUNNEL_TOKEN=$CF_IN
+  cat > "$INFRA_DIR/.env" <<EOF
+VERTICELAB_HOST_INFRA=$INFRA_DIR
+DOMAIN=
+CLOUDFLARE_TUNNEL_TOKEN=
 VERTICELAB_PG_PASSWORD=$(gen)
 KOMODO_PASSKEY=$(gen)
 KOMODO_INIT_ADMIN_USERNAME=admin
@@ -60,11 +53,11 @@ KOMODO_API_KEY=
 KOMODO_API_SECRET=
 KOMODO_SYNC_NAME=
 EOF
-  chmod 600 infra/.env
+  chmod 600 "$INFRA_DIR/.env"
   echo "infra/.env criado com segredos gerados (permissão 600)."
 fi
 
-echo "Subindo infraestrutura base do VerticeLab..."
-docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build
+echo "Subindo a base do VerticeLab (banco e painel)..."
+docker compose -f "$INFRA_DIR/docker-compose.yml" --env-file "$INFRA_DIR/.env" up -d --build
 
-echo "=== VerticeLab instalado com sucesso ==="
+echo "=== Base instalada. Abra http://IP-DA-VM:8000 e conclua o assistente de primeiro uso ==="
