@@ -1,3 +1,19 @@
+<style>
+  .install{display:grid;gap:.75rem;margin-bottom:1rem}
+  .install-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+  .install-head h2{margin:0;font-size:1.15rem}
+  .install-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem}
+  .install-checks{display:flex;flex-wrap:wrap;gap:1rem}
+  .install label{display:grid;gap:.3rem;font-size:.85rem}
+  .install label.check{display:flex;align-items:center;gap:.45rem}
+  .install input:not([type=checkbox]),.install select,.install textarea{font:inherit;padding:.45rem .6rem;border-radius:.5rem;border:1px solid var(--vl-border);background:var(--vl-surface-muted);color:var(--vl-text);min-width:0}
+  .install textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem}
+  .install-row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+  .install .btn:disabled{opacity:.5;cursor:not-allowed}
+  .install .err{color:#f87171;margin:0}
+  .install .ok{color:#4ade80;margin:0}
+</style>
+
 <script>
   import { onMount } from 'svelte';
   import AppCard from './components/AppCard.svelte';
@@ -135,6 +151,33 @@
   }
   async function loadCatalog(){
     try { const d = await api(`/api/catalog?q=${encodeURIComponent(catalogSearch)}&per_page=24`); catalog=d.apps||[]; } catch(e){ error='Catálogo indisponível agora.'; }
+  }
+  // Instalação pela Loja: o compose é gerado pela API (preview), mostrado, e só vai ao Git após confirmação.
+  const DEFAULT_ENV = 'TZ=America/Sao_Paulo\nPUID=1000\nPGID=1000';
+  let installApp = null, installForm = null, installCompose = '', previewedKey = '';
+  let installBusy = false, installErr = '', installDone = '', installConfirm = false;
+  $: installKey = installForm ? JSON.stringify(installForm) : '';
+  $: installStale = !installCompose || installKey !== previewedKey;
+  function openInstall(app){
+    installApp = app; installDone = ''; installErr = ''; installConfirm = false; installCompose = ''; previewedKey = '';
+    installForm = { app_id: app.id, image: app.image || `${app.id}:latest`, port: app.port || 8080,
+      subdomain: app.id, auth_mode: 'auth', rate_limit: false, with_postgres: false, env_vars: DEFAULT_ENV };
+    refreshPreview();
+  }
+  function closeInstall(){ installApp = null; installForm = null; installCompose = ''; previewedKey = ''; installErr = ''; installDone = ''; installConfirm = false; }
+  async function refreshPreview(){
+    if (!installForm) return;
+    installErr = ''; installDone = '';
+    const key = JSON.stringify(installForm);
+    try { const d = await apiPost('/api/publish/preview', installForm); installCompose = d.compose; previewedKey = key; }
+    catch(e){ installCompose = ''; previewedKey = ''; installErr = e.message || 'Não foi possível gerar o compose.'; }
+  }
+  async function publishInstall(){
+    if (installStale || installBusy || !installConfirm) return;
+    installBusy = true; installErr = '';
+    try { const d = await apiPost('/api/publish', installForm); installDone = d.message; installConfirm = false; await loadCatalog(); }
+    catch(e){ installErr = e.message || 'Falha ao publicar.'; }
+    finally { installBusy = false; }
   }
   function importTheme(e){
     const f=e.target.files[0]; if(!f) return;
@@ -280,10 +323,36 @@
         {/if}
 
       {:else if route === '/loja'}
-        <section class="hero"><h1>Loja</h1><p>Catálogo real retornado pela API. Instalar continua pelo fluxo atual até a Fase 5 provar a instalação GitOps nesta interface.</p></section>
+        <section class="hero"><h1>Loja</h1><p>Instalar gera o docker-compose, mostra antes e só envia ao Git e ao Komodo depois da sua confirmação.</p></section>
+        {#if installApp && installForm}
+          <section class="panel install" aria-labelledby="install-title">
+            <div class="install-head"><h2 id="install-title">Instalar {installApp.name}</h2><button class="btn secondary" on:click={closeInstall}>Fechar</button></div>
+            <div class="install-grid">
+              <label>Subdomínio<input bind:value={installForm.subdomain} /></label>
+              <label>Porta interna<input type="number" bind:value={installForm.port} /></label>
+              <label>Acesso<select bind:value={installForm.auth_mode}><option value="auth">Protegido (Authelia)</option><option value="public">Aberto (público)</option></select></label>
+            </div>
+            <div class="install-checks">
+              <label class="check"><input type="checkbox" bind:checked={installForm.rate_limit}/> Rate limit (Traefik)</label>
+              <label class="check"><input type="checkbox" bind:checked={installForm.with_postgres}/> Incluir Postgres 16</label>
+            </div>
+            <label>Variáveis de ambiente (.env.example)<textarea rows="3" bind:value={installForm.env_vars}></textarea></label>
+            <div class="install-row"><button class="btn secondary" on:click={refreshPreview}>Gerar compose de novo</button>{#if installStale && installCompose}<span class="muted">Formulário mudou: gere o compose de novo antes de publicar.</span>{/if}</div>
+            <label>docker-compose.yml gerado (somente leitura)<textarea rows="12" readonly value={installCompose}></textarea></label>
+            {#if installErr}<p class="err" role="alert">{installErr}</p>{/if}
+            {#if installDone}<p class="ok" role="status">{installDone}</p>{:else}
+              <label class="check"><input type="checkbox" bind:checked={installConfirm}/> Entendo que isto grava a stack no Git e envia para o Komodo fazer o deploy.</label>
+              <div class="install-row"><button class="btn" disabled={installStale || installBusy || !installConfirm} on:click={publishInstall}>{installBusy ? 'Publicando…' : 'Publicar no Git e no Komodo'}</button></div>
+            {/if}
+          </section>
+        {/if}
         <input class="search" placeholder="Buscar na loja…" bind:value={catalogSearch} on:input={loadCatalog} aria-label="Buscar na loja"/>
         {#if catalog.length}<section class="grid">{#each catalog as app}
-          <article class="panel"><h3>{app.name}</h3><p class="muted">{app.category || 'Aplicativo'}{app.installed ? ' · já instalado' : ''}</p></article>
+          <article class="panel">
+            <h3>{app.name}</h3>
+            <p class="muted">{app.category || 'Aplicativo'}{app.installed ? ' · já instalado' : ''}</p>
+            <button class="btn" on:click={() => openInstall(app)}>{app.installed ? 'Reaplicar stack' : 'Instalar'}</button>
+          </article>
         {/each}</section>{:else}<section class="panel">Catálogo vazio ou indisponível agora.</section>{/if}
 
       {:else if route === '/alertas'}

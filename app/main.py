@@ -1096,8 +1096,25 @@ def get_deploy_history():
         return {"history": []}
 
 
-@app.post("/api/publish")
-def publish_app(req: PublishRequest):
+PUBLISH_ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,80}")
+
+
+def _validate_publish_request(req: PublishRequest) -> None:
+    # app_id vira nome de pasta (stacks/<app_id>) e de container: aceita só o padrão seguro.
+    if not PUBLISH_ID_RE.fullmatch(req.app_id):
+        raise HTTPException(status_code=400, detail="Identificador de app inválido")
+    sub = (req.subdomain or req.app_id).strip().lower()
+    if not PUBLISH_ID_RE.fullmatch(sub):
+        raise HTTPException(status_code=400, detail="Subdomínio inválido: use letras minúsculas, números, ponto, traço ou sublinhado")
+    if req.auth_mode not in ("auth", "public"):
+        raise HTTPException(status_code=400, detail="Acesso inválido: use auth ou public")
+    if not 1 <= req.port <= 65535:
+        raise HTTPException(status_code=400, detail="Porta interna inválida")
+    if not req.image.strip():
+        raise HTTPException(status_code=400, detail="Imagem Docker obrigatória")
+
+
+def _build_stack_compose(req: PublishRequest) -> str:
     sub = (req.subdomain or req.app_id).strip().lower()
     middlewares = []
     if req.auth_mode == "auth":
@@ -1149,6 +1166,21 @@ services:
       - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{mw_label}{rl_labels}
 {pg_service}"""
 
+    return compose_content
+
+
+@app.post("/api/publish/preview")
+def preview_publish(req: PublishRequest):
+    """Gera o docker-compose.yml sem tocar no Git nem no Komodo: a tela mostra antes de confirmar."""
+    _validate_publish_request(req)
+    return {"compose": _build_stack_compose(req)}
+
+
+@app.post("/api/publish")
+def publish_app(req: PublishRequest):
+    _validate_publish_request(req)
+    compose_content = _build_stack_compose(req)
+    sub = (req.subdomain or req.app_id).strip().lower()
     repo_url = _auth_repo_url()
     if not REPO_DIR.exists():
         _run_git(["clone", "--branch", GIT_BRANCH, repo_url, str(REPO_DIR)])
