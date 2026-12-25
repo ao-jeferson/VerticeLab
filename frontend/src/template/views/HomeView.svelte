@@ -343,7 +343,7 @@
     justify-content: space-between;
     padding: 7px 10px;
     border-radius: 8px;
-    background: rgba(0, 0, 0, 0.14);
+    background: var(--vl-inset);
     border: 1px solid var(--vl-border);
     font-size: 12px;
     color: var(--vl-text-muted);

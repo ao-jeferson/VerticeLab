@@ -404,7 +404,7 @@
     padding: 12px;
     border-radius: 10px;
     border: 1px solid var(--vl-border);
-    background: rgba(0, 0, 0, 0.1);
+    background: var(--vl-inset);
     color: var(--vl-text);
     text-align: left;
     cursor: pointer;
