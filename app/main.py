@@ -23,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import admin_sync
+import app_data
 import app_control
 import app_removal
 import config_history
@@ -78,6 +79,8 @@ FEATURED_IDS = {"jellyfin", "nextcloud", "vaultwarden", "paperless-ngx", "uptime
 
 CATALOG_PERSISTENT_CACHE = Path("/tmp/verticelab-catalog-cache.json")
 APP_DETAILS_FILE = Path("data/app-details.json")
+# Apps fora de APP_DETAILS_FILE: palpite, que a pessoa pode corrigir na instalação.
+DEFAULT_VOLUMES = ["/data"]
 
 CATEGORY_RULES = {
     "Mídia": ["jellyfin", "plex", "emby", "navidrome", "calibre", "audiobook", "metube", "pinchflat", "immich", "photo", "music", "video", "media", "kavita", "komga"],
@@ -121,7 +124,7 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
         return []
     # O cache persistente vale enquanto o índice, os dados conferidos e a versão do loader não mudarem.
     details_raw = APP_DETAILS_FILE.read_bytes() if APP_DETAILS_FILE.exists() else b""
-    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + details_raw + b"|loader-v4").hexdigest()
+    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + details_raw + b"|loader-v5").hexdigest()
     if not force_rebuild and CATALOG_PERSISTENT_CACHE.exists():
         try:
             cached = json.loads(CATALOG_PERSISTENT_CACHE.read_text(encoding="utf-8"))
@@ -162,6 +165,8 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
                 "port": details.get("port") or 8080,
                 "icon": f"https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{ref}.svg",
                 "description": details.get("description"),
+                "volumes": details.get("volumes", DEFAULT_VOLUMES),
+                "suggest": details.get("suggest", True),
             }
         )
     CATALOG_PERSISTENT_CACHE.write_text(
@@ -251,6 +256,8 @@ class PublishRequest(BaseModel):
     env_vars: Optional[str] = None
     custom_compose: Optional[str] = None
     env_example: Optional[str] = None
+    volumes: Optional[list[str]] = None  # pastas de dados no container; None usa as do catálogo
+    accept_data_loss: bool = False
 
 
 class FileSaveRequest(BaseModel):
@@ -1858,8 +1865,10 @@ def app_gitops(name: str):
     activity = [a for a in ACTIVITY_LOG if name in str(a.get("detail", ""))][:10]
     last_deploy = next((a for a in activity if a.get("action") == "publicar"), None)
 
+    volumes = _app_details(name).get("volumes")
     return {
         "app": name,
+        "data_warning": _data_warning(name, volumes) if running and volumes else None,
         "git": {
             "configured": bool(GIT_REPO_URL),
             "synced": repo_ready,
@@ -1995,6 +2004,38 @@ def _validate_publish_request(req: PublishRequest) -> None:
         raise HTTPException(status_code=400, detail="Porta interna inválida")
     if not req.image.strip():
         raise HTTPException(status_code=400, detail="Imagem Docker obrigatória")
+    try:
+        _data_folders(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+def _data_folders(req: PublishRequest) -> list[str]:
+    return app_data.clean(req.volumes if req.volumes is not None else _app_details(req.app_id).get("volumes", DEFAULT_VOLUMES))
+
+
+def _published_mounts(app_id: str) -> dict[str, str]:
+    path = REPO_DIR / APPS_DIR / app_id / "docker-compose.yml"
+    return app_data.service_mounts(path.read_text(encoding="utf-8"), app_id) if path.exists() else {}
+
+
+def _container_exists(name: str) -> bool:
+    try:
+        docker.from_env().containers.get(name)
+        return True
+    except Exception:
+        return False
+
+
+def _data_warning(app_id: str, folders: list[str]) -> Optional[dict]:
+    """App em uso cujos dados estão só dentro do container: recriar o container apaga tudo."""
+    if not (REPO_DIR / APPS_DIR / app_id / "docker-compose.yml").exists():
+        return None
+    current = _published_mounts(app_id)
+    missing = app_data.unsaved(folders, current)
+    if not missing:
+        return None
+    return {"folders": missing, "commands": app_data.copy_commands(app_id, missing, current)}
 
 
 def _router_labels(app_id: str) -> str:
@@ -2098,6 +2139,9 @@ def _build_app_compose(req: PublishRequest) -> str:
         expose = "" if req.custom_compose else f"""    ports:
       - "{_app_host_port(req)}:{req.port}"
 """
+    folders = app_data.mounts(req.app_id, _data_folders(req), _published_mounts(req.app_id))
+    volumes = "".join(f"      - {host}:{path}\n" for path, host in folders.items())
+    volumes_block = f"    volumes:\n{volumes}" if volumes else ""
     compose_content = req.custom_compose or f"""{net_block}
 services:
   {req.app_id}:
@@ -2106,9 +2150,7 @@ services:
     restart: unless-stopped
     networks:
 {app_nets}
-    volumes:
-      - /srv/stacks/{req.app_id}/data:/data
-{expose}{pg_service}"""
+{volumes_block}{expose}{pg_service}"""
 
     return compose_content
 
@@ -2120,11 +2162,27 @@ def _app_url(req: PublishRequest, compose: str) -> str:
     return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{ports[0]}" if ports else "porta não publicada no compose"
 
 
+def _prepare_app_folders(app_id: str, compose: str) -> str:
+    """Apps que não rodam como root só gravam em pastas deles. Devolve um aviso se não conseguir."""
+    user = _app_details(app_id).get("user", "")
+    if not user:
+        return ""
+    try:
+        client = docker.from_env()
+        image = client.containers.get(infra_apply.UI_CONTAINER).attrs["Config"]["Image"]
+        app_data.prepare(client, image, app_id, list(app_data.service_mounts(compose, app_id).values()), user)
+        return ""
+    except Exception as exc:
+        print(f"[publicar] pastas de {app_id} sem dono ajustado: {exc}", flush=True)
+        return f"Não foi possível ajustar o dono das pastas de dados. Se o app não iniciar, rode: sudo chown -R {user} {app_data.STACKS_DIR}/{app_id}"
+
+
 @app.post("/api/publish/preview")
 def preview_publish(req: PublishRequest):
     """Gera o docker-compose.yml sem tocar no Git nem no Komodo: a tela mostra antes de confirmar."""
     _validate_publish_request(req)
-    return {"compose": _build_app_compose(req)}
+    warning = None if req.custom_compose or not _container_exists(req.app_id) else _data_warning(req.app_id, _data_folders(req))
+    return {"compose": _build_app_compose(req), "data_warning": warning}
 
 
 @app.post("/api/publish")
@@ -2133,6 +2191,13 @@ def publish_app(req: PublishRequest):
     with _repo_lock:
         # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
         _sync_apps_repo()
+        warning = None if req.custom_compose or not _container_exists(req.app_id) else _data_warning(req.app_id, _data_folders(req))
+        if warning and not req.accept_data_loss:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Os dados de {req.app_id} em {', '.join(warning['folders'])} estão só dentro do container e seriam apagados. "
+                "Copie os dados antes e confirme na tela de instalação.",
+            )
         compose_content = _build_app_compose(req)
         url = _app_url(req, compose_content)
 
@@ -2149,6 +2214,7 @@ def publish_app(req: PublishRequest):
             _commit_and_push(f"feat(app): publica {req.app_id} via VerticeLab")
     _log_activity("publicar", f"{req.app_id} enviado ao Git e ao Komodo")
 
+    folder_warning = "" if req.custom_compose else _prepare_app_folders(req.app_id, compose_content)
     with DEPLOYS.preparing(req.app_id):
         komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id)
 
@@ -2165,7 +2231,9 @@ def publish_app(req: PublishRequest):
         msg = f"App {req.app_id} enviada para o Git e enviada ao Komodo para deploy em {url}"
     if not DOMAIN and req.auth_mode == "auth":
         msg += ". Sem domínio, o app abre direto pela porta, sem a tela de login do Authelia"
-    return {"status": "published", "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id}
+    if folder_warning:
+        msg += f". {folder_warning}"
+    return {"status": "published", "folder_warning": folder_warning, "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id}
 
 
 # ---------- Versões imutáveis dos apps (Git) ----------
@@ -2312,6 +2380,7 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
         if left:
             names = ", ".join(c.name for c in left)
             raise HTTPException(status_code=409, detail=f"{name} não foi removido: o Komodo não controla {names}. Pare antes em Operação.")
+        lost = _data_warning(name, _app_details(name).get("volumes", []))
         _run_git(["rm", "-r", "-q", "--", f"{APPS_DIR}/{name}"], cwd=REPO_DIR)
         try:
             _commit_and_push(f"feat(app): remove {name} ({actor['username']})")
@@ -2320,6 +2389,8 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
     for key in ("containers", "routes", "komodo_stacks"):
         _invalidate(key)
     _log_activity("remover", f"{name} removido do Komodo e do Git")
+    if not req.delete_data and lost:
+        return {"status": "ok", "message": f"{name} removido. O que ele guardava em {', '.join(lost['folders'])} estava só no container e foi junto."}
     if not req.delete_data:
         return {"status": "ok", "message": f"{name} removido. Os dados continuam em {app_removal.STACKS_ROOT}/{name}."}
     try:

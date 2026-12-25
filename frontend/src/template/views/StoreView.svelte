@@ -7,6 +7,7 @@
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
   import { installDefaults, installPayload, publishTone, catalogQuery } from '../../lib/store-install.js';
   import Loading from '../../components/Loading.svelte';
+  import DataWarning from '../../components/DataWarning.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
   import { storeApp } from '../store.js';
 
@@ -52,8 +53,10 @@
 
   // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
   let app = null, detail = null, form = null;
+  let dataWarning = null;
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
-  $: payloadKey = app && form ? JSON.stringify(installPayload(app, form)) : '';
+  // A confirmação de perda de dados não muda o compose: fica fora da comparação com a revisão.
+  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false })) : '';
   $: ready = !!compose && payloadKey === previewed;
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
   $: byIp = list?.domain === '';
@@ -63,7 +66,7 @@
   function open(item) {
     app = item;
     form = installDefaults(item);
-    detail = null; compose = ''; previewed = ''; busy = ''; error = ''; result = null; copied = false;
+    detail = null; dataWarning = null; compose = ''; previewed = ''; busy = ''; error = ''; result = null; copied = false;
     window.scrollTo({ top: 0 });
     api(`/api/catalog/${encodeURIComponent(item.id)}`)
       .then((d) => { if (app === item) detail = d; })
@@ -81,6 +84,7 @@
       const r = await apiPost('/api/publish/preview', JSON.parse(key));
       if (app !== item) return;
       compose = r.compose;
+      dataWarning = r.data_warning;
       previewed = key;
     } catch (e) {
       if (app === item) { compose = ''; error = e.message; }
@@ -94,7 +98,7 @@
     const item = app;
     busy = 'publish'; error = '';
     try {
-      const r = await apiPost('/api/publish', JSON.parse(previewed));
+      const r = await apiPost('/api/publish', { ...JSON.parse(previewed), accept_data_loss: form.accept_data_loss });
       suggestions = suggestions?.filter((a) => a.id !== item.id) ?? null;
       if (app !== item) return;
       // O Komodo instala em segundo plano: só é sucesso quando ele termina sem erro.
@@ -136,7 +140,7 @@
       </div>
       <p class="st-desc">{#if detail}{detail.description || 'Sem descrição no catálogo.'}{:else}<Loading inline text="Carregando detalhes…" />{/if}</p>
       {#if detail && !detail.description}
-        <p class="st-note">Este app não está entre os destaques: imagem e porta são sugestões automáticas. Confira na documentação do app antes de publicar.</p>
+        <p class="st-note">Este app não está entre os destaques: imagem, porta e pasta de dados são palpites. Se a pasta de dados estiver errada, o app perde tudo ao ser atualizado. Confira na documentação dele antes de publicar.</p>
       {/if}
       {#if app.installed}
         <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, incluindo ajustes manuais, rate limit e geoblock.</p>
@@ -169,6 +173,10 @@
         </p>
         {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar requisições (rate limit)</label>{/if}
         <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} /> Incluir Postgres 16</label>
+        <label>Pastas de dados no container (uma por linha)
+          <textarea class="vl-input st-code" rows="2" bind:value={form.volumes}></textarea>
+        </label>
+        <p class="st-muted">Só o que está nestas pastas continua no servidor quando o app é atualizado. Elas ficam em <code>/srv/stacks/{app.id}</code>.</p>
         <label>Variáveis de exemplo (.env.example)
           <textarea class="vl-input st-code" rows="3" bind:value={form.env_vars}></textarea>
         </label>
@@ -195,9 +203,13 @@
             <button class="vl-btn" type="button" on:click={close}>Voltar à Loja</button>
           </div>
         {:else if ready}
+          {#if dataWarning}
+            <DataWarning name={app.id} warning={dataWarning} />
+            <label class="st-check"><input type="checkbox" bind:checked={form.accept_data_loss} /> Já copiei os dados, ou não preciso deles</label>
+          {/if}
           <p class="st-muted">Publicar grava este arquivo no repositório Git e pede o deploy ao Komodo.</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
           </div>
         {:else}
           <p class="st-msg st-warn">O formulário mudou. Revise a instalação de novo antes de publicar.</p>
@@ -298,7 +310,7 @@
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .st-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   form label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
-  form label.st-check { flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; }
+  .st-panel label.st-check { flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; }
   .st-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
   pre { margin: 0; padding: 12px; border-radius: 10px; overflow: auto; max-height: 420px; border: 1px solid var(--vl-border); background: var(--vl-inset); }
 

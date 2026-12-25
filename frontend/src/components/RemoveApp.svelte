@@ -7,6 +7,7 @@
   import Loading from './Loading.svelte';
 
   export let name;
+  export let unsaved = null; // pastas com dados só dentro do container: somem na remoção
   export let onRemoved = () => {};
 
   let open = false, wipe = false, typed = '', busy = false, error = '';
@@ -39,6 +40,8 @@
           <label class="field"><span>Os dados apagados não voltam. Digite <strong>{name}</strong> para confirmar.</span>
             <input class="vl-input" bind:value={typed} autocomplete="off" autocapitalize="none" disabled={busy} />
           </label>
+        {:else if unsaved}
+          <p class="error">Os dados em <code>{unsaved.join(', ')}</code> estão só dentro do container e serão perdidos. Para guardar, copie antes com os passos do aviso acima.</p>
         {:else}
           <p class="muted">Os dados ficam no servidor e voltam a ser usados se você instalar o app de novo.</p>
         {/if}

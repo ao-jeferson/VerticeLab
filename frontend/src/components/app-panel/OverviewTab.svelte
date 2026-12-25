@@ -1,17 +1,21 @@
 <script>
   // Resumo do app: endereço, imagem, cada container e, para o que veio do Git, a remoção.
+  import { readable } from 'svelte/store';
   import { ExternalLink } from 'lucide-svelte';
   import { containerState, iconSlug, STATES } from '../../lib/apps.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
+  import DataWarning from '../DataWarning.svelte';
   import RemoveApp from '../RemoveApp.svelte';
   import AppUsage from './AppUsage.svelte';
   import ContainerActions from './ContainerActions.svelte';
-  import { apps, containers } from '../../lib/live.js';
+  import { apps, appGitops, containers } from '../../lib/live.js';
   export let app;
   export let isAdmin = false;
 
   let removed = '';
   $: inGit = $apps.data?.apps.some((a) => a.name === app.id && a.source === 'git');
+  $: detail = inGit ? appGitops(app.id) : readable({ data: null });
+  $: warning = $detail.data?.data_warning;
 
   function onRemoved(r) {
     removed = r.message;
@@ -50,11 +54,15 @@
 {#if removed}
   <p class="removed" role="status">{removed}</p>
 {:else if inGit}
-  <div class="danger"><RemoveApp name={app.id} {onRemoved} /></div>
+  <div class="danger">
+    {#if warning}<DataWarning name={app.id} {warning} />{/if}
+    <RemoveApp name={app.id} unsaved={warning?.folders} {onRemoved} />
+  </div>
 {/if}
 
 <style>
   .danger, .removed { margin-top: 22px; }
+  .danger { display: flex; flex-direction: column; gap: 14px; }
   dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
   dl div { display: flex; gap: 12px; font-size: 13px; }
   dt { flex: 0 0 96px; color: var(--vl-text-muted); }

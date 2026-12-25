@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
+import app_data  # noqa: E402
 from suggestions import pick_suggestions  # noqa: E402
 
 CATALOG = [{"id": f"app-{i:02d}", "description": "Um app."} for i in range(50)]
@@ -35,6 +36,10 @@ class PickSuggestions(unittest.TestCase):
         apps = [{"id": "microsoft", "description": ""}, {"id": "kavita", "description": "Um app."}]
         self.assertEqual([a["id"] for a in pick_suggestions(apps, set(), 6)], ["kavita"])
 
+    def test_deixa_de_fora_os_marcados_para_nao_sugerir(self):
+        apps = [{"id": "dozzle", "description": "Logs.", "suggest": False}, {"id": "kavita", "description": "Livros."}]
+        self.assertEqual([a["id"] for a in pick_suggestions(apps, set(), 6)], ["kavita"])
+
     def test_catalogo_vazio(self):
         self.assertEqual(pick_suggestions([], set(), 6), [])
 
@@ -54,6 +59,8 @@ class CuratedApps(unittest.TestCase):
                 self.assertTrue(0 < len(d["description"]) <= 90)
                 self.assertRegex(d["image"], r"^[a-z0-9./_-]+:[A-Za-z0-9._-]+$")
                 self.assertTrue(1 <= d["port"] <= 65535)
+                self.assertEqual(app_data.clean(d["volumes"]), d["volumes"])
+                self.assertRegex(d.get("user", "1:1"), r"^\d+:\d+$")
 
 
 if __name__ == "__main__":
