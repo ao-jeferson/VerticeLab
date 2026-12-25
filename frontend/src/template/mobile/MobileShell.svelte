@@ -5,6 +5,7 @@
     Rocket, HeartPulse, Globe, Monitor,
   } from 'lucide-svelte';
   import { readable } from 'svelte/store';
+  import StoreView from '../views/StoreView.svelte';
   import { mobileTab, themeState } from '../store.js';
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
   import AppVersions from '../../components/AppVersions.svelte';
@@ -132,6 +133,9 @@
     </header>
 
     <main class="m-content">
+      {#if $mobileTab === 'loja'}
+      <StoreView onOpenApps={openApp} />
+      {:else}
       <div class="m-greet">
         <h1>Início</h1>
         <p>{$me.data?.username ? `Olá, ${$me.data.username} · ` : ''}{greeting}</p>
@@ -202,6 +206,7 @@
           <small>{s?.disks?.[0] ? `${s.disks[0].used_gb} de ${s.disks[0].total_gb} GB` : ''}</small>
         </div>
       </div>
+      {/if}
     </main>
   {/if}
 

@@ -12,6 +12,7 @@
     Layers,
     Settings,
     LogIn,
+    ShoppingBag,
   } from 'lucide-svelte';
   import { activeRoute } from '../store.js';
   import { system, containers, me, health } from '../../lib/live.js';
@@ -26,6 +27,7 @@
   const navItems = [
     { id: 'inicio', labelKey: 'nav.home', icon: Home },
     { id: 'gitops', labelKey: 'nav.gitops', icon: GitBranch, countKey: 'containers' },
+    { id: 'loja', labelKey: 'nav.store', icon: ShoppingBag },
     { id: 'operacao', labelKey: 'nav.ops', icon: Activity },
     { id: 'aparencia', labelKey: 'nav.appearance', icon: Palette },
     { id: 'uikit', labelKey: 'nav.uikit', icon: Layers },

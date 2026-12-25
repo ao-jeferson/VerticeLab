@@ -7,6 +7,7 @@ const DICT = {
   'pt-BR': {
     'nav.home': 'Início',
     'nav.gitops': 'Apps & GitOps',
+    'nav.store': 'Loja',
     'nav.ops': 'Operação',
     'nav.appearance': 'Aparência',
     'nav.uikit': 'UI Kit & Genéricas',
@@ -30,6 +31,7 @@ const DICT = {
   en: {
     'nav.home': 'Home',
     'nav.gitops': 'Apps & GitOps',
+    'nav.store': 'Store',
     'nav.ops': 'Operations',
     'nav.appearance': 'Appearance',
     'nav.uikit': 'UI Kit & Templates',

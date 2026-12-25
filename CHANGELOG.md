@@ -17,8 +17,10 @@
 - **Acesso direto ao domínio:** opção no assistente para usar HTTPS com Let's Encrypt, sem Cloudflare Tunnel.
 - **Domínio opcional:** sem domínio, o acesso é pelo IP. O Komodo abre na porta 9120 e cada app publicado recebe uma porta própria.
 - **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar.
+- **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular.
 
 ### Correções
+- `/legado`: os botões de rate limit e geoblock e o filtro por stack voltaram a funcionar após a mudança para `/api/apps/...` e `project`.
 - **Assistente:** o domínio, o repositório e o token passam a valer no painel ao concluir. Antes ficavam só no banco.
 - **Assistente:** retoma de onde parou, com login. Tokens de túnel e do GitHub recusados são avisados. Recomeçar exige sessão depois que o administrador existe.
 - **Configurações:** recriar o painel não o derruba mais, e recriar outro serviço mantém o domínio e o modo de acesso.

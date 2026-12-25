@@ -1131,7 +1131,7 @@ PGID=1000</textarea>
       const sel = document.getElementById("filter-stack-net");
       if (!sel) return;
       const cur = sel.value;
-      const stacks = [...new Set(allContainersCache.map(c => c.stack).filter(Boolean))].sort();
+      const stacks = [...new Set(allContainersCache.map(c => c.project).filter(Boolean))].sort();
       const nets = [...new Set(allContainersCache.flatMap(c => c.networks || []))].sort();
       sel.innerHTML = `<option value="">Todas Stacks / Redes (${allContainersCache.length})</option>` +
         stacks.map(s => `<option value="stack:${s}">📦 Stack: ${s}</option>`).join("") +
@@ -1145,7 +1145,7 @@ PGID=1000</textarea>
         filteredContainersCache = allContainersCache;
       } else if (val.startsWith("stack:")) {
         const s = val.slice(6);
-        filteredContainersCache = allContainersCache.filter(c => c.stack === s);
+        filteredContainersCache = allContainersCache.filter(c => c.project === s);
       } else if (val.startsWith("net:")) {
         const n = val.slice(4);
         filteredContainersCache = allContainersCache.filter(c => (c.networks || []).includes(n));
@@ -1313,7 +1313,7 @@ PGID=1000</textarea>
       const ok = await askConfirm(`${verb} rate limit em ${app}? A mudança vai para o Git e é aplicada no próximo deploy do Komodo.`, verb, !enable);
       if (!ok) return;
       showToast(`Atualizando rate limit de ${app}...`);
-      const res = await fetch(`/api/stacks/${encodeURIComponent(app)}/ratelimit?enabled=${enable}`, { method: "POST" });
+      const res = await fetch(`/api/apps/${encodeURIComponent(app)}/ratelimit?enabled=${enable}`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) return showToast(data.detail || "Erro ao alterar rate limit", true);
       showToast(data.message);
@@ -1352,7 +1352,7 @@ PGID=1000</textarea>
       const ok = await askConfirm(`${verb} geoblock em ${app}? Com geoblock ativo, só os países listados acessam a rota. A mudança vai para o Git e é aplicada no próximo deploy do Komodo.`, verb, !enable);
       if (!ok) return;
       showToast(`Atualizando geoblock de ${app}...`);
-      const url = `/api/stacks/${encodeURIComponent(app)}/geoblock?enabled=${enable}&countries=${encodeURIComponent(countries)}`;
+      const url = `/api/apps/${encodeURIComponent(app)}/geoblock?enabled=${enable}&countries=${encodeURIComponent(countries)}`;
       const res = await fetch(url, { method: "POST" });
       const data = await res.json();
       if (!res.ok) return showToast(data.detail || "Erro ao alterar geoblock", true);

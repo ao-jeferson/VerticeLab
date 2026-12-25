@@ -6,6 +6,7 @@
   import Topbar from './components/Topbar.svelte';
   import HomeView from './views/HomeView.svelte';
   import GitOpsView from './views/GitOpsView.svelte';
+  import StoreView from './views/StoreView.svelte';
   import OperationView from './views/OperationView.svelte';
   import AppearanceView from './views/AppearanceView.svelte';
   import GenericTemplatesView from './views/GenericTemplatesView.svelte';
@@ -112,6 +113,8 @@
             <HomeView />
           {:else if $activeRoute === 'gitops'}
             <GitOpsView />
+          {:else if $activeRoute === 'loja'}
+            <StoreView onOpenApps={() => activeRoute.set('gitops')} />
           {:else if $activeRoute === 'operacao'}
             <OperationView />
           {:else if $activeRoute === 'configuracoes'}
