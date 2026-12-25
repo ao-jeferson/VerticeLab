@@ -1250,6 +1250,10 @@ class HostConfirm(BaseModel):
     password: str
 
 
+class DockerCleanup(HostConfirm):
+    unused_images: bool = False
+
+
 class PowerRequest(HostConfirm):
     action: str
 
@@ -1310,6 +1314,25 @@ def host_check_updates(request: Request):
 def host_install_updates(req: HostConfirm, request: Request):
     actor = _confirm_admin(request, req.password)
     return _host_action("Atualização iniciada.", host_admin.install_updates, actor["username"])
+
+
+@app.get("/api/host/docker")
+def host_docker_usage(request: Request):
+    _require_admin(request)
+    try:
+        return host_admin.docker_usage()
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/host/docker/clean")
+def host_docker_clean(req: DockerCleanup, request: Request):
+    actor = _confirm_admin(request, req.password)
+    try:
+        summary = host_admin.clean_docker(actor["username"], req.unused_images)
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+    return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
 
 
 @app.post("/api/host/power")

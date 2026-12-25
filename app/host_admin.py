@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 import docker
+import requests
 
 import host_helper
 import host_info
@@ -129,20 +130,28 @@ def audit(limit: int = 30) -> list[dict]:
     return [json.loads(line) for line in reversed(lines[-limit:])]
 
 
-def _act(actor: str, action: str, script: str, *args: str, timeout: float = 30) -> None:
-    """Registra o pedido antes de executar: sem registro, a ação não acontece."""
+def _recorded(actor: str, action: str, fn) -> str:
+    """Registra o pedido antes de executar: sem registro, a ação não acontece. fn pode devolver um resumo."""
     if not _LOCK.acquire(blocking=False):
         raise HostError("Outra ação no servidor está em andamento.", busy=True)
     try:
         _record(actor, action, "pedido")
         try:
-            _on_host(script, *args, timeout=timeout)
+            summary = fn() or ""
         except HostError as exc:
             _record(actor, action, f"falhou: {exc}")
             raise
-        _record(actor, action, "aceito")
+        _record(actor, action, f"aceito: {summary}" if summary else "aceito")
+        return summary
     finally:
         _LOCK.release()
+
+
+def _act(actor: str, action: str, script: str, *args: str, timeout: float = 30) -> None:
+    def run() -> None:
+        _on_host(script, *args, timeout=timeout)
+
+    _recorded(actor, action, run)
 
 
 def state() -> dict:
@@ -204,3 +213,60 @@ def power(actor: str, action: str) -> None:
     if action not in POWER_VERBS:
         raise ValueError("Ação inválida.")
     _act(actor, "reiniciar o servidor" if action == "restart" else "desligar o servidor", POWER_SCRIPT, POWER_VERBS[action])
+
+
+# ---------- Espaço do Docker ----------
+# Só imagens e cache de build. Volumes e containers, mesmo parados, nunca são removidos aqui.
+
+def human_size(size: float) -> str:
+    for unit in ("B", "KB", "MB"):
+        if size < 1000:
+            return f"{size:.0f} {unit}"
+        size /= 1000
+    return f"{size:.1f} GB".replace(".", ",")
+
+
+def docker_usage() -> dict:
+    try:
+        usage = docker.from_env(timeout=120).df()
+    except (docker.errors.DockerException, requests.exceptions.RequestException) as exc:
+        print(f"[host] espaço do Docker: {exc}", flush=True)
+        raise HostError("Não foi possível ler o espaço usado pelo Docker.")
+    # SharedSize é -1 quando o Docker não calcula: aí o tamanho pode contar camadas em dobro.
+    unused = [i for i in usage.get("Images") or [] if i.get("Containers", 0) == 0]
+    cache = [c for c in usage.get("BuildCache") or [] if not c.get("InUse")]
+
+    def own(image: dict) -> int:
+        return max(image.get("Size", 0) - max(image.get("SharedSize", 0), 0), 0)
+
+    def dangling(image: dict) -> bool:
+        return not [t for t in image.get("RepoTags") or [] if t != "<none>:<none>"]
+
+    return {
+        "total": usage.get("LayersSize") or 0,
+        "leftovers": {
+            "count": sum(dangling(i) for i in unused),
+            "size": sum(own(i) for i in unused if dangling(i)),
+        },
+        "unused": sorted(
+            ({"name": i["RepoTags"][0], "size": own(i)} for i in unused if not dangling(i)),
+            key=lambda item: -item["size"],
+        ),
+        "cache": sum(c.get("Size", 0) for c in cache if not c.get("Shared")),
+    }
+
+
+def clean_docker(actor: str, unused_images: bool) -> str:
+    def run() -> str:
+        try:
+            client = docker.from_env(timeout=600)
+            # dangling=False remove também as imagens com nome que nenhum container usa.
+            freed = client.images.prune(filters={"dangling": not unused_images}).get("SpaceReclaimed") or 0
+            freed += client.api.prune_builds(all=True).get("SpaceReclaimed") or 0
+        except (docker.errors.DockerException, requests.exceptions.RequestException) as exc:
+            print(f"[host] limpeza do Docker: {exc}", flush=True)
+            raise HostError("A limpeza do Docker falhou ou ficou pela metade. Veja os logs do verticelab-ui.")
+        return f"{human_size(freed)} liberados"
+
+    what = "limpar cache e imagens sem uso do Docker" if unused_images else "limpar cache e imagens sem nome do Docker"
+    return _recorded(actor, what, run)
