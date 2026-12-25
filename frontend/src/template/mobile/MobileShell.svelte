@@ -13,6 +13,7 @@
   import { formatWhen } from '../../lib/versions.js';
   import { PLATFORM_PROJECT, appChoices } from '../../lib/stacks.js';
   import AppVersions from '../../components/AppVersions.svelte';
+  import DataWarning from '../../components/DataWarning.svelte';
   import RemoveApp from '../../components/RemoveApp.svelte';
   import Loading from '../../components/Loading.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
@@ -110,8 +111,10 @@
           </div>
         </div>
 
+        {#if d?.data_warning}<DataWarning name={selectedApp} warning={d.data_warning} />{/if}
+
         {#key selectedApp}<AppVersions name={selectedApp} />{/key}
-        {#if $apps.data?.apps.find((a) => a.name === selectedApp)?.source === 'git'}{#key selectedApp}<RemoveApp name={selectedApp} {onRemoved} />{/key}{/if}
+        {#if $apps.data?.apps.find((a) => a.name === selectedApp)?.source === 'git'}{#key selectedApp}<RemoveApp name={selectedApp} unsaved={d?.data_warning?.folders} {onRemoved} />{/key}{/if}
 
         <div class="m-card vl-glass">
           <div class="m-sec-head"><strong>Linha do tempo</strong></div>

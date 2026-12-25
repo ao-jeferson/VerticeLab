@@ -10,6 +10,8 @@ export function installDefaults(app) {
     rate_limit: false,
     with_postgres: false,
     env_vars: DEFAULT_ENV,
+    volumes: (app.volumes ?? ['/data']).join('\n'),
+    accept_data_loss: false,
   };
 }
 
@@ -24,6 +26,8 @@ export function installPayload(app, form) {
     rate_limit: form.rate_limit,
     with_postgres: form.with_postgres,
     env_vars: form.env_vars,
+    volumes: form.volumes.split('\n').map((v) => v.trim()).filter(Boolean),
+    accept_data_loss: form.accept_data_loss,
   };
 }
 

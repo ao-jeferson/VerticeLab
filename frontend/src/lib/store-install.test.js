@@ -19,6 +19,15 @@ test('corpo da publicação normaliza porta, imagem e subdomínio', () => {
   assert.equal(installPayload(app, { ...installDefaults(app), subdomain: ' ' }).subdomain, 'uptime-kuma');
 });
 
+test('pastas de dados vêm do catálogo e podem ser editadas, uma por linha', () => {
+  const f = installDefaults({ ...app, volumes: ['/config', '/downloads'] });
+  assert.deepEqual(installPayload(app, f).volumes, ['/config', '/downloads']);
+  assert.deepEqual(installPayload(app, { ...f, volumes: ' /config \n\n' }).volumes, ['/config']);
+  assert.deepEqual(installPayload(app, installDefaults({ ...app, volumes: [] })).volumes, []);
+  assert.deepEqual(installPayload(app, installDefaults(app)).volumes, ['/data']);
+  assert.equal(installPayload(app, f).accept_data_loss, false);
+});
+
 test('Komodo sem confirmação vira aviso', () => {
   assert.equal(publishTone({ komodo_warnings: ['sem credenciais'] }), 'warn');
   assert.equal(publishTone({ komodo_warnings: [] }), 'ok');

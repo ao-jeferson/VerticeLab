@@ -11,6 +11,7 @@
 
 ## 3. Volumes
 - Sempre *bind mount* em `/srv/stacks/<app>/...` (ex: `/srv/stacks/jellyfin/data`).
+- As pastas que cada app usa dentro do container ficam em `app/data/app-details.json` (`volumes`); a regra que as liga a `/srv/stacks/<app>/<pasta>` está em `app/app_data.py`.
 - Nunca usar volumes anônimos do Docker, garantindo que o **Kopia** faça backup de 100% dos dados olhando apenas para `/srv/stacks`.
 
 ## 4. Variáveis de Ambiente (`.env`)
