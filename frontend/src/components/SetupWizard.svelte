@@ -5,6 +5,7 @@
   import { createEventDispatcher } from 'svelte';
   import { api, apiPost } from '../lib/api.js';
   import { t } from '../lib/i18n.js';
+  import VersionTag from './VersionTag.svelte';
 
   export let user = null;
   export let status = { steps: {} };
@@ -292,6 +293,7 @@
       {/if}
     </div>
   {/if}
+  <VersionTag />
 </section>
 
 <style>

@@ -145,6 +145,8 @@ services:
       # Contexto na raiz: o Dockerfile compila frontend/ e copia app/.
       context: ..
       dockerfile: app/Dockerfile
+      args:
+        VERTICELAB_COMMIT: ${VERTICELAB_COMMIT:-}
     container_name: verticelab-ui
     restart: unless-stopped
     networks:

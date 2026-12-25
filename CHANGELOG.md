@@ -18,8 +18,10 @@
 - **Domínio opcional:** sem domínio, o acesso é pelo IP. O Komodo abre na porta 9120 e cada app publicado recebe uma porta própria.
 - **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar. Os IPs do servidor já aparecem na etapa Acesso.
 - **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular.
+- **Versão visível:** o login e o assistente mostram a versão e o commit em uso.
 
 ### Correções
+- **Assistente:** com o banco indisponível ou uma conta de instalação anterior, a tela explica o que houve em vez de só pedir login. O `install.sh` corrige a senha do banco quando o `infra/.env` é recriado.
 - `/legado`: os botões de rate limit e geoblock e o filtro por stack voltaram a funcionar após a mudança para `/api/apps/...` e `project`.
 - **Assistente:** o domínio, o repositório e o token passam a valer no painel ao concluir. Antes ficavam só no banco.
 - **Assistente:** retoma de onde parou, com login. Tokens de túnel e do GitHub recusados são avisados. Recomeçar exige sessão depois que o administrador existe.

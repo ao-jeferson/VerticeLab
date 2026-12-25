@@ -15,6 +15,7 @@
   import LoginView from './views/LoginView.svelte';
   import MobileShell from './mobile/MobileShell.svelte';
   import SetupWizard from '../components/SetupWizard.svelte';
+  import SetupProblem from '../components/SetupProblem.svelte';
   import { api } from '../lib/api.js';
 
   let isSmallScreen = false;
@@ -25,8 +26,10 @@
   // Login só vira a tela principal depois que o assistente conclui.
   let user = null, setupStatus = null, loaded = false;
   $: setupPending = !!setupStatus && setupStatus.db_ok && !setupStatus.complete;
+  // Sem resposta do painel ou do banco não dá para saber a etapa: mostra o problema, não o login.
+  $: setupProblem = !setupStatus || (!setupStatus.db_ok && !setupStatus.complete);
   // Tela limpa (sem barra, topbar, papel de parede ou dados de exemplo) enquanto não há sessão ou o assistente está pendente.
-  $: bare = !loaded || setupPending || !user;
+  $: bare = !loaded || setupProblem || setupPending || !user;
 
   // Rota padrão: sem data de instalação no infra/.env, o assistente; com ela, o login.
   async function loadSession() {
@@ -93,8 +96,10 @@
     <main class="vl-bare">
       {#if !loaded}
         <p class="muted">Carregando…</p>
+      {:else if setupProblem}
+        <SetupProblem status={setupStatus} onRetry={loadSession} />
       {:else if setupLogin}
-        <LoginView on:login={onLogin} />
+        <LoginView resuming on:login={onLogin} />
       {:else if setupPending}
         <SetupWizard status={setupStatus} on:done={setupDone} on:login={() => (setupStatus = { ...setupStatus, needs_account: false, authenticated: false })} on:reset={() => location.reload()} />
       {:else}
