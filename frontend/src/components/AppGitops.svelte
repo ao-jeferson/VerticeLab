@@ -171,7 +171,9 @@
   .ok-line { color: var(--vl-success, #16a34a); font-weight: 600; }
   .muted-line { color: var(--vl-text-muted); }
   .small { font-size: .85rem; }
-  .facts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin: .8rem 0; }
+  .facts-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; margin: .8rem 0; }
+  @media (max-width: 1180px) { .facts-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .facts-row { grid-template-columns: 1fr 1fr; } }
   .fact h3 { margin: 0 0 .4rem; font-size: .85rem; text-transform: uppercase; opacity: .75; }
   .fact p { margin: .25rem 0; }
   .fact code { word-break: break-all; font-size: .85rem; }
