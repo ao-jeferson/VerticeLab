@@ -24,6 +24,7 @@
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
 - **Leitura garantida:** o painel mede o papel de parede e corrige as cores para todo texto manter contraste de pelo menos 4,5:1, em qualquer tema, transparência ou cor.
+- **Papel de parede próprio:** envie imagens JPG, PNG ou WebP em Aparência. Cada usuário vê só as suas, até 20 de 8 MB, guardadas no volume de dados do painel.
 - **Cor da fonte:** escolha em Aparência, com ajuste automático quando a cor não dá leitura. A cor de destaque também aceita qualquer valor.
 - **Aparência salva:** tema, cores e papel de parede continuam depois de recarregar a página, e a tela abre no celular pela aba Mais.
 - **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.

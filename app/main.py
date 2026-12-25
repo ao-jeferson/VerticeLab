@@ -32,6 +32,7 @@ import host_net
 import infra_apply
 import komodo_setup
 import notify
+import wallpapers
 import auth as authn
 from version import COMMIT, VERSION
 import setup_store as setupdb
@@ -1557,6 +1558,52 @@ def groups_delete(name: str, request: Request):
     return {"status": "ok"}
 
 
+# ---------- Papel de parede: imagens enviadas, uma lista por usuário ----------
+
+
+@app.get("/api/wallpapers")
+def wallpapers_list(request: Request):
+    user = _require_session(request)
+    return {
+        "wallpapers": wallpapers.list_for(user["username"]),
+        "max_bytes": wallpapers.MAX_BYTES,
+        "max_items": wallpapers.MAX_PER_USER,
+    }
+
+
+@app.post("/api/wallpapers")
+async def wallpapers_upload(request: Request, name: str = Query("", max_length=200)):
+    """Recebe a imagem no corpo da requisição e para de ler assim que passa do limite."""
+    user = _require_session(request)
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > wallpapers.MAX_BYTES:
+            break
+    try:
+        return await asyncio.to_thread(wallpapers.add, user["username"], name, bytes(data))
+    except wallpapers.WallpaperError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.get("/api/wallpapers/{key}")
+def wallpapers_file(key: str, request: Request):
+    found = wallpapers.find(_require_session(request)["username"], key)
+    if not found:
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
+    path, media_type = found
+    return FileResponse(path, media_type=media_type, headers={
+        "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff",
+    })
+
+
+@app.delete("/api/wallpapers/{key}")
+def wallpapers_delete(key: str, request: Request):
+    if not wallpapers.remove(_require_session(request)["username"], key):
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
+    return {"status": "ok"}
+
+
 # ---------- Recuperação de senha ----------
 
 class RecoverRequest(BaseModel):
@@ -2728,6 +2775,7 @@ def setup_reset(req: SetupResetRequest, request: Request):
     infra_apply.clear_env()
     _load_platform_config()
     authn.reset_store()
+    wallpapers.remove_all()
     _log_activity("setup", "voltou ao estado inicial")
     return _setup_status()
 
@@ -2772,6 +2820,7 @@ def users_delete(username: str, request: Request):
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    wallpapers.remove(username)
     _log_activity("usuários", f"usuário removido: {username}")
     return authn.list_users()
 
