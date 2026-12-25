@@ -1,7 +1,8 @@
 """Autenticação do VerticeLab.
 
 - Usuários ficam em AUTH_FILE com senha em scrypt (nunca em texto puro).
-- Sessões são tokens aleatórios guardados em memória e enviados em cookie HttpOnly.
+- Sessões são tokens aleatórios enviados em cookie HttpOnly. Só o SHA-256 do token vai para
+  SESSIONS_FILE (modo 600, no volume de dados), para a sessão sobreviver a reinícios do container.
 - No primeiro start é criado o usuário padrão (jef). Ele precisa trocar a senha no primeiro login.
 """
 
@@ -17,6 +18,7 @@ from pathlib import Path
 from typing import Optional
 
 AUTH_FILE = Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))
+SESSIONS_FILE = Path(os.getenv("VERTICELAB_SESSIONS_FILE", "/var/lib/verticelab/sessions.json"))
 SESSION_COOKIE = "vl_session"
 SESSION_TTL = 12 * 3600
 MIN_PASSWORD_LEN = 8
@@ -28,7 +30,7 @@ LOCK_WINDOW = 300
 LOCK_MAX_FAILURES = 5
 
 _lock = threading.RLock()
-_sessions: dict[str, tuple[str, float]] = {}  # token -> (usuário, expira em)
+_sessions: dict[str, tuple[str, float]] = {}  # sha256(token) -> (usuário, expira em)
 _failures: dict[str, list[float]] = {}  # ip -> instantes das falhas recentes
 
 
@@ -97,11 +99,47 @@ def check_credentials(username: str, password: str) -> Optional[dict]:
     return {"username": username, "must_change_password": bool(user.get("must_change_password"))}
 
 
+def _key(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _load_sessions() -> dict[str, tuple[str, float]]:
+    """Lê as sessões salvas, descartando as expiradas ou corrompidas."""
+    try:
+        raw = json.loads(SESSIONS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    now = time.time()
+    loaded: dict[str, tuple[str, float]] = {}
+    for key, item in raw.items() if isinstance(raw, dict) else []:
+        try:
+            username, expires = item
+            if float(expires) > now:
+                loaded[str(key)] = (str(username), float(expires))
+        except (TypeError, ValueError):
+            continue
+    return loaded
+
+
+def _save_sessions() -> None:
+    """Grava as sessões de forma atômica, com permissão 600. Chamar sob _lock."""
+    try:
+        SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = SESSIONS_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(_sessions), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        tmp.replace(SESSIONS_FILE)
+    except OSError:
+        # Sem escrita o login continua valendo em memória; só não sobrevive a reinício.
+        pass
+
+
 def create_session(username: str) -> str:
     token = secrets.token_urlsafe(32)
     with _lock:
         _purge_expired()
-        _sessions[token] = (username, time.time() + SESSION_TTL)
+        _sessions[_key(token)] = (username, time.time() + SESSION_TTL)
+        _save_sessions()
     return token
 
 
@@ -109,12 +147,13 @@ def user_from_token(token: Optional[str]) -> Optional[dict]:
     if not token:
         return None
     with _lock:
-        item = _sessions.get(token)
+        item = _sessions.get(_key(token))
         if not item:
             return None
         username, expires = item
         if time.time() >= expires:
-            _sessions.pop(token, None)
+            _sessions.pop(_key(token), None)
+            _save_sessions()
             return None
     user = get_user(username)
     if not user:
@@ -125,13 +164,14 @@ def user_from_token(token: Optional[str]) -> Optional[dict]:
 def destroy_session(token: Optional[str]) -> None:
     if token:
         with _lock:
-            _sessions.pop(token, None)
+            if _sessions.pop(_key(token), None) is not None:
+                _save_sessions()
 
 
 def _purge_expired() -> None:
     now = time.time()
-    for token in [t for t, (_, exp) in _sessions.items() if exp <= now]:
-        _sessions.pop(token, None)
+    for key in [k for k, (_, exp) in _sessions.items() if exp <= now]:
+        _sessions.pop(key, None)
 
 
 def change_password(username: str, current: str, new: str, keep_token: Optional[str]) -> None:
@@ -154,8 +194,10 @@ def change_password(username: str, current: str, new: str, keep_token: Optional[
         user["password_changed_at"] = int(time.time())
         _write_store(store)
         # Derruba as outras sessões desse usuário; a atual continua válida.
-        for token in [t for t, (u, _) in _sessions.items() if u == username and t != keep_token]:
-            _sessions.pop(token, None)
+        keep_key = _key(keep_token) if keep_token else None
+        for key in [k for k, (u, _) in _sessions.items() if u == username and k != keep_key]:
+            _sessions.pop(key, None)
+        _save_sessions()
 
 
 def is_locked(ip: str) -> bool:
@@ -174,3 +216,7 @@ def register_failure(ip: str) -> None:
 def clear_failures(ip: str) -> None:
     with _lock:
         _failures.pop(ip, None)
+
+
+# Carrega as sessões salvas ao importar o módulo (sobrevive a reinícios do container).
+_sessions.update(_load_sessions())
