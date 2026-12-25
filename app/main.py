@@ -36,7 +36,7 @@ import wallpapers
 import auth as authn
 from version import COMMIT, VERSION
 import setup_store as setupdb
-from suggestions import is_self_hosted, pick_suggestions
+from suggestions import pick_suggestions
 
 app = FastAPI(title="VerticeLab")
 
@@ -68,17 +68,8 @@ def _load_platform_config() -> None:
 _load_platform_config()
 CATALOG_FILE = Path("data/selfhst-index.json")
 
-FEATURED_DEFAULTS = {
-    "jellyfin": {"image": "lscr.io/linuxserver/jellyfin:latest", "port": 8096},
-    "nextcloud": {"image": "nextcloud:latest", "port": 80},
-    "vaultwarden": {"image": "vaultwarden/server:latest", "port": 80},
-    "paperless-ngx": {"image": "ghcr.io/paperless-ngx/paperless-ngx:latest", "port": 8000},
-    "uptime-kuma": {"image": "louislam/uptime-kuma:1", "port": 3001},
-    "it-tools": {"image": "corentinth/it-tools:latest", "port": 80},
-    "homepage": {"image": "ghcr.io/gethomepage/homepage:latest", "port": 3000},
-    "n8n": {"image": "docker.n8n.io/n8nio/n8n:latest", "port": 5678},
-}
-
+# Aparecem primeiro na Loja. Imagem, porta e descrição vêm de APP_DETAILS_FILE.
+FEATURED_IDS = {"jellyfin", "nextcloud", "vaultwarden", "paperless-ngx", "uptime-kuma", "it-tools", "homepage", "n8n"}
 
 CATALOG_PERSISTENT_CACHE = Path("/tmp/verticelab-catalog-cache.json")
 APP_DETAILS_FILE = Path("data/app-details.json")
@@ -107,11 +98,25 @@ def _categorize_app(ref: str, name: str, raw_tags: list[str]) -> str:
     return "Outros"
 
 
+_APP_DETAILS: Optional[dict] = None
+
+
+def _app_details(ref: str) -> dict:
+    global _APP_DETAILS
+    if _APP_DETAILS is None:
+        try:
+            _APP_DETAILS = json.loads(APP_DETAILS_FILE.read_text(encoding="utf-8")) if APP_DETAILS_FILE.exists() else {}
+        except Exception:
+            _APP_DETAILS = {}
+    return _APP_DETAILS.get(ref, {})
+
+
 def _load_catalog(force_rebuild: bool = False) -> list[dict]:
     if not CATALOG_FILE.exists():
         return []
-    # A versão do loader invalida o cache persistente quando o formato dos itens muda ("v3": self_hosted).
-    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + b"|loader-v3").hexdigest()
+    # O cache persistente vale enquanto o índice, os dados conferidos e a versão do loader não mudarem.
+    details_raw = APP_DETAILS_FILE.read_bytes() if APP_DETAILS_FILE.exists() else b""
+    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + details_raw + b"|loader-v4").hexdigest()
     if not force_rebuild and CATALOG_PERSISTENT_CACHE.exists():
         try:
             cached = json.loads(CATALOG_PERSISTENT_CACHE.read_text(encoding="utf-8"))
@@ -128,33 +133,30 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
             ref = item
             name = item.replace("-", " ").title()
             tags = []
-            kind = ""
         elif isinstance(item, list) and item:
             # Formato posicional do índice: [Name, Reference, SVG, PNG, WebP, Light, Dark, Category, Tags, ...]
             name = str(item[0])
             ref = str(item[1]) if len(item) > 1 and item[1] else name.lower().replace(" ", "-")
             ref = ref.strip().lower()
             tags = item[8] if len(item) > 8 and isinstance(item[8], list) else []
-            kind = item[7] if len(item) > 7 else ""
         elif isinstance(item, dict):
             ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
             name = item.get("Name") or ref
             tags = item.get("Tags") or []
-            kind = item.get("Category")
         else:
             continue
         if not ref:
             continue
-        defaults = FEATURED_DEFAULTS.get(ref, {"image": f"{ref}:latest", "port": 8080})
+        details = _app_details(ref)
         apps.append(
             {
                 "id": ref,
                 "name": name,
                 "category": _categorize_app(ref, name, tags if isinstance(tags, list) else []),
-                "image": defaults["image"],
-                "port": defaults["port"],
+                "image": details.get("image") or f"{ref}:latest",
+                "port": details.get("port") or 8080,
                 "icon": f"https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{ref}.svg",
-                "self_hosted": is_self_hosted(kind),
+                "description": details.get("description"),
             }
         )
     CATALOG_PERSISTENT_CACHE.write_text(
@@ -166,7 +168,6 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
 CATALOG_CACHE = _load_catalog()
 
 _INDEX_ROWS: Optional[dict] = None
-_APP_DETAILS: Optional[dict] = None
 
 
 def _is_yes(v) -> bool:
@@ -200,14 +201,6 @@ def _index_row(ref: str) -> dict:
     return _INDEX_ROWS.get(ref.lower(), {"formats": {}, "variants": {}})
 
 
-def _app_details(ref: str) -> dict:
-    global _APP_DETAILS
-    if _APP_DETAILS is None:
-        try:
-            _APP_DETAILS = json.loads(APP_DETAILS_FILE.read_text(encoding="utf-8")) if APP_DETAILS_FILE.exists() else {}
-        except Exception:
-            _APP_DETAILS = {}
-    return _APP_DETAILS.get(ref, {})
 CATALOG_HASH = hashlib.sha256(CATALOG_FILE.read_bytes()).hexdigest() if CATALOG_FILE.exists() else ""
 RUNTIME_CONFIG_FILE = Path("/tmp/verticelab-runtime-config.json")
 
@@ -896,9 +889,8 @@ def get_catalog(
     if query:
         filtered = [a for a in filtered if query in a["name"].lower() or query in a["id"].lower()]
     elif not cat_filter:
-        featured_ids = set(FEATURED_DEFAULTS.keys())
-        featured = [a for a in filtered if a["id"] in featured_ids]
-        others = [a for a in filtered if a["id"] not in featured_ids]
+        featured = [a for a in filtered if a["id"] in FEATURED_IDS]
+        others = [a for a in filtered if a["id"] not in FEATURED_IDS]
         filtered = featured + others
 
     total = len(filtered)

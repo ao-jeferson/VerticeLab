@@ -18,7 +18,8 @@
 - **Domínio opcional:** sem domínio, o acesso é pelo IP. O Komodo abre na porta 9120 e cada app publicado recebe uma porta própria.
 - **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar. Os IPs do servidor já aparecem na etapa Acesso.
 - **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular.
-- **Sugestões de apps:** o Início e a Loja mostram apps sorteados do catálogo a cada entrada, sem os já instalados. Tocar em um abre a instalação.
+- **Sugestões de apps:** o Início e a Loja mostram apps sorteados do catálogo a cada entrada, sem os já instalados e com uma breve descrição. Tocar em um abre a instalação.
+- **Catálogo conferido:** 140 apps populares têm imagem, porta e descrição próprias. Antes eram 8.
 - **Versão visível:** o login e o assistente mostram a versão e o commit em uso.
 
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
