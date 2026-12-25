@@ -18,15 +18,22 @@
 - **Domínio opcional:** sem domínio, o acesso é pelo IP. O Komodo abre na porta 9120 e cada app publicado recebe uma porta própria.
 - **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar. Os IPs do servidor já aparecem na etapa Acesso.
 - **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular.
+- **Sugestões de apps:** o Início e a Loja mostram apps sorteados do catálogo a cada entrada, sem os já instalados. Tocar em um abre a instalação.
 - **Versão visível:** o login e o assistente mostram a versão e o commit em uso.
 
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
+- **Leitura garantida:** o painel mede o papel de parede e corrige as cores para todo texto manter contraste de pelo menos 4,5:1, em qualquer tema, transparência ou cor.
+- **Cor da fonte:** escolha em Aparência, com ajuste automático quando a cor não dá leitura. A cor de destaque também aceita qualquer valor.
+- **Aparência salva:** tema, cores e papel de parede continuam depois de recarregar a página, e a tela abre no celular pela aba Mais.
 - **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.
 - **Sensores do host:** a temperatura é a do processador e abre a lista de todos os sensores (discos, memória, placa de vídeo e placa-mãe). Processador, memória, temperatura e uptime atualizam a cada 5 segundos.
+- **Configurações em seções:** Geral, Usuários, Serviços, Notificações, Variáveis e Administração, no lugar de uma página única. As duas últimas só aparecem para administradores.
+- **VerticeLab como uma stack:** em Configurações e em Operação, os containers da plataforma viram uma linha só, que abre para mostrar cada um.
 
 ### Correções
 - **Nome do host:** o painel mostra o nome do servidor, não o id do container.
+- **Aparência:** o controle de transparência dos painéis volta a funcionar no tema escuro.
 - **Publicação:** publicar de novo um app sem mudanças repete o pedido de deploy, útil quando o Komodo recusou o anterior.
 - **Versões dos apps:** a mensagem distingue voltar, avançar e aplicar uma versão.
 - **Assistente:** com o banco indisponível ou uma conta de instalação anterior, a tela explica o que houve em vez de só pedir login. O `install.sh` corrige a senha do banco quando o `infra/.env` é recriado.

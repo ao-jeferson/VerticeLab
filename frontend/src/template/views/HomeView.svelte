@@ -3,8 +3,9 @@
   import { system, containers, routes, backups } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
   import { formatUptime } from '../../lib/host.js';
-  import { activeRoute, hostDetail } from '../store.js';
+  import { activeRoute, hostDetail, storeApp } from '../store.js';
   import Loading from '../../components/Loading.svelte';
+  import AppSuggestions from '../../components/AppSuggestions.svelte';
 
   // Dados reais: /api/system, /api/containers e /api/routes. Nada de exemplo aqui.
   $: s = $system.data;
@@ -108,6 +109,8 @@
       {#if $routes.loading}<Loading text="Carregando aplicações…" />{:else}<p class="muted">{$routes.error || $routes.data?.error ? `Traefik indisponível: ${$routes.data?.error ?? $routes.error}` : 'Nenhuma aplicação publicada pelo Traefik ainda.'}</p>{/if}
     {/each}
   </div>
+
+  <AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />
 
   <div class="bottom-grid">
     <div class="bottom-card vl-glass install-card">
@@ -271,7 +274,7 @@
   }
 
   .link-accent {
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     font-weight: 500;
   }
 
@@ -361,7 +364,7 @@
     height: 44px;
     border-radius: 50%;
     border: 1px solid var(--vl-accent);
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     display: flex;
     align-items: center;
     justify-content: center;

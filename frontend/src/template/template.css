@@ -1,6 +1,11 @@
 :root {
   --vl-accent: #E11D48;
   --vl-accent-soft: rgba(225, 29, 72, 0.16);
+  /* Destaque usado como texto e texto sobre o destaque: recalculados por lib/contrast.js. */
+  --vl-accent-text: #fb7185;
+  --vl-on-accent: #ffffff;
+  --vl-on-red: #0b0d11;
+  --vl-veil: rgba(15, 17, 21, 0.45);
   --vl-blur: 14px;
   --vl-panel-alpha: 0.72;
 
@@ -107,7 +112,7 @@ body {
 
 .vl-btn-primary {
   background: var(--vl-accent);
-  color: #ffffff;
+  color: var(--vl-on-accent);
   border-color: transparent;
 }
 
@@ -214,7 +219,7 @@ body {
 
 .vl-btn-danger:hover {
   background: var(--vl-red);
-  color: #fff;
+  color: var(--vl-on-red);
 }
 
 .vl-btn-sm {
@@ -253,6 +258,11 @@ body {
   background: rgba(255, 255, 255, 0.7);
 }
 
+.vl-input::placeholder {
+  color: var(--vl-text-dim);
+  opacity: 1;
+}
+
 .vl-input:focus,
 .vl-select:focus {
   border-color: var(--vl-accent);
@@ -284,7 +294,7 @@ body {
 .vl-menu-item:hover,
 .vl-menu-item.active {
   background: var(--vl-accent-soft);
-  color: var(--vl-accent);
+  color: var(--vl-accent-text);
 }
 
 /* Standard Table */

@@ -180,7 +180,7 @@
     height: 46px;
     border-radius: 12px;
     background: var(--vl-accent-soft);
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     display: flex;
     align-items: center;
     justify-content: center;

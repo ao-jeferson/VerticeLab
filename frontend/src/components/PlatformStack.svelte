@@ -1,0 +1,37 @@
+<script>
+  // Linha única da stack do VerticeLab; abre para mostrar os containers que a formam.
+  import { ChevronRight } from 'lucide-svelte';
+  export let stack;
+  let open = false;
+</script>
+
+<div class="stack">
+  <div class="stack-row">
+    <button class="stack-toggle" type="button" aria-expanded={open} on:click={() => (open = !open)}>
+      <span class="chevron" class:open><ChevronRight size={15} /></span>
+      <span class="stack-main">
+        <strong>{stack.name}</strong>
+        <span class="muted">Stack · {stack.running} de {stack.containers.length} containers em execução</span>
+      </span>
+    </button>
+    <slot />
+  </div>
+  {#if open}
+    <ul>
+      {#each stack.containers as c (c.name)}
+        <li><span>{c.name}</span><span class="muted">{c.status}</span></li>
+      {/each}
+    </ul>
+  {/if}
+</div>
+
+<style>
+  .stack-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .stack-toggle { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .stack-main { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+  .muted { font-size: 13px; color: var(--vl-text-muted); }
+  .chevron { display: flex; transition: transform 0.15s ease; }
+  .chevron.open { transform: rotate(90deg); }
+  ul { list-style: none; margin: 8px 0 0; padding: 0 0 0 23px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  li { display: flex; justify-content: space-between; gap: 12px; }
+</style>

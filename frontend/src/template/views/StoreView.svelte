@@ -5,6 +5,8 @@
   import { api, apiPost } from '../../lib/api.js';
   import { installDefaults, installPayload, publishTone, catalogQuery } from '../../lib/store-install.js';
   import Loading from '../../components/Loading.svelte';
+  import AppSuggestions from '../../components/AppSuggestions.svelte';
+  import { storeApp } from '../store.js';
 
   // Leva à tela do app publicado (cada layout tem a sua navegação).
   export let onOpenApps = () => {};
@@ -12,6 +14,7 @@
   let list = null, listError = '', loading = false;
   let q = '', category = '', page = 1;
   let request = 0, timer;
+  let suggestions = null; // sorteadas ao entrar na Loja; filtrar ou voltar de um app não troca
 
   async function load(nextPage = 1) {
     clearTimeout(timer);
@@ -37,7 +40,10 @@
     category = cat;
     load(1);
   }
-  onMount(() => load(1));
+  onMount(() => {
+    load(1);
+    if ($storeApp) { open($storeApp); storeApp.set(null); }
+  });
   onDestroy(() => clearTimeout(timer));
 
   $: categories = Object.entries(list?.counts ?? {}).filter(([name]) => name);
@@ -87,6 +93,7 @@
     busy = 'publish'; error = '';
     try {
       const r = await apiPost('/api/publish', JSON.parse(previewed));
+      suggestions = suggestions?.filter((a) => a.id !== item.id) ?? null;
       if (app === item) result = r;
     } catch (e) {
       if (app === item) error = e.message;
@@ -205,6 +212,11 @@
       </div>
     {/if}
 
+    {#if !q && !category && page === 1}
+      <AppSuggestions bind:apps={suggestions} onPick={open} />
+      <h2>Catálogo</h2>
+    {/if}
+
     {#if listError}
       <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>Tentar de novo</button></div>
     {/if}
@@ -251,7 +263,7 @@
     padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; white-space: nowrap;
     border: 1px solid var(--vl-border-strong); background: var(--vl-surface); color: var(--vl-text);
   }
-  .st-chips button.active { background: var(--vl-accent); border-color: transparent; color: #fff; }
+  .st-chips button.active { background: var(--vl-accent); border-color: transparent; color: var(--vl-on-accent); }
 
   .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
   .st-card {

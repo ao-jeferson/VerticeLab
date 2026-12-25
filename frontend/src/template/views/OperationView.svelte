@@ -3,6 +3,8 @@
   import { system, containers, routes, history } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
   import { hostDetail } from '../store.js';
+  import { splitPlatform } from '../../lib/stacks.js';
+  import PlatformStack from '../../components/PlatformStack.svelte';
   import Loading from '../../components/Loading.svelte';
 
   // Tudo vem de APIs reais: /api/system, /api/containers, /api/routes e /api/history.
@@ -10,6 +12,7 @@
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
   $: diskPercent = s?.disks?.[0]?.percent ?? 0;
   $: list = $containers.data?.containers ?? [];
+  $: platform = splitPlatform(list);
   $: stopped = list.filter((c) => c.status !== 'running');
   $: downRoutes = ($routes.data?.routes ?? []).filter((r) => !r.ok);
 
@@ -105,7 +108,14 @@
         <span>{list.length} no total · {list.length - stopped.length} em execução</span>
       </div>
       <div class="deploy-list">
-        {#each list as c}
+        {#if platform.stack}
+          <PlatformStack stack={platform.stack}>
+            <span class="vl-badge" class:vl-badge-green={platform.stack.ok} class:vl-badge-red={!platform.stack.ok}>
+              {platform.stack.ok ? 'running' : 'incompleta'}
+            </span>
+          </PlatformStack>
+        {/if}
+        {#each platform.others as c}
           <div class="deploy-item">
             <div>
               <strong>{c.name}</strong>
@@ -116,7 +126,7 @@
             </span>
           </div>
         {:else}
-          {#if $containers.loading}<Loading text="Carregando containers…" />{:else}<p class="muted">{$containers.data?.error ? `Docker indisponível: ${$containers.data.error}` : 'Nenhum container.'}</p>{/if}
+          {#if $containers.loading}<Loading text="Carregando containers…" />{:else if !platform.stack}<p class="muted">{$containers.data?.error ? `Docker indisponível: ${$containers.data.error}` : 'Nenhum container.'}</p>{/if}
         {/each}
       </div>
     </div>

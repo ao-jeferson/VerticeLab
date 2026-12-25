@@ -35,6 +35,7 @@ import notify
 import auth as authn
 from version import COMMIT, VERSION
 import setup_store as setupdb
+from suggestions import is_self_hosted, pick_suggestions
 
 app = FastAPI(title="VerticeLab")
 
@@ -108,8 +109,8 @@ def _categorize_app(ref: str, name: str, raw_tags: list[str]) -> str:
 def _load_catalog(force_rebuild: bool = False) -> list[dict]:
     if not CATALOG_FILE.exists():
         return []
-    # "v2" invalida o cache persistente gerado com a referência errada (nome em vez de Reference).
-    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + b"|loader-v2").hexdigest()
+    # A versão do loader invalida o cache persistente quando o formato dos itens muda ("v3": self_hosted).
+    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + b"|loader-v3").hexdigest()
     if not force_rebuild and CATALOG_PERSISTENT_CACHE.exists():
         try:
             cached = json.loads(CATALOG_PERSISTENT_CACHE.read_text(encoding="utf-8"))
@@ -126,16 +127,19 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
             ref = item
             name = item.replace("-", " ").title()
             tags = []
+            kind = ""
         elif isinstance(item, list) and item:
             # Formato posicional do índice: [Name, Reference, SVG, PNG, WebP, Light, Dark, Category, Tags, ...]
             name = str(item[0])
             ref = str(item[1]) if len(item) > 1 and item[1] else name.lower().replace(" ", "-")
             ref = ref.strip().lower()
             tags = item[8] if len(item) > 8 and isinstance(item[8], list) else []
+            kind = item[7] if len(item) > 7 else ""
         elif isinstance(item, dict):
             ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
             name = item.get("Name") or ref
             tags = item.get("Tags") or []
+            kind = item.get("Category")
         else:
             continue
         if not ref:
@@ -149,6 +153,7 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
                 "image": defaults["image"],
                 "port": defaults["port"],
                 "icon": f"https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{ref}.svg",
+                "self_hosted": is_self_hosted(kind),
             }
         )
     CATALOG_PERSISTENT_CACHE.write_text(
@@ -822,6 +827,14 @@ def _installed_container_names() -> set[str]:
         return {c.name.lower() for c in client.containers.list(all=True)}
     except Exception:
         return set()
+
+
+# Precisa vir antes de /api/catalog/{app_id}, que aceitaria "suggestions" como id.
+@app.get("/api/catalog/suggestions")
+def get_catalog_suggestions(response: Response, count: int = Query(6, ge=1, le=24)):
+    response.headers["Cache-Control"] = "no-store"
+    picked = pick_suggestions(CATALOG_CACHE, _installed_container_names(), count)
+    return {"apps": [{**a, "installed": False} for a in picked]}
 
 
 @app.get("/api/catalog/{app_id}")
