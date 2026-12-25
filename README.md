@@ -4,6 +4,8 @@
 
 **Plataforma de Homelab 100% orientada a GitOps — inspirada no Cosmos OS / HexCasa, com painel glassmorphic dedicado para Desktop e Mobile.**
 
+> *Projeto desenvolvido com o auxílio de Inteligência Artificial.*
+
 ![GitOps](https://img.shields.io/badge/GitOps-100%25-0D9488?style=for-the-badge&logo=git&logoColor=white)
 ![Svelte](https://img.shields.io/badge/Frontend-Svelte%20%2B%20Vite-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)
 ![Docker](https://img.shields.io/badge/Containers-Docker%20%2B%20Komodo-2496ED?style=for-the-badge&logo=docker&logoColor=white)
