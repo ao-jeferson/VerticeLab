@@ -8,6 +8,7 @@
   import ServicesModule from './settings/ServicesModule.svelte';
   import NotificationsModule from './settings/NotificationsModule.svelte';
   import EnvModule from './settings/EnvModule.svelte';
+  import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
   import { Settings, Users, Layers, Bell, KeyRound, ShieldCheck } from 'lucide-svelte';
   import { settingsSection } from '../store.js';
@@ -83,6 +84,7 @@
       {:else if current === 'variaveis'}
         <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'administracao'}
+        <HostModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <ResetModule onError={(m) => (err = m)} />
       {/if}
     </div>

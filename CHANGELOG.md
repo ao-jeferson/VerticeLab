@@ -26,8 +26,10 @@
 - **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.
 - **Configurações em seções:** Geral, Usuários, Serviços, Notificações, Variáveis e Administração, no lugar de uma página única. As duas últimas só aparecem para administradores.
 - **VerticeLab como uma stack:** em Configurações e em Operação, os containers da plataforma viram uma linha só, que abre para mostrar cada um.
+- **Administração do servidor:** em Configurações → Administração, administradores mudam o nome e o fuso do servidor, buscam e instalam atualizações do sistema, reiniciam e desligam. Atualizar, reiniciar e desligar pedem a senha, e toda ação fica registrada. Riscos em `SECURITY.md`.
 
 ### Correções
+- **Voltar ao estado inicial:** a API aceitava o pedido de qualquer usuário com sessão. Agora só administradores podem.
 - **Publicação:** publicar de novo um app sem mudanças repete o pedido de deploy, útil quando o Komodo recusou o anterior.
 - **Versões dos apps:** a mensagem distingue voltar, avançar e aplicar uma versão.
 - **Assistente:** com o banco indisponível ou uma conta de instalação anterior, a tela explica o que houve em vez de só pedir login. O `install.sh` corrige a senha do banco quando o `infra/.env` é recriado.
@@ -41,6 +43,7 @@
 - Os IPs de rede local e Tailscale não têm mais valor padrão. Defina `LAN_IP` e `TAILSCALE_IP` no `infra/.env`. Sem `LAN_IP`, apps que só têm porta publicada ficam sem link.
 
 ### Alterações
+- `POST /api/system/power` e `VERTICELAB_POWER_CMD` saem. Use `POST /api/host/power`, que exige administrador e senha.
 - **Imagens fixadas:** cloudflared `2026.12.2`, Komodo Core e Periphery `1.19.5` e Kopia `0.23.1`, no lugar de `latest`.
 - **Traefik `v3.6`:** a v3.2 não lia os containers no Docker 29 e todas as rotas respondiam 404.
 - **Licença:** o projeto passa a usar a GNU AGPL-3.0.
