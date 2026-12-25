@@ -59,6 +59,19 @@ class HostAdminTest(unittest.TestCase):
                 host_admin.power("admin", "shutdown")
         self.run_mock.assert_not_called()
 
+    def test_docker_cleanup_only_touches_images_and_cache(self):
+        client = mock.MagicMock()
+        client.images.prune.return_value = {"SpaceReclaimed": 1_500_000_000}
+        client.api.prune_builds.return_value = {"SpaceReclaimed": None}
+        with mock.patch.object(host_admin.docker, "from_env", return_value=client):
+            self.assertEqual(host_admin.clean_docker("admin", False), "1,5 GB liberados")
+            client.images.prune.assert_called_with(filters={"dangling": True})
+            host_admin.clean_docker("admin", True)
+            client.images.prune.assert_called_with(filters={"dangling": False})
+        client.volumes.prune.assert_not_called()
+        client.containers.prune.assert_not_called()
+        self.assertEqual(self.statuses()[0], "aceito: 1,5 GB liberados")
+
     def test_state(self):
         self.run_mock.return_value = Result(
             0,
