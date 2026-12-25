@@ -5,6 +5,7 @@
   import { createEventDispatcher } from 'svelte';
   import { api, apiPost } from '../lib/api.js';
   import { t } from '../lib/i18n.js';
+  import VersionTag from './VersionTag.svelte';
 
   export let user = null;
   export let status = { steps: {} };
@@ -122,7 +123,8 @@
   async function loadAccess() {
     access = await api('/api/setup/access').catch(() => null);
   }
-  $: if (step === 4 && !finished) loadAccess();
+  // Na etapa Acesso entram só os IPs; na última, os links da configuração salva.
+  $: if ((step === 1 || step === 4) && !finished) loadAccess();
   $: accessText = access
     ? ['VerticeLab: endereços de acesso', '', 'Rede local', ...access.local.map((l) => `${l.name}: ${l.url}`),
        '', 'Público', ...access.public.map((l) => `${l.name}: ${l.url}`), access.public_note].join('\n').trim() + '\n'
@@ -206,7 +208,11 @@
   {:else if step === 1}
     <form class="wiz-form" on:submit|preventDefault={saveDomain}>
       <p class="muted">O domínio é opcional. Em branco, o painel, o Komodo e os apps abrem pelo IP do servidor, e o Kopia fica sem endereço. Com um domínio, o painel, o Komodo e o Kopia ficam em subdomínios dele.</p>
-      <label class="field">Domínio <input class="vl-input" bind:value={domain} on:input={() => (err = '')} placeholder="exemplo.com (opcional)" /></label>
+      <dl class="ips">
+        <div><dt>IP na rede local</dt><dd>{access ? access.lan_ip || location.hostname : 'Consultando…'}</dd></div>
+        <div><dt>IP público</dt><dd>{access ? access.wan_ip || 'Não foi possível descobrir agora' : 'Consultando…'}</dd></div>
+      </dl>
+      <label class="field">Domínio (opcional) <input class="vl-input" bind:value={domain} on:input={() => (err = '')} placeholder="exemplo.com" /></label>
       {#if domain.trim()}
       <fieldset class="exposure">
         <legend>Como o domínio chega até aqui</legend>
@@ -223,7 +229,7 @@
       {/if}
       {/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{domain.trim() ? 'Salvar domínio' : 'Continuar só com o IP'}</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{domain.trim() ? 'Salvar domínio' : 'Continuar sem domínio, só com o IP'}</button>
     </form>
 
   {:else if step === 2}
@@ -287,6 +293,7 @@
       {/if}
     </div>
   {/if}
+  <VersionTag />
 </section>
 
 <style>
@@ -391,6 +398,9 @@
     color: var(--vl-red);
     font-size: 13px;
   }
+  .ips { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; }
+  .ips dt { font-size: 12.5px; color: var(--vl-text-muted); }
+  .ips dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
   .access { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
   .access h2 { margin: 8px 0 0; font-size: 13px; font-weight: 600; }
   .access p { margin: 0; overflow-wrap: anywhere; }

@@ -68,7 +68,7 @@
           <option>Rede: bridge (padrão)</option>
           <option>Rede: traefik-public</option>
         </select>
-        <button class="vl-btn vl-btn-primary"><Check size={14} /> Guardar configuração</button>
+        <button class="vl-btn vl-btn-primary"><Check size={14} /> Salvar configuração</button>
       </div>
     </div>
   </div>

@@ -30,6 +30,7 @@ import host_net
 import infra_apply
 import notify
 import auth as authn
+from version import COMMIT, VERSION
 import setup_store as setupdb
 
 app = FastAPI(title="VerticeLab")
@@ -281,13 +282,13 @@ def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "1.2.0", "domain": DOMAIN, "catalog_count": len(CATALOG_CACHE)}
+    return {"status": "ok", "version": VERSION, "commit": COMMIT, "domain": DOMAIN, "catalog_count": len(CATALOG_CACHE)}
 
 
 @app.get("/api/admin/config")
 def get_admin_config():
     return {
-        "version": "2.2.0",
+        "version": VERSION,
         "domain": DOMAIN,
         "git_repo_url": GIT_REPO_URL or "Não configurado",
         "git_branch": GIT_BRANCH,
@@ -2366,15 +2367,20 @@ def _db(fn, *args):
 
 
 def _setup_status() -> dict:
+    # A marca de instalação fica no infra/.env: vale mesmo com o banco fora do ar.
+    installed_at = admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY) or None
     try:
+        # Cria a tabela aqui também: no início do painel o banco pode ainda não aceitar conexão.
+        setupdb.ensure_schema()
         cfg = setupdb.get_config()
     except Exception as exc:
         print(f"[setup] status indisponível: {type(exc).__name__}", flush=True)
-        return {"db_ok": False, "complete": False, "steps": {}}
+        error = "password" if "password authentication failed" in str(exc) else "unavailable"
+        return {"db_ok": False, "db_error": error, "complete": bool(installed_at), "installed_at": installed_at, "steps": {}}
     return {
         "db_ok": True,
-        "complete": bool(admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY)),
-        "installed_at": admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY) or None,
+        "complete": bool(installed_at),
+        "installed_at": installed_at,
         "steps": {
             "domain": bool(cfg.get("exposure") or cfg.get("domain")),
             "repo": bool(cfg.get("repo_url")),
@@ -2510,6 +2516,10 @@ async def setup_access(request: Request):
     # O IP que o navegador já usou é o mais confiável; senão, o da interface principal do servidor.
     host = request.url.hostname or ""
     lan = host if host_net.is_private_ipv4(host) else admin_sync.read_setting("LAN_IP") or host_net.lan_ip()
+    try:
+        wan = await _cached_async("wan_ip", 600, _fetch_wan_ip)
+    except httpx.HTTPError:
+        wan = ""
     local = [{"name": "Painel", "url": f"http://{lan}:8000"}] if lan else []
     if not domain and lan:
         local.append({"name": "Komodo", "url": f"http://{lan}:9120"})
@@ -2526,14 +2536,12 @@ async def setup_access(request: Request):
         )
     elif domain:
         note = "Sem o token do túnel, não há acesso público pelo domínio."
+    elif wan:
+        public = [{"name": "Painel", "url": f"http://{wan}:8000"}]
+        note = "Só abre fora da sua rede se a porta 8000 do roteador chegar a este servidor. É HTTP, sem criptografia: prefira uma VPN."
     else:
-        try:
-            wan = await _cached_async("wan_ip", 600, _fetch_wan_ip)
-            public = [{"name": "Painel", "url": f"http://{wan}:8000"}]
-            note = "Só abre fora da sua rede se a porta 8000 do roteador chegar a este servidor. É HTTP, sem criptografia: prefira uma VPN."
-        except httpx.HTTPError:
-            note = "Não foi possível descobrir o IP público agora."
-    return {"local": local, "public": public, "public_note": note}
+        note = "Não foi possível descobrir o IP público agora."
+    return {"lan_ip": lan, "wan_ip": wan, "local": local, "public": public, "public_note": note}
 
 
 def _setup_deps(cfg: dict) -> None:

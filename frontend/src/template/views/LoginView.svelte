@@ -3,6 +3,10 @@
   import { Lock, User, LogIn } from 'lucide-svelte';
   import { createEventDispatcher } from 'svelte';
   import { apiPost } from '../../lib/api.js';
+  import VersionTag from '../../components/VersionTag.svelte';
+
+  // Assistente começado e não concluído: o login serve para retomá-lo.
+  export let resuming = false;
 
   const dispatch = createEventDispatcher();
 
@@ -50,9 +54,20 @@
       </div>
     </div>
 
+    {#if resuming}
+      <div class="resume-note">
+        <p>A configuração deste servidor começou e não foi concluída. Entre com o administrador já criado para continuar.</p>
+        <details>
+          <summary>Não tenho essa conta</summary>
+          <p>Para recomeçar pela criação do administrador, rode no servidor e recarregue a página:</p>
+          <code>docker exec verticelab-ui python -c "import auth; auth.reset_store()" && docker restart verticelab-ui</code>
+        </details>
+      </div>
+    {/if}
+
     <form class="login-form" on:submit|preventDefault={handleLogin}>
       <label class="field">
-        <span>Utilizador ou e-mail</span>
+        <span>Usuário</span>
         <div class="input-icon">
           <User size={16} />
           <input class="vl-input" type="text" bind:value={username} placeholder="admin" />
@@ -60,7 +75,7 @@
       </label>
 
       <label class="field">
-        <span>Palavra-passe</span>
+        <span>Senha</span>
         <div class="input-icon">
           <Lock size={16} />
           <input class="vl-input" type="password" bind:value={password} placeholder="••••••••" />
@@ -70,7 +85,7 @@
       <div class="login-opts">
         <label class="check-row">
           <input type="checkbox" bind:checked={remember} />
-          <span>Manter sessão iniciada</span>
+          <span>Manter conectado</span>
         </label>
         <button class="link-plain" type="button" on:click={() => (recovering = true)}>Esqueceu?</button>
       </div>
@@ -82,6 +97,7 @@
         <LogIn size={16} /> Entrar no painel
       </button>
     </form>
+    <VersionTag />
   </div>
 </div>
 {/if}
@@ -89,6 +105,10 @@
 <style>
   .link-plain { background: none; border: 0; padding: 0; font: inherit; color: var(--vl-accent); cursor: pointer; }
   .forgot-note { font-size: 12.5px; color: var(--vl-text-muted); margin: 8px 0 0; }
+  .resume-note { font-size: 13px; color: var(--vl-text-muted); }
+  .resume-note p { margin: 0 0 6px; }
+  .resume-note summary { cursor: pointer; color: var(--vl-accent); }
+  .resume-note code { display: block; margin-top: 6px; overflow-wrap: anywhere; color: var(--vl-text); }
   .login-wrap {
     min-height: calc(100vh - 96px);
     display: flex;

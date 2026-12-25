@@ -57,7 +57,18 @@ EOF
   echo "infra/.env criado com segredos gerados (permissão 600)."
 fi
 
+# Commit mostrado no login e no assistente, para saber qual build está no ar.
+REPO_DIR="$(dirname "$INFRA_DIR")"
+VERTICELAB_COMMIT="$(git -c safe.directory="$REPO_DIR" -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || true)"
+export VERTICELAB_COMMIT
+
 echo "Subindo a base do VerticeLab (banco e painel)..."
 docker compose -f "$INFRA_DIR/docker-compose.yml" --env-file "$INFRA_DIR/.env" up -d --build
+
+# O Postgres só lê a senha do .env ao criar o banco. Se o volume é de uma instalação
+# anterior e o .env foi recriado, as senhas divergem e o assistente não abre.
+PG_PASSWORD="$(sed -n 's/^VERTICELAB_PG_PASSWORD=//p' "$INFRA_DIR/.env")"
+echo "ALTER USER verticelab PASSWORD :'pw';" \
+  | docker exec -i verticelab-postgres psql -q -U verticelab -d verticelab -v ON_ERROR_STOP=1 -v pw="$PG_PASSWORD"
 
 echo "=== Base instalada. Abra http://IP-DA-VM:8000 e conclua o assistente de primeiro uso ==="

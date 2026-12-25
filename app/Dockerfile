@@ -26,5 +26,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ ./
 COPY --from=frontend-build /build/dist ./frontend-dist
 
+# Commit mostrado no login e no assistente. Fica no fim para não invalidar o cache do build.
+ARG VERTICELAB_COMMIT=""
+ENV VERTICELAB_COMMIT=$VERTICELAB_COMMIT
+
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
