@@ -1,6 +1,7 @@
 <script>
   import { Bell, X, AlertTriangle, Info } from 'lucide-svelte';
   import { notifications } from '../../lib/notifications.js';
+  import { formatWhen } from '../../lib/versions.js';
 
   export let open = false;
   export let onClose = () => {};
@@ -21,7 +22,7 @@
           <li class="notif-item {n.level}">
             {#if n.level === 'alerta'}<AlertTriangle size={14} />{:else}<Info size={14} />{/if}
             <span>{n.text}</span>
-            {#if n.time}<time>{n.time}</time>{/if}
+            {#if n.time}<time>{formatWhen(n.time)}</time>{/if}
           </li>
         {/each}
       </ul>

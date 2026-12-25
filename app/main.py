@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 import admin_sync
 import config_history
+from deploys import DeployTracker
 import host_admin
 import host_helper
 import host_info
@@ -257,7 +258,8 @@ ACTIVITY_LOG: list[dict] = []
 
 
 def _log_activity(action: str, detail: str):
-    ACTIVITY_LOG.insert(0, {"time": time.strftime("%H:%M:%S"), "action": action, "detail": detail})
+    # Com fuso: o container roda em UTC, e cada tela mostra o horário local de quem olha.
+    ACTIVITY_LOG.insert(0, {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "action": action, "detail": detail})
     del ACTIVITY_LOG[30:]
 
 
@@ -353,6 +355,20 @@ def _cached_sync(key: str, ttl: float, producer):
 def _invalidate(*keys: str) -> None:
     for key in keys:
         _TTL_CACHE.pop(key, None)
+
+
+def _deploy_done(update_id: str) -> bool:
+    try:
+        update = _komodo_call_sync("read", "GetUpdate", {"id": update_id})
+    except HTTPException:
+        return False  # Sem resposta do Komodo, não dá para afirmar que terminou.
+    if not isinstance(update, dict) or update.get("status") != "Complete":
+        return False
+    _invalidate("containers")  # A lista em cache ainda mostra a versão antiga.
+    return True
+
+
+DEPLOYS = DeployTracker(_deploy_done)
 
 
 # ---------- métricas do host: amostragem em segundo plano ----------
@@ -655,6 +671,8 @@ def _komodo_sync_and_deploy(app_id: str) -> tuple[list[str], str]:
     try:
         update = _komodo_call_sync("execute", "DeployStack", {"stack": app_id})
         update_id = ((update.get("_id") or {}).get("$oid") or "") if isinstance(update, dict) else ""
+        if update_id:
+            DEPLOYS.requested(app_id, update_id)
     except HTTPException as e:
         warnings.append(f"DeployStack: {e.detail}")
     _invalidate("komodo_stacks")
@@ -1384,7 +1402,7 @@ def get_deploy_history():
     if not REPO_DIR.exists():
         return {"history": []}
     try:
-        out = _run_git(["log", "-n", "15", "--pretty=format:%h|%ad|%s", "--date=short"], cwd=REPO_DIR)
+        out = _run_git(["log", "-n", "15", "--pretty=format:%h|%cI|%s"], cwd=REPO_DIR)
         items = []
         for line in out.splitlines():
             parts = line.split("|", 2)
@@ -1419,7 +1437,7 @@ def _app_service_images(app_name: str) -> dict[str, str]:
 
 def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
     out = _run_git(
-        ["log", f"-n{limit}", "--pretty=format:%h|%ad|%an|%s", "--date=short", "--", f"{APPS_DIR}/{app_name}"],
+        ["log", f"-n{limit}", "--pretty=format:%h|%cI|%an|%s", "--", f"{APPS_DIR}/{app_name}"],
         cwd=REPO_DIR,
     )
     commits = []
@@ -1742,6 +1760,8 @@ def app_gitops(name: str):
     repo_ready = (REPO_DIR / ".git").exists()
     app_exists = repo_ready and (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists()
 
+    # Antes de ler os containers: o fim do deploy descarta a lista antiga do cache.
+    deploying = DEPLOYS.is_running(name)
     # Mesmo cache de 5 s de /api/containers: listar o Docker sem cache leva ~27 s com 100+ containers.
     containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
     running = next((c for c in containers if c["name"] == name), None)
@@ -1759,6 +1779,8 @@ def app_gitops(name: str):
         drift["reason"] = "Repositório GitOps ainda não sincronizado. Configure GIT_REPO_URL e GITHUB_TOKEN."
     elif not app_exists:
         drift["reason"] = "Este app não tem pasta no repositório."
+    elif deploying:
+        drift.update(state="deploying", reason="Deploy em andamento. A comparação volta quando ele terminar.")
     elif running is None:
         drift["reason"] = "Nenhum container com este nome foi encontrado no Docker."
     else:
@@ -2032,7 +2054,8 @@ def publish_app(req: PublishRequest):
             _commit_and_push(f"feat(app): publica {req.app_id} via VerticeLab")
     _log_activity("publicar", f"{req.app_id} enviado ao Git e ao Komodo")
 
-    komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id)
+    with DEPLOYS.preparing(req.app_id):
+        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id)
 
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
@@ -2130,7 +2153,7 @@ def app_apply_version(name: str, sha: str, request: Request):
     _app_repo_ready(name)
     if not APP_SHA_RE.match(sha):
         raise HTTPException(status_code=400, detail="Versão inválida.")
-    with _repo_lock:
+    with DEPLOYS.preparing(name), _repo_lock:
         _sync_apps_repo()
         if sha not in {v["sha"] for v in _app_versions(name)}:
             raise HTTPException(status_code=404, detail="Essa versão não está no histórico deste app.")
@@ -2144,7 +2167,7 @@ def app_history_move(name: str, direction: str, request: Request):
     if direction not in ("back", "forward"):
         raise HTTPException(status_code=400, detail="Use back ou forward.")
     _app_repo_ready(name)
-    with _repo_lock:
+    with DEPLOYS.preparing(name), _repo_lock:
         _sync_apps_repo()
         versions = _app_versions(name)
         pos = _app_position(name, versions)
