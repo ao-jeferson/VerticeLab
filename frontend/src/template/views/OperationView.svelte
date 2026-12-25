@@ -1,8 +1,9 @@
 <script>
   import { AlertTriangle, Server, Thermometer, Activity, Box } from 'lucide-svelte';
-  import { system, containers, routes, history } from '../../lib/live.js';
+  import { system, containers, routes, history, installedApps } from '../../lib/live.js';
   import { formatUptime, fullVolumes } from '../../lib/host.js';
-  import { hostDetail } from '../store.js';
+  import { hostDetail, openAppPanel } from '../store.js';
+  import { appOfContainer } from '../../lib/apps.js';
   import { splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
@@ -24,6 +25,10 @@
     ...stopped.map((c) => `Container parado: ${c.name}`),
     ...downRoutes.map((r) => `Rota fora do ar: ${r.name}`),
   ];
+  function openContainer(name) {
+    const app = appOfContainer($installedApps.data ?? [], name);
+    if (app) openAppPanel(app);
+  }
   $: deploys = $history.data?.history ?? [];
 </script>
 
@@ -120,7 +125,7 @@
           </PlatformStack>
         {/if}
         {#each platform.others as c}
-          <div class="deploy-item">
+          <button type="button" class="deploy-item open-app" title={`Detalhes e controles de ${c.name}`} on:click={() => openContainer(c.name)}>
             <div>
               <strong>{c.name}</strong>
               <div class="d-host">{c.image} · {c.project}</div>
@@ -128,7 +133,7 @@
             <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
               {c.status}
             </span>
-          </div>
+          </button>
         {:else}
           {#if $containers.loading}<Loading text="Carregando containers…" />{:else if !platform.stack}<p class="muted">{$containers.data?.error ? `Docker indisponível: ${$containers.data.error}` : 'Nenhum container.'}</p>{/if}
         {/each}
@@ -158,6 +163,8 @@
 
 
 <style>
+  .open-app { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .open-app:hover { background: var(--vl-surface-hover); }
   .hw-btn { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
   .disks-btn { flex-direction: column; align-items: flex-start; }
   .hw-btn:hover { text-decoration: underline; }
