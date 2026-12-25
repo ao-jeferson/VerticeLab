@@ -34,6 +34,10 @@
 - **Administração do servidor:** em Configurações → Administração, administradores mudam o nome e o fuso do servidor, buscam e instalam atualizações do sistema, reiniciam e desligam. Atualizar, reiniciar e desligar pedem a senha, e toda ação fica registrada. Riscos em `SECURITY.md`.
 
 ### Correções
+- **Token do GitHub:** o assistente recusa um token que só lê o repositório e explica qual permissão falta.
+- **Instalação de apps:** a Loja e a troca de versão esperam o Komodo terminar e mostram o motivo quando a instalação falha.
+- **Envio recusado:** se o repositório recusa o envio, o painel desfaz a publicação. O app não aparece na lista nem vai junto na próxima.
+- **Portas:** o endereço do app aparece também quando o `docker-compose.yml` próprio declara a porta em outro formato.
 - **Voltar ao estado inicial:** a API aceitava o pedido de qualquer usuário com sessão. Agora só administradores podem.
 - **Nome do host:** o painel mostra o nome do servidor, não o id do container.
 - **Aparência:** o controle de transparência dos painéis volta a funcionar no tema escuro.

@@ -6,9 +6,10 @@ Para um deploy funcionar, o Komodo precisa de três coisas, criadas aqui quando 
 - um Stack para cada app, com o docker-compose.yml que está no Git.
 
 Tudo pode ser repetido: o que já existe é aproveitado. Nomes e campos da API conferidos no
-cliente oficial 1.19.5 (npm komodo_client). Este módulo ainda não rodou contra um Komodo real.
+cliente oficial 1.19.5 (npm komodo_client).
 """
 
+import re
 import threading
 import time
 
@@ -112,3 +113,12 @@ def ensure_stack(app_id: str, compose: str, environment: str = "") -> None:
             if info.get("repo") or info.get("linked_repo") or info.get("files_on_host"):
                 return
             _call(client, "write", "UpdateStack", {"id": stack["id"], "config": {"file_contents": compose}})
+
+
+def failure_reason(update: dict) -> str:
+    """Resumo do erro de um deploy: a etapa que falhou e o fim da saída dela."""
+    failed = next((log for log in update.get("logs") or [] if not log.get("success")), None)
+    if failed is None:
+        return "o Komodo não informou o motivo"
+    text = re.sub(r"\x1b\[[0-9;]*m|<[^>]+>", "", failed.get("stderr") or failed.get("stdout") or "").strip()
+    return f"{failed.get('stage') or 'deploy'}: {text[-400:]}" if text else f"falha em {failed.get('stage') or 'deploy'}"
