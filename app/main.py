@@ -1099,6 +1099,20 @@ def get_deploy_history():
 PUBLISH_ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,80}")
 
 
+def _sync_stacks_repo() -> None:
+    """Deixa REPO_DIR pronto na branch configurada. Funciona também com remoto vazio (repositório novo)."""
+    if not REPO_DIR.exists():
+        _run_git(["clone", _auth_repo_url(), str(REPO_DIR)])
+        remote_ref = f"origin/{GIT_BRANCH}"
+        has_branch = subprocess.run(
+            ["git", "rev-parse", "--verify", "-q", remote_ref], cwd=str(REPO_DIR), capture_output=True
+        ).returncode == 0
+        # clone de repositório vazio não tem a branch: cria a local sem ponto de partida
+        _run_git(["checkout", "-B", GIT_BRANCH, remote_ref] if has_branch else ["checkout", "-B", GIT_BRANCH], cwd=REPO_DIR)
+    else:
+        _run_git(["pull", "--rebase", "origin", GIT_BRANCH], cwd=REPO_DIR)
+
+
 def _validate_publish_request(req: PublishRequest) -> None:
     # app_id vira nome de pasta (stacks/<app_id>) e de container: aceita só o padrão seguro.
     if not PUBLISH_ID_RE.fullmatch(req.app_id):
@@ -1181,11 +1195,7 @@ def publish_app(req: PublishRequest):
     _validate_publish_request(req)
     compose_content = _build_stack_compose(req)
     sub = (req.subdomain or req.app_id).strip().lower()
-    repo_url = _auth_repo_url()
-    if not REPO_DIR.exists():
-        _run_git(["clone", "--branch", GIT_BRANCH, repo_url, str(REPO_DIR)])
-    else:
-        _run_git(["pull", "--rebase", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    _sync_stacks_repo()
 
     _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
     _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
@@ -1263,11 +1273,7 @@ GEO_COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
 
 
 def _sync_repo() -> None:
-    repo_url = _auth_repo_url()
-    if not REPO_DIR.exists():
-        _run_git(["clone", "--branch", GIT_BRANCH, repo_url, str(REPO_DIR)])
-    else:
-        _run_git(["pull", "--rebase", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    _sync_stacks_repo()
     _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
     _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
 
