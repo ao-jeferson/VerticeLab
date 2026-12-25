@@ -6,6 +6,7 @@
   } from 'lucide-svelte';
   import { readable } from 'svelte/store';
   import StoreView from '../views/StoreView.svelte';
+  import AppearanceView from '../views/AppearanceView.svelte';
   import { mobileTab, storeApp, themeState } from '../store.js';
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
   import AppVersions from '../../components/AppVersions.svelte';
@@ -137,6 +138,8 @@
     <main class="m-content">
       {#if $mobileTab === 'loja'}
       <StoreView onOpenApps={openApp} />
+      {:else if $mobileTab === 'mais'}
+      <AppearanceView />
       {:else}
       <div class="m-greet">
         <h1>Início</h1>
@@ -178,7 +181,7 @@
       <div class="m-services-grid">
         {#each services as srv}
           <button class="m-srv-card vl-glass" on:click={() => openApp(srv.name)}>
-            <div class="m-srv-icon" style="background: #0ea5e922; color: #0ea5e9">
+            <div class="m-srv-icon" style="background: var(--vl-blue-soft); color: var(--vl-blue)">
               <svelte:component this={Globe} size={22} />
             </div>
             <div class="m-srv-name">{srv.name}</div>
@@ -259,7 +262,7 @@
     height: 32px;
     border-radius: 9px;
     background: var(--vl-accent);
-    color: #fff;
+    color: var(--vl-on-accent);
     font-weight: 800;
     display: flex;
     align-items: center;
@@ -394,7 +397,7 @@
 
   .m-sec-head span {
     font-size: 12px;
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     cursor: pointer;
   }
 
@@ -569,7 +572,7 @@
   }
 
   .m-tab.active {
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     font-weight: 600;
   }
 </style>

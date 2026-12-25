@@ -1,6 +1,11 @@
 <script>
-  import { Sun, Moon, Check, Sparkles, Image as ImageIcon } from 'lucide-svelte';
-  import { themeState, ACCENT_COLORS, WALLPAPERS } from '../store.js';
+  import { Sun, Moon, Check, Sparkles, Type, Eye, Image as ImageIcon } from 'lucide-svelte';
+  import { themeState, resolvedTheme, ACCENT_COLORS, TEXT_COLORS, WALLPAPERS } from '../store.js';
+
+  $: ratios = $resolvedTheme.ratios;
+  $: adjusted = $resolvedTheme.adjusted;
+  const ratio = (n) => `${n.toFixed(1).replace('.', ',')}:1`;
+  const isPreset = (list, hex) => list.some((c) => c.hex.toLowerCase() === hex.toLowerCase());
 
   function setMode(mode) {
     themeState.update((s) => ({ ...s, mode }));
@@ -8,6 +13,10 @@
 
   function setAccent(hex) {
     themeState.update((s) => ({ ...s, accent: hex }));
+  }
+
+  function setTextColor(hex) {
+    themeState.update((s) => ({ ...s, textColor: hex }));
   }
 
   function setWallpaper(id) {
@@ -122,7 +131,50 @@
               <span class="c-name">{color.name}</span>
             </button>
           {/each}
+          <label class="accent-btn" class:selected={!isPreset(ACCENT_COLORS, $themeState.accent)}>
+            <input class="swatch" type="color" value={$themeState.accent} on:input={(e) => setAccent(e.currentTarget.value)} aria-label="Outra cor de destaque" />
+            <span class="c-name">Outra</span>
+          </label>
         </div>
+        {#if adjusted.accent}
+          <p class="note">Esta cor quase some neste fundo. O painel usa <span class="used-color" style="background: {adjusted.accent.to}"></span> {adjusted.accent.to} no lugar.</p>
+        {/if}
+      </div>
+
+      <div class="panel vl-glass">
+        <div class="panel-title"><Type size={16} /> Cor da fonte</div>
+        <div class="accent-row">
+          {#each TEXT_COLORS as color}
+            <button
+              class="accent-btn"
+              class:selected={$themeState.textColor === color.hex}
+              on:click={() => setTextColor(color.hex)}
+            >
+              <span class="swatch" class:auto={!color.hex} style={color.hex ? `background: ${color.hex}` : ''}></span>
+              <span class="c-name">{color.name}</span>
+            </button>
+          {/each}
+          <label class="accent-btn" class:selected={!isPreset(TEXT_COLORS, $themeState.textColor)}>
+            <input class="swatch" type="color" value={$themeState.textColor || $resolvedTheme.vars['--vl-text']} on:input={(e) => setTextColor(e.currentTarget.value)} aria-label="Outra cor de fonte" />
+            <span class="c-name">Outra</span>
+          </label>
+        </div>
+        {#if adjusted.text}
+          <p class="note">Esta cor não dá leitura neste fundo. O painel usa <span class="used-color" style="background: {adjusted.text.to}"></span> {adjusted.text.to} no lugar.</p>
+        {/if}
+      </div>
+
+      <div class="panel vl-glass">
+        <div class="panel-title"><Eye size={16} /> Leitura garantida</div>
+        <p class="note">O painel mede o papel de parede e corrige as cores para o texto nunca sumir no fundo. O mínimo é 4,5:1.</p>
+        <dl class="ratios">
+          <div><dt>Texto</dt><dd>{ratio(ratios.text)}</dd></div>
+          <div><dt class="muted">Texto secundário</dt><dd>{ratio(ratios.muted)}</dd></div>
+          <div><dt class="accent">Destaque</dt><dd>{ratio(ratios.accent)}</dd></div>
+        </dl>
+        {#if $resolvedTheme.veilRaised}
+          <p class="note">Esta imagem é {$themeState.mode === 'dark' ? 'clara' : 'escura'} para o tema escolhido, então foi {$themeState.mode === 'dark' ? 'escurecida' : 'clareada'} em {Math.round($resolvedTheme.veil * 100)}%.</p>
+        {/if}
       </div>
     </div>
   </div>
@@ -212,7 +264,7 @@
     height: 20px;
     border-radius: 50%;
     background: var(--vl-accent);
-    color: #fff;
+    color: var(--vl-on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -308,6 +360,49 @@
     height: 28px;
     border-radius: 50%;
   }
+
+  input.swatch {
+    padding: 0;
+    border: 1px solid var(--vl-border-strong);
+    background: none;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  input.swatch::-webkit-color-swatch-wrapper { padding: 0; }
+  input.swatch::-webkit-color-swatch { border: 0; }
+
+  .swatch.auto {
+    background: linear-gradient(135deg, #f3f4f6 50%, #111827 50%);
+    border: 1px solid var(--vl-border-strong);
+  }
+
+  .note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--vl-text-muted);
+  }
+
+  .used-color {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    border: 1px solid var(--vl-border-strong);
+    vertical-align: -2px;
+  }
+
+  .ratios {
+    margin: 0;
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .ratios div { display: flex; justify-content: space-between; }
+  .ratios dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .ratios .muted { color: var(--vl-text-muted); }
+  .ratios .accent { color: var(--vl-accent-text); }
 
   .c-name {
     font-size: 11.5px;

@@ -251,7 +251,7 @@
   }
 
   .link-accent {
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     font-weight: 500;
   }
 
@@ -341,7 +341,7 @@
     height: 44px;
     border-radius: 50%;
     border: 1px solid var(--vl-accent);
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     display: flex;
     align-items: center;
     justify-content: center;

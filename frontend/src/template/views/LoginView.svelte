@@ -104,11 +104,11 @@
 {/if}
 
 <style>
-  .link-plain { background: none; border: 0; padding: 0; font: inherit; color: var(--vl-accent); cursor: pointer; }
+  .link-plain { background: none; border: 0; padding: 0; font: inherit; color: var(--vl-accent-text); cursor: pointer; }
   .forgot-note { font-size: 12.5px; color: var(--vl-text-muted); margin: 8px 0 0; }
   .resume-note { font-size: 13px; color: var(--vl-text-muted); }
   .resume-note p { margin: 0 0 6px; }
-  .resume-note summary { cursor: pointer; color: var(--vl-accent); }
+  .resume-note summary { cursor: pointer; color: var(--vl-accent-text); }
   .resume-note code { display: block; margin-top: 6px; overflow-wrap: anywhere; color: var(--vl-text); }
   .login-wrap {
     min-height: calc(100vh - 96px);
@@ -202,7 +202,7 @@
   }
 
   .login-opts a {
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     text-decoration: none;
   }
 
