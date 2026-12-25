@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import threading
 import time
@@ -200,6 +201,47 @@ def change_password(username: str, current: str, new: str, keep_token: Optional[
         _save_sessions()
 
 
+USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{3,32}$")
+
+
+def is_first_run() -> bool:
+    """True enquanto o administrador ainda é o usuário padrão, sem conta criada pelo assistente."""
+    with _lock:
+        user = _read_store()["users"].get(DEFAULT_USER) or {}
+        return bool(user.get("must_change_password"))
+
+
+def create_first_admin(username: str, password: str) -> None:
+    """Troca o usuário padrão pelo administrador escolhido no assistente.
+
+    Só funciona uma vez, enquanto is_first_run() for verdadeiro. Levanta PermissionError
+    se a conta já existe e ValueError com mensagem para o usuário se os dados não forem válidos.
+    """
+    if not USERNAME_RE.match(username):
+        raise ValueError("Usuário: de 3 a 32 caracteres, letras, números, ponto, traço ou underline.")
+    if len(password) < MIN_PASSWORD_LEN:
+        raise ValueError(f"A senha precisa ter pelo menos {MIN_PASSWORD_LEN} caracteres.")
+    if password.lower() == username.lower():
+        raise ValueError("A senha não pode ser igual ao usuário.")
+    with _lock:
+        store = _read_store()
+        if not (store["users"].get(DEFAULT_USER) or {}).get("must_change_password"):
+            raise PermissionError("Administrador já criado.")
+        store["users"] = {
+            username: {
+                "password": hash_password(password),
+                "role": "admin",
+                "must_change_password": False,
+                "created_at": int(time.time()),
+            }
+        }
+        _write_store(store)
+        # Derruba as sessões do usuário padrão.
+        for key in [k for k, (u, _) in _sessions.items() if u == DEFAULT_USER]:
+            _sessions.pop(key, None)
+        _save_sessions()
+
+
 def is_locked(ip: str) -> bool:
     now = time.time()
     with _lock:
@@ -220,3 +262,137 @@ def clear_failures(ip: str) -> None:
 
 # Carrega as sessões salvas ao importar o módulo (sobrevive a reinícios do container).
 _sessions.update(_load_sessions())
+
+
+SUPPORTED_LANGUAGES = {"pt-BR": "Português (Brasil)", "en": "English"}
+DEFAULT_LANGUAGE = "pt-BR"
+ROLES = {"admin", "user"}
+
+
+def user_role(user: dict) -> str:
+    # Contas antigas, criadas sem papel, eram administradoras.
+    return user.get("role") or "admin"
+
+
+def list_users() -> list[dict]:
+    with _lock:
+        users = _read_store()["users"]
+    return [
+        {
+            "username": name,
+            "role": user_role(data),
+            "language": data.get("language", DEFAULT_LANGUAGE),
+            "created_at": data.get("created_at"),
+            "must_change_password": bool(data.get("must_change_password")),
+        }
+        for name, data in sorted(users.items())
+    ]
+
+
+def create_user(username: str, password: str, role: str) -> None:
+    if not USERNAME_RE.match(username):
+        raise ValueError("Usuário: de 3 a 32 caracteres, letras, números, ponto, traço ou underline.")
+    if len(password) < MIN_PASSWORD_LEN:
+        raise ValueError(f"A senha precisa ter pelo menos {MIN_PASSWORD_LEN} caracteres.")
+    if role not in ROLES:
+        raise ValueError("Papel inválido: use admin ou user.")
+    with _lock:
+        store = _read_store()
+        if username in store["users"]:
+            raise ValueError("Já existe um usuário com este nome.")
+        store["users"][username] = {
+            "password": hash_password(password),
+            "role": role,
+            "must_change_password": False,
+            "created_at": int(time.time()),
+        }
+        _write_store(store)
+
+
+def delete_user(username: str, actor: str) -> None:
+    if username == actor:
+        raise ValueError("Você não pode remover a própria conta.")
+    with _lock:
+        store = _read_store()
+        target = store["users"].get(username)
+        if target is None:
+            raise KeyError(username)
+        if user_role(target) == "admin" and sum(
+            1 for u in store["users"].values() if user_role(u) == "admin"
+        ) <= 1:
+            raise ValueError("Não é possível remover o último administrador.")
+        del store["users"][username]
+        _write_store(store)
+        for key in [k for k, (u, _) in _sessions.items() if u == username]:
+            _sessions.pop(key, None)
+        _save_sessions()
+
+
+def set_language(username: str, language: str) -> None:
+    if language not in SUPPORTED_LANGUAGES:
+        raise ValueError("Idioma não suportado.")
+    with _lock:
+        store = _read_store()
+        if username not in store["users"]:
+            raise KeyError(username)
+        store["users"][username]["language"] = language
+        _write_store(store)
+
+
+def reset_store() -> None:
+    """Volta ao estado inicial: remove todas as contas e sessões e recria o usuário padrão pendente."""
+    with _lock:
+        AUTH_FILE.unlink(missing_ok=True)
+        _sessions.clear()
+        _save_sessions()
+    ensure_auth_store()
+
+
+# ---------- Recuperação de senha: código de 6 dígitos com validade curta ----------
+
+RECOVERY_TTL = 900          # 15 minutos
+RECOVERY_MAX_ATTEMPTS = 5
+RECOVERY_COOLDOWN = 60      # um código novo por minuto, por usuário
+_recovery: dict[str, dict] = {}
+
+
+def request_recovery(username: str) -> Optional[str]:
+    """Gera um código para o usuário, se ele existir. Devolve o código em claro (só para envio)."""
+    if get_user(username) is None:
+        return None
+    now = time.time()
+    with _lock:
+        current = _recovery.get(username)
+        if current and current["expires"] - RECOVERY_TTL + RECOVERY_COOLDOWN > now:
+            return None
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        _recovery[username] = {"hash": hash_password(code), "expires": now + RECOVERY_TTL, "attempts": 0}
+    return code
+
+
+def confirm_recovery(username: str, code: str, new_password: str) -> None:
+    if len(new_password) < MIN_PASSWORD_LEN:
+        raise ValueError(f"A senha precisa ter pelo menos {MIN_PASSWORD_LEN} caracteres.")
+    if new_password.lower() == username.lower():
+        raise ValueError("A senha não pode ser igual ao usuário.")
+    with _lock:
+        rec = _recovery.get(username)
+        if not rec or rec["expires"] < time.time():
+            _recovery.pop(username, None)
+            raise ValueError("Código inválido ou expirado. Peça um novo.")
+        rec["attempts"] += 1
+        if rec["attempts"] > RECOVERY_MAX_ATTEMPTS:
+            _recovery.pop(username, None)
+            raise ValueError("Muitas tentativas. Peça um novo código.")
+        if not verify_password(code.strip(), rec["hash"]):
+            raise ValueError("Código inválido ou expirado. Peça um novo.")
+        store = _read_store()
+        if username not in store["users"]:
+            raise ValueError("Código inválido ou expirado. Peça um novo.")
+        store["users"][username]["password"] = hash_password(new_password)
+        store["users"][username]["must_change_password"] = False
+        _write_store(store)
+        _recovery.pop(username, None)
+        for key in [k for k, (u, _) in _sessions.items() if u == username]:
+            _sessions.pop(key, None)
+        _save_sessions()

@@ -1,124 +1,151 @@
 <script>
-  import {
-    GitBranch,
-    GitCommit,
-    GitPullRequest,
-    RotateCcw,
-    FileDiff,
-    AlertTriangle,
-    CheckCircle2,
-    ExternalLink,
-    Copy,
-    FolderGit2,
-    Server,
-  } from 'lucide-svelte';
+  import { GitPullRequest, FolderGit2, AlertTriangle } from 'lucide-svelte';
+  import { readable } from 'svelte/store';
+  import { apps, appGitops } from '../../lib/live.js';
 
-  const metaCards = [
-    { label: 'ROTA', value: 'fotos.dominio', sub: 'Traefik · ativo' },
-    { label: 'COMMIT', value: 'a3f9c1e', sub: 'apps/immich/kustomization.yaml' },
-    { label: 'BRANCH', value: 'main', sub: 'origin/main · sincronizado' },
-    { label: 'ÚLTIMO DEPLOY', value: 'há 18 min', sub: 'Hoje, 14:32 · 42s' },
-    { label: 'HEALTHCHECK', value: '200 OK', sub: '42 ms · /api/server/ping' },
-    { label: 'BACKUP STATUS', value: 'Sucesso', sub: 'Hoje, 03:00 · 1,2 TB' },
+  let chosen = null;
+  $: selected = chosen ?? $apps.data?.apps?.[0]?.name ?? null;
+  $: detail = selected ? appGitops(selected) : readable({ data: null, error: null, loading: false });
+  $: d = $detail.data;
+  $: runtime = d?.runtime ?? null;
+  $: drift = d?.drift ?? null;
+  $: commits = d?.timeline?.commits ?? [];
+  $: activity = d?.timeline?.activity ?? [];
+  $: timeline = [
+    ...activity.map((a) => ({ title: a.action, tag: '', meta: a.detail, time: a.time, ok: true })),
+    ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: c.date, ok: true })),
   ];
-
-  const timeline = [
-    { title: 'Deploy concluído', tag: 'v1.118.0', meta: 'a3f9c1e · apps/immich · 42s · 3 recursos aplicados', time: 'há 18 min', ok: true },
-    { title: 'Commit a3f9c1e', tag: '', meta: 'chore(immich): bump image to v1.118.0 · @thiago', time: 'há 18 min', ok: true },
-    { title: 'Deploy concluído', tag: 'v1.117.1', meta: '8b2e41a · apps/immich · 38s · 2 recursos aplicados', time: 'ontem, 21:14', ok: true },
-    { title: 'Rollback executado', tag: '', meta: 'para 7c1d9f0 · Solicitado por @thiago', time: '12 de mai, 18:40', ok: false },
-  ];
-
-  const resources = [
-    { name: 'immich-server', desc: 'Deployment · 1/1 · 284 MiB', status: 'Running' },
-    { name: 'immich-web', desc: 'Deployment · 1/1 · 96 MiB', status: 'Running' },
-    { name: 'immich-redis', desc: 'StatefulSet · 1/1 · 64 MiB', status: 'Running' },
-    { name: 'immich-db', desc: 'PostgreSQL 16 · PVC 40 GiB', status: 'Running' },
-    { name: 'immich-proxy', desc: 'Service · fotos.dominio', status: 'Healthy' },
-  ];
+  $: lastDeploy = d?.last_deploy ?? null;
 </script>
 
 <section class="page">
-  <div class="app-hero vl-glass">
-    <div class="hero-left">
-      <div class="hero-icon"><FolderGit2 size={24} /></div>
-      <div>
-        <div class="hero-title">
-          <h1>Immich</h1>
-          <span class="vl-badge vl-badge-green">Healthy</span>
+  {#if !$apps.data}
+    <p class="muted">{$apps.error ? `Não foi possível listar os apps: ${$apps.error}` : 'Carregando apps…'}</p>
+  {:else if !selected}
+    <p class="muted">Nenhum app encontrado: nem stacks no repositório GitOps, nem projetos Compose rodando.</p>
+  {:else}
+    <div class="app-hero vl-glass">
+      <div class="hero-left">
+        <div class="hero-icon"><FolderGit2 size={24} /></div>
+        <div>
+          <div class="hero-title">
+            <h1>{selected}</h1>
+            {#if runtime}
+              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{runtime.status}</span>
+            {:else}
+              <span class="vl-badge">não está rodando</span>
+            {/if}
+          </div>
+          <p>{d?.git?.stack_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
         </div>
-        <p>Self-hosted photo management · v1.118.0 · Atualizado há 4 min</p>
+      </div>
+      <div class="hero-actions">
+        <select class="vl-input" bind:value={chosen}>
+          {#each $apps.data.apps as a}
+            <option value={a.name}>{a.name}{a.source === 'docker' ? ' (sem repositório)' : ''}</option>
+          {/each}
+        </select>
       </div>
     </div>
-    <div class="hero-actions">
-      <button class="vl-btn"><FileDiff size={14} /> Ver diff</button>
-      <button class="vl-btn"><RotateCcw size={14} /> Rollback</button>
-      <button class="vl-btn vl-btn-primary"><GitPullRequest size={14} /> Atualizar via PR</button>
-    </div>
-  </div>
 
-  <div class="meta-grid">
-    {#each metaCards as card}
+    <div class="meta-grid">
       <div class="meta-card vl-glass">
-        <div class="meta-label">{card.label}</div>
-        <div class="meta-value">{card.value}</div>
-        <div class="meta-sub">{card.sub}</div>
+        <div class="meta-label">ROTA</div>
+        <div class="meta-value">{runtime?.url || '—'}</div>
+        <div class="meta-sub">{runtime?.networks?.join(', ') || 'sem rede'}</div>
       </div>
-    {/each}
-  </div>
-
-  <div class="drift-banner vl-glass">
-    <div class="drift-left">
-      <AlertTriangle size={20} color="var(--vl-amber)" />
-      <div>
-        <div class="drift-title">Drift detectado: Nextcloud difere do Git</div>
-        <div class="drift-sub">O estado atual no cluster diverge do manifesto em main. Nenhum deploy foi aplicado automaticamente.</div>
+      <div class="meta-card vl-glass">
+        <div class="meta-label">COMMIT</div>
+        <div class="meta-value">{d?.git?.last_commit?.hash ?? '—'}</div>
+        <div class="meta-sub">{d?.git?.last_commit?.message ?? (d?.git?.stack_exists ? 'Sem commits nesta pasta' : 'Stack ausente no repositório')}</div>
+      </div>
+      <div class="meta-card vl-glass">
+        <div class="meta-label">BRANCH</div>
+        <div class="meta-value">{d?.git?.branch ?? '—'}</div>
+        <div class="meta-sub">{d?.git?.synced ? 'sincronizado' : 'repositório não sincronizado'}</div>
+      </div>
+      <div class="meta-card vl-glass">
+        <div class="meta-label">ÚLTIMO DEPLOY</div>
+        <div class="meta-value">{lastDeploy?.time ?? '—'}</div>
+        <div class="meta-sub">{lastDeploy?.detail ?? 'Nenhum deploy registrado nesta sessão'}</div>
+      </div>
+      <div class="meta-card vl-glass">
+        <div class="meta-label">IMAGEM</div>
+        <div class="meta-value">{runtime?.image ?? '—'}</div>
+        <div class="meta-sub">{runtime ? `container ${runtime.name}` : 'sem container'}</div>
+      </div>
+      <div class="meta-card vl-glass">
+        <div class="meta-label">DRIFT</div>
+        <div class="meta-value">{drift?.state ?? '—'}</div>
+        <div class="meta-sub">{drift?.reason || (drift?.state === 'ok' ? 'Container igual ao Git' : '')}</div>
       </div>
     </div>
-    <button class="vl-btn">Comparar</button>
-  </div>
 
-  <div class="split-grid">
-    <div class="panel vl-glass">
-      <div class="panel-head">
-        <h3>Linha do tempo</h3>
-        <span class="panel-meta">Commits e deploys</span>
+    {#if drift?.state === 'drift'}
+      <div class="drift-banner vl-glass">
+        <div class="drift-left">
+          <AlertTriangle size={20} color="var(--vl-amber)" />
+          <div>
+            <div class="drift-title">Drift detectado em {selected}</div>
+            <div class="drift-sub">
+              {#each drift.items as it}
+                {it.field}: Git <b>{it.git}</b> ≠ execução <b>{it.running}</b>.
+              {/each}
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="timeline">
-        {#each timeline as item}
-          <div class="tl-item">
-            <span class="tl-dot" class:ok={item.ok}></span>
-            <div class="tl-body">
-              <div class="tl-top">
-                <strong>{item.title}</strong>
-                {#if item.tag}<span class="vl-badge vl-badge-green">{item.tag}</span>{/if}
-                <span class="tl-time">{item.time}</span>
+    {/if}
+
+    {#if d?.git?.error}
+      <p class="muted">Erro ao ler o Git: {d.git.error}</p>
+    {/if}
+
+    <div class="split-grid">
+      <div class="panel vl-glass">
+        <div class="panel-head">
+          <h3>Linha do tempo</h3>
+          <span class="panel-meta">Commits no Git e ações registradas</span>
+        </div>
+        <div class="timeline">
+          {#each timeline as item}
+            <div class="tl-item">
+              <span class="tl-dot" class:ok={item.ok}></span>
+              <div class="tl-body">
+                <div class="tl-top">
+                  <strong>{item.title}</strong>
+                  <span class="tl-time">{item.time}</span>
+                </div>
+                <div class="tl-meta">{item.meta}</div>
               </div>
-              <div class="tl-meta">{item.meta}</div>
             </div>
-          </div>
-        {/each}
+          {:else}
+            <p class="muted">Sem histórico para este app.</p>
+          {/each}
+        </div>
       </div>
-    </div>
 
-    <div class="panel vl-glass">
-      <div class="panel-head">
-        <h3>Recursos</h3>
-        <span class="panel-meta">Cluster homelab-01</span>
-      </div>
-      <div class="res-list">
-        {#each resources as res}
-          <div class="res-item">
-            <div>
-              <div class="res-name">{res.name}</div>
-              <div class="res-desc">{res.desc}</div>
+      <div class="panel vl-glass">
+        <div class="panel-head">
+          <h3>Recursos</h3>
+          <span class="panel-meta">Containers do app</span>
+        </div>
+        <div class="res-list">
+          {#if runtime}
+            <div class="res-item">
+              <div>
+                <div class="res-name">{runtime.name}</div>
+                <div class="res-desc">{runtime.image}</div>
+              </div>
+              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{runtime.status}</span>
             </div>
-            <span class="vl-badge vl-badge-green">{res.status}</span>
-          </div>
-        {/each}
+          {:else}
+            <p class="muted">Nenhum container encontrado para {selected}.</p>
+          {/if}
+        </div>
       </div>
     </div>
-  </div>
+  {/if}
 </section>
 
 <style>

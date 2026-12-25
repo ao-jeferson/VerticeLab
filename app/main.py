@@ -6,6 +6,7 @@ import os
 import re
 import shlex
 import shutil
+import socket
 import subprocess
 import tarfile
 import threading
@@ -23,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import admin_sync
+import notify
 import auth as authn
 import setup_store as setupdb
 
@@ -497,7 +499,14 @@ def get_system_metrics():
                     "percent": round((d.used / d.total) * 100, 1) if d.total else 0,
                 })
 
+    uptime_seconds = 0
+    uptime_file = Path("/proc/uptime")
+    if uptime_file.exists():
+        uptime_seconds = int(float(uptime_file.read_text().split()[0]))
+
     return {
+        "hostname": socket.gethostname(),
+        "uptime_seconds": uptime_seconds,
         "cpu_model": cpu_model,
         "cpu_cores": cpu_count,
         "load_1m": round(load1, 2),
@@ -1143,6 +1152,262 @@ def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
     return commits
 
 
+# ---------- Notificações: canais e alertas periódicos ----------
+
+class NotifyUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    bot_token: Optional[str] = None
+    chat_id: Optional[str] = None
+    host: Optional[str] = None
+    port: Optional[int] = None
+    topic: Optional[str] = None
+    username: Optional[str] = None
+    password: Optional[str] = None
+
+
+def _require_admin(request: Request) -> dict:
+    actor = _require_session(request)
+    if authn.user_role(authn.get_user(actor["username"]) or {}) != "admin":
+        raise HTTPException(status_code=403, detail="Só administradores alteram isto.")
+    return actor
+
+
+@app.get("/api/notifications/channels")
+def notify_channels(request: Request):
+    _require_session(request)
+    return notify.public_view()
+
+
+@app.put("/api/notifications/channels/{channel}")
+def notify_update(channel: str, req: NotifyUpdate, request: Request):
+    _require_admin(request)
+    values = req.model_dump(exclude_none=True)
+    try:
+        notify.update_channel(channel, values)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("notificações", f"canal {channel} atualizado")
+    return notify.public_view()
+
+
+@app.post("/api/notifications/test/{channel}")
+def notify_test(channel: str, request: Request):
+    _require_admin(request)
+    try:
+        notify.send_test(channel)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Falha no teste: {exc}")
+    _log_activity("notificações", f"teste enviado pelo canal {channel}")
+    return {"status": "ok"}
+
+
+@app.get("/api/notifications/push/key")
+def notify_push_key(request: Request):
+    _require_session(request)
+    return {"public_key": notify.ensure_vapid()}
+
+
+@app.post("/api/notifications/push/subscribe")
+def notify_push_subscribe(sub: dict, request: Request):
+    _require_session(request)
+    try:
+        notify.add_push_subscription(sub)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"status": "ok"}
+
+
+def _current_alerts() -> list[str]:
+    """Mesmas regras do painel: disco, memória, temperatura, containers parados e serviços fora do ar."""
+    alerts: list[str] = []
+    metrics = get_system_metrics()
+    disk = metrics["disks"][0]["percent"] if metrics["disks"] else 0
+    if disk > 85:
+        alerts.append(f"Disco em {disk}% de uso")
+    if metrics["mem_total_gb"]:
+        mem = round(100 * metrics["mem_used_gb"] / metrics["mem_total_gb"])
+        if mem > 90:
+            alerts.append(f"Memória em {mem}% de uso")
+    if metrics["temp_c"] is not None and metrics["temp_c"] > 80:
+        alerts.append(f"Temperatura em {metrics['temp_c']} °C")
+    for c in _build_containers().get("containers", []):
+        if c["status"] != "running":
+            alerts.append(f"Container {c['name']} está {c['status']}")
+    try:
+        routes_data = asyncio.run(_build_routes())
+        for r in routes_data.get("routes", []):
+            if not r.get("ok"):
+                alerts.append(f"Serviço {r['name']} não responde")
+    except Exception:
+        pass
+    return alerts
+
+
+def _alert_loop() -> None:
+    """A cada minuto envia os alertas novos para os canais ligados. Alerta resolvido pode voltar a disparar."""
+    sent: set[str] = set()
+    while True:
+        try:
+            current = set(_current_alerts())
+            for text in sorted(current - sent):
+                notify.dispatch_all(text, on_error=lambda ch, err: _log_activity("notificações", f"falha no canal {ch}: {err}"))
+            sent = current
+        except Exception as exc:
+            print(f"[alertas] ciclo falhou: {type(exc).__name__}", flush=True)
+        time.sleep(60)
+
+
+threading.Thread(target=_alert_loop, daemon=True, name="alert-loop").start()
+
+
+# ---------- Stacks: containers agrupados com rede Docker compartilhada ----------
+
+STACKS_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "stacks.json"
+STACK_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,31}$")
+
+
+class StackRequest(BaseModel):
+    name: str
+    containers: list[str] = []
+
+
+def _read_stacks() -> dict:
+    if not STACKS_FILE.exists():
+        return {}
+    return json.loads(STACKS_FILE.read_text(encoding="utf-8"))
+
+
+def _write_stacks(data: dict) -> None:
+    STACKS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STACKS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    tmp.replace(STACKS_FILE)
+
+
+@app.get("/api/stacks")
+def stacks_list(request: Request):
+    _require_session(request)
+    return {"stacks": [{"name": k, **v} for k, v in sorted(_read_stacks().items())]}
+
+
+@app.post("/api/stacks")
+def stacks_create(req: StackRequest, request: Request):
+    _require_admin(request)
+    name = req.name.strip().lower()
+    if not STACK_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de stack: 2 a 32 caracteres minúsculos, números, traço ou underline.")
+    protected = [c for c in req.containers if c in PROTECTED_CONTAINERS]
+    if protected:
+        raise HTTPException(status_code=400, detail=f"Containers da plataforma não entram em stacks: {', '.join(protected)}")
+    network = f"vl-stack-{name}"
+    try:
+        client = docker.from_env()
+        try:
+            client.networks.get(network)
+        except docker.errors.NotFound:
+            client.networks.create(network, driver="bridge", labels={"verticelab.stack": name})
+        net = client.networks.get(network)
+        connected, failed = [], []
+        for cname in req.containers:
+            try:
+                container = client.containers.get(cname)
+                if network not in container.attrs.get("NetworkSettings", {}).get("Networks", {}):
+                    net.connect(container)
+                connected.append(cname)
+            except Exception as exc:
+                failed.append({"container": cname, "error": str(exc)})
+    except docker.errors.DockerException as exc:
+        raise HTTPException(status_code=503, detail=f"Docker indisponível: {exc}")
+    data = _read_stacks()
+    data[name] = {"network": network, "containers": connected}
+    _write_stacks(data)
+    _invalidate("containers")
+    _log_activity("stacks", f"stack {name} com {len(connected)} container(s) em {network}")
+    return {"name": name, "network": network, "connected": connected, "failed": failed}
+
+
+@app.delete("/api/stacks/{name}")
+def stacks_delete(name: str, request: Request):
+    _require_admin(request)
+    data = _read_stacks()
+    if name not in data:
+        raise HTTPException(status_code=404, detail="Stack não encontrada.")
+    # A rede continua existindo, com os containers conectados: remover a rede derrubaria a comunicação.
+    del data[name]
+    _write_stacks(data)
+    _log_activity("stacks", f"stack {name} removida da lista (rede mantida)")
+    return {"status": "ok"}
+
+
+# ---------- Recuperação de senha ----------
+
+class RecoverRequest(BaseModel):
+    username: str
+
+
+class RecoverConfirm(BaseModel):
+    username: str
+    code: str
+    new_password: str
+
+
+@app.post("/api/auth/recover/request")
+def auth_recover_request(req: RecoverRequest):
+    username = req.username.strip()
+    code = authn.request_recovery(username)
+    if code:
+        text = f"Código de recuperação do VerticeLab para {username}: {code}. Vale por 15 minutos."
+        delivered = any(notify.send(name, text) for name in notify.CHANNELS)
+        if not delivered:
+            # Sem canal ligado, o código aparece só no log do servidor (acesso à máquina).
+            print(f"[recuperação] código para {username}: {code} (nenhum canal de notificação ligado)", flush=True)
+        _log_activity("autenticação", f"código de recuperação gerado para {username}")
+    # Resposta igual para usuário existente ou não, para não revelar contas.
+    return {"status": "sent", "message": "Se a conta existir, um código foi enviado pelos canais de notificação ligados."}
+
+
+@app.post("/api/auth/recover/confirm")
+def auth_recover_confirm(req: RecoverConfirm):
+    try:
+        authn.confirm_recovery(req.username.strip(), req.code, req.new_password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("autenticação", f"senha redefinida para {req.username.strip()}")
+    return {"status": "ok"}
+
+
+@app.get("/api/apps")
+def list_apps():
+    """Apps conhecidos: pastas de stacks no repositório GitOps e containers rodando no Docker.
+
+    Não inventa lista: se o repositório ainda não foi sincronizado, mostra só o que roda.
+    """
+    containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
+    running = {c["name"]: c for c in containers}
+    apps: dict[str, dict] = {}
+
+    stacks_dir = REPO_DIR / "stacks"
+    if stacks_dir.is_dir():
+        for folder in sorted(stacks_dir.iterdir()):
+            if (folder / "docker-compose.yml").exists():
+                apps[folder.name] = {"name": folder.name, "source": "git"}
+
+    # Containers entram pelo próprio nome: é com ele que /api/apps/{name}/gitops acha o container.
+    for c in containers:
+        if c["name"] not in apps:
+            apps[c["name"]] = {"name": c["name"], "source": "docker"}
+
+    result = []
+    for name, info in apps.items():
+        container = running.get(name)
+        result.append({
+            **info,
+            "running": bool(container and container["status"] == "running"),
+            "image": container["image"] if container else None,
+        })
+    return {"apps": result}
+
+
 @app.get("/api/apps/{name}/gitops")
 def app_gitops(name: str):
     if not CONTAINER_NAME_RE.match(name):
@@ -1629,7 +1894,13 @@ def legacy_index():
 
 # ---------- autenticação: login, sessão e troca de senha ----------
 # Todas as rotas /api exigem sessão, exceto as listadas aqui.
-AUTH_PUBLIC_PATHS = {"/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout"}
+AUTH_PUBLIC_PATHS = {
+    "/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout",
+    # Assistente de primeiro uso: sem login antes da conta do administrador ser criada.
+    "/api/setup/status", "/api/setup/account",
+    "/api/setup/reset",
+    "/api/auth/recover/request", "/api/auth/recover/confirm",
+}
 # Com senha pendente de troca, só estas rotas funcionam.
 # Enquanto a senha padrão não foi trocada, o assistente precisa ler o estado do setup
 # para abrir a etapa de senha (leitura apenas, sem dados sensíveis).
@@ -1688,7 +1959,13 @@ def auth_me(request: Request):
     user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
     if not user:
         raise HTTPException(status_code=401, detail="Não autenticado.")
-    return {"username": user["username"], "must_change_password": user["must_change_password"]}
+    record = authn.get_user(user["username"]) or {}
+    return {
+        "username": user["username"],
+        "must_change_password": user["must_change_password"],
+        "role": authn.user_role(record),
+        "language": record.get("language", authn.DEFAULT_LANGUAGE),
+    }
 
 
 @app.post("/api/auth/logout")
@@ -1764,7 +2041,8 @@ def _setup_status() -> dict:
         return {"db_ok": False, "complete": False, "steps": {}}
     return {
         "db_ok": True,
-        "complete": cfg.get("completed") == "1",
+        "complete": bool(admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY)),
+        "installed_at": admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY) or None,
         "steps": {
             "domain": bool(cfg.get("domain")),
             "repo": bool(cfg.get("repo_url")),
@@ -1773,9 +2051,37 @@ def _setup_status() -> dict:
     }
 
 
+class SetupAccountRequest(BaseModel):
+    username: str
+    password: str
+
+
 @app.get("/api/setup/status")
 def setup_status():
-    return _setup_status()
+    status = _setup_status()
+    status["needs_account"] = authn.is_first_run()
+    return status
+
+
+@app.post("/api/setup/account")
+def setup_create_account(req: SetupAccountRequest, response: Response):
+    """Primeira etapa do assistente: cria o administrador. Recusa depois que ele existir."""
+    cfg = _db(setupdb.get_config)
+    if cfg.get("completed") == "1":
+        raise HTTPException(status_code=409, detail="Configuração já concluída. Entre no painel.")
+    username = req.username.strip()
+    try:
+        authn.create_first_admin(username, req.password)
+    except PermissionError:
+        raise HTTPException(status_code=409, detail="Administrador já criado. Entre no painel.")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    token = authn.create_session(username)
+    response.set_cookie(
+        authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
+    )
+    _log_activity("auth", f"administrador criado no assistente: {username}")
+    return {"username": username, "must_change_password": False}
 
 
 @app.post("/api/setup/config")
@@ -1812,7 +2118,7 @@ def setup_save_domain(req: SetupDomainRequest, request: Request):
     _require_session(request)
     domain = req.domain.strip().lower()
     if not DOMAIN_RE.match(domain):
-        raise HTTPException(status_code=400, detail="Informe um domínio válido, como cerbero.top.")
+        raise HTTPException(status_code=400, detail="Informe um domínio válido, como exemplo.com.")
     values = {"domain": domain}
     token = req.cloudflare_tunnel_token.strip()
     if token:
@@ -1868,18 +2174,80 @@ def setup_complete(request: Request):
         raise HTTPException(status_code=400, detail="Configure o domínio antes de concluir.")
     _setup_deps(cfg)
     _db(setupdb.set_config, {"completed": "1"})
+    # Marca de instalação: enquanto ela existir no infra/.env, a rota padrão é o login.
+    admin_sync.write_setting(admin_sync.INSTALLED_AT_KEY, time.strftime("%Y-%m-%dT%H:%M:%S%z"))
     _log_activity("setup", "assistente de primeiro uso concluído")
     return _setup_status()
 
 
 @app.post("/api/setup/reset")
 def setup_reset(req: SetupResetRequest, request: Request):
-    _require_session(request)
+    # Antes da instalação, qualquer visitante pode recomeçar o assistente.
+    # Depois dela, só quem está logado (opção em Configurações).
+    installed = bool(admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY))
+    if installed:
+        _require_session(request)
     if req.confirm != "RESETAR":
         raise HTTPException(status_code=400, detail="Digite RESETAR para confirmar.")
     _db(setupdb.reset)
-    _log_activity("setup", "configuração de primeiro uso resetada")
+    admin_sync.write_setting(admin_sync.INSTALLED_AT_KEY, "")
+    authn.reset_store()
+    _log_activity("setup", "voltou ao estado inicial")
     return _setup_status()
+
+
+class UserCreateRequest(BaseModel):
+    username: str
+    password: str
+    role: str = "user"
+
+
+class LanguageRequest(BaseModel):
+    language: str
+
+
+@app.get("/api/users")
+def users_list(request: Request):
+    _require_session(request)
+    return {"users": authn.list_users(), "languages": authn.SUPPORTED_LANGUAGES}
+
+
+@app.post("/api/users")
+def users_create(req: UserCreateRequest, request: Request):
+    actor = _require_session(request)
+    if authn.user_role(authn.get_user(actor["username"]) or {}) != "admin":
+        raise HTTPException(status_code=403, detail="Só administradores criam usuários.")
+    try:
+        authn.create_user(req.username.strip(), req.password, req.role)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("usuários", f"usuário criado: {req.username.strip()} ({req.role})")
+    return authn.list_users()
+
+
+@app.delete("/api/users/{username}")
+def users_delete(username: str, request: Request):
+    actor = _require_session(request)
+    if authn.user_role(authn.get_user(actor["username"]) or {}) != "admin":
+        raise HTTPException(status_code=403, detail="Só administradores removem usuários.")
+    try:
+        authn.delete_user(username, actor["username"])
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("usuários", f"usuário removido: {username}")
+    return authn.list_users()
+
+
+@app.post("/api/auth/language")
+def auth_language(req: LanguageRequest, request: Request):
+    actor = _require_session(request)
+    try:
+        authn.set_language(actor["username"], req.language)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"language": req.language}
 
 
 @app.get("/{path:path}")

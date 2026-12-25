@@ -499,7 +499,7 @@
         </div>
 
         <div id="adm-mode-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-          <div><label class="block text-xs text-slate-400 mb-1">Domínio Principal</label><input id="cfg-domain" type="text" value="cerbero.top" oninput="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>
+          <div><label class="block text-xs text-slate-400 mb-1">Domínio Principal</label><input id="cfg-domain" type="text" value="" oninput="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>
           <div><label class="block text-xs text-slate-400 mb-1">Repositório GitOps</label><input id="cfg-repo" type="text" value="https://github.com/ao-jeferson/VerticeLab.git" oninput="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>
           <div><label class="block text-xs text-slate-400 mb-1">Provedor DNS</label><select id="cfg-dns" onchange="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700"><option value="adguard">AdGuard Home</option><option value="pihole">Pi-hole</option></select></div>
           <div><label class="block text-xs text-slate-400 mb-1">URL API DNS</label><input id="cfg-dns-url" type="text" placeholder="http://adguard:3000" oninput="syncAdminYaml()" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700" /></div>

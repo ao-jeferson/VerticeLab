@@ -3,7 +3,7 @@
 Quadro em arquivo, versionado junto com o código. Cada item tem uma linha; detalhes
 ficam no commit ou no `TODO.md`. Para mover um item, edite a coluna dele.
 
-Atualizado em 25/12/2026.
+Atualizado em 25/12/2026 (stacks e canais de notificação incluídos).
 
 ## Backlog
 
@@ -16,6 +16,11 @@ Atualizado em 25/12/2026.
 - [ ] **Remover `--insecure` do Kopia** (já listado no `TODO.md`, seção de segurança).
 - [ ] **Assistente de primeiro uso (opção C).** O `install.sh` gera segredos e pergunta só o que não dá para
       inventar (domínio, repositório, tokens); a primeira abertura da UI cria o admin e guia o resto.
+
+- [ ] **Stacks com rede compartilhada (ex.: `arr`).** Agrupar containers em Configurações vira uma stack: cria uma rede Docker
+      própria e conecta os containers a ela, para que se comuniquem pelo nome.
+- [ ] **Canais de notificação: Telegram, MQTT e Push.** Configurados em Configurações, com teste de envio por canal e alertas
+      reais do painel (disco, memória, temperatura, containers parados, serviços fora do ar).
 
 ## Em andamento
 

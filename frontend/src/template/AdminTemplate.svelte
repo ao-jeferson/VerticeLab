@@ -9,6 +9,8 @@
   import OperationView from './views/OperationView.svelte';
   import AppearanceView from './views/AppearanceView.svelte';
   import GenericTemplatesView from './views/GenericTemplatesView.svelte';
+  import SettingsView from './views/SettingsView.svelte';
+  import { setLocale } from '../lib/i18n.js';
   import LoginView from './views/LoginView.svelte';
   import MobileShell from './mobile/MobileShell.svelte';
   import SetupWizard from '../components/SetupWizard.svelte';
@@ -18,28 +20,41 @@
 
   // Sessão e assistente de primeiro uso, pela API real.
   // Sem sessão (401), manda para o login. Com banco respondendo e configuração pendente, mostra o assistente.
-  let user = null, setupStatus = null, checking = false;
-  $: setupPending = !!user && !!setupStatus && setupStatus.db_ok && !setupStatus.complete;
-  $: if ($activeRoute !== 'login' && !user && !checking) checkSession();
+  // Primeiro acesso: o assistente aparece sozinho, sem login e sem o template em volta.
+  // Login só vira a tela principal depois que o assistente conclui.
+  let user = null, setupStatus = null, loaded = false;
+  $: setupPending = !!setupStatus && setupStatus.db_ok && !setupStatus.complete;
+  // Tela limpa (sem barra, topbar, papel de parede ou dados de exemplo) enquanto não há sessão ou o assistente está pendente.
+  $: bare = !loaded || setupPending || !user;
 
-  async function checkSession() {
-    checking = true;
-    try {
-      user = await api('/api/auth/me');
-      setupStatus = await api('/api/setup/status').catch(() => null);
-    } catch (e) {
-      user = null;
-      activeRoute.set('login');
-    } finally {
-      checking = false;
+  // Rota padrão: sem data de instalação no infra/.env, o assistente; com ela, o login.
+  async function loadSession() {
+    const status = await api('/api/setup/status').catch(() => null);
+    setupStatus = status;
+    const pending = !!status && status.db_ok && !status.complete;
+    if (!pending) {
+      user = await api('/api/auth/me').catch(() => null);
+      if (user?.language) setLocale(user.language);
     }
+    loaded = true;
   }
 
-  function setupDone() {
+  // Ao concluir o assistente, a sessão aberta na criação do administrador é encerrada:
+  // o login vira a tela principal.
+  async function setupDone() {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => null);
     setupStatus = { ...setupStatus, complete: true };
+    user = null;
+    loaded = true;
+  }
+
+  async function onLogin() {
+    user = await api('/api/auth/me').catch(() => null);
+    if (user?.language) setLocale(user.language);
   }
 
   onMount(() => {
+    loadSession();
     const mq = window.matchMedia('(max-width: 768px)');
     isSmallScreen = mq.matches;
     const handler = (e) => (isSmallScreen = e.matches);
@@ -62,15 +77,24 @@
   data-theme={$themeState.mode}
   style={styleVars}
 >
-  {#if currentWp.url}
-    <div
-      class="vl-wallpaper"
-      style="background-image: url({currentWp.url})"
-    ></div>
-  {/if}
-  <div class="vl-backdrop"></div>
-
-  {#if showMobile}
+    {#if currentWp.url}
+      <div
+        class="vl-wallpaper"
+        style="background-image: url({currentWp.url})"
+      ></div>
+    {/if}
+    <div class="vl-backdrop"></div>
+  {#if bare}
+    <main class="vl-bare">
+      {#if !loaded}
+        <p class="muted">Carregando…</p>
+      {:else if setupPending}
+        <SetupWizard status={setupStatus} on:done={setupDone} on:reset={() => location.reload()} />
+      {:else}
+        <LoginView on:login={onLogin} />
+      {/if}
+    </main>
+  {:else if showMobile}
     <MobileShell />
   {:else}
     <div class="desktop-layout">
@@ -78,14 +102,14 @@
       <div class="main-area">
         <Topbar />
         <main class="content">
-          {#if setupPending && $activeRoute !== 'login'}
-            <SetupWizard {user} status={setupStatus} on:done={setupDone} />
-          {:else if $activeRoute === 'inicio'}
+          {#if $activeRoute === 'inicio'}
             <HomeView />
           {:else if $activeRoute === 'gitops'}
             <GitOpsView />
           {:else if $activeRoute === 'operacao'}
             <OperationView />
+          {:else if $activeRoute === 'configuracoes'}
+            <SettingsView />
           {:else if $activeRoute === 'aparencia'}
             <AppearanceView />
           {:else if $activeRoute === 'uikit'}

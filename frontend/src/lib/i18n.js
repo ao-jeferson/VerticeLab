@@ -1,0 +1,64 @@
+// Idiomas da interface. Chaves novas entram nos dois dicionários; sem tradução, cai no pt-BR.
+import { writable, derived } from 'svelte/store';
+
+export const LANGUAGES = { 'pt-BR': 'Português (Brasil)', en: 'English' };
+
+const DICT = {
+  'pt-BR': {
+    'nav.home': 'Início',
+    'nav.gitops': 'Apps & GitOps',
+    'nav.ops': 'Operação',
+    'nav.appearance': 'Aparência',
+    'nav.uikit': 'UI Kit & Genéricas',
+    'nav.settings': 'Configurações',
+    'settings.title': 'Configurações',
+    'settings.subtitle': 'Idioma, usuários e estado da instalação.',
+    'settings.language': 'Idioma',
+    'settings.language.help': 'Vale para a sua conta. Cada usuário escolhe o próprio idioma.',
+    'settings.users': 'Usuários',
+    'settings.users.add': 'Adicionar usuário',
+    'settings.users.role': 'Papel',
+    'settings.users.remove': 'Remover',
+    'settings.reset': 'Voltar ao estado inicial',
+    'settings.reset.help': 'Apaga configuração, contas e a data de instalação. O assistente volta a ser a tela inicial.',
+    'settings.reset.confirm': 'Digite RESETAR para confirmar',
+    'settings.reset.button': 'Voltar ao estado inicial',
+    'wizard.restart': 'Recomeçar do zero',
+    'wizard.restart.confirm': 'Recomeçar apaga o que foi preenchido até aqui. Continuar?',
+    'login.title': 'Entrar',
+  },
+  en: {
+    'nav.home': 'Home',
+    'nav.gitops': 'Apps & GitOps',
+    'nav.ops': 'Operations',
+    'nav.appearance': 'Appearance',
+    'nav.uikit': 'UI Kit & Templates',
+    'nav.settings': 'Settings',
+    'settings.title': 'Settings',
+    'settings.subtitle': 'Language, users and installation state.',
+    'settings.language': 'Language',
+    'settings.language.help': 'Applies to your account. Each user picks their own language.',
+    'settings.users': 'Users',
+    'settings.users.add': 'Add user',
+    'settings.users.role': 'Role',
+    'settings.users.remove': 'Remove',
+    'settings.reset': 'Back to initial state',
+    'settings.reset.help': 'Erases configuration, accounts and the install date. The setup wizard becomes the home screen again.',
+    'settings.reset.confirm': 'Type RESETAR to confirm',
+    'settings.reset.button': 'Back to initial state',
+    'wizard.restart': 'Start over',
+    'wizard.restart.confirm': 'Starting over erases what was filled in so far. Continue?',
+    'login.title': 'Sign in',
+  },
+};
+
+const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('vl-locale') : null;
+export const locale = writable(saved && DICT[saved] ? saved : 'pt-BR');
+
+export function setLocale(code) {
+  if (!DICT[code]) return;
+  locale.set(code);
+  if (typeof localStorage !== 'undefined') localStorage.setItem('vl-locale', code);
+}
+
+export const t = derived(locale, ($l) => (key) => DICT[$l]?.[key] ?? DICT['pt-BR'][key] ?? key);

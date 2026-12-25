@@ -220,3 +220,37 @@ def sync_admin_password(current: str, new: str) -> list[str]:
             except (OSError, RuntimeError) as exc:
                 warnings.append(f"KOPIA_PASSWORD não gravado no infra/.env: {exc}.")
     return warnings
+
+
+INSTALLED_AT_KEY = "VERTICELAB_INSTALLED_AT"
+
+
+def read_setting(key: str) -> str:
+    """Valor de uma chave do infra/.env; sem arquivo, usa o ambiente do processo."""
+    try:
+        value = _read_env().get(key)
+    except RuntimeError:
+        value = None
+    return (value if value is not None else os.getenv(key, "")).strip()
+
+
+def write_setting(key: str, value: str) -> None:
+    """Grava a chave no infra/.env. Valor vazio remove a linha."""
+    path = _env_file()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        lines = []
+    out = []
+    for line in lines:
+        is_key = "=" in line and not line.lstrip().startswith("#") and line.partition("=")[0].strip() == key
+        if not is_key:
+            out.append(line)
+    if value:
+        out.append(f"{key}={value}")
+    tmp = path.with_suffix(".env.tmp")
+    tmp.unlink(missing_ok=True)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(out) + "\n")
+    tmp.replace(path)
