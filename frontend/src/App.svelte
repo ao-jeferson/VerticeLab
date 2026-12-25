@@ -207,6 +207,13 @@
     {:else if loading}
       <p aria-live="polite">Carregando sua casa digital…</p>
     {:else}
+      <div class="m-brand">
+        <div class="brand-name">VerticeLab<small>HOMELAB · SELF-HOSTED</small></div>
+        <div style="display:flex;gap:.5rem">
+          <a href="#/alertas" aria-label={`Alertas${alertGroups.length ? `: ${alertGroups.length} grupos` : ''}`}>▲{#if alertGroups.length}<span class="count">{alertGroups.length}</span>{/if}</a>
+          <a href="#/mais" aria-label="Configurações">☰</a>
+        </div>
+      </div>
       <div class="topbar">
         <input class="search" placeholder="Buscar aplicativo…" bind:value={search} aria-label="Buscar aplicativo"/>
         <span class="status-pill"><span class="dot" class:warn={alertGroups.length > 0}></span>{alertGroups.length ? `${alertGroups.length} grupo${alertGroups.length > 1 ? 's' : ''} de atenção` : 'Tudo rodando'}</span>
@@ -285,6 +292,14 @@
             </article>
             <article class="panel">
               <h3>Armazenamento</h3>
+              {#if mainDisk}
+                <div class="storage-row">
+                  <div class="donut" style={`background:conic-gradient(${mainDisk.percent >= 85 ? 'var(--vl-warning)' : 'var(--vl-accent)'} ${Math.min(100, mainDisk.percent) * 3.6}deg, var(--vl-surface-muted) 0)`} aria-label={`${mainDisk.percent}% usado em ${mainDisk.mount}`}>
+                    <span class="donut-label">{mainDisk.percent}%<small>usado</small></span>
+                  </div>
+                  <p class="muted" style="margin:0">{mainDisk.used_gb}/{mainDisk.total_gb} GB em {mainDisk.mount}</p>
+                </div>
+              {/if}
               {#if system?.disks?.length}
                 {#each system.disks as d}
                   <p><strong>{d.used_gb}/{d.total_gb} GB</strong> <span class="muted">{d.mount} · {d.percent}%</span></p>
