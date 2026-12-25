@@ -46,6 +46,9 @@
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
   $: payloadKey = app && form ? JSON.stringify(installPayload(app, form)) : '';
   $: ready = !!compose && payloadKey === previewed;
+  // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
+  $: byIp = list?.domain === '';
+  $: if (byIp && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   $: host = form ? `${form.subdomain.trim().toLowerCase() || app.id}.${list?.domain ?? 'seu domínio'}` : '';
 
   function open(item) {
@@ -126,6 +129,7 @@
         <div class="st-fields">
           <label>Imagem Docker<input class="vl-input" bind:value={form.image} required /></label>
           <label>Porta interna<input class="vl-input" type="number" min="1" max="65535" bind:value={form.port} required /></label>
+          {#if !byIp}
           <label>Subdomínio<input class="vl-input" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" /></label>
           <label>Acesso
             <select class="vl-select" bind:value={form.auth_mode}>
@@ -133,12 +137,17 @@
               <option value="public">Público, sem login</option>
             </select>
           </label>
+          {/if}
         </div>
         <p class="st-muted">
+          {#if byIp}
+            Sem domínio, o app abre pelo IP do servidor em uma porta livre, sem tela de login na frente. O endereço aparece ao publicar.
+          {:else}
           Endereço: <code>{host}</code>.
           {form.auth_mode === 'auth' ? 'O VerticeLab não instala o Authelia: sem ele no Traefik, a rota não abre.' : 'Qualquer pessoa com o endereço chega à tela do app.'}
+          {/if}
         </p>
-        <label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar requisições (rate limit)</label>
+        {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar requisições (rate limit)</label>{/if}
         <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} /> Incluir Postgres 16</label>
         <label>Variáveis de exemplo (.env.example)
           <textarea class="vl-input st-code" rows="3" bind:value={form.env_vars}></textarea>

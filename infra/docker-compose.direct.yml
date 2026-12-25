@@ -2,12 +2,30 @@
 # Usado pelo assistente com: docker compose -f docker-compose.yml -f docker-compose.direct.yml
 # O roteador do domínio usa o entrypoint websecure com certificado Let's Encrypt.
 # Requer que o DNS do domínio aponte para este servidor e que as portas 80 e 443 estejam livres.
+#
+# O Traefik ignora variáveis TRAEFIK_* quando lê um arquivo de configuração. Por isso
+# o e-mail do ACME é inserido numa cópia do traefik.yml ao iniciar, e o
+# redirecionamento para HTTPS fica nos labels.
 services:
   traefik:
     ports:
       - "80:80"
       - "443:443"
     environment:
-      TRAEFIK_ENTRYPOINTS_WEB_HTTP_REDIRECTIONS_ENTRYPOINT_TO: websecure
-      TRAEFIK_ENTRYPOINTS_WEB_HTTP_REDIRECTIONS_ENTRYPOINT_SCHEME: https
-      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_EMAIL: ${ACME_EMAIL:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        awk '{ print } /^    acme:/ && ENVIRON["ACME_EMAIL"] != "" { print "      email: \"" ENVIRON["ACME_EMAIL"] "\"" }'
+        /etc/traefik/traefik.yml > /tmp/traefik.yml
+        && exec traefik --configFile=/tmp/traefik.yml
+    labels:
+      # Só o domínio e seus subdomínios: acesso por IP não é redirecionado, porque
+      # não há certificado para ele. O Traefik atende o desafio HTTP-01 antes desta rota.
+      - "traefik.http.routers.http-para-https.rule=HostRegexp(`^(.+[.])?${DOMAIN}$$`)"
+      - "traefik.http.routers.http-para-https.entrypoints=web"
+      - "traefik.http.routers.http-para-https.priority=1"
+      - "traefik.http.routers.http-para-https.middlewares=http-para-https"
+      - "traefik.http.routers.http-para-https.service=noop@internal"
+      - "traefik.http.middlewares.http-para-https.redirectscheme.scheme=https"

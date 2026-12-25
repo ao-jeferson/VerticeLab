@@ -7,12 +7,12 @@ Experiência integrada de dashboard e loja, mas o repositório Git é a fonte da
 ## 1. Antes de abrir o repositório
 
 ### Segurança — bloqueante
-- [ ] Tirar o `komodo-mongo` da rede `proxy`; banco só na rede interna da stack.
-- [ ] Fixar versões de todas as imagens; eliminar `latest` de cloudflared, Komodo, Kopia e demais serviços.
-- [ ] Desligar o dashboard inseguro do Traefik (`insecure: true`).
-- [ ] Remover `--insecure` do Kopia ou documentar por que ele só pode rodar atrás de autenticação forte.
+- [x] Tirar o `komodo-mongo` da rede `proxy`; banco só na rede interna da stack.
+- [x] Eliminar `latest` de cloudflared, Komodo e Kopia (versão exata). Traefik, Postgres e MongoDB seguem uma linha de versão.
+- [x] Desligar o dashboard inseguro do Traefik (`insecure: true`).
+- [x] Documentar por que o Kopia com `--insecure` só pode rodar atrás de autenticação forte (`SECURITY.md`).
 - [ ] Exigir Cloudflare Access, ou autenticação equivalente, nas rotas administrativas: VerticeLab, Komodo, Traefik e Kopia.
-- [ ] Rodar varredura de segredos no histórico inteiro do Git, não só nos arquivos atuais.
+- [x] Rodar varredura de segredos no histórico inteiro do Git (25/12/2026, gitleaks e TruffleHog, branches, tags e PRs: nenhum segredo).
 - [ ] Confirmar que nenhum `.env`, token, domínio pessoal, IP interno ou dado do homelab real está versionado.
 - [ ] Revisar permissões do socket Docker e deixar claro no README que acesso à UI equivale, na prática, a controle do host.
 - [ ] Criar `SECURITY.md` com canal privado para reportar vulnerabilidade.
@@ -27,7 +27,7 @@ Experiência integrada de dashboard e loja, mas o repositório Git é a fonte da
 - [ ] Registrar tempo de instalação do zero e os pré-requisitos reais: Debian, domínio, Cloudflare Tunnel, GitHub e recursos mínimos.
 
 ### Produto e documentação
-- [ ] Escolher a licença antes do primeiro post. Decidir se quer permitir uso comercial livre, copyleft ou modelo source-available.
+- [x] Escolher a licença antes do primeiro post: AGPL-3.0 (copyleft).
 - [ ] README em inglês, curto na primeira tela: problema, tese, screenshot, arquitetura e instalação.
 - [ ] Diagrama simples: Loja gera compose → commit no Git → Komodo aplica → Traefik publica `<app>.dominio` → Kopia protege os dados.
 - [ ] Tabela honesta de comparação com Cosmos, CasaOS, Runtipi, Sencho, Dockhand/Arcane e Komodo puro.

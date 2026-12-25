@@ -1,0 +1,28 @@
+// Regras da tela de versões de um app. O histórico vem de /api/apps/{name}/versions,
+// da versão mais nova para a mais antiga.
+
+// Versões vizinhas da atual: destino de "Voltar" (mais antiga) e de "Avançar" (mais nova).
+export function neighbors({ versions, can_back, can_forward }) {
+  const pos = versions.findIndex((v) => v.current);
+  return {
+    back: can_back ? versions[pos + 1] ?? null : null,
+    forward: can_forward ? versions[pos - 1] ?? null : null,
+  };
+}
+
+// "committed": a versão foi para o Git, mas o Komodo não confirmou o deploy.
+export function resultTone(result) {
+  return result.status === 'committed' ? 'warn' : 'ok';
+}
+
+export function historyError(e) {
+  if (e.status === 404) return 'Este app ainda não tem versões no repositório GitOps.';
+  if (e.status === 409) return 'O repositório GitOps ainda não foi configurado ou sincronizado.';
+  return `Não foi possível ler as versões: ${e.message}`;
+}
+
+export function formatWhen(iso, timeZone) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone });
+}
