@@ -1096,6 +1096,122 @@ def get_deploy_history():
         return {"history": []}
 
 
+# ---------- GitOps por app: drift, linha do tempo, diff e backup ----------
+# Fontes reais apenas: repositório clonado (REPO_DIR), Docker e log de atividade.
+# Quando uma fonte não existe, a resposta diz isso em vez de inventar dado.
+
+HASH_RE = re.compile(r"^[0-9a-f]{7,40}$")
+
+
+def _norm_image(ref: str) -> str:
+    ref = (ref or "").strip()
+    for prefix in ("docker.io/library/", "docker.io/", "library/"):
+        if ref.startswith(prefix):
+            ref = ref[len(prefix):]
+    return ref
+
+
+def _stack_service_images(app_name: str) -> dict[str, str]:
+    path = REPO_DIR / "stacks" / app_name / "docker-compose.yml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    services = data.get("services") or {}
+    return {svc: str(cfg.get("image", "")) for svc, cfg in services.items() if isinstance(cfg, dict)}
+
+
+def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
+    out = _run_git(
+        ["log", f"-n{limit}", "--pretty=format:%h|%ad|%an|%s", "--date=short", "--", f"stacks/{app_name}"],
+        cwd=REPO_DIR,
+    )
+    commits = []
+    for line in out.splitlines():
+        parts = line.split("|", 3)
+        if len(parts) == 4:
+            commits.append({"hash": parts[0], "date": parts[1], "author": parts[2], "message": parts[3]})
+    return commits
+
+
+@app.get("/api/apps/{name}/gitops")
+def app_gitops(name: str):
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido")
+    repo_ready = (REPO_DIR / ".git").exists()
+    stack_exists = repo_ready and (REPO_DIR / "stacks" / name / "docker-compose.yml").exists()
+
+    # Mesmo cache de 5 s de /api/containers: listar o Docker sem cache leva ~27 s com 100+ containers.
+    containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
+    running = next((c for c in containers if c["name"] == name), None)
+
+    commits: list[dict] = []
+    commits_error = ""
+    if repo_ready:
+        try:
+            commits = _repo_commits(name)
+        except HTTPException as exc:
+            commits_error = exc.detail
+
+    drift = {"state": "unknown", "reason": "", "items": []}
+    if not repo_ready:
+        drift["reason"] = "Repositório GitOps ainda não sincronizado. Configure GIT_REPO_URL e GITHUB_TOKEN."
+    elif not stack_exists:
+        drift["reason"] = "Este app não tem stack no repositório."
+    elif running is None:
+        drift["reason"] = "Nenhum container com este nome foi encontrado no Docker."
+    else:
+        try:
+            images = _stack_service_images(name)
+        except Exception:
+            images = {}
+            drift["reason"] = "Não foi possível ler o docker-compose.yml do app."
+        if images:
+            service_image = images.get(name) or (next(iter(images.values())) if len(images) == 1 else "")
+            if not service_image:
+                drift["reason"] = "Serviço principal não encontrado no compose."
+            else:
+                want, have = _norm_image(service_image), _norm_image(running["image"])
+                if want != have:
+                    drift["items"].append({"field": "imagem", "git": want, "running": have})
+                if running["status"] != "running":
+                    drift["items"].append({"field": "estado", "git": "running", "running": running["status"]})
+                drift["state"] = "drift" if drift["items"] else "ok"
+
+    activity = [a for a in ACTIVITY_LOG if name in str(a.get("detail", ""))][:10]
+    last_deploy = next((a for a in activity if a.get("action") == "publicar"), None)
+
+    return {
+        "app": name,
+        "git": {
+            "configured": bool(GIT_REPO_URL),
+            "synced": repo_ready,
+            "branch": GIT_BRANCH,
+            "stack_path": f"stacks/{name}",
+            "stack_exists": stack_exists,
+            "last_commit": commits[0] if commits else None,
+            "error": commits_error,
+        },
+        "runtime": running,
+        "drift": drift,
+        "timeline": {"commits": commits, "activity": activity},
+        "last_deploy": last_deploy,
+        "backup": {
+            "configured": False,
+            "last_backup": None,
+            "last_restore_test": None,
+            "message": "Nenhuma fonte de backup por app está ligada à API. Kopia ainda não é consultado aqui.",
+        },
+    }
+
+
+@app.get("/api/apps/{name}/diff")
+def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40)):
+    if not CONTAINER_NAME_RE.match(name) or not HASH_RE.match(commit):
+        raise HTTPException(status_code=400, detail="Parâmetros inválidos")
+    if not (REPO_DIR / ".git").exists():
+        raise HTTPException(status_code=409, detail="Repositório GitOps ainda não sincronizado")
+    out = _run_git(["show", "--format=", commit, "--", f"stacks/{name}"], cwd=REPO_DIR)
+    return {"app": name, "commit": commit, "diff": out[:20000]}
+
+
 @app.post("/api/publish")
 def publish_app(req: PublishRequest):
     sub = (req.subdomain or req.app_id).strip().lower()
@@ -1172,6 +1288,7 @@ services:
 
     _run_git(["commit", "-m", f"feat(stack): publica {req.app_id} via VerticeLab"], cwd=REPO_DIR)
     _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    _log_activity("publicar", f"{req.app_id} enviado ao Git e ao Komodo")
 
     komodo_warnings = _komodo_sync_and_deploy(req.app_id)
 
