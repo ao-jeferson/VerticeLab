@@ -23,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import auth as authn
+import setup_store as setupdb
 
 app = FastAPI(title="VerticeLab")
 
@@ -1581,6 +1582,102 @@ def auth_password(req: PasswordChangeRequest, request: Request):
 
 
 authn.ensure_auth_store()
+
+
+# ---------- assistente de primeiro uso (configuração no Postgres) ----------
+class SetupConfigRequest(BaseModel):
+    repo_url: str
+    branch: str = "main"
+    git_user_email: str = ""
+    github_token: str = ""
+
+
+class SetupResetRequest(BaseModel):
+    confirm: str
+
+
+@app.on_event("startup")
+def start_setup_schema():
+    try:
+        setupdb.ensure_schema()
+    except Exception as exc:
+        # Não derruba o app: a UI mostra o estado do banco em /api/setup/status.
+        print(f"[setup] banco de configuração indisponível: {type(exc).__name__}", flush=True)
+
+
+def _require_session(request: Request) -> dict:
+    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autenticado.")
+    return user
+
+
+def _db(fn, *args):
+    try:
+        return fn(*args)
+    except Exception as exc:
+        print(f"[setup] erro no banco de configuração: {type(exc).__name__}", flush=True)
+        raise HTTPException(status_code=503, detail="Banco de configuração indisponível.")
+
+
+def _setup_status() -> dict:
+    try:
+        cfg = setupdb.get_config()
+    except Exception as exc:
+        print(f"[setup] status indisponível: {type(exc).__name__}", flush=True)
+        return {"db_ok": False, "complete": False, "steps": {}}
+    return {
+        "db_ok": True,
+        "complete": cfg.get("completed") == "1",
+        "steps": {
+            "repo": bool(cfg.get("repo_url")),
+            "github_token": bool(cfg.get("github_token")),
+        },
+    }
+
+
+@app.get("/api/setup/status")
+def setup_status():
+    return _setup_status()
+
+
+@app.post("/api/setup/config")
+def setup_save_config(req: SetupConfigRequest, request: Request):
+    _require_session(request)
+    repo = req.repo_url.strip()
+    if not re.match(r"^https://\S+$", repo):
+        raise HTTPException(status_code=400, detail="Informe a URL HTTPS do repositório.")
+    branch = req.branch.strip() or "main"
+    if not re.match(r"^[A-Za-z0-9._/-]{1,100}$", branch):
+        raise HTTPException(status_code=400, detail="Branch inválida.")
+    values = {"repo_url": repo, "branch": branch, "git_user_email": req.git_user_email.strip()}
+    token = req.github_token.strip()
+    if token:
+        values["github_token"] = token
+    _db(setupdb.set_config, values)
+    _log_activity("setup", "configuração do repositório salva")
+    return _setup_status()
+
+
+@app.post("/api/setup/complete")
+def setup_complete(request: Request):
+    _require_session(request)
+    cfg = _db(setupdb.get_config)
+    if not cfg.get("repo_url"):
+        raise HTTPException(status_code=400, detail="Configure o repositório antes de concluir.")
+    _db(setupdb.set_config, {"completed": "1"})
+    _log_activity("setup", "assistente de primeiro uso concluído")
+    return _setup_status()
+
+
+@app.post("/api/setup/reset")
+def setup_reset(req: SetupResetRequest, request: Request):
+    _require_session(request)
+    if req.confirm != "RESETAR":
+        raise HTTPException(status_code=400, detail="Digite RESETAR para confirmar.")
+    _db(setupdb.reset)
+    _log_activity("setup", "configuração de primeiro uso resetada")
+    return _setup_status()
 
 
 @app.get("/{path:path}")

@@ -19,12 +19,16 @@
   import AppCard from './components/AppCard.svelte';
   import HealthBadge from './components/HealthBadge.svelte';
   import WallpaperPicker from './components/WallpaperPicker.svelte';
+  import SetupWizard from './components/SetupWizard.svelte';
   import { api, apiPost } from './lib/api.js';
   import { applyTheme, validateTheme } from './lib/theme.js';
   import officialThemes from './lib/official-themes.json';
 
   let route = location.hash.replace('#','') || '/';
   let loading = true, error = '', needLogin = false, user = null;
+  // Estado do assistente de primeiro uso (/api/setup/status). Só bloqueia quando o banco responde.
+  let setup = null;
+  $: setupPending = !!user && !!setup && setup.db_ok && !setup.complete;
   let containers = [], routes = [], system = null, catalog = [], stacks = [], smart = null, history = [], health = null;
   let komodoState = 'idle', komodoMsg = '';
   let search = '', catalogSearch = '';
@@ -113,6 +117,9 @@
     loading = true; error = '';
     try {
       user = await api('/api/auth/me'); needLogin = false;
+      setup = await api('/api/setup/status').catch(() => null);
+      // Reativo ($:) ainda não foi recalculado aqui dentro: checa direto.
+      if (setup && setup.db_ok && !setup.complete) return;
       // Komodo NÃO entra na carga inicial: só é consultado na tela Mais,
       // para a tela Casa não gerar 503 no console quando ele está fora.
       const [h,c,r,s,cat,sm,hi] = await Promise.allSettled([
@@ -225,6 +232,8 @@
       </section>
     {:else if loading}
       <p aria-live="polite">Carregando sua casa digital…</p>
+    {:else if setupPending}
+      <SetupWizard {user} status={setup} on:done={() => { setup = { ...setup, complete: true }; load(); }} />
     {:else}
       <div class="topbar">
         <input class="search" placeholder="Buscar aplicativo…" bind:value={search} aria-label="Buscar aplicativo"/>

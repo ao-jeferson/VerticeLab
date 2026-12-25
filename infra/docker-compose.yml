@@ -4,8 +4,29 @@ networks:
   # Rede interna da stack Komodo: o banco não entra na rede proxy.
   komodo-internal:
     internal: true
+  # Rede interna do VerticeLab: o Postgres da configuração não entra na rede proxy.
+  verticelab-internal:
+    internal: true
 
 services:
+  verticelab-postgres:
+    image: postgres:16-alpine
+    container_name: verticelab-postgres
+    restart: unless-stopped
+    networks:
+      - verticelab-internal
+    environment:
+      POSTGRES_DB: verticelab
+      POSTGRES_USER: verticelab
+      POSTGRES_PASSWORD: ${VERTICELAB_PG_PASSWORD:?defina VERTICELAB_PG_PASSWORD no infra/.env}
+    volumes:
+      - verticelab-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U verticelab -d verticelab"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   traefik:
     image: traefik:v3.2
     container_name: verticelab-traefik
@@ -105,8 +126,13 @@ services:
     restart: unless-stopped
     networks:
       - proxy
+      - verticelab-internal
+    depends_on:
+      verticelab-postgres:
+        condition: service_healthy
     environment:
       DOMAIN: ${DOMAIN}
+      VERTICELAB_DATABASE_URL: postgresql://verticelab:${VERTICELAB_PG_PASSWORD}@verticelab-postgres:5432/verticelab
       GIT_REPO_URL: ${GIT_REPO_URL}
       GIT_BRANCH: ${GIT_BRANCH}
       GIT_USER_NAME: ${GIT_USER_NAME}
@@ -131,3 +157,5 @@ services:
 volumes:
   # Usuários e hashes de senha do VerticeLab (auth.json).
   verticelab-data:
+  # Dados do Postgres com a configuração do assistente de primeiro uso.
+  verticelab-pgdata:
