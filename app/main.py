@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 import admin_sync
 import app_data
+import app_control
 import app_removal
 import config_history
 from deploys import DeployTracker
@@ -939,15 +940,10 @@ def _extract_container_url(c) -> str:
             # Sem domínio o rótulo fica como "komodo.": vale a porta publicada.
             if m and not m.group(1).endswith("."):
                 return f"https://{m.group(1)}"
-    ports = c.attrs.get("NetworkSettings", {}).get("Ports", {}) or {}
-    for _, bindings in ports.items():
-        if bindings and isinstance(bindings, list):
-            hp = bindings[0].get("HostPort")
-            if hp:
-                # Sem LAN_IP não dá para montar um link que funcione fora do host.
-                lan_ip = admin_sync.read_setting("LAN_IP")
-                return f"http://{lan_ip}:{hp}" if lan_ip else ""
-    return ""
+    port = app_control.published_port(c.attrs)
+    # Sem LAN_IP não dá para montar um link que funcione fora do host.
+    lan_ip = admin_sync.read_setting("LAN_IP")
+    return f"http://{lan_ip}:{port}" if port and lan_ip else ""
 
 
 def _build_containers():
@@ -963,6 +959,8 @@ def _build_containers():
                     "project": c.labels.get("com.docker.compose.project", "avulso"),
                     "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
                     "url": _extract_container_url(c),
+                    "port": app_control.published_port(c.attrs),
+                    "health": app_control.health(c.attrs),
                 }
                 for c in containers
                 if host_helper.LABEL not in c.labels

@@ -39,6 +39,8 @@
 - **O que ocupa o disco:** em Administração, mostra o uso de cada partição e, quando você pede, soma as pastas e os volumes de cada app. Só lê, em prioridade mínima.
 - **Espaço do Docker:** em Administração, mostra o que dá para liberar e apaga cache de build, sobras e, se você marcar, imagens sem uso. Volumes e containers não são tocados.
 - **Serviços e logs do sistema:** em Administração, lista os serviços em execução ou com falha, mostra as últimas 200 linhas do log e reinicia um serviço com a senha. Docker, rede e serviços internos do systemd ficam bloqueados.
+- **Apps no Início:** cada app instalado é um cartão, aberto pelo domínio ou pela porta. Apps com vários containers viram um cartão só. Há filtro por nome e estado e um modo compacto.
+- **Painel lateral do app:** o menu do cartão mostra o endereço, a imagem e o estado de cada container.
 
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 

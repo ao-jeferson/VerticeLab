@@ -1,6 +1,7 @@
 // Dados reais do painel: cada store consulta a API enquanto algum componente estiver ouvindo.
-import { readable } from 'svelte/store';
+import { derived, readable } from 'svelte/store';
 import { api } from './api.js';
+import { buildApps } from './apps.js';
 
 function live(fetcher, intervalMs) {
   let latest = 0;
@@ -31,6 +32,12 @@ export const smart = live(() => api('/api/disks/smart'), 15000);
 export const sensors = live(() => api('/api/system/sensors'), 5000);
 export const containers = live(() => api('/api/containers'), 15000);
 export const routes = live(() => api('/api/routes'), 30000);
+// Apps instalados: containers agrupados por app, com o endereço e o estado de cada um (ver lib/apps.js).
+export const installedApps = derived([containers, routes], ([$c, $r]) => ({
+  data: $c.data || $r.data ? buildApps($c.data?.containers, $r.data?.routes, globalThis.location?.hostname) : null,
+  error: $c.data?.error ?? $c.error,
+  loading: $c.loading,
+}));
 export const me = live(() => api('/api/auth/me'), 60000);
 export const health = live(() => api('/api/health'), 60000);
 export const backups = live(() => api('/api/backups'), 60000);

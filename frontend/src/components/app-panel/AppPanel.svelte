@@ -1,0 +1,105 @@
+<script>
+  // Painel lateral de um app, aberto por openAppPanel (template/store.js). As abas ficam em tabs.js.
+  // <dialog> nativo, como o Modal: Esc fecha, e o foco fica preso e volta para quem abriu.
+  import { onMount } from 'svelte';
+  import { ExternalLink, X } from 'lucide-svelte';
+  import { installedApps, me } from '../../lib/live.js';
+  import { iconSlug, STATES } from '../../lib/apps.js';
+  import SelfhIcon from '../../template/components/SelfhIcon.svelte';
+  import Loading from '../Loading.svelte';
+  import { tabsFor } from './tabs.js';
+  export let appKey;
+  export let tab = 'geral';
+  export let onClose = () => {};
+
+  let el;
+  onMount(() => el.showModal());
+
+  // Entre uma leitura e outra a lista pode falhar ou recriar o container: mantém o último app conhecido.
+  let app = null;
+  let gone = false;
+  $: if ($installedApps.data) {
+    const found = $installedApps.data.find((a) => a.key === appKey);
+    if (found) app = found;
+    gone = !found && !$installedApps.error;
+  }
+  $: isAdmin = $me.data?.role === 'admin';
+  $: tabs = app ? tabsFor(app, isAdmin) : [];
+  $: current = tabs.find((t) => t.id === tab) ?? tabs[0];
+  $: state = app && STATES[app.state];
+
+  function moveTab(e) {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = tabs[(tabs.indexOf(current) + step + tabs.length) % tabs.length];
+    tab = next.id;
+    el.querySelector(`#app-tab-${next.id}`)?.focus();
+  }
+</script>
+
+<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
+<dialog bind:this={el} aria-label={app ? `App ${app.name}` : 'App'} on:close={onClose} on:click={(e) => e.target === el && el.close()}>
+  <div class="box">
+    <header>
+      {#if app}
+        <span class="icon"><SelfhIcon slug={iconSlug(app.image || app.name)} alt="" size={32} /></span>
+        <div class="title">
+          <h2>{app.name}</h2>
+          <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
+        </div>
+      {/if}
+      <button type="button" class="close" aria-label="Fechar" on:click={() => el.close()}><X size={16} /></button>
+    </header>
+
+    {#if app}
+      <div class="actions">
+        {#if app.url}<a class="vl-btn vl-btn-primary" href={app.url} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir</a>{/if}
+      </div>
+      {#if gone}<p class="note" role="status">Este app não está mais na lista do Docker. Ele pode ter sido removido ou estar sendo recriado.</p>{/if}
+
+      {#if tabs.length > 1}
+        <div class="tabs" role="tablist" tabindex="-1" aria-label="Seções do app" on:keydown={moveTab}>
+          {#each tabs as t (t.id)}
+            <button type="button" role="tab" id="app-tab-{t.id}" aria-selected={t === current} aria-controls="app-tab-body" tabindex={t === current ? 0 : -1} class:active={t === current} on:click={() => (tab = t.id)}>{t.label}</button>
+          {/each}
+        </div>
+      {/if}
+      <div class="body" id="app-tab-body" role={tabs.length > 1 ? 'tabpanel' : undefined} aria-labelledby={tabs.length > 1 ? `app-tab-${current.id}` : undefined}>
+        <svelte:component this={current.component} {app} {isAdmin} />
+      </div>
+    {:else if $installedApps.loading}
+      <Loading text="Carregando o app…" />
+    {:else}
+      <p class="note">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : 'App não encontrado.'}</p>
+    {/if}
+  </div>
+</dialog>
+
+<style>
+  dialog { position: fixed; inset: 12px 12px 12px auto; width: min(560px, calc(100vw - 24px)); height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 1px solid var(--vl-border-strong); border-radius: 18px; background: var(--vl-surface-solid); color: var(--vl-text); box-shadow: var(--vl-shadow); overflow: hidden; }
+  dialog[open] { animation: slide 0.18s ease-out; }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+  @keyframes slide { from { transform: translateX(24px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+  @media (max-width: 600px) { dialog { inset: 0; width: 100vw; border: 0; border-radius: 0; } }
+  .box { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 18px; }
+  header { display: flex; align-items: center; gap: 12px; }
+  .icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--vl-surface-hover); }
+  .title { flex: 1; min-width: 0; }
+  h2 { margin: 0 0 3px; font-size: 18px; overflow-wrap: anywhere; }
+  .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+  .state.green { color: var(--vl-green); }
+  .state.red { color: var(--vl-red); }
+  .state.amber { color: var(--vl-amber); }
+  .close { flex: none; margin-left: auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--vl-border); background: none; color: var(--vl-text); cursor: pointer; }
+  .close:hover { background: var(--vl-surface-hover); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions a { text-decoration: none; }
+  .tabs { display: flex; flex: none; gap: 4px; padding: 4px; border: 1px solid var(--vl-border); border-radius: 11px; overflow-x: auto; }
+  .tabs button { flex: 1; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--vl-text-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
+  .tabs button:hover { color: var(--vl-text); }
+  .tabs button.active { background: var(--vl-accent-soft); color: var(--vl-accent-text); font-weight: 600; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; }
+  .note { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
+</style>

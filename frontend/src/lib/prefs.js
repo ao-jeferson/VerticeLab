@@ -2,7 +2,7 @@
 import { writable } from 'svelte/store';
 
 const KEY = 'vl-prefs';
-const EMPTY = { hidden: [], groups: {}, widgets: [] };
+const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false };
 
 function load() {
   try {
