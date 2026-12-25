@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+import admin_sync
 import auth as authn
 import setup_store as setupdb
 
@@ -569,8 +570,18 @@ KOMODO_API_SECRET = os.getenv("KOMODO_API_SECRET", "")
 KOMODO_SYNC_NAME = os.getenv("KOMODO_SYNC_NAME", "").strip()
 
 
+def _komodo_headers() -> Optional[dict]:
+    """Credenciais do env; sem elas, usa a API key criada na troca de senha (admin_sync)."""
+    key, secret = KOMODO_API_KEY, KOMODO_API_SECRET
+    if not (key and secret):
+        key, secret = admin_sync.stored_komodo_credentials()
+    if not (key and secret):
+        return None
+    return {"X-API-KEY": key, "X-API-SECRET": secret}
+
+
 def _komodo_configured() -> bool:
-    return bool(KOMODO_API_KEY and KOMODO_API_SECRET)
+    return _komodo_headers() is not None
 
 
 async def _komodo_call(kind: str, type_name: str, params: Optional[dict] = None):
@@ -578,7 +589,7 @@ async def _komodo_call(kind: str, type_name: str, params: Optional[dict] = None)
         raise ValueError("kind inválido")
     if not _komodo_configured():
         raise HTTPException(status_code=503, detail="Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET no infra/.env")
-    headers = {"X-API-KEY": KOMODO_API_KEY, "X-API-SECRET": KOMODO_API_SECRET}
+    headers = _komodo_headers()
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             r = await client.post(f"{KOMODO_API_URL}/{kind}/{type_name}", headers=headers, json=params or {})
@@ -598,7 +609,7 @@ def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
         raise ValueError("kind inválido")
     if not _komodo_configured():
         raise HTTPException(status_code=503, detail="Komodo sem credenciais (KOMODO_API_KEY / KOMODO_API_SECRET)")
-    headers = {"X-API-KEY": KOMODO_API_KEY, "X-API-SECRET": KOMODO_API_SECRET}
+    headers = _komodo_headers()
     try:
         with httpx.Client(timeout=15.0) as client:
             r = client.post(f"{KOMODO_API_URL}/{kind}/{type_name}", headers=headers, json=params or {})
@@ -1695,7 +1706,13 @@ def auth_password(req: PasswordChangeRequest, request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("auth", f"senha alterada por {user['username']}")
-    return {"status": "saved", "message": "Senha alterada com sucesso. Outras sessões foram encerradas."}
+    warnings = admin_sync.sync_admin_password(req.current, req.new)
+    for warning in warnings:
+        _log_activity("auth", warning)
+    message = "Senha alterada com sucesso. Outras sessões foram encerradas."
+    if warnings:
+        message += " Atenção: " + " ".join(warnings)
+    return {"status": "saved", "message": message, "warnings": warnings}
 
 
 authn.ensure_auth_store()
