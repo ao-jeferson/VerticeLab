@@ -161,12 +161,16 @@ services:
       KOMODO_API_KEY: ${KOMODO_API_KEY:-}
       KOMODO_API_SECRET: ${KOMODO_API_SECRET:-}
       KOMODO_SYNC_NAME: ${KOMODO_SYNC_NAME:-}
+      # Usados na troca de senha do admin para entrar no Komodo na primeira sincronização.
+      KOMODO_INIT_ADMIN_USERNAME: ${KOMODO_INIT_ADMIN_USERNAME:-admin}
+      KOMODO_INIT_ADMIN_PASSWORD: ${KOMODO_INIT_ADMIN_PASSWORD:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /proc:/host/proc:ro
       - verticelab-data:/var/lib/verticelab
       # infra/ no mesmo caminho do host (compose das dependências e .env).
-      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}:ro
+      # Gravável: a troca de senha do admin atualiza KOMODO_API_KEY e KOPIA_PASSWORD no .env.
+      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.vertice.rule=Host(`vertice.${DOMAIN}`)"
