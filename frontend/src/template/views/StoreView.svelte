@@ -5,6 +5,8 @@
   import { api, apiPost } from '../../lib/api.js';
   import { installDefaults, installPayload, publishTone, catalogQuery } from '../../lib/store-install.js';
   import Loading from '../../components/Loading.svelte';
+  import AppSuggestions from '../../components/AppSuggestions.svelte';
+  import { storeApp } from '../store.js';
 
   // Leva à tela do app publicado (cada layout tem a sua navegação).
   export let onOpenApps = () => {};
@@ -12,6 +14,7 @@
   let list = null, listError = '', loading = false;
   let q = '', category = '', page = 1;
   let request = 0, timer;
+  let suggestions = null; // sorteadas ao entrar na Loja; filtrar ou voltar de um app não troca
 
   async function load(nextPage = 1) {
     clearTimeout(timer);
@@ -37,7 +40,10 @@
     category = cat;
     load(1);
   }
-  onMount(() => load(1));
+  onMount(() => {
+    load(1);
+    if ($storeApp) { open($storeApp); storeApp.set(null); }
+  });
   onDestroy(() => clearTimeout(timer));
 
   $: categories = Object.entries(list?.counts ?? {}).filter(([name]) => name);
@@ -87,6 +93,7 @@
     busy = 'publish'; error = '';
     try {
       const r = await apiPost('/api/publish', JSON.parse(previewed));
+      suggestions = suggestions?.filter((a) => a.id !== item.id) ?? null;
       if (app === item) result = r;
     } catch (e) {
       if (app === item) error = e.message;
@@ -203,6 +210,11 @@
           <button type="button" class:active={category === name} aria-pressed={category === name} on:click={() => pick(name)}>{name} ({count})</button>
         {/each}
       </div>
+    {/if}
+
+    {#if !q && !category && page === 1}
+      <AppSuggestions bind:apps={suggestions} onPick={open} />
+      <h2>Catálogo</h2>
     {/if}
 
     {#if listError}
