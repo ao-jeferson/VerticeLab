@@ -60,34 +60,6 @@
   {#if error}<div class="alert" role="alert">{error}</div>{/if}
 
   {#if data}
-    <!-- Drift: o que difere do Git, com ação explícita. Nunca reconcilia sozinho. -->
-    {#if data.drift.state === 'drift'}
-      <div class="drift" role="status">
-        <div>
-          <strong>▲ Drift detectado: {name} difere do Git</strong>
-          <p class="muted">O container em execução não bate com o repositório. Nenhum deploy foi aplicado automaticamente.</p>
-          <ul class="drift-items">
-            {#each driftItems as d}<li><code>{d.field}</code>: Git <code>{d.git}</code> → rodando <code>{d.running}</code></li>{/each}
-          </ul>
-        </div>
-        <button class="btn secondary" on:click={toggleDiff} aria-expanded={diffOpen}>Comparar</button>
-      </div>
-    {:else if data.drift.state === 'ok'}
-      <p class="ok-line" role="status">✓ Sem drift: o container em execução bate com o repositório.</p>
-    {:else}
-      <p class="muted-line" role="status">Drift não verificado. {data.drift.reason}</p>
-    {/if}
-
-    {#if diffOpen}
-      <section class="panel diff" aria-label="Diff do último commit do app">
-        <h2>Último commit deste app</h2>
-        {#if diffLoading}<p class="muted">Carregando diff…</p>
-        {:else if diffError}<p class="muted">{diffError}</p>
-        {:else if diffText}<pre>{diffText}</pre>
-        {:else}<p class="muted">Nenhum commit encontrado para este app.</p>{/if}
-      </section>
-    {/if}
-
     <!-- Seis cartões de estado, na ordem do mockup. -->
     <div class="facts-row">
       <article class="panel fact">
@@ -122,6 +94,34 @@
         <p class="muted small">{data.backup.message}</p>
       </article>
     </div>
+
+    <!-- Drift: o que difere do Git, com ação explícita. Nunca reconcilia sozinho. -->
+    {#if data.drift.state === 'drift'}
+      <div class="drift" role="status">
+        <div>
+          <strong>▲ Drift detectado: {name} difere do Git</strong>
+          <p class="muted">O container em execução não bate com o repositório. Nenhum deploy foi aplicado automaticamente.</p>
+          <ul class="drift-items">
+            {#each driftItems as d}<li><code>{d.field}</code>: Git <code>{d.git}</code> → rodando <code>{d.running}</code></li>{/each}
+          </ul>
+        </div>
+        <button class="btn secondary" on:click={toggleDiff} aria-expanded={diffOpen}>Comparar</button>
+      </div>
+    {:else if data.drift.state === 'ok'}
+      <p class="ok-line" role="status">✓ Sem drift: o container em execução bate com o repositório.</p>
+    {:else}
+      <p class="muted-line" role="status">Drift não verificado. {data.drift.reason}</p>
+    {/if}
+
+    {#if diffOpen}
+      <section class="panel diff" aria-label="Diff do último commit do app">
+        <h2>Último commit deste app</h2>
+        {#if diffLoading}<p class="muted">Carregando diff…</p>
+        {:else if diffError}<p class="muted">{diffError}</p>
+        {:else if diffText}<pre>{diffText}</pre>
+        {:else}<p class="muted">Nenhum commit encontrado para este app.</p>{/if}
+      </section>
+    {/if}
 
     <div class="two-col">
       <section class="panel" aria-labelledby="tl-title">
@@ -160,7 +160,7 @@
   .gitops-title { display: flex; gap: .8rem; align-items: center; }
   .gitops-title h1 { margin: 0; font-size: 1.6rem; }
   .gitops-title p { margin: .2rem 0 0; }
-  .app-mark { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 1.3rem; background: color-mix(in srgb, var(--vl-accent) 18%, transparent); color: var(--vl-accent); }
+  .app-mark { width: 60px; height: 60px; border-radius: 16px; display: grid; place-items: center; font-weight: 700; font-size: 1.5rem; background: var(--vl-surface-muted); }
   .gitops-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
   .gitops-actions .btn:disabled { opacity: .5; cursor: not-allowed; }
   .badge { display: inline-flex; gap: .3rem; align-items: center; padding: .15rem .55rem; border-radius: 999px; border: 1px solid var(--vl-border); font-size: .8rem; font-weight: 700; }
