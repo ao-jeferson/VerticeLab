@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import admin_sync
+import app_removal
 import config_history
 from deploys import DeployTracker
 import host_admin
@@ -2222,6 +2223,60 @@ def app_history_move(name: str, direction: str, request: Request):
             raise HTTPException(status_code=409, detail="Não há versão para este lado.")
         return _apply_app_version(name, versions[target]["sha"], actor["username"],
                                   "voltou para" if direction == "back" else "avançou para")
+
+
+class RemoveAppRequest(BaseModel):
+    delete_data: bool = False  # apaga também /srv/stacks/<app>
+    confirm: str = ""  # nome do app, exigido para apagar os dados
+
+
+@app.delete("/api/apps/{name}")
+def remove_app(name: str, req: RemoveAppRequest, request: Request):
+    """Para o app, apaga o Stack no Komodo e a pasta dele no Git. Os dados ficam, salvo pedido explícito.
+
+    A ordem permite repetir: o app só sai do Git depois de parar, e os dados são os últimos.
+    """
+    actor = _require_admin(request)
+    if not PUBLISH_ID_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    if req.delete_data:
+        if req.confirm != name:
+            raise HTTPException(status_code=400, detail="Digite o nome do app para apagar os dados.")
+        try:
+            app_removal.data_dir(name)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+    with _repo_lock:
+        _sync_apps_repo()
+        if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
+            raise HTTPException(status_code=404, detail=f"{name} não está no repositório GitOps.")
+        # Confere antes de parar o app: sem escrita no Git, a remoção ficaria pela metade.
+        if GIT_REPO_URL.startswith("https://") and infra_apply.can_push(GIT_REPO_URL, GITHUB_TOKEN) is False:
+            raise HTTPException(status_code=502, detail=f"{name} não foi removido. {infra_apply.TOKEN_WRITE_HELP}")
+        try:
+            komodo_setup.remove_stack(name)
+            left = docker.from_env().containers.list(filters={"label": f"com.docker.compose.project={name}"})
+        except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError, docker.errors.DockerException) as exc:
+            raise HTTPException(status_code=502, detail=f"{name} não foi removido: {exc or type(exc).__name__}.")
+        if left:
+            names = ", ".join(c.name for c in left)
+            raise HTTPException(status_code=409, detail=f"{name} não foi removido: o Komodo não controla {names}. Pare antes em Operação.")
+        _run_git(["rm", "-r", "-q", "--", f"{APPS_DIR}/{name}"], cwd=REPO_DIR)
+        try:
+            _commit_and_push(f"feat(app): remove {name} ({actor['username']})")
+        except HTTPException as exc:
+            raise HTTPException(status_code=502, detail=f"{name} parou, mas continua no Git. Tente remover de novo. {exc.detail}")
+    for key in ("containers", "routes", "komodo_stacks"):
+        _invalidate(key)
+    _log_activity("remover", f"{name} removido do Komodo e do Git")
+    if not req.delete_data:
+        return {"status": "ok", "message": f"{name} removido. Os dados continuam em {app_removal.STACKS_ROOT}/{name}."}
+    try:
+        app_removal.delete_data(name)
+    except (RuntimeError, OSError, docker.errors.DockerException) as exc:
+        return {"status": "partial", "message": f"{name} removido, mas os dados não foram apagados: {exc}. Apague {app_removal.STACKS_ROOT}/{name} no servidor."}
+    _log_activity("remover", f"dados de {name} apagados")
+    return {"status": "ok", "message": f"{name} e os dados dele foram removidos."}
 
 
 # ---------- v2.9: SMART de discos ----------
