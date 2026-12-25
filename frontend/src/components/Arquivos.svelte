@@ -1,5 +1,5 @@
 <script>
-  // Navegador somente leitura de /srv/stacks (API /api/files). Edição fica no painel anterior.
+  // Navegador somente leitura da raiz exposta por /api/files (/srv/stacks no host). Edição fica no painel anterior.
   import { api } from '../lib/api.js';
 
   let dir = '', entries = [], file = null, loading = true, error = '';
@@ -11,7 +11,7 @@
       if (d.type === 'file') { file = d; }
       else { dir = d.path === '.' ? '' : d.path; entries = d.entries || []; }
     } catch (e) {
-      error = 'Caminho indisponível ou fora de /srv/stacks.';
+      error = 'Caminho indisponível ou fora da raiz permitida.';
     } finally { loading = false; }
   }
 
@@ -25,11 +25,11 @@
 <section class="panel files" aria-labelledby="files-title">
   <div class="section-head">
     <h2 id="files-title">Arquivos</h2>
-    <span class="muted small">somente leitura · /srv/stacks</span>
+    <span class="muted small">somente leitura · raiz exposta pela API</span>
   </div>
 
   <nav class="crumbs" aria-label="Caminho">
-    <button class="crumb" on:click={() => go('')}>stacks</button>
+    <button class="crumb" on:click={() => go('')}>raiz</button>
     {#each crumbs as c, i}
       <span aria-hidden="true">/</span><button class="crumb" on:click={() => crumb(i)}>{c}</button>
     {/each}

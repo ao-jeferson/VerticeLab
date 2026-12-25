@@ -446,7 +446,7 @@
         {:else}<section class="panel"><h2>App não encontrado</h2><p class="muted">Nome de app ausente na rota.</p></section>{/if}
 
       {:else if route === '/arquivos'}
-        <section class="hero"><h1>Arquivos</h1><p>Leitura da pasta de stacks. Edição e terminal ficam no painel anterior, porque mudam o servidor.</p></section>
+        <section class="hero"><h1>Arquivos</h1><p>Leitura da raiz de stacks, sem edição. Edição e terminal ficam no painel anterior, porque mudam o servidor.</p></section>
         <Arquivos />
 
       {:else if route === '/mais'}
