@@ -28,8 +28,11 @@
     position: fixed; top: 64px; right: 18px; width: min(380px, 92vw);
     max-height: 70vh; overflow: auto; z-index: 41;
     border-radius: var(--vl-radius-lg); padding: 14px;
+    /* Fundo sólido: o desfoque não vale dentro da barra do topo, que já tem o dela. */
+    background: var(--vl-surface-solid);
   }
   .notif-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .notif-head strong { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  .icon-btn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--vl-border); background: none; color: var(--vl-text); cursor: pointer; }
   .notif-empty { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
 </style>

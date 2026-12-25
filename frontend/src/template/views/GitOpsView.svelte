@@ -414,6 +414,7 @@
   :global(.mobile-shell) .split-grid { grid-template-columns: minmax(0, 1fr); }
   :global(.mobile-shell) .hero-left > div:last-child, :global(.mobile-shell) .tl-body { min-width: 0; }
   :global(.mobile-shell) .drift-sub, :global(.mobile-shell) .hero-left p, :global(.mobile-shell) .res-desc { overflow-wrap: anywhere; }
-  :global(.mobile-shell) .hero-actions, :global(.mobile-shell) .hero-actions select { width: 100%; }
+  :global(.mobile-shell) .hero-actions { width: 100%; }
+  :global(.mobile-shell) .hero-actions select { flex: 1; min-width: 0; }
   :global(.mobile-shell) .panel-head { flex-wrap: wrap; gap: 2px 12px; }
 </style>
