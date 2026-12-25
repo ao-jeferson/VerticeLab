@@ -36,7 +36,7 @@
         <p>Remover <strong>{name}</strong>? Os containers param e o app sai do Komodo e do repositório Git. O histórico do Git continua.</p>
         <label class="check"><input type="checkbox" bind:checked={wipe} disabled={busy} /> Apagar também os dados em <code>/srv/stacks/{name}</code></label>
         {#if wipe}
-          <label class="field">Os dados apagados não voltam. Digite <strong>{name}</strong> para confirmar.
+          <label class="field"><span>Os dados apagados não voltam. Digite <strong>{name}</strong> para confirmar.</span>
             <input class="vl-input" bind:value={typed} autocomplete="off" autocapitalize="none" disabled={busy} />
           </label>
         {:else}

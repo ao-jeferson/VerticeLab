@@ -3,15 +3,18 @@ import { readable } from 'svelte/store';
 import { api } from './api.js';
 
 function live(fetcher, intervalMs) {
+  let latest = 0;
   let refresh = async () => {};
   const store = readable({ data: null, error: null, loading: true }, (set) => {
     let stopped = false;
+    // Uma leitura antiga pode chegar depois de uma mais nova: só a última pedida vale.
     async function run() {
+      const turn = ++latest;
       try {
         const data = await fetcher();
-        if (!stopped) set({ data, error: null, loading: false });
+        if (!stopped && turn === latest) set({ data, error: null, loading: false });
       } catch (e) {
-        if (!stopped) set({ data: null, error: e.message || 'Erro ao consultar a API.', loading: false });
+        if (!stopped && turn === latest) set({ data: null, error: e.message || 'Erro ao consultar a API.', loading: false });
       }
     }
     refresh = run;

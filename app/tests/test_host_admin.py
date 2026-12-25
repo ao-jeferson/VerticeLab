@@ -59,6 +59,42 @@ class HostAdminTest(unittest.TestCase):
                 host_admin.power("admin", "shutdown")
         self.run_mock.assert_not_called()
 
+    def test_docker_cleanup_only_touches_images_and_cache(self):
+        client = mock.MagicMock()
+        client.images.prune.return_value = {"SpaceReclaimed": 1_500_000_000}
+        client.api.prune_builds.return_value = {"SpaceReclaimed": None}
+        with mock.patch.object(host_admin.docker, "from_env", return_value=client):
+            self.assertEqual(host_admin.clean_docker("admin", False), "1,5 GB liberados")
+            client.images.prune.assert_called_with(filters={"dangling": True})
+            host_admin.clean_docker("admin", True)
+            client.images.prune.assert_called_with(filters={"dangling": False})
+        client.volumes.prune.assert_not_called()
+        client.containers.prune.assert_not_called()
+        self.assertEqual(self.statuses()[0], "aceito: 1,5 GB liberados")
+
+    def test_services_and_restart(self):
+        self.run_mock.return_value = Result(
+            0,
+            "ssh.service loaded active running OpenBSD Secure Shell server\n"
+            "docker.service loaded active running Docker Application Container Engine\n"
+            "smartd.service loaded failed failed Self Monitoring\n",
+            "",
+        )
+        listed = {s["name"]: s["restartable"] for s in host_admin.services()}
+        self.assertEqual(listed, {"smartd.service": True, "docker.service": False, "ssh.service": True})
+        for unit in ("docker.service", "sshd.service", "--now", "reboot.target"):
+            with self.assertRaises(ValueError):
+                host_admin.restart_service("admin", unit)
+        self.assertEqual(host_admin.audit(), [])
+        host_admin.restart_service("admin", "ssh.service")
+        self.assertEqual(self.run_mock.call_args.args[0][-1], "ssh.service")
+
+    def test_logs_reject_options(self):
+        for unit in ("--file=/etc/shadow", "a.service --all", "x"):
+            with self.assertRaises(ValueError):
+                host_admin.logs(unit, False)
+        self.run_mock.assert_not_called()
+
     def test_state(self):
         self.run_mock.return_value = Result(
             0,

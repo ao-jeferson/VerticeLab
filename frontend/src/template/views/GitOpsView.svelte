@@ -2,6 +2,7 @@
   import { GitPullRequest, FolderGit2, AlertTriangle } from 'lucide-svelte';
   import { readable } from 'svelte/store';
   import { apps, appGitops } from '../../lib/live.js';
+  import { formatWhen } from '../../lib/versions.js';
   import AppVersions from '../../components/AppVersions.svelte';
   import RemoveApp from '../../components/RemoveApp.svelte';
   import Loading from '../../components/Loading.svelte';
@@ -15,8 +16,8 @@
   $: commits = d?.timeline?.commits ?? [];
   $: activity = d?.timeline?.activity ?? [];
   $: timeline = [
-    ...activity.map((a) => ({ title: a.action, tag: '', meta: a.detail, time: a.time, ok: true })),
-    ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: c.date, ok: true })),
+    ...activity.map((a) => ({ title: a.action, tag: '', meta: a.detail, time: formatWhen(a.time), ok: true })),
+    ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: formatWhen(c.date), ok: true })),
   ];
   $: lastDeploy = d?.last_deploy ?? null;
   let removedMsg = '', removedTone = 'ok';
@@ -51,7 +52,7 @@
         </div>
       </div>
       <div class="hero-actions">
-        <select class="vl-input" bind:value={chosen}>
+        <select class="vl-input" aria-label="App" value={selected} on:change={(e) => (chosen = e.currentTarget.value)}>
           {#each $apps.data.apps as a}
             <option value={a.name}>{a.name}{a.source === 'docker' ? ' (sem repositório)' : ''}</option>
           {/each}
@@ -77,7 +78,7 @@
       </div>
       <div class="meta-card vl-glass">
         <div class="meta-label">ÚLTIMO DEPLOY</div>
-        <div class="meta-value">{lastDeploy?.time ?? '—'}</div>
+        <div class="meta-value">{lastDeploy ? formatWhen(lastDeploy.time) : '—'}</div>
         <div class="meta-sub">{lastDeploy?.detail ?? 'Nenhum deploy registrado nesta sessão'}</div>
       </div>
       <div class="meta-card vl-glass">
@@ -87,7 +88,7 @@
       </div>
       <div class="meta-card vl-glass">
         <div class="meta-label">DRIFT</div>
-        <div class="meta-value">{drift?.state ?? '—'}</div>
+        <div class="meta-value">{drift?.state === 'deploying' ? 'atualizando' : drift?.state ?? '—'}</div>
         <div class="meta-sub">{drift?.reason || (drift?.state === 'ok' ? 'Container igual ao Git' : '')}</div>
       </div>
     </div>

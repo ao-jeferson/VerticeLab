@@ -26,6 +26,7 @@ from pydantic import BaseModel
 import admin_sync
 import app_removal
 import config_history
+from deploys import DeployTracker
 import host_admin
 import host_helper
 import host_info
@@ -37,7 +38,7 @@ import wallpapers
 import auth as authn
 from version import COMMIT, VERSION
 import setup_store as setupdb
-from suggestions import is_self_hosted, pick_suggestions
+from suggestions import pick_suggestions
 
 app = FastAPI(title="VerticeLab")
 
@@ -69,17 +70,8 @@ def _load_platform_config() -> None:
 _load_platform_config()
 CATALOG_FILE = Path("data/selfhst-index.json")
 
-FEATURED_DEFAULTS = {
-    "jellyfin": {"image": "lscr.io/linuxserver/jellyfin:latest", "port": 8096},
-    "nextcloud": {"image": "nextcloud:latest", "port": 80},
-    "vaultwarden": {"image": "vaultwarden/server:latest", "port": 80},
-    "paperless-ngx": {"image": "ghcr.io/paperless-ngx/paperless-ngx:latest", "port": 8000},
-    "uptime-kuma": {"image": "louislam/uptime-kuma:1", "port": 3001},
-    "it-tools": {"image": "corentinth/it-tools:latest", "port": 80},
-    "homepage": {"image": "ghcr.io/gethomepage/homepage:latest", "port": 3000},
-    "n8n": {"image": "docker.n8n.io/n8nio/n8n:latest", "port": 5678},
-}
-
+# Aparecem primeiro na Loja. Imagem, porta e descrição vêm de APP_DETAILS_FILE.
+FEATURED_IDS = {"jellyfin", "nextcloud", "vaultwarden", "paperless-ngx", "uptime-kuma", "it-tools", "homepage", "n8n"}
 
 CATALOG_PERSISTENT_CACHE = Path("/tmp/verticelab-catalog-cache.json")
 APP_DETAILS_FILE = Path("data/app-details.json")
@@ -108,11 +100,25 @@ def _categorize_app(ref: str, name: str, raw_tags: list[str]) -> str:
     return "Outros"
 
 
+_APP_DETAILS: Optional[dict] = None
+
+
+def _app_details(ref: str) -> dict:
+    global _APP_DETAILS
+    if _APP_DETAILS is None:
+        try:
+            _APP_DETAILS = json.loads(APP_DETAILS_FILE.read_text(encoding="utf-8")) if APP_DETAILS_FILE.exists() else {}
+        except Exception:
+            _APP_DETAILS = {}
+    return _APP_DETAILS.get(ref, {})
+
+
 def _load_catalog(force_rebuild: bool = False) -> list[dict]:
     if not CATALOG_FILE.exists():
         return []
-    # A versão do loader invalida o cache persistente quando o formato dos itens muda ("v3": self_hosted).
-    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + b"|loader-v3").hexdigest()
+    # O cache persistente vale enquanto o índice, os dados conferidos e a versão do loader não mudarem.
+    details_raw = APP_DETAILS_FILE.read_bytes() if APP_DETAILS_FILE.exists() else b""
+    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + details_raw + b"|loader-v4").hexdigest()
     if not force_rebuild and CATALOG_PERSISTENT_CACHE.exists():
         try:
             cached = json.loads(CATALOG_PERSISTENT_CACHE.read_text(encoding="utf-8"))
@@ -129,33 +135,30 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
             ref = item
             name = item.replace("-", " ").title()
             tags = []
-            kind = ""
         elif isinstance(item, list) and item:
             # Formato posicional do índice: [Name, Reference, SVG, PNG, WebP, Light, Dark, Category, Tags, ...]
             name = str(item[0])
             ref = str(item[1]) if len(item) > 1 and item[1] else name.lower().replace(" ", "-")
             ref = ref.strip().lower()
             tags = item[8] if len(item) > 8 and isinstance(item[8], list) else []
-            kind = item[7] if len(item) > 7 else ""
         elif isinstance(item, dict):
             ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
             name = item.get("Name") or ref
             tags = item.get("Tags") or []
-            kind = item.get("Category")
         else:
             continue
         if not ref:
             continue
-        defaults = FEATURED_DEFAULTS.get(ref, {"image": f"{ref}:latest", "port": 8080})
+        details = _app_details(ref)
         apps.append(
             {
                 "id": ref,
                 "name": name,
                 "category": _categorize_app(ref, name, tags if isinstance(tags, list) else []),
-                "image": defaults["image"],
-                "port": defaults["port"],
+                "image": details.get("image") or f"{ref}:latest",
+                "port": details.get("port") or 8080,
                 "icon": f"https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{ref}.svg",
-                "self_hosted": is_self_hosted(kind),
+                "description": details.get("description"),
             }
         )
     CATALOG_PERSISTENT_CACHE.write_text(
@@ -167,7 +170,6 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
 CATALOG_CACHE = _load_catalog()
 
 _INDEX_ROWS: Optional[dict] = None
-_APP_DETAILS: Optional[dict] = None
 
 
 def _is_yes(v) -> bool:
@@ -201,14 +203,6 @@ def _index_row(ref: str) -> dict:
     return _INDEX_ROWS.get(ref.lower(), {"formats": {}, "variants": {}})
 
 
-def _app_details(ref: str) -> dict:
-    global _APP_DETAILS
-    if _APP_DETAILS is None:
-        try:
-            _APP_DETAILS = json.loads(APP_DETAILS_FILE.read_text(encoding="utf-8")) if APP_DETAILS_FILE.exists() else {}
-        except Exception:
-            _APP_DETAILS = {}
-    return _APP_DETAILS.get(ref, {})
 CATALOG_HASH = hashlib.sha256(CATALOG_FILE.read_bytes()).hexdigest() if CATALOG_FILE.exists() else ""
 RUNTIME_CONFIG_FILE = Path("/tmp/verticelab-runtime-config.json")
 
@@ -265,7 +259,8 @@ ACTIVITY_LOG: list[dict] = []
 
 
 def _log_activity(action: str, detail: str):
-    ACTIVITY_LOG.insert(0, {"time": time.strftime("%H:%M:%S"), "action": action, "detail": detail})
+    # Com fuso: o container roda em UTC, e cada tela mostra o horário local de quem olha.
+    ACTIVITY_LOG.insert(0, {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "action": action, "detail": detail})
     del ACTIVITY_LOG[30:]
 
 
@@ -361,6 +356,20 @@ def _cached_sync(key: str, ttl: float, producer):
 def _invalidate(*keys: str) -> None:
     for key in keys:
         _TTL_CACHE.pop(key, None)
+
+
+def _deploy_done(update_id: str) -> bool:
+    try:
+        update = _komodo_call_sync("read", "GetUpdate", {"id": update_id})
+    except HTTPException:
+        return False  # Sem resposta do Komodo, não dá para afirmar que terminou.
+    if not isinstance(update, dict) or update.get("status") != "Complete":
+        return False
+    _invalidate("containers")  # A lista em cache ainda mostra a versão antiga.
+    return True
+
+
+DEPLOYS = DeployTracker(_deploy_done)
 
 
 # ---------- métricas do host: amostragem em segundo plano ----------
@@ -663,6 +672,8 @@ def _komodo_sync_and_deploy(app_id: str) -> tuple[list[str], str]:
     try:
         update = _komodo_call_sync("execute", "DeployStack", {"stack": app_id})
         update_id = ((update.get("_id") or {}).get("$oid") or "") if isinstance(update, dict) else ""
+        if update_id:
+            DEPLOYS.requested(app_id, update_id)
     except HTTPException as e:
         warnings.append(f"DeployStack: {e.detail}")
     _invalidate("komodo_stacks")
@@ -897,9 +908,8 @@ def get_catalog(
     if query:
         filtered = [a for a in filtered if query in a["name"].lower() or query in a["id"].lower()]
     elif not cat_filter:
-        featured_ids = set(FEATURED_DEFAULTS.keys())
-        featured = [a for a in filtered if a["id"] in featured_ids]
-        others = [a for a in filtered if a["id"] not in featured_ids]
+        featured = [a for a in filtered if a["id"] in FEATURED_IDS]
+        others = [a for a in filtered if a["id"] not in FEATURED_IDS]
         filtered = featured + others
 
     total = len(filtered)
@@ -1233,6 +1243,14 @@ class HostConfirm(BaseModel):
     password: str
 
 
+class ServiceRestart(HostConfirm):
+    service: str
+
+
+class DockerCleanup(HostConfirm):
+    unused_images: bool = False
+
+
 class PowerRequest(HostConfirm):
     action: str
 
@@ -1295,6 +1313,51 @@ def host_install_updates(req: HostConfirm, request: Request):
     return _host_action("Atualização iniciada.", host_admin.install_updates, actor["username"])
 
 
+@app.get("/api/host/services")
+def host_services(request: Request):
+    _require_admin(request)
+    try:
+        return {"services": host_admin.services()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/host/services/restart")
+def host_restart_service(req: ServiceRestart, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"{req.service} reiniciado.", host_admin.restart_service, actor["username"], req.service)
+
+
+@app.get("/api/host/logs")
+def host_logs(request: Request, service: str = "", errors: bool = False):
+    _require_admin(request)
+    try:
+        return {"lines": host_admin.logs(service, errors)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/host/docker")
+def host_docker_usage(request: Request):
+    _require_admin(request)
+    try:
+        return host_admin.docker_usage()
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/host/docker/clean")
+def host_docker_clean(req: DockerCleanup, request: Request):
+    actor = _confirm_admin(request, req.password)
+    try:
+        summary = host_admin.clean_docker(actor["username"], req.unused_images)
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+    return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
+
+
 @app.post("/api/host/power")
 def host_power(req: PowerRequest, request: Request):
     actor = _confirm_admin(request, req.password)
@@ -1340,7 +1403,7 @@ def get_deploy_history():
     if not REPO_DIR.exists():
         return {"history": []}
     try:
-        out = _run_git(["log", "-n", "15", "--pretty=format:%h|%ad|%s", "--date=short"], cwd=REPO_DIR)
+        out = _run_git(["log", "-n", "15", "--pretty=format:%h|%cI|%s"], cwd=REPO_DIR)
         items = []
         for line in out.splitlines():
             parts = line.split("|", 2)
@@ -1375,7 +1438,7 @@ def _app_service_images(app_name: str) -> dict[str, str]:
 
 def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
     out = _run_git(
-        ["log", f"-n{limit}", "--pretty=format:%h|%ad|%an|%s", "--date=short", "--", f"{APPS_DIR}/{app_name}"],
+        ["log", f"-n{limit}", "--pretty=format:%h|%cI|%an|%s", "--", f"{APPS_DIR}/{app_name}"],
         cwd=REPO_DIR,
     )
     commits = []
@@ -1698,6 +1761,8 @@ def app_gitops(name: str):
     repo_ready = (REPO_DIR / ".git").exists()
     app_exists = repo_ready and (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists()
 
+    # Antes de ler os containers: o fim do deploy descarta a lista antiga do cache.
+    deploying = DEPLOYS.is_running(name)
     # Mesmo cache de 5 s de /api/containers: listar o Docker sem cache leva ~27 s com 100+ containers.
     containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
     running = next((c for c in containers if c["name"] == name), None)
@@ -1715,6 +1780,8 @@ def app_gitops(name: str):
         drift["reason"] = "Repositório GitOps ainda não sincronizado. Configure GIT_REPO_URL e GITHUB_TOKEN."
     elif not app_exists:
         drift["reason"] = "Este app não tem pasta no repositório."
+    elif deploying:
+        drift.update(state="deploying", reason="Deploy em andamento. A comparação volta quando ele terminar.")
     elif running is None:
         drift["reason"] = "Nenhum container com este nome foi encontrado no Docker."
     else:
@@ -1988,7 +2055,8 @@ def publish_app(req: PublishRequest):
             _commit_and_push(f"feat(app): publica {req.app_id} via VerticeLab")
     _log_activity("publicar", f"{req.app_id} enviado ao Git e ao Komodo")
 
-    komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id)
+    with DEPLOYS.preparing(req.app_id):
+        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id)
 
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
@@ -2086,7 +2154,7 @@ def app_apply_version(name: str, sha: str, request: Request):
     _app_repo_ready(name)
     if not APP_SHA_RE.match(sha):
         raise HTTPException(status_code=400, detail="Versão inválida.")
-    with _repo_lock:
+    with DEPLOYS.preparing(name), _repo_lock:
         _sync_apps_repo()
         if sha not in {v["sha"] for v in _app_versions(name)}:
             raise HTTPException(status_code=404, detail="Essa versão não está no histórico deste app.")
@@ -2100,7 +2168,7 @@ def app_history_move(name: str, direction: str, request: Request):
     if direction not in ("back", "forward"):
         raise HTTPException(status_code=400, detail="Use back ou forward.")
     _app_repo_ready(name)
-    with _repo_lock:
+    with DEPLOYS.preparing(name), _repo_lock:
         _sync_apps_repo()
         versions = _app_versions(name)
         pos = _app_position(name, versions)
