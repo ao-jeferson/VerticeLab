@@ -35,6 +35,10 @@
 - **Apps & GitOps:** trocar de versão não mostra mais um falso aviso de drift. Durante o deploy, o app aparece como "atualizando".
 - **Apps & GitOps:** o seletor mostra o app aberto, em vez de ficar vazio.
 - **Horários:** a linha do tempo, as notificações e as implantações usam o fuso de quem olha, como a lista de versões.
+- **Token do GitHub:** o assistente recusa um token que só lê o repositório e explica qual permissão falta.
+- **Instalação de apps:** a Loja e a troca de versão esperam o Komodo terminar e mostram o motivo quando a instalação falha.
+- **Envio recusado:** se o repositório recusa o envio, o painel desfaz a publicação. O app não aparece na lista nem vai junto na próxima.
+- **Portas:** o endereço do app aparece também quando o `docker-compose.yml` próprio declara a porta em outro formato.
 - **Nome do host:** o painel mostra o nome do servidor, não o id do container.
 - **Aparência:** o controle de transparência dos painéis volta a funcionar no tema escuro.
 - **Publicação:** publicar de novo um app sem mudanças repete o pedido de deploy, útil quando o Komodo recusou o anterior.

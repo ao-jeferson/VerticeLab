@@ -29,6 +29,7 @@ export function installPayload(app, form) {
 
 // O push pode dar certo e o Komodo não confirmar o deploy: isso é aviso, não sucesso.
 export function publishTone(result) {
+  if (result.failed) return 'error';
   return result.komodo_warnings?.length ? 'warn' : 'ok';
 }
 
