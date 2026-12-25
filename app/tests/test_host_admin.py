@@ -72,6 +72,29 @@ class HostAdminTest(unittest.TestCase):
         client.containers.prune.assert_not_called()
         self.assertEqual(self.statuses()[0], "aceito: 1,5 GB liberados")
 
+    def test_services_and_restart(self):
+        self.run_mock.return_value = Result(
+            0,
+            "ssh.service loaded active running OpenBSD Secure Shell server\n"
+            "docker.service loaded active running Docker Application Container Engine\n"
+            "smartd.service loaded failed failed Self Monitoring\n",
+            "",
+        )
+        listed = {s["name"]: s["restartable"] for s in host_admin.services()}
+        self.assertEqual(listed, {"smartd.service": True, "docker.service": False, "ssh.service": True})
+        for unit in ("docker.service", "sshd.service", "--now", "reboot.target"):
+            with self.assertRaises(ValueError):
+                host_admin.restart_service("admin", unit)
+        self.assertEqual(host_admin.audit(), [])
+        host_admin.restart_service("admin", "ssh.service")
+        self.assertEqual(self.run_mock.call_args.args[0][-1], "ssh.service")
+
+    def test_logs_reject_options(self):
+        for unit in ("--file=/etc/shadow", "a.service --all", "x"):
+            with self.assertRaises(ValueError):
+                host_admin.logs(unit, False)
+        self.run_mock.assert_not_called()
+
     def test_state(self):
         self.run_mock.return_value = Result(
             0,

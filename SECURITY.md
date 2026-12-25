@@ -32,6 +32,8 @@ auxiliar privilegiado, que entra no sistema do host como root, roda um comando f
 é removido. Não há montagem nem privilégio novo permanente: o socket já permitia isso.
 
 - Só administradores usam. Atualizar, reiniciar e desligar pedem a senha de novo.
+- Administradores também leem os logs do sistema, que podem conter dados sensíveis, e
+  reiniciam serviços, menos Docker, rede e os internos do systemd.
 - A API não aceita comandos livres. Nome e fuso são validados e passados como argumento.
 - Cada pedido fica em `host-audit.jsonl`, no volume `verticelab-data`. Quem controla o
   painel ou o host pode alterar esse arquivo; ele não serve como prova contra invasão.

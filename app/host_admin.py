@@ -270,3 +270,48 @@ def clean_docker(actor: str, unused_images: bool) -> str:
 
     what = "limpar cache e imagens sem uso do Docker" if unused_images else "limpar cache e imagens sem nome do Docker"
     return _recorded(actor, what, run)
+
+
+# ---------- Serviços e logs do sistema ----------
+
+UNIT_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_@.:\\-]{0,200}\.service")
+# Reiniciar estes derruba o painel, a rede ou a sessão de quem está no servidor.
+NO_RESTART = (
+    "docker.", "containerd.", "dbus", "systemd-", "networking.", "NetworkManager", "wpa_supplicant",
+    "ifup@", "getty@", "serial-getty@", "console-getty.", "user@", f"{UPDATE_UNIT}.",
+)
+
+SERVICES_SCRIPT = "LC_ALL=C exec systemctl list-units --type=service --state=running,failed --plain --no-legend --no-pager"
+LOGS_SCRIPT = 'exec journalctl -o short-iso --no-pager -n 200 "$@"'
+
+
+def services() -> list[dict]:
+    items = []
+    for line in _on_host(SERVICES_SCRIPT).splitlines():
+        fields = line.split(None, 4)
+        if len(fields) >= 4:
+            items.append({
+                "name": fields[0],
+                "state": fields[2],
+                "description": fields[4] if len(fields) > 4 else "",
+                "restartable": not fields[0].startswith(NO_RESTART),
+            })
+    return sorted(items, key=lambda i: (i["state"] != "failed", i["name"].lower()))
+
+
+def logs(unit: str, errors_only: bool) -> list[str]:
+    args = []
+    if unit:
+        if not UNIT_RE.fullmatch(unit):
+            raise ValueError("Serviço inválido.")
+        args.append(f"--unit={unit}")
+    if errors_only:
+        args.append("--priority=err")
+    return _on_host(LOGS_SCRIPT, *args).splitlines()
+
+
+def restart_service(actor: str, unit: str) -> None:
+    # A lista traz os nomes reais: um apelido não serve para contornar NO_RESTART.
+    if not any(s["name"] == unit and s["restartable"] for s in services()):
+        raise ValueError("Este serviço não pode ser reiniciado pelo painel.")
+    _act(actor, f"reiniciar o serviço {unit}", 'exec systemctl restart -- "$1"', unit, timeout=120)

@@ -4,6 +4,7 @@
   import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { hostDetail } from '../store.js';
   import { splitPlatform } from '../../lib/stacks.js';
+  import { formatWhen } from '../../lib/versions.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
   import Loading from '../../components/Loading.svelte';
 
@@ -144,7 +145,7 @@
           <div class="deploy-item">
             <div>
               <strong>{d.message}</strong>
-              <div class="d-host">{d.hash} · {d.date}</div>
+              <div class="d-host">{d.hash} · {formatWhen(d.date)}</div>
             </div>
           </div>
         {:else}
