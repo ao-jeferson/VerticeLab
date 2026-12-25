@@ -16,10 +16,11 @@
   } from 'lucide-svelte';
   import { activeRoute, settingsSection } from '../store.js';
   import { system, containers, me, health } from '../../lib/live.js';
+  import { countStacks } from '../../lib/stacks.js';
   import { t } from '../../lib/i18n.js';
 
-  // Contagem real de containers, e rótulo de versão do backend.
-  $: containerCount = $containers.data?.containers?.length ?? null;
+  // Contagem real de containers, com o VerticeLab como um só, e rótulo de versão do backend.
+  $: containerCount = $containers.data?.containers ? countStacks($containers.data.containers) : null;
   $: memPercent = $system.data && $system.data.mem_total_gb
     ? Math.round((100 * $system.data.mem_used_gb) / $system.data.mem_total_gb)
     : 0;

@@ -11,13 +11,15 @@
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
   import { formatWhen } from '../../lib/versions.js';
+  import { PLATFORM_PROJECT, appChoices } from '../../lib/stacks.js';
   import AppVersions from '../../components/AppVersions.svelte';
   import Loading from '../../components/Loading.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
 
   // Tudo vem de APIs reais. Nenhum valor de exemplo.
   let chosenApp = null;
-  $: selectedApp = chosenApp ?? $apps.data?.apps?.[0]?.name ?? null;
+  $: firstApp = appChoices($apps.data?.apps ?? []).first;
+  $: selectedApp = chosenApp ?? (firstApp === PLATFORM_PROJECT ? null : firstApp);
   $: detail = selectedApp ? appGitops(selectedApp) : readable({ data: null, error: null, loading: false });
   $: d = $detail.data;
 

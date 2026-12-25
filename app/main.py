@@ -1749,6 +1749,7 @@ def list_apps():
             **info,
             "running": bool(container and container["status"] == "running"),
             "image": container["image"] if container else None,
+            "project": container["project"] if container else None,
         })
     return {"apps": result}
 
@@ -1852,7 +1853,11 @@ def _sync_apps_repo() -> None:
     para não aparecer como app nem ir junto na próxima publicação.
     """
     if not REPO_DIR.exists():
-        _run_git(["clone", _auth_repo_url(), str(REPO_DIR)])
+        # Clona ao lado e só então troca o nome: quem lê nunca vê um clone pela metade.
+        partial = REPO_DIR.with_name(REPO_DIR.name + ".parcial")
+        shutil.rmtree(partial, ignore_errors=True)
+        _run_git(["clone", _auth_repo_url(), str(partial)])
+        partial.rename(REPO_DIR)
     else:
         # O token ou o repositório podem ter mudado depois do clone.
         _run_git(["remote", "set-url", "origin", _auth_repo_url()], cwd=REPO_DIR)
@@ -1867,6 +1872,43 @@ def _sync_apps_repo() -> None:
     else:
         # A branch ainda não existe no remoto: cria a local, sem commits próprios anteriores.
         _run_git(["checkout", "-B", GIT_BRANCH], cwd=REPO_DIR)
+
+
+CLONE_RETRY_S = 30
+_clone_failure = (0.0, "")  # Última falha: quando e por quê.
+
+
+def _ensure_apps_repo() -> str:
+    """Baixa o repositório de apps se ele falta: o clone some quando o painel é recriado.
+
+    Devolve o motivo quando não consegue. Depois de uma falha, espera um pouco antes de tentar de novo.
+    """
+    global _clone_failure
+    if (REPO_DIR / ".git").exists() or not GIT_REPO_URL:
+        return ""
+    with _repo_lock:
+        if (REPO_DIR / ".git").exists():
+            return ""
+        failed_at, reason = _clone_failure
+        if reason and time.monotonic() - failed_at < CLONE_RETRY_S:
+            return reason
+        try:
+            _sync_apps_repo()
+        except (HTTPException, OSError) as exc:
+            _clone_failure = (time.monotonic(), str(getattr(exc, "detail", exc)))
+            return _clone_failure[1]
+        _clone_failure = (0.0, "")
+        return ""
+
+
+@app.on_event("startup")
+async def start_apps_repo():
+    async def _watch():
+        while True:
+            await asyncio.to_thread(_ensure_apps_repo)
+            await asyncio.sleep(CLONE_RETRY_S)
+
+    asyncio.create_task(_watch())
 
 
 def _commit_and_push(message: str) -> None:
@@ -2110,6 +2152,9 @@ def _app_position(name: str, versions: list[dict]) -> int:
 def _app_repo_ready(name: str) -> None:
     if not CONTAINER_NAME_RE.match(name):
         raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    reason = _ensure_apps_repo()
+    if reason:
+        raise HTTPException(status_code=502, detail=f"Não foi possível baixar o repositório de apps. {reason}")
     if not (REPO_DIR / ".git").exists():
         raise HTTPException(status_code=409, detail="Repositório de apps ainda não configurado.")
 
