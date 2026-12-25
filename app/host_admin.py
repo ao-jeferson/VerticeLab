@@ -1,0 +1,272 @@
+"""Administração do host pelo painel: um conjunto fechado de ações, cada uma com comando fixo.
+
+O comando roda num container auxiliar (host_helper) que entra nos namespaces do PID 1 do
+host, ou seja, como root no servidor. Por isso nada vindo da tela vira texto de shell: os
+valores são validados aqui e passados como argumento ($1).
+"""
+
+import json
+import os
+import re
+import threading
+import time
+from pathlib import Path
+
+import docker
+import requests
+
+import host_helper
+import host_info
+
+AUDIT_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "host-audit.jsonl"
+ENTER_HOST = ["nsenter", "-t", "1", "-m", "-u", "-i", "-n", "--"]
+UPDATE_UNIT = "verticelab-update"
+
+HOSTNAME_RE = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
+TIMEZONE_RE = re.compile(r"[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}")
+
+STATE_SCRIPT = f"""
+echo "hostname=$(hostnamectl --static)"
+echo "timezone=$(timedatectl show -p Timezone --value)"
+echo "os=$(. /etc/os-release; echo "$PRETTY_NAME")"
+echo "kernel=$(uname -r)"
+newest=$(ls /boot/vmlinuz-* 2>/dev/null | sort -V | tail -n 1)
+if [ -e /run/reboot-required ] || {{ [ -n "$newest" ] && [ "${{newest#/boot/vmlinuz-}}" != "$(uname -r)" ]; }}; then
+  echo "reboot_required=1"
+fi
+echo "update_active=$(systemctl show {UPDATE_UNIT} -p ActiveState --value)"
+echo "update_sub=$(systemctl show {UPDATE_UNIT} -p SubState --value)"
+if command -v apt-get >/dev/null; then
+  echo "apt=1"
+  echo "checked_at=$(stat -c %Y /var/lib/apt/lists 2>/dev/null)"
+  LC_ALL=C apt-get -s upgrade --with-new-pkgs 2>/dev/null | sed -n 's/^Inst \\([^ ]*\\).*/package=\\1/p'
+fi
+journalctl -u {UPDATE_UNIT} -n 15 -o cat --no-pager 2>/dev/null | sed 's/^/log=/'
+exit 0
+"""
+
+HOSTNAME_SCRIPT = r"""
+set -e
+old=$(hostnamectl --static)
+hostnamectl set-hostname "$1"
+# Sem o nome novo no /etc/hosts, o sudo demora e avisa que não resolve o host.
+tmp=$(mktemp)
+awk -v o="$old" -v n="$1" '
+  $1 == "127.0.1.1" { found = 1; for (i = 2; i <= NF; i++) { if ($i == o) $i = n; else if (index($i, o ".") == 1) $i = n substr($i, length(o) + 1) } }
+  { print }
+  END { if (!found) print "127.0.1.1\t" n }
+' /etc/hosts > "$tmp"
+cat "$tmp" > /etc/hosts
+rm -f "$tmp"
+"""
+
+# A data da pasta marca a última busca: o apt não a altera quando nada mudou.
+CHECK_SCRIPT = "apt-get -o DPkg::Lock::Timeout=60 update && touch /var/lib/apt/lists"
+
+# Roda como serviço do systemd: atualizar o Docker reinicia os containers, e o apt não
+# pode morrer junto com o auxiliar no meio da instalação.
+UPDATE_SCRIPT = f"""
+case "$(systemctl show {UPDATE_UNIT} -p SubState --value)" in
+  running|start*) echo "Já existe uma atualização em andamento." >&2; exit 75;;
+esac
+systemctl stop {UPDATE_UNIT}.service 2>/dev/null
+systemctl reset-failed {UPDATE_UNIT}.service 2>/dev/null
+exec systemd-run --unit={UPDATE_UNIT} --remain-after-exit \\
+  --setenv=DEBIAN_FRONTEND=noninteractive --setenv=NEEDRESTART_SUSPEND=1 \\
+  sh -c 'apt-get -o DPkg::Lock::Timeout=300 update && touch /var/lib/apt/lists && exec apt-get -y -o DPkg::Lock::Timeout=300 \\
+    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade --with-new-pkgs'
+"""
+
+# O atraso deixa a resposta chegar ao navegador antes de o host parar.
+POWER_SCRIPT = f"""
+case "$(systemctl show {UPDATE_UNIT} -p SubState --value)" in
+  running|start*) echo "Há uma atualização em andamento. Espere terminar." >&2; exit 75;;
+esac
+exec systemd-run --on-active=5 --timer-property=AccuracySec=1s systemctl "$1"
+"""
+
+POWER_VERBS = {"restart": "reboot", "shutdown": "poweroff"}
+
+_LOCK = threading.Lock()
+
+
+class HostError(Exception):
+    """Falha explicável ao usuário. busy: a ação foi recusada, não falhou."""
+
+    def __init__(self, message: str, busy: bool = False):
+        super().__init__(message)
+        self.busy = busy
+
+
+def _on_host(script: str, *args: str, timeout: float = 30) -> str:
+    try:
+        result = host_helper.run(
+            [*ENTER_HOST, "sh", "-c", script, "sh", *args], timeout=timeout, pid_mode="host", privileged=True
+        )
+    except TimeoutError:
+        raise HostError("O servidor não respondeu a tempo.")
+    except docker.errors.DockerException as exc:
+        print(f"[host] auxiliar não iniciou: {exc}", flush=True)
+        raise HostError("Não foi possível acessar o servidor pelo Docker. Veja os logs do verticelab-ui.")
+    if result.code != 0:
+        print(f"[host] código {result.code}: {result.stderr.strip()}", flush=True)
+        lines = result.stderr.strip().splitlines()
+        raise HostError(lines[-1] if lines else f"O comando terminou com código {result.code}.", busy=result.code == 75)
+    return result.stdout
+
+
+def _record(actor: str, action: str, status: str) -> None:
+    AUDIT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "actor": actor, "action": action, "status": status}
+    with AUDIT_FILE.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def audit(limit: int = 30) -> list[dict]:
+    try:
+        lines = AUDIT_FILE.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return []
+    return [json.loads(line) for line in reversed(lines[-limit:])]
+
+
+def _recorded(actor: str, action: str, fn) -> str:
+    """Registra o pedido antes de executar: sem registro, a ação não acontece. fn pode devolver um resumo."""
+    if not _LOCK.acquire(blocking=False):
+        raise HostError("Outra ação no servidor está em andamento.", busy=True)
+    try:
+        _record(actor, action, "pedido")
+        try:
+            summary = fn() or ""
+        except HostError as exc:
+            _record(actor, action, f"falhou: {exc}")
+            raise
+        _record(actor, action, f"aceito: {summary}" if summary else "aceito")
+        return summary
+    finally:
+        _LOCK.release()
+
+
+def _act(actor: str, action: str, script: str, *args: str, timeout: float = 30) -> None:
+    def run() -> None:
+        _on_host(script, *args, timeout=timeout)
+
+    _recorded(actor, action, run)
+
+
+def state() -> dict:
+    fields: dict[str, list[str]] = {}
+    for line in _on_host(STATE_SCRIPT).splitlines():
+        key, sep, value = line.partition("=")
+        if sep:
+            fields.setdefault(key, []).append(value)
+
+    def one(key: str) -> str:
+        return fields.get(key, [""])[0]
+
+    # Com --remain-after-exit, o serviço que terminou bem fica active/exited.
+    active = one("update_active")
+    if active == "failed":
+        update = "failed"
+    elif active == "active" and one("update_sub") == "exited":
+        update = "done"
+    else:
+        update = "idle" if active in ("", "inactive") else "running"
+    return {
+        "hostname": one("hostname"),
+        "timezone": one("timezone"),
+        "os": one("os"),
+        "kernel": one("kernel"),
+        "reboot_required": one("reboot_required") == "1",
+        "updates": {
+            "supported": one("apt") == "1",
+            "checked_at": int(one("checked_at") or 0) or None,
+            "packages": fields.get("package", []),
+            "state": update,
+            "log": fields.get("log", []) if update != "idle" else [],
+        },
+    }
+
+
+def set_hostname(actor: str, name: str) -> None:
+    if not HOSTNAME_RE.fullmatch(name):
+        raise ValueError("Use de 1 a 63 letras minúsculas, números ou traço, sem começar nem terminar com traço.")
+    _act(actor, f"nome do servidor: {name}", HOSTNAME_SCRIPT, name)
+    host_info._hostname = (0.0, "")  # O painel guarda o nome por 60 s.
+
+
+def set_timezone(actor: str, zone: str) -> None:
+    if not TIMEZONE_RE.fullmatch(zone):
+        raise ValueError("Fuso horário inválido. Exemplo: America/Sao_Paulo.")
+    _act(actor, f"fuso horário: {zone}", 'exec timedatectl set-timezone "$1"', zone)
+
+
+def check_updates(actor: str) -> None:
+    _act(actor, "buscar atualizações", CHECK_SCRIPT, timeout=180)
+
+
+def install_updates(actor: str) -> None:
+    _act(actor, "instalar atualizações", UPDATE_SCRIPT)
+
+
+def power(actor: str, action: str) -> None:
+    if action not in POWER_VERBS:
+        raise ValueError("Ação inválida.")
+    _act(actor, "reiniciar o servidor" if action == "restart" else "desligar o servidor", POWER_SCRIPT, POWER_VERBS[action])
+
+
+# ---------- Espaço do Docker ----------
+# Só imagens e cache de build. Volumes e containers, mesmo parados, nunca são removidos aqui.
+
+def human_size(size: float) -> str:
+    for unit in ("B", "KB", "MB"):
+        if size < 1000:
+            return f"{size:.0f} {unit}"
+        size /= 1000
+    return f"{size:.1f} GB".replace(".", ",")
+
+
+def docker_usage() -> dict:
+    try:
+        usage = docker.from_env(timeout=120).df()
+    except (docker.errors.DockerException, requests.exceptions.RequestException) as exc:
+        print(f"[host] espaço do Docker: {exc}", flush=True)
+        raise HostError("Não foi possível ler o espaço usado pelo Docker.")
+    # SharedSize é -1 quando o Docker não calcula: aí o tamanho pode contar camadas em dobro.
+    unused = [i for i in usage.get("Images") or [] if i.get("Containers", 0) == 0]
+    cache = [c for c in usage.get("BuildCache") or [] if not c.get("InUse")]
+
+    def own(image: dict) -> int:
+        return max(image.get("Size", 0) - max(image.get("SharedSize", 0), 0), 0)
+
+    def dangling(image: dict) -> bool:
+        return not [t for t in image.get("RepoTags") or [] if t != "<none>:<none>"]
+
+    return {
+        "total": usage.get("LayersSize") or 0,
+        "leftovers": {
+            "count": sum(dangling(i) for i in unused),
+            "size": sum(own(i) for i in unused if dangling(i)),
+        },
+        "unused": sorted(
+            ({"name": i["RepoTags"][0], "size": own(i)} for i in unused if not dangling(i)),
+            key=lambda item: -item["size"],
+        ),
+        "cache": sum(c.get("Size", 0) for c in cache if not c.get("Shared")),
+    }
+
+
+def clean_docker(actor: str, unused_images: bool) -> str:
+    def run() -> str:
+        try:
+            client = docker.from_env(timeout=600)
+            # dangling=False remove também as imagens com nome que nenhum container usa.
+            freed = client.images.prune(filters={"dangling": not unused_images}).get("SpaceReclaimed") or 0
+            freed += client.api.prune_builds(all=True).get("SpaceReclaimed") or 0
+        except (docker.errors.DockerException, requests.exceptions.RequestException) as exc:
+            print(f"[host] limpeza do Docker: {exc}", flush=True)
+            raise HostError("A limpeza do Docker falhou ou ficou pela metade. Veja os logs do verticelab-ui.")
+        return f"{human_size(freed)} liberados"
+
+    what = "limpar cache e imagens sem uso do Docker" if unused_images else "limpar cache e imagens sem nome do Docker"
+    return _recorded(actor, what, run)

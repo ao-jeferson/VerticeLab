@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import docker
+import httpx
 
 import admin_sync
 import host_net
@@ -222,6 +223,32 @@ def parse_tunnel_token(raw: str) -> str:
     return token
 
 
+TOKEN_WRITE_HELP = (
+    "O token precisa poder gravar neste repositório. No GitHub, edite o token, confira se este repositório "
+    "está selecionado e, em Repository permissions, deixe Contents como Read and write."
+)
+
+
+def can_push(url: str, token: str) -> bool | None:
+    """Diz se o token pode gravar, sem enviar nada. None quando não dá para saber agora.
+
+    É a primeira requisição de um git push: o servidor recusa ali quem só pode ler.
+    """
+    try:
+        r = httpx.get(
+            f"{url.rstrip('/')}/info/refs",
+            params={"service": "git-receive-pack"},
+            auth=("x-access-token", token),
+            timeout=15.0,
+            follow_redirects=True,
+        )
+    except httpx.HTTPError:
+        return None
+    if r.status_code == 200:
+        return True
+    return False if r.status_code in (401, 403, 404) else None
+
+
 def check_repo(url: str, branch: str, token: str) -> str:
     """Consulta o repositório com o token. Devolve um aviso, ou vazio se estiver tudo certo.
 
@@ -252,9 +279,16 @@ def check_repo(url: str, branch: str, token: str) -> str:
         if token:
             raise ValueError("O repositório não foi encontrado ou o token não tem acesso a ele. Confira a URL e o token.")
         return "O repositório não existe ou é privado. Sem token, o painel não consegue acessá-lo."
+    write_warning = ""
+    if token:
+        writable = can_push(url, token)
+        if writable is False:
+            raise ValueError(f"O token lê o repositório, mas não pode publicar apps. {TOKEN_WRITE_HELP}")
+        if writable is None:
+            write_warning = "Não foi possível conferir se o token pode gravar no repositório."
     heads = {line.split("refs/heads/", 1)[1] for line in result.stdout.splitlines() if "refs/heads/" in line}
     if heads and branch not in heads:
         return f"A branch {branch} ainda não existe no repositório. Ela será criada na primeira publicação."
     if not token:
         return "Sem token, o painel lê o repositório público, mas não publica apps."
-    return ""
+    return write_warning

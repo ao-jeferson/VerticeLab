@@ -24,6 +24,20 @@ Resposta inicial é um esforço de boa vontade; o projeto ainda não tem SLA.
 - O Kopia roda com `--insecure`, ou seja, em HTTP. Veja a seção "Kopia sem TLS próprio".
 - O banco do Komodo (MongoDB) fica só na rede interna `komodo-internal`.
 
+## Administração do servidor
+
+Configurações → Administração muda o nome e o fuso, atualiza os pacotes, reinicia e
+desliga o servidor. Para isso, o painel cria pelo socket do Docker um container
+auxiliar privilegiado, que entra no sistema do host como root, roda um comando fixo e
+é removido. Não há montagem nem privilégio novo permanente: o socket já permitia isso.
+
+- Só administradores usam. Atualizar, reiniciar e desligar pedem a senha de novo.
+- A API não aceita comandos livres. Nome e fuso são validados e passados como argumento.
+- Cada pedido fica em `host-audit.jsonl`, no volume `verticelab-data`. Quem controla o
+  painel ou o host pode alterar esse arquivo; ele não serve como prova contra invasão.
+- **Quem obtém a senha de um administrador pode desligar o servidor.** No modo só por IP
+  a senha trafega em HTTP: use na rede local ou por VPN.
+
 ## Recomendações mínimas
 
 - Proteja as rotas administrativas (VerticeLab, Komodo, Traefik, Kopia) com
