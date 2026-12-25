@@ -1,5 +1,6 @@
 <script>
   // Resumo do app: endereço, imagem, cada container e, para o que veio do Git, a remoção.
+  import { readable } from 'svelte/store';
   import { ExternalLink } from 'lucide-svelte';
   import { containerState, iconSlug, STATES } from '../../lib/apps.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
@@ -10,8 +11,8 @@
 
   let removed = '';
   $: inGit = $apps.data?.apps.some((a) => a.name === app.id && a.source === 'git');
-  $: detail = appGitops(app.id);
-  $: warning = inGit ? $detail.data?.data_warning : null;
+  $: detail = inGit ? appGitops(app.id) : readable({ data: null });
+  $: warning = $detail.data?.data_warning;
 
   function onRemoved(r) {
     removed = r.message;
