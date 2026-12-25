@@ -71,7 +71,7 @@
               {/if}
             </div>
           </div>
-          <div class="m-domain">{d?.runtime?.url || d?.git?.stack_path || ''}</div>
+          <div class="m-domain">{d?.runtime?.url || d?.git?.app_path || ''}</div>
 
           <div class="m-kv-list">
             <div class="m-kv">

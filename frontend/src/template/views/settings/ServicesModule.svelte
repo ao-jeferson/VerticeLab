@@ -5,27 +5,27 @@
   import { api, apiPost } from '../../../lib/api.js';
   import { onMount } from 'svelte';
 
-  let stacks = [];
+  let groups = [];
   let msg = '';
   let msgError = false;
 
-  async function loadStacks() {
-    try { stacks = (await api('/api/stacks')).stacks; } catch { stacks = []; }
+  async function loadGroups() {
+    try { groups = (await api('/api/groups')).groups; } catch { groups = []; }
   }
 
-  // Grupo vira stack: cria a rede Docker e conecta os containers do grupo a ela.
-  async function createStack(group, items) {
+  // Grupo: cria a rede Docker e conecta os containers do grupo a ela.
+  async function createGroup(group, items) {
     msg = ''; msgError = false;
     const containers = items.filter((i) => i.kind === 'Container').map((i) => i.name);
     try {
-      const r = await apiPost('/api/stacks', { name: group, containers });
+      const r = await apiPost('/api/groups', { name: group, containers });
       const failed = r.failed.length ? ` Falharam: ${r.failed.map((f) => f.container).join(', ')}.` : '';
-      msg = `Stack ${r.name} criada na rede ${r.network} com ${r.connected.length} container(s).${failed}`;
-      await loadStacks();
+      msg = `Grupo ${r.name} criado na rede ${r.network} com ${r.connected.length} container(s).${failed}`;
+      await loadGroups();
     } catch (e) { msg = e.message; msgError = true; }
   }
 
-  onMount(loadStacks);
+  onMount(loadGroups);
 
   let groupDraft = {};
   let widgetKind = 'container';
@@ -33,7 +33,7 @@
 
   // Itens: containers (pelo nome) e serviços publicados (pelo nome do roteador).
   $: items = [
-    ...($containers.data?.containers ?? []).map((c) => ({ key: `c:${c.name}`, name: c.name, kind: 'Container', status: c.status, sub: c.stack })),
+    ...($containers.data?.containers ?? []).map((c) => ({ key: `c:${c.name}`, name: c.name, kind: 'Container', status: c.status, sub: c.project })),
     ...($routes.data?.routes ?? []).map((r) => ({ key: `s:${r.name}`, name: r.name, kind: 'Serviço', status: r.ok ? 'online' : 'indisponível', sub: r.host })),
   ];
   $: groups = [...new Set(Object.values($prefs.groups))].sort();
@@ -67,7 +67,7 @@
         <div class="group-head">
           <h4 class="group-title">{block.group}</h4>
           {#if block.group !== 'Sem grupo'}
-            <button class="vl-btn vl-btn-sm" on:click={() => createStack(block.group, block.items)}>Criar stack {block.group}</button>
+            <button class="vl-btn vl-btn-sm" on:click={() => createGroup(block.group, block.items)}>Criar grupo {block.group}</button>
           {/if}
         </div>
         {#each block.items as item}
@@ -92,11 +92,11 @@
   </div>
 
   {#if msg}<p class={msgError ? 'msg-error' : 'msg-ok'} role="status">{msg}</p>{/if}
-  {#if stacks.length}
-    <div class="stack-list">
-      <h4>Stacks</h4>
-      {#each stacks as st}
-        <div class="stack-row"><strong>{st.name}</strong> <span class="muted">rede {st.network} · {st.containers.length} container(s)</span></div>
+  {#if groups.length}
+    <div class="group-list">
+      <h4>Grupos</h4>
+      {#each groups as st}
+        <div class="group-row"><strong>{st.name}</strong> <span class="muted">rede {st.network} · {st.containers.length} container(s)</span></div>
       {/each}
     </div>
   {/if}
@@ -135,8 +135,8 @@
   .group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .msg-ok { color: var(--vl-green); font-size: 13px; margin: 0; }
   .msg-error { color: var(--vl-red); font-size: 13px; margin: 0; }
-  .stack-list h4 { margin: 8px 0 4px; font-size: 13px; }
-  .stack-row { font-size: 13px; padding: 4px 0; }
+  .group-list h4 { margin: 8px 0 4px; font-size: 13px; }
+  .group-row { font-size: 13px; padding: 4px 0; }
   .group-title { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vl-text-muted); }
   .item-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--vl-border); flex-wrap: wrap; }
   .item-row.hidden-item { opacity: 0.5; }

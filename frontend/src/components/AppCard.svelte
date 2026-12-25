@@ -11,7 +11,7 @@
     <HealthBadge state={app.status || 'unknown'} />
   </div>
   <h3 title={app.name}><a class="name" href={`#/app/${encodeURIComponent(app.name)}`}>{pretty}</a></h3>
-  <p class="sub">{app.stack ? `Stack ${app.stack.replace(/_migrated/g, '')}` : app.category || 'Aplicativo'}</p>
+  <p class="sub">{app.project ? `Projeto ${app.project.replace(/_migrated/g, '')}` : app.category || 'Aplicativo'}</p>
   {#if host}
     <a class="route" href={app.url} target="_blank" rel="noreferrer" title={app.url}>◉ {host} <span aria-hidden="true">↗</span></a>
   {:else}

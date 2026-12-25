@@ -172,9 +172,9 @@
 
       <section class="panel" aria-labelledby="git-title">
         <div class="section-head"><h2 id="git-title">Git</h2><span class="muted">{data.git.branch}</span></div>
-        <p class="muted small">Caminho da stack: <code>{data.git.stack_path}</code></p>
-        {#if data.git.stack_exists}<p class="ok-line">✓ Stack presente no repositório</p>
-        {:else}<p class="muted-line">{data.drift.reason || 'Stack ausente no repositório.'}</p>{/if}
+        <p class="muted small">Caminho do app: <code>{data.git.app_path}</code></p>
+        {#if data.git.app_exists}<p class="ok-line">✓ App presente no repositório</p>
+        {:else}<p class="muted-line">{data.drift.reason || 'App ausente no repositório.'}</p>{/if}
         {#if data.git.error}<p class="muted small">{data.git.error}</p>{/if}
         {#if container?.networks?.length}
           <h3>Redes Docker</h3>

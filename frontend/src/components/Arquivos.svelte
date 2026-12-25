@@ -1,5 +1,5 @@
 <script>
-  // Navegador somente leitura da raiz exposta por /api/files (/srv/stacks no host). Edição fica no painel anterior.
+  // Navegador somente leitura da raiz exposta por /api/files (/srv/stacks no host, pasta de dados). Edição fica no painel anterior.
   import { api } from '../lib/api.js';
 
   let dir = '', entries = [], file = null, loading = true, error = '';

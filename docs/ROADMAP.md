@@ -30,6 +30,7 @@
 - **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, backup do estado, recriar a UI, checar saúde e permitir voltar à versão anterior.
 - **Gerenciamento de containers criados pela loja:** na página de detalhes, atualizar, parar, pausar, reiniciar, desinstalar e demais ações úteis.
 - **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
+- **Grupos integrados (roadmap):** um grupo reúne apps (ex.: a stack arr) em uma rede compartilhada, com comunicação entre eles, sem deixar de ser um conjunto de apps individuais.
 - **Imutabilidade:** cada mudança de configuração vira uma versão nova (YAML e variáveis versionados no Git), sem alterar o estado em execução. Permite comparar, aplicar e voltar a uma versão anterior.
 
 ### v2.9 — Hardware, Rede & Segurança (HexCasa + Cosmos)
