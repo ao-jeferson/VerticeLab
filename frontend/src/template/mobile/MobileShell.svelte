@@ -7,6 +7,7 @@
   import { readable } from 'svelte/store';
   import { mobileTab, themeState } from '../store.js';
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
+  import AppVersions from '../../components/AppVersions.svelte';
 
   // Tudo vem de APIs reais. Nenhum valor de exemplo.
   let chosenApp = null;
@@ -92,6 +93,8 @@
             </div>
           </div>
         </div>
+
+        {#key selectedApp}<AppVersions name={selectedApp} />{/key}
 
         <div class="m-card vl-glass">
           <div class="m-sec-head"><strong>Linha do tempo</strong></div>
