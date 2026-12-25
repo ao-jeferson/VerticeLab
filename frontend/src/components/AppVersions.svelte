@@ -2,11 +2,13 @@
   // Versões do docker-compose.yml de um app. Aplicar uma versão cria um commit novo e pede o deploy ao Komodo,
   // por isso toda troca passa por uma confirmação que mostra a versão de destino.
   // Monte dentro de {#key name}: o estado pertence a um único app.
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { ArrowLeft, ArrowRight, History } from 'lucide-svelte';
   import { api, apiPost } from '../lib/api.js';
-  import { me } from '../lib/live.js';
+  import { me, appGitops } from '../lib/live.js';
   import { neighbors, resultTone, historyError, formatWhen } from '../lib/versions.js';
+  import { deployResult, waitDeploy } from '../lib/deploy.js';
+  import { publishTone } from '../lib/store-install.js';
   import Loading from './Loading.svelte';
 
   export let name;
@@ -17,6 +19,8 @@
   let busy = false;
   let msg = '';
   let tone = 'ok';
+  let alive = true;
+  onDestroy(() => (alive = false));
 
   const base = `/api/apps/${encodeURIComponent(name)}/versions`;
 
@@ -41,10 +45,15 @@
     busy = true; msg = '';
     try {
       const r = await apiPost(`${base}/${pending.sha}/apply`, {});
-      msg = r.message; tone = resultTone(r);
+      const deploy = r.update_id ? await waitDeploy(r.update_id, () => alive) : null;
+      if (deploy) {
+        const done = deployResult(r, deploy, name);
+        msg = deploy.state === 'ok' ? r.message.replace(', enviada ao Komodo.', ', já instalada.') : done.message;
+        tone = publishTone(done);
+      } else { msg = r.message; tone = resultTone(r); }
     } catch (e) { msg = e.message; tone = 'error'; }
     pending = null;
-    await load();
+    await Promise.all([load(), appGitops(name).refresh()]);
     busy = false;
   }
 

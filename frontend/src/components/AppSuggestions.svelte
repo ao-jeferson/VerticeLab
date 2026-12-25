@@ -36,7 +36,7 @@
             <SelfhIcon slug={item.id} size={34} alt="" />
             <span class="sg-text">
               <strong>{item.name}</strong>
-              <span class="sg-muted">{item.category}</span>
+              <span class="sg-desc">{item.description}</span>
             </span>
           </button>
         {/each}
@@ -50,19 +50,19 @@
   h2 { margin: 0; font-size: 16px; font-weight: 600; }
   p { margin: 0; }
   .sg-muted { font-size: 12.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
-  .sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .sg-card {
     display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px;
     color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0;
   }
+  .sg-desc { font-size: 12.5px; line-height: 1.35; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .sg-card:hover { background: var(--vl-surface-hover); border-color: var(--vl-accent); }
   .sg-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .sg-text strong { font-size: 14px; overflow-wrap: anywhere; }
 
-  /* No celular, duas colunas para não empurrar o resto da tela. */
+  /* No celular, uma coluna mais baixa: a descrição precisa da largura. */
   @media (max-width: 768px) {
-    .sg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .sg-card { padding: 10px; gap: 10px; }
-    .sg-text strong { font-size: 13px; }
+    .sg-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .sg-card { padding: 10px 12px; }
   }
 </style>

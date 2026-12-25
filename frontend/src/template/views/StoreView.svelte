@@ -4,6 +4,7 @@
   import { ArrowLeft, Search, ShoppingBag, Copy } from 'lucide-svelte';
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
+  import { deployResult, waitDeploy } from '../../lib/deploy.js';
   import { installDefaults, installPayload, publishTone, catalogQuery } from '../../lib/store-install.js';
   import Loading from '../../components/Loading.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
@@ -95,7 +96,17 @@
     try {
       const r = await apiPost('/api/publish', JSON.parse(previewed));
       suggestions = suggestions?.filter((a) => a.id !== item.id) ?? null;
-      if (app === item) result = r;
+      if (app !== item) return;
+      // O Komodo instala em segundo plano: só é sucesso quando ele termina sem erro.
+      if (r.update_id) {
+        busy = 'install';
+        const deploy = await waitDeploy(r.update_id, () => app === item);
+        if (app !== item) return;
+        const done = deployResult(r, deploy, app.name);
+        // Na falha o formulário continua aberto, para corrigir e publicar de novo.
+        if (done.failed) error = done.message;
+        else result = done;
+      } else result = r;
     } catch (e) {
       if (app === item) error = e.message;
     } finally {
@@ -186,7 +197,7 @@
         {:else if ready}
           <p class="st-muted">Publicar grava este arquivo no repositório Git e pede o deploy ao Komodo.</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else}Publicar {app.name}{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
           </div>
         {:else}
           <p class="st-msg st-warn">O formulário mudou. Revise a instalação de novo antes de publicar.</p>

@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 import admin_sync
 import config_history
+from deploys import DeployTracker
 import host_admin
 import host_helper
 import host_info
@@ -36,7 +37,7 @@ import wallpapers
 import auth as authn
 from version import COMMIT, VERSION
 import setup_store as setupdb
-from suggestions import is_self_hosted, pick_suggestions
+from suggestions import pick_suggestions
 
 app = FastAPI(title="VerticeLab")
 
@@ -68,17 +69,8 @@ def _load_platform_config() -> None:
 _load_platform_config()
 CATALOG_FILE = Path("data/selfhst-index.json")
 
-FEATURED_DEFAULTS = {
-    "jellyfin": {"image": "lscr.io/linuxserver/jellyfin:latest", "port": 8096},
-    "nextcloud": {"image": "nextcloud:latest", "port": 80},
-    "vaultwarden": {"image": "vaultwarden/server:latest", "port": 80},
-    "paperless-ngx": {"image": "ghcr.io/paperless-ngx/paperless-ngx:latest", "port": 8000},
-    "uptime-kuma": {"image": "louislam/uptime-kuma:1", "port": 3001},
-    "it-tools": {"image": "corentinth/it-tools:latest", "port": 80},
-    "homepage": {"image": "ghcr.io/gethomepage/homepage:latest", "port": 3000},
-    "n8n": {"image": "docker.n8n.io/n8nio/n8n:latest", "port": 5678},
-}
-
+# Aparecem primeiro na Loja. Imagem, porta e descrição vêm de APP_DETAILS_FILE.
+FEATURED_IDS = {"jellyfin", "nextcloud", "vaultwarden", "paperless-ngx", "uptime-kuma", "it-tools", "homepage", "n8n"}
 
 CATALOG_PERSISTENT_CACHE = Path("/tmp/verticelab-catalog-cache.json")
 APP_DETAILS_FILE = Path("data/app-details.json")
@@ -107,11 +99,25 @@ def _categorize_app(ref: str, name: str, raw_tags: list[str]) -> str:
     return "Outros"
 
 
+_APP_DETAILS: Optional[dict] = None
+
+
+def _app_details(ref: str) -> dict:
+    global _APP_DETAILS
+    if _APP_DETAILS is None:
+        try:
+            _APP_DETAILS = json.loads(APP_DETAILS_FILE.read_text(encoding="utf-8")) if APP_DETAILS_FILE.exists() else {}
+        except Exception:
+            _APP_DETAILS = {}
+    return _APP_DETAILS.get(ref, {})
+
+
 def _load_catalog(force_rebuild: bool = False) -> list[dict]:
     if not CATALOG_FILE.exists():
         return []
-    # A versão do loader invalida o cache persistente quando o formato dos itens muda ("v3": self_hosted).
-    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + b"|loader-v3").hexdigest()
+    # O cache persistente vale enquanto o índice, os dados conferidos e a versão do loader não mudarem.
+    details_raw = APP_DETAILS_FILE.read_bytes() if APP_DETAILS_FILE.exists() else b""
+    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + details_raw + b"|loader-v4").hexdigest()
     if not force_rebuild and CATALOG_PERSISTENT_CACHE.exists():
         try:
             cached = json.loads(CATALOG_PERSISTENT_CACHE.read_text(encoding="utf-8"))
@@ -128,33 +134,30 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
             ref = item
             name = item.replace("-", " ").title()
             tags = []
-            kind = ""
         elif isinstance(item, list) and item:
             # Formato posicional do índice: [Name, Reference, SVG, PNG, WebP, Light, Dark, Category, Tags, ...]
             name = str(item[0])
             ref = str(item[1]) if len(item) > 1 and item[1] else name.lower().replace(" ", "-")
             ref = ref.strip().lower()
             tags = item[8] if len(item) > 8 and isinstance(item[8], list) else []
-            kind = item[7] if len(item) > 7 else ""
         elif isinstance(item, dict):
             ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
             name = item.get("Name") or ref
             tags = item.get("Tags") or []
-            kind = item.get("Category")
         else:
             continue
         if not ref:
             continue
-        defaults = FEATURED_DEFAULTS.get(ref, {"image": f"{ref}:latest", "port": 8080})
+        details = _app_details(ref)
         apps.append(
             {
                 "id": ref,
                 "name": name,
                 "category": _categorize_app(ref, name, tags if isinstance(tags, list) else []),
-                "image": defaults["image"],
-                "port": defaults["port"],
+                "image": details.get("image") or f"{ref}:latest",
+                "port": details.get("port") or 8080,
                 "icon": f"https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{ref}.svg",
-                "self_hosted": is_self_hosted(kind),
+                "description": details.get("description"),
             }
         )
     CATALOG_PERSISTENT_CACHE.write_text(
@@ -166,7 +169,6 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
 CATALOG_CACHE = _load_catalog()
 
 _INDEX_ROWS: Optional[dict] = None
-_APP_DETAILS: Optional[dict] = None
 
 
 def _is_yes(v) -> bool:
@@ -200,14 +202,6 @@ def _index_row(ref: str) -> dict:
     return _INDEX_ROWS.get(ref.lower(), {"formats": {}, "variants": {}})
 
 
-def _app_details(ref: str) -> dict:
-    global _APP_DETAILS
-    if _APP_DETAILS is None:
-        try:
-            _APP_DETAILS = json.loads(APP_DETAILS_FILE.read_text(encoding="utf-8")) if APP_DETAILS_FILE.exists() else {}
-        except Exception:
-            _APP_DETAILS = {}
-    return _APP_DETAILS.get(ref, {})
 CATALOG_HASH = hashlib.sha256(CATALOG_FILE.read_bytes()).hexdigest() if CATALOG_FILE.exists() else ""
 RUNTIME_CONFIG_FILE = Path("/tmp/verticelab-runtime-config.json")
 
@@ -264,7 +258,8 @@ ACTIVITY_LOG: list[dict] = []
 
 
 def _log_activity(action: str, detail: str):
-    ACTIVITY_LOG.insert(0, {"time": time.strftime("%H:%M:%S"), "action": action, "detail": detail})
+    # Com fuso: o container roda em UTC, e cada tela mostra o horário local de quem olha.
+    ACTIVITY_LOG.insert(0, {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "action": action, "detail": detail})
     del ACTIVITY_LOG[30:]
 
 
@@ -285,7 +280,8 @@ def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
         check=False,
     )
     if res.returncode != 0:
-        raise HTTPException(status_code=500, detail=f"Erro Git: {res.stderr.strip()}")
+        # A URL do remoto leva o token: nunca vai para a tela.
+        raise HTTPException(status_code=500, detail=f"Erro Git: {re.sub(r'//[^@/\s]+@', '//', res.stderr.strip())}")
     return res.stdout.strip()
 
 
@@ -359,6 +355,20 @@ def _cached_sync(key: str, ttl: float, producer):
 def _invalidate(*keys: str) -> None:
     for key in keys:
         _TTL_CACHE.pop(key, None)
+
+
+def _deploy_done(update_id: str) -> bool:
+    try:
+        update = _komodo_call_sync("read", "GetUpdate", {"id": update_id})
+    except HTTPException:
+        return False  # Sem resposta do Komodo, não dá para afirmar que terminou.
+    if not isinstance(update, dict) or update.get("status") != "Complete":
+        return False
+    _invalidate("containers")  # A lista em cache ainda mostra a versão antiga.
+    return True
+
+
+DEPLOYS = DeployTracker(_deploy_done)
 
 
 # ---------- métricas do host: amostragem em segundo plano ----------
@@ -637,9 +647,9 @@ def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
         return r.text
 
 
-def _komodo_sync_and_deploy(app_id: str) -> list[str]:
+def _komodo_sync_and_deploy(app_id: str) -> tuple[list[str], str]:
     """Após o push: RunSync, se KOMODO_SYNC_NAME estiver definido; senão, registra o app como Stack.
-    Por fim, pede o deploy."""
+    Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo."""
     warnings: list[str] = []
     if KOMODO_SYNC_NAME:
         try:
@@ -656,13 +666,31 @@ def _komodo_sync_and_deploy(app_id: str) -> list[str]:
                 env_file.read_text(encoding="utf-8") if env_file.exists() else "",
             )
         except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError) as exc:
-            return [str(exc) or type(exc).__name__]
+            return [str(exc) or type(exc).__name__], ""
+    update_id = ""
     try:
-        _komodo_call_sync("execute", "DeployStack", {"stack": app_id})
+        update = _komodo_call_sync("execute", "DeployStack", {"stack": app_id})
+        update_id = ((update.get("_id") or {}).get("$oid") or "") if isinstance(update, dict) else ""
+        if update_id:
+            DEPLOYS.requested(app_id, update_id)
     except HTTPException as e:
         warnings.append(f"DeployStack: {e.detail}")
     _invalidate("komodo_stacks")
-    return warnings
+    return warnings, update_id
+
+
+@app.get("/api/deploys/{update_id}")
+async def deploy_status(update_id: str):
+    """Andamento de um deploy pedido ao Komodo: running, ok ou failed, com o motivo da falha."""
+    if not re.fullmatch(r"[0-9a-f]{24}", update_id):
+        raise HTTPException(status_code=400, detail="Deploy inválido.")
+    update = await _komodo_call("read", "GetUpdate", {"id": update_id})
+    if update.get("status") != "Complete":
+        return {"state": "running", "error": ""}
+    _invalidate("containers")
+    if update.get("success"):
+        return {"state": "ok", "error": ""}
+    return {"state": "failed", "error": komodo_setup.failure_reason(update)}
 
 
 @app.get("/api/komodo/status")
@@ -879,9 +907,8 @@ def get_catalog(
     if query:
         filtered = [a for a in filtered if query in a["name"].lower() or query in a["id"].lower()]
     elif not cat_filter:
-        featured_ids = set(FEATURED_DEFAULTS.keys())
-        featured = [a for a in filtered if a["id"] in featured_ids]
-        others = [a for a in filtered if a["id"] not in featured_ids]
+        featured = [a for a in filtered if a["id"] in FEATURED_IDS]
+        others = [a for a in filtered if a["id"] not in FEATURED_IDS]
         filtered = featured + others
 
     total = len(filtered)
@@ -1215,6 +1242,14 @@ class HostConfirm(BaseModel):
     password: str
 
 
+class ServiceRestart(HostConfirm):
+    service: str
+
+
+class DockerCleanup(HostConfirm):
+    unused_images: bool = False
+
+
 class PowerRequest(HostConfirm):
     action: str
 
@@ -1277,6 +1312,51 @@ def host_install_updates(req: HostConfirm, request: Request):
     return _host_action("Atualização iniciada.", host_admin.install_updates, actor["username"])
 
 
+@app.get("/api/host/services")
+def host_services(request: Request):
+    _require_admin(request)
+    try:
+        return {"services": host_admin.services()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/host/services/restart")
+def host_restart_service(req: ServiceRestart, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"{req.service} reiniciado.", host_admin.restart_service, actor["username"], req.service)
+
+
+@app.get("/api/host/logs")
+def host_logs(request: Request, service: str = "", errors: bool = False):
+    _require_admin(request)
+    try:
+        return {"lines": host_admin.logs(service, errors)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/host/docker")
+def host_docker_usage(request: Request):
+    _require_admin(request)
+    try:
+        return host_admin.docker_usage()
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/host/docker/clean")
+def host_docker_clean(req: DockerCleanup, request: Request):
+    actor = _confirm_admin(request, req.password)
+    try:
+        summary = host_admin.clean_docker(actor["username"], req.unused_images)
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+    return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
+
+
 @app.post("/api/host/power")
 def host_power(req: PowerRequest, request: Request):
     actor = _confirm_admin(request, req.password)
@@ -1322,7 +1402,7 @@ def get_deploy_history():
     if not REPO_DIR.exists():
         return {"history": []}
     try:
-        out = _run_git(["log", "-n", "15", "--pretty=format:%h|%ad|%s", "--date=short"], cwd=REPO_DIR)
+        out = _run_git(["log", "-n", "15", "--pretty=format:%h|%cI|%s"], cwd=REPO_DIR)
         items = []
         for line in out.splitlines():
             parts = line.split("|", 2)
@@ -1357,7 +1437,7 @@ def _app_service_images(app_name: str) -> dict[str, str]:
 
 def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
     out = _run_git(
-        ["log", f"-n{limit}", "--pretty=format:%h|%ad|%an|%s", "--date=short", "--", f"{APPS_DIR}/{app_name}"],
+        ["log", f"-n{limit}", "--pretty=format:%h|%cI|%an|%s", "--", f"{APPS_DIR}/{app_name}"],
         cwd=REPO_DIR,
     )
     commits = []
@@ -1680,6 +1760,8 @@ def app_gitops(name: str):
     repo_ready = (REPO_DIR / ".git").exists()
     app_exists = repo_ready and (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists()
 
+    # Antes de ler os containers: o fim do deploy descarta a lista antiga do cache.
+    deploying = DEPLOYS.is_running(name)
     # Mesmo cache de 5 s de /api/containers: listar o Docker sem cache leva ~27 s com 100+ containers.
     containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
     running = next((c for c in containers if c["name"] == name), None)
@@ -1697,6 +1779,8 @@ def app_gitops(name: str):
         drift["reason"] = "Repositório GitOps ainda não sincronizado. Configure GIT_REPO_URL e GITHUB_TOKEN."
     elif not app_exists:
         drift["reason"] = "Este app não tem pasta no repositório."
+    elif deploying:
+        drift.update(state="deploying", reason="Deploy em andamento. A comparação volta quando ele terminar.")
     elif running is None:
         drift["reason"] = "Nenhum container com este nome foi encontrado no Docker."
     else:
@@ -1757,18 +1841,50 @@ def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40)):
 PUBLISH_ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,80}")
 
 
+# Uma operação por vez no clone: cada uma troca os arquivos e a posição da branch.
+_repo_lock = threading.RLock()
+
+
 def _sync_apps_repo() -> None:
-    """Deixa REPO_DIR pronto na branch configurada. Funciona também com remoto vazio (repositório novo)."""
+    """Deixa REPO_DIR igual ao remoto, na branch configurada. Funciona também com remoto vazio.
+
+    O clone é só do painel: commit local que não foi aceito pelo remoto é descartado,
+    para não aparecer como app nem ir junto na próxima publicação.
+    """
     if not REPO_DIR.exists():
         _run_git(["clone", _auth_repo_url(), str(REPO_DIR)])
-        remote_ref = f"origin/{GIT_BRANCH}"
-        has_branch = subprocess.run(
-            ["git", "rev-parse", "--verify", "-q", remote_ref], cwd=str(REPO_DIR), capture_output=True
-        ).returncode == 0
-        # clone de repositório vazio não tem a branch: cria a local sem ponto de partida
-        _run_git(["checkout", "-B", GIT_BRANCH, remote_ref] if has_branch else ["checkout", "-B", GIT_BRANCH], cwd=REPO_DIR)
     else:
-        _run_git(["pull", "--rebase", "origin", GIT_BRANCH], cwd=REPO_DIR)
+        # O token ou o repositório podem ter mudado depois do clone.
+        _run_git(["remote", "set-url", "origin", _auth_repo_url()], cwd=REPO_DIR)
+        _run_git(["fetch", "--prune", "origin"], cwd=REPO_DIR)
+    remote_ref = f"origin/{GIT_BRANCH}"
+    has_branch = subprocess.run(
+        ["git", "rev-parse", "--verify", "-q", remote_ref], cwd=str(REPO_DIR), capture_output=True
+    ).returncode == 0
+    if has_branch:
+        _run_git(["checkout", "-f", "-B", GIT_BRANCH, remote_ref], cwd=REPO_DIR)
+        _run_git(["clean", "-fdq"], cwd=REPO_DIR)
+    else:
+        # A branch ainda não existe no remoto: cria a local, sem commits próprios anteriores.
+        _run_git(["checkout", "-B", GIT_BRANCH], cwd=REPO_DIR)
+
+
+def _commit_and_push(message: str) -> None:
+    """Grava o que está no índice e envia. Se o remoto recusar, desfaz tudo no clone."""
+    head = subprocess.run(["git", "rev-parse", "--verify", "-q", "HEAD"], cwd=str(REPO_DIR), capture_output=True, text=True)
+    try:
+        _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
+        _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
+        _run_git(["commit", "-m", message], cwd=REPO_DIR)
+        _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    except HTTPException as exc:
+        if head.returncode == 0:
+            _run_git(["reset", "--hard", head.stdout.strip()], cwd=REPO_DIR)
+        else:
+            shutil.rmtree(REPO_DIR, ignore_errors=True)  # Repositório vazio: não há para onde voltar.
+        if re.search(r"40[13]|denied|not granted|Authentication failed", str(exc.detail), re.IGNORECASE):
+            raise HTTPException(status_code=502, detail=f"Nada foi publicado: o repositório recusou o envio. {infra_apply.TOKEN_WRITE_HELP}")
+        raise HTTPException(status_code=502, detail=f"Nada foi publicado. {exc.detail}")
 
 
 def _validate_publish_request(req: PublishRequest) -> None:
@@ -1803,14 +1919,31 @@ def _router_labels(app_id: str) -> str:
 
 # Portas da própria plataforma no host.
 RESERVED_HOST_PORTS = {80, 443, 8000, 9120, 51515}
-HOST_PORT_RE = re.compile(r'^\s*-\s*"?(\d+):\d+"?\s*$', re.MULTILINE)
+
+
+def _compose_host_ports(compose: str) -> list[int]:
+    """Portas publicadas no host por um docker-compose.yml, nas formas curta e longa."""
+    try:
+        services = (yaml.safe_load(compose) or {}).get("services") or {}
+    except (yaml.YAMLError, AttributeError):
+        return []
+    found = []
+    for service in services.values():
+        for item in (service or {}).get("ports") or []:
+            # Curta: [ip:]porta-do-host:porta-do-container[/protocolo].
+            parts = str(item).split("/")[0].split(":")
+            host = item.get("published") if isinstance(item, dict) else parts[-2] if len(parts) > 1 else ""
+            if str(host or "").isdigit():
+                found.append(int(host))
+    return found
+
 
 
 def _app_host_port(req: PublishRequest) -> int:
     """Porta do host para o app quando não há domínio: a do app, se livre, ou a próxima livre."""
     used = RESERVED_HOST_PORTS | host_net.listening_ports()
     for file in (REPO_DIR / APPS_DIR).glob("*/docker-compose.yml"):
-        ports = [int(p) for p in HOST_PORT_RE.findall(file.read_text(encoding="utf-8"))]
+        ports = _compose_host_ports(file.read_text(encoding="utf-8"))
         if file.parent.name == req.app_id and ports:
             return ports[0]  # App já publicado: mantém o endereço.
         used.update(ports)
@@ -1888,8 +2021,8 @@ services:
 def _app_url(req: PublishRequest, compose: str) -> str:
     if DOMAIN:
         return f"https://{(req.subdomain or req.app_id).strip().lower()}.{DOMAIN}"
-    port = HOST_PORT_RE.search(compose)
-    return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{port.group(1)}" if port else "porta não publicada no compose"
+    ports = _compose_host_ports(compose)
+    return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{ports[0]}" if ports else "porta não publicada no compose"
 
 
 @app.post("/api/publish/preview")
@@ -1902,30 +2035,27 @@ def preview_publish(req: PublishRequest):
 @app.post("/api/publish")
 def publish_app(req: PublishRequest):
     _validate_publish_request(req)
-    # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
-    _sync_apps_repo()
-    compose_content = _build_app_compose(req)
-    url = _app_url(req, compose_content)
+    with _repo_lock:
+        # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
+        _sync_apps_repo()
+        compose_content = _build_app_compose(req)
+        url = _app_url(req, compose_content)
 
-    _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
-    _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
+        app_dir = REPO_DIR / APPS_DIR / req.app_id
+        app_dir.mkdir(parents=True, exist_ok=True)
+        (app_dir / "docker-compose.yml").write_text(compose_content, encoding="utf-8")
+        env_content = req.env_vars or req.env_example
+        if env_content:
+            (app_dir / ".env.example").write_text(env_content, encoding="utf-8")
 
-    stack_dir = REPO_DIR / APPS_DIR / req.app_id
-    stack_dir.mkdir(parents=True, exist_ok=True)
-    (stack_dir / "docker-compose.yml").write_text(compose_content, encoding="utf-8")
-    env_content = req.env_vars or req.env_example
-    if env_content:
-        (stack_dir / ".env.example").write_text(env_content, encoding="utf-8")
-
-    _run_git(["add", f"{APPS_DIR}/{req.app_id}/"], cwd=REPO_DIR)
-    status = _run_git(["status", "--porcelain"], cwd=REPO_DIR)
-    # Sem mudança no Git, ainda pede o deploy: é como repetir uma publicação que o Komodo recusou.
-    if status:
-        _run_git(["commit", "-m", f"feat(app): publica {req.app_id} via VerticeLab"], cwd=REPO_DIR)
-        _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
+        _run_git(["add", f"{APPS_DIR}/{req.app_id}/"], cwd=REPO_DIR)
+        # Sem mudança no Git, ainda pede o deploy: é como repetir uma publicação que o Komodo recusou.
+        if _run_git(["status", "--porcelain"], cwd=REPO_DIR):
+            _commit_and_push(f"feat(app): publica {req.app_id} via VerticeLab")
     _log_activity("publicar", f"{req.app_id} enviado ao Git e ao Komodo")
 
-    komodo_warnings = _komodo_sync_and_deploy(req.app_id)
+    with DEPLOYS.preparing(req.app_id):
+        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id)
 
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
@@ -1940,7 +2070,7 @@ def publish_app(req: PublishRequest):
         msg = f"App {req.app_id} enviada para o Git e enviada ao Komodo para deploy em {url}"
     if not DOMAIN and req.auth_mode == "auth":
         msg += ". Sem domínio, o app abre direto pela porta, sem a tela de login do Authelia"
-    return {"status": "published", "message": msg, "url": url, "komodo_warnings": komodo_warnings}
+    return {"status": "published", "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id}
 
 
 # ---------- Versões imutáveis dos apps (Git) ----------
@@ -2004,20 +2134,17 @@ def app_versions(name: str, request: Request):
 
 def _apply_app_version(name: str, sha: str, actor: str, verb: str = "foi trocado para") -> dict:
     path = f"{APPS_DIR}/{name}/docker-compose.yml"
-    _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
-    _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
     content = _run_git(["show", f"{sha}:{path}"], cwd=REPO_DIR)
     (REPO_DIR / path).write_text(content + "\n", encoding="utf-8")
     _run_git(["add", path], cwd=REPO_DIR)
     if not _run_git(["status", "--porcelain", "--", path], cwd=REPO_DIR):
         return {"status": "unchanged", "message": f"{name} já está nessa versão."}
-    _run_git(["commit", "-m", f"feat(app): {name} aplica versão {sha[:7]} ({actor})"], cwd=REPO_DIR)
-    _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    _commit_and_push(f"feat(app): {name} aplica versão {sha[:7]} ({actor})")
     _log_activity("app", f"{name} aplicou a versão {sha[:7]}")
-    warnings = _komodo_sync_and_deploy(name)
+    warnings, update_id = _komodo_sync_and_deploy(name)
     if warnings:
         return {"status": "committed", "message": f"Versão {sha[:7]} enviada ao Git, mas o Komodo não confirmou: " + "; ".join(warnings)}
-    return {"status": "ok", "message": f"{name} {verb} a versão {sha[:7]}, enviada ao Komodo."}
+    return {"status": "ok", "message": f"{name} {verb} a versão {sha[:7]}, enviada ao Komodo.", "update_id": update_id}
 
 
 @app.post("/api/apps/{name}/versions/{sha}/apply")
@@ -2026,10 +2153,11 @@ def app_apply_version(name: str, sha: str, request: Request):
     _app_repo_ready(name)
     if not APP_SHA_RE.match(sha):
         raise HTTPException(status_code=400, detail="Versão inválida.")
-    _sync_apps_repo()
-    if sha not in {v["sha"] for v in _app_versions(name)}:
-        raise HTTPException(status_code=404, detail="Essa versão não está no histórico deste app.")
-    return _apply_app_version(name, sha, actor["username"])
+    with DEPLOYS.preparing(name), _repo_lock:
+        _sync_apps_repo()
+        if sha not in {v["sha"] for v in _app_versions(name)}:
+            raise HTTPException(status_code=404, detail="Essa versão não está no histórico deste app.")
+        return _apply_app_version(name, sha, actor["username"])
 
 
 @app.post("/api/apps/{name}/history/{direction}")
@@ -2039,14 +2167,15 @@ def app_history_move(name: str, direction: str, request: Request):
     if direction not in ("back", "forward"):
         raise HTTPException(status_code=400, detail="Use back ou forward.")
     _app_repo_ready(name)
-    _sync_apps_repo()
-    versions = _app_versions(name)
-    pos = _app_position(name, versions)
-    target = pos + 1 if direction == "back" else pos - 1
-    if target < 0 or target >= len(versions):
-        raise HTTPException(status_code=409, detail="Não há versão para este lado.")
-    return _apply_app_version(name, versions[target]["sha"], actor["username"],
-                              "voltou para" if direction == "back" else "avançou para")
+    with DEPLOYS.preparing(name), _repo_lock:
+        _sync_apps_repo()
+        versions = _app_versions(name)
+        pos = _app_position(name, versions)
+        target = pos + 1 if direction == "back" else pos - 1
+        if target < 0 or target >= len(versions):
+            raise HTTPException(status_code=409, detail="Não há versão para este lado.")
+        return _apply_app_version(name, versions[target]["sha"], actor["username"],
+                                  "voltou para" if direction == "back" else "avançou para")
 
 
 # ---------- v2.9: SMART de discos ----------
@@ -2090,12 +2219,6 @@ CONTAINER_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,126}$")
 GEO_COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
 
 
-def _sync_repo() -> None:
-    _sync_apps_repo()
-    _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
-    _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
-
-
 def _set_middleware_labels(labels: list, app_id: str, suffix: str, config: list, enabled: bool) -> list:
     """Liga/desliga o middleware <app>-<suffix> no router do app, preservando as demais chains.
     config: pares (chave, valor) relativos ao middleware, ex.: ("ratelimit.average", "100")."""
@@ -2126,8 +2249,9 @@ def _set_middleware_labels(labels: list, app_id: str, suffix: str, config: list,
 def _patch_app(app_id: str, change, state_label: str, commit_msg: str) -> dict:
     if not APP_NAME_RE.match(app_id):
         raise HTTPException(status_code=400, detail="Nome de app inválido")
+    _repo_lock.acquire()
     try:
-        _sync_repo()
+        _sync_apps_repo()
         compose_path = REPO_DIR / APPS_DIR / app_id / "docker-compose.yml"
         if not compose_path.exists():
             raise HTTPException(status_code=404, detail=f"App {app_id} não existe no repositório GitOps")
@@ -2148,12 +2272,13 @@ def _patch_app(app_id: str, change, state_label: str, commit_msg: str) -> dict:
         _run_git(["add", f"{APPS_DIR}/{app_id}/"], cwd=REPO_DIR)
         if not _run_git(["status", "--porcelain"], cwd=REPO_DIR):
             return {"status": "unchanged", "message": f"Nada mudou em {app_id}."}
-        _run_git(["commit", "-m", commit_msg], cwd=REPO_DIR)
-        _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
+        _commit_and_push(commit_msg)
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+    finally:
+        _repo_lock.release()
 
     _invalidate("routes")
     _log_activity("traefik", f"{state_label} em {app_id}")
