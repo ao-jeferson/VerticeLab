@@ -1,11 +1,11 @@
-"""Rodar em app/: python -m unittest discover tests"""
+"""Rodar na raiz: python -m unittest discover tests"""
 
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 import wallpapers as wp  # noqa: E402
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 32

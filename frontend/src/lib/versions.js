@@ -18,6 +18,7 @@ export function resultTone(result) {
 export function historyError(e) {
   if (e.status === 404) return 'Este app ainda não tem versões no repositório GitOps.';
   if (e.status === 409) return 'O repositório GitOps ainda não foi configurado ou sincronizado.';
+  if (e.status === 502) return 'O painel não conseguiu baixar o repositório GitOps. Confira o endereço e o token em Configurações → Variáveis.';
   return `Não foi possível ler as versões: ${e.message}`;
 }
 
