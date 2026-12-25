@@ -434,7 +434,7 @@
   .access { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
   .access h2 { margin: 8px 0 0; font-size: 13px; font-weight: 600; }
   .access p { margin: 0; overflow-wrap: anywhere; }
-  .access a { color: var(--vl-accent); }
+  .access a { color: var(--vl-accent-text); }
   .access-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .progress { display: flex; flex-direction: column; gap: 10px; }
   .progress ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }

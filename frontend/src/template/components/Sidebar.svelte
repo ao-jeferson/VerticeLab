@@ -14,7 +14,7 @@
     LogIn,
     ShoppingBag,
   } from 'lucide-svelte';
-  import { activeRoute } from '../store.js';
+  import { activeRoute, settingsSection } from '../store.js';
   import { system, containers, me, health } from '../../lib/live.js';
   import { t } from '../../lib/i18n.js';
 
@@ -87,7 +87,7 @@
       <span>VerticeLab v{$health.data?.version ?? '—'}</span>
     </div>
 
-    <button class="user-card" type="button" aria-label="Abrir sessão e usuários" on:click={() => activeRoute.set('configuracoes')}>
+    <button class="user-card" type="button" aria-label="Abrir sessão e usuários" on:click={() => { settingsSection.set('geral'); activeRoute.set('configuracoes'); }}>
       <div class="avatar">{($me.data?.username ?? '?').slice(0, 2).toUpperCase()}</div>
       <div class="user-info">
         <div class="user-name">{$me.data?.username ?? '—'}</div>
@@ -175,7 +175,7 @@
 
   .nav-item.active {
     background: var(--vl-accent-soft);
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     font-weight: 600;
   }
 
@@ -265,7 +265,7 @@
     height: 30px;
     border-radius: 8px;
     background: var(--vl-accent);
-    color: #fff;
+    color: var(--vl-on-accent);
     font-size: 12px;
     font-weight: 700;
     display: flex;

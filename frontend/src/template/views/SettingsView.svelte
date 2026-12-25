@@ -8,6 +8,18 @@
   import ServicesModule from './settings/ServicesModule.svelte';
   import NotificationsModule from './settings/NotificationsModule.svelte';
   import EnvModule from './settings/EnvModule.svelte';
+  import ResetModule from './settings/ResetModule.svelte';
+  import { Settings, Users, Layers, Bell, KeyRound, ShieldCheck } from 'lucide-svelte';
+  import { settingsSection } from '../store.js';
+
+  const SECTIONS = [
+    { id: 'geral', icon: Settings },
+    { id: 'usuarios', icon: Users },
+    { id: 'servicos', icon: Layers },
+    { id: 'notificacoes', icon: Bell },
+    { id: 'variaveis', icon: KeyRound, admin: true },
+    { id: 'administracao', icon: ShieldCheck, admin: true },
+  ];
 
   let users = [];
   let languages = LANGUAGES;
@@ -26,6 +38,15 @@
     }
   }
 
+  $: sections = SECTIONS.filter((s) => !s.admin || me?.role === 'admin');
+  $: current = sections.some((s) => s.id === $settingsSection) ? $settingsSection : 'geral';
+
+  function open(id) {
+    err = '';
+    info = '';
+    settingsSection.set(id);
+  }
+
   onMount(load);
 </script>
 
@@ -37,16 +58,34 @@
     </div>
   </div>
 
-  {#if err}<p class="settings-error" role="alert">{err}</p>{/if}
-  {#if info}<p class="settings-info" role="status">{info}</p>{/if}
+  <div class="settings-layout">
+    <nav class="sections vl-glass" aria-label={$t('settings.title')}>
+      {#each sections as s (s.id)}
+        <button type="button" class:active={current === s.id} aria-current={current === s.id ? 'page' : undefined} on:click={() => open(s.id)}>
+          <svelte:component this={s.icon} size={15} /> {$t(`settings.section.${s.id}`)}
+        </button>
+      {/each}
+    </nav>
 
-  <div class="settings-grid">
-    <ConfigModule {languages} onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
-    <SessionModule {me} onError={(m) => (err = m)} />
-    <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
-    <ServicesModule />
-    <NotificationsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
-    <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+    <div class="section-body">
+      {#if err}<p class="settings-error" role="alert">{err}</p>{/if}
+      {#if info}<p class="settings-info" role="status">{info}</p>{/if}
+
+      {#if current === 'geral'}
+        <ConfigModule {languages} onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+        <SessionModule {me} onError={(m) => (err = m)} />
+      {:else if current === 'usuarios'}
+        <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
+      {:else if current === 'servicos'}
+        <ServicesModule />
+      {:else if current === 'notificacoes'}
+        <NotificationsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+      {:else if current === 'variaveis'}
+        <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+      {:else if current === 'administracao'}
+        <ResetModule onError={(m) => (err = m)} />
+      {/if}
+    </div>
   </div>
 </section>
 
@@ -54,8 +93,16 @@
   .page { display: flex; flex-direction: column; gap: 16px; }
   .page-header h1 { margin: 0; font-size: 24px; font-weight: 700; }
   .page-header p { margin: 4px 0 0; font-size: 13px; color: var(--vl-text-muted); }
-  .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .settings-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .sections { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--vl-radius-lg); position: sticky; top: 12px; }
+  .sections button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--vl-text-muted); font: inherit; font-size: 13.5px; text-align: left; white-space: nowrap; cursor: pointer; }
+  .sections button:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
+  .sections button.active { background: var(--vl-accent-soft); color: var(--vl-accent-text); font-weight: 600; }
+  .section-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .settings-error { color: var(--vl-red); margin: 0; font-size: 13px; }
   .settings-info { color: var(--vl-green); margin: 0; font-size: 13px; }
-  @media (max-width: 900px) { .settings-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    .settings-layout { grid-template-columns: minmax(0, 1fr); }
+    .sections { position: static; flex-direction: row; overflow-x: auto; }
+  }
 </style>

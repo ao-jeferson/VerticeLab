@@ -4,6 +4,8 @@
   import { prefs, toggleHidden, setGroup, addWidget, removeWidget } from '../../../lib/prefs.js';
   import { api, apiPost } from '../../../lib/api.js';
   import { onMount } from 'svelte';
+  import { splitPlatform } from '../../../lib/stacks.js';
+  import PlatformStack from '../../../components/PlatformStack.svelte';
 
   // Grupos salvos na API. Não confundir com `groups`, os nomes de grupo escolhidos neste navegador.
   let savedGroups = [];
@@ -32,9 +34,10 @@
   let widgetKind = 'container';
   let widgetTarget = '';
 
-  // Itens: containers (pelo nome) e serviços publicados (pelo nome do roteador).
+  $: platform = splitPlatform($containers.data?.containers ?? []);
+  // Itens: containers dos apps (pelo nome) e serviços publicados (pelo nome do roteador).
   $: items = [
-    ...($containers.data?.containers ?? []).map((c) => ({ key: `c:${c.name}`, name: c.name, kind: 'Container', status: c.status, sub: c.project })),
+    ...platform.others.map((c) => ({ key: `c:${c.name}`, name: c.name, kind: 'Container', status: c.status, sub: c.project })),
     ...($routes.data?.routes ?? []).map((r) => ({ key: `s:${r.name}`, name: r.name, kind: 'Serviço', status: r.ok ? 'online' : 'indisponível', sub: r.host })),
   ];
   $: groups = [...new Set(Object.values($prefs.groups))].sort();
@@ -63,6 +66,16 @@
   <p class="muted">Oculte o que não quer ver no painel, agrupe por função e crie widgets para o Início.</p>
 
   <div class="item-table">
+    {#if platform.stack}
+      <h4 class="group-title">Plataforma</h4>
+      <div class="item-row stack-row" class:hidden-item={$prefs.hidden.includes(platform.stack.key)}>
+        <PlatformStack stack={platform.stack}>
+          <button class="vl-btn vl-btn-sm" on:click={() => toggleHidden(platform.stack.key)}>
+            {#if $prefs.hidden.includes(platform.stack.key)}<Eye size={13} /> Mostrar{:else}<EyeOff size={13} /> Ocultar{/if}
+          </button>
+        </PlatformStack>
+      </div>
+    {/if}
     {#each [...grouped, { group: 'Sem grupo', items: ungrouped }] as block}
       {#if block.items.length}
         <div class="group-head">
@@ -87,9 +100,8 @@
           </div>
         {/each}
       {/if}
-    {:else}
-      <p class="muted">Nenhum container ou serviço encontrado.</p>
     {/each}
+    {#if !items.length && !platform.stack}<p class="muted">Nenhum container ou serviço encontrado.</p>{/if}
   </div>
 
   {#if msg}<p class={msgError ? 'msg-error' : 'msg-ok'} role="status">{msg}</p>{/if}
@@ -140,6 +152,7 @@
   .group-row { font-size: 13px; padding: 4px 0; }
   .group-title { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--vl-text-muted); }
   .item-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--vl-border); flex-wrap: wrap; }
+  .stack-row { display: block; }
   .item-row.hidden-item { opacity: 0.5; }
   .item-main { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
   .item-actions { display: flex; gap: 6px; align-items: center; }
