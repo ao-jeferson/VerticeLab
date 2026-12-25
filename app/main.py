@@ -2510,6 +2510,10 @@ async def setup_access(request: Request):
     # O IP que o navegador já usou é o mais confiável; senão, o da interface principal do servidor.
     host = request.url.hostname or ""
     lan = host if host_net.is_private_ipv4(host) else admin_sync.read_setting("LAN_IP") or host_net.lan_ip()
+    try:
+        wan = await _cached_async("wan_ip", 600, _fetch_wan_ip)
+    except httpx.HTTPError:
+        wan = ""
     local = [{"name": "Painel", "url": f"http://{lan}:8000"}] if lan else []
     if not domain and lan:
         local.append({"name": "Komodo", "url": f"http://{lan}:9120"})
@@ -2526,14 +2530,12 @@ async def setup_access(request: Request):
         )
     elif domain:
         note = "Sem o token do túnel, não há acesso público pelo domínio."
+    elif wan:
+        public = [{"name": "Painel", "url": f"http://{wan}:8000"}]
+        note = "Só abre fora da sua rede se a porta 8000 do roteador chegar a este servidor. É HTTP, sem criptografia: prefira uma VPN."
     else:
-        try:
-            wan = await _cached_async("wan_ip", 600, _fetch_wan_ip)
-            public = [{"name": "Painel", "url": f"http://{wan}:8000"}]
-            note = "Só abre fora da sua rede se a porta 8000 do roteador chegar a este servidor. É HTTP, sem criptografia: prefira uma VPN."
-        except httpx.HTTPError:
-            note = "Não foi possível descobrir o IP público agora."
-    return {"local": local, "public": public, "public_note": note}
+        note = "Não foi possível descobrir o IP público agora."
+    return {"lan_ip": lan, "wan_ip": wan, "local": local, "public": public, "public_note": note}
 
 
 def _setup_deps(cfg: dict) -> None:

@@ -16,7 +16,7 @@
 - **Tela de versões dos apps:** em Apps & GitOps, lista as versões de cada app e permite voltar, avançar ou aplicar uma delas, com confirmação. Só administradores trocam a versão.
 - **Acesso direto ao domínio:** opção no assistente para usar HTTPS com Let's Encrypt, sem Cloudflare Tunnel.
 - **Domínio opcional:** sem domínio, o acesso é pelo IP. O Komodo abre na porta 9120 e cada app publicado recebe uma porta própria.
-- **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar.
+- **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar. Os IPs do servidor já aparecem na etapa Acesso.
 - **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular.
 
 ### Correções
