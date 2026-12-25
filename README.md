@@ -54,14 +54,12 @@ At the end, the script prints `Base instalada`.
 
 Open `http://MACHINE-IP:8000` in your browser.
 
-**Initial login:** use the default user and password defined in `app/auth.py` (`DEFAULT_USER` and `DEFAULT_PASSWORD`). You can change the default password before the first start with the `VERTICELAB_DEFAULT_PASSWORD` environment variable. The wizard requires changing it on first access.
+The wizard opens automatically in five steps. No login is needed before it.
 
-After logging in, the wizard opens automatically in five steps:
+### 1. Administrator
+Choose the user and password of the panel administrator. The password needs at least 3 characters; use a long one, because access to the panel amounts to control of the host.
 
-### 1. Password
-You must change the default password before continuing. Use at least 8 characters, different from the username.
-
-![Password step](docs/img/assistente-2-senha.png)
+![Administrator step](docs/img/assistente-2-senha.png)
 
 ### 2. Domain
 Enter your domain (for example `yourdomain.com`) and, if you have one, the Cloudflare Tunnel token. The token is optional: without it, `cloudflared` does not start.

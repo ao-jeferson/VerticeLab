@@ -15,6 +15,10 @@
 - **Stacks imutáveis:** o histórico do compose de cada stack vem do Git. Voltar, avançar ou aplicar uma versão cria um commit novo; nada é editado no lugar.
 - **Acesso direto ao domínio:** opção no assistente para usar HTTPS com Let's Encrypt, sem Cloudflare Tunnel.
 
+### Correções
+- **Modo direto:** `http://` no domínio redireciona para `https://`, e o e-mail do certificado passa a valer. O acesso por IP não é redirecionado.
+- Os IPs de rede local e Tailscale não têm mais valor padrão. Defina `LAN_IP` e `TAILSCALE_IP` no `infra/.env`. Sem `LAN_IP`, apps que só têm porta publicada ficam sem link.
+
 ### Alterações
 - **Imagens fixadas:** cloudflared `2026.12.2`, Komodo Core e Periphery `1.19.5` e Kopia `0.23.1`, no lugar de `latest`.
 - **Traefik `v3.6`:** a v3.2 não lia os containers no Docker 29 e todas as rotas respondiam 404.
