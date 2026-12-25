@@ -12,11 +12,29 @@ Resposta inicial é um esforço de boa vontade; o projeto ainda não tem SLA.
 
 - Acesso à interface do VerticeLab equivale, na prática, a controle do host:
   o backend monta o socket do Docker e o `/proc` do host.
+- O nome do host vem do daemon do Docker e as temperaturas vêm do `/sys` que o Docker já
+  expõe somente leitura. Para o resto, o painel cria containers auxiliares de vida curta
+  (`app/host_helper.py`), sem rede e só com o acesso de cada operação, em vez de manter
+  privilégio permanente no container exposto na rede.
 - O terminal web por container é desligado por padrão (`TERMINAL_TOKEN` vazio).
 - O dashboard do Traefik não fica mais em entrypoint inseguro, mas a rota
   `traefik.<domínio>` continua acessível pela borda. Proteja-a.
 - O Kopia roda com `--insecure`, ou seja, em HTTP. Veja a seção "Kopia sem TLS próprio".
 - O banco do Komodo (MongoDB) fica só na rede interna `komodo-internal`.
+
+## Administração do servidor
+
+Configurações → Administração muda o nome e o fuso, atualiza os pacotes, reinicia e
+desliga o servidor. Para isso, o painel cria pelo socket do Docker um container
+auxiliar privilegiado, que entra no sistema do host como root, roda um comando fixo e
+é removido. Não há montagem nem privilégio novo permanente: o socket já permitia isso.
+
+- Só administradores usam. Atualizar, reiniciar e desligar pedem a senha de novo.
+- A API não aceita comandos livres. Nome e fuso são validados e passados como argumento.
+- Cada pedido fica em `host-audit.jsonl`, no volume `verticelab-data`. Quem controla o
+  painel ou o host pode alterar esse arquivo; ele não serve como prova contra invasão.
+- **Quem obtém a senha de um administrador pode desligar o servidor.** No modo só por IP
+  a senha trafega em HTTP: use na rede local ou por VPN.
 
 ## Recomendações mínimas
 

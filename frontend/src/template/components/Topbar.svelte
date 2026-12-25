@@ -11,15 +11,15 @@
     Thermometer,
     Clock,
   } from 'lucide-svelte';
-  import { themeState, activeRoute } from '../store.js';
+  import { themeState, activeRoute, hostDetail } from '../store.js';
   import { system } from '../../lib/live.js';
+  import { formatUptime } from '../../lib/host.js';
   import { notifications } from '../../lib/notifications.js';
   import NotificationsPanel from './NotificationsPanel.svelte';
   let notifOpen = false;
 
   $: s = $system.data;
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : null;
-  $: uptimeDays = s ? Math.floor((s.uptime_seconds || 0) / 86400) : null;
 
   function toggleMode() {
     themeState.update((s) => ({
@@ -46,14 +46,16 @@
   <div class="topbar-right">
     <div class="status-pill">
       <span class="vl-dot {$system.error ? 'vl-dot-red' : 'vl-dot-green'}"></span>
-      <span>{s ? `${s.hostname} ${$system.error ? '' : 'saudável'}` : 'Sem dados do host'}</span>
+      <span>{s ? `${s.hostname || 'Host'} ${$system.error ? '' : 'saudável'}` : 'Sem dados do host'}</span>
     </div>
 
     <div class="quick-metrics">
       <span><Cpu size={13} /> {s ? `${s.cpu_percent_est ?? 0}%` : '—'}</span>
       <span><MemoryStick size={13} /> {memPercent !== null ? `${memPercent}%` : '—'}</span>
-      <span><Thermometer size={13} /> {s && s.temp_c != null ? `${s.temp_c}°C` : '—'}</span>
-      <span><Clock size={13} /> {uptimeDays !== null ? `${uptimeDays}d` : '—'}</span>
+      <button type="button" title={s && s.temp_c == null ? 'Processador sem sensor de temperatura. Ver todos os sensores' : 'Ver todos os sensores'} on:click={() => hostDetail.set('sensors')}>
+        <Thermometer size={13} /> {s && s.temp_c != null ? `${s.temp_c}°C` : '—'}
+      </button>
+      <span><Clock size={13} /> {formatUptime(s?.uptime_seconds)}</span>
     </div>
 
     <button class="icon-btn" on:click={toggleMode} title="Alternar tema Claro/Escuro">
@@ -154,10 +156,27 @@
     border-right: 1px solid var(--vl-border);
   }
 
-  .quick-metrics span {
+  .quick-metrics span,
+  .quick-metrics button {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .quick-metrics button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .quick-metrics button:hover {
+    color: var(--vl-text);
+    text-decoration: underline;
   }
 
   .icon-btn {

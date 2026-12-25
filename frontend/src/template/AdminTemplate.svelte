@@ -1,8 +1,9 @@
 <script>
   import { onMount } from 'svelte';
   import './template.css';
-  import { themeState, resolvedTheme, activeRoute, WALLPAPERS } from './store.js';
+  import { themeState, resolvedTheme, activeRoute, hostDetail, WALLPAPERS } from './store.js';
   import { resolveTheme } from '../lib/contrast.js';
+  import { uploadUrl } from '../lib/wallpaper-upload.js';
   import { measureWallpaper } from '../lib/wallpaper.js';
   import Sidebar from './components/Sidebar.svelte';
   import Topbar from './components/Topbar.svelte';
@@ -20,6 +21,7 @@
   import SetupProblem from '../components/SetupProblem.svelte';
   import { api } from '../lib/api.js';
   import Loading from '../components/Loading.svelte';
+  import SensorsDetail from '../components/SensorsDetail.svelte';
 
   let isSmallScreen = false;
 
@@ -73,7 +75,11 @@
     return () => mq.removeEventListener('change', handler);
   });
 
-  $: currentWp = WALLPAPERS.find((w) => w.id === $themeState.wallpaperId) || WALLPAPERS[0];
+  // Imagem enviada exige sessão: antes do login a tela fica sem papel de parede.
+  $: sentUrl = uploadUrl($themeState.wallpaperId);
+  $: currentWp = sentUrl
+    ? { url: bare ? '' : sentUrl }
+    : WALLPAPERS.find((w) => w.id === $themeState.wallpaperId) || WALLPAPERS[0];
   $: showMobile = isSmallScreen || $themeState.mobilePreview;
   // Cores resolvidas contra o fundo real, para o texto continuar legível (ver lib/contrast.js).
   let extremes = [];
@@ -143,6 +149,9 @@
         </main>
       </div>
     </div>
+  {/if}
+  {#if !bare && $hostDetail === 'sensors'}
+    <SensorsDetail onClose={() => hostDetail.set(null)} />
   {/if}
 </div>
 

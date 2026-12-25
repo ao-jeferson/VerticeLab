@@ -1,6 +1,49 @@
 <script>
-  import { Sun, Moon, Check, Sparkles, Type, Eye, Image as ImageIcon } from 'lucide-svelte';
+  import { onMount } from 'svelte';
+  import { ImagePlus, Trash2, Sun, Moon, Check, Sparkles, Type, Eye, Image as ImageIcon } from 'lucide-svelte';
   import { themeState, resolvedTheme, ACCENT_COLORS, TEXT_COLORS, WALLPAPERS } from '../store.js';
+  import Loading from '../../components/Loading.svelte';
+  import { UPLOAD_PREFIX, uploadWallpaper, listWallpapers, deleteWallpaper } from '../../lib/wallpaper-upload.js';
+
+  let sent = [];
+  let sending = false;
+  let dragging = false;
+  let uploadError = '';
+  let removing = '';
+  let fileInput;
+
+  async function refresh() {
+    try { sent = (await listWallpapers()).wallpapers; } catch { uploadError = 'Não foi possível carregar as suas imagens.'; }
+  }
+  onMount(refresh);
+
+  async function send(file) {
+    if (!file || sending) return;
+    sending = true;
+    uploadError = '';
+    try {
+      const item = await uploadWallpaper(file);
+      sent = [item, ...sent];
+      setWallpaper(UPLOAD_PREFIX + item.id);
+    } catch (e) {
+      uploadError = e.message;
+    } finally {
+      sending = false;
+      if (fileInput) fileInput.value = '';
+    }
+  }
+
+  async function removeImage(id) {
+    // O primeiro clique pede confirmação; o segundo remove.
+    if (removing !== id) { removing = id; return; }
+    removing = '';
+    uploadError = '';
+    try {
+      await deleteWallpaper(id);
+      sent = sent.filter((w) => w.id !== id);
+      if ($themeState.wallpaperId === UPLOAD_PREFIX + id) setWallpaper('graphite');
+    } catch (e) { uploadError = e.message; }
+  }
 
   $: ratios = $resolvedTheme.ratios;
   $: adjusted = $resolvedTheme.adjusted;
@@ -58,6 +101,46 @@
             </button>
           {/each}
         </div>
+
+        <div class="panel-title sub-title">Suas imagens</div>
+        <div class="wp-grid">
+          <button
+            class="wp-card upload"
+            class:dragging
+            disabled={sending}
+            on:click={() => fileInput.click()}
+            on:dragover|preventDefault={() => (dragging = true)}
+            on:dragleave={() => (dragging = false)}
+            on:drop|preventDefault={(e) => { dragging = false; send(e.dataTransfer.files[0]); }}
+          >
+            <div class="wp-thumb upload-thumb"><ImagePlus size={22} /></div>
+            <div class="wp-name">Enviar imagem</div>
+            <div class="wp-sub">Clique ou arraste até aqui</div>
+          </button>
+          {#each sent as wp (wp.id)}
+            <div class="wp-item">
+              <button
+                class="wp-card"
+                class:selected={$themeState.wallpaperId === UPLOAD_PREFIX + wp.id}
+                on:click={() => setWallpaper(UPLOAD_PREFIX + wp.id)}
+              >
+                <div class="wp-thumb" style="background-image: url({wp.url})">
+                  {#if $themeState.wallpaperId === UPLOAD_PREFIX + wp.id}
+                    <span class="wp-check"><Check size={12} /></span>
+                  {/if}
+                </div>
+                <div class="wp-name ellipsis">{wp.name}</div>
+              </button>
+              <button class="vl-btn vl-btn-sm" class:vl-btn-danger={removing === wp.id} aria-label="Remover {wp.name}" on:click={() => removeImage(wp.id)}>
+                <Trash2 size={12} /> {removing === wp.id ? 'Confirmar' : 'Remover'}
+              </button>
+            </div>
+          {/each}
+        </div>
+        <input bind:this={fileInput} class="file" type="file" accept="image/*" aria-label="Escolher imagem de fundo" on:change={(e) => send(e.currentTarget.files[0])} />
+        {#if sending}<Loading text="Enviando imagem…" />{/if}
+        {#if uploadError}<p class="note error" role="alert">{uploadError}</p>{/if}
+        <p class="note">JPG, PNG ou WebP. Só a sua conta vê estas imagens, e elas continuam depois de atualizar o painel.</p>
       </div>
     </div>
 
@@ -246,6 +329,17 @@
     border-color: var(--vl-accent);
     background: var(--vl-accent-soft);
   }
+
+  .sub-title { margin-top: 4px; }
+  .wp-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .wp-item .vl-btn { align-self: flex-start; margin-left: 6px; }
+  .wp-item .wp-card { width: 100%; }
+  .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .upload { border: 2px dashed var(--vl-border-strong); align-self: start; }
+  .upload:hover, .upload.dragging { border-color: var(--vl-accent); background: var(--vl-accent-soft); }
+  .upload-thumb { display: grid; place-items: center; color: var(--vl-accent-text); }
+  .file { display: none; }
+  .note.error { color: var(--vl-red); }
 
   .wp-thumb {
     height: 74px;

@@ -4,7 +4,6 @@ import hmac
 import json
 import os
 import re
-import shlex
 import shutil
 import socket
 import subprocess
@@ -26,10 +25,14 @@ from pydantic import BaseModel
 
 import admin_sync
 import config_history
+import host_admin
+import host_helper
+import host_info
 import host_net
 import infra_apply
 import komodo_setup
 import notify
+import wallpapers
 import auth as authn
 from version import COMMIT, VERSION
 import setup_store as setupdb
@@ -356,7 +359,6 @@ def _invalidate(*keys: str) -> None:
 # lemos o namespace de rede do PID 1 do host (interfaces reais: eth0, wlan0, tailscale0...).
 HOST_PROC = Path(os.getenv("HOST_PROC", "/proc"))
 NET_IGNORED_PREFIXES = ("lo", "docker", "veth", "br-", "virbr")
-CPU_TEMP_DRIVERS = {"coretemp", "k10temp", "zenpower", "cpu_thermal"}
 NET_HISTORY_MAX = 60
 METRICS: dict = {
     "cpu_percent": 0.0,
@@ -392,45 +394,6 @@ def _read_cpu_times() -> tuple[int, int]:
     return idle, sum(values)
 
 
-def _read_cpu_temps() -> tuple[Optional[float], list[dict]]:
-    readings: list[dict] = []
-    primary: Optional[float] = None
-    for hw in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
-        try:
-            driver = (hw / "name").read_text().strip()
-        except Exception:
-            continue
-        if driver not in CPU_TEMP_DRIVERS:
-            continue
-        for inp in sorted(hw.glob("temp*_input")):
-            idx = inp.name.split("_")[0]
-            label_file = hw / f"{idx}_label"
-            label = label_file.read_text().strip() if label_file.exists() else idx
-            try:
-                val = int(inp.read_text().strip()) / 1000.0
-            except Exception:
-                continue
-            if not 0 < val < 150:
-                continue
-            readings.append({"label": label, "temp_c": round(val, 1)})
-            if primary is None and re.search(r"Package|Tctl|Tdie", label, re.I):
-                primary = val
-    if primary is None and readings:
-        primary = max(r["temp_c"] for r in readings)
-    if primary is None:
-        zones = []
-        for tz in sorted(Path("/sys/class/thermal").glob("thermal_zone*/temp")):
-            try:
-                val = int(tz.read_text().strip()) / 1000.0
-                if 0 < val < 130:
-                    zones.append(val)
-            except Exception:
-                pass
-        if zones:
-            primary = max(zones)
-    return (round(primary, 1) if primary is not None else None), readings
-
-
 async def _metrics_loop() -> None:
     prev_net: Optional[dict] = None
     prev_cpu: Optional[tuple[int, int]] = None
@@ -440,9 +403,9 @@ async def _metrics_loop() -> None:
         try:
             counters = _read_net_counters()
             cpu = _read_cpu_times()
-            temp, temps = _read_cpu_temps()
-            METRICS["cpu_temp_c"] = temp
-            METRICS["cpu_temps"] = temps
+            sensors = host_info.cpu_sensors()
+            METRICS["cpu_temp_c"] = host_info.cpu_temperature(sensors)
+            METRICS["cpu_temps"] = [{"label": s["label"], "temp_c": s["temp_c"]} for s in sensors]
             if prev_net is not None and prev_time is not None:
                 dt = max(now - prev_time, 0.001)
                 ifaces = []
@@ -483,12 +446,20 @@ async def start_metrics_sampler():
     asyncio.create_task(_metrics_loop())
 
 
+@app.on_event("startup")
+def clean_host_helpers():
+    try:
+        host_helper.remove_leftovers()
+    except Exception as exc:
+        print(f"[host] limpeza dos auxiliares falhou: {type(exc).__name__}", flush=True)
+
+
 @app.get("/api/system")
 def get_system_metrics():
     load1, load5, load15 = os.getloadavg()
     cpu_count = os.cpu_count() or 1
     cpu_model = "CPU"
-    cpuinfo = Path("/proc/cpuinfo")
+    cpuinfo = HOST_PROC / "cpuinfo"
     if cpuinfo.exists():
         for line in cpuinfo.read_text(errors="replace").splitlines():
             if line.startswith("model name"):
@@ -496,7 +467,7 @@ def get_system_metrics():
                 break
 
     mem_total_kb, mem_avail_kb = 0, 0
-    meminfo = Path("/proc/meminfo")
+    meminfo = HOST_PROC / "meminfo"
     if meminfo.exists():
         for line in meminfo.read_text().splitlines():
             if line.startswith("MemTotal:"):
@@ -522,12 +493,12 @@ def get_system_metrics():
                 })
 
     uptime_seconds = 0
-    uptime_file = Path("/proc/uptime")
+    uptime_file = HOST_PROC / "uptime"
     if uptime_file.exists():
         uptime_seconds = int(float(uptime_file.read_text().split()[0]))
 
     return {
-        "hostname": socket.gethostname(),
+        "hostname": host_info.hostname(),
         "uptime_seconds": uptime_seconds,
         "cpu_model": cpu_model,
         "cpu_cores": cpu_count,
@@ -542,6 +513,11 @@ def get_system_metrics():
         "disk_total_gb": disks[0]["total_gb"] if disks else 0,
         "disks": disks,
     }
+
+
+@app.get("/api/system/sensors")
+def get_system_sensors():
+    return {"sensors": host_info.all_sensors()}
 
 
 TODOS_FILE = Path("/tmp/verticelab-todos.json")
@@ -953,6 +929,7 @@ def _build_containers():
                     "url": _extract_container_url(c),
                 }
                 for c in containers
+                if host_helper.LABEL not in c.labels
             ]
         }
     except Exception as exc:
@@ -1216,28 +1193,87 @@ def get_network_settings():
     }
 
 
-class PowerRequest(BaseModel):
+# --- Administração do host (ações fixas, ver host_admin.py) ---
+
+class HostnameUpdate(BaseModel):
+    hostname: str
+
+
+class TimezoneUpdate(BaseModel):
+    timezone: str
+
+
+class HostConfirm(BaseModel):
+    password: str
+
+
+class PowerRequest(HostConfirm):
     action: str
 
 
-@app.post("/api/system/power")
-def system_power(body: PowerRequest):
-    # Reinício e desligamento precisam de acesso ao host, que o container não tem por padrão.
-    # VERTICELAB_POWER_CMD aponta para um comando do host (ex.: um script sudo liberado só para isso).
-    if body.action not in ("restart", "shutdown"):
-        raise HTTPException(status_code=400, detail="Ação inválida.")
-    power_cmd = os.getenv("VERTICELAB_POWER_CMD", "").strip()
-    if not power_cmd:
-        raise HTTPException(
-            status_code=501,
-            detail="Energia desativada. Defina VERTICELAB_POWER_CMD com um comando do host.",
-        )
+def _confirm_admin(request: Request, password: str) -> dict:
+    """Administrador que digitou a própria senha agora. Conta como login para o bloqueio de tentativas."""
+    actor = _require_admin(request)
+    ip = _client_ip(request)
+    if authn.is_locked(ip):
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Aguarde 5 minutos.")
+    if not authn.check_credentials(actor["username"], password):
+        authn.register_failure(ip)
+        raise HTTPException(status_code=403, detail="Senha incorreta.")
+    authn.clear_failures(ip)
+    return actor
+
+
+def _host_action(message: str, fn, *args) -> dict:
     try:
-        subprocess.run(shlex.split(power_cmd) + [body.action], check=True, timeout=20, capture_output=True)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Falha ao executar {body.action}: {exc}")
-    _log_activity("sistema", f"Pedido de {body.action}")
-    return {"status": "ok", "message": f"{body.action} solicitado."}
+        fn(*args)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+    return {"status": "ok", "message": message}
+
+
+@app.get("/api/host/admin")
+def host_admin_state(request: Request):
+    _require_admin(request)
+    try:
+        return {**host_admin.state(), "audit": host_admin.audit()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.put("/api/host/hostname")
+def host_set_hostname(req: HostnameUpdate, request: Request):
+    actor = _require_admin(request)
+    name = req.hostname.strip().lower()
+    return _host_action(f"Nome do servidor alterado para {name}.", host_admin.set_hostname, actor["username"], name)
+
+
+@app.put("/api/host/timezone")
+def host_set_timezone(req: TimezoneUpdate, request: Request):
+    actor = _require_admin(request)
+    zone = req.timezone.strip()
+    return _host_action(f"Fuso horário alterado para {zone}.", host_admin.set_timezone, actor["username"], zone)
+
+
+@app.post("/api/host/updates/check")
+def host_check_updates(request: Request):
+    actor = _require_admin(request)
+    return _host_action("Lista de atualizações renovada.", host_admin.check_updates, actor["username"])
+
+
+@app.post("/api/host/updates/install")
+def host_install_updates(req: HostConfirm, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action("Atualização iniciada.", host_admin.install_updates, actor["username"])
+
+
+@app.post("/api/host/power")
+def host_power(req: PowerRequest, request: Request):
+    actor = _confirm_admin(request, req.password)
+    done = "O servidor vai reiniciar em alguns segundos." if req.action == "restart" else "O servidor vai desligar em alguns segundos."
+    return _host_action(done, host_admin.power, actor["username"], req.action)
 
 
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
@@ -1511,6 +1547,52 @@ def groups_delete(name: str, request: Request):
     del data[name]
     _write_groups(data)
     _log_activity("grupos", f"grupo {name} removida da lista (rede mantida)")
+    return {"status": "ok"}
+
+
+# ---------- Papel de parede: imagens enviadas, uma lista por usuário ----------
+
+
+@app.get("/api/wallpapers")
+def wallpapers_list(request: Request):
+    user = _require_session(request)
+    return {
+        "wallpapers": wallpapers.list_for(user["username"]),
+        "max_bytes": wallpapers.MAX_BYTES,
+        "max_items": wallpapers.MAX_PER_USER,
+    }
+
+
+@app.post("/api/wallpapers")
+async def wallpapers_upload(request: Request, name: str = Query("", max_length=200)):
+    """Recebe a imagem no corpo da requisição e para de ler assim que passa do limite."""
+    user = _require_session(request)
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > wallpapers.MAX_BYTES:
+            break
+    try:
+        return await asyncio.to_thread(wallpapers.add, user["username"], name, bytes(data))
+    except wallpapers.WallpaperError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.get("/api/wallpapers/{key}")
+def wallpapers_file(key: str, request: Request):
+    found = wallpapers.find(_require_session(request)["username"], key)
+    if not found:
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
+    path, media_type = found
+    return FileResponse(path, media_type=media_type, headers={
+        "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff",
+    })
+
+
+@app.delete("/api/wallpapers/{key}")
+def wallpapers_delete(key: str, request: Request):
+    if not wallpapers.remove(_require_session(request)["username"], key):
+        raise HTTPException(status_code=404, detail="Imagem não encontrada.")
     return {"status": "ok"}
 
 
@@ -2674,10 +2756,10 @@ def _finish_setup(actor: dict) -> dict:
 
 @app.post("/api/setup/reset")
 def setup_reset(req: SetupResetRequest, request: Request):
-    # Livre só enquanto não há administrador. Depois disso, exige sessão.
+    # Livre só enquanto não há administrador. Depois disso, só um administrador recomeça.
     installed = bool(admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY))
     if installed or not authn.is_first_run():
-        _require_session(request)
+        _require_admin(request)
     if req.confirm != "RESETAR":
         raise HTTPException(status_code=400, detail="Digite RESETAR para confirmar.")
     _db(setupdb.reset)
@@ -2685,6 +2767,7 @@ def setup_reset(req: SetupResetRequest, request: Request):
     infra_apply.clear_env()
     _load_platform_config()
     authn.reset_store()
+    wallpapers.remove_all()
     _log_activity("setup", "voltou ao estado inicial")
     return _setup_status()
 
@@ -2729,6 +2812,7 @@ def users_delete(username: str, request: Request):
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    wallpapers.remove(username)
     _log_activity("usuários", f"usuário removido: {username}")
     return authn.list_users()
 
