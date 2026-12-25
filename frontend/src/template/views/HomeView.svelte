@@ -1,10 +1,12 @@
 <script>
-  import { Cpu, MemoryStick, ArrowLeftRight, Clock, RefreshCw, Plus, ExternalLink, MoreVertical, Thermometer, Globe, ArrowRight, Database, HardDrive } from 'lucide-svelte';
-  import { system, containers, routes, backups } from '../../lib/live.js';
+  import { Cpu, MemoryStick, ArrowLeftRight, Clock, RefreshCw, Plus, Thermometer, ArrowRight, Database, HardDrive } from 'lucide-svelte';
+  import { system, containers, routes, backups, installedApps } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
+  import { homeApps } from '../../lib/apps.js';
   import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { activeRoute, hostDetail, storeApp } from '../store.js';
   import Loading from '../../components/Loading.svelte';
+  import AppGrid from '../../components/AppGrid.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
 
   // Dados reais: /api/system, /api/containers e /api/routes. Nada de exemplo aqui.
@@ -21,13 +23,7 @@
     { label: 'UPTIME', value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : 'Sem dados do host', pct: 0, icon: Clock },
   ];
 
-  $: apps = ($routes.data?.routes ?? []).filter((r) => !$prefs.hidden.includes(`s:${r.name}`)).map((r) => ({
-    name: r.name,
-    url: r.host,
-    ok: r.ok,
-    icon: Globe,
-    color: '#0ea5e9',
-  }));
+  $: apps = homeApps($installedApps.data ?? [], $prefs.hidden);
 </script>
 
 <section class="page">
@@ -86,29 +82,14 @@
     </div>
   {/if}
 
-  <div class="apps-grid">
-    {#each apps as app}
-      <div class="app-card vl-glass">
-        <div class="app-top">
-          <div class="app-icon" style="background: {app.color}22; color: {app.color}">
-            <svelte:component this={app.icon} size={20} />
-          </div>
-          <div class="app-status">
-            <span class="vl-dot {app.ok ? 'vl-dot-green' : 'vl-dot-red'}"></span>
-            <span>{app.ok ? 'Online' : 'Indisponível'}</span>
-            <MoreVertical size={14} />
-          </div>
-        </div>
-        <div class="app-name">{app.name}</div>
-        <div class="app-url">
-          <span>{app.url}</span>
-          <ExternalLink size={13} />
-        </div>
-      </div>
-    {:else}
-      {#if $routes.loading}<Loading text="Carregando aplicações…" />{:else}<p class="muted">{$routes.error || $routes.data?.error ? `Traefik indisponível: ${$routes.data?.error ?? $routes.error}` : 'Nenhuma aplicação publicada pelo Traefik ainda.'}</p>{/if}
-    {/each}
-  </div>
+  {#if apps.length}
+    <AppGrid {apps} />
+  {:else if $installedApps.loading}
+    <Loading text="Carregando aplicações…" />
+  {:else}
+    <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : 'Nenhum app com endereço para abrir. Instale o primeiro pela Loja.'}</p>
+  {/if}
+  {#if $routes.data?.error}<p class="muted">Traefik indisponível, então os apps com domínio podem não aparecer: {$routes.data.error}</p>{/if}
 
   <AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />
 
@@ -303,21 +284,6 @@
     gap: 8px;
   }
 
-  .app-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .app-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
   .app-status {
     display: flex;
     align-items: center;
@@ -333,19 +299,6 @@
 
   .app-desc {
     font-size: 12.5px;
-    color: var(--vl-text-muted);
-  }
-
-  .app-url {
-    margin-top: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 7px 10px;
-    border-radius: 8px;
-    background: var(--vl-inset);
-    border: 1px solid var(--vl-border);
-    font-size: 12px;
     color: var(--vl-text-muted);
   }
 

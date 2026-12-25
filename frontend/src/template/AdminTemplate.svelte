@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import './template.css';
-  import { themeState, resolvedTheme, activeRoute, hostDetail, WALLPAPERS } from './store.js';
+  import { themeState, resolvedTheme, activeRoute, hostDetail, appPanel, WALLPAPERS } from './store.js';
   import { resolveTheme } from '../lib/contrast.js';
   import { uploadUrl } from '../lib/wallpaper-upload.js';
   import { measureWallpaper } from '../lib/wallpaper.js';
@@ -23,6 +23,7 @@
   import Loading from '../components/Loading.svelte';
   import StorageDetail from '../components/StorageDetail.svelte';
   import SensorsDetail from '../components/SensorsDetail.svelte';
+  import AppPanel from '../components/app-panel/AppPanel.svelte';
 
   let isSmallScreen = false;
 
@@ -155,6 +156,9 @@
     <SensorsDetail onClose={() => hostDetail.set(null)} />
   {:else if !bare && $hostDetail === 'storage'}
     <StorageDetail onClose={() => hostDetail.set(null)} />
+  {/if}
+  {#if !bare && $appPanel}
+    {#key $appPanel.key}<AppPanel appKey={$appPanel.key} tab={$appPanel.tab} onClose={() => appPanel.set(null)} />{/key}
   {/if}
 </div>
 

@@ -1,36 +1,58 @@
 <script>
-  import HealthBadge from './HealthBadge.svelte';
+  // Cartão de um app: clicar abre o app em outra aba, e o menu abre o painel lateral.
+  // Parado ou com vários endereços, o cartão inteiro leva ao painel, onde dá para iniciar ou escolher.
+  import { ExternalLink, MoreVertical } from 'lucide-svelte';
+  import SelfhIcon from '../template/components/SelfhIcon.svelte';
+  import { openAppPanel } from '../template/store.js';
+  import { iconSlug, STATES } from '../lib/apps.js';
   export let app;
-  $: hue = [...(app.name || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
-  $: pretty = (app.name || '?').replace(/_migrated/g, '').replace(/[-_]+/g, ' ').trim();
-  $: host = app.url ? app.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
+  export let compact = false;
+
+  $: state = STATES[app.state];
+  $: opens = app.url && app.state !== 'stopped';
 </script>
-<article class="card">
-  <div class="top">
-    <div class="icon" aria-hidden="true" style={`color:hsl(${hue} 60% 62%)`}>{(pretty || '?').charAt(0).toUpperCase()}</div>
-    <HealthBadge state={app.status || 'unknown'} />
-  </div>
-  <h3 title={app.name}><a class="name" href={`#/app/${encodeURIComponent(app.name)}`}>{pretty}</a></h3>
-  <p class="sub">{app.project ? `Projeto ${app.project.replace(/_migrated/g, '')}` : app.category || 'Aplicativo'}</p>
-  {#if host}
-    <a class="route" href={app.url} target="_blank" rel="noreferrer" title={app.url}>◉ {host} <span aria-hidden="true">↗</span></a>
-  {:else}
-    <span class="route none">Sem rota pública</span>
-  {/if}
-  <div class="foot"><a class="detail" href={`#/app/${encodeURIComponent(app.name)}`}>Detalhes →</a></div>
+
+<article class="card vl-glass" class:compact>
+  <svelte:element
+    this={opens ? 'a' : 'button'}
+    class="main"
+    href={opens ? app.url : undefined}
+    target={opens ? '_blank' : undefined}
+    rel={opens ? 'noreferrer' : undefined}
+    type={opens ? undefined : 'button'}
+    role={opens ? 'link' : 'button'}
+    title={opens ? `Abrir ${app.name}` : `Detalhes de ${app.name}`}
+    on:click={() => opens || openAppPanel(app)}
+  >
+    <span class="icon"><SelfhIcon slug={iconSlug(app.image || app.name)} alt="" size={compact ? 22 : 30} /></span>
+    <span class="text">
+      <strong>{app.name}</strong>
+      <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
+      {#if !compact}<span class="host"><span>{app.host}</span>{#if opens}<ExternalLink size={12} />{/if}</span>{/if}
+    </span>
+  </svelte:element>
+  <button type="button" class="more" aria-label={`Detalhes e controles de ${app.name}`} title="Detalhes e controles" on:click={() => openAppPanel(app)}><MoreVertical size={16} /></button>
 </article>
+
 <style>
-  .card{display:flex;flex-direction:column;gap:.45rem;padding:1rem 1.05rem;border:1px solid color-mix(in srgb,var(--vl-border) 60%,transparent);border-radius:var(--vl-radius-card);background:color-mix(in srgb,var(--vl-surface) calc(var(--vl-panel-opacity)*100%),transparent);min-width:0}
-  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem}
-  .icon{width:52px;height:52px;flex:0 0 52px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:1.3rem;background:var(--vl-surface-muted)}
-  h3{margin:.15rem 0 0;font-size:1.08rem;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sub{margin:0;color:var(--vl-text-muted);font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .route{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;color:var(--vl-text);text-decoration:none;background:var(--vl-surface-muted);border:1px solid var(--vl-border);border-radius:999px;padding:.32rem .7rem;margin-top:.25rem}
-  .route:hover{border-color:var(--vl-accent);color:var(--vl-accent-text)}
-  .route.none{color:var(--vl-text-muted)}
-  .foot{margin-top:auto;padding-top:.55rem;display:flex;justify-content:flex-end}
-  .name{color:inherit;text-decoration:none}
-  .detail{font-weight:600;font-size:.84rem;text-decoration:none;color:var(--vl-text-muted);padding:.2rem 0}
-  .detail:hover{border-color:var(--vl-accent);color:var(--vl-accent-text)}
-  @media(max-width:760px){.card{padding:.85rem}.icon{width:46px;height:46px;flex-basis:46px;border-radius:13px;font-size:1.2rem}h3{font-size:.98rem}}
+  .card { position: relative; border-radius: 14px; min-width: 0; }
+  .card:hover { border-color: var(--vl-border-strong); }
+  .main { display: flex; align-items: flex-start; gap: 12px; width: 100%; height: 100%; padding: 14px 44px 14px 14px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+  .main:focus-visible, .more:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: -2px; }
+  .icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--vl-surface-hover); }
+  .text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+  .state.green { color: var(--vl-green); }
+  .state.red { color: var(--vl-red); }
+  .state.amber { color: var(--vl-amber); }
+  .host { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-text-muted); min-width: 0; }
+  .host span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .more { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--vl-text-muted); cursor: pointer; }
+  .more:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
+  .compact .main { align-items: center; gap: 10px; padding: 8px 40px 8px 8px; }
+  .compact .icon { width: 34px; height: 34px; border-radius: 9px; }
+  .compact .text { gap: 1px; }
+  .compact strong { font-size: 13.5px; }
+  .compact .state { font-size: 11.5px; }
 </style>

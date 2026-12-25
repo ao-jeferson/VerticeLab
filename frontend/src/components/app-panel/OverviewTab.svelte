@@ -1,0 +1,66 @@
+<script>
+  // Resumo do app: endereço, imagem, cada container e, para o que veio do Git, a remoção.
+  import { ExternalLink } from 'lucide-svelte';
+  import { containerState, iconSlug, STATES } from '../../lib/apps.js';
+  import SelfhIcon from '../../template/components/SelfhIcon.svelte';
+  import RemoveApp from '../RemoveApp.svelte';
+  import { apps, containers } from '../../lib/live.js';
+  export let app;
+
+  let removed = '';
+  $: inGit = $apps.data?.apps.some((a) => a.name === app.id && a.source === 'git');
+
+  function onRemoved(r) {
+    removed = r.message;
+    apps.refresh();
+    containers.refresh();
+  }
+
+  $: running = app.containers.filter((c) => c.status === 'running').length;
+</script>
+
+<dl>
+  {#if app.url}<div><dt>Endereço</dt><dd><a href={app.url} target="_blank" rel="noreferrer">{app.host}</a></dd></div>{/if}
+  {#if app.containers.length}<div><dt>Containers</dt><dd>{running} de {app.containers.length} rodando</dd></div>{/if}
+  {#if app.containers.length === 1}<div><dt>Imagem</dt><dd><code>{app.image}</code></dd></div>{/if}
+</dl>
+
+{#if app.containers.length}
+  <h3>Containers</h3>
+  <ul>
+    {#each app.containers as c (c.name)}
+      <li>
+        <SelfhIcon slug={iconSlug(c.image)} alt="" size={20} />
+        <div class="who"><strong>{c.name}</strong><small>{c.image}</small></div>
+        <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{STATES[containerState(c)].label}</span>
+        {#if c.url && c.status === 'running'}<a class="open" href={c.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${c.name}`} title={c.url}><ExternalLink size={15} /></a>{/if}
+      </li>
+    {/each}
+  </ul>
+{:else}
+  <p>Este endereço vem do Traefik, mas o painel não encontrou o container dele. Por isso, daqui só dá para abrir.</p>
+{/if}
+
+{#if removed}
+  <p class="removed" role="status">{removed}</p>
+{:else if inGit}
+  <div class="danger"><RemoveApp name={app.id} {onRemoved} /></div>
+{/if}
+
+<style>
+  .danger, .removed { margin-top: 22px; }
+  dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  dl div { display: flex; gap: 12px; font-size: 13px; }
+  dt { flex: 0 0 96px; color: var(--vl-text-muted); }
+  dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  a { color: var(--vl-accent-text); }
+  h3 { margin: 22px 0 10px; font-size: 14px; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--vl-border); border-radius: 10px; }
+  .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .who strong { font-size: 13px; }
+  .who strong, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  small, p { font-size: 12px; color: var(--vl-text-muted); }
+  .vl-badge { flex: none; }
+  .open { flex: none; display: grid; place-items: center; width: 30px; height: 30px; }
+</style>
