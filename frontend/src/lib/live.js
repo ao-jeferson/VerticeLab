@@ -19,7 +19,8 @@ function live(fetcher, intervalMs) {
   });
 }
 
-export const system = live(() => api('/api/system'), 10000);
+export const system = live(() => api('/api/system'), 5000);
+export const sensors = live(() => api('/api/system/sensors'), 5000);
 export const containers = live(() => api('/api/containers'), 15000);
 export const routes = live(() => api('/api/routes'), 30000);
 export const me = live(() => api('/api/auth/me'), 60000);
