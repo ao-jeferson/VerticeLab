@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitPlatform } from './stacks.js';
+import { PLATFORM_PROJECT, appChoices, countStacks, splitPlatform } from './stacks.js';
 
 test('junta os containers do VerticeLab em uma stack e mantém os apps separados', () => {
   const { stack, others } = splitPlatform([
@@ -16,4 +16,17 @@ test('junta os containers do VerticeLab em uma stack e mantém os apps separados
 
 test('sem containers do VerticeLab não há stack', () => {
   assert.equal(splitPlatform([{ name: 'x', project: 'avulso', status: 'running' }]).stack, null);
+});
+
+test('a lista de apps abre no primeiro app, não em um container do VerticeLab', () => {
+  const ui = { name: 'verticelab-ui', project: 'verticelab' };
+  const gitea = { name: 'gitea', project: 'gitea' };
+  assert.deepEqual(appChoices([ui, gitea]), { others: [gitea], platform: true, first: 'gitea' });
+  assert.equal(appChoices([ui]).first, PLATFORM_PROJECT);
+  assert.equal(appChoices([]).first, null);
+});
+
+test('o VerticeLab conta como um item', () => {
+  assert.equal(countStacks([{ project: 'verticelab' }, { project: 'verticelab' }, { project: 'gitea' }]), 2);
+  assert.equal(countStacks([{ project: 'gitea' }]), 1);
 });

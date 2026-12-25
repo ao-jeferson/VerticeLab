@@ -39,6 +39,9 @@ echo "update_sub=$(systemctl show {UPDATE_UNIT} -p SubState --value)"
 if command -v apt-get >/dev/null; then
   echo "apt=1"
   echo "checked_at=$(stat -c %Y /var/lib/apt/lists 2>/dev/null)"
+  eval "$(apt-config shell AUTO APT::Periodic::Unattended-Upgrade PERIODIC APT::Periodic::Enable)"
+  if command -v unattended-upgrade >/dev/null && [ "${{AUTO:-0}}" != 0 ] && [ "${{PERIODIC:-1}}" != 0 ] \\
+    && systemctl is-enabled -q apt-daily-upgrade.timer; then echo "auto=1"; fi
   LC_ALL=C apt-get -s upgrade --with-new-pkgs 2>/dev/null | sed -n 's/^Inst \\([^ ]*\\).*/package=\\1/p'
 fi
 journalctl -u {UPDATE_UNIT} -n 15 -o cat --no-pager 2>/dev/null | sed 's/^/log=/'
@@ -65,16 +68,41 @@ CHECK_SCRIPT = "apt-get -o DPkg::Lock::Timeout=60 update && touch /var/lib/apt/l
 
 # Roda como serviço do systemd: atualizar o Docker reinicia os containers, e o apt não
 # pode morrer junto com o auxiliar no meio da instalação.
-UPDATE_SCRIPT = f"""
+# "$1" é sempre uma das constantes abaixo.
+UNIT_SCRIPT = f"""
 case "$(systemctl show {UPDATE_UNIT} -p SubState --value)" in
   running|start*) echo "Já existe uma atualização em andamento." >&2; exit 75;;
 esac
 systemctl stop {UPDATE_UNIT}.service 2>/dev/null
 systemctl reset-failed {UPDATE_UNIT}.service 2>/dev/null
-exec systemd-run --unit={UPDATE_UNIT} --remain-after-exit \\
-  --setenv=DEBIAN_FRONTEND=noninteractive --setenv=NEEDRESTART_SUSPEND=1 \\
-  sh -c 'apt-get -o DPkg::Lock::Timeout=300 update && touch /var/lib/apt/lists && exec apt-get -y -o DPkg::Lock::Timeout=300 \\
-    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade --with-new-pkgs'
+exec systemd-run --unit={UPDATE_UNIT} --description="VerticeLab: atualizações" --remain-after-exit \\
+  --setenv=DEBIAN_FRONTEND=noninteractive --setenv=NEEDRESTART_SUSPEND=1 sh -c "$1"
+"""
+APT_UPDATE = "apt-get -o DPkg::Lock::Timeout=300 update && touch /var/lib/apt/lists"
+INSTALL_COMMAND = (
+    f"{APT_UPDATE} && exec apt-get -y -o DPkg::Lock::Timeout=300"
+    " -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade --with-new-pkgs"
+)
+
+# O apt lê por ordem alfabética: "zz" faz este arquivo valer sobre os demais.
+AUTO_FILE = "/etc/apt/apt.conf.d/zz-verticelab-auto-upgrades"
+AUTO_ON_COMMAND = f"""
+set -e
+if ! command -v unattended-upgrade >/dev/null; then
+  {APT_UPDATE}
+  apt-get -y -o DPkg::Lock::Timeout=300 install unattended-upgrades
+fi
+printf 'APT::Periodic::Enable "1";\\nAPT::Periodic::Update-Package-Lists "1";\\nAPT::Periodic::Unattended-Upgrade "1";\\n' > {AUTO_FILE}
+systemctl enable --now apt-daily.timer apt-daily-upgrade.timer
+echo "Atualizações automáticas ligadas."
+"""
+AUTO_OFF_SCRIPT = f"""printf 'APT::Periodic::Unattended-Upgrade "0";\\n' > {AUTO_FILE}"""
+
+TIMEZONE_SCRIPT = """
+if [ ! -f "/usr/share/zoneinfo/$1" ]; then
+  echo "Este fuso não existe no servidor. Exemplo: America/Sao_Paulo." >&2; exit 64
+fi
+exec timedatectl set-timezone "$1"
 """
 
 # O atraso deixa a resposta chegar ao navegador antes de o host parar.
@@ -91,11 +119,15 @@ _LOCK = threading.Lock()
 
 
 class HostError(Exception):
-    """Falha explicável ao usuário. busy: a ação foi recusada, não falhou."""
+    """Falha explicável ao usuário. status é o código HTTP: 502 falhou, 409 ocupado, 400 valor inválido."""
 
-    def __init__(self, message: str, busy: bool = False):
+    def __init__(self, message: str, status: int = 502):
         super().__init__(message)
-        self.busy = busy
+        self.status = status
+
+
+# Códigos de saída que os scripts deste módulo usam para recusar um pedido.
+EXIT_STATUS = {64: 400, 75: 409}
 
 
 def _on_host(script: str, *args: str, timeout: float = 30) -> str:
@@ -111,7 +143,7 @@ def _on_host(script: str, *args: str, timeout: float = 30) -> str:
     if result.code != 0:
         print(f"[host] código {result.code}: {result.stderr.strip()}", flush=True)
         lines = result.stderr.strip().splitlines()
-        raise HostError(lines[-1] if lines else f"O comando terminou com código {result.code}.", busy=result.code == 75)
+        raise HostError(lines[-1] if lines else f"O comando terminou com código {result.code}.", status=EXIT_STATUS.get(result.code, 502))
     return result.stdout
 
 
@@ -133,7 +165,7 @@ def audit(limit: int = 30) -> list[dict]:
 def _recorded(actor: str, action: str, fn) -> str:
     """Registra o pedido antes de executar: sem registro, a ação não acontece. fn pode devolver um resumo."""
     if not _LOCK.acquire(blocking=False):
-        raise HostError("Outra ação no servidor está em andamento.", busy=True)
+        raise HostError("Outra ação no servidor está em andamento.", status=409)
     try:
         _record(actor, action, "pedido")
         try:
@@ -182,6 +214,7 @@ def state() -> dict:
             "supported": one("apt") == "1",
             "checked_at": int(one("checked_at") or 0) or None,
             "packages": fields.get("package", []),
+            "automatic": one("auto") == "1",
             "state": update,
             "log": fields.get("log", []) if update != "idle" else [],
         },
@@ -198,7 +231,7 @@ def set_hostname(actor: str, name: str) -> None:
 def set_timezone(actor: str, zone: str) -> None:
     if not TIMEZONE_RE.fullmatch(zone):
         raise ValueError("Fuso horário inválido. Exemplo: America/Sao_Paulo.")
-    _act(actor, f"fuso horário: {zone}", 'exec timedatectl set-timezone "$1"', zone)
+    _act(actor, f"fuso horário: {zone}", TIMEZONE_SCRIPT, zone)
 
 
 def check_updates(actor: str) -> None:
@@ -206,7 +239,14 @@ def check_updates(actor: str) -> None:
 
 
 def install_updates(actor: str) -> None:
-    _act(actor, "instalar atualizações", UPDATE_SCRIPT)
+    _act(actor, "instalar atualizações", UNIT_SCRIPT, INSTALL_COMMAND)
+
+
+def set_auto_updates(actor: str, enabled: bool) -> None:
+    if enabled:
+        _act(actor, "ligar atualizações automáticas", UNIT_SCRIPT, AUTO_ON_COMMAND)
+    else:
+        _act(actor, "desligar atualizações automáticas", AUTO_OFF_SCRIPT)
 
 
 def power(actor: str, action: str) -> None:
@@ -228,7 +268,9 @@ def human_size(size: float) -> str:
 
 def docker_usage() -> dict:
     try:
-        usage = docker.from_env(timeout=120).df()
+        api = docker.from_env(timeout=120).api
+        # O df() do SDK também soma os volumes, o que lê o disco inteiro deles.
+        usage = api._result(api._get(api._url("/system/df"), params=[("type", "image"), ("type", "build-cache")]), True)
     except (docker.errors.DockerException, requests.exceptions.RequestException) as exc:
         print(f"[host] espaço do Docker: {exc}", flush=True)
         raise HostError("Não foi possível ler o espaço usado pelo Docker.")

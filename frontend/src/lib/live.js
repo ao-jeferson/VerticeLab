@@ -27,6 +27,7 @@ function live(fetcher, intervalMs) {
 }
 
 export const system = live(() => api('/api/system'), 5000);
+export const smart = live(() => api('/api/disks/smart'), 15000);
 export const sensors = live(() => api('/api/system/sensors'), 5000);
 export const containers = live(() => api('/api/containers'), 15000);
 export const routes = live(() => api('/api/routes'), 30000);

@@ -9,6 +9,7 @@
     Cpu,
     MemoryStick,
     Thermometer,
+    HardDrive,
     Clock,
   } from 'lucide-svelte';
   import { themeState, activeRoute, hostDetail } from '../store.js';
@@ -54,6 +55,9 @@
       <span><MemoryStick size={13} /> {memPercent !== null ? `${memPercent}%` : '—'}</span>
       <button type="button" title={s && s.temp_c == null ? 'Processador sem sensor de temperatura. Ver todos os sensores' : 'Ver todos os sensores'} on:click={() => hostDetail.set('sensors')}>
         <Thermometer size={13} /> {s && s.temp_c != null ? `${s.temp_c}°C` : '—'}
+      </button>
+      <button type="button" title="Ver todos os discos" on:click={() => hostDetail.set('storage')}>
+        <HardDrive size={13} /> {s?.disks?.[0]?.percent != null ? `${s.disks[0].percent}%` : '—'}
       </button>
       <span><Clock size={13} /> {formatUptime(s?.uptime_seconds)}</span>
     </div>
@@ -104,7 +108,7 @@
     gap: 8px;
     padding: 7px 12px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.14);
+    background: var(--vl-inset);
     border: 1px solid var(--vl-border);
     min-width: 280px;
     color: var(--vl-text-muted);

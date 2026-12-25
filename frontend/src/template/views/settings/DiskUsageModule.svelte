@@ -1,0 +1,93 @@
+<script>
+  import { onMount, onDestroy } from 'svelte';
+  import { ChartPie } from 'lucide-svelte';
+  import { api, apiPost } from '../../../lib/api.js';
+  import { system } from '../../../lib/live.js';
+  import Loading from '../../../components/Loading.svelte';
+
+  let scan = null, error = '', timer;
+
+  const size = (bytes) => bytes == null ? 'não foi possível somar'
+    : bytes >= 1e12 ? `${(bytes / 1e12).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} TB`
+    : bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+    : `${Math.round(bytes / 1e6)} MB`;
+  const label = (name) => name === 'verticelab' ? 'VerticeLab' : name;
+
+  function follow() {
+    clearTimeout(timer);
+    if (scan?.running) timer = setTimeout(load, 3000);
+  }
+
+  async function load() {
+    try { scan = await api('/api/host/disk-usage'); error = ''; }
+    catch { error = 'Não foi possível ler o uso por app.'; }
+    follow();
+  }
+
+  async function start() {
+    try { scan = await apiPost('/api/host/disk-usage', {}); error = ''; }
+    catch (e) { error = e.message; }
+    follow();
+  }
+
+  onMount(load);
+  onDestroy(() => clearTimeout(timer));
+
+  $: partitions = ($system.data?.disks ?? []).flatMap((d) => d.volumes?.length ? d.volumes : [d]).filter((v) => v.percent != null);
+  $: largest = Math.max(1, ...(scan?.apps ?? []).map((a) => a.size));
+</script>
+
+<div class="panel vl-glass">
+  <div class="panel-head"><h3><ChartPie size={16} /> O que ocupa o disco</h3></div>
+
+  <h4>Partições</h4>
+  {#each partitions as p (p.mount)}
+    <div class="item">
+      <span class="line"><span class="name">{p.mount}</span><span class="muted">{p.used_gb.toLocaleString('pt-BR')} de {p.total_gb.toLocaleString('pt-BR')} GB · {p.percent.toLocaleString('pt-BR')}%</span></span>
+      <span class="bar"><span class="fill" class:warn={p.percent > 85} style="width: {p.percent}%"></span></span>
+    </div>
+  {:else}
+    <p class="muted">{$system.loading || $system.data?.disks_loading ? 'Lendo as partições…' : 'Nenhuma partição encontrada.'}</p>
+  {/each}
+
+  <h4>Dados de cada app</h4>
+  {#each scan?.apps ?? [] as a (a.apps.join())}
+    <details class="item">
+      <summary>
+        <span class="line"><span class="name">{a.apps.map(label).join(', ')}{a.apps.length > 1 ? ' (compartilhado)' : ''}</span><span class="muted">{size(a.size)}</span></span>
+        <span class="bar"><span class="fill" style="width: {(100 * a.size) / largest}%"></span></span>
+      </summary>
+      <ul>{#each a.folders as f (f.path)}<li><span class="name">{f.path}</span><span class="muted">{size(f.size)}</span></li>{/each}</ul>
+    </details>
+  {:else}
+    {#if scan?.finished_at && !scan.running}<p class="muted">Nenhum app guarda dados em pastas ou volumes.</p>{/if}
+  {/each}
+  <p class="muted">Soma as pastas e os volumes que cada app usa. As imagens aparecem em Espaço do Docker. Em servidores com muitos arquivos, a soma pode demorar.</p>
+  {#if error || scan?.error}<p class="msg-error" role="alert">{error || scan.error}</p>{/if}
+  <div class="row">
+    <button class="vl-btn" disabled={!scan || scan.running} on:click={start}>{scan?.finished_at ? 'Somar de novo' : 'Somar por app'}</button>
+    {#if scan?.running}<Loading inline text={`Somando ${Math.min(scan.done + 1, scan.total)} de ${scan.total} pastas…`} />
+    {:else if scan?.finished_at}<span class="muted">Soma de {new Date(scan.finished_at * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.</span>{/if}
+  </div>
+</div>
+
+<style>
+  .panel { padding: 18px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
+  .panel-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  h4 { margin: 4px 0 0; font-size: 13px; }
+  p { margin: 0; font-size: 13px; }
+  .muted { font-size: 13px; color: var(--vl-text-muted); }
+  .msg-error { color: var(--vl-red); }
+  .item { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+  details.item { display: block; }
+  summary { cursor: pointer; display: flex; flex-direction: column; gap: 5px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .line, li { display: flex; justify-content: space-between; gap: 12px; }
+  .name { min-width: 0; overflow-wrap: anywhere; }
+  .line .muted, li .muted { white-space: nowrap; }
+  .bar { display: block; height: 6px; border-radius: 999px; background: var(--vl-border); overflow: hidden; }
+  .fill { display: block; height: 100%; border-radius: inherit; background: var(--vl-accent); }
+  .fill.warn { background: var(--vl-amber); }
+  ul { list-style: none; margin: 8px 0 0; padding: 0 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+</style>

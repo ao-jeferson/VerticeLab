@@ -120,7 +120,7 @@
   .confirm { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px; border-radius: 10px; border: 1px solid var(--vl-border-strong); background: var(--vl-surface-hover); }
   .confirm p { margin: 0; font-size: 13px; flex: 1 1 240px; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.12); border: 1px solid var(--vl-border); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
   .row.current { border-color: var(--vl-green); }
   .info { min-width: 0; }
   .subject { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }

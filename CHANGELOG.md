@@ -25,20 +25,29 @@
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
 - **Leitura garantida:** o painel mede o papel de parede e corrige as cores para todo texto manter contraste de pelo menos 4,5:1, em qualquer tema, transparência ou cor.
+- **UI Kit & Telas Genéricas:** cada componente e tela mostra uma prévia que funciona e o código para copiar. Inclui cores com o contraste medido, prévia no claro, no escuro e no celular, e busca em todos os ícones do catálogo.
 - **Papel de parede próprio:** envie imagens JPG, PNG ou WebP em Aparência. Cada usuário vê só as suas, até 20 de 8 MB, guardadas no volume de dados do painel.
 - **Cor da fonte:** escolha em Aparência, com ajuste automático quando a cor não dá leitura. A cor de destaque também aceita qualquer valor.
 - **Aparência salva:** tema, cores e papel de parede continuam depois de recarregar a página, e a tela abre no celular pela aba Mais.
 - **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.
 - **Sensores do host:** a temperatura é a do processador e abre a lista de todos os sensores (discos, memória, placa de vídeo e placa-mãe). Processador, memória, temperatura e uptime atualizam a cada 5 segundos.
+- **Armazenamento por disco:** o percentual de cada disco do host e, ao clicar, os volumes, a saúde SMART e o teste rápido ou completo, quando o disco oferece. O alerta de disco cheio vale para todos os volumes.
 - **Configurações em seções:** Geral, Usuários, Serviços, Notificações, Variáveis e Administração, no lugar de uma página única. As duas últimas só aparecem para administradores.
 - **VerticeLab como uma stack:** em Configurações e em Operação, os containers da plataforma viram uma linha só, que abre para mostrar cada um.
 - **Administração do servidor:** em Configurações → Administração, administradores mudam o nome e o fuso do servidor, buscam e instalam atualizações do sistema, reiniciam e desligam. Atualizar, reiniciar e desligar pedem a senha, e toda ação fica registrada. Riscos em `SECURITY.md`.
+- **Atualizações automáticas:** em Administração, liga ou desliga a instalação diária de correções pelo `unattended-upgrades`. O servidor não reinicia sozinho.
+- **O que ocupa o disco:** em Administração, mostra o uso de cada partição e, quando você pede, soma as pastas e os volumes de cada app. Só lê, em prioridade mínima.
 - **Espaço do Docker:** em Administração, mostra o que dá para liberar e apaga cache de build, sobras e, se você marcar, imagens sem uso. Volumes e containers não são tocados.
 - **Serviços e logs do sistema:** em Administração, lista os serviços em execução ou com falha, mostra as últimas 200 linhas do log e reinicia um serviço com a senha. Docker, rede e serviços internos do systemd ficam bloqueados.
 
+- **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
+
 ### Correções
 - **Dados dos apps:** cada app instalado pela Loja guarda as pastas que usa em `/srv/stacks/<app>`. Antes só `/data` era guardada, e apps como Jellyfin, Gotify e Memos perdiam tudo ao recriar o container. Apps já instalados nessa situação mostram um aviso com os passos para copiar os dados; o painel não move nem apaga nada, e publicar de novo exige confirmação.
+- **Loja:** o botão de copiar o compose funciona também no acesso por IP, sem HTTPS.
 - **Apps & GitOps:** trocar de versão não mostra mais um falso aviso de drift. Durante o deploy, o app aparece como "atualizando".
+- **Apps & GitOps:** as versões dos apps continuam disponíveis depois de recriar ou atualizar o painel, que baixa o repositório de novo sozinho.
+- **Apps & GitOps:** o VerticeLab aparece como um item só no seletor e na contagem do menu, e a tela abre no primeiro app instalado.
 - **Apps & GitOps:** o seletor mostra o app aberto, em vez de ficar vazio.
 - **Horários:** a linha do tempo, as notificações e as implantações usam o fuso de quem olha, como a lista de versões.
 - **Token do GitHub:** o assistente recusa um token que só lê o repositório e explica qual permissão falta.

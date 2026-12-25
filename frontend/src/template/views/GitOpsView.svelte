@@ -1,15 +1,22 @@
 <script>
   import { GitPullRequest, FolderGit2, AlertTriangle } from 'lucide-svelte';
   import { readable } from 'svelte/store';
-  import { apps, appGitops } from '../../lib/live.js';
+  import { apps, appGitops, containers } from '../../lib/live.js';
+  import { PLATFORM_PROJECT, appChoices, splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
+  import PlatformStack from '../../components/PlatformStack.svelte';
   import AppVersions from '../../components/AppVersions.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
+  import RemoveApp from '../../components/RemoveApp.svelte';
   import Loading from '../../components/Loading.svelte';
 
   let chosen = null;
-  $: selected = chosen ?? $apps.data?.apps?.[0]?.name ?? null;
-  $: detail = selected ? appGitops(selected) : readable({ data: null, error: null, loading: false });
+  $: choices = appChoices($apps.data?.apps ?? []);
+  $: selected = chosen ?? choices.first;
+  // O VerticeLab não é um app do repositório: aqui só mostra os containers que o formam.
+  $: isPlatform = selected === PLATFORM_PROJECT;
+  $: platform = splitPlatform($containers.data?.containers ?? []).stack;
+  $: detail = selected && !isPlatform ? appGitops(selected) : readable({ data: null, error: null, loading: false });
   $: d = $detail.data;
   $: runtime = d?.runtime ?? null;
   $: drift = d?.drift ?? null;
@@ -20,9 +27,17 @@
     ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: formatWhen(c.date), ok: true })),
   ];
   $: lastDeploy = d?.last_deploy ?? null;
+  let removedMsg = '', removedTone = 'ok';
+  async function onRemoved(r) {
+    removedMsg = r.message;
+    removedTone = r.status === 'ok' ? 'ok' : 'warn';
+    await apps.refresh();
+    chosen = null;
+  }
 </script>
 
 <section class="page">
+  {#if removedMsg}<p class="removed {removedTone}" role="status">{removedMsg}</p>{/if}
   {#if !$apps.data}
     {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text="Carregando apps…" />{/if}
   {:else if !selected}
@@ -33,25 +48,33 @@
         <div class="hero-icon"><FolderGit2 size={24} /></div>
         <div>
           <div class="hero-title">
-            <h1>{selected}</h1>
-            {#if runtime}
+            <h1>{isPlatform ? 'VerticeLab' : selected}</h1>
+            {#if isPlatform}
+              {#if platform}<span class="vl-badge" class:vl-badge-green={platform.ok} class:vl-badge-red={!platform.ok}>{platform.ok ? 'running' : 'incompleta'}</span>{/if}
+            {:else if runtime}
               <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{runtime.status}</span>
             {:else}
               <span class="vl-badge">não está rodando</span>
             {/if}
           </div>
-          <p>{d?.git?.app_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
+          <p>{isPlatform ? 'O próprio painel e os serviços dele' : ''}{d?.git?.app_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
         </div>
       </div>
       <div class="hero-actions">
         <select class="vl-input" aria-label="App" value={selected} on:change={(e) => (chosen = e.currentTarget.value)}>
-          {#each $apps.data.apps as a}
+          {#each choices.others as a}
             <option value={a.name}>{a.name}{a.source === 'docker' ? ' (sem repositório)' : ''}</option>
           {/each}
+          {#if choices.platform}<option value={PLATFORM_PROJECT}>VerticeLab</option>{/if}
         </select>
       </div>
     </div>
 
+    {#if isPlatform}
+      <div class="panel vl-glass">
+        {#if platform}<PlatformStack stack={platform} />{:else}<Loading text="Carregando containers…" />{/if}
+      </div>
+    {:else}
     <div class="meta-grid">
       <div class="meta-card vl-glass">
         <div class="meta-label">ROTA</div>
@@ -108,6 +131,7 @@
     {#if d?.data_warning}<DataWarning name={selected} warning={d.data_warning} />{/if}
 
     {#key selected}<AppVersions name={selected} />{/key}
+    {#if $apps.data.apps.find((a) => a.name === selected)?.source === 'git'}{#key selected}<RemoveApp name={selected} {onRemoved} />{/key}{/if}
 
     <div class="split-grid">
       <div class="panel vl-glass">
@@ -153,6 +177,7 @@
         </div>
       </div>
     </div>
+    {/if}
   {/if}
 </section>
 
@@ -359,7 +384,7 @@
     justify-content: space-between;
     padding: 8px 10px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.12);
+    background: var(--vl-inset);
     border: 1px solid var(--vl-border);
   }
 
@@ -377,4 +402,6 @@
     .meta-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .split-grid { grid-template-columns: 1fr; }
   }
+  .removed { margin: 0; font-size: 13px; color: var(--vl-green); overflow-wrap: anywhere; }
+  .removed.warn { color: var(--vl-amber); }
 </style>
