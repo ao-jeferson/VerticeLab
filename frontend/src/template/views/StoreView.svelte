@@ -1,0 +1,289 @@
+<script>
+  import { onDestroy, onMount } from 'svelte';
+  import { ArrowLeft, Search, ShoppingBag, Copy } from 'lucide-svelte';
+  import SelfhIcon from '../components/SelfhIcon.svelte';
+  import { api, apiPost } from '../../lib/api.js';
+  import { installDefaults, installPayload, publishTone, catalogQuery } from '../../lib/store-install.js';
+
+  // Leva à tela do app publicado (cada layout tem a sua navegação).
+  export let onOpenApps = () => {};
+
+  let list = null, listError = '', loading = false;
+  let q = '', category = '', page = 1;
+  let request = 0, timer;
+
+  async function load(nextPage = 1) {
+    clearTimeout(timer);
+    const id = ++request;
+    page = nextPage;
+    loading = true;
+    try {
+      const data = await api(catalogQuery({ q, category, page }));
+      if (id !== request) return; // uma busca mais nova já saiu
+      list = data;
+      listError = '';
+    } catch (e) {
+      if (id === request) listError = `Catálogo indisponível agora: ${e.message}`;
+    } finally {
+      if (id === request) loading = false;
+    }
+  }
+  function onSearch() {
+    clearTimeout(timer);
+    timer = setTimeout(() => load(1), 250);
+  }
+  function pick(cat) {
+    category = cat;
+    load(1);
+  }
+  onMount(() => load(1));
+  onDestroy(() => clearTimeout(timer));
+
+  $: categories = Object.entries(list?.counts ?? {}).filter(([name]) => name);
+
+  // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
+  let app = null, detail = null, form = null;
+  let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
+  $: payloadKey = app && form ? JSON.stringify(installPayload(app, form)) : '';
+  $: ready = !!compose && payloadKey === previewed;
+  // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
+  $: byIp = list?.domain === '';
+  $: if (byIp && form && form.auth_mode !== 'public') form.auth_mode = 'public';
+  $: host = form ? `${form.subdomain.trim().toLowerCase() || app.id}.${list?.domain ?? 'seu domínio'}` : '';
+
+  function open(item) {
+    app = item;
+    form = installDefaults(item);
+    detail = null; compose = ''; previewed = ''; busy = ''; error = ''; result = null; copied = false;
+    window.scrollTo({ top: 0 });
+    api(`/api/catalog/${encodeURIComponent(item.id)}`)
+      .then((d) => { if (app === item) detail = d; })
+      .catch(() => { if (app === item) detail = {}; });
+  }
+  function close() {
+    app = null;
+    form = null;
+  }
+
+  async function preview() {
+    const item = app, key = payloadKey;
+    busy = 'preview'; error = ''; result = null; copied = false;
+    try {
+      const r = await apiPost('/api/publish/preview', JSON.parse(key));
+      if (app !== item) return;
+      compose = r.compose;
+      previewed = key;
+    } catch (e) {
+      if (app === item) { compose = ''; error = e.message; }
+    } finally {
+      if (app === item) busy = '';
+    }
+  }
+
+  async function publish() {
+    if (!ready || busy) return;
+    const item = app;
+    busy = 'publish'; error = '';
+    try {
+      const r = await apiPost('/api/publish', JSON.parse(previewed));
+      if (app === item) result = r;
+    } catch (e) {
+      if (app === item) error = e.message;
+    } finally {
+      if (app === item) busy = '';
+    }
+  }
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(compose); copied = true; }
+    catch { error = 'Não foi possível copiar. Selecione o texto e copie manualmente.'; }
+  }
+</script>
+
+<section class="store">
+  {#if app}
+    <div>
+      <button class="vl-btn vl-btn-sm" type="button" disabled={busy === 'publish'} on:click={close}><ArrowLeft size={14} /> Voltar à Loja</button>
+    </div>
+
+    <div class="st-panel vl-glass">
+      <div class="st-app-head">
+        <SelfhIcon slug={app.id} size={44} alt="" />
+        <div>
+          <h1>{app.name}</h1>
+          <p class="st-muted">{app.category} · {app.id}</p>
+        </div>
+      </div>
+      <p class="st-desc">{detail ? detail.description || 'Sem descrição no catálogo.' : 'Carregando detalhes…'}</p>
+      {#if detail && !detail.description}
+        <p class="st-note">Este app não está entre os destaques: imagem e porta são sugestões automáticas. Confira na documentação do app antes de publicar.</p>
+      {/if}
+      {#if app.installed}
+        <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, incluindo ajustes manuais, rate limit e geoblock.</p>
+      {/if}
+    </div>
+
+    <form class="st-panel vl-glass" on:submit|preventDefault={preview} aria-label={`Instalar ${app.name}`}>
+      <h2>Instalar</h2>
+      <fieldset disabled={!!busy || !!result}>
+        <div class="st-fields">
+          <label>Imagem Docker<input class="vl-input" bind:value={form.image} required /></label>
+          <label>Porta interna<input class="vl-input" type="number" min="1" max="65535" bind:value={form.port} required /></label>
+          {#if !byIp}
+          <label>Subdomínio<input class="vl-input" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" /></label>
+          <label>Acesso
+            <select class="vl-select" bind:value={form.auth_mode}>
+              <option value="auth">Com login (Authelia)</option>
+              <option value="public">Público, sem login</option>
+            </select>
+          </label>
+          {/if}
+        </div>
+        <p class="st-muted">
+          {#if byIp}
+            Sem domínio, o app abre pelo IP do servidor em uma porta livre, sem tela de login na frente. O endereço aparece ao publicar.
+          {:else}
+          Endereço: <code>{host}</code>.
+          {form.auth_mode === 'auth' ? 'O VerticeLab não instala o Authelia: sem ele no Traefik, a rota não abre.' : 'Qualquer pessoa com o endereço chega à tela do app.'}
+          {/if}
+        </p>
+        {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar requisições (rate limit)</label>{/if}
+        <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} /> Incluir Postgres 16</label>
+        <label>Variáveis de exemplo (.env.example)
+          <textarea class="vl-input st-code" rows="3" bind:value={form.env_vars}></textarea>
+        </label>
+        <p class="st-muted">Este arquivo vai para o Git. Não coloque senhas aqui; cadastre-as no Komodo.</p>
+        <div>
+          <button class="vl-btn" class:vl-btn-primary={!ready} type="submit">{busy === 'preview' ? 'Gerando…' : ready ? 'Gerar de novo' : 'Revisar instalação'}</button>
+        </div>
+      </fieldset>
+      {#if error && !compose}<p class="st-msg st-err" role="alert">{error}</p>{/if}
+    </form>
+
+    {#if compose}
+      <div class="st-panel vl-glass">
+        <div class="st-row">
+          <h2>docker-compose.yml</h2>
+          <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={13} /> {copied ? 'Copiado' : 'Copiar'}</button>
+        </div>
+        <pre class="st-code">{compose}</pre>
+        {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
+        {#if result}
+          <p class="st-msg {publishTone(result) === 'warn' ? 'st-warn' : 'st-ok'}" role="status">{result.message}</p>
+          <div class="st-actions">
+            <button class="vl-btn vl-btn-primary" type="button" on:click={() => onOpenApps(app.id)}>Ver em Apps</button>
+            <button class="vl-btn" type="button" on:click={close}>Voltar à Loja</button>
+          </div>
+        {:else if ready}
+          <p class="st-muted">Publicar grava este arquivo no repositório Git e pede o deploy ao Komodo.</p>
+          <div>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={publish}>{busy === 'publish' ? 'Publicando…' : `Publicar ${app.name}`}</button>
+          </div>
+        {:else}
+          <p class="st-msg st-warn">O formulário mudou. Revise a instalação de novo antes de publicar.</p>
+        {/if}
+      </div>
+    {/if}
+  {:else}
+    <div>
+      <h1>Loja</h1>
+      <p class="st-muted">Escolha um app, revise o docker-compose e publique pelo Git.</p>
+    </div>
+
+    <label class="st-search">
+      <Search size={15} />
+      <input class="vl-input" type="search" placeholder="Buscar na Loja…" aria-label="Buscar na Loja" bind:value={q} on:input={onSearch} />
+    </label>
+
+    {#if categories.length}
+      <div class="st-chips" role="group" aria-label="Categorias">
+        <button type="button" class:active={category === ''} aria-pressed={category === ''} on:click={() => pick('')}>Todas ({list.counts['']})</button>
+        {#each categories as [name, count]}
+          <button type="button" class:active={category === name} aria-pressed={category === name} on:click={() => pick(name)}>{name} ({count})</button>
+        {/each}
+      </div>
+    {/if}
+
+    {#if listError}
+      <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>Tentar de novo</button></div>
+    {/if}
+    <p class="st-muted" aria-live="polite">{loading ? 'Carregando catálogo…' : list ? `${list.total} apps` : ''}</p>
+
+    {#if list?.apps.length}
+      <div class="st-grid">
+        {#each list.apps as item (item.id)}
+          <button class="st-card vl-glass" type="button" on:click={() => open(item)}>
+            <SelfhIcon slug={item.id} size={34} alt="" />
+            <span class="st-card-text">
+              <strong>{item.name}</strong>
+              <span class="st-muted">{item.category}</span>
+            </span>
+            {#if item.installed}<span class="vl-badge vl-badge-green">Instalado</span>{/if}
+          </button>
+        {/each}
+      </div>
+      <nav class="st-pager" aria-label="Páginas da Loja">
+        <button class="vl-btn vl-btn-sm" type="button" disabled={page <= 1 || loading} on:click={() => load(page - 1)}>Anterior</button>
+        <span class="st-muted">Página {list.page} de {list.total_pages}</span>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={page >= list.total_pages || loading} on:click={() => load(page + 1)}>Próxima</button>
+      </nav>
+    {:else if list && !loading}
+      <div class="st-panel vl-glass st-empty"><ShoppingBag size={22} /> Nenhum app encontrado com esses filtros.</div>
+    {/if}
+  {/if}
+</section>
+
+<style>
+  .store { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  h1 { margin: 0; font-size: 24px; }
+  h2 { margin: 0; font-size: 16px; }
+  p { margin: 0; }
+  .st-muted { font-size: 12.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .st-desc { font-size: 13.5px; }
+
+  .st-search { position: relative; display: block; color: var(--vl-text-muted); }
+  .st-search :global(svg) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; }
+  .st-search input { padding-left: 36px; background: var(--vl-surface-solid); }
+
+  .st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .st-chips button {
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; white-space: nowrap;
+    border: 1px solid var(--vl-border-strong); background: var(--vl-surface); color: var(--vl-text);
+  }
+  .st-chips button.active { background: var(--vl-accent); border-color: transparent; color: #fff; }
+
+  .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .st-card {
+    display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px;
+    color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0;
+  }
+  .st-card:hover { background: var(--vl-surface-hover); border-color: var(--vl-accent); }
+  .st-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .st-card-text strong { font-size: 14px; overflow-wrap: anywhere; }
+
+  .st-pager { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .vl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .st-panel { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .st-empty { align-items: center; color: var(--vl-text-muted); }
+  .st-app-head { display: flex; align-items: center; gap: 14px; }
+  .st-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .st-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .st-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  form label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+  form label.st-check { flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; }
+  .st-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  pre { margin: 0; padding: 12px; border-radius: 10px; overflow: auto; max-height: 420px; border: 1px solid var(--vl-border); background: rgba(0, 0, 0, 0.16); }
+
+  .st-note, .st-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
+  .st-note, .st-warn { background: var(--vl-amber-soft); border: 1px solid var(--vl-amber); }
+  .st-ok { background: var(--vl-green-soft); border: 1px solid var(--vl-green); }
+  .st-err { background: var(--vl-red-soft); border: 1px solid var(--vl-red); }
+
+  /* 16 px evita o zoom automático do iOS ao focar um campo. */
+  @media (max-width: 768px) {
+    .store input:not([type='checkbox']), .store select, .store textarea { font-size: 16px; }
+  }
+</style>

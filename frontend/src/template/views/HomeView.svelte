@@ -105,8 +105,8 @@
     <div class="bottom-card vl-glass install-card">
       <div class="install-icon"><Plus size={22} /></div>
       <div class="install-title">Instalar app</div>
-      <div class="install-sub">Procurar na Loja ou adicionar Docker</div>
-      <button class="link-accent link-btn" type="button" on:click={() => activeRoute.set('gitops')}>Ver apps &amp; GitOps <ArrowRight size={14} /></button>
+      <div class="install-sub">Procurar um app no catálogo</div>
+      <button class="link-accent link-btn" type="button" on:click={() => activeRoute.set('loja')}>Abrir a Loja <ArrowRight size={14} /></button>
     </div>
 
     <div class="bottom-card vl-glass">

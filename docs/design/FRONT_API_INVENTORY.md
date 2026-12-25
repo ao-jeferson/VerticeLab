@@ -17,7 +17,7 @@ Data: 2026-12-24. Fonte: leitura de `app/main.py`, `app/static/index.html` e `fr
 | Sistema | `GET /api/system` (CPU, RAM, temperatura, discos), `GET /api/disks/smart`, `GET /api/network`, `GET /api/dns/status`, `GET /api/weather` |
 | Apps/containers | `GET /api/containers` (nome, imagem, status, stack, redes, url), `POST /api/containers/{name}/action`, `GET /api/containers/{name}/logs`, `GET /api/containers/{name}/inspect`, `WS /ws/terminal/{name}` |
 | Rotas | `GET /api/routes` (host, url, healthcheck ok/código, geoblock, rate limit) |
-| Loja/publicação | `GET /api/catalog`, `GET /api/catalog/{app_id}`, `POST /api/publish`, `POST /api/stacks/{app_id}/ratelimit`, `POST /api/stacks/{app_id}/geoblock` |
+| Loja/publicação | `GET /api/catalog`, `GET /api/catalog/{app_id}`, `POST /api/publish`, `POST /api/apps/{app_id}/ratelimit`, `POST /api/apps/{app_id}/geoblock` |
 | Komodo | `GET /api/komodo/status`, `GET /api/komodo/stacks`, `POST /api/komodo/stacks/{name}/deploy` |
 | Arquivos/histórico | `GET /api/files`, `POST /api/files/save`, `GET /api/activity`, `GET /api/history` (últimos 15 commits do repositório de stacks) |
 | Outros | `GET/POST /api/todos` |
