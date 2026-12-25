@@ -1,52 +1,42 @@
 <script>
   import {
-    Bell,
-    Settings,
-    Laptop,
-    Cpu,
-    MemoryStick,
-    Thermometer,
-    AlertTriangle,
-    ChevronRight,
-    ChevronLeft,
-    MoreHorizontal,
-    Home,
-    LayoutGrid,
-    ShoppingBag,
-    Image,
-    Cloud,
-    FileText,
-    Play,
-    Shield,
-    Database,
-    HardDrive,
-    GitBranch,
-    GitCommit,
-    Rocket,
-    HeartPulse,
-    FileDiff,
-    RotateCcw,
-    GitPullRequest,
-    Monitor,
+    Bell, Laptop, Cpu, MemoryStick, Thermometer, AlertTriangle, ChevronRight, ChevronLeft,
+    MoreHorizontal, Home, LayoutGrid, ShoppingBag, Database, HardDrive, GitBranch, GitCommit,
+    Rocket, HeartPulse, Globe, Monitor,
   } from 'lucide-svelte';
+  import { readable } from 'svelte/store';
   import { mobileTab, themeState } from '../store.js';
+  import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
 
-  const services = [
-    { name: 'Immich', sub: 'Fotos · v1.108', icon: Image, color: '#e11d48' },
-    { name: 'Nextcloud', sub: 'Arquivos · v28.0', icon: Cloud, color: '#0284c7' },
-    { name: 'Paperless', sub: 'Docs · v2.12', icon: FileText, color: '#16a34a' },
-    { name: 'Jellyfin', sub: 'Mídia · v10.9', icon: Play, color: '#7c3aed' },
-    { name: 'Vaultwarden', sub: 'Senhas · v1.31', icon: Shield, color: '#2563eb' },
-    { name: 'Homepage', sub: 'Portal · v0.9', icon: Home, color: '#d97706' },
+  // Tudo vem de APIs reais. Nenhum valor de exemplo.
+  let chosenApp = null;
+  $: selectedApp = chosenApp ?? $apps.data?.apps?.[0]?.name ?? null;
+  $: detail = selectedApp ? appGitops(selectedApp) : readable({ data: null, error: null, loading: false });
+  $: d = $detail.data;
+
+  $: s = $system.data;
+  $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
+  $: diskPercent = s?.disks?.[0]?.percent ?? 0;
+  $: services = ($routes.data?.routes ?? []).map((r) => ({ name: r.name, sub: r.host, ok: r.ok }));
+  $: alerts = [
+    ...(diskPercent > 85 ? [`Disco ${diskPercent}% usado`] : []),
+    ...(memPercent > 90 ? [`Memória ${memPercent}% usada`] : []),
+    ...(d?.drift?.state === 'drift' ? [`Drift em ${selectedApp}: o estado difere do Git`] : []),
   ];
-
-  const tabs = [
+  $: lastBackup = $backups.data?.backups?.[0] ?? null;
+  $: tabs = [
     { id: 'inicio', label: 'Início', icon: Home },
     { id: 'apps', label: 'Apps', icon: LayoutGrid },
     { id: 'loja', label: 'Loja', icon: ShoppingBag },
-    { id: 'alertas', label: 'Alertas', icon: Bell, badge: 1 },
+    { id: 'alertas', label: 'Alertas', icon: Bell, badge: alerts.length },
     { id: 'mais', label: 'Mais', icon: MoreHorizontal },
   ];
+  $: greeting = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+  function openApp(name) {
+    chosenApp = name;
+    mobileTab.set('apps');
+  }
 
   function exitMobilePreview() {
     themeState.update((s) => ({ ...s, mobilePreview: false }));
@@ -69,78 +59,57 @@
     </header>
 
     <main class="m-content">
-      <div class="m-card vl-glass">
-        <div class="m-app-head">
-          <div class="m-app-logo"><Image size={22} color="#e11d48" /></div>
-          <div>
-            <div class="m-app-title">Immich</div>
-            <span class="vl-badge vl-badge-green">Healthy</span>
+      {#if selectedApp}
+        <div class="m-card vl-glass">
+          <div class="m-app-head">
+            <div>
+              <div class="m-app-title">{selectedApp}</div>
+              {#if d?.runtime}
+                <span class="vl-badge" class:vl-badge-green={d.runtime.status === 'running'}>{d.runtime.status}</span>
+              {:else}
+                <span class="vl-badge">não está rodando</span>
+              {/if}
+            </div>
           </div>
-        </div>
-        <div class="m-domain">fotos.dominio · Self-hosted · Fotos e vídeos</div>
+          <div class="m-domain">{d?.runtime?.url || d?.git?.stack_path || ''}</div>
 
-        <div class="m-kv-list">
-          <div class="m-kv">
-            <span><GitCommit size={15} /> Commit</span>
-            <strong>a3f8c2e</strong>
-          </div>
-          <div class="m-kv">
-            <span><GitBranch size={15} /> Branch</span>
-            <strong>main</strong>
-          </div>
-          <div class="m-kv">
-            <span><Rocket size={15} /> Último deploy</span>
-            <strong>Hoje, 14:32</strong>
-          </div>
-          <div class="m-kv">
-            <span><HeartPulse size={15} /> Healthcheck</span>
-            <span class="vl-badge vl-badge-green">200 OK</span>
-          </div>
-          <div class="m-kv">
-            <span><Database size={15} /> Backup</span>
-            <span class="vl-badge vl-badge-green">Sucesso</span>
+          <div class="m-kv-list">
+            <div class="m-kv">
+              <span><GitCommit size={15} /> Commit</span>
+              <strong>{d?.git?.last_commit?.hash ?? '—'}</strong>
+            </div>
+            <div class="m-kv">
+              <span><GitBranch size={15} /> Branch</span>
+              <strong>{d?.git?.branch ?? '—'}</strong>
+            </div>
+            <div class="m-kv">
+              <span><Rocket size={15} /> Último deploy</span>
+              <strong>{d?.last_deploy?.time ?? '—'}</strong>
+            </div>
+            <div class="m-kv">
+              <span><HeartPulse size={15} /> Drift</span>
+              <strong>{d?.drift?.state ?? '—'}</strong>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="m-alert vl-glass">
-        <AlertTriangle size={18} color="var(--vl-red)" />
-        <div class="m-alert-text">
-          <strong>Drift detectado: Nextcloud difere do Git</strong>
-          <span>O estado atual diverge do repositório.</span>
-        </div>
-        <button class="vl-btn">Comparar</button>
-      </div>
-
-      <div class="m-card vl-glass">
-        <div class="m-sec-head">
-          <strong>Linha do tempo</strong>
-          <span>Ver histórico</span>
-        </div>
-        <div class="m-tl">
-          <div class="m-tl-row">
-            <span class="vl-dot vl-dot-green"></span>
-            <div><strong>Commit enviado</strong> · a3f8c2e</div>
-            <time>14:28</time>
-          </div>
-          <div class="m-tl-row">
-            <span class="vl-dot vl-dot-green"></span>
-            <div><strong>Deploy concluído</strong> · v1.118.2</div>
-            <time>14:32</time>
-          </div>
-          <div class="m-tl-row">
-            <span class="vl-dot vl-dot-green"></span>
-            <div><strong>Healthcheck OK</strong> · 200 OK</div>
-            <time>14:33</time>
+        <div class="m-card vl-glass">
+          <div class="m-sec-head"><strong>Linha do tempo</strong></div>
+          <div class="m-tl">
+            {#each d?.timeline?.commits ?? [] as c}
+              <div class="m-tl-row">
+                <span class="vl-dot vl-dot-green"></span>
+                <div><strong>{c.message}</strong> · {c.hash}</div>
+                <time>{c.date}</time>
+              </div>
+            {:else}
+              <div class="m-tl-row"><span>Sem commits para este app.</span></div>
+            {/each}
           </div>
         </div>
-      </div>
-
-      <div class="m-git-actions">
-        <button class="vl-btn"><FileDiff size={14} /> Ver diff</button>
-        <button class="vl-btn"><RotateCcw size={14} /> Rollback</button>
-        <button class="vl-btn vl-btn-primary"><GitPullRequest size={14} /> Atualizar via PR</button>
-      </div>
+      {:else}
+        <div class="m-card vl-glass"><p>Nenhum app encontrado.</p></div>
+      {/if}
     </main>
   {:else}
     <header class="m-header">
@@ -156,39 +125,41 @@
           <Monitor size={16} />
         </button>
         <button class="m-icon-btn"><Bell size={16} /></button>
-        <button class="m-icon-btn"><Settings size={16} /></button>
       </div>
     </header>
 
     <main class="m-content">
       <div class="m-greet">
         <h1>Início</h1>
-        <p>Bom dia, admin · ter, 24 de jun.</p>
+        <p>{$me.data?.username ? `Olá, ${$me.data.username} · ` : ''}{greeting}</p>
       </div>
 
       <div class="m-card vl-glass">
         <div class="m-host-head">
           <Laptop size={18} />
           <div>
-            <strong>Dell 5400</strong> <span class="vl-badge vl-badge-green">saudável</span>
-            <div class="m-host-sub">Latitude 5400 · Debian 12</div>
+            <strong>{s?.hostname ?? 'Host'}</strong>
+            <span class="vl-badge" class:vl-badge-green={!$system.error}>{$system.error ? 'indisponível' : 'ativo'}</span>
+            <div class="m-host-sub">{s?.cpu_model ?? 'Sem dados do host'}</div>
           </div>
           <ChevronRight size={16} />
         </div>
         <div class="m-host-metrics">
-          <div><span><Cpu size={13} /> CPU</span><strong>18%</strong></div>
-          <div><span><MemoryStick size={13} /> RAM</span><strong>42%</strong></div>
-          <div><span><Thermometer size={13} /> Temp.</span><strong>47°C</strong></div>
+          <div><span><Cpu size={13} /> CPU</span><strong>{s ? `${s.cpu_percent_est ?? 0}%` : '—'}</strong></div>
+          <div><span><MemoryStick size={13} /> RAM</span><strong>{s ? `${memPercent}%` : '—'}</strong></div>
+          <div><span><Thermometer size={13} /> Temp.</span><strong>{s && s.temp_c != null ? `${s.temp_c}°C` : '—'}</strong></div>
         </div>
       </div>
 
-      <div class="m-alert vl-glass">
-        <AlertTriangle size={18} color="var(--vl-red)" />
-        <div class="m-alert-text">
-          <strong>Ação necessária</strong>
-          <span>Backup do Paperless está há 2 dias sem concluir.</span>
+      {#each alerts as a}
+        <div class="m-alert vl-glass">
+          <AlertTriangle size={18} color="var(--vl-red)" />
+          <div class="m-alert-text">
+            <strong>Atenção</strong>
+            <span>{a}</span>
+          </div>
         </div>
-      </div>
+      {/each}
 
       <div class="m-sec-head">
         <strong>Serviços</strong>
@@ -197,14 +168,18 @@
 
       <div class="m-services-grid">
         {#each services as srv}
-          <button class="m-srv-card vl-glass" on:click={() => mobileTab.set('apps')}>
-            <div class="m-srv-icon" style="background: {srv.color}22; color: {srv.color}">
-              <svelte:component this={srv.icon} size={22} />
+          <button class="m-srv-card vl-glass" on:click={() => openApp(srv.name)}>
+            <div class="m-srv-icon" style="background: #0ea5e922; color: #0ea5e9">
+              <svelte:component this={Globe} size={22} />
             </div>
             <div class="m-srv-name">{srv.name}</div>
             <div class="m-srv-sub">{srv.sub}</div>
-            <div class="m-srv-on"><span class="vl-dot vl-dot-green"></span> Online</div>
+            <div class="m-srv-on">
+              <span class="vl-dot {srv.ok ? 'vl-dot-green' : 'vl-dot-red'}"></span> {srv.ok ? 'Online' : 'Indisponível'}
+            </div>
           </button>
+        {:else}
+          <p class="muted">{$routes.data?.error ? `Traefik indisponível: ${$routes.data.error}` : 'Nenhuma aplicação publicada pelo Traefik.'}</p>
         {/each}
       </div>
 
@@ -215,13 +190,13 @@
       <div class="m-summary-grid">
         <div class="m-card vl-glass">
           <div class="m-sum-top"><Database size={15} /> <span>Backup</span></div>
-          <strong>Hoje, 03:00</strong>
-          <small>1,8 TB de 2,1 TB · 85%</small>
+          <strong>{lastBackup ? lastBackup.created : 'Nenhum backup'}</strong>
+          <small>{lastBackup ? lastBackup.name : 'Crie um backup pela tela de Operação'}</small>
         </div>
         <div class="m-card vl-glass">
           <div class="m-sum-top"><HardDrive size={15} /> <span>Armazenamento</span></div>
-          <strong>68% usado</strong>
-          <small>Livre: 704 GB de 2 TB</small>
+          <strong>{s?.disks?.[0] ? `${diskPercent}% usado` : '—'}</strong>
+          <small>{s?.disks?.[0] ? `${s.disks[0].used_gb} de ${s.disks[0].total_gb} GB` : ''}</small>
         </div>
       </div>
     </main>

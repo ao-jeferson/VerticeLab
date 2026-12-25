@@ -1,165 +1,145 @@
 <script>
-  import {
-    AlertTriangle,
-    Server,
-    Thermometer,
-    Fan,
-    ShieldCheck,
-    Plus,
-    Activity,
-    Box,
-  } from 'lucide-svelte';
+  import { AlertTriangle, Server, Thermometer, Activity, Box } from 'lucide-svelte';
+  import { system, containers, routes, history } from '../../lib/live.js';
 
-  const hosts = [
-    {
-      name: 'Dell 5400',
-      model: 'Dell Latitude 5400 · Proxmox VE',
-      ip: '192.168.1.21',
-      uptime: '42d 07:14',
-      cpu: 23,
-      ram: 58,
-      disk: 41,
-      temp: '48 °C',
-      fan: '1.240 rpm',
-      vms: 'VMs 5 · CTs 3 · vCPU 8',
-    },
-    {
-      name: 'IdeaPad Caronte',
-      model: 'Lenovo IdeaPad 3 · Ubuntu 24.04 LTS',
-      ip: '192.168.1.32',
-      uptime: '18d 03:47',
-      cpu: 31,
-      ram: 47,
-      disk: 78,
-      temp: '56 °C',
-      fan: '2.010 rpm',
-      vms: 'VMs 0 · CTs 7 · vCPU 12',
-    },
-  ];
+  // Tudo vem de APIs reais: /api/system, /api/containers, /api/routes e /api/history.
+  $: s = $system.data;
+  $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
+  $: diskPercent = s?.disks?.[0]?.percent ?? 0;
+  $: list = $containers.data?.containers ?? [];
+  $: stopped = list.filter((c) => c.status !== 'running');
+  $: downRoutes = ($routes.data?.routes ?? []).filter((r) => !r.ok);
 
-  const deploys = [
-    { app: 'paperless-ngx', ver: 'v2.14.0 → v2.15.1', host: 'Dell 5400 · Docker Compose', status: 'Sucesso', ok: true },
-    { app: 'vaultwarden', ver: '1.31.1 → 1.31.3', host: 'IdeaPad Caronte · Portainer', status: 'Sucesso', ok: true },
-    { app: 'uptime-kuma', ver: '1.23.13 → 1.23.16', host: 'Dell 5400 · Watchtower', status: 'Sucesso', ok: true },
-    { app: 'jellyfin', ver: '10.9.1 → 10.9.3', host: 'Atlas · Docker', status: 'Falhou', ok: false },
+  $: alerts = [
+    ...(diskPercent > 85 ? [`Disco ${diskPercent}%`] : []),
+    ...(memPercent > 90 ? [`Memória ${memPercent}%`] : []),
+    ...(s && s.temp_c != null && s.temp_c > 80 ? [`Temperatura ${s.temp_c}°C`] : []),
+    ...stopped.map((c) => `Container parado: ${c.name}`),
+    ...downRoutes.map((r) => `Rota fora do ar: ${r.name}`),
   ];
+  $: uptimeDays = s ? Math.floor((s.uptime_seconds || 0) / 86400) : null;
+  $: deploys = $history.data?.history ?? [];
 </script>
 
 <section class="page">
-  <div class="alert-bar vl-glass">
-    <div class="alert-left">
-      <AlertTriangle size={18} color="var(--vl-red)" />
-      <div>
-        <strong>2 alertas ativos exigem ação</strong>
-        <span>Exibindo apenas itens que precisam de atenção.</span>
+  {#if alerts.length}
+    <div class="alert-bar vl-glass">
+      <div class="alert-left">
+        <AlertTriangle size={18} color="var(--vl-red)" />
+        <div>
+          <strong>{alerts.length} alerta(s) ativo(s)</strong>
+          <span>Calculados a partir das métricas e dos containers.</span>
+        </div>
+      </div>
+      <div class="alert-chips">
+        {#each alerts as a}
+          <span class="vl-badge vl-badge-red">{a}</span>
+        {/each}
       </div>
     </div>
-    <div class="alert-chips">
-      <span class="vl-badge vl-badge-red">Backup do Paperless falhou</span>
-      <span class="vl-badge vl-badge-amber">Disco Atlas 78%</span>
-    </div>
-  </div>
+  {/if}
 
   <div class="page-head">
     <div>
       <h1>Visão Geral</h1>
-      <p>Visão operacional dos seus 3 hosts · Atualizado há 12s</p>
-    </div>
-    <div class="head-actions">
-      <button class="vl-btn">24h</button>
-      <button class="vl-btn">7d</button>
-      <button class="vl-btn vl-btn-primary"><Plus size={14} /> Adicionar host</button>
+      <p>{s ? `Host ${s.hostname} · ${list.length} containers` : 'Sem dados do host'}</p>
     </div>
   </div>
 
   <div class="hosts-grid">
-    {#each hosts as host}
+    {#if s}
       <div class="host-panel vl-glass">
         <div class="host-top">
           <div class="host-id">
             <Server size={20} />
             <div>
-              <div class="host-title">{host.name}</div>
-              <div class="host-sub">{host.model}</div>
+              <div class="host-title">{s.hostname}</div>
+              <div class="host-sub">{s.cpu_model} · {s.cpu_cores} núcleos</div>
             </div>
           </div>
-          <span class="vl-badge vl-badge-green">Operacional</span>
+          <span class="vl-badge {alerts.length ? 'vl-badge-amber' : 'vl-badge-green'}">{alerts.length ? 'Atenção' : 'Operacional'}</span>
         </div>
 
-        <div class="host-ip">{host.ip} · Uptime {host.uptime}</div>
+        <div class="host-ip">Uptime {uptimeDays} dias</div>
 
         <div class="metrics-row">
           <div class="metric-box">
             <span>CPU</span>
-            <strong>{host.cpu}%</strong>
-            <div class="bar"><div class="fill" style="width: {host.cpu}%"></div></div>
+            <strong>{s.cpu_percent_est ?? 0}%</strong>
+            <div class="bar"><div class="fill" style="width: {s.cpu_percent_est ?? 0}%"></div></div>
           </div>
           <div class="metric-box">
             <span>RAM</span>
-            <strong>{host.ram}%</strong>
-            <div class="bar"><div class="fill" style="width: {host.ram}%"></div></div>
+            <strong>{memPercent}%</strong>
+            <div class="bar"><div class="fill" style="width: {memPercent}%"></div></div>
           </div>
           <div class="metric-box">
             <span>Disco</span>
-            <strong class:warn={host.disk > 75}>{host.disk}%</strong>
-            <div class="bar"><div class="fill" class:warn={host.disk > 75} style="width: {host.disk}%"></div></div>
+            <strong class:warn={diskPercent > 75}>{diskPercent}%</strong>
+            <div class="bar"><div class="fill" class:warn={diskPercent > 75} style="width: {diskPercent}%"></div></div>
           </div>
         </div>
 
         <div class="hw-row">
-          <span><Thermometer size={14} /> {host.temp}</span>
-          <span><Fan size={14} /> {host.fan}</span>
-          <span><ShieldCheck size={14} color="var(--vl-green)" /> SMART OK</span>
+          <span><Thermometer size={14} /> {s.temp_c != null ? `${s.temp_c} °C` : 'sem sensor'}</span>
+          <span>Carga 1 min: {s.load_1m}</span>
         </div>
 
-        <div class="host-foot">{host.vms}</div>
+        <div class="host-foot">
+          {#each s.disks as d}
+            <div>{d.mount}: {d.used_gb} de {d.total_gb} GB</div>
+          {/each}
+        </div>
       </div>
-    {/each}
+    {:else}
+      <p class="muted">{$system.error ? `Não foi possível ler o host: ${$system.error}` : 'Carregando host…'}</p>
+    {/if}
   </div>
 
   <div class="ops-bottom">
     <div class="panel vl-glass">
       <div class="panel-head">
-        <h3><Activity size={16} /> Atividade da rede</h3>
-        <span>Download 184 Mb/s · Upload 62 Mb/s</span>
+        <h3><Activity size={16} /> Containers</h3>
+        <span>{list.length} no total · {list.length - stopped.length} em execução</span>
       </div>
-      <div class="chart-placeholder">
-        <svg viewBox="0 0 400 100" preserveAspectRatio="none">
-          <path
-            d="M0,70 Q50,40 100,55 T200,35 T300,50 T400,25 L400,100 L0,100 Z"
-            fill="var(--vl-green-soft)"
-          />
-          <path
-            d="M0,70 Q50,40 100,55 T200,35 T300,50 T400,25"
-            fill="none"
-            stroke="var(--vl-green)"
-            stroke-width="2.5"
-          />
-        </svg>
+      <div class="deploy-list">
+        {#each list as c}
+          <div class="deploy-item">
+            <div>
+              <strong>{c.name}</strong>
+              <div class="d-host">{c.image} · {c.stack}</div>
+            </div>
+            <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
+              {c.status}
+            </span>
+          </div>
+        {:else}
+          <p class="muted">{$containers.data?.error ? `Docker indisponível: ${$containers.data.error}` : 'Nenhum container.'}</p>
+        {/each}
       </div>
     </div>
 
     <div class="panel vl-glass">
       <div class="panel-head">
         <h3><Box size={16} /> Implantações recentes</h3>
-        <span>Ver histórico</span>
+        <span>Commits do repositório GitOps</span>
       </div>
       <div class="deploy-list">
         {#each deploys as d}
           <div class="deploy-item">
             <div>
-              <strong>{d.app}</strong> <span class="ver">{d.ver}</span>
-              <div class="d-host">{d.host}</div>
+              <strong>{d.message}</strong>
+              <div class="d-host">{d.hash} · {d.date}</div>
             </div>
-            <span class="vl-badge" class:vl-badge-green={d.ok} class:vl-badge-red={!d.ok}>
-              {d.status}
-            </span>
           </div>
+        {:else}
+          <p class="muted">Nenhum commit no repositório GitOps ainda.</p>
         {/each}
       </div>
     </div>
   </div>
 </section>
+
 
 <style>
   .page {

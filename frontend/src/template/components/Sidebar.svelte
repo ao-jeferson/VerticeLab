@@ -10,22 +10,31 @@
     ExternalLink,
     ChevronRight,
     Layers,
+    Settings,
     LogIn,
   } from 'lucide-svelte';
   import { activeRoute } from '../store.js';
+  import { system, containers, me, health } from '../../lib/live.js';
+  import { t } from '../../lib/i18n.js';
+
+  // Contagem real de containers, e rótulo de versão do backend.
+  $: containerCount = $containers.data?.containers?.length ?? null;
+  $: memPercent = $system.data && $system.data.mem_total_gb
+    ? Math.round((100 * $system.data.mem_used_gb) / $system.data.mem_total_gb)
+    : 0;
 
   const navItems = [
-    { id: 'inicio', label: 'Início', icon: Home },
-    { id: 'gitops', label: 'Apps & GitOps', icon: GitBranch, badge: '12' },
-    { id: 'operacao', label: 'Operação', icon: Activity },
-    { id: 'aparencia', label: 'Aparência', icon: Palette },
-    { id: 'uikit', label: 'UI Kit & Genéricas', icon: Layers },
-    { id: 'login', label: 'Tela de Login', icon: LogIn },
+    { id: 'inicio', labelKey: 'nav.home', icon: Home },
+    { id: 'gitops', labelKey: 'nav.gitops', icon: GitBranch, countKey: 'containers' },
+    { id: 'operacao', labelKey: 'nav.ops', icon: Activity },
+    { id: 'aparencia', labelKey: 'nav.appearance', icon: Palette },
+    { id: 'uikit', labelKey: 'nav.uikit', icon: Layers },
+    { id: 'configuracoes', labelKey: 'nav.settings', icon: Settings },
   ];
 </script>
 
 <aside class="sidebar vl-glass">
-  <div class="brand">
+  <button class="brand" type="button" aria-label="Ir para o Início" on:click={() => activeRoute.set('inicio')}>
     <div class="brand-logo">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
         <path
@@ -38,7 +47,7 @@
       <div class="brand-title">VerticeLab</div>
       <div class="brand-sub">HOMELAB · SELF-HOSTED</div>
     </div>
-  </div>
+  </button>
 
   <nav class="nav-list">
     {#each navItems as item}
@@ -48,9 +57,9 @@
         on:click={() => activeRoute.set(item.id)}
       >
         <svelte:component this={item.icon} size={17} />
-        <span class="nav-label">{item.label}</span>
-        {#if item.badge}
-          <span class="nav-badge">{item.badge}</span>
+        <span class="nav-label">{$t(item.labelKey)}</span>
+        {#if item.countKey === 'containers' && containerCount !== null}
+          <span class="nav-badge">{containerCount}</span>
         {/if}
       </button>
     {/each}
@@ -60,31 +69,30 @@
     <div class="host-card">
       <div class="host-row">
         <Server size={15} />
-        <span class="host-name">Dell Latitude 5400</span>
+        <span class="host-name">{$system.data?.hostname ?? 'Host'}</span>
       </div>
-      <div class="host-meta">Ubuntu 24.04 LTS</div>
+      <div class="host-meta">{$system.data?.cpu_model ?? 'Sem dados do host'}</div>
       <div class="host-status">
-        <span class="vl-dot vl-dot-green"></span>
-        <span>Todos os serviços ativos</span>
+        <span class="vl-dot {$system.error ? 'vl-dot-red' : 'vl-dot-green'}"></span>
+        <span>{$system.error ? 'Métricas indisponíveis' : 'Host respondendo'}</span>
       </div>
       <div class="host-bar">
-        <div class="host-bar-fill"></div>
+        <div class="host-bar-fill" style="width: {memPercent}%"></div>
       </div>
     </div>
 
     <div class="version-row">
-      <span>VerticeLab v1.4.2</span>
-      <ExternalLink size={13} />
+      <span>VerticeLab v{$health.data?.version ?? '—'}</span>
     </div>
 
-    <div class="user-card">
-      <div class="avatar">VL</div>
+    <button class="user-card" type="button" aria-label="Abrir sessão e usuários" on:click={() => activeRoute.set('configuracoes')}>
+      <div class="avatar">{($me.data?.username ?? '?').slice(0, 2).toUpperCase()}</div>
       <div class="user-info">
-        <div class="user-name">admin</div>
+        <div class="user-name">{$me.data?.username ?? '—'}</div>
         <div class="user-role">Administrador</div>
       </div>
       <ChevronRight size={15} />
-    </div>
+    </button>
   </div>
 </aside>
 

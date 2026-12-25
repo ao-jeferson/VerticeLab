@@ -1,11 +1,15 @@
 <script>
-  import { Lock, User, LogIn, ArrowLeft } from 'lucide-svelte';
-  import { activeRoute } from '../store.js';
+  import RecoverView from './RecoverView.svelte';
+  import { Lock, User, LogIn } from 'lucide-svelte';
+  import { createEventDispatcher } from 'svelte';
   import { apiPost } from '../../lib/api.js';
+
+  const dispatch = createEventDispatcher();
 
   let username = '';
   let password = '';
   let remember = true;
+  let recovering = false;
   let busy = false;
   let error = '';
 
@@ -16,7 +20,7 @@
     try {
       await apiPost('/api/auth/login', { username: username.trim(), password });
       password = '';
-      activeRoute.set('inicio');
+      dispatch('login');
     } catch (e) {
       error = 'Usuário ou senha inválidos, ou muitas tentativas. Aguarde e tente de novo.';
     } finally {
@@ -25,6 +29,13 @@
   }
 </script>
 
+{#if recovering}
+<div class="login-wrap">
+  <div class="login-card vl-glass">
+    <RecoverView onBack={() => (recovering = false)} />
+  </div>
+</div>
+{:else}
 <div class="login-wrap">
   <div class="login-card vl-glass">
     <div class="login-brand">
@@ -61,8 +72,9 @@
           <input type="checkbox" bind:checked={remember} />
           <span>Manter sessão iniciada</span>
         </label>
-        <a href="#recuperar" on:click|preventDefault>Esqueceu?</a>
+        <button class="link-plain" type="button" on:click={() => (recovering = true)}>Esqueceu?</button>
       </div>
+
 
       {#if error}<p role="alert" class="login-error">{error}</p>{/if}
 
@@ -70,14 +82,13 @@
         <LogIn size={16} /> Entrar no painel
       </button>
     </form>
-
-    <button class="vl-btn vl-btn-ghost vl-btn-sm back-btn" on:click={() => activeRoute.set('inicio')}>
-      <ArrowLeft size={14} /> Voltar ao dashboard
-    </button>
   </div>
 </div>
+{/if}
 
 <style>
+  .link-plain { background: none; border: 0; padding: 0; font: inherit; color: var(--vl-accent); cursor: pointer; }
+  .forgot-note { font-size: 12.5px; color: var(--vl-text-muted); margin: 8px 0 0; }
   .login-wrap {
     min-height: calc(100vh - 96px);
     display: flex;

@@ -1,37 +1,11 @@
 <script>
-  import {
-    Plus,
-    Trash2,
-    Settings,
-    Search,
-    Check,
-    Sliders,
-    Layers,
-    Terminal,
-    Shield,
-  } from 'lucide-svelte';
+  import { Plus, Trash2, Search, Check, Sliders, Layers, Terminal, Shield } from 'lucide-svelte';
   import SelfhIcon from '../components/SelfhIcon.svelte';
+  import { catalog, containers } from '../../lib/live.js';
 
-  const selfhApps = [
-    { slug: 'immich', name: 'Immich' },
-    { slug: 'nextcloud', name: 'Nextcloud' },
-    { slug: 'paperless-ngx', name: 'Paperless-ngx' },
-    { slug: 'jellyfin', name: 'Jellyfin' },
-    { slug: 'vaultwarden', name: 'Vaultwarden' },
-    { slug: 'portainer', name: 'Portainer' },
-    { slug: 'traefik', name: 'Traefik' },
-    { slug: 'pi-hole', name: 'Pi-hole' },
-    { slug: 'grafana', name: 'Grafana' },
-    { slug: 'home-assistant', name: 'Home Assistant' },
-    { slug: 'sonarr', name: 'Sonarr' },
-    { slug: 'radarr', name: 'Radarr' },
-  ];
-
-  const sampleRows = [
-    { name: 'immich-server', stack: 'media', port: '2283', status: 'Running' },
-    { name: 'nextcloud-app', stack: 'cloud', port: '8080', status: 'Running' },
-    { name: 'traefik-proxy', stack: 'infra', port: '443', status: 'Healthy' },
-  ];
+  // Ícones e linhas vêm das APIs reais: /api/catalog e /api/containers.
+  $: selfhApps = ($catalog.data?.apps ?? []).map((a) => ({ slug: a.id, name: a.name }));
+  $: sampleRows = ($containers.data?.containers ?? []).slice(0, 8);
 </script>
 
 <section class="page">
@@ -59,7 +33,7 @@
   <div class="panel vl-glass">
     <div class="panel-head">
       <h3>Ícones de Containers (selfh.st/apps · SVG CDN)</h3>
-      <span class="vl-badge vl-badge-green">0 bytes em disco</span>
+
     </div>
     <div class="vl-grid-4">
       {#each selfhApps as app}
@@ -114,7 +88,7 @@
           <tr>
             <th>Container</th>
             <th>Stack</th>
-            <th>Porta</th>
+            <th>Rede</th>
             <th>Estado</th>
           </tr>
         </thead>
@@ -123,8 +97,8 @@
             <tr>
               <td><strong>{row.name}</strong></td>
               <td>{row.stack}</td>
-              <td>{row.port}</td>
-              <td><span class="vl-badge vl-badge-green">{row.status}</span></td>
+              <td>{row.networks.join(', ') || '—'}</td>
+              <td><span class="vl-badge" class:vl-badge-green={row.status === 'running'} class:vl-badge-red={row.status !== 'running'}>{row.status}</span></td>
             </tr>
           {/each}
         </tbody>

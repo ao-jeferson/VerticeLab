@@ -1,51 +1,40 @@
 <script>
-  import {
-    Cpu,
-    MemoryStick,
-    ArrowLeftRight,
-    Clock,
-    RefreshCw,
-    Plus,
-    ExternalLink,
-    MoreVertical,
-    Image,
-    Cloud,
-    FileText,
-    Play,
-    Shield,
-    Home,
-    Database,
-    HardDrive,
-    CheckCircle2,
-    ArrowRight,
-  } from 'lucide-svelte';
+  import { Cpu, MemoryStick, ArrowLeftRight, Clock, RefreshCw, Plus, ExternalLink, MoreVertical, Globe, ArrowRight, Database, HardDrive } from 'lucide-svelte';
+  import { system, containers, routes, backups } from '../../lib/live.js';
+  import { prefs } from '../../lib/prefs.js';
+  import { activeRoute } from '../store.js';
 
-  const kpis = [
-    { label: 'CPU', value: '12%', sub: 'i5-8265U · 4 núcleos', pct: 12, icon: Cpu },
-    { label: 'MEMÓRIA', value: '7,4 GB', sub: 'de 16 GB · 46% em uso', pct: 46, icon: MemoryStick },
-    { label: 'REDE', value: 'sem dado', sub: 'sem fonte na API', pct: 0, icon: ArrowLeftRight },
-    { label: 'UPTIME', value: 'sem dado', sub: 'sem fonte na API', pct: 0, icon: Clock },
+  // Dados reais: /api/system, /api/containers e /api/routes. Nada de exemplo aqui.
+  $: s = $system.data;
+  $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
+  $: total = $containers.data ? ($containers.data.containers || []).length : null;
+  $: running = $containers.data ? ($containers.data.containers || []).filter((c) => c.status === 'running').length : null;
+  $: uptimeDays = s ? Math.floor((s.uptime_seconds || 0) / 86400) : null;
+
+  $: kpis = [
+    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model} · ${s.cpu_cores} núcleos` : 'Sem dados do host', pct: s?.cpu_percent_est ?? 0, icon: Cpu },
+    { label: 'MEMÓRIA', value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : 'Sem dados do host', pct: memPercent, icon: MemoryStick },
+    { label: 'CONTAINERS', value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : 0, icon: ArrowLeftRight },
+    { label: 'UPTIME', value: uptimeDays !== null ? `${uptimeDays} dias` : '—', sub: s ? s.hostname : 'Sem dados do host', pct: 0, icon: Clock },
   ];
 
-  const apps = [
-    { name: 'Immich', desc: 'Fotos e vídeos da família', url: 'fotos.verticelab.local', icon: Image, color: '#e11d48' },
-    { name: 'Nextcloud', desc: 'Ficheiros, contactos e calendário', url: 'nuvem.verticelab.local', icon: Cloud, color: '#0284c7' },
-    { name: 'Paperless', desc: 'Documentos digitalizados (ngx)', url: 'papel.verticelab.local', icon: FileText, color: '#16a34a' },
-    { name: 'Jellyfin', desc: 'Filmes, séries e música', url: 'media.verticelab.local', icon: Play, color: '#7c3aed' },
-    { name: 'Vaultwarden', desc: 'Cofre de palavras-passe', url: 'cofre.verticelab.local', icon: Shield, color: '#2563eb' },
-    { name: 'Homepage', desc: 'Portal e marcadores', url: 'inicio.verticelab.local', icon: Home, color: '#d97706' },
-  ];
+  $: apps = ($routes.data?.routes ?? []).filter((r) => !$prefs.hidden.includes(`s:${r.name}`)).map((r) => ({
+    name: r.name,
+    url: r.host,
+    ok: r.ok,
+    icon: Globe,
+    color: '#0ea5e9',
+  }));
 </script>
 
 <section class="page">
   <div class="page-header">
     <div>
       <h1>Início</h1>
-      <p>Bem-vindo de volta. Tudo a funcionar como esperado.</p>
+      <p>Visão geral do host e das aplicações publicadas.</p>
     </div>
     <div class="header-actions">
-      <button class="vl-btn"><RefreshCw size={14} /> Atualizar</button>
-      <button class="vl-btn vl-btn-primary"><Plus size={14} /> Novo atalho</button>
+      <button class="vl-btn" on:click={() => location.reload()}><RefreshCw size={14} /> Atualizar</button>
     </div>
   </div>
 
@@ -67,8 +56,26 @@
 
   <div class="section-head">
     <h2>Aplicações</h2>
-    <span class="link-muted">Ver todas <ArrowRight size={14} /></span>
+    <button class="link-muted link-btn" type="button" on:click={() => activeRoute.set('gitops')}>Ver todas <ArrowRight size={14} /></button>
   </div>
+
+  {#if $prefs.widgets.length}
+    <div class="apps-grid">
+      {#each $prefs.widgets as w}
+        {@const item = w.kind === 'container'
+          ? ($containers.data?.containers ?? []).find((c) => c.name === w.target)
+          : ($routes.data?.routes ?? []).find((r) => r.name === w.target)}
+        <div class="app-card vl-glass">
+          <div class="app-name">{w.title}</div>
+          <div class="app-desc">{w.kind === 'container' ? 'Container' : 'Serviço'}</div>
+          <div class="app-status">
+            <span class="vl-dot {item && (item.status === 'running' || item.ok) ? 'vl-dot-green' : 'vl-dot-red'}"></span>
+            <span>{!item ? 'Não encontrado' : w.kind === 'container' ? item.status : item.ok ? 'Online' : 'Indisponível'}</span>
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/if}
 
   <div class="apps-grid">
     {#each apps as app}
@@ -78,18 +85,19 @@
             <svelte:component this={app.icon} size={20} />
           </div>
           <div class="app-status">
-            <span class="vl-dot vl-dot-green"></span>
-            <span>Online</span>
+            <span class="vl-dot {app.ok ? 'vl-dot-green' : 'vl-dot-red'}"></span>
+            <span>{app.ok ? 'Online' : 'Indisponível'}</span>
             <MoreVertical size={14} />
           </div>
         </div>
         <div class="app-name">{app.name}</div>
-        <div class="app-desc">{app.desc}</div>
         <div class="app-url">
           <span>{app.url}</span>
           <ExternalLink size={13} />
         </div>
       </div>
+    {:else}
+      <p class="muted">{$routes.error || $routes.data?.error ? `Traefik indisponível: ${$routes.data?.error ?? $routes.error}` : 'Nenhuma aplicação publicada pelo Traefik ainda.'}</p>
     {/each}
   </div>
 
@@ -98,46 +106,40 @@
       <div class="install-icon"><Plus size={22} /></div>
       <div class="install-title">Instalar app</div>
       <div class="install-sub">Procurar na Loja ou adicionar Docker</div>
-      <span class="link-accent">Explorar loja <ArrowRight size={14} /></span>
+      <button class="link-accent link-btn" type="button" on:click={() => activeRoute.set('gitops')}>Ver apps &amp; GitOps <ArrowRight size={14} /></button>
     </div>
 
     <div class="bottom-card vl-glass">
       <div class="card-head">
         <span class="card-title"><Database size={16} /> Backup</span>
-        <span class="vl-badge vl-badge-green">Concluído</span>
+        {#if $backups.data && $backups.data.backups.length}
+          <span class="vl-badge vl-badge-green">Disponível</span>
+        {:else}
+          <span class="vl-badge">Sem backups</span>
+        {/if}
       </div>
-      <div class="backup-main">Backup ontem</div>
-      <div class="backup-meta">12 nov, 03:00 · 184 GB</div>
-      <div class="restore-pill">
-        <CheckCircle2 size={15} />
-        <div>
-          <div class="restore-title">Restore testado</div>
-          <div class="restore-sub">há 6 dias · OK</div>
-        </div>
-      </div>
-      <div class="card-foot">Próximo: amanhã, 03:00</div>
+      {#if $backups.data && $backups.data.backups.length}
+        {@const last = $backups.data.backups[0]}
+        <div class="backup-main">{last.name}</div>
+        <div class="backup-meta">{last.created} · {(last.size / 1024 / 1024).toFixed(1)} MB</div>
+      {:else}
+        <div class="backup-meta">Nenhum backup criado ainda.</div>
+      {/if}
+      <div class="card-foot">{$backups.data ? `${$backups.data.backups.length} backup(s) em ${$backups.data.dir}` : 'Sem dados de backup'}</div>
     </div>
 
     <div class="bottom-card vl-glass">
       <div class="card-head">
         <span class="card-title"><HardDrive size={16} /> Armazenamento</span>
-        <span class="card-meta">38% livre · 1,2 TB</span>
+        <span class="card-meta">{s?.disks?.[0] ? `${s.disks[0].percent}% usado` : 'Sem dados'}</span>
       </div>
-      <div class="storage-body">
-        <div class="donut">
-          <div class="donut-inner">
-            <strong>68%</strong>
-            <span>usado</span>
-          </div>
-        </div>
-        <div class="storage-list">
-          <div><span class="dot red"></span> Sistema <b>42 GB</b></div>
-          <div><span class="dot blue"></span> Apps <b>118 GB</b></div>
-          <div><span class="dot gray"></span> Dados <b>1,1 TB</b></div>
-          <div><span class="dot muted"></span> Backups <b>312 GB</b></div>
-        </div>
+      <div class="storage-list">
+        {#each s?.disks ?? [] as d}
+          <div><span class="dot blue"></span> {d.mount} <b>{d.used_gb} de {d.total_gb} GB</b></div>
+        {:else}
+          <div class="muted">Sem dados de disco.</div>
+        {/each}
       </div>
-      <div class="card-foot">1,6 TB de 2,4 TB</div>
     </div>
   </div>
 </section>
@@ -239,6 +241,7 @@
     cursor: pointer;
   }
 
+  .link-btn { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
   .link-muted {
     color: var(--vl-text-muted);
   }

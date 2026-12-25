@@ -21,6 +21,10 @@
 - **Terminal Web:** Console rápido por container/host integrado ao painel (inspirado no HexCasa).
 - **Edição no File Manager:** Editar arquivos de configuração em `/srv/stacks` direto pelo navegador.
 
+### v2.8.1 — Containers, Stacks & Notificações (pedido em 25/12/2026)
+- **Stacks com rede compartilhada:** agrupar containers em Configurações cria uma stack (ex.: `arr`) com uma rede Docker própria; os containers da stack se comunicam pelo nome.
+- **Canais de notificação:** Telegram (bot + chat), MQTT (broker, tópico) e Push (Web Push no navegador), com teste de envio por canal.
+
 ### v2.9 — Hardware, Rede & Segurança (HexCasa + Cosmos)
 - **Saúde de Discos (SMART):** Temperatura e status de HDs/NVMe/MergerFS no Monitoramento.
 - **Middlewares Traefik (estilo Cosmos):** Ativar/desativar Rate Limit e GeoBlock por rota direto na interface.
