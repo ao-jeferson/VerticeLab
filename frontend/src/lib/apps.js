@@ -1,0 +1,106 @@
+// Apps do painel: junta os containers do Docker e as rotas do Traefik. Um app com vários containers é um item só.
+import { PLATFORM_PROJECT } from './stacks.js';
+
+const IP = /^(\d{1,3}\.){3}\d{1,3}$/;
+
+// Endereço que funciona de onde o painel foi aberto. Por IP (rede local, VPN ou público), a porta do app
+// é a mesma em todos eles: usa o IP que a pessoa já está usando.
+export function reachableUrl(container, pageHost = '') {
+  const { url = '', port } = container;
+  if (url.startsWith('https://')) return url;
+  if (port && IP.test(pageHost)) return `http://${pageHost}:${port}`;
+  return url;
+}
+
+// Nome do ícone a partir da imagem: ghcr.io/immich-app/immich-server:v1 vira immich-server.
+export function iconSlug(image = '') {
+  return image.split('@')[0].split('/').pop().split(':')[0].toLowerCase() || 'docker';
+}
+
+export function containerState(c) {
+  if (c.status === 'restarting' || c.health === 'unhealthy') return 'unresponsive';
+  return c.status === 'running' ? 'running' : 'stopped';
+}
+
+function stateOf(main, route) {
+  if (!main) return route?.ok ? 'running' : 'unresponsive';
+  const state = containerState(main);
+  return state === 'running' && route && !route.ok ? 'unresponsive' : state;
+}
+
+export const STATES = {
+  running: { label: 'Rodando', tone: 'green' },
+  stopped: { label: 'Parado', tone: 'red' },
+  unresponsive: { label: 'Não responde', tone: 'amber' },
+};
+
+const hostOf = (url) => url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+
+// Cada app: { id, name, url, host, image, state, main, containers, links, platform, route }.
+// id é o projeto do Compose ou, sem projeto, o nome do container.
+export function buildApps(containers = [], routes = [], pageHost = '') {
+  const groups = new Map();
+  for (const c of containers) {
+    const platform = c.project === PLATFORM_PROJECT;
+    const alone = platform || !c.project || c.project === 'avulso';
+    const id = alone ? c.name : c.project;
+    // Chave própria: um container avulso pode ter o mesmo nome de um projeto.
+    const key = `${alone ? 'c' : 'p'}:${id}`;
+    if (!groups.has(key)) groups.set(key, { key, id, platform, containers: [] });
+    groups.get(key).containers.push({ ...c, url: reachableUrl(c, pageHost) });
+  }
+
+  const used = new Set();
+  const apps = [...groups.values()].map((g) => {
+    const links = g.containers.filter((c) => c.url);
+    const named = g.containers.find((c) => c.name === g.id);
+    const main = named ?? links[0] ?? g.containers[0];
+    // Vários endereços e nenhum principal: quem escolhe o que abrir é a pessoa, no painel do app.
+    const url = named?.url || (links.length === 1 ? links[0].url : '');
+    const mine = routes.filter((r) => g.containers.some((c) => hostOf(c.url) === r.host));
+    mine.forEach((r) => used.add(r.name));
+    const route = mine.find((r) => r.host === hostOf(url || main.url));
+    return {
+      ...g,
+      name: g.platform ? g.id.replace(`${PLATFORM_PROJECT}-`, '') : g.id,
+      main, links, url, route, routes: mine,
+      host: url ? hostOf(url) : links.length ? `${links.length} endereços` : '',
+      image: main.image,
+      state: stateOf(main, route),
+    };
+  });
+
+  // Rotas sem container conhecido ainda abrem, mas não têm o que controlar.
+  for (const r of routes) {
+    if (used.has(r.name)) continue;
+    apps.push({
+      key: `r:${r.name}`, id: r.name, name: r.name, platform: false, containers: [], links: [], main: null,
+      url: r.url, host: r.host, image: '', route: r, routes: [r], state: stateOf(null, r),
+    });
+  }
+  return apps.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Ocultos em Configurações → Serviços: por container (c:) ou por rota (s:).
+export function isHidden(app, hidden) {
+  if (app.platform && hidden.includes(`p:${PLATFORM_PROJECT}`)) return true;
+  if (app.main && hidden.includes(`c:${app.main.name}`)) return true;
+  return app.routes.some((r) => hidden.includes(`s:${r.name}`));
+}
+
+// O Início mostra o que dá para abrir. O próprio painel fica de fora.
+export function homeApps(apps, hidden = []) {
+  return apps.filter((a) => (a.url || a.links.length) && a.id !== `${PLATFORM_PROJECT}-ui` && !isHidden(a, hidden));
+}
+
+// App dono de um container, para abrir o painel a partir de uma lista de containers.
+export const appOfContainer = (apps, name) => apps.find((a) => a.containers.some((c) => c.name === name));
+
+const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// Busca por nome, endereço ou container, sem diferenciar acento nem maiúscula.
+export function filterApps(apps, query, state = 'todos') {
+  const q = plain(query.trim());
+  return apps.filter((a) => (state === 'todos' || a.state === state)
+    && (!q || plain([a.name, a.host, ...a.containers.map((c) => c.name)].join(' ')).includes(q)));
+}

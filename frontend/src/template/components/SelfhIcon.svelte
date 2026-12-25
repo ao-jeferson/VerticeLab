@@ -6,6 +6,8 @@
   export let alt = '';
 
   let failed = false;
+  // Outro ícone, nova tentativa: a falha era do anterior.
+  $: slug, (failed = false);
   $: src = `https://cdn.jsdelivr.net/gh/selfhst/icons/svg/${slug}.svg`;
 </script>
 

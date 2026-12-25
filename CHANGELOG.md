@@ -36,6 +36,8 @@
 - **Administração do servidor:** em Configurações → Administração, administradores mudam o nome e o fuso do servidor, buscam e instalam atualizações do sistema, reiniciam e desligam. Atualizar, reiniciar e desligar pedem a senha, e toda ação fica registrada. Riscos em `SECURITY.md`.
 - **Espaço do Docker:** em Administração, mostra o que dá para liberar e apaga cache de build, sobras e, se você marcar, imagens sem uso. Volumes e containers não são tocados.
 - **Serviços e logs do sistema:** em Administração, lista os serviços em execução ou com falha, mostra as últimas 200 linhas do log e reinicia um serviço com a senha. Docker, rede e serviços internos do systemd ficam bloqueados.
+- **Apps no Início:** cada app instalado é um cartão, aberto pelo domínio ou pela porta. Apps com vários containers viram um cartão só. Há filtro por nome e estado e um modo compacto.
+- **Painel lateral do app:** o menu do cartão mostra o endereço, a imagem e o estado de cada container.
 
 ### Correções
 - **Apps & GitOps:** trocar de versão não mostra mais um falso aviso de drift. Durante o deploy, o app aparece como "atualizando".
