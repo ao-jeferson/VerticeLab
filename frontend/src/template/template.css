@@ -1,0 +1,309 @@
+:root {
+  --vl-accent: #E11D48;
+  --vl-accent-soft: rgba(225, 29, 72, 0.16);
+  --vl-blur: 14px;
+  --vl-panel-alpha: 0.72;
+
+  /* Dark mode defaults */
+  --vl-bg: #0f1115;
+  --vl-surface: rgba(24, 27, 34, var(--vl-panel-alpha));
+  --vl-surface-solid: #181b22;
+  --vl-surface-hover: rgba(34, 38, 48, 0.85);
+  --vl-border: rgba(255, 255, 255, 0.08);
+  --vl-border-strong: rgba(255, 255, 255, 0.14);
+  --vl-text: #f3f4f6;
+  --vl-text-muted: #9ca3af;
+  --vl-text-dim: #6b7280;
+  --vl-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+
+  --vl-green: #10b981;
+  --vl-green-soft: rgba(16, 185, 129, 0.16);
+  --vl-amber: #f59e0b;
+  --vl-amber-soft: rgba(245, 158, 11, 0.16);
+  --vl-red: #ef4444;
+  --vl-red-soft: rgba(239, 68, 68, 0.16);
+  --vl-blue: #3b82f6;
+  --vl-blue-soft: rgba(59, 130, 246, 0.16);
+}
+
+[data-theme='light'] {
+  --vl-bg: #eef1f5;
+  --vl-surface: rgba(255, 255, 255, var(--vl-panel-alpha));
+  --vl-surface-solid: #ffffff;
+  --vl-surface-hover: rgba(255, 255, 255, 0.9);
+  --vl-border: rgba(15, 23, 42, 0.08);
+  --vl-border-strong: rgba(15, 23, 42, 0.15);
+  --vl-text: #111827;
+  --vl-text-muted: #4b5563;
+  --vl-text-dim: #6b7280;
+  --vl-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--vl-bg);
+  color: var(--vl-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.vl-glass {
+  background: var(--vl-surface);
+  backdrop-filter: blur(var(--vl-blur));
+  -webkit-backdrop-filter: blur(var(--vl-blur));
+  border: 1px solid var(--vl-border);
+  box-shadow: var(--vl-shadow);
+}
+
+.vl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.vl-badge-green {
+  background: var(--vl-green-soft);
+  color: var(--vl-green);
+}
+
+.vl-badge-amber {
+  background: var(--vl-amber-soft);
+  color: var(--vl-amber);
+}
+
+.vl-badge-red {
+  background: var(--vl-red-soft);
+  color: var(--vl-red);
+}
+
+.vl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--vl-border);
+  background: var(--vl-surface);
+  color: var(--vl-text);
+  transition: all 0.15s ease;
+}
+
+.vl-btn:hover {
+  background: var(--vl-surface-hover);
+  border-color: var(--vl-border-strong);
+}
+
+.vl-btn-primary {
+  background: var(--vl-accent);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.vl-btn-primary:hover {
+  filter: brightness(1.08);
+  background: var(--vl-accent);
+}
+
+.vl-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.vl-dot-green {
+  background: var(--vl-green);
+}
+
+.vl-dot-red {
+  background: var(--vl-red);
+}
+
+.vl-dot-amber {
+  background: var(--vl-amber);
+}
+
+/* =========================================================
+   VerticeLab Design System: Spacing, Grids, Buttons & Menus
+   ========================================================= */
+
+:root {
+  --vl-space-1: 4px;
+  --vl-space-2: 8px;
+  --vl-space-3: 12px;
+  --vl-space-4: 16px;
+  --vl-space-5: 20px;
+  --vl-space-6: 24px;
+  --vl-space-8: 32px;
+  --vl-radius-sm: 8px;
+  --vl-radius-md: 12px;
+  --vl-radius-lg: 16px;
+}
+
+/* Standard Responsive Grids */
+.vl-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--vl-space-4);
+}
+
+.vl-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--vl-space-4);
+}
+
+.vl-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--vl-space-4);
+}
+
+.vl-grid-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--vl-space-4);
+}
+
+@media (max-width: 1024px) {
+  .vl-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vl-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .vl-grid-4,
+  .vl-grid-3,
+  .vl-grid-2 {
+    grid-template-columns: 1fr;
+    gap: var(--vl-space-3);
+  }
+}
+
+/* Button Variants & Sizes */
+.vl-btn-secondary {
+  background: var(--vl-surface-hover);
+  border-color: var(--vl-border-strong);
+}
+
+.vl-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+.vl-btn-ghost:hover {
+  background: var(--vl-surface-hover);
+}
+
+.vl-btn-danger {
+  background: var(--vl-red-soft);
+  color: var(--vl-red);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.vl-btn-danger:hover {
+  background: var(--vl-red);
+  color: #fff;
+}
+
+.vl-btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: var(--vl-radius-sm);
+}
+
+.vl-btn-lg {
+  padding: 10px 18px;
+  font-size: 14px;
+  border-radius: var(--vl-radius-md);
+}
+
+/* Form Controls */
+.vl-input,
+.vl-select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--vl-radius-sm);
+  border: 1px solid var(--vl-border-strong);
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--vl-text);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+[data-theme='light'] .vl-input,
+[data-theme='light'] .vl-select {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.vl-input:focus,
+.vl-select:focus {
+  border-color: var(--vl-accent);
+}
+
+/* Standard Menu */
+.vl-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--vl-radius-md);
+}
+
+.vl-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--vl-radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--vl-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.vl-menu-item:hover,
+.vl-menu-item.active {
+  background: var(--vl-accent-soft);
+  color: var(--vl-accent);
+}
+
+/* Standard Table */
+.vl-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.vl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.vl-table th,
+.vl-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--vl-border);
+}
+
+.vl-table th {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--vl-text-dim);
+}

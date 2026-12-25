@@ -8,7 +8,7 @@
     "mode": "dark",
     "description": "Mockup 01 — tela inicial Casa escura, grafite com acento romã e papel de parede noturno.",
     "accent": "#e5484d",
-    "wallpaper": "noite-generica.svg",
+    "wallpaper": "nenhum",
     "tokens": {
       "--vl-bg": "#0b0f14",
       "--vl-surface": "#111820",
@@ -38,7 +38,7 @@
     "mode": "dark",
     "description": "Mockup 02 — detalhe GitOps escuro, acento verde-azulado e cartões densos.",
     "accent": "#2dd4bf",
-    "wallpaper": "noite-generica.svg",
+    "wallpaper": "nenhum",
     "tokens": {
       "--vl-bg": "#0b0f14",
       "--vl-surface": "#111820",
@@ -68,7 +68,7 @@
     "mode": "dark",
     "description": "Mockup 03 — hosts e alertas, grafite com atenção âmbar visível.",
     "accent": "#f59e0b",
-    "wallpaper": "noite-generica.svg",
+    "wallpaper": "nenhum",
     "tokens": {
       "--vl-bg": "#0b0f14",
       "--vl-surface": "#111820",

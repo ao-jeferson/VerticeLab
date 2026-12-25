@@ -1,0 +1,185 @@
+<script>
+  import { Lock, User, LogIn, ArrowLeft } from 'lucide-svelte';
+  import { activeRoute } from '../store.js';
+  import { apiPost } from '../../lib/api.js';
+
+  let username = '';
+  let password = '';
+  let remember = true;
+  let busy = false;
+  let error = '';
+
+  // Login real: POST /api/auth/login (cookie de sessão). Sem sessão, a API responde 401.
+  async function handleLogin() {
+    error = '';
+    busy = true;
+    try {
+      await apiPost('/api/auth/login', { username: username.trim(), password });
+      password = '';
+      activeRoute.set('inicio');
+    } catch (e) {
+      error = 'Usuário ou senha inválidos, ou muitas tentativas. Aguarde e tente de novo.';
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<div class="login-wrap">
+  <div class="login-card vl-glass">
+    <div class="login-brand">
+      <div class="brand-logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <path d="M4 5L12 19L20 5H15.5L12 11.5L8.5 5H4Z" fill="var(--vl-accent)" />
+        </svg>
+      </div>
+      <div>
+        <h1>VerticeLab</h1>
+        <p>Acesse o painel do seu homelab</p>
+      </div>
+    </div>
+
+    <form class="login-form" on:submit|preventDefault={handleLogin}>
+      <label class="field">
+        <span>Utilizador ou e-mail</span>
+        <div class="input-icon">
+          <User size={16} />
+          <input class="vl-input" type="text" bind:value={username} placeholder="admin" />
+        </div>
+      </label>
+
+      <label class="field">
+        <span>Palavra-passe</span>
+        <div class="input-icon">
+          <Lock size={16} />
+          <input class="vl-input" type="password" bind:value={password} placeholder="••••••••" />
+        </div>
+      </label>
+
+      <div class="login-opts">
+        <label class="check-row">
+          <input type="checkbox" bind:checked={remember} />
+          <span>Manter sessão iniciada</span>
+        </label>
+        <a href="#recuperar" on:click|preventDefault>Esqueceu?</a>
+      </div>
+
+      {#if error}<p role="alert" class="login-error">{error}</p>{/if}
+
+      <button type="submit" class="vl-btn vl-btn-primary vl-btn-lg full-btn" disabled={busy}>
+        <LogIn size={16} /> Entrar no painel
+      </button>
+    </form>
+
+    <button class="vl-btn vl-btn-ghost vl-btn-sm back-btn" on:click={() => activeRoute.set('inicio')}>
+      <ArrowLeft size={14} /> Voltar ao dashboard
+    </button>
+  </div>
+</div>
+
+<style>
+  .login-wrap {
+    min-height: calc(100vh - 96px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 400px;
+    padding: 28px 24px;
+    border-radius: var(--vl-radius-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .login-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--vl-accent-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .login-brand h1 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .login-brand p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--vl-text-muted);
+  }
+
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .field span {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--vl-text-muted);
+  }
+
+  .input-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .input-icon :global(svg) {
+    position: absolute;
+    left: 12px;
+    color: var(--vl-text-dim);
+    pointer-events: none;
+  }
+
+  .input-icon input {
+    padding-left: 36px;
+  }
+
+  .login-opts {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--vl-text-muted);
+    cursor: pointer;
+  }
+
+  .login-opts a {
+    color: var(--vl-accent);
+    text-decoration: none;
+  }
+
+  .full-btn {
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .back-btn {
+    align-self: center;
+  }
+</style>
