@@ -3,6 +3,8 @@
   import { Server, PackageCheck, Power, RotateCw, History } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
+  import PasswordDialog from '../../../components/PasswordDialog.svelte';
+  import DockerSpaceModule from './DockerSpaceModule.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -22,7 +24,7 @@
   let timezone = '';
   let busy = '';
   let asking = '';
-  let password = '';
+  let dialogError = '';
   let timer;
 
   async function load(keepDrafts = false) {
@@ -46,24 +48,23 @@
       const r = await apiPost(path, body, method);
       sent = true;
       onInfo(r.message);
-    } catch (e) { onError(e.message); }
+    } catch (e) { if (asking) dialogError = e.message; else onError(e.message); }
     finally { busy = ''; }
     // Ao reiniciar ou desligar, o servidor deixa de responder: não consulta de novo.
     if (!(sent && path === '/api/host/power')) await load(!sent);
     return sent;
   }
 
-  async function confirm() {
+  async function confirm(secret) {
     const action = asking;
-    const secret = password;
-    password = '';
+    dialogError = '';
     const sent = action === 'install'
       ? await act(action, '/api/host/updates/install', { password: secret })
       : await act(action, '/api/host/power', { action, password: secret });
     if (sent) asking = '';
   }
 
-  function ask(action) { asking = action; password = ''; }
+  function ask(action) { asking = action; dialogError = ''; }
 
   const when = (value) => new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -133,6 +134,8 @@
     {/if}
   </div>
 
+  <DockerSpaceModule onDone={() => load(true)} />
+
   <div class="panel vl-glass">
     <div class="panel-head"><h3><Power size={16} /> Energia</h3></div>
     <div class="row">
@@ -142,20 +145,7 @@
   </div>
 
   {#if asking}
-    <div class="overlay">
-      <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="host-confirm" on:submit|preventDefault={confirm}>
-        <h3 id="host-confirm">{CONFIRM[asking].title}</h3>
-        <p>{CONFIRM[asking].text}</p>
-        <label class="field">Sua senha
-          <!-- svelte-ignore a11y-autofocus -->
-          <input class="vl-input" type="password" autocomplete="current-password" autofocus bind:value={password} />
-        </label>
-        <div class="row end">
-          <button type="button" class="vl-btn" disabled={!!busy} on:click={() => (asking = '')}>Cancelar</button>
-          <button class="vl-btn vl-btn-danger" disabled={!!busy || !password}>{#if busy}<Loading inline />{/if} {CONFIRM[asking].button}</button>
-        </div>
-      </form>
-    </div>
+    <PasswordDialog {...CONFIRM[asking]} busy={!!busy} error={dialogError} onConfirm={confirm} onCancel={() => (asking = '')} />
   {/if}
 
   <div class="panel vl-glass">
@@ -181,14 +171,10 @@
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .grow { flex: 1; min-width: 180px; }
-  .end { justify-content: flex-end; }
   details { font-size: 13px; }
   summary { cursor: pointer; }
   .packages { margin-top: 6px; overflow-wrap: anywhere; }
   pre { margin: 6px 0 0; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--vl-text-muted); }
   .audit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; max-height: 260px; overflow-y: auto; }
   .audit li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
-  .dialog { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--vl-radius-lg); border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); box-shadow: var(--vl-shadow); }
-  .dialog h3 { margin: 0; font-size: 16px; }
 </style>
