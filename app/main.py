@@ -1138,7 +1138,8 @@ def app_gitops(name: str):
     repo_ready = (REPO_DIR / ".git").exists()
     stack_exists = repo_ready and (REPO_DIR / "stacks" / name / "docker-compose.yml").exists()
 
-    containers = _build_containers().get("containers", [])
+    # Mesmo cache de 5 s de /api/containers: listar o Docker sem cache leva ~27 s com 100+ containers.
+    containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
     running = next((c for c in containers if c["name"] == name), None)
 
     commits: list[dict] = []
