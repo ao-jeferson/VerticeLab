@@ -23,8 +23,8 @@
   const kpis = [
     { label: 'CPU', value: '12%', sub: 'i5-8265U · 4 núcleos', pct: 12, icon: Cpu },
     { label: 'MEMÓRIA', value: '7,4 GB', sub: 'de 16 GB · 46% em uso', pct: 46, icon: MemoryStick },
-    { label: 'REDE', value: '38 Mb/s', sub: '↓ 32 · ↑ 6 Mb/s', pct: 38, icon: ArrowLeftRight },
-    { label: 'UPTIME', value: '18 dias', sub: 'desde 25 out · Estável', pct: 95, icon: Clock },
+    { label: 'REDE', value: 'sem dado', sub: 'sem fonte na API', pct: 0, icon: ArrowLeftRight },
+    { label: 'UPTIME', value: 'sem dado', sub: 'sem fonte na API', pct: 0, icon: Clock },
   ];
 
   const apps = [

@@ -11,8 +11,33 @@
   import GenericTemplatesView from './views/GenericTemplatesView.svelte';
   import LoginView from './views/LoginView.svelte';
   import MobileShell from './mobile/MobileShell.svelte';
+  import SetupWizard from '../components/SetupWizard.svelte';
+  import { api } from '../lib/api.js';
 
   let isSmallScreen = false;
+
+  // Sessão e assistente de primeiro uso, pela API real.
+  // Sem sessão (401), manda para o login. Com banco respondendo e configuração pendente, mostra o assistente.
+  let user = null, setupStatus = null, checking = false;
+  $: setupPending = !!user && !!setupStatus && setupStatus.db_ok && !setupStatus.complete;
+  $: if ($activeRoute !== 'login' && !user && !checking) checkSession();
+
+  async function checkSession() {
+    checking = true;
+    try {
+      user = await api('/api/auth/me');
+      setupStatus = await api('/api/setup/status').catch(() => null);
+    } catch (e) {
+      user = null;
+      activeRoute.set('login');
+    } finally {
+      checking = false;
+    }
+  }
+
+  function setupDone() {
+    setupStatus = { ...setupStatus, complete: true };
+  }
 
   onMount(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -53,7 +78,9 @@
       <div class="main-area">
         <Topbar />
         <main class="content">
-          {#if $activeRoute === 'inicio'}
+          {#if setupPending && $activeRoute !== 'login'}
+            <SetupWizard {user} status={setupStatus} on:done={setupDone} />
+          {:else if $activeRoute === 'inicio'}
             <HomeView />
           {:else if $activeRoute === 'gitops'}
             <GitOpsView />

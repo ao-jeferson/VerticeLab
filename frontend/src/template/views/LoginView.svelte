@@ -1,13 +1,27 @@
 <script>
   import { Lock, User, LogIn, ArrowLeft } from 'lucide-svelte';
   import { activeRoute } from '../store.js';
+  import { apiPost } from '../../lib/api.js';
 
-  let username = 'admin';
-  let password = '••••••••';
+  let username = '';
+  let password = '';
   let remember = true;
+  let busy = false;
+  let error = '';
 
-  function handleLogin() {
-    activeRoute.set('inicio');
+  // Login real: POST /api/auth/login (cookie de sessão). Sem sessão, a API responde 401.
+  async function handleLogin() {
+    error = '';
+    busy = true;
+    try {
+      await apiPost('/api/auth/login', { username: username.trim(), password });
+      password = '';
+      activeRoute.set('inicio');
+    } catch (e) {
+      error = 'Usuário ou senha inválidos, ou muitas tentativas. Aguarde e tente de novo.';
+    } finally {
+      busy = false;
+    }
   }
 </script>
 
@@ -50,7 +64,9 @@
         <a href="#recuperar" on:click|preventDefault>Esqueceu?</a>
       </div>
 
-      <button type="submit" class="vl-btn vl-btn-primary vl-btn-lg full-btn">
+      {#if error}<p role="alert" class="login-error">{error}</p>{/if}
+
+      <button type="submit" class="vl-btn vl-btn-primary vl-btn-lg full-btn" disabled={busy}>
         <LogIn size={16} /> Entrar no painel
       </button>
     </form>

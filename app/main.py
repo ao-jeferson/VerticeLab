@@ -23,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import auth as authn
+import setup_store as setupdb
 
 app = FastAPI(title="VerticeLab")
 
@@ -1212,8 +1213,39 @@ def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40)):
     return {"app": name, "commit": commit, "diff": out[:20000]}
 
 
-@app.post("/api/publish")
-def publish_app(req: PublishRequest):
+PUBLISH_ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,80}")
+
+
+def _sync_stacks_repo() -> None:
+    """Deixa REPO_DIR pronto na branch configurada. Funciona também com remoto vazio (repositório novo)."""
+    if not REPO_DIR.exists():
+        _run_git(["clone", _auth_repo_url(), str(REPO_DIR)])
+        remote_ref = f"origin/{GIT_BRANCH}"
+        has_branch = subprocess.run(
+            ["git", "rev-parse", "--verify", "-q", remote_ref], cwd=str(REPO_DIR), capture_output=True
+        ).returncode == 0
+        # clone de repositório vazio não tem a branch: cria a local sem ponto de partida
+        _run_git(["checkout", "-B", GIT_BRANCH, remote_ref] if has_branch else ["checkout", "-B", GIT_BRANCH], cwd=REPO_DIR)
+    else:
+        _run_git(["pull", "--rebase", "origin", GIT_BRANCH], cwd=REPO_DIR)
+
+
+def _validate_publish_request(req: PublishRequest) -> None:
+    # app_id vira nome de pasta (stacks/<app_id>) e de container: aceita só o padrão seguro.
+    if not PUBLISH_ID_RE.fullmatch(req.app_id):
+        raise HTTPException(status_code=400, detail="Identificador de app inválido")
+    sub = (req.subdomain or req.app_id).strip().lower()
+    if not PUBLISH_ID_RE.fullmatch(sub):
+        raise HTTPException(status_code=400, detail="Subdomínio inválido: use letras minúsculas, números, ponto, traço ou sublinhado")
+    if req.auth_mode not in ("auth", "public"):
+        raise HTTPException(status_code=400, detail="Acesso inválido: use auth ou public")
+    if not 1 <= req.port <= 65535:
+        raise HTTPException(status_code=400, detail="Porta interna inválida")
+    if not req.image.strip():
+        raise HTTPException(status_code=400, detail="Imagem Docker obrigatória")
+
+
+def _build_stack_compose(req: PublishRequest) -> str:
     sub = (req.subdomain or req.app_id).strip().lower()
     middlewares = []
     if req.auth_mode == "auth":
@@ -1265,11 +1297,22 @@ services:
       - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{mw_label}{rl_labels}
 {pg_service}"""
 
-    repo_url = _auth_repo_url()
-    if not REPO_DIR.exists():
-        _run_git(["clone", "--branch", GIT_BRANCH, repo_url, str(REPO_DIR)])
-    else:
-        _run_git(["pull", "--rebase", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    return compose_content
+
+
+@app.post("/api/publish/preview")
+def preview_publish(req: PublishRequest):
+    """Gera o docker-compose.yml sem tocar no Git nem no Komodo: a tela mostra antes de confirmar."""
+    _validate_publish_request(req)
+    return {"compose": _build_stack_compose(req)}
+
+
+@app.post("/api/publish")
+def publish_app(req: PublishRequest):
+    _validate_publish_request(req)
+    compose_content = _build_stack_compose(req)
+    sub = (req.subdomain or req.app_id).strip().lower()
+    _sync_stacks_repo()
 
     _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
     _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
@@ -1348,11 +1391,7 @@ GEO_COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
 
 
 def _sync_repo() -> None:
-    repo_url = _auth_repo_url()
-    if not REPO_DIR.exists():
-        _run_git(["clone", "--branch", GIT_BRANCH, repo_url, str(REPO_DIR)])
-    else:
-        _run_git(["pull", "--rebase", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    _sync_stacks_repo()
     _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
     _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
 
@@ -1660,6 +1699,168 @@ def auth_password(req: PasswordChangeRequest, request: Request):
 
 
 authn.ensure_auth_store()
+
+
+# ---------- assistente de primeiro uso (configuração no Postgres) ----------
+class SetupConfigRequest(BaseModel):
+    repo_url: str
+    branch: str = "main"
+    git_user_email: str = ""
+    github_token: str = ""
+
+
+class SetupResetRequest(BaseModel):
+    confirm: str
+
+
+@app.on_event("startup")
+def start_setup_schema():
+    try:
+        setupdb.ensure_schema()
+    except Exception as exc:
+        # Não derruba o app: a UI mostra o estado do banco em /api/setup/status.
+        print(f"[setup] banco de configuração indisponível: {type(exc).__name__}", flush=True)
+
+
+def _require_session(request: Request) -> dict:
+    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autenticado.")
+    return user
+
+
+def _db(fn, *args):
+    try:
+        return fn(*args)
+    except Exception as exc:
+        print(f"[setup] erro no banco de configuração: {type(exc).__name__}", flush=True)
+        raise HTTPException(status_code=503, detail="Banco de configuração indisponível.")
+
+
+def _setup_status() -> dict:
+    try:
+        cfg = setupdb.get_config()
+    except Exception as exc:
+        print(f"[setup] status indisponível: {type(exc).__name__}", flush=True)
+        return {"db_ok": False, "complete": False, "steps": {}}
+    return {
+        "db_ok": True,
+        "complete": cfg.get("completed") == "1",
+        "steps": {
+            "domain": bool(cfg.get("domain")),
+            "repo": bool(cfg.get("repo_url")),
+            "github_token": bool(cfg.get("github_token")),
+        },
+    }
+
+
+@app.get("/api/setup/status")
+def setup_status():
+    return _setup_status()
+
+
+@app.post("/api/setup/config")
+def setup_save_config(req: SetupConfigRequest, request: Request):
+    _require_session(request)
+    repo = req.repo_url.strip()
+    if not re.match(r"^https://\S+$", repo):
+        raise HTTPException(status_code=400, detail="Informe a URL HTTPS do repositório.")
+    branch = req.branch.strip() or "main"
+    if not re.match(r"^[A-Za-z0-9._/-]{1,100}$", branch):
+        raise HTTPException(status_code=400, detail="Branch inválida.")
+    values = {"repo_url": repo, "branch": branch, "git_user_email": req.git_user_email.strip()}
+    token = req.github_token.strip()
+    if token:
+        values["github_token"] = token
+    _db(setupdb.set_config, values)
+    _log_activity("setup", "configuração do repositório salva")
+    return _setup_status()
+
+
+class SetupDomainRequest(BaseModel):
+    domain: str
+    cloudflare_tunnel_token: str = ""
+
+
+DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+# Serviços que o assistente sobe depois do domínio. verticelab-ui e o Postgres
+# já estão no ar (install.sh) e ficam de fora: não dá para o painel se recriar.
+DEPS_SERVICES = ["traefik", "cloudflared", "komodo-mongo", "komodo-core", "komodo-periphery", "kopia"]
+
+
+@app.post("/api/setup/domain")
+def setup_save_domain(req: SetupDomainRequest, request: Request):
+    _require_session(request)
+    domain = req.domain.strip().lower()
+    if not DOMAIN_RE.match(domain):
+        raise HTTPException(status_code=400, detail="Informe um domínio válido, como cerbero.top.")
+    values = {"domain": domain}
+    token = req.cloudflare_tunnel_token.strip()
+    if token:
+        values["cloudflare_tunnel_token"] = token
+    _db(setupdb.set_config, values)
+    _log_activity("setup", "domínio salvo")
+    return _setup_status()
+
+
+def _setup_deps(cfg: dict) -> None:
+    """Sobe Traefik, Cloudflare, Komodo e Kopia com o docker compose do host.
+
+    Usa o socket já montado em verticelab-ui. O domínio e o token do túnel vêm do
+    Postgres e entram como variáveis do processo, que têm prioridade sobre o .env.
+    """
+    infra = os.getenv("VERTICELAB_HOST_INFRA", "")
+    if not infra or not os.path.isfile(os.path.join(infra, "docker-compose.yml")):
+        print("[setup] VERTICELAB_HOST_INFRA ausente ou sem docker-compose.yml", flush=True)
+        raise HTTPException(status_code=500, detail="Infra não encontrada: rode o install.sh.")
+    env = {
+        "PATH": os.getenv("PATH", "/usr/local/bin:/usr/bin:/bin"),
+        "DOMAIN": cfg["domain"],
+        "CLOUDFLARE_TUNNEL_TOKEN": cfg.get("cloudflare_tunnel_token", ""),
+    }
+    # Sem token do túnel o cloudflared não tem o que rodar: fica de fora.
+    services = [s for s in DEPS_SERVICES if s != "cloudflared" or env["CLOUDFLARE_TUNNEL_TOKEN"]]
+    cmd = [
+        "docker", "compose",
+        "-f", os.path.join(infra, "docker-compose.yml"),
+        "--env-file", os.path.join(infra, ".env"),
+        "--profile", "deps",
+        "up", "-d", *services,
+    ]
+    try:
+        result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"[setup] falha ao rodar docker compose: {type(exc).__name__}", flush=True)
+        raise HTTPException(status_code=500, detail="Não foi possível subir as dependências.")
+    if result.returncode != 0:
+        tail = (result.stderr or result.stdout or "").strip()[-600:]
+        print(f"[setup] docker compose saiu com {result.returncode}: {tail}", flush=True)
+        raise HTTPException(status_code=500, detail="Falha ao subir as dependências. Veja os logs do verticelab-ui.")
+    _log_activity("setup", "dependências do Traefik/Cloudflare/Komodo/Kopia no ar")
+
+
+@app.post("/api/setup/complete")
+def setup_complete(request: Request):
+    _require_session(request)
+    cfg = _db(setupdb.get_config)
+    if not cfg.get("repo_url"):
+        raise HTTPException(status_code=400, detail="Configure o repositório antes de concluir.")
+    if not cfg.get("domain"):
+        raise HTTPException(status_code=400, detail="Configure o domínio antes de concluir.")
+    _setup_deps(cfg)
+    _db(setupdb.set_config, {"completed": "1"})
+    _log_activity("setup", "assistente de primeiro uso concluído")
+    return _setup_status()
+
+
+@app.post("/api/setup/reset")
+def setup_reset(req: SetupResetRequest, request: Request):
+    _require_session(request)
+    if req.confirm != "RESETAR":
+        raise HTTPException(status_code=400, detail="Digite RESETAR para confirmar.")
+    _db(setupdb.reset)
+    _log_activity("setup", "configuração de primeiro uso resetada")
+    return _setup_status()
 
 
 @app.get("/{path:path}")

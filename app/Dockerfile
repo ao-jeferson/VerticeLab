@@ -14,6 +14,11 @@ FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends git smartmontools && rm -rf /var/lib/apt/lists/*
 
+# Cliente Docker e plugin compose, para o assistente subir as dependências
+# (usa o socket montado em verticelab-ui). Binários das imagens oficiais.
+COPY --from=docker:27-cli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=docker/compose-bin:v2.29.7 /docker-compose /usr/libexec/docker/cli-plugins/docker-compose
+
 WORKDIR /app
 COPY app/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
