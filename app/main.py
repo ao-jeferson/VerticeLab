@@ -1745,6 +1745,111 @@ def publish_app(req: PublishRequest):
     return {"status": "published", "message": msg, "komodo_warnings": komodo_warnings}
 
 
+# ---------- Fase 2: versões imutáveis das stacks (Git) ----------
+# Cada versão é um conteúdo do docker-compose.yml da stack, guardado num commit.
+# Nada é editado no lugar: aplicar uma versão cria um commit novo com aquele conteúdo.
+# Voltar e avançar só movem o ponteiro entre versões distintas do histórico.
+STACK_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _stack_versions(name: str) -> list[dict]:
+    """Versões distintas do compose da stack (só publicações), da mais nova para a mais antiga."""
+    path = f"stacks/{name}/docker-compose.yml"
+    raw = _run_git(["log", "--format=%H%x1f%cI%x1f%s", "--", path], cwd=REPO_DIR)
+    versions: list[dict] = []
+    last_blob = None
+    for line in raw.splitlines():
+        sha, when, subject = line.split("\x1f", 2)
+        if " aplica versão " in subject:
+            continue  # commits de aplicação repetem versões antigas: a navegação usa só as publicações
+        try:
+            blob = _run_git(["rev-parse", f"{sha}:{path}"], cwd=REPO_DIR)
+        except HTTPException:
+            continue  # commit que removeu o arquivo
+        if blob == last_blob:
+            continue
+        last_blob = blob
+        versions.append({"sha": sha, "at": when, "subject": subject, "blob": blob})
+    return versions
+
+
+def _stack_position(name: str, versions: list[dict]) -> int:
+    """Índice da versão que está no HEAD (a que está em produção no Git)."""
+    head = _run_git(["rev-parse", f"HEAD:stacks/{name}/docker-compose.yml"], cwd=REPO_DIR)
+    return next((i for i, v in enumerate(versions) if v["blob"] == head), 0)
+
+
+def _stack_repo_ready(name: str) -> None:
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de stack inválido.")
+    if not (REPO_DIR / ".git").exists():
+        raise HTTPException(status_code=409, detail="Repositório de stacks ainda não configurado.")
+
+
+@app.get("/api/stacks/{name}/versions")
+def stack_versions(name: str, request: Request):
+    _require_session(request)
+    _stack_repo_ready(name)
+    versions = _stack_versions(name)
+    if not versions:
+        raise HTTPException(status_code=404, detail="Stack sem histórico no Git.")
+    pos = _stack_position(name, versions)
+    return {
+        "versions": [
+            {"sha": v["sha"], "at": v["at"], "subject": v["subject"], "current": i == pos}
+            for i, v in enumerate(versions)
+        ],
+        "can_back": pos + 1 < len(versions),
+        "can_forward": pos > 0,
+    }
+
+
+def _apply_stack_version(name: str, sha: str, actor: str) -> dict:
+    path = f"stacks/{name}/docker-compose.yml"
+    _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
+    _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
+    content = _run_git(["show", f"{sha}:{path}"], cwd=REPO_DIR)
+    (REPO_DIR / path).write_text(content + "\n", encoding="utf-8")
+    _run_git(["add", path], cwd=REPO_DIR)
+    if not _run_git(["status", "--porcelain", "--", path], cwd=REPO_DIR):
+        return {"status": "unchanged", "message": f"{name} já está nessa versão."}
+    _run_git(["commit", "-m", f"feat(stack): {name} aplica versão {sha[:7]} ({actor})"], cwd=REPO_DIR)
+    _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
+    _log_activity("stack", f"{name} aplicou a versão {sha[:7]}")
+    warnings = _komodo_sync_and_deploy(name)
+    if warnings:
+        return {"status": "committed", "message": f"Versão {sha[:7]} enviada ao Git, mas o Komodo não confirmou: " + "; ".join(warnings)}
+    return {"status": "ok", "message": f"{name} voltou para a versão {sha[:7]} e foi enviada ao Komodo."}
+
+
+@app.post("/api/stacks/{name}/versions/{sha}/apply")
+def stack_apply_version(name: str, sha: str, request: Request):
+    actor = _require_admin(request)
+    _stack_repo_ready(name)
+    if not STACK_SHA_RE.match(sha):
+        raise HTTPException(status_code=400, detail="Versão inválida.")
+    _sync_stacks_repo()
+    if sha not in {v["sha"] for v in _stack_versions(name)}:
+        raise HTTPException(status_code=404, detail="Essa versão não está no histórico desta stack.")
+    return _apply_stack_version(name, sha, actor["username"])
+
+
+@app.post("/api/stacks/{name}/history/{direction}")
+def stack_history_move(name: str, direction: str, request: Request):
+    """Voltar (versão mais antiga) ou avançar (mais nova) no histórico, aplicando a versão alvo."""
+    actor = _require_admin(request)
+    if direction not in ("back", "forward"):
+        raise HTTPException(status_code=400, detail="Use back ou forward.")
+    _stack_repo_ready(name)
+    _sync_stacks_repo()
+    versions = _stack_versions(name)
+    pos = _stack_position(name, versions)
+    target = pos + 1 if direction == "back" else pos - 1
+    if target < 0 or target >= len(versions):
+        raise HTTPException(status_code=409, detail="Não há versão para este lado.")
+    return _apply_stack_version(name, versions[target]["sha"], actor["username"])
+
+
 # ---------- v2.9: SMART de discos ----------
 @app.get("/api/disks/smart")
 def disks_smart():
