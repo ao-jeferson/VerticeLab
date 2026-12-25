@@ -4,979 +4,1459 @@
     "image": "2fauth/2fauth:latest",
     "port": 8000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/2fauth"
+    ],
+    "user": "1000:1000"
   },
   "actual-budget": {
     "description": "Controla o orçamento pessoal pelo método de envelopes.",
     "image": "actualbudget/actual-server:latest",
     "port": 5006,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ]
   },
   "adguard-home": {
     "description": "Bloqueia anúncios e rastreadores na rede, com controle dos pais.",
     "image": "adguard/adguardhome:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/opt/adguardhome/conf",
+      "/opt/adguardhome/work"
+    ]
   },
   "adminer": {
     "description": "Administra bancos de dados em uma página leve.",
     "image": "adminer:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "apprise": {
     "description": "Envia notificações para dezenas de serviços por uma única API.",
     "image": "caronc/apprise:latest",
     "port": 8000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/attach",
+      "/plugin"
+    ]
   },
   "archivebox": {
     "description": "Guarda cópias completas de páginas da web.",
     "image": "archivebox/archivebox:latest",
     "port": 5797,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ]
   },
   "audiobookshelf": {
     "description": "Biblioteca de audiolivros e podcasts, com progresso sincronizado.",
     "image": "ghcr.io/advplyr/audiobookshelf:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/metadata",
+      "/audiobooks",
+      "/podcasts"
+    ]
   },
   "autobrr": {
     "description": "Monitora anúncios de torrents e baixa o que passar nos seus filtros.",
     "image": "ghcr.io/autobrr/autobrr:latest",
     "port": 7474,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "backrest": {
     "description": "Agenda e restaura backups do restic por um painel web.",
     "image": "garethgeorge/backrest:latest",
     "port": 9898,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data",
+      "/config",
+      "/cache"
+    ]
   },
   "baikal": {
     "description": "Sincroniza calendários e contatos entre aparelhos.",
     "image": "ckulka/baikal:nginx",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/www/baikal/config",
+      "/var/www/baikal/Specific"
+    ]
   },
   "bazarr": {
     "description": "Baixa legendas para os filmes e séries do Radarr e do Sonarr.",
     "image": "lscr.io/linuxserver/bazarr:latest",
     "port": 6767,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/movies",
+      "/tv"
+    ]
   },
   "bentopdf": {
     "description": "Ferramentas de PDF que rodam no próprio navegador.",
     "image": "ghcr.io/alam00000/bentopdf:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "beszel": {
     "description": "Monitora servidores e containers com histórico e alertas.",
     "image": "henrygd/beszel:latest",
     "port": 8090,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/beszel_data"
+    ]
   },
   "calibre-web": {
     "description": "Navegue e leia sua biblioteca do Calibre pelo navegador.",
     "image": "lscr.io/linuxserver/calibre-web:latest",
     "port": 8083,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/books"
+    ]
   },
   "changedetection": {
     "description": "Avisa quando uma página da web muda.",
     "image": "ghcr.io/dgtlmoon/changedetection.io:latest",
     "port": 5000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/datastore"
+    ]
   },
   "cloudbeaver": {
     "description": "Acessa e consulta vários bancos de dados pelo navegador.",
     "image": "dbeaver/cloudbeaver:latest",
     "port": 8978,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/opt/cloudbeaver/workspace"
+    ]
   },
   "convertx": {
     "description": "Converte arquivos entre mais de mil formatos.",
     "image": "ghcr.io/c4illin/convertx:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/data"
+    ]
   },
   "copyparty": {
     "description": "Compartilha arquivos com envio rápido pelo navegador.",
     "image": "copyparty/ac:latest",
     "port": 3923,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/cfg",
+      "/w"
+    ]
   },
   "cyberchef": {
     "description": "Codifica, decodifica e analisa dados no navegador.",
     "image": "ghcr.io/gchq/cyberchef:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "dashdot": {
     "description": "Painel visual com o uso de CPU, memória e disco do servidor.",
     "image": "mauricenino/dashdot:latest",
     "port": 3001,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "ddns-updater": {
     "description": "Mantém seu domínio apontando para o IP atual da sua casa.",
     "image": "qmcgaw/ddns-updater:latest",
     "port": 8000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/updater/data"
+    ],
+    "user": "1000:1000"
   },
   "deluge": {
     "description": "Cliente de torrent com plugins e painel web.",
     "image": "lscr.io/linuxserver/deluge:latest",
     "port": 8112,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads"
+    ]
   },
   "dockge": {
     "description": "Edita e controla stacks do Docker Compose pelo navegador.",
     "image": "louislam/dockge:1",
     "port": 5001,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/data"
+    ],
+    "suggest": false
   },
   "dokuwiki": {
     "description": "Wiki simples que não precisa de banco de dados.",
     "image": "lscr.io/linuxserver/dokuwiki:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "dozzle": {
     "description": "Mostra os logs dos containers em tempo real.",
     "image": "amir20/dozzle:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ],
+    "suggest": false
   },
   "draw-io": {
     "description": "Editor de diagramas e fluxogramas no navegador.",
     "image": "jgraph/drawio:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "duplicati": {
     "description": "Faz backup criptografado para a nuvem ou outro disco.",
     "image": "lscr.io/linuxserver/duplicati:latest",
     "port": 8200,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/backups",
+      "/source"
+    ]
   },
   "emby": {
     "description": "Servidor de mídia para assistir à sua coleção em qualquer aparelho.",
     "image": "lscr.io/linuxserver/emby:latest",
     "port": 8096,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/data"
+    ]
   },
   "esphome": {
     "description": "Cria e atualiza firmware para sensores e placas ESP.",
     "image": "ghcr.io/esphome/esphome:latest",
     "port": 6052,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "etherpad": {
     "description": "Edita textos em grupo, em tempo real.",
     "image": "etherpad/etherpad:latest",
     "port": 9001,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/opt/etherpad-lite/var"
+    ]
   },
   "excalidraw": {
     "description": "Quadro branco para desenhar diagramas à mão livre.",
     "image": "excalidraw/excalidraw:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "file-browser": {
     "description": "Gerencia os arquivos do servidor pelo navegador.",
     "image": "filebrowser/filebrowser:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/database",
+      "/srv"
+    ],
+    "user": "1000:1000"
   },
   "flame": {
     "description": "Página inicial com atalhos e favoritos editáveis na tela.",
     "image": "pawelmalak/flame:multiarch",
     "port": 5005,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/data"
+    ]
   },
   "flaresolverr": {
     "description": "Ajuda indexadores a passar pela proteção do Cloudflare.",
     "image": "ghcr.io/flaresolverr/flaresolverr:latest",
     "port": 8191,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "flatnotes": {
     "description": "Notas em Markdown guardadas em arquivos simples.",
     "image": "dullage/flatnotes:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ]
   },
   "flowise": {
     "description": "Monta assistentes de IA ligando blocos na tela.",
     "image": "flowiseai/flowise:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/home/node/.flowise"
+    ],
+    "user": "1000:1000"
   },
   "freshrss": {
     "description": "Leitor de notícias e feeds RSS.",
     "image": "freshrss/freshrss:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/www/FreshRSS/data",
+      "/var/www/FreshRSS/extensions"
+    ]
   },
   "frigate": {
     "description": "Grava câmeras e detecta pessoas e objetos em tempo real.",
     "image": "ghcr.io/blakeblackshear/frigate:stable",
     "port": 8971,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/media/frigate"
+    ]
   },
   "gatus": {
     "description": "Verifica se seus serviços estão no ar e avisa quando caem.",
     "image": "twinproduction/gatus:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ],
+    "suggest": false
   },
   "ghost": {
     "description": "Cria blogs e newsletters com editor moderno.",
     "image": "ghost:latest",
     "port": 2368,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/lib/ghost/content"
+    ]
   },
   "gitea": {
     "description": "Hospeda repositórios Git, com issues e pull requests.",
     "image": "gitea/gitea:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ]
   },
   "glance": {
     "description": "Reúne notícias, clima e feeds em uma única página.",
     "image": "glanceapp/glance:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/config"
+    ],
+    "suggest": false
   },
   "glances": {
     "description": "Mostra processos e uso do sistema em uma única tela.",
     "image": "nicolargo/glances:latest-full",
     "port": 61208,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "gotify": {
     "description": "Recebe e mostra notificações dos seus serviços.",
     "image": "gotify/server:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/data"
+    ]
   },
   "grafana": {
     "description": "Cria painéis e gráficos a partir de métricas e logs.",
     "image": "grafana/grafana:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/lib/grafana"
+    ],
+    "user": "472:0"
   },
   "grav": {
     "description": "Cria sites sem banco de dados.",
     "image": "lscr.io/linuxserver/grav:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "grist": {
     "description": "Planilha com recursos de banco de dados.",
     "image": "gristlabs/grist:latest",
     "port": 8484,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/persist"
+    ]
   },
   "grocy": {
     "description": "Controla a despensa, as compras e as tarefas da casa.",
     "image": "lscr.io/linuxserver/grocy:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "healthchecks": {
     "description": "Avisa quando uma tarefa agendada deixa de rodar.",
     "image": "lscr.io/linuxserver/healthchecks:latest",
     "port": 8000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "heimdall": {
     "description": "Página inicial com atalhos para todos os seus apps.",
     "image": "lscr.io/linuxserver/heimdall:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "homarr": {
     "description": "Página inicial personalizável, integrada aos seus apps.",
     "image": "ghcr.io/homarr-labs/homarr:latest",
     "port": 7575,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/appdata"
+    ]
   },
   "home-assistant": {
     "description": "Central de automação para controlar os aparelhos da casa.",
     "image": "ghcr.io/home-assistant/home-assistant:stable",
     "port": 8123,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "homebox": {
     "description": "Inventário dos objetos da casa, com fotos e garantias.",
     "image": "ghcr.io/sysadminsmedia/homebox:latest",
     "port": 7745,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ]
   },
   "homepage": {
     "description": "Página inicial com atalhos e informações dos seus serviços.",
     "image": "ghcr.io/gethomepage/homepage:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/config"
+    ]
   },
   "homer": {
     "description": "Página inicial leve, configurada por um único arquivo.",
     "image": "b4bz/homer:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/www/assets"
+    ],
+    "user": "1000:1000"
   },
   "it-tools": {
     "description": "Conversores, geradores e outras ferramentas para quem programa.",
     "image": "corentinth/it-tools:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "jackett": {
     "description": "Conecta buscadores de torrents aos apps de download.",
     "image": "lscr.io/linuxserver/jackett:latest",
     "port": 9117,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads"
+    ]
   },
   "jdownloader": {
     "description": "Gerenciador de downloads que lida com vários sites.",
     "image": "jlesage/jdownloader-2:latest",
     "port": 5800,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/output"
+    ]
   },
   "jellyfin": {
     "description": "Transmite seus filmes, séries, músicas e fotos para qualquer aparelho.",
     "image": "lscr.io/linuxserver/jellyfin:latest",
     "port": 8096,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "jellyseerr": {
     "description": "Recebe pedidos de filmes e séries para o Jellyfin.",
     "image": "fallenbagel/jellyseerr:latest",
     "port": 5055,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/config"
+    ]
   },
   "jenkins": {
     "description": "Automatiza testes, builds e entregas de software.",
     "image": "jenkins/jenkins:lts",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/jenkins_home"
+    ],
+    "user": "1000:1000"
   },
   "kanboard": {
     "description": "Quadro Kanban simples para acompanhar projetos.",
     "image": "kanboard/kanboard:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/www/app/data",
+      "/var/www/app/plugins"
+    ]
   },
   "kavita": {
     "description": "Leitor e biblioteca de mangás, quadrinhos e livros.",
     "image": "jvmilazz0/kavita:latest",
     "port": 5000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/kavita/config",
+      "/manga",
+      "/comics",
+      "/books"
+    ]
   },
   "komga": {
     "description": "Biblioteca de quadrinhos e mangás com leitor no navegador.",
     "image": "gotson/komga:latest",
     "port": 25600,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/data"
+    ]
   },
   "lazylibrarian": {
     "description": "Acompanha autores e organiza livros, audiolivros e revistas.",
     "image": "lscr.io/linuxserver/lazylibrarian:latest",
     "port": 5299,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads",
+      "/books"
+    ]
   },
   "libreoffice": {
     "description": "Edita documentos, planilhas e apresentações pelo navegador.",
     "image": "lscr.io/linuxserver/libreoffice:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "librespeed": {
     "description": "Teste de velocidade hospedado no seu próprio servidor.",
     "image": "lscr.io/linuxserver/librespeed:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "libretranslate": {
     "description": "Traduz textos sem enviar nada para fora.",
     "image": "libretranslate/libretranslate:latest",
     "port": 5000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/home/libretranslate/.local"
+    ]
   },
   "lidarr": {
     "description": "Acompanha artistas e organiza sua coleção de músicas.",
     "image": "lscr.io/linuxserver/lidarr:latest",
     "port": 8686,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads",
+      "/music"
+    ]
   },
   "linkding": {
     "description": "Guarda e organiza favoritos com etiquetas e busca.",
     "image": "sissbruecker/linkding:latest",
     "port": 9090,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/etc/linkding/data"
+    ]
   },
   "linkstack": {
     "description": "Reúne seus links em uma página, como o Linktree.",
     "image": "linkstackorg/linkstack:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/htdocs"
+    ],
+    "user": "100:101"
   },
   "localai": {
     "description": "Roda modelos de IA locais com API compatível com a OpenAI.",
     "image": "localai/localai:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/models",
+      "/backends",
+      "/configuration",
+      "/data"
+    ]
   },
   "lubelogger": {
     "description": "Registra manutenção e abastecimento dos seus veículos.",
     "image": "ghcr.io/hargata/lubelogger:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/App/data",
+      "/root/.aspnet/DataProtection-Keys"
+    ]
   },
   "mealie": {
     "description": "Guarda receitas, planeja refeições e monta a lista de compras.",
     "image": "ghcr.io/mealie-recipes/mealie:latest",
     "port": 9000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/data"
+    ]
   },
   "memos": {
     "description": "Bloco de notas rápido, em formato de linha do tempo.",
     "image": "neosmemo/memos:stable",
     "port": 5230,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/opt/memos"
+    ]
   },
   "metabase": {
     "description": "Cria gráficos e relatórios a partir dos seus bancos de dados.",
     "image": "metabase/metabase:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/metabase.db"
+    ]
   },
   "metube": {
     "description": "Baixa vídeos do YouTube e de outros sites pelo navegador.",
     "image": "ghcr.io/alexta69/metube:latest",
     "port": 8081,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/downloads"
+    ]
   },
   "mstream": {
     "description": "Servidor de música pessoal, com player no navegador.",
     "image": "lscr.io/linuxserver/mstream:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/music"
+    ]
   },
   "mylar3": {
     "description": "Acompanha e baixa quadrinhos automaticamente.",
     "image": "lscr.io/linuxserver/mylar3:latest",
     "port": 8090,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/comics",
+      "/downloads"
+    ]
   },
   "myspeed": {
     "description": "Testa sua internet de tempos em tempos e guarda o histórico.",
     "image": "germannewsmaker/myspeed:latest",
     "port": 5216,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/myspeed/data"
+    ]
   },
   "n8n": {
     "description": "Automatiza tarefas conectando serviços em um editor visual.",
     "image": "docker.n8n.io/n8nio/n8n:latest",
     "port": 5678,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/home/node/.n8n"
+    ],
+    "user": "1000:1000"
   },
   "navidrome": {
     "description": "Transmite sua coleção de músicas para o celular e o navegador.",
     "image": "deluan/navidrome:latest",
     "port": 4533,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data",
+      "/music"
+    ]
   },
   "netdata": {
     "description": "Monitora o servidor em tempo real, com alertas prontos.",
     "image": "netdata/netdata:latest",
     "port": 19999,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/etc/netdata",
+      "/var/lib/netdata",
+      "/var/cache/netdata"
+    ]
   },
   "nextcloud": {
     "description": "Nuvem pessoal com arquivos, calendário e contatos.",
     "image": "nextcloud:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/www/html"
+    ]
   },
   "nginx-proxy-manager": {
     "description": "Gerencia proxy reverso e certificados por um painel web.",
     "image": "jc21/nginx-proxy-manager:latest",
     "port": 81,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data",
+      "/etc/letsencrypt"
+    ]
   },
   "nocodb": {
     "description": "Transforma um banco de dados em planilha, como o Airtable.",
     "image": "nocodb/nocodb:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/usr/app/data"
+    ]
   },
   "node-red": {
     "description": "Monta automações ligando blocos em um fluxo visual.",
     "image": "nodered/node-red:latest",
     "port": 1880,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ],
+    "user": "1000:1000"
   },
   "ntfy": {
     "description": "Envia notificações para o celular a partir de scripts e apps.",
     "image": "binwiederhier/ntfy:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/etc/ntfy",
+      "/var/cache/ntfy",
+      "/var/lib/ntfy"
+    ]
   },
   "nzbget": {
     "description": "Cliente de Usenet leve e rápido.",
     "image": "lscr.io/linuxserver/nzbget:latest",
     "port": 6789,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads"
+    ]
   },
   "octoprint": {
     "description": "Controla e acompanha impressoras 3D pelo navegador.",
     "image": "octoprint/octoprint:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/octoprint"
+    ]
   },
   "ollama": {
     "description": "Roda modelos de IA no seu próprio servidor.",
     "image": "ollama/ollama:latest",
     "port": 11434,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/root/.ollama"
+    ]
   },
   "ombi": {
     "description": "Deixa amigos e família pedirem filmes e séries.",
     "image": "lscr.io/linuxserver/ombi:latest",
     "port": 3579,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "omnitools": {
     "description": "Ferramentas rápidas para imagens, textos, vídeos e PDFs.",
     "image": "iib0011/omni-tools:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "open-webui": {
     "description": "Conversa com modelos de IA locais, como no ChatGPT.",
     "image": "ghcr.io/open-webui/open-webui:main",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/backend/data"
+    ]
   },
   "openspeedtest": {
     "description": "Mede a velocidade da rede entre o aparelho e o servidor.",
     "image": "openspeedtest/latest:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "overseerr": {
     "description": "Recebe pedidos de filmes e séries para o Plex.",
     "image": "lscr.io/linuxserver/overseerr:latest",
     "port": 5055,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "pairdrop": {
     "description": "Troca arquivos entre aparelhos próximos, como o AirDrop.",
     "image": "lscr.io/linuxserver/pairdrop:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "paperless-ngx": {
     "description": "Digitaliza, classifica e encontra documentos pelo texto.",
     "image": "ghcr.io/paperless-ngx/paperless-ngx:latest",
     "port": 8000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/usr/src/paperless/data",
+      "/usr/src/paperless/media",
+      "/usr/src/paperless/consume",
+      "/usr/src/paperless/export"
+    ],
+    "suggest": false
   },
   "photoprism": {
     "description": "Organiza fotos com busca, mapas e reconhecimento de rostos.",
     "image": "photoprism/photoprism:latest",
     "port": 2342,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/photoprism/storage",
+      "/photoprism/originals"
+    ]
   },
   "pi-hole": {
     "description": "Bloqueia anúncios e rastreadores em toda a rede.",
     "image": "pihole/pihole:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/etc/pihole"
+    ]
   },
   "pingvin-share": {
     "description": "Envia arquivos por link, com prazo de validade.",
     "image": "stonith404/pingvin-share:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/opt/app/backend/data",
+      "/opt/app/frontend/public/img"
+    ]
   },
   "plex": {
     "description": "Organiza e transmite filmes, séries e músicas para seus aparelhos.",
     "image": "lscr.io/linuxserver/plex:latest",
     "port": 32400,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/tv",
+      "/movies"
+    ]
   },
   "pocketbase": {
     "description": "Banco de dados, login e arquivos para apps em um só serviço.",
     "image": "ghcr.io/muchobien/pocketbase:latest",
     "port": 8090,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
-  },
-  "podfetch": {
-    "description": "Baixa e reproduz podcasts, com progresso sincronizado.",
-    "image": "samuel19982/podfetch:latest",
-    "port": 8000,
-    "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/pb_data"
+    ]
   },
   "portainer": {
     "description": "Gerencia containers, imagens e redes do Docker pelo navegador.",
     "image": "portainer/portainer-ce:latest",
     "port": 9000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ],
+    "suggest": false
   },
   "privatebin": {
     "description": "Compartilha textos criptografados que podem se autodestruir.",
     "image": "privatebin/nginx-fpm-alpine:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/srv/data"
+    ],
+    "user": "65534:82"
   },
   "prowlarr": {
     "description": "Gerencia em um só lugar os indexadores usados por Sonarr e Radarr.",
     "image": "lscr.io/linuxserver/prowlarr:latest",
     "port": 9696,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "psitransfer": {
     "description": "Compartilha arquivos grandes por link, sem cadastro.",
     "image": "psitrax/psitransfer:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ],
+    "user": "1000:1000"
   },
   "qbittorrent": {
     "description": "Cliente de torrent com painel web e busca integrada.",
     "image": "lscr.io/linuxserver/qbittorrent:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads"
+    ]
   },
   "radarr": {
     "description": "Encontra, baixa e organiza filmes automaticamente.",
     "image": "lscr.io/linuxserver/radarr:latest",
     "port": 7878,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads",
+      "/movies"
+    ]
   },
   "radicale": {
     "description": "Servidor leve de calendários e contatos.",
     "image": "tomsquest/docker-radicale:latest",
     "port": 5232,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ]
   },
   "resilio-sync": {
     "description": "Sincroniza arquivos diretamente entre aparelhos.",
     "image": "lscr.io/linuxserver/resilio-sync:latest",
     "port": 8888,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/sync",
+      "/downloads"
+    ]
   },
   "restreamer": {
     "description": "Transmite câmeras e vídeos ao vivo para sites e redes.",
     "image": "datarhei/restreamer:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/core/config",
+      "/core/data"
+    ]
   },
   "sabnzbd": {
     "description": "Baixa arquivos da Usenet pelo navegador.",
     "image": "lscr.io/linuxserver/sabnzbd:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads",
+      "/incomplete-downloads"
+    ]
   },
   "searxng": {
     "description": "Busca em vários buscadores sem rastrear você.",
     "image": "searxng/searxng:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/etc/searxng",
+      "/var/cache/searxng"
+    ]
   },
   "sftpgo": {
     "description": "Servidor de arquivos por SFTP, FTP e WebDAV com painel web.",
     "image": "drakkan/sftpgo:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/srv/sftpgo",
+      "/var/lib/sftpgo"
+    ],
+    "user": "1000:1000"
   },
   "siyuan": {
     "description": "Notas interligadas por blocos, com foco em privacidade.",
     "image": "b3log/siyuan:latest",
     "port": 6806,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/siyuan/workspace"
+    ]
   },
   "slskd": {
     "description": "Cliente da rede Soulseek para compartilhar músicas.",
     "image": "slskd/slskd:latest",
     "port": 5030,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app"
+    ]
   },
   "smokeping": {
     "description": "Mede a latência da rede e mostra o histórico em gráficos.",
     "image": "lscr.io/linuxserver/smokeping:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/data"
+    ]
   },
   "sonarr": {
     "description": "Acompanha séries e baixa os episódios novos automaticamente.",
     "image": "lscr.io/linuxserver/sonarr:latest",
     "port": 8989,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads",
+      "/tv"
+    ]
   },
   "speedtest-tracker": {
     "description": "Testa a internet em horários fixos e mostra o histórico.",
     "image": "lscr.io/linuxserver/speedtest-tracker:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "sshwifty": {
     "description": "Acessa servidores por SSH e Telnet pelo navegador.",
     "image": "niruix/sshwifty:latest",
     "port": 8182,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": []
   },
   "stirling-pdf": {
     "description": "Junta, divide, converte e assina arquivos PDF.",
     "image": "stirlingtools/stirling-pdf:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/configs",
+      "/logs",
+      "/pipeline"
+    ]
   },
   "syncthing": {
     "description": "Sincroniza pastas entre seus aparelhos, sem nuvem.",
     "image": "lscr.io/linuxserver/syncthing:latest",
     "port": 8384,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/data"
+    ]
   },
   "tautulli": {
     "description": "Mostra estatísticas de uso do seu servidor Plex.",
     "image": "lscr.io/linuxserver/tautulli:latest",
     "port": 8181,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "the-lounge": {
     "description": "Cliente de IRC que fica sempre conectado.",
     "image": "ghcr.io/thelounge/thelounge:latest",
     "port": 9000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/opt/thelounge"
+    ],
+    "user": "1000:1000"
   },
   "transmission": {
     "description": "Cliente de torrent simples e leve.",
     "image": "lscr.io/linuxserver/transmission:latest",
     "port": 9091,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/downloads",
+      "/watch"
+    ]
   },
   "trilium-notes": {
     "description": "Organiza notas em árvore, para bases de conhecimento grandes.",
     "image": "triliumnext/trilium:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/home/node/trilium-data"
+    ]
   },
   "unmanic": {
     "description": "Converte e otimiza sua biblioteca de vídeos automaticamente.",
     "image": "josh5/unmanic:latest",
     "port": 8888,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config",
+      "/library"
+    ]
   },
   "uptime-kuma": {
     "description": "Monitora sites e serviços e avisa quando algo cai.",
     "image": "louislam/uptime-kuma:1",
     "port": 3001,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/data"
+    ]
   },
   "vaultwarden": {
     "description": "Guarda senhas e funciona com os aplicativos do Bitwarden.",
     "image": "vaultwarden/server:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ]
   },
   "vikunja": {
     "description": "Listas de tarefas e projetos para você ou sua equipe.",
     "image": "vikunja/vikunja:latest",
     "port": 3456,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/vikunja/files",
+      "/db"
+    ],
+    "user": "1000:0"
   },
   "wallabag": {
     "description": "Salva artigos para ler depois, sem anúncios.",
     "image": "wallabag/wallabag:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/www/wallabag/data",
+      "/var/www/wallabag/web/assets/images"
+    ]
   },
   "wallos": {
     "description": "Acompanha suas assinaturas e avisa antes da cobrança.",
     "image": "bellamy/wallos:latest",
     "port": 80,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/var/www/html/db",
+      "/var/www/html/images/uploads/logos"
+    ]
   },
   "watchyourlan": {
     "description": "Avisa quando um aparelho novo aparece na rede.",
     "image": "aceberg/watchyourlan:latest",
     "port": 8840,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data/WatchYourLAN"
+    ]
   },
   "webtop": {
     "description": "Área de trabalho Linux completa no navegador.",
     "image": "lscr.io/linuxserver/webtop:latest",
     "port": 3000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "whoogle": {
     "description": "Resultados do Google sem anúncios nem rastreamento.",
     "image": "benbusby/whoogle-search:latest",
     "port": 5000,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/config"
+    ]
   },
   "wizarr": {
     "description": "Cria convites para novos usuários do Plex, Jellyfin ou Emby.",
     "image": "ghcr.io/wizarrrr/wizarr:latest",
     "port": 5690,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/data"
+    ]
   },
   "z-wave-js-ui": {
     "description": "Painel para controlar redes Z-Wave. Precisa de adaptador USB.",
     "image": "zwavejs/zwave-js-ui:latest",
     "port": 8091,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/usr/src/app/store"
+    ]
   },
   "zigbee2mqtt": {
     "description": "Liga aparelhos Zigbee à automação da casa. Precisa de adaptador USB.",
     "image": "koenkk/zigbee2mqtt:latest",
     "port": 8080,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
-    "screenshots": []
+    "screenshots": [],
+    "volumes": [
+      "/app/data"
+    ]
   }
 }
