@@ -33,6 +33,12 @@
   // Migração: quem abriu a primeira versão ficou com papel de parede vazio e
   // opacidade genérica salvos, escondendo o tema. Na primeira abertura desta
   // versão, a aparência volta a ser a do tema escolhido.
+  // v3: aplica uma vez o papel de parede do tema escolhido (os temas escuros agora são lisos, como o mock 01).
+  if (!localStorage.getItem('vl-appearance-v3')) {
+    const t3 = themes.find(x => x.id === themeId) || themes[0];
+    if (t3) wallpaper = t3.wallpaper && t3.wallpaper !== 'nenhum' ? '/wallpapers/' + t3.wallpaper : '';
+    localStorage.setItem('vl-appearance-v3', '1');
+  }
   if (!localStorage.getItem('vl-appearance-v2')) {
     const t = themes.find(x => x.id === themeId) || themes[0];
     if (t) {
@@ -107,16 +113,16 @@
       user = await api('/api/auth/me'); needLogin = false;
       // Komodo NÃO entra na carga inicial: só é consultado na tela Mais,
       // para a tela Casa não gerar 503 no console quando ele está fora.
-      const [h,c,r,s,cat,sm,hi] = await Promise.allSettled([
-        api('/api/health'), api('/api/containers'), api('/api/routes'), api('/api/system'),
-        api('/api/catalog?per_page=24'), api('/api/disks/smart'), api('/api/history')]);
-      if (h.status==='fulfilled') health=h.value;
-      if (c.status==='fulfilled') { containers=c.value.containers||[]; writeCache('vl-cache-containers', containers); }
-      if (r.status==='fulfilled') routes=r.value.routes||[];
-      if (s.status==='fulfilled') system=s.value;
-      if (cat.status==='fulfilled') { catalogData=cat.value; writeCache('vl-cache-catalog', catalogData); }
-      if (sm.status==='fulfilled') smart=sm.value;
-      if (hi.status==='fulfilled') history=hi.value.history||[];
+      // Cada resposta entra na tela assim que chega: /api/containers sem cache pode levar ~27 s
+      // e não pode segurar métricas, rotas e catálogo.
+      await Promise.allSettled([
+        api('/api/health').then(v => { health = v; }),
+        api('/api/containers').then(v => { containers = v.containers || []; writeCache('vl-cache-containers', containers); }),
+        api('/api/routes').then(v => { routes = v.routes || []; }),
+        api('/api/system').then(v => { system = v; }),
+        api('/api/catalog?per_page=24').then(v => { catalogData = v; writeCache('vl-cache-catalog', catalogData); }),
+        api('/api/disks/smart').then(v => { smart = v; }),
+        api('/api/history').then(v => { history = v.history || []; })]);
     } catch(e) {
       if (e.status === 401) needLogin = true; else error = 'Não foi possível falar com a API do VerticeLab. O painel anterior continua em /legado.';
     } finally { loading = false; }
