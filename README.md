@@ -119,3 +119,6 @@ If a dependency fails to sync, the response includes a warning with the reason. 
 - [Roadmap](docs/ROADMAP.md)
 - [Versioning](docs/VERSIONAMENTO.md)
 - [Work board](docs/QUADRO.md)
+
+## License
+[GNU AGPL-3.0](LICENSE). You may use, modify, and sell VerticeLab. If you distribute a modified version or offer it over a network, you must make its source code available under the same license.

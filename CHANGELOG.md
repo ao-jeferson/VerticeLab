@@ -16,6 +16,10 @@
 - **Acesso direto ao domínio:** opção no assistente para usar HTTPS com Let's Encrypt, sem Cloudflare Tunnel.
 
 ### Alterações
+- **Imagens fixadas:** cloudflared `2026.12.2`, Komodo Core e Periphery `1.19.5` e Kopia `0.23.1`, no lugar de `latest`.
+- **Traefik `v3.6`:** a v3.2 não lia os containers no Docker 29 e todas as rotas respondiam 404.
+- **Licença:** o projeto passa a usar a GNU AGPL-3.0.
+- `SECURITY.md` explica os riscos do Kopia sem TLS próprio.
 - Senha mínima passou a ser de 3 caracteres.
 - **App é a entidade única** (um container ou serviço instalado). A pasta do repositório GitOps passa de `stacks/<app>/` para `App/<app>/`.
 - A antiga "stack" de rede virou **grupo**: API em `/api/groups`, arquivo `groups.json` (lê `stacks.json` se existir), labels `verticelab.group` e redes `vl-group-<nome>`.

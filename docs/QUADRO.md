@@ -13,7 +13,8 @@ Atualizado em 25/12/2026 (stacks e canais de notificação incluídos).
       de senha própria (criptografia dos dados). Nunca reutilizar a senha de login, e nunca trocá-la por causa de login.
 - [ ] **Senha do Kopia exposta no `docker inspect`.** Hoje `--server-password` vai na linha de comando do
       container. Avaliar um jeito de passar a senha sem ficar visível.
-- [ ] **Remover `--insecure` do Kopia** (já listado no `TODO.md`, seção de segurança).
+- [ ] **TLS entre o Traefik e o Kopia.** Hoje o trecho é HTTP (`--insecure`), com os riscos descritos no `SECURITY.md`.
+      Remover exige certificado próprio no Kopia e o Traefik configurado para confiar nele.
 - [ ] **Assistente de primeiro uso (opção C).** O `install.sh` gera segredos e pergunta só o que não dá para
       inventar (domínio, repositório, tokens); a primeira abertura da UI cria o admin e guia o resto.
 

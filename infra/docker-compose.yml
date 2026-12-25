@@ -34,7 +34,7 @@ services:
       retries: 5
 
   traefik:
-    image: traefik:v3.2
+    image: traefik:v3.6
     container_name: verticelab-traefik
     restart: unless-stopped
     profiles: ["deps"]
@@ -53,7 +53,7 @@ services:
       - "traefik.http.routers.traefik.service=api@internal"
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.2
     container_name: verticelab-cloudflared
     restart: unless-stopped
     profiles: ["deps"]
@@ -72,7 +72,9 @@ services:
       - /srv/stacks/komodo/mongo:/data/db
 
   komodo-core:
-    image: ghcr.io/moghtech/komodo-core:latest
+    # Core e Periphery sobem sempre na mesma versão. A 2.x exige migração: a 2.4
+    # ignora KOMODO_PASSKEY/PERIPHERY_PASSKEY e usa par de chaves entre os dois.
+    image: ghcr.io/moghtech/komodo-core:1.19.5
     container_name: verticelab-komodo-core
     restart: unless-stopped
     profiles: ["deps"]
@@ -97,7 +99,7 @@ services:
       - "traefik.http.services.komodo.loadbalancer.server.port=9120"
 
   komodo-periphery:
-    image: ghcr.io/moghtech/komodo-periphery:latest
+    image: ghcr.io/moghtech/komodo-periphery:1.19.5
     container_name: verticelab-komodo-periphery
     restart: unless-stopped
     profiles: ["deps"]
@@ -111,7 +113,7 @@ services:
       - /srv/stacks:/srv/stacks
 
   kopia:
-    image: kopia/kopia:latest
+    image: kopia/kopia:0.23.1
     container_name: verticelab-kopia
     restart: unless-stopped
     profiles: ["deps"]
@@ -120,6 +122,8 @@ services:
     command:
       - server
       - start
+      # HTTP só entre o Traefik e o Kopia, sem porta publicada no host. Sem TLS
+      # próprio, o Kopia não inicia sem esta opção. Riscos em SECURITY.md.
       - --insecure
       - --address=0.0.0.0:51515
       - --server-username=${KOPIA_USER}

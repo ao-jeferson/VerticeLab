@@ -121,3 +121,6 @@ Se alguma dependência não sincronizar, a resposta traz o aviso com o motivo. A
 - [Roadmap](docs/ROADMAP.md)
 - [Versionamento](docs/VERSIONAMENTO.md)
 - [Quadro de trabalho](docs/QUADRO.md)
+
+## Licença
+[GNU AGPL-3.0](LICENSE). Você pode usar, modificar e vender o VerticeLab. Se distribuir uma versão modificada ou oferecê-la em rede, precisa disponibilizar o código dela sob a mesma licença.
