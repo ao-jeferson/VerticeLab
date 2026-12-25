@@ -20,6 +20,7 @@
   import SetupProblem from '../components/SetupProblem.svelte';
   import { api } from '../lib/api.js';
   import Loading from '../components/Loading.svelte';
+  import StorageDetail from '../components/StorageDetail.svelte';
   import SensorsDetail from '../components/SensorsDetail.svelte';
 
   let isSmallScreen = false;
@@ -147,6 +148,8 @@
   {/if}
   {#if !bare && $hostDetail === 'sensors'}
     <SensorsDetail onClose={() => hostDetail.set(null)} />
+  {:else if !bare && $hostDetail === 'storage'}
+    <StorageDetail onClose={() => hostDetail.set(null)} />
   {/if}
 </div>
 
