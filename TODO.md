@@ -27,7 +27,7 @@ Experiência integrada de dashboard e loja, mas o repositório Git é a fonte da
 - [ ] Registrar tempo de instalação do zero e os pré-requisitos reais: Debian, domínio, Cloudflare Tunnel, GitHub e recursos mínimos.
 
 ### Produto e documentação
-- [ ] Escolher a licença antes do primeiro post. Decidir se quer permitir uso comercial livre, copyleft ou modelo source-available.
+- [x] Escolher a licença antes do primeiro post: AGPL-3.0 (copyleft).
 - [ ] README em inglês, curto na primeira tela: problema, tese, screenshot, arquitetura e instalação.
 - [ ] Diagrama simples: Loja gera compose → commit no Git → Komodo aplica → Traefik publica `<app>.dominio` → Kopia protege os dados.
 - [ ] Tabela honesta de comparação com Cosmos, CasaOS, Runtipi, Sencho, Dockhand/Arcane e Komodo puro.

@@ -17,6 +17,7 @@
 
 ### Alterações
 - **Imagens fixadas:** cloudflared `2026.12.2`, Komodo Core e Periphery `1.19.5` e Kopia `0.23.1`, no lugar de `latest`.
+- **Licença:** o projeto passa a usar a GNU AGPL-3.0.
 - `SECURITY.md` explica os riscos do Kopia sem TLS próprio.
 - Senha mínima passou a ser de 3 caracteres.
 - **App é a entidade única** (um container ou serviço instalado). A pasta do repositório GitOps passa de `stacks/<app>/` para `App/<app>/`.
