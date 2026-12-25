@@ -1,4 +1,6 @@
 import { writable } from 'svelte/store';
+import { resolveTheme } from '../lib/contrast.js';
+import { loadTheme, saveTheme } from '../lib/theme-state.js';
 
 export const ACCENT_COLORS = [
   { id: 'rose', name: 'Romã', hex: '#E11D48' },
@@ -6,6 +8,16 @@ export const ACCENT_COLORS = [
   { id: 'amber', name: 'Âmbar', hex: '#D97706' },
   { id: 'blue', name: 'Azul', hex: '#2563EB' },
   { id: 'violet', name: 'Violeta', hex: '#7C3AED' },
+];
+
+// Cores de fonte prontas. Qualquer outra pode ser escolhida; lib/contrast.js ajusta a que não der leitura.
+export const TEXT_COLORS = [
+  { id: 'auto', name: 'Automática', hex: '' },
+  { id: 'cream', name: 'Creme', hex: '#F5E6C8' },
+  { id: 'ice', name: 'Gelo', hex: '#DBEAFE' },
+  { id: 'mint', name: 'Menta', hex: '#D1FAE5' },
+  { id: 'graphite', name: 'Grafite', hex: '#1F2937' },
+  { id: 'navy', name: 'Marinho', hex: '#1E3A8A' },
 ];
 
 export const WALLPAPERS = [
@@ -47,14 +59,10 @@ export const WALLPAPERS = [
   },
 ];
 
-export const themeState = writable({
-  mode: 'dark', // 'dark' | 'light'
-  accent: '#E11D48',
-  wallpaperId: 'green-coupe',
-  blur: 14,
-  transparency: 72,
-  mobilePreview: false,
-});
+export const themeState = writable({ ...loadTheme(), mobilePreview: false });
+themeState.subscribe(saveTheme);
+// Cores finais e razões de contraste, calculadas pelo AdminTemplate.
+export const resolvedTheme = writable(resolveTheme({ ...loadTheme(), extremes: null }));
 
 export const activeRoute = writable('inicio'); // 'inicio' | 'gitops' | 'loja' | 'operacao' | 'aparencia'
 export const mobileTab = writable('inicio'); // 'inicio' | 'apps' | 'loja' | 'alertas' | 'mais'

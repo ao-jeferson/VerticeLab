@@ -175,7 +175,7 @@
 
   .nav-item.active {
     background: var(--vl-accent-soft);
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     font-weight: 600;
   }
 
@@ -265,7 +265,7 @@
     height: 30px;
     border-radius: 8px;
     background: var(--vl-accent);
-    color: #fff;
+    color: var(--vl-on-accent);
     font-size: 12px;
     font-weight: 700;
     display: flex;

@@ -63,7 +63,7 @@
 
 <style>
   .crumbs { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin: .6rem 0; font-size: .9rem; }
-  .crumb { background: none; border: 0; color: var(--vl-accent); cursor: pointer; padding: .1rem .2rem; font: inherit; }
+  .crumb { background: none; border: 0; color: var(--vl-accent-text); cursor: pointer; padding: .1rem .2rem; font: inherit; }
   .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
   .entry { width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: .45rem .6rem; cursor: pointer; color: var(--vl-text); font: inherit; }
   .entry:hover { border-color: var(--vl-border); background: var(--vl-surface-muted); }
