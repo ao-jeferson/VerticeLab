@@ -57,6 +57,8 @@ export function readableOn(hex) {
   return contrast([255, 255, 255], toRgb(hex)) >= AA_TEXT ? '#ffffff' : '#0b0d11';
 }
 
+// Ajuste imperceptível não vira aviso na tela.
+const differs = (a, b) => toRgb(a).some((c, i) => Math.abs(c - toRgb(b)[i]) > 16);
 const rgba = (rgb, a) => `rgba(${rgb.map(Math.round).join(', ')}, ${a})`;
 
 /**
@@ -125,8 +127,8 @@ export function resolveTheme({ mode, accent, textColor = '', transparency, blur,
       accent: worst(toRgb(accentText), all),
     },
     adjusted: {
-      text: custom && custom.toLowerCase() !== text ? { from: custom, to: text } : null,
-      accent: accent.toLowerCase() !== accentFill ? { from: accent, to: accentFill } : null,
+      text: custom && differs(custom, text) ? { from: custom, to: text } : null,
+      accent: differs(accent, accentFill) ? { from: accent, to: accentFill } : null,
     },
   };
 }
