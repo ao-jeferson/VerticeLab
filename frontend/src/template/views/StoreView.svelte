@@ -263,7 +263,7 @@
     padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; white-space: nowrap;
     border: 1px solid var(--vl-border-strong); background: var(--vl-surface); color: var(--vl-text);
   }
-  .st-chips button.active { background: var(--vl-accent); border-color: transparent; color: #fff; }
+  .st-chips button.active { background: var(--vl-accent); border-color: transparent; color: var(--vl-on-accent); }
 
   .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
   .st-card {

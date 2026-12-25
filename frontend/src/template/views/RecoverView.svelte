@@ -70,6 +70,6 @@
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
   .muted { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   .rec-error { margin: 0; color: var(--vl-red); font-size: 13px; }
-  .link-plain { background: none; border: 0; padding: 0; font: inherit; color: var(--vl-accent); cursor: pointer; align-self: flex-start; }
+  .link-plain { background: none; border: 0; padding: 0; font: inherit; color: var(--vl-accent-text); cursor: pointer; align-self: flex-start; }
   .back { margin-top: 4px; }
 </style>

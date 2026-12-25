@@ -1,7 +1,9 @@
 <script>
   import { onMount } from 'svelte';
   import './template.css';
-  import { themeState, activeRoute, WALLPAPERS } from './store.js';
+  import { themeState, resolvedTheme, activeRoute, hostDetail, WALLPAPERS } from './store.js';
+  import { resolveTheme } from '../lib/contrast.js';
+  import { measureWallpaper } from '../lib/wallpaper.js';
   import Sidebar from './components/Sidebar.svelte';
   import Topbar from './components/Topbar.svelte';
   import HomeView from './views/HomeView.svelte';
@@ -18,6 +20,7 @@
   import SetupProblem from '../components/SetupProblem.svelte';
   import { api } from '../lib/api.js';
   import Loading from '../components/Loading.svelte';
+  import SensorsDetail from '../components/SensorsDetail.svelte';
 
   let isSmallScreen = false;
 
@@ -73,12 +76,18 @@
 
   $: currentWp = WALLPAPERS.find((w) => w.id === $themeState.wallpaperId) || WALLPAPERS[0];
   $: showMobile = isSmallScreen || $themeState.mobilePreview;
-  $: styleVars = [
-    `--vl-accent: ${$themeState.accent}`,
-    `--vl-accent-soft: ${$themeState.accent}26`,
-    `--vl-blur: ${$themeState.blur}px`,
-    `--vl-panel-alpha: ${$themeState.transparency / 100}`,
-  ].join('; ');
+  // Cores resolvidas contra o fundo real, para o texto continuar legível (ver lib/contrast.js).
+  let extremes = [];
+  let measuring = '';
+  async function measure(url) {
+    measuring = url;
+    if (!url) { extremes = []; return; }
+    const result = await measureWallpaper(url);
+    if (measuring === url) extremes = result;
+  }
+  $: measure(currentWp.url);
+  $: resolvedTheme.set(resolveTheme({ ...$themeState, extremes }));
+  $: styleVars = Object.entries($resolvedTheme.vars).map(([k, v]) => `${k}: ${v}`).join('; ');
 </script>
 
 <div
@@ -136,6 +145,9 @@
       </div>
     </div>
   {/if}
+  {#if !bare && $hostDetail === 'sensors'}
+    <SensorsDetail onClose={() => hostDetail.set(null)} />
+  {/if}
 </div>
 
 <style>
@@ -144,7 +156,10 @@
     position: relative;
     color: var(--vl-text);
     background: var(--vl-bg);
+    color-scheme: dark;
   }
+
+  .vl-root[data-theme='light'] { color-scheme: light; }
 
   .vl-wallpaper {
     position: fixed;
@@ -157,12 +172,8 @@
   .vl-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 17, 21, 0.45);
+    background: var(--vl-veil);
     z-index: 0;
-  }
-
-  [data-theme='light'] .vl-backdrop {
-    background: rgba(238, 241, 245, 0.35);
   }
 
   .desktop-layout,

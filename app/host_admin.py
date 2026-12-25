@@ -15,6 +15,7 @@ from pathlib import Path
 import docker
 
 import host_helper
+import host_info
 
 AUDIT_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "host-audit.jsonl"
 ENTER_HOST = ["nsenter", "-t", "1", "-m", "-u", "-i", "-n", "--"]
@@ -182,6 +183,7 @@ def set_hostname(actor: str, name: str) -> None:
     if not HOSTNAME_RE.fullmatch(name):
         raise ValueError("Use de 1 a 63 letras minúsculas, números ou traço, sem começar nem terminar com traço.")
     _act(actor, f"nome do servidor: {name}", HOSTNAME_SCRIPT, name)
+    host_info._hostname = (0.0, "")  # O painel guarda o nome por 60 s.
 
 
 def set_timezone(actor: str, zone: str) -> None:

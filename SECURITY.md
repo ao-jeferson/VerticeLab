@@ -12,6 +12,10 @@ Resposta inicial é um esforço de boa vontade; o projeto ainda não tem SLA.
 
 - Acesso à interface do VerticeLab equivale, na prática, a controle do host:
   o backend monta o socket do Docker e o `/proc` do host.
+- O nome do host vem do daemon do Docker e as temperaturas vêm do `/sys` que o Docker já
+  expõe somente leitura. Para o resto, o painel cria containers auxiliares de vida curta
+  (`app/host_helper.py`), sem rede e só com o acesso de cada operação, em vez de manter
+  privilégio permanente no container exposto na rede.
 - O terminal web por container é desligado por padrão (`TERMINAL_TOKEN` vazio).
 - O dashboard do Traefik não fica mais em entrypoint inseguro, mas a rota
   `traefik.<domínio>` continua acessível pela borda. Proteja-a.

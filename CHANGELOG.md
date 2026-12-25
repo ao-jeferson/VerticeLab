@@ -23,13 +23,19 @@
 
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
+- **Leitura garantida:** o painel mede o papel de parede e corrige as cores para todo texto manter contraste de pelo menos 4,5:1, em qualquer tema, transparência ou cor.
+- **Cor da fonte:** escolha em Aparência, com ajuste automático quando a cor não dá leitura. A cor de destaque também aceita qualquer valor.
+- **Aparência salva:** tema, cores e papel de parede continuam depois de recarregar a página, e a tela abre no celular pela aba Mais.
 - **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.
+- **Sensores do host:** a temperatura é a do processador e abre a lista de todos os sensores (discos, memória, placa de vídeo e placa-mãe). Processador, memória, temperatura e uptime atualizam a cada 5 segundos.
 - **Configurações em seções:** Geral, Usuários, Serviços, Notificações, Variáveis e Administração, no lugar de uma página única. As duas últimas só aparecem para administradores.
 - **VerticeLab como uma stack:** em Configurações e em Operação, os containers da plataforma viram uma linha só, que abre para mostrar cada um.
 - **Administração do servidor:** em Configurações → Administração, administradores mudam o nome e o fuso do servidor, buscam e instalam atualizações do sistema, reiniciam e desligam. Atualizar, reiniciar e desligar pedem a senha, e toda ação fica registrada. Riscos em `SECURITY.md`.
 
 ### Correções
 - **Voltar ao estado inicial:** a API aceitava o pedido de qualquer usuário com sessão. Agora só administradores podem.
+- **Nome do host:** o painel mostra o nome do servidor, não o id do container.
+- **Aparência:** o controle de transparência dos painéis volta a funcionar no tema escuro.
 - **Publicação:** publicar de novo um app sem mudanças repete o pedido de deploy, útil quando o Komodo recusou o anterior.
 - **Versões dos apps:** a mensagem distingue voltar, avançar e aplicar uma versão.
 - **Assistente:** com o banco indisponível ou uma conta de instalação anterior, a tela explica o que houve em vez de só pedir login. O `install.sh` corrige a senha do banco quando o `infra/.env` é recriado.

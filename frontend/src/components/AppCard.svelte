@@ -26,11 +26,11 @@
   h3{margin:.15rem 0 0;font-size:1.08rem;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sub{margin:0;color:var(--vl-text-muted);font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .route{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;color:var(--vl-text);text-decoration:none;background:var(--vl-surface-muted);border:1px solid var(--vl-border);border-radius:999px;padding:.32rem .7rem;margin-top:.25rem}
-  .route:hover{border-color:var(--vl-accent);color:var(--vl-accent)}
+  .route:hover{border-color:var(--vl-accent);color:var(--vl-accent-text)}
   .route.none{color:var(--vl-text-muted)}
   .foot{margin-top:auto;padding-top:.55rem;display:flex;justify-content:flex-end}
   .name{color:inherit;text-decoration:none}
   .detail{font-weight:600;font-size:.84rem;text-decoration:none;color:var(--vl-text-muted);padding:.2rem 0}
-  .detail:hover{border-color:var(--vl-accent);color:var(--vl-accent)}
+  .detail:hover{border-color:var(--vl-accent);color:var(--vl-accent-text)}
   @media(max-width:760px){.card{padding:.85rem}.icon{width:46px;height:46px;flex-basis:46px;border-radius:13px;font-size:1.2rem}h3{font-size:.98rem}}
 </style>

@@ -1,8 +1,9 @@
 <script>
-  import { Cpu, MemoryStick, ArrowLeftRight, Clock, RefreshCw, Plus, ExternalLink, MoreVertical, Globe, ArrowRight, Database, HardDrive } from 'lucide-svelte';
+  import { Cpu, MemoryStick, ArrowLeftRight, Clock, RefreshCw, Plus, ExternalLink, MoreVertical, Thermometer, Globe, ArrowRight, Database, HardDrive } from 'lucide-svelte';
   import { system, containers, routes, backups } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
-  import { activeRoute, storeApp } from '../store.js';
+  import { formatUptime } from '../../lib/host.js';
+  import { activeRoute, hostDetail, storeApp } from '../store.js';
   import Loading from '../../components/Loading.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
 
@@ -11,13 +12,13 @@
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
   $: total = $containers.data ? ($containers.data.containers || []).length : null;
   $: running = $containers.data ? ($containers.data.containers || []).filter((c) => c.status === 'running').length : null;
-  $: uptimeDays = s ? Math.floor((s.uptime_seconds || 0) / 86400) : null;
 
   $: kpis = [
     { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model} · ${s.cpu_cores} núcleos` : 'Sem dados do host', pct: s?.cpu_percent_est ?? 0, icon: Cpu },
     { label: 'MEMÓRIA', value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : 'Sem dados do host', pct: memPercent, icon: MemoryStick },
+    { label: 'TEMPERATURA', value: s?.temp_c != null ? `${s.temp_c} °C` : '—', sub: !s ? 'Sem dados do host' : s.temp_c != null ? 'Processador · ver sensores' : 'Processador sem sensor · ver sensores', pct: s?.temp_c ?? 0, icon: Thermometer, detail: 'sensors' },
     { label: 'CONTAINERS', value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : 0, icon: ArrowLeftRight },
-    { label: 'UPTIME', value: uptimeDays !== null ? `${uptimeDays} dias` : '—', sub: s ? s.hostname : 'Sem dados do host', pct: 0, icon: Clock },
+    { label: 'UPTIME', value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : 'Sem dados do host', pct: 0, icon: Clock },
   ];
 
   $: apps = ($routes.data?.routes ?? []).filter((r) => !$prefs.hidden.includes(`s:${r.name}`)).map((r) => ({
@@ -42,7 +43,13 @@
 
   <div class="kpi-grid">
     {#each kpis as kpi}
-      <div class="kpi-card vl-glass">
+      <svelte:element
+        this={kpi.detail ? 'button' : 'div'}
+        type={kpi.detail ? 'button' : undefined}
+        role={kpi.detail ? 'button' : undefined}
+        class="kpi-card vl-glass"
+        on:click={() => kpi.detail && hostDetail.set(kpi.detail)}
+      >
         <div class="kpi-top">
           <svelte:component this={kpi.icon} size={18} />
           <span class="kpi-label">{kpi.label}</span>
@@ -52,7 +59,7 @@
         <div class="kpi-bar">
           <div class="kpi-bar-fill" style="width: {kpi.pct}%"></div>
         </div>
-      </div>
+      </svelte:element>
     {/each}
   </div>
 
@@ -181,13 +188,27 @@
 
   .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 14px;
   }
 
   .kpi-card {
     padding: 16px;
     border-radius: 14px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+
+  button.kpi-card {
+    cursor: pointer;
+  }
+
+  button.kpi-card:hover {
+    border-color: var(--vl-border-strong);
   }
 
   .kpi-top {
@@ -201,9 +222,10 @@
   }
 
   .kpi-value {
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 700;
     margin: 8px 0 2px;
+    font-variant-numeric: tabular-nums;
   }
 
   .kpi-sub {
@@ -215,6 +237,7 @@
   .kpi-bar {
     height: 4px;
     border-radius: 99px;
+    flex: none;
     background: var(--vl-border);
     overflow: hidden;
   }
@@ -251,7 +274,7 @@
   }
 
   .link-accent {
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     font-weight: 500;
   }
 
@@ -341,7 +364,7 @@
     height: 44px;
     border-radius: 50%;
     border: 1px solid var(--vl-accent);
-    color: var(--vl-accent);
+    color: var(--vl-accent-text);
     display: flex;
     align-items: center;
     justify-content: center;

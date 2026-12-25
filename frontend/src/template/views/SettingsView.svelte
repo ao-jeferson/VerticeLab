@@ -99,7 +99,7 @@
   .sections { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--vl-radius-lg); position: sticky; top: 12px; }
   .sections button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--vl-text-muted); font: inherit; font-size: 13.5px; text-align: left; white-space: nowrap; cursor: pointer; }
   .sections button:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
-  .sections button.active { background: var(--vl-accent-soft); color: var(--vl-accent); font-weight: 600; }
+  .sections button.active { background: var(--vl-accent-soft); color: var(--vl-accent-text); font-weight: 600; }
   .section-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .settings-error { color: var(--vl-red); margin: 0; font-size: 13px; }
   .settings-info { color: var(--vl-green); margin: 0; font-size: 13px; }
