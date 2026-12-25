@@ -152,8 +152,28 @@
     } finally { catalogLoading = false; }
   }
   $: if (route === '/loja' && user && !catalogLoaded) { catalogLoaded = true; loadCatalog(1); }
+  let installSub = '', installPort = null, installAuth = 'auth', installRate = false, installBusy = false, installMsg = '', installOk = true;
+  function prepareInstall(app){ installSub = app.id; installPort = app.port ?? null; installAuth = 'auth'; installRate = false; installMsg = ''; }
+  // Instalação real: POST /api/publish (gera compose, faz commit/push no Git e cria a rota).
+  // Só roda com clique do usuário e confirmação explícita, porque cria uma rota pública.
+  async function installApp(){
+    if (!selectedApp?.image) { installOk = false; installMsg = 'Este app não tem imagem no catálogo. Instale pelo painel anterior.'; return; }
+    if (!installPort) { installOk = false; installMsg = 'Informe a porta interna do app.'; return; }
+    const host = `${installSub || selectedApp.id}.${health?.domain || 'seu domínio'}`;
+    if (!confirm(`Publicar ${selectedApp.id} em ${host}? Isso cria uma rota pública no Traefik e um commit no repositório GitOps.`)) return;
+    installBusy = true; installMsg = '';
+    try {
+      const r = await fetch('/api/publish', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ app_id: selectedApp.id, image: selectedApp.image, port: Number(installPort), subdomain: installSub || selectedApp.id, auth_mode: installAuth, rate_limit: installRate, with_postgres: false }) });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(body.detail || `Publicação recusada (HTTP ${r.status}).`);
+      installOk = true; installMsg = body.message || `${selectedApp.id} publicado em ${host}.`;
+      load();
+    } catch (e) { installOk = false; installMsg = e.message; }
+    finally { installBusy = false; }
+  }
   async function openDetail(app){
-    selectedApp = app; selectedDetail = null; detailLoading = true;
+    selectedApp = app; selectedDetail = null; detailLoading = true; prepareInstall(app);
     try { selectedDetail = await api(`/api/catalog/${encodeURIComponent(app.id)}`); }
     catch(e) { selectedDetail = {}; }
     finally { detailLoading = false; }
@@ -342,8 +362,24 @@
                 <div class="shots">{#each selectedDetail.screenshots as s}<img src={s} alt="" loading="lazy"/>{/each}</div>
               {:else}<p class="muted">Sem prints: o índice não traz prints.</p>{/if}
             {/if}
+            {#if !selectedApp.installed}
+              <form class="install-form" on:submit|preventDefault={installApp} aria-label="Instalar app">
+                <label>Subdomínio <input class="search" bind:value={installSub} placeholder={selectedApp.id} required/></label>
+                <label>Porta interna <input class="search" type="number" min="1" max="65535" bind:value={installPort} required/></label>
+                <label>Acesso
+                  <select class="search" bind:value={installAuth}>
+                    <option value="auth">Com login (Authelia)</option>
+                    <option value="none">Público, sem login</option>
+                  </select>
+                </label>
+                <label class="check"><input type="checkbox" bind:checked={installRate}/> Limite de requisições</label>
+                <p class="muted small">Rota: <code>{installSub || selectedApp.id}.{health?.domain || 'seu domínio'}</code></p>
+                <button class="btn" type="submit" disabled={installBusy}>{installBusy ? 'Publicando…' : 'Publicar app'}</button>
+                {#if installMsg}<p role="status" class:alert={!installOk}>{installMsg}</p>{/if}
+              </form>
+            {/if}
             <p>
-              <a class="btn" href="/legado">{selectedApp.installed ? 'Atualizar no painel anterior' : 'Instalar no painel anterior'}</a>
+              <a class="btn secondary" href="/legado">{selectedApp.installed ? 'Atualizar no painel anterior' : 'Painel anterior'}</a>
             </p>
           </section>
         {:else}
@@ -397,7 +433,7 @@
       {:else if route.startsWith('/app/')}
         <p><a href="#/apps">← Voltar aos aplicativos</a></p>
         {#if detailName}
-          <AppGitops name={detailName} container={detail || null} route={detailRoute || null} />
+          <AppGitops name={detailName} container={detail || null} route={detailRoute || null} on:changed={load} />
         {:else}<section class="panel"><h2>App não encontrado</h2><p class="muted">Nome de app ausente na rota.</p></section>{/if}
 
       {:else if route === '/mais'}

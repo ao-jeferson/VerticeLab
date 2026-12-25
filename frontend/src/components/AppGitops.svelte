@@ -2,7 +2,9 @@
   // Detalhe GitOps de um app, no layout dos mockups 02 (desktop) e 07 (mobile).
   // Todo dado vem de /api/apps/{name}/gitops; campo ausente vira texto explicando a lacuna.
   import { onMount } from 'svelte';
+  import { createEventDispatcher } from 'svelte';
   import { api } from '../lib/api.js';
+  const dispatch = createEventDispatcher();
 
   export let name = '';
   export let container = null;
@@ -30,6 +32,25 @@
     finally { diffLoading = false; }
   }
 
+  // Ações de container: a API recusa parar/reiniciar serviços da plataforma (409) e mostra o motivo.
+  let actionBusy = false, actionMsg = '', actionOk = true;
+  async function containerAction(action) {
+    if (action !== 'start') {
+      const verb = action === 'stop' ? 'Parar' : 'Reiniciar';
+      if (!confirm(`${verb} o container ${name}? Serviços que dependem dele ficarão indisponíveis até voltar.`)) return;
+    }
+    actionBusy = true; actionMsg = '';
+    try {
+      const r = await fetch(`/api/containers/${encodeURIComponent(name)}/action?action=${action}`, { method: 'POST', credentials: 'same-origin' });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(body.detail || `Ação recusada (HTTP ${r.status}).`);
+      actionOk = true; actionMsg = body.message || 'Ação executada.';
+      dispatch('changed');
+      await load();
+    } catch (e) { actionOk = false; actionMsg = e.message; }
+    finally { actionBusy = false; }
+  }
+
   $: running = container?.status === 'running';
   $: statusLabel = !container ? 'Sem container' : running ? 'Healthy' : `Parado (${container.status})`;
   $: driftItems = data?.drift?.items || [];
@@ -50,12 +71,21 @@
       </div>
     </div>
     <div class="gitops-actions">
+      {#if container}
+        {#if running}
+          <button class="btn secondary" on:click={() => containerAction('restart')} disabled={actionBusy}>Reiniciar</button>
+          <button class="btn secondary" on:click={() => containerAction('stop')} disabled={actionBusy}>Parar</button>
+        {:else}
+          <button class="btn secondary" on:click={() => containerAction('start')} disabled={actionBusy}>Iniciar</button>
+        {/if}
+      {/if}
       <button class="btn secondary" on:click={toggleDiff} aria-expanded={diffOpen} disabled={!data?.git?.last_commit}>Ver diff</button>
       <button class="btn secondary" disabled title="Rollback por app ainda não tem API">Rollback</button>
       <button class="btn" disabled title="Atualização via PR por app ainda não tem API">Atualizar via PR</button>
     </div>
   </header>
 
+  {#if actionMsg}<p class:alert={!actionOk} role="status" class="action-msg">{actionMsg}</p>{/if}
   {#if loading}<p aria-live="polite" class="muted">Lendo estado GitOps…</p>{/if}
   {#if error}<div class="alert" role="alert">{error}</div>{/if}
 
