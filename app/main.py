@@ -1641,6 +1641,21 @@ def _validate_publish_request(req: PublishRequest) -> None:
         raise HTTPException(status_code=400, detail="Imagem Docker obrigatória")
 
 
+def _router_labels(app_id: str) -> str:
+    """Labels do roteador do app: túnel usa a porta 80; modo direto usa HTTPS com Let's Encrypt."""
+    try:
+        direct = _db(setupdb.get_config).get("exposure") == "direct"
+    except Exception:
+        direct = False
+    if not direct:
+        return f'      - "traefik.http.routers.{app_id}.entrypoints=web"'
+    return "\n".join([
+        f'      - "traefik.http.routers.{app_id}.entrypoints=websecure"',
+        f'      - "traefik.http.routers.{app_id}.tls=true"',
+        f'      - "traefik.http.routers.{app_id}.tls.certresolver=le"',
+    ])
+
+
 def _build_stack_compose(req: PublishRequest) -> str:
     sub = (req.subdomain or req.app_id).strip().lower()
     middlewares = []
@@ -1689,7 +1704,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
-      - "traefik.http.routers.{req.app_id}.entrypoints=web"
+{_router_labels(req.app_id)}
       - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{mw_label}{rl_labels}
 {pg_service}"""
 
@@ -2225,6 +2240,8 @@ def setup_save_config(req: SetupConfigRequest, request: Request):
 class SetupDomainRequest(BaseModel):
     domain: str
     cloudflare_tunnel_token: str = ""
+    exposure: str = "tunnel"  # "tunnel" (Cloudflare) ou "direct" (portas 80/443 com HTTPS automático)
+    acme_email: str = ""
 
 
 DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
@@ -2239,10 +2256,21 @@ def setup_save_domain(req: SetupDomainRequest, request: Request):
     domain = req.domain.strip().lower()
     if not DOMAIN_RE.match(domain):
         raise HTTPException(status_code=400, detail="Informe um domínio válido, como exemplo.com.")
-    values = {"domain": domain}
-    token = req.cloudflare_tunnel_token.strip()
-    if token:
-        values["cloudflare_tunnel_token"] = token
+    exposure = req.exposure.strip().lower()
+    if exposure not in ("tunnel", "direct"):
+        raise HTTPException(status_code=400, detail="Escolha tunnel ou direct para a exposição.")
+    values = {"domain": domain, "exposure": exposure}
+    if exposure == "tunnel":
+        token = req.cloudflare_tunnel_token.strip()
+        if token:
+            values["cloudflare_tunnel_token"] = token
+    else:
+        # Modo direto não usa token: limpa um eventual token salvo antes.
+        values["cloudflare_tunnel_token"] = ""
+        email = req.acme_email.strip()
+        if email and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            raise HTTPException(status_code=400, detail="E-mail do certificado inválido.")
+        values["acme_email"] = email
     _db(setupdb.set_config, values)
     _log_activity("setup", "domínio salvo")
     return _setup_status()
@@ -2258,16 +2286,23 @@ def _setup_deps(cfg: dict) -> None:
     if not infra or not os.path.isfile(os.path.join(infra, "docker-compose.yml")):
         print("[setup] VERTICELAB_HOST_INFRA ausente ou sem docker-compose.yml", flush=True)
         raise HTTPException(status_code=500, detail="Infra não encontrada: rode o install.sh.")
+    direct = cfg.get("exposure") == "direct"
     env = {
         "PATH": os.getenv("PATH", "/usr/local/bin:/usr/bin:/bin"),
         "DOMAIN": cfg["domain"],
         "CLOUDFLARE_TUNNEL_TOKEN": cfg.get("cloudflare_tunnel_token", ""),
+        "TRAEFIK_ENTRYPOINT": "websecure" if direct else "web",
+        "TRAEFIK_TLS": "true" if direct else "false",
+        "TRAEFIK_CERTRESOLVER": "le",
+        "ACME_EMAIL": cfg.get("acme_email", "") if direct else "",
     }
-    # Sem token do túnel o cloudflared não tem o que rodar: fica de fora.
+    # Sem token do túnel o cloudflared não tem o que rodar: fica de fora (inclusive no modo direto).
     services = [s for s in DEPS_SERVICES if s != "cloudflared" or env["CLOUDFLARE_TUNNEL_TOKEN"]]
+    files = ["-f", os.path.join(infra, "docker-compose.yml")]
+    if direct:
+        files += ["-f", os.path.join(infra, "docker-compose.direct.yml")]
     cmd = [
-        "docker", "compose",
-        "-f", os.path.join(infra, "docker-compose.yml"),
+        "docker", "compose", *files,
         "--env-file", os.path.join(infra, ".env"),
         "--profile", "deps",
         "up", "-d", *services,
