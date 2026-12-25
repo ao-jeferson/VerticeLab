@@ -26,6 +26,7 @@ from pydantic import BaseModel
 import admin_sync
 import config_history
 from deploys import DeployTracker
+import disk_usage
 import host_admin
 import host_disks
 import host_helper
@@ -1339,6 +1340,23 @@ def host_logs(request: Request, service: str = "", errors: bool = False):
         raise HTTPException(status_code=400, detail=str(exc))
     except host_admin.HostError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/host/disk-usage")
+def host_disk_usage(request: Request):
+    _require_admin(request)
+    return disk_usage.view()
+
+
+@app.post("/api/host/disk-usage")
+def host_disk_usage_start(request: Request):
+    _require_admin(request)
+    try:
+        disk_usage.start()
+    except docker.errors.DockerException as exc:
+        print(f"[espaço] Docker indisponível: {exc}", flush=True)
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+    return disk_usage.view()
 
 
 @app.get("/api/host/docker")

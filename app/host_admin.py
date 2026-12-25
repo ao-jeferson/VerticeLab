@@ -268,7 +268,9 @@ def human_size(size: float) -> str:
 
 def docker_usage() -> dict:
     try:
-        usage = docker.from_env(timeout=120).df()
+        api = docker.from_env(timeout=120).api
+        # O df() do SDK também soma os volumes, o que lê o disco inteiro deles.
+        usage = api._result(api._get(api._url("/system/df"), params=[("type", "image"), ("type", "build-cache")]), True)
     except (docker.errors.DockerException, requests.exceptions.RequestException) as exc:
         print(f"[host] espaço do Docker: {exc}", flush=True)
         raise HostError("Não foi possível ler o espaço usado pelo Docker.")

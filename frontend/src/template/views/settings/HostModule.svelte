@@ -5,6 +5,7 @@
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
   import SystemServicesModule from './SystemServicesModule.svelte';
+  import DiskUsageModule from './DiskUsageModule.svelte';
   import DockerSpaceModule from './DockerSpaceModule.svelte';
 
   export let onError = () => {};
@@ -143,6 +144,8 @@
   </div>
 
   <SystemServicesModule onDone={() => load(true)} />
+
+  <DiskUsageModule />
 
   <DockerSpaceModule onDone={() => load(true)} />
 
