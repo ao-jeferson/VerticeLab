@@ -1,4 +1,5 @@
 <script>
+  import { copyText } from '../../lib/clipboard.js';
   import { onDestroy, onMount } from 'svelte';
   import { ArrowLeft, Search, ShoppingBag, Copy } from 'lucide-svelte';
   import SelfhIcon from '../components/SelfhIcon.svelte';
@@ -103,8 +104,8 @@
   }
 
   async function copy() {
-    try { await navigator.clipboard.writeText(compose); copied = true; }
-    catch { error = 'Não foi possível copiar. Selecione o texto e copie manualmente.'; }
+    copied = await copyText(compose);
+    if (!copied) error = 'Não foi possível copiar. Selecione o texto e copie manualmente.';
   }
 </script>
 
@@ -288,7 +289,7 @@
   form label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
   form label.st-check { flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; }
   .st-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-  pre { margin: 0; padding: 12px; border-radius: 10px; overflow: auto; max-height: 420px; border: 1px solid var(--vl-border); background: rgba(0, 0, 0, 0.16); }
+  pre { margin: 0; padding: 12px; border-radius: 10px; overflow: auto; max-height: 420px; border: 1px solid var(--vl-border); background: var(--vl-inset); }
 
   .st-note, .st-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
   .st-note, .st-warn { background: var(--vl-amber-soft); border: 1px solid var(--vl-amber); }

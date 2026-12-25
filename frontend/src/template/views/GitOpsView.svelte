@@ -355,7 +355,7 @@
     justify-content: space-between;
     padding: 8px 10px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.12);
+    background: var(--vl-inset);
     border: 1px solid var(--vl-border);
   }
 

@@ -1,4 +1,5 @@
-:root {
+:root,
+[data-theme='dark'] {
   --vl-accent: #E11D48;
   --vl-accent-soft: rgba(225, 29, 72, 0.16);
   /* Destaque usado como texto e texto sobre o destaque: recalculados por lib/contrast.js. */
@@ -16,6 +17,8 @@
   --vl-surface-hover: rgba(34, 38, 48, 0.85);
   --vl-border: rgba(255, 255, 255, 0.08);
   --vl-border-strong: rgba(255, 255, 255, 0.14);
+  --vl-inset: rgba(0, 0, 0, 0.14);
+  --vl-input-bg: rgba(0, 0, 0, 0.14);
   --vl-text: #f3f4f6;
   --vl-text-muted: #9ca3af;
   --vl-text-dim: #6b7280;
@@ -38,6 +41,8 @@
   --vl-surface-hover: rgba(255, 255, 255, 0.9);
   --vl-border: rgba(15, 23, 42, 0.08);
   --vl-border-strong: rgba(15, 23, 42, 0.15);
+  --vl-inset: rgba(0, 0, 0, 0.05);
+  --vl-input-bg: rgba(255, 255, 255, 0.7);
   --vl-text: #111827;
   --vl-text-muted: #4b5563;
   --vl-text-dim: #6b7280;
@@ -246,16 +251,11 @@ body {
   padding: 9px 12px;
   border-radius: var(--vl-radius-sm);
   border: 1px solid var(--vl-border-strong);
-  background: rgba(0, 0, 0, 0.16);
+  background: var(--vl-input-bg);
   color: var(--vl-text);
   font-size: 13.5px;
   outline: none;
   transition: border-color 0.15s ease;
-}
-
-[data-theme='light'] .vl-input,
-[data-theme='light'] .vl-select {
-  background: rgba(255, 255, 255, 0.7);
 }
 
 .vl-input::placeholder {
@@ -321,4 +321,163 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--vl-text-dim);
+}
+
+/* Campo com rótulo, ajuda e erro */
+.vl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.vl-field small {
+  font-size: 12px;
+  color: var(--vl-text-muted);
+}
+
+.vl-field small.vl-error {
+  color: var(--vl-red);
+}
+
+.vl-input[aria-invalid='true'] {
+  border-color: var(--vl-red);
+}
+
+/* Chave liga/desliga: um checkbox comum com outra aparência */
+.vl-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vl-switch input {
+  appearance: none;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--vl-text-dim);
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s ease;
+}
+
+.vl-switch input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--vl-surface-solid);
+  transition: transform 0.15s ease;
+}
+
+.vl-switch input:checked {
+  background: var(--vl-accent);
+}
+
+.vl-switch input:checked::after {
+  transform: translateX(16px);
+  background: var(--vl-on-accent);
+}
+
+/* Avisos */
+.vl-alert {
+  padding: 10px 14px;
+  border-radius: var(--vl-radius-sm);
+  border-left: 3px solid var(--vl-text-muted);
+  font-size: 13px;
+  color: var(--vl-text);
+}
+
+.vl-alert-blue { background: var(--vl-blue-soft); border-color: var(--vl-blue); }
+.vl-alert-green { background: var(--vl-green-soft); border-color: var(--vl-green); }
+.vl-alert-amber { background: var(--vl-amber-soft); border-color: var(--vl-amber); }
+.vl-alert-red { background: var(--vl-red-soft); border-color: var(--vl-red); }
+
+/* Indicador com barra */
+.vl-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--vl-border);
+  border-radius: var(--vl-radius-md);
+}
+
+.vl-stat > span,
+.vl-stat > small {
+  font-size: 12px;
+  color: var(--vl-text-muted);
+}
+
+.vl-stat > strong {
+  font-size: 22px;
+}
+
+.vl-progress {
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--vl-border-strong);
+  overflow: hidden;
+}
+
+.vl-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--vl-accent);
+}
+
+.vl-progress.warn > i {
+  background: var(--vl-amber);
+}
+
+/* Abas */
+.vl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--vl-border-strong);
+}
+
+.vl-tabs button {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--vl-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vl-tabs button[aria-selected='true'] {
+  color: var(--vl-accent-text);
+  border-color: var(--vl-accent);
+  font-weight: 600;
+}
+
+/* Tela vazia */
+.vl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  text-align: center;
+  border: 1px dashed var(--vl-border-strong);
+  border-radius: var(--vl-radius-md);
+}
+
+.vl-empty p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--vl-text-muted);
 }

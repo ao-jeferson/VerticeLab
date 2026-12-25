@@ -24,6 +24,7 @@
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
 - **Leitura garantida:** o painel mede o papel de parede e corrige as cores para todo texto manter contraste de pelo menos 4,5:1, em qualquer tema, transparência ou cor.
+- **UI Kit & Telas Genéricas:** cada componente e tela mostra uma prévia que funciona e o código para copiar. Inclui cores com o contraste medido, prévia no claro, no escuro e no celular, e busca em todos os ícones do catálogo.
 - **Papel de parede próprio:** envie imagens JPG, PNG ou WebP em Aparência. Cada usuário vê só as suas, até 20 de 8 MB, guardadas no volume de dados do painel.
 - **Cor da fonte:** escolha em Aparência, com ajuste automático quando a cor não dá leitura. A cor de destaque também aceita qualquer valor.
 - **Aparência salva:** tema, cores e papel de parede continuam depois de recarregar a página, e a tela abre no celular pela aba Mais.
@@ -34,6 +35,7 @@
 - **Administração do servidor:** em Configurações → Administração, administradores mudam o nome e o fuso do servidor, buscam e instalam atualizações do sistema, reiniciam e desligam. Atualizar, reiniciar e desligar pedem a senha, e toda ação fica registrada. Riscos em `SECURITY.md`.
 
 ### Correções
+- **Loja:** o botão de copiar o compose funciona também no acesso por IP, sem HTTPS.
 - **Voltar ao estado inicial:** a API aceitava o pedido de qualquer usuário com sessão. Agora só administradores podem.
 - **Nome do host:** o painel mostra o nome do servidor, não o id do container.
 - **Aparência:** o controle de transparência dos painéis volta a funcionar no tema escuro.

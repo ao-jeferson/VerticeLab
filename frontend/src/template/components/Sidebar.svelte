@@ -202,7 +202,7 @@
   .host-card {
     padding: 10px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.14);
+    background: var(--vl-inset);
     border: 1px solid var(--vl-border);
   }
 

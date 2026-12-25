@@ -104,7 +104,7 @@
     gap: 8px;
     padding: 7px 12px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.14);
+    background: var(--vl-inset);
     border: 1px solid var(--vl-border);
     min-width: 280px;
     color: var(--vl-text-muted);
