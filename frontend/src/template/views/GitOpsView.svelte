@@ -1,7 +1,7 @@
 <script>
   import { GitPullRequest, FolderGit2, AlertTriangle, SlidersHorizontal } from 'lucide-svelte';
   import { readable } from 'svelte/store';
-  import { apps, appGitops, containers } from '../../lib/live.js';
+  import { apps, appGitops, containers, installedApps } from '../../lib/live.js';
   import { PLATFORM_PROJECT, appChoices, splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
