@@ -808,12 +808,9 @@ def inspect_container(name: str):
         cpu_pct = 0.0
         if c.status == "running":
             try:
-                st = c.stats(stream=False)
-                mem_mb = round(st.get("memory_stats", {}).get("usage", 0) / (1024 * 1024), 1)
-                cpu_delta = st["cpu_stats"]["cpu_usage"]["total_usage"] - st["precpu_stats"]["cpu_usage"]["total_usage"]
-                sys_delta = st["cpu_stats"]["system_cpu_usage"] - st["precpu_stats"]["system_cpu_usage"]
-                if sys_delta > 0:
-                    cpu_pct = round((cpu_delta / sys_delta) * len(st["cpu_stats"]["cpu_usage"].get("percpu_usage", [1])) * 100, 2)
+                now = app_control.usage_from_stats(c.stats(stream=False))
+                mem_mb = round(now["memory_bytes"] / (1024 * 1024), 1)
+                cpu_pct = now["cpu_percent"]
             except Exception:
                 pass
         return {
@@ -1058,7 +1055,8 @@ PROTECTED_CONTAINERS = {
 
 
 @app.post("/api/containers/{name}/action")
-def container_action(name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+def container_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+    actor = _require_admin(request)
     if name.lower() in PROTECTED_CONTAINERS and action in ("stop", "restart"):
         raise HTTPException(
             status_code=409,
@@ -1069,10 +1067,47 @@ def container_action(name: str, action: str = Query(..., pattern="^(start|stop|r
         c = client.containers.get(name)
         getattr(c, action)()
         _invalidate("containers")
-        _log_activity("container", f"{action.upper()} em {name}")
+        _log_activity("container", f"{action.upper()} em {name} ({actor['username']})")
         return {"status": "ok", "message": f"Container {name}: {action} executado."}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+
+
+ACTION_DONE = {"start": "iniciado", "stop": "parado", "restart": "reiniciado"}
+
+
+@app.post("/api/apps/{name}/action")
+def app_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+    """Inicia, para ou reinicia todos os containers de um app."""
+    actor = _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    try:
+        changed = app_control.act(docker.from_env(), name, action)
+    except app_control.AppError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except (docker.errors.DockerException, OSError) as exc:
+        raise HTTPException(status_code=502, detail=f"Docker indisponível: {exc}")
+    finally:
+        # Também na falha: parte dos containers pode ter mudado.
+        _invalidate("containers")
+        ROUTES_HEALTH_CACHE.clear()
+        _invalidate("routes")
+    if changed:
+        _log_activity("app", f"{name} {ACTION_DONE[action]} por {actor['username']}")
+    return {"status": "ok", "message": f"{name} {ACTION_DONE[action]}."}
+
+
+@app.get("/api/apps/{name}/usage")
+def app_usage(name: str):
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    try:
+        return app_control.usage(docker.from_env(), name)
+    except app_control.AppError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except (docker.errors.DockerException, OSError) as exc:
+        raise HTTPException(status_code=502, detail=f"Docker indisponível: {exc}")
 
 
 # ---------- Variáveis de ambiente (infra/.env) ----------
