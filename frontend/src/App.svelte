@@ -339,7 +339,7 @@
         {/if}
 
       {:else if route === '/loja'}
-        <section class="hero"><h1>Loja</h1><p>Catálogo real da API, com busca, categorias e detalhes. A instalação GitOps ainda roda no painel anterior até a Fase 5.</p></section>
+        <section class="hero"><h1>Loja</h1><p>Catálogo real da API, com busca, categorias e detalhes. Instalar publica o app pelo Git (commit e rota); se o Git não estiver configurado no servidor, a publicação mostra o erro.</p></section>
         {#if selectedApp}
           <p><button class="btn secondary" on:click={closeDetail}>← Voltar à loja</button></p>
           <section class="panel store-detail">
