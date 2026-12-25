@@ -1,13 +1,15 @@
 <script>
-  import { GitPullRequest, FolderGit2, AlertTriangle } from 'lucide-svelte';
+  import { GitPullRequest, FolderGit2, AlertTriangle, SlidersHorizontal } from 'lucide-svelte';
   import { readable } from 'svelte/store';
-  import { apps, appGitops, containers } from '../../lib/live.js';
+  import { apps, appGitops, containers, installedApps } from '../../lib/live.js';
   import { PLATFORM_PROJECT, appChoices, splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
   import { gitopsApp } from '../store.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
   import AppVersions from '../../components/AppVersions.svelte';
   import RemoveApp from '../../components/RemoveApp.svelte';
+  import { appOfContainer } from '../../lib/apps.js';
+  import { openAppPanel } from '../store.js';
   import Loading from '../../components/Loading.svelte';
 
   let chosen = $gitopsApp;
@@ -28,6 +30,7 @@
     ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: formatWhen(c.date), ok: true })),
   ];
   $: lastDeploy = d?.last_deploy ?? null;
+  $: panelApp = ($installedApps.data ?? []).find((a) => a.id === selected) ?? appOfContainer($installedApps.data ?? [], selected);
   let removedMsg = '', removedTone = 'ok';
   async function onRemoved(r) {
     removedMsg = r.message;
@@ -62,6 +65,7 @@
         </div>
       </div>
       <div class="hero-actions">
+        {#if panelApp}<button type="button" class="vl-btn" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={14} /> Controlar</button>{/if}
         <select class="vl-input" aria-label="App" value={selected} on:change={(e) => (chosen = e.currentTarget.value)}>
           {#each choices.others as a}
             <option value={a.name}>{a.name}{a.source === 'docker' ? ' (sem repositório)' : ''}</option>

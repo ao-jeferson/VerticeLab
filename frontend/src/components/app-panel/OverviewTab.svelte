@@ -4,8 +4,11 @@
   import { containerState, iconSlug, STATES } from '../../lib/apps.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import RemoveApp from '../RemoveApp.svelte';
+  import AppUsage from './AppUsage.svelte';
+  import ContainerActions from './ContainerActions.svelte';
   import { apps, containers } from '../../lib/live.js';
   export let app;
+  export let isAdmin = false;
 
   let removed = '';
   $: inGit = $apps.data?.apps.some((a) => a.name === app.id && a.source === 'git');
@@ -18,6 +21,8 @@
 
   $: running = app.containers.filter((c) => c.status === 'running').length;
 </script>
+
+{#if app.state !== 'stopped' && app.containers.length}<AppUsage {app} />{/if}
 
 <dl>
   {#if app.url}<div><dt>Endereço</dt><dd><a href={app.url} target="_blank" rel="noreferrer">{app.host}</a></dd></div>{/if}
@@ -34,6 +39,7 @@
         <div class="who"><strong>{c.name}</strong><small>{c.image}</small></div>
         <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{STATES[containerState(c)].label}</span>
         {#if c.url && c.status === 'running'}<a class="open" href={c.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${c.name}`} title={c.url}><ExternalLink size={15} /></a>{/if}
+        {#if isAdmin && !app.platform && app.containers.length > 1}<ContainerActions container={c} />{/if}
       </li>
     {/each}
   </ul>
@@ -56,8 +62,8 @@
   a { color: var(--vl-accent-text); }
   h3 { margin: 22px 0 10px; font-size: 14px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  li { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--vl-border); border-radius: 10px; }
-  .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--vl-border); border-radius: 10px; }
+  .who { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
   .who strong { font-size: 13px; }
   .who strong, small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small, p { font-size: 12px; color: var(--vl-text-muted); }

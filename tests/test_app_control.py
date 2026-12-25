@@ -32,5 +32,65 @@ class PublishedPort(unittest.TestCase):
         self.assertIsNone(app_control.published_port({}))
 
 
+class FakeContainer:
+    def __init__(self, log, name, status="running", project="wiki", policy=""):
+        self.log, self.name, self.status = log, name, status
+        self.labels = {app_control.PROJECT_LABEL: project}
+        self.attrs = {"State": {"ExitCode": 0}, "HostConfig": {"RestartPolicy": {"Name": policy}}}
+
+    def __getattr__(self, method):
+        if method not in ("start", "stop", "restart", "unpause"):
+            raise AttributeError(method)
+        return lambda: self.log.append(f"{method} {self.name}")
+
+
+class FakeClient:
+    def __init__(self, containers):
+        self.containers = self
+        self.items = containers
+
+    def list(self, all, filters):
+        return self.items
+
+
+class Act(unittest.TestCase):
+    def run_action(self, action, *specs):
+        log = []
+        app_control.act(FakeClient([FakeContainer(log, *s) for s in specs]), "wiki", action)
+        return log
+
+    def test_banco_sobe_antes_e_para_depois(self):
+        self.assertEqual(self.run_action("start", ("wiki", "exited"), ("wiki-db", "exited")), ["start wiki-db", "start wiki"])
+        self.assertEqual(self.run_action("stop", ("wiki-db",), ("wiki",)), ["stop wiki", "stop wiki-db"])
+
+    def test_tarefa_concluida_nao_roda_de_novo(self):
+        self.assertEqual(self.run_action("restart", ("wiki",), ("wiki-init", "exited")), ["restart wiki"])
+        self.assertEqual(self.run_action("start", ("wiki", "exited"), ("wiki-init", "exited"), ("wiki-db",)), ["start wiki"])
+
+    def test_servico_parado_a_mao_volta_junto(self):
+        self.assertEqual(self.run_action("start", ("wiki",), ("wiki-db", "exited", "wiki", "unless-stopped")), ["start wiki-db"])
+
+    def test_pausado_volta(self):
+        self.assertEqual(self.run_action("start", ("wiki", "paused")), ["unpause wiki"])
+
+    def test_plataforma_e_recusada(self):
+        with self.assertRaises(app_control.AppError):
+            self.run_action("stop", ("verticelab-postgres", "running", "verticelab"))
+
+
+class Usage(unittest.TestCase):
+    def test_conta_igual_ao_docker_stats(self):
+        got = app_control.usage_from_stats({
+            "cpu_stats": {"cpu_usage": {"total_usage": 300}, "system_cpu_usage": 2000, "online_cpus": 4},
+            "precpu_stats": {"cpu_usage": {"total_usage": 100}, "system_cpu_usage": 1000},
+            "memory_stats": {"usage": 1000, "stats": {"inactive_file": 400}},
+            "networks": {"eth0": {"rx_bytes": 1, "tx_bytes": 2}, "eth1": {"rx_bytes": 3, "tx_bytes": 4}},
+        })
+        self.assertEqual(got, {"cpu_percent": 20.0, "memory_bytes": 600, "rx_bytes": 4, "tx_bytes": 6})
+
+    def test_leitura_vazia(self):
+        self.assertEqual(app_control.usage_from_stats({})["cpu_percent"], 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()
