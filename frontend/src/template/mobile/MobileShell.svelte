@@ -12,6 +12,7 @@
   import { formatUptime } from '../../lib/host.js';
   import { formatWhen } from '../../lib/versions.js';
   import AppVersions from '../../components/AppVersions.svelte';
+  import DataWarning from '../../components/DataWarning.svelte';
   import Loading from '../../components/Loading.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
 
@@ -99,6 +100,8 @@
             </div>
           </div>
         </div>
+
+        {#if d?.data_warning}<DataWarning name={selectedApp} warning={d.data_warning} />{/if}
 
         {#key selectedApp}<AppVersions name={selectedApp} />{/key}
 
