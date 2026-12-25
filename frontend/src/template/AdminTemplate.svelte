@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import './template.css';
-  import { themeState, resolvedTheme, activeRoute, WALLPAPERS } from './store.js';
+  import { themeState, resolvedTheme, activeRoute, hostDetail, WALLPAPERS } from './store.js';
   import { resolveTheme } from '../lib/contrast.js';
   import { measureWallpaper } from '../lib/wallpaper.js';
   import Sidebar from './components/Sidebar.svelte';
@@ -20,6 +20,7 @@
   import SetupProblem from '../components/SetupProblem.svelte';
   import { api } from '../lib/api.js';
   import Loading from '../components/Loading.svelte';
+  import SensorsDetail from '../components/SensorsDetail.svelte';
 
   let isSmallScreen = false;
 
@@ -143,6 +144,9 @@
         </main>
       </div>
     </div>
+  {/if}
+  {#if !bare && $hostDetail === 'sensors'}
+    <SensorsDetail onClose={() => hostDetail.set(null)} />
   {/if}
 </div>
 
