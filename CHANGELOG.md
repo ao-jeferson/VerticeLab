@@ -25,6 +25,10 @@
 - **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.
 
 ### Correções
+- **Token do GitHub:** o assistente recusa um token que só lê o repositório e explica qual permissão falta.
+- **Instalação de apps:** a Loja e a troca de versão esperam o Komodo terminar e mostram o motivo quando a instalação falha.
+- **Envio recusado:** se o repositório recusa o envio, o painel desfaz a publicação. O app não aparece na lista nem vai junto na próxima.
+- **Portas:** o endereço do app aparece também quando o `docker-compose.yml` próprio declara a porta em outro formato.
 - **Publicação:** publicar de novo um app sem mudanças repete o pedido de deploy, útil quando o Komodo recusou o anterior.
 - **Versões dos apps:** a mensagem distingue voltar, avançar e aplicar uma versão.
 - **Assistente:** com o banco indisponível ou uma conta de instalação anterior, a tela explica o que houve em vez de só pedir login. O `install.sh` corrige a senha do banco quando o `infra/.env` é recriado.
