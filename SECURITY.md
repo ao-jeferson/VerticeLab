@@ -48,5 +48,5 @@ O que isso implica:
 
 As imagens de `infra/docker-compose.yml` não usam `latest`. cloudflared, Komodo
 Core/Periphery e Kopia estão fixados em versão exata. Traefik, Postgres e MongoDB
-seguem uma linha (`v3.2`, `16-alpine`, `7`) e recebem correções dentro dela.
+seguem uma linha (`v3.6`, `16-alpine`, `7`) e recebem correções dentro dela.
 Atualize por pull request, com o Core e o Periphery do Komodo sempre juntos.
