@@ -2,7 +2,7 @@
   import { Cpu, MemoryStick, ArrowLeftRight, Clock, RefreshCw, Plus, ExternalLink, MoreVertical, Thermometer, Globe, ArrowRight, Database, HardDrive } from 'lucide-svelte';
   import { system, containers, routes, backups } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
-  import { formatUptime } from '../../lib/host.js';
+  import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { activeRoute, hostDetail, storeApp } from '../store.js';
   import Loading from '../../components/Loading.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
@@ -139,23 +139,34 @@
       <div class="card-foot">{$backups.data ? `${$backups.data.backups.length} backup(s) em ${$backups.data.dir}` : 'Sem dados de backup'}</div>
     </div>
 
-    <div class="bottom-card vl-glass">
-      <div class="card-head">
+    <button type="button" class="bottom-card vl-glass storage-card" on:click={() => hostDetail.set('storage')}>
+      <span class="card-head">
         <span class="card-title"><HardDrive size={16} /> Armazenamento</span>
-        <span class="card-meta">{s?.disks?.[0] ? `${s.disks[0].percent}% usado` : 'Sem dados'}</span>
-      </div>
-      <div class="storage-list">
-        {#each s?.disks ?? [] as d}
-          <div><span class="dot blue"></span> {d.mount} <b>{d.used_gb} de {d.total_gb} GB</b></div>
-        {:else}
-          <div class="muted">Sem dados de disco.</div>
-        {/each}
-      </div>
-    </div>
+        <span class="card-meta">ver detalhes</span>
+      </span>
+      {#each s?.disks ?? [] as d}
+        <span class="disk">
+          <span class="disk-line"><span class="disk-name">{d.model || d.type} · {d.device}</span> <b>{d.percent != null ? `${d.percent}%` : '—'}</b></span>
+          <span class="kpi-bar"><span class="kpi-bar-fill" class:full={fullVolumes([d], 85).length} style="width: {d.percent ?? 0}%"></span></span>
+          <span class="disk-sub">{d.percent != null ? `${d.used_gb} de ${d.total_gb} GB` : s.disks_loading ? 'Lendo a ocupação…' : d.volumes.length ? 'Ocupação indisponível' : `${d.size_gb} GB, sem volume montado`}</span>
+        </span>
+      {:else}
+        <span class="disk-sub">{$system.loading ? 'Lendo os discos…' : 'Nenhum disco encontrado.'}</span>
+      {/each}
+    </button>
   </div>
 </section>
 
 <style>
+  .storage-card { color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .storage-card:hover { border-color: var(--vl-border-strong); }
+  .disk { display: flex; flex-direction: column; gap: 4px; }
+  .disk-line { display: flex; gap: 8px; font-size: 13px; }
+  .disk-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .disk-sub { font-size: 12px; color: var(--vl-text-muted); }
+  .kpi-bar-fill { display: block; }
+  .kpi-bar-fill.full { background: var(--vl-red); }
+
   .page {
     display: flex;
     flex-direction: column;

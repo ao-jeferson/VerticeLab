@@ -31,9 +31,11 @@
 - **Aparência salva:** tema, cores e papel de parede continuam depois de recarregar a página, e a tela abre no celular pela aba Mais.
 - **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.
 - **Sensores do host:** a temperatura é a do processador e abre a lista de todos os sensores (discos, memória, placa de vídeo e placa-mãe). Processador, memória, temperatura e uptime atualizam a cada 5 segundos.
+- **Armazenamento por disco:** o percentual de cada disco do host e, ao clicar, os volumes, a saúde SMART e o teste rápido ou completo, quando o disco oferece. O alerta de disco cheio vale para todos os volumes.
 - **Configurações em seções:** Geral, Usuários, Serviços, Notificações, Variáveis e Administração, no lugar de uma página única. As duas últimas só aparecem para administradores.
 - **VerticeLab como uma stack:** em Configurações e em Operação, os containers da plataforma viram uma linha só, que abre para mostrar cada um.
 - **Administração do servidor:** em Configurações → Administração, administradores mudam o nome e o fuso do servidor, buscam e instalam atualizações do sistema, reiniciam e desligam. Atualizar, reiniciar e desligar pedem a senha, e toda ação fica registrada. Riscos em `SECURITY.md`.
+- **Atualizações automáticas:** em Administração, liga ou desliga a instalação diária de correções pelo `unattended-upgrades`. O servidor não reinicia sozinho.
 - **Espaço do Docker:** em Administração, mostra o que dá para liberar e apaga cache de build, sobras e, se você marcar, imagens sem uso. Volumes e containers não são tocados.
 - **Serviços e logs do sistema:** em Administração, lista os serviços em execução ou com falha, mostra as últimas 200 linhas do log e reinicia um serviço com a senha. Docker, rede e serviços internos do systemd ficam bloqueados.
 
