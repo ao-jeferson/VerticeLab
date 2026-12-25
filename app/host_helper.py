@@ -6,6 +6,7 @@ e o remove ao terminar. Passe comandos fixos no código: quem escolhe os argumen
 controla o que roda no host.
 """
 
+import uuid
 from typing import NamedTuple
 
 import docker
@@ -13,6 +14,8 @@ import requests
 
 UI_CONTAINER = "verticelab-ui"
 LABEL = "verticelab.helper"
+# Distingue os auxiliares deste processo dos que sobraram de um anterior.
+OWNER = uuid.uuid4().hex
 
 
 class Result(NamedTuple):
@@ -41,7 +44,7 @@ def run(
     container = client.containers.create(
         image,
         command=argv,
-        labels={LABEL: "1"},
+        labels={LABEL: OWNER},
         network_mode="none",
         read_only=True,
         security_opt=["no-new-privileges"],
@@ -68,4 +71,5 @@ def run(
 def remove_leftovers() -> None:
     """Remove auxiliares que sobraram de um painel encerrado no meio de uma chamada."""
     for container in docker.from_env().containers.list(all=True, filters={"label": LABEL}):
-        container.remove(force=True)
+        if container.labels.get(LABEL) != OWNER:
+            container.remove(force=True)

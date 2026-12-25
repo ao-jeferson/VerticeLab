@@ -9,7 +9,7 @@
   import AppearanceView from '../views/AppearanceView.svelte';
   import { mobileTab, storeApp, themeState, hostDetail } from '../store.js';
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
-  import { formatUptime } from '../../lib/host.js';
+  import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { formatWhen } from '../../lib/versions.js';
   import { PLATFORM_PROJECT, appChoices } from '../../lib/stacks.js';
   import AppVersions from '../../components/AppVersions.svelte';
@@ -25,10 +25,9 @@
 
   $: s = $system.data;
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
-  $: diskPercent = s?.disks?.[0]?.percent ?? 0;
   $: services = ($routes.data?.routes ?? []).map((r) => ({ name: r.name, sub: r.host, ok: r.ok }));
   $: alerts = [
-    ...(diskPercent > 85 ? [`Disco ${diskPercent}% usado`] : []),
+    ...fullVolumes(s?.disks, 85).map((v) => `Disco ${v.device} (${v.mount}) ${v.percent}% usado`),
     ...(memPercent > 90 ? [`Memória ${memPercent}% usada`] : []),
     ...(d?.drift?.state === 'drift' ? [`Drift em ${selectedApp}: o estado difere do Git`] : []),
   ];
@@ -214,11 +213,14 @@
           <strong>{lastBackup ? lastBackup.created : 'Nenhum backup'}</strong>
           <small>{lastBackup ? lastBackup.name : 'Crie um backup pela tela de Operação'}</small>
         </div>
-        <div class="m-card vl-glass">
-          <div class="m-sum-top"><HardDrive size={15} /> <span>Armazenamento</span></div>
-          <strong>{s?.disks?.[0] ? `${diskPercent}% usado` : '—'}</strong>
-          <small>{s?.disks?.[0] ? `${s.disks[0].used_gb} de ${s.disks[0].total_gb} GB` : ''}</small>
-        </div>
+        <button type="button" class="m-card vl-glass m-storage" on:click={() => hostDetail.set('storage')}>
+          <span class="m-sum-top"><HardDrive size={15} /> <span>Armazenamento</span></span>
+          {#each s?.disks ?? [] as d}
+            <span class="m-disk"><small>{d.device}</small> <strong>{d.percent != null ? `${d.percent}%` : '—'}</strong></span>
+          {:else}
+            <strong>—</strong>
+          {/each}
+        </button>
       </div>
       {/if}
     </main>
@@ -239,6 +241,9 @@
 </div>
 
 <style>
+  .m-storage { color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .m-disk { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+
   .mobile-shell {
     max-width: 430px;
     margin: 0 auto;

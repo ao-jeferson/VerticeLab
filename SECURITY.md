@@ -16,6 +16,8 @@ Resposta inicial é um esforço de boa vontade; o projeto ainda não tem SLA.
   expõe somente leitura. Para o resto, o painel cria containers auxiliares de vida curta
   (`app/host_helper.py`), sem rede e só com o acesso de cada operação, em vez de manter
   privilégio permanente no container exposto na rede.
+  A ocupação dos discos monta `/` somente leitura no auxiliar. O SMART recebe um disco por
+  vez, com `SYS_RAWIO` (SATA e USB) ou `SYS_ADMIN` (NVMe). Só administradores iniciam testes.
 - O terminal web por container é desligado por padrão (`TERMINAL_TOKEN` vazio).
 - O dashboard do Traefik não fica mais em entrypoint inseguro, mas a rota
   `traefik.<domínio>` continua acessível pela borda. Proteja-a.
