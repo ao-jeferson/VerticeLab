@@ -22,7 +22,7 @@ AUTH_FILE = Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.jso
 SESSIONS_FILE = Path(os.getenv("VERTICELAB_SESSIONS_FILE", "/var/lib/verticelab/sessions.json"))
 SESSION_COOKIE = "vl_session"
 SESSION_TTL = 12 * 3600
-MIN_PASSWORD_LEN = 8
+MIN_PASSWORD_LEN = 3
 DEFAULT_USER = "jef"
 # Senha inicial. Pode ser trocada por VERTICELAB_DEFAULT_PASSWORD antes do primeiro start.
 DEFAULT_PASSWORD = os.getenv("VERTICELAB_DEFAULT_PASSWORD") or "vertice!0"

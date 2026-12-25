@@ -25,6 +25,13 @@
 - **Stacks com rede compartilhada:** agrupar containers em Configurações cria uma stack (ex.: `arr`) com uma rede Docker própria; os containers da stack se comunicam pelo nome.
 - **Canais de notificação:** Telegram (bot + chat), MQTT (broker, tópico) e Push (Web Push no navegador), com teste de envio por canal.
 
+### v2.8.2 — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
+
+- **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, backup do estado, recriar a UI, checar saúde e permitir voltar à versão anterior.
+- **Gerenciamento de containers criados pela loja:** na página de detalhes, atualizar, parar, pausar, reiniciar, desinstalar e demais ações úteis.
+- **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
+- **Imutabilidade:** cada mudança de configuração vira uma versão nova (YAML e variáveis versionados no Git), sem alterar o estado em execução. Permite comparar, aplicar e voltar a uma versão anterior.
+
 ### v2.9 — Hardware, Rede & Segurança (HexCasa + Cosmos)
 - **Saúde de Discos (SMART):** Temperatura e status de HDs/NVMe/MergerFS no Monitoramento.
 - **Middlewares Traefik (estilo Cosmos):** Ativar/desativar Rate Limit e GeoBlock por rota direto na interface.

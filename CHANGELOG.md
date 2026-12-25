@@ -1,5 +1,20 @@
 # Changelog
 
+## Não lançado
+
+### Novidades
+- **Configuração versionada:** cada alteração do `infra/.env` vira uma versão. Voltar e avançar trocam a versão ativa.
+- **Variáveis em Configurações:** segredos ficam ocultos e a API não devolve seus valores.
+- **Serviços:** "Reiniciar container" mantém a configuração. "Voltar aos valores de instalação (Limpeza)" recria o serviço com as variáveis atuais e pede a senha do administrador.
+- **Stacks:** containers agrupados compartilham uma rede Docker própria.
+- **Notificações:** painel e sino, com canais Telegram, MQTT e Web Push.
+- **Recuperação de senha:** código de 6 dígitos, válido por 15 minutos e de uso único.
+- **Configurações em módulos**, com idiomas pt-BR e en.
+- **Assistente de primeiro uso** antes do login, com data de instalação e reset.
+
+### Alterações
+- Senha mínima passou a ser de 3 caracteres.
+
 ## v3.5.0
 
 ### Novidades

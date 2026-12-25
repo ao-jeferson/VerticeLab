@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import admin_sync
+import config_history
 import notify
 import auth as authn
 import setup_store as setupdb
@@ -1010,6 +1011,125 @@ def container_action(name: str, action: str = Query(..., pattern="^(start|stop|r
         return {"status": "ok", "message": f"Container {name}: {action} executado."}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+
+
+# ---------- Variáveis de ambiente (infra/.env) ----------
+ENV_LOCKED_KEYS = {admin_sync.INSTALLED_AT_KEY, "VERTICELAB_HOST_INFRA"}
+ENV_SECRET_HINTS = ("PASSWORD", "SECRET", "TOKEN", "PASSKEY", "API_KEY")
+ENV_KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]{1,63}$")
+
+
+class EnvUpdate(BaseModel):
+    value: str
+
+
+class EnvRecreate(BaseModel):
+    container: str
+    password: str
+
+
+def _env_is_secret(key: str) -> bool:
+    return any(hint in key for hint in ENV_SECRET_HINTS)
+
+
+@app.get("/api/env")
+def env_list(request: Request):
+    _require_admin(request)
+    items = []
+    for key, value in sorted(admin_sync._read_env().items()):
+        if key in ENV_LOCKED_KEYS:
+            continue
+        secret = _env_is_secret(key)
+        items.append({
+            "key": key,
+            "secret": secret,
+            "has_value": bool(value.strip()),
+            # Segredos nunca saem da API: a tela mostra só se há valor salvo.
+            "value": "" if secret else value,
+        })
+    return {"items": items}
+
+
+@app.put("/api/env/{key}")
+def env_update(key: str, req: EnvUpdate, request: Request):
+    actor = _require_admin(request)
+    if key in ENV_LOCKED_KEYS or not ENV_KEY_RE.match(key):
+        raise HTTPException(status_code=400, detail="Variável não editável.")
+    if key not in admin_sync._read_env():
+        raise HTTPException(status_code=404, detail="Variável não encontrada no infra/.env.")
+    value = req.value.strip()
+    if "\n" in value or "\r" in value:
+        raise HTTPException(status_code=400, detail="O valor não pode ter quebra de linha.")
+    if _env_is_secret(key) and not value:
+        # Campo de segredo vazio mantém o valor salvo.
+        return {"status": "ok", "message": "Valor mantido."}
+    config_history.before_change(actor["username"])
+    admin_sync.write_setting(key, value)
+    config_history.record_change(actor["username"], f"{key} alterada")
+    _log_activity("configuração", f"variável {key} alterada (valor não registrado)")
+    return {"status": "ok", "message": f"{key} salva. Reinicie o serviço para aplicar."}
+
+
+@app.get("/api/env/history")
+def env_history(request: Request):
+    _require_admin(request)
+    return config_history.view()
+
+
+@app.post("/api/env/history/{direction}")
+def env_history_move(direction: str, request: Request):
+    actor = _require_admin(request)
+    if direction not in ("back", "forward"):
+        raise HTTPException(status_code=400, detail="Use back ou forward.")
+    try:
+        version = config_history.move(direction)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    _log_activity("configuração", f"infra/.env {'voltou' if direction == 'back' else 'avançou'} para a versão {version['id']}")
+    return {"status": "ok", "message": "Versão aplicada no infra/.env. Recrie o serviço para aplicar os valores."}
+
+
+@app.post("/api/env/recreate")
+def env_recreate(req: EnvRecreate, request: Request):
+    """Voltar aos valores de instalação (Limpeza): recria o serviço pelo Compose com o infra/.env atual."""
+    actor = _require_admin(request)
+    if not authn.check_credentials(actor["username"], req.password):
+        raise HTTPException(status_code=403, detail="Senha incorreta.")
+    try:
+        c = docker.from_env().containers.get(req.container)
+    except docker.errors.NotFound:
+        raise HTTPException(status_code=404, detail="Container não encontrado.")
+    project = c.labels.get("com.docker.compose.project", "")
+    service = c.labels.get("com.docker.compose.service", "")
+    if not project or not service:
+        raise HTTPException(status_code=409, detail="Container não criado pelo Compose; reinicie-o pela lista de containers.")
+    infra = os.getenv("VERTICELAB_HOST_INFRA", "")
+    compose_file = Path(infra) / "docker-compose.yml"
+    env_file = Path(infra) / ".env"
+    if not compose_file.exists() or not env_file.exists():
+        raise HTTPException(status_code=500, detail="docker-compose.yml ou .env não encontrado no infra.")
+    cmd = [
+        "docker", "compose", "-p", project,
+        "-f", str(compose_file), "--env-file", str(env_file),
+        "up", "-d", "--force-recreate", "--no-deps", service,
+    ]
+
+    def run():
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        _invalidate("containers")
+        _log_activity("configuração", f"serviço {service} recriado (código {result.returncode})")
+
+    _log_activity("configuração", f"Limpeza: serviço {service} recriado com os valores de instalação")
+    if service == "verticelab-ui":
+        # A própria UI está respondendo: recria em segundo plano para a resposta sair antes.
+        threading.Thread(target=run, daemon=True).start()
+        return {"status": "queued", "message": "A UI será recriada em instantes. Recarregue a página."}
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    _invalidate("containers")
+    _log_activity("configuração", f"serviço {service} recriado (código {result.returncode})")
+    if result.returncode != 0:
+        raise HTTPException(status_code=500, detail=f"Falha ao recriar {service}. Veja os logs do container.")
+    return {"status": "ok", "message": f"{service} recriado com as variáveis atuais."}
 
 
 @app.post("/api/files/save")
