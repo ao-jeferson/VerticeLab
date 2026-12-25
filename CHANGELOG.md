@@ -40,6 +40,8 @@
 
 ### Correções
 - **Apps & GitOps:** trocar de versão não mostra mais um falso aviso de drift. Durante o deploy, o app aparece como "atualizando".
+- **Apps & GitOps:** as versões dos apps continuam disponíveis depois de recriar ou atualizar o painel, que baixa o repositório de novo sozinho.
+- **Apps & GitOps:** o VerticeLab aparece como um item só no seletor e na contagem do menu, e a tela abre no primeiro app instalado.
 - **Apps & GitOps:** o seletor mostra o app aberto, em vez de ficar vazio.
 - **Horários:** a linha do tempo, as notificações e as implantações usam o fuso de quem olha, como a lista de versões.
 - **Token do GitHub:** o assistente recusa um token que só lê o repositório e explica qual permissão falta.
