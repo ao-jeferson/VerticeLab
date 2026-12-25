@@ -57,4 +57,5 @@ export const themeState = writable({
 });
 
 export const activeRoute = writable('inicio'); // 'inicio' | 'gitops' | 'loja' | 'operacao' | 'aparencia'
+export const settingsSection = writable('geral');
 export const mobileTab = writable('inicio'); // 'inicio' | 'apps' | 'loja' | 'alertas' | 'mais'
