@@ -2,6 +2,7 @@
   import { GitPullRequest, FolderGit2, AlertTriangle } from 'lucide-svelte';
   import { readable } from 'svelte/store';
   import { apps, appGitops } from '../../lib/live.js';
+  import AppVersions from '../../components/AppVersions.svelte';
 
   let chosen = null;
   $: selected = chosen ?? $apps.data?.apps?.[0]?.name ?? null;
@@ -100,6 +101,8 @@
     {#if d?.git?.error}
       <p class="muted">Erro ao ler o Git: {d.git.error}</p>
     {/if}
+
+    {#key selected}<AppVersions name={selected} />{/key}
 
     <div class="split-grid">
       <div class="panel vl-glass">

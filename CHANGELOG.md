@@ -13,6 +13,7 @@
 - **Assistente de primeiro uso** antes do login, com data de instalação e reset.
 
 - **Stacks imutáveis:** o histórico do compose de cada stack vem do Git. Voltar, avançar ou aplicar uma versão cria um commit novo; nada é editado no lugar.
+- **Tela de versões dos apps:** em Apps & GitOps, lista as versões de cada app e permite voltar, avançar ou aplicar uma delas, com confirmação. Só administradores trocam a versão.
 - **Acesso direto ao domínio:** opção no assistente para usar HTTPS com Let's Encrypt, sem Cloudflare Tunnel.
 
 ### Alterações
