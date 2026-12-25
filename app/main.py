@@ -722,13 +722,13 @@ async def get_network_info():
     except Exception:
         wan_ip = "Indisponível"
 
-    lan_ip = os.getenv("LAN_IP", "192.168.0.253")
-    tailscale_ip = os.getenv("TAILSCALE_IP", "100.73.59.108")
+    lan_ip = admin_sync.read_setting("LAN_IP") or None
+    tailscale_ip = admin_sync.read_setting("TAILSCALE_IP") or None
     return {
         "wan_ip": wan_ip,
         "lan_ip": lan_ip,
         "tailscale_ip": tailscale_ip,
-        "tailscale_status": "connected" if tailscale_ip else "disconnected",
+        "tailscale_status": "connected" if tailscale_ip else "not_configured",
         "interfaces": METRICS["net"],
         "history": METRICS["net_history"],
         "sampled_at": METRICS["sampled_at"],
@@ -896,8 +896,9 @@ def _extract_container_url(c) -> str:
         if bindings and isinstance(bindings, list):
             hp = bindings[0].get("HostPort")
             if hp:
-                lan_ip = os.getenv("LAN_IP", "192.168.0.253")
-                return f"http://{lan_ip}:{hp}"
+                # Sem LAN_IP não dá para montar um link que funcione fora do host.
+                lan_ip = admin_sync.read_setting("LAN_IP")
+                return f"http://{lan_ip}:{hp}" if lan_ip else ""
     return ""
 
 
@@ -1157,10 +1158,10 @@ def get_activity():
 
 @app.get("/api/settings/network")
 def get_network_settings():
-    tailscale_ip = os.getenv("TAILSCALE_IP", "").strip()
+    tailscale_ip = admin_sync.read_setting("TAILSCALE_IP")
     return {
         "ui_port": os.getenv("VERTICELAB_UI_PORT", "").strip() or None,
-        "lan_ip": os.getenv("LAN_IP", "").strip() or None,
+        "lan_ip": admin_sync.read_setting("LAN_IP") or None,
         "tailscale_ip": tailscale_ip or None,
         "tailscale_status": "connected" if tailscale_ip else "not_configured",
     }

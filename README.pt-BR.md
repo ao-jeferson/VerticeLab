@@ -54,16 +54,12 @@ Ao final, o script mostra a mensagem `Base instalada`.
 
 Abra `http://IP-DA-VM:8000` no navegador.
 
-**Login inicial:** use o usuário e a senha padrão definidos em `app/auth.py` (`DEFAULT_USER` e `DEFAULT_PASSWORD`). A senha padrão pode ser trocada pela variável `VERTICELAB_DEFAULT_PASSWORD`, e o assistente exige a troca no primeiro acesso.
+O assistente abre automaticamente, em cinco etapas. Não é preciso fazer login antes.
 
-> Para mudar a senha padrão antes do primeiro start, defina `VERTICELAB_DEFAULT_PASSWORD` no ambiente do `docker compose` antes de subir a base. Se o painel já estiver no ar, a troca é feita pelo próprio assistente.
+### 1. Administrador
+Escolha o usuário e a senha do administrador do painel. A senha precisa de pelo menos 3 caracteres; use uma longa, porque o acesso ao painel equivale a controle do host.
 
-Depois do login, o assistente abre automaticamente em cinco etapas:
-
-### 1. Senha
-A senha padrão precisa ser trocada antes de continuar. Use no mínimo 8 caracteres, diferentes do usuário.
-
-![Etapa de senha](docs/img/assistente-2-senha.png)
+![Etapa do administrador](docs/img/assistente-2-senha.png)
 
 ### 2. Domínio
 Informe o domínio (por exemplo `seudominio.com`) e, se tiver, o token do Cloudflare Tunnel. O token é opcional: sem ele, o `cloudflared` não sobe.
