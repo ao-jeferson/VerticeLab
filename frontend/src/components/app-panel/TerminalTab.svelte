@@ -42,6 +42,8 @@
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(screen);
+    // Ajusta antes do foco: com o tamanho padrão, o navegador rolaria o painel até o cursor.
+    fit.fit();
     term.onData((data) => send({ type: 'input', data }));
     term.onResize(({ cols, rows }) => send({ type: 'resize', cols, rows }));
     observer = new ResizeObserver(() => fit.fit());
@@ -97,9 +99,9 @@
 </div>
 
 <style>
-  .terminal { display: flex; flex-direction: column; gap: 10px; height: 100%; }
-  .bar { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
-  .screen { flex: 1; min-height: 200px; padding: 10px; border-radius: 12px; background: #0b0d11; overflow: hidden; }
+  .terminal { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 240px; }
+  .bar { flex: none; display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .screen { flex: 1 1 0; min-height: 0; padding: 10px; border-radius: 12px; background: #0b0d11; overflow: hidden; }
   form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
   label { display: flex; flex-direction: column; gap: 6px; width: min(320px, 100%); font-size: 12.5px; color: var(--vl-text-muted); }
   p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
