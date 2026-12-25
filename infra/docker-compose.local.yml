@@ -1,0 +1,11 @@
+# Override do modo só por IP (sem domínio), usado pelo assistente com:
+# docker compose -f docker-compose.yml -f docker-compose.local.yml
+# Sem domínio não há rotas no Traefik, então o Komodo publica a própria porta.
+# O tráfego é HTTP puro: use só na rede local ou por VPN.
+# O Kopia não publica porta de propósito (ver SECURITY.md).
+services:
+  komodo-core:
+    ports:
+      - "9120:9120"
+    environment:
+      KOMODO_HOST: http://${LAN_IP:-localhost}:9120

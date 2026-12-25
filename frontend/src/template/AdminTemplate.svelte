@@ -48,7 +48,11 @@
     loaded = true;
   }
 
+  // Administrador já criado, mas sem sessão: entra antes de retomar o assistente.
+  $: setupLogin = setupPending && !setupStatus.needs_account && !setupStatus.authenticated;
+
   async function onLogin() {
+    if (setupPending) { await loadSession(); return; }
     user = await api('/api/auth/me').catch(() => null);
     if (user?.language) setLocale(user.language);
   }
@@ -88,8 +92,10 @@
     <main class="vl-bare">
       {#if !loaded}
         <p class="muted">Carregando…</p>
+      {:else if setupLogin}
+        <LoginView on:login={onLogin} />
       {:else if setupPending}
-        <SetupWizard status={setupStatus} on:done={setupDone} on:reset={() => location.reload()} />
+        <SetupWizard status={setupStatus} on:done={setupDone} on:login={() => (setupStatus = { ...setupStatus, needs_account: false, authenticated: false })} on:reset={() => location.reload()} />
       {:else}
         <LoginView on:login={onLogin} />
       {/if}

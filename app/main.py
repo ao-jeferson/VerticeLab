@@ -11,6 +11,7 @@ import subprocess
 import tarfile
 import threading
 import time
+import uuid
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
@@ -25,6 +26,8 @@ from pydantic import BaseModel
 
 import admin_sync
 import config_history
+import host_net
+import infra_apply
 import notify
 import auth as authn
 import setup_store as setupdb
@@ -39,8 +42,24 @@ GIT_BRANCH = os.getenv("GIT_BRANCH", "main")
 GIT_USER_NAME = os.getenv("GIT_USER_NAME", "VerticeLab")
 GIT_USER_EMAIL = os.getenv("GIT_USER_EMAIL", "verticelab@localhost")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
-TRAEFIK_API_URL = os.getenv("TRAEFIK_API_URL", "http://verticelab-traefik:8080")
+# Vazio: a API é lida pela rota interna do Traefik (ver _traefik_api). Defina só para usar outro endereço.
+TRAEFIK_API_URL = os.getenv("TRAEFIK_API_URL", "")
 REPO_DIR = Path("/tmp/verticelab-gitops")
+# Muda a cada início do processo: o assistente usa para saber que o painel já reiniciou.
+BOOT_ID = uuid.uuid4().hex
+
+
+def _load_platform_config() -> None:
+    """Lê do infra/.env o que o assistente grava. O arquivo vale mais que o ambiente do container."""
+    global DOMAIN, GIT_REPO_URL, GIT_BRANCH, GIT_USER_EMAIL, GITHUB_TOKEN
+    DOMAIN = admin_sync.read_setting("DOMAIN")
+    GIT_REPO_URL = admin_sync.read_setting("GIT_REPO_URL")
+    GIT_BRANCH = admin_sync.read_setting("GIT_BRANCH") or "main"
+    GIT_USER_EMAIL = admin_sync.read_setting("GIT_USER_EMAIL") or "verticelab@localhost"
+    GITHUB_TOKEN = admin_sync.read_setting("GITHUB_TOKEN")
+
+
+_load_platform_config()
 CATALOG_FILE = Path("data/selfhst-index.json")
 
 FEATURED_DEFAULTS = {
@@ -273,7 +292,7 @@ def get_admin_config():
         "git_repo_url": GIT_REPO_URL or "Não configurado",
         "git_branch": GIT_BRANCH,
         "github_token_configured": bool(GITHUB_TOKEN),
-        "traefik_api_url": TRAEFIK_API_URL,
+        "traefik_api_url": _traefik_api()[0],
         "dns_type": os.getenv("DNS_TYPE", "adguard"),
         "dns_api_url": os.getenv("DNS_API_URL", ""),
         "webhook_url": os.getenv("WEBHOOK_URL", ""),
@@ -889,7 +908,8 @@ def _extract_container_url(c) -> str:
     for k, v in (c.labels or {}).items():
         if k.startswith("traefik.http.routers.") and k.endswith(".rule"):
             m = re.search(r"Host\(`([^`]+)`\)", str(v))
-            if m:
+            # Sem domínio o rótulo fica como "komodo.": vale a porta publicada.
+            if m and not m.group(1).endswith("."):
                 return f"https://{m.group(1)}"
     ports = c.attrs.get("NetworkSettings", {}).get("Ports", {}) or {}
     for _, bindings in ports.items():
@@ -948,10 +968,27 @@ async def _check_route_health(url: str) -> dict:
     return res
 
 
+def _traefik_api() -> tuple[str, dict]:
+    """Endereço e cabeçalhos da API do Traefik.
+
+    A porta 8080 fica desligada (insecure: false), então a API é lida pela mesma rota
+    do dashboard, dentro da rede proxy. No modo direto essa rota só existe em HTTPS.
+    """
+    if TRAEFIK_API_URL:
+        return TRAEFIK_API_URL, {}
+    scheme = "https" if admin_sync.read_setting("TRAEFIK_ENTRYPOINT") == "websecure" else "http"
+    return f"{scheme}://verticelab-traefik", {"Host": f"traefik.{DOMAIN}"}
+
+
 async def _build_routes():
+    if not DOMAIN:
+        # Só por IP: o Traefik não sobe e os apps publicam portas.
+        return {"routes": []}
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            resp = await client.get(f"{TRAEFIK_API_URL}/api/http/routers")
+        base, headers = _traefik_api()
+        # Sem verificação só nesta chamada interna: o certificado é do domínio, não do nome do container.
+        async with httpx.AsyncClient(timeout=3.0, verify=bool(TRAEFIK_API_URL)) as client:
+            resp = await client.get(f"{base}/api/http/routers", headers=headers)
             resp.raise_for_status()
             routers = [r for r in resp.json() if r.get("provider") == "docker"]
 
@@ -960,7 +997,9 @@ async def _build_routes():
         for r in routers:
             rule = r.get("rule", "")
             m = re.search(r"Host\(`([^`]+)`\)", rule)
-            host = m.group(1) if m else ""
+            if not m:
+                continue  # Regra interna, como o redirecionamento para HTTPS: não é um app.
+            host = m.group(1)
             url = f"https://{host}" if host else ""
             app_name = r.get("name", "").split("@")[0]
             routes.append({
@@ -1104,32 +1143,26 @@ def env_recreate(req: EnvRecreate, request: Request):
         raise HTTPException(status_code=404, detail="Container não encontrado.")
     project = c.labels.get("com.docker.compose.project", "")
     service = c.labels.get("com.docker.compose.service", "")
-    if not project or not service:
-        raise HTTPException(status_code=409, detail="Container não criado pelo Compose; reinicie-o pela lista de containers.")
-    infra = os.getenv("VERTICELAB_HOST_INFRA", "")
-    compose_file = Path(infra) / "docker-compose.yml"
-    env_file = Path(infra) / ".env"
-    if not compose_file.exists() or not env_file.exists():
+    if project != "verticelab" or not service:
+        raise HTTPException(status_code=409, detail="Este container não faz parte da infra do VerticeLab; reinicie-o pela lista de containers.")
+    try:
+        infra_apply.infra_dir()
+    except RuntimeError:
         raise HTTPException(status_code=500, detail="docker-compose.yml ou .env não encontrado no infra.")
-    cmd = [
-        "docker", "compose", "-p", project,
-        "-f", str(compose_file), "--env-file", str(env_file),
-        "up", "-d", "--force-recreate", "--no-deps", service,
-    ]
-
-    def run():
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-        _invalidate("containers")
-        _log_activity("configuração", f"serviço {service} recriado (código {result.returncode})")
-
-    _log_activity("configuração", f"Limpeza: serviço {service} recriado com os valores de instalação")
-    if service == "verticelab-ui":
-        # A própria UI está respondendo: recria em segundo plano para a resposta sair antes.
-        threading.Thread(target=run, daemon=True).start()
-        return {"status": "queued", "message": "A UI será recriada em instantes. Recarregue a página."}
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    if service == infra_apply.UI_CONTAINER:
+        try:
+            infra_apply.recreate_ui()
+        except Exception as exc:
+            print(f"[configuração] falha ao recriar o painel: {type(exc).__name__}: {exc}", flush=True)
+            raise HTTPException(status_code=500, detail="Não foi possível recriar o painel. Veja os logs do verticelab-ui.")
+        _log_activity("configuração", "Limpeza: painel em recriação com as variáveis atuais")
+        return {"status": "queued", "message": "O painel será recriado em instantes. Recarregue a página em cerca de 20 segundos."}
+    try:
+        result = infra_apply.run_compose("up", "-d", "--force-recreate", "--no-deps", service)
+    except (OSError, subprocess.TimeoutExpired):
+        raise HTTPException(status_code=500, detail=f"Falha ao recriar {service}. Veja os logs do container.")
     _invalidate("containers")
-    _log_activity("configuração", f"serviço {service} recriado (código {result.returncode})")
+    _log_activity("configuração", f"Limpeza: serviço {service} recriado com as variáveis atuais (código {result.returncode})")
     if result.returncode != 0:
         raise HTTPException(status_code=500, detail=f"Falha ao recriar {service}. Veja os logs do container.")
     return {"status": "ok", "message": f"{service} recriado com as variáveis atuais."}
@@ -1662,6 +1695,28 @@ def _router_labels(app_id: str) -> str:
     ])
 
 
+# Portas da própria plataforma no host.
+RESERVED_HOST_PORTS = {80, 443, 8000, 9120, 51515}
+HOST_PORT_RE = re.compile(r'^\s*-\s*"?(\d+):\d+"?\s*$', re.MULTILINE)
+
+
+def _app_host_port(req: PublishRequest) -> int:
+    """Porta do host para o app quando não há domínio: a do app, se livre, ou a próxima livre."""
+    used = RESERVED_HOST_PORTS | host_net.listening_ports()
+    for file in (REPO_DIR / APPS_DIR).glob("*/docker-compose.yml"):
+        ports = [int(p) for p in HOST_PORT_RE.findall(file.read_text(encoding="utf-8"))]
+        if file.parent.name == req.app_id and ports:
+            return ports[0]  # App já publicado: mantém o endereço.
+        used.update(ports)
+    # Abaixo de 1024 ficam serviços do sistema: usa 8080 em diante.
+    port = req.port if req.port >= 1024 else 8080
+    while port in used:
+        port += 1
+    if port > 65535:
+        raise HTTPException(status_code=409, detail="Não há porta livre no servidor para este app.")
+    return port
+
+
 def _build_app_compose(req: PublishRequest) -> str:
     sub = (req.subdomain or req.app_id).strip().lower()
     middlewares = []
@@ -1697,6 +1752,18 @@ def _build_app_compose(req: PublishRequest) -> str:
     )
     net_block = "networks:\n  proxy:\n    external: true\n  internal:\n    driver: bridge\n" if req.with_postgres else "networks:\n  proxy:\n    external: true\n"
     app_nets = "      - proxy\n      - internal" if req.with_postgres else "      - proxy"
+    if DOMAIN:
+        expose = f"""    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
+{_router_labels(req.app_id)}
+      - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{mw_label}{rl_labels}
+"""
+    else:
+        # Sem domínio não há rota no Traefik: o app abre por http://IP:porta.
+        expose = "" if req.custom_compose else f"""    ports:
+      - "{_app_host_port(req)}:{req.port}"
+"""
     compose_content = req.custom_compose or f"""{net_block}
 services:
   {req.app_id}:
@@ -1707,14 +1774,16 @@ services:
 {app_nets}
     volumes:
       - /srv/stacks/{req.app_id}/data:/data
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
-{_router_labels(req.app_id)}
-      - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{mw_label}{rl_labels}
-{pg_service}"""
+{expose}{pg_service}"""
 
     return compose_content
+
+
+def _app_url(req: PublishRequest, compose: str) -> str:
+    if DOMAIN:
+        return f"https://{(req.subdomain or req.app_id).strip().lower()}.{DOMAIN}"
+    port = HOST_PORT_RE.search(compose)
+    return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{port.group(1)}" if port else "porta não publicada no compose"
 
 
 @app.post("/api/publish/preview")
@@ -1727,9 +1796,10 @@ def preview_publish(req: PublishRequest):
 @app.post("/api/publish")
 def publish_app(req: PublishRequest):
     _validate_publish_request(req)
-    compose_content = _build_app_compose(req)
-    sub = (req.subdomain or req.app_id).strip().lower()
+    # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
     _sync_apps_repo()
+    compose_content = _build_app_compose(req)
+    url = _app_url(req, compose_content)
 
     _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
     _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
@@ -1755,15 +1825,17 @@ def publish_app(req: PublishRequest):
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
         try:
-            httpx.post(webhook, json={"content": f"🚀 VerticeLab: App `{req.app_id}` publicada em https://{sub}.{DOMAIN}"}, timeout=2.0)
+            httpx.post(webhook, json={"content": f"🚀 VerticeLab: App `{req.app_id}` publicada em {url}"}, timeout=2.0)
         except Exception:
             pass
 
     if komodo_warnings:
         msg = f"App {req.app_id} enviada para o Git, mas o Komodo não confirmou o deploy: " + "; ".join(komodo_warnings)
     else:
-        msg = f"App {req.app_id} enviada para o Git e enviada ao Komodo para deploy em https://{sub}.{DOMAIN}"
-    return {"status": "published", "message": msg, "komodo_warnings": komodo_warnings}
+        msg = f"App {req.app_id} enviada para o Git e enviada ao Komodo para deploy em {url}"
+    if not DOMAIN and req.auth_mode == "auth":
+        msg += ". Sem domínio, o app abre direto pela porta, sem a tela de login do Authelia"
+    return {"status": "published", "message": msg, "url": url, "komodo_warnings": komodo_warnings}
 
 
 # ---------- Versões imutáveis dos apps (Git) ----------
@@ -2249,6 +2321,7 @@ class SetupConfigRequest(BaseModel):
     branch: str = "main"
     git_user_email: str = ""
     github_token: str = ""
+    check: bool = False  # consulta o repositório com o token (última etapa antes de concluir)
 
 
 class SetupResetRequest(BaseModel):
@@ -2259,9 +2332,22 @@ class SetupResetRequest(BaseModel):
 def start_setup_schema():
     try:
         setupdb.ensure_schema()
+        _apply_pending_config()
     except Exception as exc:
         # Não derruba o app: a UI mostra o estado do banco em /api/setup/status.
         print(f"[setup] banco de configuração indisponível: {type(exc).__name__}", flush=True)
+
+
+def _apply_pending_config() -> None:
+    """Instalações concluídas antes de o assistente gravar o infra/.env: aplica o que ficou só no banco."""
+    if not admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY) or admin_sync.read_setting("DOMAIN"):
+        return
+    cfg = setupdb.get_config()
+    if not cfg.get("domain"):
+        return
+    infra_apply.write_env(cfg)
+    _load_platform_config()
+    infra_apply.recreate_ui()
 
 
 def _require_session(request: Request) -> dict:
@@ -2290,7 +2376,7 @@ def _setup_status() -> dict:
         "complete": bool(admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY)),
         "installed_at": admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY) or None,
         "steps": {
-            "domain": bool(cfg.get("domain")),
+            "domain": bool(cfg.get("exposure") or cfg.get("domain")),
             "repo": bool(cfg.get("repo_url")),
             "github_token": bool(cfg.get("github_token")),
         },
@@ -2303,9 +2389,19 @@ class SetupAccountRequest(BaseModel):
 
 
 @app.get("/api/setup/status")
-def setup_status():
+def setup_status(request: Request):
     status = _setup_status()
     status["needs_account"] = authn.is_first_run()
+    status["boot_id"] = BOOT_ID
+    status["authenticated"] = bool(authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE)))
+    if status["authenticated"] and status["db_ok"] and not status["complete"]:
+        # Para retomar de onde parou. Os tokens nunca são devolvidos, só se existem.
+        cfg = _db(setupdb.get_config)
+        status["saved"] = {
+            key: cfg.get(key, "")
+            for key in ("domain", "exposure", "acme_email", "repo_url", "branch", "git_user_email")
+        }
+        status["saved"]["tunnel_token"] = bool(cfg.get("cloudflare_tunnel_token"))
     return status
 
 
@@ -2334,22 +2430,33 @@ def setup_create_account(req: SetupAccountRequest, response: Response):
 def setup_save_config(req: SetupConfigRequest, request: Request):
     _require_session(request)
     repo = req.repo_url.strip()
-    if not re.match(r"^https://\S+$", repo):
+    if not infra_apply.REPO_URL_RE.match(repo):
         raise HTTPException(status_code=400, detail="Informe a URL HTTPS do repositório.")
     branch = req.branch.strip() or "main"
     if not re.match(r"^[A-Za-z0-9._/-]{1,100}$", branch):
         raise HTTPException(status_code=400, detail="Branch inválida.")
-    values = {"repo_url": repo, "branch": branch, "git_user_email": req.git_user_email.strip()}
+    email = req.git_user_email.strip()
+    if email and not infra_apply.EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="E-mail dos commits inválido.")
+    values = {"repo_url": repo, "branch": branch, "git_user_email": email}
     token = req.github_token.strip()
     if token:
+        if not infra_apply.TOKEN_RE.match(token):
+            raise HTTPException(status_code=400, detail="Token do GitHub inválido: há espaços ou caracteres que não fazem parte dele.")
         values["github_token"] = token
+    warning = ""
+    if req.check:
+        try:
+            warning = infra_apply.check_repo(repo, branch, token or _db(setupdb.get_config).get("github_token", ""))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
     _db(setupdb.set_config, values)
     _log_activity("setup", "configuração do repositório salva")
-    return _setup_status()
+    return {**_setup_status(), "warning": warning}
 
 
 class SetupDomainRequest(BaseModel):
-    domain: str
+    domain: str = ""  # vazio: acesso só pelo IP
     cloudflare_tunnel_token: str = ""
     exposure: str = "tunnel"  # "tunnel" (Cloudflare) ou "direct" (portas 80/443 com HTTPS automático)
     acme_email: str = ""
@@ -2365,21 +2472,28 @@ DEPS_SERVICES = ["traefik", "cloudflared", "komodo-mongo", "komodo-core", "komod
 def setup_save_domain(req: SetupDomainRequest, request: Request):
     _require_session(request)
     domain = req.domain.strip().lower()
+    if not domain:
+        _db(setupdb.set_config, {"domain": "", "exposure": "local", "cloudflare_tunnel_token": "", "acme_email": ""})
+        _log_activity("setup", "acesso só pelo IP, sem domínio")
+        return _setup_status()
     if not DOMAIN_RE.match(domain):
-        raise HTTPException(status_code=400, detail="Informe um domínio válido, como exemplo.com.")
+        raise HTTPException(status_code=400, detail="Informe um domínio válido, como exemplo.com, ou deixe em branco.")
     exposure = req.exposure.strip().lower()
     if exposure not in ("tunnel", "direct"):
         raise HTTPException(status_code=400, detail="Escolha tunnel ou direct para a exposição.")
     values = {"domain": domain, "exposure": exposure}
     if exposure == "tunnel":
-        token = req.cloudflare_tunnel_token.strip()
+        try:
+            token = infra_apply.parse_tunnel_token(req.cloudflare_tunnel_token)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
         if token:
             values["cloudflare_tunnel_token"] = token
     else:
         # Modo direto não usa token: limpa um eventual token salvo antes.
         values["cloudflare_tunnel_token"] = ""
         email = req.acme_email.strip()
-        if email and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        if email and not infra_apply.EMAIL_RE.match(email):
             raise HTTPException(status_code=400, detail="E-mail do certificado inválido.")
         values["acme_email"] = email
     _db(setupdb.set_config, values)
@@ -2387,76 +2501,112 @@ def setup_save_domain(req: SetupDomainRequest, request: Request):
     return _setup_status()
 
 
-def _setup_deps(cfg: dict) -> None:
-    """Sobe Traefik, Cloudflare, Komodo e Kopia com o docker compose do host.
+@app.get("/api/setup/access")
+async def setup_access(request: Request):
+    """Endereços de acesso local e público para a configuração salva."""
+    _require_session(request)
+    cfg = _db(setupdb.get_config)
+    domain, exposure = cfg.get("domain", ""), cfg.get("exposure", "local")
+    # O IP que o navegador já usou é o mais confiável; senão, o da interface principal do servidor.
+    host = request.url.hostname or ""
+    lan = host if host_net.is_private_ipv4(host) else admin_sync.read_setting("LAN_IP") or host_net.lan_ip()
+    local = [{"name": "Painel", "url": f"http://{lan}:8000"}] if lan else []
+    if not domain and lan:
+        local.append({"name": "Komodo", "url": f"http://{lan}:9120"})
+    public, note = [], ""
+    if domain and (exposure == "direct" or cfg.get("cloudflare_tunnel_token")):
+        public = [
+            {"name": name, "url": f"https://{sub}.{domain}"}
+            for name, sub in (("Painel", "vertice"), ("Komodo", "komodo"), ("Kopia", "kopia"))
+        ]
+        note = (
+            "O DNS precisa apontar para este servidor, com as portas 80 e 443 liberadas."
+            if exposure == "direct"
+            else "No painel da Cloudflare, aponte estes endereços do túnel para http://verticelab-traefik:80."
+        )
+    elif domain:
+        note = "Sem o token do túnel, não há acesso público pelo domínio."
+    else:
+        try:
+            wan = await _cached_async("wan_ip", 600, _fetch_wan_ip)
+            public = [{"name": "Painel", "url": f"http://{wan}:8000"}]
+            note = "Só abre fora da sua rede se a porta 8000 do roteador chegar a este servidor. É HTTP, sem criptografia: prefira uma VPN."
+        except httpx.HTTPError:
+            note = "Não foi possível descobrir o IP público agora."
+    return {"local": local, "public": public, "public_note": note}
 
-    Usa o socket já montado em verticelab-ui. O domínio e o token do túnel vêm do
-    Postgres e entram como variáveis do processo, que têm prioridade sobre o .env.
-    """
-    infra = os.getenv("VERTICELAB_HOST_INFRA", "")
-    if not infra or not os.path.isfile(os.path.join(infra, "docker-compose.yml")):
-        print("[setup] VERTICELAB_HOST_INFRA ausente ou sem docker-compose.yml", flush=True)
-        raise HTTPException(status_code=500, detail="Infra não encontrada: rode o install.sh.")
-    direct = cfg.get("exposure") == "direct"
-    env = {
-        "PATH": os.getenv("PATH", "/usr/local/bin:/usr/bin:/bin"),
-        "DOMAIN": cfg["domain"],
-        "CLOUDFLARE_TUNNEL_TOKEN": cfg.get("cloudflare_tunnel_token", ""),
-        "TRAEFIK_ENTRYPOINT": "websecure" if direct else "web",
-        "TRAEFIK_TLS": "true" if direct else "false",
-        "TRAEFIK_CERTRESOLVER": "le",
-        "ACME_EMAIL": cfg.get("acme_email", "") if direct else "",
-    }
-    # Sem token do túnel o cloudflared não tem o que rodar: fica de fora (inclusive no modo direto).
-    services = [s for s in DEPS_SERVICES if s != "cloudflared" or env["CLOUDFLARE_TUNNEL_TOKEN"]]
-    files = ["-f", os.path.join(infra, "docker-compose.yml")]
-    if direct:
-        files += ["-f", os.path.join(infra, "docker-compose.direct.yml")]
-    cmd = [
-        "docker", "compose", *files,
-        "--env-file", os.path.join(infra, ".env"),
-        "--profile", "deps",
-        "up", "-d", *services,
-    ]
+
+def _setup_deps(cfg: dict) -> None:
+    """Grava o infra/.env e sobe Traefik, Cloudflare, Komodo e Kopia com o docker compose do host."""
     try:
-        result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=600)
-    except (OSError, subprocess.TimeoutExpired) as exc:
+        infra_apply.infra_dir()
+        infra_apply.write_env(cfg)
+    except (OSError, RuntimeError) as exc:
+        print(f"[setup] infra/.env não gravado: {exc}", flush=True)
+        raise HTTPException(status_code=500, detail="Infra não encontrada: rode o install.sh.")
+    tunnel = bool(admin_sync.read_setting("CLOUDFLARE_TUNNEL_TOKEN"))
+    # Sem token do túnel o cloudflared não tem o que rodar: fica de fora (inclusive no modo direto).
+    # Sem domínio o Traefik não tem rotas para atender.
+    skip = {name for name, on in (("cloudflared", tunnel), ("traefik", bool(cfg.get("domain")))) if not on}
+    services = [s for s in DEPS_SERVICES if s not in skip]
+    try:
+        for name in skip:
+            infra_apply.remove_container(f"verticelab-{name}")
+        result = infra_apply.run_compose("up", "-d", *services)
+    except (OSError, subprocess.TimeoutExpired, docker.errors.DockerException) as exc:
         print(f"[setup] falha ao rodar docker compose: {type(exc).__name__}", flush=True)
         raise HTTPException(status_code=500, detail="Não foi possível subir as dependências.")
     if result.returncode != 0:
         tail = (result.stderr or result.stdout or "").strip()[-600:]
         print(f"[setup] docker compose saiu com {result.returncode}: {tail}", flush=True)
         raise HTTPException(status_code=500, detail="Falha ao subir as dependências. Veja os logs do verticelab-ui.")
+    if tunnel and infra_apply.cloudflared_rejected():
+        raise HTTPException(
+            status_code=400,
+            detail="A Cloudflare recusou o token do túnel. Volte à etapa Acesso e informe outro token ou use o acesso direto.",
+        )
     _log_activity("setup", "dependências do Traefik/Cloudflare/Komodo/Kopia no ar")
 
 
 @app.post("/api/setup/complete")
 def setup_complete(request: Request):
-    _require_session(request)
+    actor = _require_session(request)
     cfg = _db(setupdb.get_config)
     if not cfg.get("repo_url"):
         raise HTTPException(status_code=400, detail="Configure o repositório antes de concluir.")
-    if not cfg.get("domain"):
-        raise HTTPException(status_code=400, detail="Configure o domínio antes de concluir.")
+    if not cfg.get("exposure"):
+        raise HTTPException(status_code=400, detail="Escolha a forma de acesso antes de concluir.")
     _setup_deps(cfg)
     _db(setupdb.set_config, {"completed": "1"})
     # Marca de instalação: enquanto ela existir no infra/.env, a rota padrão é o login.
     admin_sync.write_setting(admin_sync.INSTALLED_AT_KEY, time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    config_history.before_change(actor["username"])
+    config_history.record_change(actor["username"], "Assistente de primeiro uso concluído")
+    _load_platform_config()
     _log_activity("setup", "assistente de primeiro uso concluído")
-    return _setup_status()
+    # As rotas do domínio são labels do container do painel: só mudam recriando-o.
+    restarting = True
+    try:
+        infra_apply.recreate_ui()
+    except Exception as exc:
+        restarting = False
+        print(f"[setup] falha ao recriar o painel: {type(exc).__name__}: {exc}", flush=True)
+        _log_activity("setup", "painel não recriado: rode o install.sh de novo para abrir pelo domínio")
+    return {**_setup_status(), "restarting": restarting, "boot_id": BOOT_ID}
 
 
 @app.post("/api/setup/reset")
 def setup_reset(req: SetupResetRequest, request: Request):
-    # Antes da instalação, qualquer visitante pode recomeçar o assistente.
-    # Depois dela, só quem está logado (opção em Configurações).
+    # Livre só enquanto não há administrador. Depois disso, exige sessão.
     installed = bool(admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY))
-    if installed:
+    if installed or not authn.is_first_run():
         _require_session(request)
     if req.confirm != "RESETAR":
         raise HTTPException(status_code=400, detail="Digite RESETAR para confirmar.")
     _db(setupdb.reset)
     admin_sync.write_setting(admin_sync.INSTALLED_AT_KEY, "")
+    infra_apply.clear_env()
+    _load_platform_config()
     authn.reset_store()
     _log_activity("setup", "voltou ao estado inicial")
     return _setup_status()

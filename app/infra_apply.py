@@ -1,0 +1,202 @@
+"""Aplica a configuração do assistente na infra: grava o infra/.env e roda o docker compose.
+
+O infra/.env é a fonte única lida pelo Compose. O Postgres guarda o que o assistente
+coletou; ao concluir, os valores vão para o .env e o painel é recriado para lê-los.
+"""
+
+import base64
+import binascii
+import json
+import os
+import re
+import subprocess
+import time
+from pathlib import Path
+
+import docker
+
+import admin_sync
+import host_net
+
+UI_CONTAINER = "verticelab-ui"
+CLOUDFLARED_CONTAINER = "verticelab-cloudflared"
+HELPER_CONTAINER = "verticelab-recreate"
+
+REPO_URL_RE = re.compile(r"^https://[^\s$'\"\\`#]+$")
+EMAIL_RE = re.compile(r"^[^@\s$'\"\\`#=]+@[^@\s$'\"\\`#=]+\.[^@\s$'\"\\`#=]+$")
+TOKEN_RE = re.compile(r"^[A-Za-z0-9_.\-+/=~:]+$")
+
+# Variáveis do infra/.env que pertencem ao assistente (o reset esvazia todas).
+WIZARD_KEYS = (
+    "DOMAIN", "CLOUDFLARE_TUNNEL_TOKEN", "ACME_EMAIL",
+    "TRAEFIK_ENTRYPOINT", "TRAEFIK_TLS", "TRAEFIK_CERTRESOLVER",
+    "GIT_REPO_URL", "GIT_BRANCH", "GIT_USER_EMAIL", "GITHUB_TOKEN",
+)
+
+
+def env_from_config(cfg: dict) -> dict:
+    """Traduz a configuração do Postgres para as variáveis do infra/.env."""
+    direct = cfg.get("exposure") == "direct"
+    return {
+        "DOMAIN": cfg.get("domain", ""),
+        "LAN_IP": admin_sync.read_setting("LAN_IP") or host_net.lan_ip(),
+        "CLOUDFLARE_TUNNEL_TOKEN": "" if direct else cfg.get("cloudflare_tunnel_token", ""),
+        "ACME_EMAIL": cfg.get("acme_email", "") if direct else "",
+        "TRAEFIK_ENTRYPOINT": "websecure" if direct else "web",
+        "TRAEFIK_TLS": "true" if direct else "false",
+        "TRAEFIK_CERTRESOLVER": "le",
+        "GIT_REPO_URL": cfg.get("repo_url", ""),
+        "GIT_BRANCH": cfg.get("branch", "") or "main",
+        "GIT_USER_EMAIL": cfg.get("git_user_email", ""),
+        "GITHUB_TOKEN": cfg.get("github_token", ""),
+    }
+
+
+def write_env(cfg: dict) -> None:
+    admin_sync._update_env(env_from_config(cfg))
+
+
+def clear_env() -> None:
+    admin_sync._update_env({key: "" for key in WIZARD_KEYS})
+
+
+def infra_dir() -> Path:
+    infra = os.getenv("VERTICELAB_HOST_INFRA", "")
+    if not infra or not (Path(infra) / "docker-compose.yml").is_file() or not (Path(infra) / ".env").is_file():
+        raise RuntimeError("docker-compose.yml ou .env não encontrado no infra")
+    return Path(infra)
+
+
+def compose_cmd(*args: str) -> list[str]:
+    """docker compose com os arquivos do modo salvo no .env: túnel, direto ou só por IP (sem domínio)."""
+    infra = infra_dir()
+    files = ["-f", str(infra / "docker-compose.yml")]
+    if not admin_sync.read_setting("DOMAIN"):
+        files += ["-f", str(infra / "docker-compose.local.yml")]
+    elif admin_sync.read_setting("TRAEFIK_ENTRYPOINT") == "websecure":
+        files += ["-f", str(infra / "docker-compose.direct.yml")]
+    return ["docker", "compose", *files, "--env-file", str(infra / ".env"), "--profile", "deps", *args]
+
+
+def compose_env() -> dict:
+    """Ambiente mínimo para o Compose.
+
+    As variáveis do processo têm prioridade sobre o --env-file, e o painel carrega
+    no ambiente os valores de quando subiu (DOMAIN, GIT_REPO_URL etc.).
+    """
+    keep = ("PATH", "HOME", "DOCKER_HOST", "DOCKER_CONFIG")
+    return {key: os.environ[key] for key in keep if key in os.environ}
+
+
+def run_compose(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(compose_cmd(*args), env=compose_env(), capture_output=True, text=True, timeout=600)
+
+
+def recreate_ui() -> None:
+    """Recria o painel a partir de um container auxiliar.
+
+    O Compose não pode rodar dentro do próprio painel: ao parar o container ele morre
+    no meio da troca e o painel fica fora do ar. O auxiliar usa a mesma imagem.
+    """
+    client = docker.from_env()
+    image = client.containers.get(UI_CONTAINER).attrs["Config"]["Image"]
+    try:
+        client.containers.get(HELPER_CONTAINER).remove(force=True)
+    except docker.errors.NotFound:
+        pass
+    infra = str(infra_dir())
+    cmd = compose_cmd("up", "-d", "--no-build", "--force-recreate", "--no-deps", UI_CONTAINER)
+    client.containers.run(
+        image,
+        # A espera deixa a resposta HTTP sair antes de o painel parar.
+        command=["sh", "-c", 'sleep 2; exec "$@"', "sh", *cmd],
+        name=HELPER_CONTAINER,
+        detach=True,
+        auto_remove=True,
+        network_mode="none",
+        volumes={
+            "/var/run/docker.sock": {"bind": "/var/run/docker.sock", "mode": "ro"},
+            infra: {"bind": infra, "mode": "ro"},
+        },
+    )
+
+
+def remove_container(name: str) -> None:
+    """Remove um serviço que a configuração atual não usa mais e que sobrou de uma anterior."""
+    try:
+        docker.from_env().containers.get(name).remove(force=True)
+    except docker.errors.NotFound:
+        pass
+
+
+def cloudflared_rejected(seconds: float = 8.0) -> bool:
+    """Acompanha o cloudflared por alguns segundos e diz se o token foi recusado."""
+    client = docker.from_env()
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        container = client.containers.get(CLOUDFLARED_CONTAINER)
+        logs = container.logs(tail=40).decode("utf-8", "replace")
+        if container.status in ("restarting", "exited") or container.attrs.get("RestartCount", 0) > 0:
+            return True
+        if re.search(r"Unauthorized|token is not valid", logs, re.IGNORECASE):
+            return True
+        if "Registered tunnel connection" in logs:
+            return False
+        time.sleep(1)
+    return False
+
+
+def parse_tunnel_token(raw: str) -> str:
+    """Valida o token do túnel (JSON em base64 com conta, túnel e segredo).
+
+    Aceita também o comando inteiro copiado da Cloudflare: usa a última palavra.
+    """
+    parts = raw.split()
+    if not parts:
+        return ""
+    token = parts[-1]
+    try:
+        data = json.loads(base64.b64decode(token + "=" * (-len(token) % 4), validate=True))
+    except (binascii.Error, ValueError):
+        data = None
+    if not isinstance(data, dict) or not all(data.get(key) for key in ("a", "t", "s")):
+        raise ValueError("Token do túnel inválido. Copie o token completo no painel Zero Trust da Cloudflare.")
+    return token
+
+
+def check_repo(url: str, branch: str, token: str) -> str:
+    """Consulta o repositório com o token. Devolve um aviso, ou vazio se estiver tudo certo.
+
+    Levanta ValueError quando o servidor recusa um token informado. Falha de rede e
+    repositório sem token viram aviso, para não travar o assistente.
+    """
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    if token:
+        # Pelo ambiente, para o token não aparecer na linha de comando nem em erros do Git.
+        basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+        env.update({
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "http.extraHeader",
+            "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basic}",
+        })
+    try:
+        result = subprocess.run(
+            ["git", "ls-remote", "--heads", "--", url], env=env, capture_output=True, text=True, timeout=20
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "Não foi possível consultar o repositório agora. Confira a URL e o token depois."
+    if result.returncode != 0:
+        refused = re.search(
+            r"Authentication failed|could not read Username|not found|error: 40[134]", result.stderr, re.IGNORECASE
+        )
+        if not refused:
+            return "Não foi possível consultar o repositório agora. Confira a URL e o token depois."
+        if token:
+            raise ValueError("O repositório não foi encontrado ou o token não tem acesso a ele. Confira a URL e o token.")
+        return "O repositório não existe ou é privado. Sem token, o painel não consegue acessá-lo."
+    heads = {line.split("refs/heads/", 1)[1] for line in result.stdout.splitlines() if "refs/heads/" in line}
+    if heads and branch not in heads:
+        return f"A branch {branch} ainda não existe no repositório. Ela será criada na primeira publicação."
+    if not token:
+        return "Sem token, o painel lê o repositório público, mas não publica apps."
+    return ""
