@@ -8,7 +8,7 @@
   <strong>Os dados de {name} podem ser perdidos</strong>
   <p>
     {warning.folders.length > 1 ? 'As pastas' : 'A pasta'} <code>{warning.folders.join(', ')}</code>
-    {warning.folders.length > 1 ? 'ficam' : 'fica'} só dentro do container. Trocar a versão, publicar de novo ou recriar o container apaga o que está ali.
+    {warning.folders.length > 1 ? 'ficam' : 'fica'} só dentro do container. Trocar a versão, publicar de novo, remover o app ou recriar o container apaga o que está ali.
   </p>
   <p>Para guardar os dados, rode no servidor e depois publique o app de novo pela Loja:</p>
   <pre>{warning.commands.join('\n')}</pre>

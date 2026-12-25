@@ -131,7 +131,7 @@
     {#if d?.data_warning}<DataWarning name={selected} warning={d.data_warning} />{/if}
 
     {#key selected}<AppVersions name={selected} />{/key}
-    {#if $apps.data.apps.find((a) => a.name === selected)?.source === 'git'}{#key selected}<RemoveApp name={selected} {onRemoved} />{/key}{/if}
+    {#if $apps.data.apps.find((a) => a.name === selected)?.source === 'git'}{#key selected}<RemoveApp name={selected} unsaved={d?.data_warning?.folders} {onRemoved} />{/key}{/if}
 
     <div class="split-grid">
       <div class="panel vl-glass">

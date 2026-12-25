@@ -2347,6 +2347,7 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
         if left:
             names = ", ".join(c.name for c in left)
             raise HTTPException(status_code=409, detail=f"{name} não foi removido: o Komodo não controla {names}. Pare antes em Operação.")
+        lost = _data_warning(name, _app_details(name).get("volumes", []))
         _run_git(["rm", "-r", "-q", "--", f"{APPS_DIR}/{name}"], cwd=REPO_DIR)
         try:
             _commit_and_push(f"feat(app): remove {name} ({actor['username']})")
@@ -2355,6 +2356,8 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
     for key in ("containers", "routes", "komodo_stacks"):
         _invalidate(key)
     _log_activity("remover", f"{name} removido do Komodo e do Git")
+    if not req.delete_data and lost:
+        return {"status": "ok", "message": f"{name} removido. O que ele guardava em {', '.join(lost['folders'])} estava só no container e foi junto."}
     if not req.delete_data:
         return {"status": "ok", "message": f"{name} removido. Os dados continuam em {app_removal.STACKS_ROOT}/{name}."}
     try:
