@@ -33,7 +33,7 @@ Na máquina nova, instale o `git` e clone o repositório:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
-git clone https://github.com/ao-jeferson/VerticeLab.git
+git clone https://github.com/<seu-usuario>/VerticeLab.git
 cd VerticeLab
 sudo bash install.sh
 ```
@@ -52,7 +52,7 @@ Ao final, o script mostra a mensagem `Base instalada`.
 
 Abra `http://IP-DA-VM:8000` no navegador.
 
-**Login inicial:** usuário `jef`, senha padrão `vertice!0`. O campo de login mostra `admin` como exemplo, mas o usuário é `jef`.
+**Login inicial:** use o usuário e a senha padrão definidos em `app/auth.py` (`DEFAULT_USER` e `DEFAULT_PASSWORD`). A senha padrão pode ser trocada pela variável `VERTICELAB_DEFAULT_PASSWORD`, e o assistente exige a troca no primeiro acesso.
 
 > Para mudar a senha padrão antes do primeiro start, defina `VERTICELAB_DEFAULT_PASSWORD` no ambiente do `docker compose` antes de subir a base. Se o painel já estiver no ar, a troca é feita pelo próprio assistente.
 
