@@ -57,4 +57,6 @@ export const themeState = writable({
 });
 
 export const activeRoute = writable('inicio'); // 'inicio' | 'gitops' | 'loja' | 'operacao' | 'aparencia'
+// Detalhe do host aberto por cima da tela: 'sensors' ou null.
+export const hostDetail = writable(null);
 export const mobileTab = writable('inicio'); // 'inicio' | 'apps' | 'loja' | 'alertas' | 'mais'

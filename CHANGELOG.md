@@ -23,8 +23,10 @@
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
 - **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.
+- **Sensores do host:** a temperatura é a do processador e abre a lista de todos os sensores (discos, memória, placa de vídeo e placa-mãe). Processador, memória, temperatura e uptime atualizam a cada 5 segundos.
 
 ### Correções
+- **Nome do host:** o painel mostra o nome do servidor, não o id do container.
 - **Publicação:** publicar de novo um app sem mudanças repete o pedido de deploy, útil quando o Komodo recusou o anterior.
 - **Versões dos apps:** a mensagem distingue voltar, avançar e aplicar uma versão.
 - **Assistente:** com o banco indisponível ou uma conta de instalação anterior, a tela explica o que houve em vez de só pedir login. O `install.sh` corrige a senha do banco quando o `infra/.env` é recriado.

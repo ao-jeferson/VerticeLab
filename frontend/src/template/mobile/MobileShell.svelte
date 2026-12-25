@@ -2,12 +2,13 @@
   import {
     Bell, Laptop, Cpu, MemoryStick, Thermometer, AlertTriangle, ChevronRight, ChevronLeft,
     MoreHorizontal, Home, LayoutGrid, ShoppingBag, Database, HardDrive, GitBranch, GitCommit,
-    Rocket, HeartPulse, Globe, Monitor,
+    Rocket, HeartPulse, Globe, Monitor, Clock,
   } from 'lucide-svelte';
   import { readable } from 'svelte/store';
   import StoreView from '../views/StoreView.svelte';
-  import { mobileTab, themeState } from '../store.js';
+  import { mobileTab, themeState, hostDetail } from '../store.js';
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
+  import { formatUptime } from '../../lib/host.js';
   import AppVersions from '../../components/AppVersions.svelte';
   import Loading from '../../components/Loading.svelte';
 
@@ -146,7 +147,7 @@
         <div class="m-host-head">
           <Laptop size={18} />
           <div>
-            <strong>{s?.hostname ?? 'Host'}</strong>
+            <strong>{s?.hostname || 'Host'}</strong>
             <span class="vl-badge" class:vl-badge-green={!$system.error}>{$system.error ? 'indisponível' : 'ativo'}</span>
             <div class="m-host-sub">{s?.cpu_model ?? 'Sem dados do host'}</div>
           </div>
@@ -155,7 +156,8 @@
         <div class="m-host-metrics">
           <div><span><Cpu size={13} /> CPU</span><strong>{s ? `${s.cpu_percent_est ?? 0}%` : '—'}</strong></div>
           <div><span><MemoryStick size={13} /> RAM</span><strong>{s ? `${memPercent}%` : '—'}</strong></div>
-          <div><span><Thermometer size={13} /> Temp.</span><strong>{s && s.temp_c != null ? `${s.temp_c}°C` : '—'}</strong></div>
+          <button type="button" on:click={() => hostDetail.set('sensors')}><span><Thermometer size={13} /> Temp.</span><strong>{s && s.temp_c != null ? `${s.temp_c}°C` : '—'}</strong></button>
+          <div><span><Clock size={13} /> Ligado</span><strong>{formatUptime(s?.uptime_seconds)}</strong></div>
         </div>
       </div>
 
@@ -342,10 +344,20 @@
 
   .m-host-metrics {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 8px;
     padding-top: 8px;
     border-top: 1px solid var(--vl-border);
+  }
+
+  .m-host-metrics button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   }
 
   .m-host-metrics span {
