@@ -39,6 +39,8 @@
 - **Espaço do Docker:** em Administração, mostra o que dá para liberar e apaga cache de build, sobras e, se você marcar, imagens sem uso. Volumes e containers não são tocados.
 - **Serviços e logs do sistema:** em Administração, lista os serviços em execução ou com falha, mostra as últimas 200 linhas do log e reinicia um serviço com a senha. Docker, rede e serviços internos do systemd ficam bloqueados.
 
+- **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
+
 ### Correções
 - **Apps & GitOps:** trocar de versão não mostra mais um falso aviso de drift. Durante o deploy, o app aparece como "atualizando".
 - **Apps & GitOps:** as versões dos apps continuam disponíveis depois de recriar ou atualizar o painel, que baixa o repositório de novo sozinho.
