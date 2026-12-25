@@ -107,4 +107,8 @@
     .settings-layout { grid-template-columns: minmax(0, 1fr); }
     .sections { position: static; flex-direction: row; overflow-x: auto; }
   }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  :global(.mobile-shell) .sections { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+  :global(.mobile-shell) .sections button { flex-direction: column; justify-content: center; gap: 5px; min-height: 56px; padding: 8px 2px; font-size: 12px; }
 </style>

@@ -389,4 +389,10 @@
       grid-template-columns: 1fr;
     }
   }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .hosts-grid, :global(.mobile-shell) .ops-bottom { grid-template-columns: minmax(0, 1fr); }
+  :global(.mobile-shell) .alert-chips { flex-wrap: wrap; }
+  :global(.mobile-shell) .deploy-item, :global(.mobile-shell) .host-top { gap: 12px; }
+  :global(.mobile-shell) .deploy-item > div { min-width: 0; overflow-wrap: anywhere; }
+  :global(.mobile-shell) .panel-head { flex-wrap: wrap; gap: 2px 12px; }
 </style>

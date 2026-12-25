@@ -1,5 +1,6 @@
 // Notificações calculadas a partir de fontes reais: métricas do host, containers, rotas e log de atividade.
 import { derived } from 'svelte/store';
+import { fullVolumes } from './host.js';
 import { system, containers, routes, activity } from './live.js';
 
 export const notifications = derived(
@@ -8,9 +9,8 @@ export const notifications = derived(
     const items = [];
     const s = $system.data;
     if (s) {
-      const disk = s.disks?.[0]?.percent ?? 0;
       const mem = s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
-      if (disk > 85) items.push({ level: 'alerta', text: `Disco em ${disk}% de uso` });
+      for (const v of fullVolumes(s.disks, 85)) items.push({ level: 'alerta', text: `Disco ${v.device} (${v.mount}) em ${v.percent}% de uso` });
       if (mem > 90) items.push({ level: 'alerta', text: `Memória em ${mem}% de uso` });
       if (s.temp_c != null && s.temp_c > 80) items.push({ level: 'alerta', text: `Temperatura em ${s.temp_c} °C` });
     }

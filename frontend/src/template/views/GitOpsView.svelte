@@ -4,12 +4,14 @@
   import { apps, appGitops, containers } from '../../lib/live.js';
   import { PLATFORM_PROJECT, appChoices, splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
+  import { gitopsApp } from '../store.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
   import AppVersions from '../../components/AppVersions.svelte';
   import RemoveApp from '../../components/RemoveApp.svelte';
   import Loading from '../../components/Loading.svelte';
 
-  let chosen = null;
+  let chosen = $gitopsApp;
+  gitopsApp.set(null);
   $: choices = appChoices($apps.data?.apps ?? []);
   $: selected = chosen ?? choices.first;
   // O VerticeLab não é um app do repositório: aqui só mostra os containers que o formam.
@@ -401,4 +403,13 @@
   }
   .removed { margin: 0; font-size: 13px; color: var(--vl-green); overflow-wrap: anywhere; }
   .removed.warn { color: var(--vl-amber); }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :global(.mobile-shell) .meta-value { font-size: 14px; overflow-wrap: anywhere; }
+  :global(.mobile-shell) .meta-sub { white-space: normal; overflow-wrap: anywhere; }
+  :global(.mobile-shell) .split-grid { grid-template-columns: minmax(0, 1fr); }
+  :global(.mobile-shell) .hero-left > div:last-child, :global(.mobile-shell) .tl-body { min-width: 0; }
+  :global(.mobile-shell) .drift-sub, :global(.mobile-shell) .hero-left p, :global(.mobile-shell) .res-desc { overflow-wrap: anywhere; }
+  :global(.mobile-shell) .hero-actions, :global(.mobile-shell) .hero-actions select { width: 100%; }
+  :global(.mobile-shell) .panel-head { flex-wrap: wrap; gap: 2px 12px; }
 </style>
