@@ -45,3 +45,24 @@ export function sensorLabel(s, siblings) {
   if (!index) return s.label;
   return siblings > 1 ? `Sensor ${index}` : 'Temperatura';
 }
+
+// Volumes acima do limite, em todos os discos. Volume somente leitura não enche.
+export function fullVolumes(disks, limit) {
+  return (disks ?? []).flatMap((d) => (d.volumes.length ? d.volumes : [d])
+    .filter((v) => !v.read_only && v.percent > limit)
+    .map((v) => ({ device: d.device, mount: v.mount, percent: v.percent })));
+}
+
+export const TEST_LABELS = { short: 'Teste rápido', long: 'Teste completo' };
+
+// Resumo do SMART em uma linha: cor e texto.
+export function smartStatus(smart) {
+  if (!smart) return ['', 'Lendo SMART…'];
+  if (smart.state === 'standby') return ['', 'Em repouso'];
+  if (smart.state === 'unsupported') return ['', 'SMART indisponível'];
+  if (smart.state === 'error') return ['amber', 'Leitura SMART falhou'];
+  if (smart.healthy === false) return ['red', 'SMART: falha prevista'];
+  if (smart.healthy == null) return ['', 'SMART sem veredito'];
+  const bad = ['reallocated', 'pending', 'uncorrectable', 'media_errors'].some((k) => smart[k] > 0);
+  return bad ? ['amber', 'SMART: atenção'] : ['green', 'SMART: saudável'];
+}

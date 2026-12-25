@@ -46,11 +46,11 @@ class HostAdminTest(unittest.TestCase):
         self.assertEqual(argv[argv.index("-c") + 1], host_admin.HOSTNAME_SCRIPT)
         self.assertEqual(self.statuses(), ["aceito", "pedido"])
 
-    def test_failure_is_recorded_and_refusal_is_busy(self):
+    def test_refusal_is_recorded_with_its_status(self):
         self.run_mock.return_value = Result(75, "", "Há uma atualização em andamento.\n")
         with self.assertRaises(host_admin.HostError) as ctx:
             host_admin.power("admin", "restart")
-        self.assertTrue(ctx.exception.busy)
+        self.assertEqual(ctx.exception.status, 409)
         self.assertEqual(self.statuses(), ["falhou: Há uma atualização em andamento.", "pedido"])
 
     def test_without_audit_the_action_does_not_run(self):
@@ -99,13 +99,14 @@ class HostAdminTest(unittest.TestCase):
         self.run_mock.return_value = Result(
             0,
             "hostname=caronte\ntimezone=UTC\nos=Debian\nkernel=6.1\nupdate_active=active\nupdate_sub=exited\n"
-            "apt=1\nchecked_at=1766700000\npackage=curl\npackage=git\nlog=a=b\n",
+            "apt=1\nauto=1\nchecked_at=1766700000\npackage=curl\npackage=git\nlog=a=b\n",
             "",
         )
         state = host_admin.state()
         self.assertEqual(state["hostname"], "caronte")
         self.assertFalse(state["reboot_required"])
         self.assertEqual(state["updates"]["packages"], ["curl", "git"])
+        self.assertTrue(state["updates"]["automatic"])
         self.assertEqual(state["updates"]["state"], "done")
         self.assertEqual(state["updates"]["log"], ["a=b"])
 

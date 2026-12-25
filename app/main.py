@@ -28,6 +28,7 @@ import app_removal
 import config_history
 from deploys import DeployTracker
 import host_admin
+import host_disks
 import host_helper
 import host_info
 import host_net
@@ -495,20 +496,8 @@ def get_system_metrics():
     mem_used_gb = round((mem_total_kb - mem_avail_kb) / 1024 / 1024, 1)
     mem_total_gb = round(mem_total_kb / 1024 / 1024, 1)
 
-    disks = []
-    seen_devs = set()
-    for path in ["/", "/srv/stacks", "/var"]:
-        if Path(path).exists():
-            d = shutil.disk_usage(path)
-            key = (d.total, d.used)
-            if key not in seen_devs:
-                seen_devs.add(key)
-                disks.append({
-                    "mount": path,
-                    "used_gb": round(d.used / (1024**3), 1),
-                    "total_gb": round(d.total / (1024**3), 1),
-                    "percent": round((d.used / d.total) * 100, 1) if d.total else 0,
-                })
+    storage = host_disks.storage()
+    disks = storage["disks"]
 
     uptime_seconds = 0
     uptime_file = HOST_PROC / "uptime"
@@ -527,15 +516,18 @@ def get_system_metrics():
         "sampled_at": METRICS["sampled_at"],
         "mem_used_gb": mem_used_gb,
         "mem_total_gb": mem_total_gb,
-        "disk_used_gb": disks[0]["used_gb"] if disks else 0,
-        "disk_total_gb": disks[0]["total_gb"] if disks else 0,
+        "disk_used_gb": (disks[0]["used_gb"] if disks else 0) or 0,
+        "disk_total_gb": (disks[0]["total_gb"] if disks else 0) or 0,
         "disks": disks,
+        "disks_loading": storage["loading"],
+        "disks_error": storage["error"],
     }
 
 
 @app.get("/api/system/sensors")
 def get_system_sensors():
-    return {"sensors": host_info.all_sensors()}
+    sensors = host_info.all_sensors()
+    return {"sensors": sensors + host_disks.smart_sensors(sensors)}
 
 
 TODOS_FILE = Path("/tmp/verticelab-todos.json")
@@ -1243,6 +1235,10 @@ class HostConfirm(BaseModel):
     password: str
 
 
+class AutoUpdates(HostConfirm):
+    enabled: bool
+
+
 class ServiceRestart(HostConfirm):
     service: str
 
@@ -1274,7 +1270,7 @@ def _host_action(message: str, fn, *args) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except host_admin.HostError as exc:
-        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+        raise HTTPException(status_code=exc.status, detail=str(exc))
     return {"status": "ok", "message": message}
 
 
@@ -1311,6 +1307,13 @@ def host_check_updates(request: Request):
 def host_install_updates(req: HostConfirm, request: Request):
     actor = _confirm_admin(request, req.password)
     return _host_action("Atualização iniciada.", host_admin.install_updates, actor["username"])
+
+
+@app.put("/api/host/updates/automatic")
+def host_auto_updates(req: AutoUpdates, request: Request):
+    actor = _confirm_admin(request, req.password)
+    message = "Ligando as atualizações automáticas." if req.enabled else "Atualizações automáticas desligadas."
+    return _host_action(message, host_admin.set_auto_updates, actor["username"], req.enabled)
 
 
 @app.get("/api/host/services")
@@ -1354,7 +1357,7 @@ def host_docker_clean(req: DockerCleanup, request: Request):
     try:
         summary = host_admin.clean_docker(actor["username"], req.unused_images)
     except host_admin.HostError as exc:
-        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+        raise HTTPException(status_code=exc.status, detail=str(exc))
     return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
 
 
@@ -1518,9 +1521,7 @@ def _current_alerts() -> list[str]:
     """Mesmas regras do painel: disco, memória, temperatura, containers parados e serviços fora do ar."""
     alerts: list[str] = []
     metrics = get_system_metrics()
-    disk = metrics["disks"][0]["percent"] if metrics["disks"] else 0
-    if disk > 85:
-        alerts.append(f"Disco em {disk}% de uso")
+    alerts += host_disks.full_volumes(85)
     if metrics["mem_total_gb"]:
         mem = round(100 * metrics["mem_used_gb"] / metrics["mem_total_gb"])
         if mem > 90:
@@ -2236,36 +2237,25 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
 # ---------- v2.9: SMART de discos ----------
 @app.get("/api/disks/smart")
 def disks_smart():
-    smartctl = shutil.which("smartctl")
-    if not smartctl:
-        return {
-            "available": False,
-            "disks": [],
-            "message": "smartctl não está no container. Reconstrua a imagem e exponha os discos (ver docs/ROADMAP.md, v2.9).",
-        }
-    try:
-        scan = subprocess.run([smartctl, "--scan", "-j"], capture_output=True, text=True, timeout=10)
-        devices = json.loads(scan.stdout or "{}").get("devices", [])
-    except Exception as exc:
-        return {"available": True, "disks": [], "message": f"Falha ao listar discos: {exc}"}
+    return host_disks.smart()
 
-    disks = []
-    for dev in devices:
-        name = dev.get("name", "")
-        try:
-            out = subprocess.run([smartctl, "-a", "-j", name], capture_output=True, text=True, timeout=20)
-            data = json.loads(out.stdout or "{}")
-        except Exception:
-            disks.append({"device": name, "error": "leitura SMART falhou"})
-            continue
-        disks.append({
-            "device": name,
-            "model": data.get("model_name") or data.get("model_family") or "desconhecido",
-            "healthy": (data.get("smart_status") or {}).get("passed"),
-            "temp_c": (data.get("temperature") or {}).get("current"),
-            "power_on_hours": (data.get("power_on_time") or {}).get("hours"),
-        })
-    return {"available": True, "disks": disks, "message": ""}
+
+class SmartTestRequest(BaseModel):
+    kind: str = "short"
+
+
+@app.post("/api/disks/{name}/smart-test")
+def disk_smart_test(name: str, body: SmartTestRequest, request: Request):
+    actor = _require_admin(request)
+    try:
+        host_disks.start_test(name, body.kind)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except Exception as exc:
+        print(f"[discos] teste em {name} falhou: {type(exc).__name__}: {exc}", flush=True)
+        raise HTTPException(status_code=500, detail="Não foi possível iniciar o teste SMART.")
+    _log_activity("discos", f"teste SMART {body.kind} iniciado em {name} por {actor['username']}")
+    return {"status": "ok", "message": f"Teste iniciado em {name}."}
 
 
 # ---------- v2.9: middleware Traefik por rota (GitOps) ----------
