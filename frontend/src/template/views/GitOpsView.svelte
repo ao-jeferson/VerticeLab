@@ -22,7 +22,7 @@
   {#if !$apps.data}
     <p class="muted">{$apps.error ? `Não foi possível listar os apps: ${$apps.error}` : 'Carregando apps…'}</p>
   {:else if !selected}
-    <p class="muted">Nenhum app encontrado: nem stacks no repositório GitOps, nem projetos Compose rodando.</p>
+    <p class="muted">Nenhum app encontrado: nem apps no repositório GitOps, nem projetos Compose rodando.</p>
   {:else}
     <div class="app-hero vl-glass">
       <div class="hero-left">
@@ -36,7 +36,7 @@
               <span class="vl-badge">não está rodando</span>
             {/if}
           </div>
-          <p>{d?.git?.stack_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
+          <p>{d?.git?.app_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
         </div>
       </div>
       <div class="hero-actions">
@@ -57,7 +57,7 @@
       <div class="meta-card vl-glass">
         <div class="meta-label">COMMIT</div>
         <div class="meta-value">{d?.git?.last_commit?.hash ?? '—'}</div>
-        <div class="meta-sub">{d?.git?.last_commit?.message ?? (d?.git?.stack_exists ? 'Sem commits nesta pasta' : 'Stack ausente no repositório')}</div>
+        <div class="meta-sub">{d?.git?.last_commit?.message ?? (d?.git?.app_exists ? 'Sem commits nesta pasta' : 'App ausente no repositório')}</div>
       </div>
       <div class="meta-card vl-glass">
         <div class="meta-label">BRANCH</div>

@@ -107,7 +107,7 @@
           <div class="deploy-item">
             <div>
               <strong>{c.name}</strong>
-              <div class="d-host">{c.image} · {c.stack}</div>
+              <div class="d-host">{c.image} · {c.project}</div>
             </div>
             <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
               {c.status}

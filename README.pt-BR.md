@@ -19,7 +19,7 @@ VerticeLab/
 ├── frontend/              # Painel Svelte (template, loja GitOps e assistente)
 ├── docs/                  # Documentação técnica, arquitetura e roadmap
 ├── infra/                 # Stack base: Traefik, cloudflared, Komodo, Kopia, Postgres e UI
-├── stacks/                # Apps publicados via GitOps (uma pasta por app)
+├── App/                   # Apps publicados via GitOps (uma pasta por app)
 └── install.sh             # Bootstrap para Debian
 ```
 

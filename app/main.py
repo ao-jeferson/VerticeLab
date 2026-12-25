@@ -33,6 +33,8 @@ app = FastAPI(title="VerticeLab")
 
 DOMAIN = os.getenv("DOMAIN", "seudominio.com")
 GIT_REPO_URL = os.getenv("GIT_REPO_URL", "")
+# Pasta do repositório GitOps com um diretório por app (antes "stacks/").
+APPS_DIR = "App"
 GIT_BRANCH = os.getenv("GIT_BRANCH", "main")
 GIT_USER_NAME = os.getenv("GIT_USER_NAME", "VerticeLab")
 GIT_USER_EMAIL = os.getenv("GIT_USER_EMAIL", "verticelab@localhost")
@@ -698,7 +700,7 @@ async def get_komodo_stacks():
 @app.post("/api/komodo/stacks/{name}/deploy")
 async def deploy_komodo_stack(name: str):
     if not CONTAINER_NAME_RE.match(name):
-        raise HTTPException(status_code=400, detail="Nome de stack inválido")
+        raise HTTPException(status_code=400, detail="Nome de app inválido")
     result = await _komodo_call("execute", "DeployStack", {"stack": name})
     _invalidate("komodo_stacks")
     _log_activity("komodo", f"Deploy de {name} enviado ao Komodo")
@@ -909,7 +911,7 @@ def _build_containers():
                     "name": c.name,
                     "image": c.image.tags[0] if c.image.tags else str(c.image.id)[:12],
                     "status": c.status,
-                    "stack": c.labels.get("com.docker.compose.project", "avulso"),
+                    "project": c.labels.get("com.docker.compose.project", "avulso"),
                     "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
                     "url": _extract_container_url(c),
                 }
@@ -981,7 +983,7 @@ async def _build_routes():
 
 @app.get("/api/routes")
 async def get_traefik_routes():
-    # Routers do Traefik: 15 s. Mudanças de middleware invalidam o cache (ver _patch_stack).
+    # Routers do Traefik: 15 s. Mudanças de middleware invalidam o cache (ver _patch_app).
     return await _cached_async("routes", 15, _build_routes)
 
 
@@ -1252,8 +1254,8 @@ def _norm_image(ref: str) -> str:
     return ref
 
 
-def _stack_service_images(app_name: str) -> dict[str, str]:
-    path = REPO_DIR / "stacks" / app_name / "docker-compose.yml"
+def _app_service_images(app_name: str) -> dict[str, str]:
+    path = REPO_DIR / APPS_DIR / app_name / "docker-compose.yml"
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     services = data.get("services") or {}
     return {svc: str(cfg.get("image", "")) for svc, cfg in services.items() if isinstance(cfg, dict)}
@@ -1261,7 +1263,7 @@ def _stack_service_images(app_name: str) -> dict[str, str]:
 
 def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
     out = _run_git(
-        ["log", f"-n{limit}", "--pretty=format:%h|%ad|%an|%s", "--date=short", "--", f"stacks/{app_name}"],
+        ["log", f"-n{limit}", "--pretty=format:%h|%ad|%an|%s", "--date=short", "--", f"{APPS_DIR}/{app_name}"],
         cwd=REPO_DIR,
     )
     commits = []
@@ -1380,52 +1382,55 @@ def _alert_loop() -> None:
 threading.Thread(target=_alert_loop, daemon=True, name="alert-loop").start()
 
 
-# ---------- Stacks: containers agrupados com rede Docker compartilhada ----------
+# ---------- Grupos: containers agrupados com rede Docker compartilhada (um app pode pertencer a um grupo) ----------
 
-STACKS_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "stacks.json"
-STACK_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,31}$")
+GROUPS_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "groups.json"
+LEGACY_GROUPS_FILE = GROUPS_FILE.with_name("stacks.json")
+GROUP_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,31}$")
 
 
-class StackRequest(BaseModel):
+class GroupRequest(BaseModel):
     name: str
     containers: list[str] = []
 
 
-def _read_stacks() -> dict:
-    if not STACKS_FILE.exists():
+def _read_groups() -> dict:
+    # Grupos gravados antes da troca de nome ficam em stacks.json: lidos e regravados em groups.json.
+    source = GROUPS_FILE if GROUPS_FILE.exists() else LEGACY_GROUPS_FILE
+    if not source.exists():
         return {}
-    return json.loads(STACKS_FILE.read_text(encoding="utf-8"))
+    return json.loads(source.read_text(encoding="utf-8"))
 
 
-def _write_stacks(data: dict) -> None:
-    STACKS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = STACKS_FILE.with_suffix(".tmp")
+def _write_groups(data: dict) -> None:
+    GROUPS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = GROUPS_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    tmp.replace(STACKS_FILE)
+    tmp.replace(GROUPS_FILE)
 
 
-@app.get("/api/stacks")
-def stacks_list(request: Request):
+@app.get("/api/groups")
+def groups_list(request: Request):
     _require_session(request)
-    return {"stacks": [{"name": k, **v} for k, v in sorted(_read_stacks().items())]}
+    return {"groups": [{"name": k, **v} for k, v in sorted(_read_groups().items())]}
 
 
-@app.post("/api/stacks")
-def stacks_create(req: StackRequest, request: Request):
+@app.post("/api/groups")
+def groups_create(req: GroupRequest, request: Request):
     _require_admin(request)
     name = req.name.strip().lower()
-    if not STACK_NAME_RE.match(name):
-        raise HTTPException(status_code=400, detail="Nome de stack: 2 a 32 caracteres minúsculos, números, traço ou underline.")
+    if not GROUP_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de grupo: 2 a 32 caracteres minúsculos, números, traço ou underline.")
     protected = [c for c in req.containers if c in PROTECTED_CONTAINERS]
     if protected:
-        raise HTTPException(status_code=400, detail=f"Containers da plataforma não entram em stacks: {', '.join(protected)}")
-    network = f"vl-stack-{name}"
+        raise HTTPException(status_code=400, detail=f"Containers da plataforma não entram em grupos: {', '.join(protected)}")
+    network = f"vl-group-{name}"
     try:
         client = docker.from_env()
         try:
             client.networks.get(network)
         except docker.errors.NotFound:
-            client.networks.create(network, driver="bridge", labels={"verticelab.stack": name})
+            client.networks.create(network, driver="bridge", labels={"verticelab.group": name})
         net = client.networks.get(network)
         connected, failed = [], []
         for cname in req.containers:
@@ -1438,24 +1443,24 @@ def stacks_create(req: StackRequest, request: Request):
                 failed.append({"container": cname, "error": str(exc)})
     except docker.errors.DockerException as exc:
         raise HTTPException(status_code=503, detail=f"Docker indisponível: {exc}")
-    data = _read_stacks()
+    data = _read_groups()
     data[name] = {"network": network, "containers": connected}
-    _write_stacks(data)
+    _write_groups(data)
     _invalidate("containers")
-    _log_activity("stacks", f"stack {name} com {len(connected)} container(s) em {network}")
+    _log_activity("grupos", f"grupo {name} com {len(connected)} container(s) em {network}")
     return {"name": name, "network": network, "connected": connected, "failed": failed}
 
 
-@app.delete("/api/stacks/{name}")
-def stacks_delete(name: str, request: Request):
+@app.delete("/api/groups/{name}")
+def groups_delete(name: str, request: Request):
     _require_admin(request)
-    data = _read_stacks()
+    data = _read_groups()
     if name not in data:
-        raise HTTPException(status_code=404, detail="Stack não encontrada.")
+        raise HTTPException(status_code=404, detail="Grupo não encontrado.")
     # A rede continua existindo, com os containers conectados: remover a rede derrubaria a comunicação.
     del data[name]
-    _write_stacks(data)
-    _log_activity("stacks", f"stack {name} removida da lista (rede mantida)")
+    _write_groups(data)
+    _log_activity("grupos", f"grupo {name} removida da lista (rede mantida)")
     return {"status": "ok"}
 
 
@@ -1506,7 +1511,7 @@ def list_apps():
     running = {c["name"]: c for c in containers}
     apps: dict[str, dict] = {}
 
-    stacks_dir = REPO_DIR / "stacks"
+    stacks_dir = REPO_DIR / APPS_DIR
     if stacks_dir.is_dir():
         for folder in sorted(stacks_dir.iterdir()):
             if (folder / "docker-compose.yml").exists():
@@ -1533,7 +1538,7 @@ def app_gitops(name: str):
     if not CONTAINER_NAME_RE.match(name):
         raise HTTPException(status_code=400, detail="Nome de app inválido")
     repo_ready = (REPO_DIR / ".git").exists()
-    stack_exists = repo_ready and (REPO_DIR / "stacks" / name / "docker-compose.yml").exists()
+    app_exists = repo_ready and (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists()
 
     # Mesmo cache de 5 s de /api/containers: listar o Docker sem cache leva ~27 s com 100+ containers.
     containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
@@ -1550,13 +1555,13 @@ def app_gitops(name: str):
     drift = {"state": "unknown", "reason": "", "items": []}
     if not repo_ready:
         drift["reason"] = "Repositório GitOps ainda não sincronizado. Configure GIT_REPO_URL e GITHUB_TOKEN."
-    elif not stack_exists:
-        drift["reason"] = "Este app não tem stack no repositório."
+    elif not app_exists:
+        drift["reason"] = "Este app não tem pasta no repositório."
     elif running is None:
         drift["reason"] = "Nenhum container com este nome foi encontrado no Docker."
     else:
         try:
-            images = _stack_service_images(name)
+            images = _app_service_images(name)
         except Exception:
             images = {}
             drift["reason"] = "Não foi possível ler o docker-compose.yml do app."
@@ -1581,8 +1586,8 @@ def app_gitops(name: str):
             "configured": bool(GIT_REPO_URL),
             "synced": repo_ready,
             "branch": GIT_BRANCH,
-            "stack_path": f"stacks/{name}",
-            "stack_exists": stack_exists,
+            "app_path": f"{APPS_DIR}/{name}",
+            "app_exists": app_exists,
             "last_commit": commits[0] if commits else None,
             "error": commits_error,
         },
@@ -1605,14 +1610,14 @@ def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40)):
         raise HTTPException(status_code=400, detail="Parâmetros inválidos")
     if not (REPO_DIR / ".git").exists():
         raise HTTPException(status_code=409, detail="Repositório GitOps ainda não sincronizado")
-    out = _run_git(["show", "--format=", commit, "--", f"stacks/{name}"], cwd=REPO_DIR)
+    out = _run_git(["show", "--format=", commit, "--", f"{APPS_DIR}/{name}"], cwd=REPO_DIR)
     return {"app": name, "commit": commit, "diff": out[:20000]}
 
 
 PUBLISH_ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,80}")
 
 
-def _sync_stacks_repo() -> None:
+def _sync_apps_repo() -> None:
     """Deixa REPO_DIR pronto na branch configurada. Funciona também com remoto vazio (repositório novo)."""
     if not REPO_DIR.exists():
         _run_git(["clone", _auth_repo_url(), str(REPO_DIR)])
@@ -1627,7 +1632,7 @@ def _sync_stacks_repo() -> None:
 
 
 def _validate_publish_request(req: PublishRequest) -> None:
-    # app_id vira nome de pasta (stacks/<app_id>) e de container: aceita só o padrão seguro.
+    # app_id vira nome de pasta (App/<app_id>) e de container: aceita só o padrão seguro.
     if not PUBLISH_ID_RE.fullmatch(req.app_id):
         raise HTTPException(status_code=400, detail="Identificador de app inválido")
     sub = (req.subdomain or req.app_id).strip().lower()
@@ -1656,7 +1661,7 @@ def _router_labels(app_id: str) -> str:
     ])
 
 
-def _build_stack_compose(req: PublishRequest) -> str:
+def _build_app_compose(req: PublishRequest) -> str:
     sub = (req.subdomain or req.app_id).strip().lower()
     middlewares = []
     if req.auth_mode == "auth":
@@ -1715,32 +1720,32 @@ services:
 def preview_publish(req: PublishRequest):
     """Gera o docker-compose.yml sem tocar no Git nem no Komodo: a tela mostra antes de confirmar."""
     _validate_publish_request(req)
-    return {"compose": _build_stack_compose(req)}
+    return {"compose": _build_app_compose(req)}
 
 
 @app.post("/api/publish")
 def publish_app(req: PublishRequest):
     _validate_publish_request(req)
-    compose_content = _build_stack_compose(req)
+    compose_content = _build_app_compose(req)
     sub = (req.subdomain or req.app_id).strip().lower()
-    _sync_stacks_repo()
+    _sync_apps_repo()
 
     _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
     _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
 
-    stack_dir = REPO_DIR / "stacks" / req.app_id
+    stack_dir = REPO_DIR / APPS_DIR / req.app_id
     stack_dir.mkdir(parents=True, exist_ok=True)
     (stack_dir / "docker-compose.yml").write_text(compose_content, encoding="utf-8")
     env_content = req.env_vars or req.env_example
     if env_content:
         (stack_dir / ".env.example").write_text(env_content, encoding="utf-8")
 
-    _run_git(["add", f"stacks/{req.app_id}/"], cwd=REPO_DIR)
+    _run_git(["add", f"{APPS_DIR}/{req.app_id}/"], cwd=REPO_DIR)
     status = _run_git(["status", "--porcelain"], cwd=REPO_DIR)
     if not status:
-        return {"status": "unchanged", "message": f"Stack {req.app_id} já está atualizada."}
+        return {"status": "unchanged", "message": f"App {req.app_id} já está atualizada."}
 
-    _run_git(["commit", "-m", f"feat(stack): publica {req.app_id} via VerticeLab"], cwd=REPO_DIR)
+    _run_git(["commit", "-m", f"feat(app): publica {req.app_id} via VerticeLab"], cwd=REPO_DIR)
     _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
     _log_activity("publicar", f"{req.app_id} enviado ao Git e ao Komodo")
 
@@ -1749,27 +1754,27 @@ def publish_app(req: PublishRequest):
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
         try:
-            httpx.post(webhook, json={"content": f"🚀 VerticeLab: Stack `{req.app_id}` publicada em https://{sub}.{DOMAIN}"}, timeout=2.0)
+            httpx.post(webhook, json={"content": f"🚀 VerticeLab: App `{req.app_id}` publicada em https://{sub}.{DOMAIN}"}, timeout=2.0)
         except Exception:
             pass
 
     if komodo_warnings:
-        msg = f"Stack {req.app_id} enviada para o Git, mas o Komodo não confirmou o deploy: " + "; ".join(komodo_warnings)
+        msg = f"App {req.app_id} enviada para o Git, mas o Komodo não confirmou o deploy: " + "; ".join(komodo_warnings)
     else:
-        msg = f"Stack {req.app_id} enviada para o Git e enviada ao Komodo para deploy em https://{sub}.{DOMAIN}"
+        msg = f"App {req.app_id} enviada para o Git e enviada ao Komodo para deploy em https://{sub}.{DOMAIN}"
     return {"status": "published", "message": msg, "komodo_warnings": komodo_warnings}
 
 
-# ---------- Fase 2: versões imutáveis das stacks (Git) ----------
-# Cada versão é um conteúdo do docker-compose.yml da stack, guardado num commit.
+# ---------- Versões imutáveis dos apps (Git) ----------
+# Cada versão é um conteúdo do docker-compose.yml do app, guardado num commit.
 # Nada é editado no lugar: aplicar uma versão cria um commit novo com aquele conteúdo.
 # Voltar e avançar só movem o ponteiro entre versões distintas do histórico.
-STACK_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+APP_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
-def _stack_versions(name: str) -> list[dict]:
-    """Versões distintas do compose da stack (só publicações), da mais nova para a mais antiga."""
-    path = f"stacks/{name}/docker-compose.yml"
+def _app_versions(name: str) -> list[dict]:
+    """Versões distintas do compose do app (só publicações), da mais nova para a mais antiga."""
+    path = f"{APPS_DIR}/{name}/docker-compose.yml"
     raw = _run_git(["log", "--format=%H%x1f%cI%x1f%s", "--", path], cwd=REPO_DIR)
     versions: list[dict] = []
     last_blob = None
@@ -1788,27 +1793,27 @@ def _stack_versions(name: str) -> list[dict]:
     return versions
 
 
-def _stack_position(name: str, versions: list[dict]) -> int:
+def _app_position(name: str, versions: list[dict]) -> int:
     """Índice da versão que está no HEAD (a que está em produção no Git)."""
-    head = _run_git(["rev-parse", f"HEAD:stacks/{name}/docker-compose.yml"], cwd=REPO_DIR)
+    head = _run_git(["rev-parse", f"HEAD:{APPS_DIR}/{name}/docker-compose.yml"], cwd=REPO_DIR)
     return next((i for i, v in enumerate(versions) if v["blob"] == head), 0)
 
 
-def _stack_repo_ready(name: str) -> None:
+def _app_repo_ready(name: str) -> None:
     if not CONTAINER_NAME_RE.match(name):
-        raise HTTPException(status_code=400, detail="Nome de stack inválido.")
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
     if not (REPO_DIR / ".git").exists():
-        raise HTTPException(status_code=409, detail="Repositório de stacks ainda não configurado.")
+        raise HTTPException(status_code=409, detail="Repositório de apps ainda não configurado.")
 
 
-@app.get("/api/stacks/{name}/versions")
-def stack_versions(name: str, request: Request):
+@app.get("/api/apps/{name}/versions")
+def app_versions(name: str, request: Request):
     _require_session(request)
-    _stack_repo_ready(name)
-    versions = _stack_versions(name)
+    _app_repo_ready(name)
+    versions = _app_versions(name)
     if not versions:
-        raise HTTPException(status_code=404, detail="Stack sem histórico no Git.")
-    pos = _stack_position(name, versions)
+        raise HTTPException(status_code=404, detail="App sem histórico no Git.")
+    pos = _app_position(name, versions)
     return {
         "versions": [
             {"sha": v["sha"], "at": v["at"], "subject": v["subject"], "current": i == pos}
@@ -1819,8 +1824,8 @@ def stack_versions(name: str, request: Request):
     }
 
 
-def _apply_stack_version(name: str, sha: str, actor: str) -> dict:
-    path = f"stacks/{name}/docker-compose.yml"
+def _apply_app_version(name: str, sha: str, actor: str) -> dict:
+    path = f"{APPS_DIR}/{name}/docker-compose.yml"
     _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
     _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
     content = _run_git(["show", f"{sha}:{path}"], cwd=REPO_DIR)
@@ -1828,41 +1833,41 @@ def _apply_stack_version(name: str, sha: str, actor: str) -> dict:
     _run_git(["add", path], cwd=REPO_DIR)
     if not _run_git(["status", "--porcelain", "--", path], cwd=REPO_DIR):
         return {"status": "unchanged", "message": f"{name} já está nessa versão."}
-    _run_git(["commit", "-m", f"feat(stack): {name} aplica versão {sha[:7]} ({actor})"], cwd=REPO_DIR)
+    _run_git(["commit", "-m", f"feat(app): {name} aplica versão {sha[:7]} ({actor})"], cwd=REPO_DIR)
     _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
-    _log_activity("stack", f"{name} aplicou a versão {sha[:7]}")
+    _log_activity("app", f"{name} aplicou a versão {sha[:7]}")
     warnings = _komodo_sync_and_deploy(name)
     if warnings:
         return {"status": "committed", "message": f"Versão {sha[:7]} enviada ao Git, mas o Komodo não confirmou: " + "; ".join(warnings)}
     return {"status": "ok", "message": f"{name} voltou para a versão {sha[:7]} e foi enviada ao Komodo."}
 
 
-@app.post("/api/stacks/{name}/versions/{sha}/apply")
-def stack_apply_version(name: str, sha: str, request: Request):
+@app.post("/api/apps/{name}/versions/{sha}/apply")
+def app_apply_version(name: str, sha: str, request: Request):
     actor = _require_admin(request)
-    _stack_repo_ready(name)
-    if not STACK_SHA_RE.match(sha):
+    _app_repo_ready(name)
+    if not APP_SHA_RE.match(sha):
         raise HTTPException(status_code=400, detail="Versão inválida.")
-    _sync_stacks_repo()
-    if sha not in {v["sha"] for v in _stack_versions(name)}:
-        raise HTTPException(status_code=404, detail="Essa versão não está no histórico desta stack.")
-    return _apply_stack_version(name, sha, actor["username"])
+    _sync_apps_repo()
+    if sha not in {v["sha"] for v in _app_versions(name)}:
+        raise HTTPException(status_code=404, detail="Essa versão não está no histórico deste app.")
+    return _apply_app_version(name, sha, actor["username"])
 
 
-@app.post("/api/stacks/{name}/history/{direction}")
-def stack_history_move(name: str, direction: str, request: Request):
+@app.post("/api/apps/{name}/history/{direction}")
+def app_history_move(name: str, direction: str, request: Request):
     """Voltar (versão mais antiga) ou avançar (mais nova) no histórico, aplicando a versão alvo."""
     actor = _require_admin(request)
     if direction not in ("back", "forward"):
         raise HTTPException(status_code=400, detail="Use back ou forward.")
-    _stack_repo_ready(name)
-    _sync_stacks_repo()
-    versions = _stack_versions(name)
-    pos = _stack_position(name, versions)
+    _app_repo_ready(name)
+    _sync_apps_repo()
+    versions = _app_versions(name)
+    pos = _app_position(name, versions)
     target = pos + 1 if direction == "back" else pos - 1
     if target < 0 or target >= len(versions):
         raise HTTPException(status_code=409, detail="Não há versão para este lado.")
-    return _apply_stack_version(name, versions[target]["sha"], actor["username"])
+    return _apply_app_version(name, versions[target]["sha"], actor["username"])
 
 
 # ---------- v2.9: SMART de discos ----------
@@ -1901,13 +1906,13 @@ def disks_smart():
 
 
 # ---------- v2.9: middleware Traefik por rota (GitOps) ----------
-STACK_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+APP_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 CONTAINER_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,126}$")
 GEO_COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
 
 
 def _sync_repo() -> None:
-    _sync_stacks_repo()
+    _sync_apps_repo()
     _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
     _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
 
@@ -1939,14 +1944,14 @@ def _set_middleware_labels(labels: list, app_id: str, suffix: str, config: list,
     return out
 
 
-def _patch_stack(app_id: str, change, state_label: str, commit_msg: str) -> dict:
-    if not STACK_NAME_RE.match(app_id):
-        raise HTTPException(status_code=400, detail="Nome de stack inválido")
+def _patch_app(app_id: str, change, state_label: str, commit_msg: str) -> dict:
+    if not APP_NAME_RE.match(app_id):
+        raise HTTPException(status_code=400, detail="Nome de app inválido")
     try:
         _sync_repo()
-        compose_path = REPO_DIR / "stacks" / app_id / "docker-compose.yml"
+        compose_path = REPO_DIR / APPS_DIR / app_id / "docker-compose.yml"
         if not compose_path.exists():
-            raise HTTPException(status_code=404, detail=f"Stack {app_id} não existe no repositório GitOps")
+            raise HTTPException(status_code=404, detail=f"App {app_id} não existe no repositório GitOps")
         doc = yaml.safe_load(compose_path.read_text(encoding="utf-8")) or {}
         target = next(
             (s for s in (doc.get("services") or {}).values() if isinstance(s, dict) and isinstance(s.get("labels"), list)),
@@ -1961,7 +1966,7 @@ def _patch_stack(app_id: str, change, state_label: str, commit_msg: str) -> dict
         target["labels"] = after
         compose_path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
-        _run_git(["add", f"stacks/{app_id}/"], cwd=REPO_DIR)
+        _run_git(["add", f"{APPS_DIR}/{app_id}/"], cwd=REPO_DIR)
         if not _run_git(["status", "--porcelain"], cwd=REPO_DIR):
             return {"status": "unchanged", "message": f"Nada mudou em {app_id}."}
         _run_git(["commit", "-m", commit_msg], cwd=REPO_DIR)
@@ -1976,11 +1981,11 @@ def _patch_stack(app_id: str, change, state_label: str, commit_msg: str) -> dict
     return {"status": "published", "message": f"{state_label} em {app_id}. Será aplicado no próximo deploy do Komodo."}
 
 
-@app.post("/api/stacks/{app_id}/ratelimit")
+@app.post("/api/apps/{app_id}/ratelimit")
 def toggle_ratelimit(app_id: str, enabled: bool = Query(...)):
     label = "Rate limit ativado" if enabled else "Rate limit desativado"
     config = [("ratelimit.average", "100"), ("ratelimit.burst", "50")]
-    return _patch_stack(
+    return _patch_app(
         app_id,
         lambda labels: _set_middleware_labels(labels, app_id, "ratelimit", config, enabled),
         label,
@@ -1988,7 +1993,7 @@ def toggle_ratelimit(app_id: str, enabled: bool = Query(...)):
     )
 
 
-@app.post("/api/stacks/{app_id}/geoblock")
+@app.post("/api/apps/{app_id}/geoblock")
 def toggle_geoblock(app_id: str, enabled: bool = Query(...), countries: str = Query("BR")):
     codes = [c.strip().upper() for c in countries.split(",") if c.strip()]
     if enabled and (not codes or not all(GEO_COUNTRY_RE.match(c) for c in codes)):
@@ -1999,7 +2004,7 @@ def toggle_geoblock(app_id: str, enabled: bool = Query(...), countries: str = Qu
         ("plugin.geoblock.silentStartUp", "false"),
     ]
     label = "Geoblock ativado" if enabled else "Geoblock desativado"
-    return _patch_stack(
+    return _patch_app(
         app_id,
         lambda labels: _set_middleware_labels(labels, app_id, "geoblock", config, enabled),
         label,

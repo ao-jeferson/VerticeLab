@@ -17,6 +17,19 @@
 
 ### Alterações
 - Senha mínima passou a ser de 3 caracteres.
+- **App é a entidade única** (um container ou serviço instalado). A pasta do repositório GitOps passa de `stacks/<app>/` para `App/<app>/`.
+- A antiga "stack" de rede virou **grupo**: API em `/api/groups`, arquivo `groups.json` (lê `stacks.json` se existir), labels `verticelab.group` e redes `vl-group-<nome>`.
+- Rotas de versões, ratelimit e geoblock passam de `/api/stacks/...` para `/api/apps/...`. A chave `stack_path` vira `app_path`, e `stack` nos containers vira `project`.
+
+**Migração do repositório GitOps** (uma vez, no repositório que o VerticeLab sincroniza):
+
+```bash
+git mv stacks App
+git commit -m "chore: renomeia stacks/ para App/"
+git push
+```
+
+Depois, atualize o caminho de cada stack no Komodo para `App/<app>`. Os dados em `/srv/stacks` não mudam de lugar.
 
 ## v3.5.0
 

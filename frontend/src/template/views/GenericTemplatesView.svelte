@@ -87,7 +87,7 @@
         <thead>
           <tr>
             <th>Container</th>
-            <th>Stack</th>
+            <th>Projeto</th>
             <th>Rede</th>
             <th>Estado</th>
           </tr>
@@ -96,7 +96,7 @@
           {#each sampleRows as row}
             <tr>
               <td><strong>{row.name}</strong></td>
-              <td>{row.stack}</td>
+              <td>{row.project}</td>
               <td>{row.networks.join(', ') || '—'}</td>
               <td><span class="vl-badge" class:vl-badge-green={row.status === 'running'} class:vl-badge-red={row.status !== 'running'}>{row.status}</span></td>
             </tr>
