@@ -3,6 +3,7 @@
 ## Não lançado
 
 ### Novidades
+- **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular.
 - **Configuração versionada:** cada alteração do `infra/.env` vira uma versão. Voltar e avançar trocam a versão ativa.
 - **Variáveis em Configurações:** segredos ficam ocultos e a API não devolve seus valores.
 - **Serviços:** "Reiniciar container" mantém a configuração. "Voltar aos valores de instalação (Limpeza)" recria o serviço com as variáveis atuais e pede a senha do administrador.
@@ -20,6 +21,9 @@
 - **App é a entidade única** (um container ou serviço instalado). A pasta do repositório GitOps passa de `stacks/<app>/` para `App/<app>/`.
 - A antiga "stack" de rede virou **grupo**: API em `/api/groups`, arquivo `groups.json` (lê `stacks.json` se existir), labels `verticelab.group` e redes `vl-group-<nome>`.
 - Rotas de versões, ratelimit e geoblock passam de `/api/stacks/...` para `/api/apps/...`. A chave `stack_path` vira `app_path`, e `stack` nos containers vira `project`.
+
+### Correções
+- `/legado`: os botões de rate limit e geoblock e o filtro por stack voltaram a funcionar após a mudança para `/api/apps/...` e `project`.
 
 **Migração do repositório GitOps** (uma vez, no repositório que o VerticeLab sincroniza):
 
