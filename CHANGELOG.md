@@ -24,6 +24,8 @@
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
 - **Espera padronizada:** o painel usa o mesmo carregamento animado em todas as telas.
+- **Configurações em seções:** Geral, Usuários, Serviços, Notificações, Variáveis e Administração, no lugar de uma página única. As duas últimas só aparecem para administradores.
+- **VerticeLab como uma stack:** em Configurações e em Operação, os containers da plataforma viram uma linha só, que abre para mostrar cada um.
 
 ### Correções
 - **Publicação:** publicar de novo um app sem mudanças repete o pedido de deploy, útil quando o Komodo recusou o anterior.
