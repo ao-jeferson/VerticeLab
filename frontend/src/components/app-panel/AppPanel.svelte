@@ -7,6 +7,7 @@
   import { iconSlug, STATES } from '../../lib/apps.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import Loading from '../Loading.svelte';
+  import AppActions from './AppActions.svelte';
   import { tabsFor } from './tabs.js';
   export let appKey;
   export let tab = 'geral';
@@ -54,7 +55,8 @@
 
     {#if app}
       <div class="actions">
-        {#if app.url}<a class="vl-btn vl-btn-primary" href={app.url} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir</a>{/if}
+        {#if app.url && app.state !== 'stopped'}<a class="vl-btn vl-btn-primary" href={app.url} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir</a>{/if}
+        {#if isAdmin && app.containers.length && !app.platform && !gone}<AppActions {app} />{/if}
       </div>
       {#if gone}<p class="note" role="status">Este app não está mais na lista do Docker. Ele pode ter sido removido ou estar sendo recriado.</p>{/if}
 
