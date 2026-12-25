@@ -15,9 +15,7 @@ Resposta inicial é um esforço de boa vontade; o projeto ainda não tem SLA.
 - O terminal web por container é desligado por padrão (`TERMINAL_TOKEN` vazio).
 - O dashboard do Traefik não fica mais em entrypoint inseguro, mas a rota
   `traefik.<domínio>` continua acessível pela borda. Proteja-a.
-- O Kopia roda com `--insecure` (sem TLS) atrás do Traefik em HTTP.
-  Só exponha depois de colocar autenticação forte na borda (Cloudflare Access)
-  ou TLS na frente.
+- O Kopia roda com `--insecure`, ou seja, em HTTP. Veja a seção "Kopia sem TLS próprio".
 - O banco do Komodo (MongoDB) fica só na rede interna `komodo-internal`.
 
 ## Recomendações mínimas
@@ -28,8 +26,27 @@ Resposta inicial é um esforço de boa vontade; o projeto ainda não tem SLA.
 - Troque a senha padrão do VerticeLab no primeiro acesso.
 - Gere tokens com `openssl rand -hex 32`.
 
+## Kopia sem TLS próprio
+
+`--insecure` desliga o TLS do servidor Kopia, não a senha: sem usuário e senha
+a resposta continua sendo HTTP 401. A opção fica porque o TLS termina antes dele,
+na Cloudflare (modo túnel) ou no Traefik (modo direto), e o container não publica
+porta no host. Sem ela e sem certificado próprio, o Kopia não inicia.
+
+O que isso implica:
+
+- **Só use atrás de autenticação forte** (Cloudflare Access ou equivalente). Quem
+  passa pelo login do Kopia controla os backups e lê `/srv/stacks`.
+- O trecho entre o Traefik e o Kopia é HTTP na rede Docker `proxy`. Os apps
+  ligados a essa rede alcançam o Kopia direto, sem passar pela autenticação da
+  borda; ali a única barreira é a senha do Kopia.
+- Não publique a porta 51515 no host: a senha trafegaria em texto puro.
+- Clientes Kopia de outras máquinas não conectam neste modo, porque o servidor
+  de repositório exige TLS. O uso previsto é só a interface web.
+
 ## Versões
 
-Imagens ainda usam tags flutuantes (`latest`) em `infra/docker-compose.yml`
-para cloudflared, Komodo Core/Periphery e Kopia. Fixar versões é pendência
-conhecida antes de qualquer distribuição pública.
+As imagens de `infra/docker-compose.yml` não usam `latest`. cloudflared, Komodo
+Core/Periphery e Kopia estão fixados em versão exata. Traefik, Postgres e MongoDB
+seguem uma linha (`v3.2`, `16-alpine`, `7`) e recebem correções dentro dela.
+Atualize por pull request, com o Core e o Periphery do Komodo sempre juntos.
