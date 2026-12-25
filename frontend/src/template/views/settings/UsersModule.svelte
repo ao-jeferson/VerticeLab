@@ -47,7 +47,7 @@
   </div>
   <form class="user-form" on:submit|preventDefault={addUser}>
     <input class="vl-input" placeholder="Nome de usuário" bind:value={newUser} required />
-    <input class="vl-input" type="password" placeholder="Senha (8+ caracteres)" bind:value={newPass} autocomplete="new-password" required />
+    <input class="vl-input" type="password" placeholder="Senha (mínimo 3 caracteres)" bind:value={newPass} autocomplete="new-password" required />
     <select class="vl-input" bind:value={newRole}>
       <option value="user">Usuário</option>
       <option value="admin">Administrador</option>

@@ -7,6 +7,7 @@
   import UsersModule from './settings/UsersModule.svelte';
   import ServicesModule from './settings/ServicesModule.svelte';
   import NotificationsModule from './settings/NotificationsModule.svelte';
+  import EnvModule from './settings/EnvModule.svelte';
 
   let users = [];
   let languages = LANGUAGES;
@@ -45,6 +46,7 @@
     <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
     <ServicesModule />
     <NotificationsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+    <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
   </div>
 </section>
 
