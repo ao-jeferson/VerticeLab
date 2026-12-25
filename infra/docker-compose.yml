@@ -43,10 +43,13 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/letsencrypt:/letsencrypt
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN}`)"
-      - "traefik.http.routers.traefik.entrypoints=web"
+      - "traefik.http.routers.traefik.entrypoints=${TRAEFIK_ENTRYPOINT:-web}"
+      - "traefik.http.routers.traefik.tls=${TRAEFIK_TLS:-false}"
+      - "traefik.http.routers.traefik.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}"
       - "traefik.http.routers.traefik.service=api@internal"
 
   cloudflared:
@@ -88,7 +91,9 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.komodo.rule=Host(`komodo.${DOMAIN}`)"
-      - "traefik.http.routers.komodo.entrypoints=web"
+      - "traefik.http.routers.komodo.entrypoints=${TRAEFIK_ENTRYPOINT:-web}"
+      - "traefik.http.routers.komodo.tls=${TRAEFIK_TLS:-false}"
+      - "traefik.http.routers.komodo.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}"
       - "traefik.http.services.komodo.loadbalancer.server.port=9120"
 
   komodo-periphery:
@@ -126,7 +131,9 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.kopia.rule=Host(`kopia.${DOMAIN}`)"
-      - "traefik.http.routers.kopia.entrypoints=web"
+      - "traefik.http.routers.kopia.entrypoints=${TRAEFIK_ENTRYPOINT:-web}"
+      - "traefik.http.routers.kopia.tls=${TRAEFIK_TLS:-false}"
+      - "traefik.http.routers.kopia.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}"
       - "traefik.http.services.kopia.loadbalancer.server.port=51515"
 
   verticelab-ui:
@@ -174,7 +181,9 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.vertice.rule=Host(`vertice.${DOMAIN}`)"
-      - "traefik.http.routers.vertice.entrypoints=web"
+      - "traefik.http.routers.vertice.entrypoints=${TRAEFIK_ENTRYPOINT:-web}"
+      - "traefik.http.routers.vertice.tls=${TRAEFIK_TLS:-false}"
+      - "traefik.http.routers.vertice.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}"
       - "traefik.http.services.vertice.loadbalancer.server.port=8000"
 
 volumes:

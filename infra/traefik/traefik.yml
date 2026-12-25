@@ -7,6 +7,16 @@ api:
 entryPoints:
   web:
     address: ":80"
+  websecure:
+    address: ":443"
+
+# Certificados Let's Encrypt (HTTP-01 pela porta 80). Só são usados em modo direto.
+certificatesResolvers:
+  le:
+    acme:
+      storage: /letsencrypt/acme.json
+      httpChallenge:
+        entryPoint: web
 
 providers:
   docker:

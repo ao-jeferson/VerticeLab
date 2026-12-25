@@ -1,0 +1,13 @@
+# Override do modo direto (sem Cloudflare Tunnel).
+# Usado pelo assistente com: docker compose -f docker-compose.yml -f docker-compose.direct.yml
+# O roteador do domínio usa o entrypoint websecure com certificado Let's Encrypt.
+# Requer que o DNS do domínio aponte para este servidor e que as portas 80 e 443 estejam livres.
+services:
+  traefik:
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TRAEFIK_ENTRYPOINTS_WEB_HTTP_REDIRECTIONS_ENTRYPOINT_TO: websecure
+      TRAEFIK_ENTRYPOINTS_WEB_HTTP_REDIRECTIONS_ENTRYPOINT_SCHEME: https
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_EMAIL: ${ACME_EMAIL:-}

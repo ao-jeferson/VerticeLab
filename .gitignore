@@ -8,3 +8,4 @@ node_modules/
 
 # Rust build
 backend-rs/target/
+infra/traefik/letsencrypt/acme.json
