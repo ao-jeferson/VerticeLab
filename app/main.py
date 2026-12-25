@@ -1631,7 +1631,9 @@ def legacy_index():
 # Todas as rotas /api exigem sessão, exceto as listadas aqui.
 AUTH_PUBLIC_PATHS = {"/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout"}
 # Com senha pendente de troca, só estas rotas funcionam.
-AUTH_PASSWORD_CHANGE_PATHS = {"/api/auth/password", "/api/auth/me", "/api/auth/logout"}
+# Enquanto a senha padrão não foi trocada, o assistente precisa ler o estado do setup
+# para abrir a etapa de senha (leitura apenas, sem dados sensíveis).
+AUTH_PASSWORD_CHANGE_PATHS = {"/api/auth/password", "/api/auth/me", "/api/auth/logout", "/api/setup/status"}
 
 
 @app.middleware("http")

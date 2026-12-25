@@ -21,6 +21,7 @@ KOMODO_API_URL = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120
 KOMODO_ADMIN_USER = os.getenv("KOMODO_INIT_ADMIN_USERNAME", "admin")
 KOMODO_INIT_PASSWORD = os.getenv("KOMODO_INIT_ADMIN_PASSWORD", "")
 KOMODO_API_KEY_NAME = "verticelab"
+KOMODO_CONTAINER = os.getenv("VERTICELAB_KOMODO_CONTAINER", "verticelab-komodo-core")
 KOPIA_CONTAINER = os.getenv("VERTICELAB_KOPIA_CONTAINER", "verticelab-kopia")
 KOPIA_PASSWORD_FLAG = "--server-password="
 
@@ -184,19 +185,38 @@ def _recreate_kopia(new_password: str) -> None:
 
 
 def sync_admin_password(current: str, new: str) -> list[str]:
-    """Propaga a senha nova para Komodo e Kopia. Devolve avisos do que não foi sincronizado."""
+    """Propaga a senha nova para Komodo e Kopia. Devolve avisos do que não foi sincronizado.
+
+    Dependência ainda não instalada (o assistente sobe Komodo e Kopia só ao concluir)
+    não gera aviso: ela usa as senhas geradas no infra/.env na instalação.
+    """
     warnings: list[str] = []
     try:
-        warnings += _sync_komodo(current, new)
-    except (KomodoError, httpx.HTTPError, RuntimeError) as exc:
-        warnings.append(f"Komodo não sincronizado: {exc}.")
-    try:
-        _recreate_kopia(new)
+        client = docker.from_env()
     except Exception as exc:
-        warnings.append(f"Kopia não sincronizado: {exc}.")
-    else:
+        return [f"Komodo e Kopia não verificados: Docker indisponível ({type(exc).__name__})."]
+
+    def installed(name: str) -> bool:
         try:
-            _update_env({"KOPIA_PASSWORD": new})
-        except (OSError, RuntimeError) as exc:
-            warnings.append(f"KOPIA_PASSWORD não gravado no infra/.env: {exc}.")
+            client.containers.get(name)
+            return True
+        except docker.errors.NotFound:
+            return False
+
+    if installed(KOMODO_CONTAINER):
+        try:
+            warnings += _sync_komodo(current, new)
+        except (KomodoError, httpx.HTTPError, RuntimeError) as exc:
+            warnings.append(f"Komodo não sincronizado: {exc}.")
+
+    if installed(KOPIA_CONTAINER):
+        try:
+            _recreate_kopia(new)
+        except Exception as exc:
+            warnings.append(f"Kopia não sincronizado: {exc}.")
+        else:
+            try:
+                _update_env({"KOPIA_PASSWORD": new})
+            except (OSError, RuntimeError) as exc:
+                warnings.append(f"KOPIA_PASSWORD não gravado no infra/.env: {exc}.")
     return warnings
