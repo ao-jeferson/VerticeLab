@@ -5,7 +5,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { ArrowLeft, ArrowRight, History } from 'lucide-svelte';
   import { api, apiPost } from '../lib/api.js';
-  import { me } from '../lib/live.js';
+  import { me, appGitops } from '../lib/live.js';
   import { neighbors, resultTone, historyError, formatWhen } from '../lib/versions.js';
   import { deployResult, waitDeploy } from '../lib/deploy.js';
   import { publishTone } from '../lib/store-install.js';
@@ -53,7 +53,7 @@
       } else { msg = r.message; tone = resultTone(r); }
     } catch (e) { msg = e.message; tone = 'error'; }
     pending = null;
-    await load();
+    await Promise.all([load(), appGitops(name).refresh()]);
     busy = false;
   }
 

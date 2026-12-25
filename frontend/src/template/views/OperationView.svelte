@@ -1,9 +1,10 @@
 <script>
   import { AlertTriangle, Server, Thermometer, Activity, Box } from 'lucide-svelte';
   import { system, containers, routes, history } from '../../lib/live.js';
-  import { formatUptime } from '../../lib/host.js';
+  import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { hostDetail } from '../store.js';
   import { splitPlatform } from '../../lib/stacks.js';
+  import { formatWhen } from '../../lib/versions.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
   import Loading from '../../components/Loading.svelte';
 
@@ -17,7 +18,7 @@
   $: downRoutes = ($routes.data?.routes ?? []).filter((r) => !r.ok);
 
   $: alerts = [
-    ...(diskPercent > 85 ? [`Disco ${diskPercent}%`] : []),
+    ...fullVolumes(s?.disks, 85).map((v) => `Disco ${v.device} (${v.mount}) ${v.percent}%`),
     ...(memPercent > 90 ? [`Memória ${memPercent}%`] : []),
     ...(s && s.temp_c != null && s.temp_c > 80 ? [`Temperatura ${s.temp_c}°C`] : []),
     ...stopped.map((c) => `Container parado: ${c.name}`),
@@ -91,9 +92,12 @@
         </div>
 
         <div class="host-foot">
-          {#each s.disks as d}
-            <div>{d.mount}: {d.used_gb} de {d.total_gb} GB</div>
-          {/each}
+          <button type="button" class="hw-btn disks-btn" on:click={() => hostDetail.set('storage')}>
+            {#each s.disks as d}
+              <span>{d.device}: {d.percent != null ? `${d.percent}% · ${d.used_gb} de ${d.total_gb} GB` : `${d.size_gb} GB`}</span>
+            {/each}
+            <span>Ver discos e SMART</span>
+          </button>
         </div>
       </div>
     {:else}
@@ -141,7 +145,7 @@
           <div class="deploy-item">
             <div>
               <strong>{d.message}</strong>
-              <div class="d-host">{d.hash} · {d.date}</div>
+              <div class="d-host">{d.hash} · {formatWhen(d.date)}</div>
             </div>
           </div>
         {:else}
@@ -155,6 +159,7 @@
 
 <style>
   .hw-btn { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .disks-btn { flex-direction: column; align-items: flex-start; }
   .hw-btn:hover { text-decoration: underline; }
   .page {
     display: flex;

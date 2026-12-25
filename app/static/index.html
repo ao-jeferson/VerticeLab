@@ -1057,7 +1057,7 @@ PGID=1000</textarea>
       document.getElementById("sys-temp-detail").title = sensors;
       document.getElementById("sys-mem").textContent = `${s.mem_used_gb} / ${s.mem_total_gb} GB`;
       document.getElementById("sys-disk").textContent = `${s.disk_used_gb} / ${s.disk_total_gb} GB`;
-      document.getElementById("disks-list").innerHTML = (s.disks || []).map(d => `
+      document.getElementById("disks-list").innerHTML = (s.disks || []).filter(d => d.percent != null).map(d => `
         <div>
           <div class="flex justify-between mb-1"><span class="font-mono">${d.mount}</span><span>${d.used_gb}/${d.total_gb} GB (${d.percent}%)</span></div>
           <div class="w-full bg-white/10 rounded-full h-1.5"><div class="h-1.5 rounded-full" style="width:${d.percent}%;background:var(--accent-gradient)"></div></div>
@@ -1410,7 +1410,7 @@ PGID=1000</textarea>
       document.getElementById("history-list").innerHTML = (data.history || []).map(h => `
         <div class="flex items-center justify-between py-1 border-b border-slate-800/60">
           <span class="truncate"><code class="text-cyan-400 mr-2">${h.hash}</code>${h.message}</span>
-          <span class="text-slate-500 shrink-0 ml-2">${h.date}</span>
+          <span class="text-slate-500 shrink-0 ml-2">${new Date(h.date).toLocaleDateString("pt-BR")}</span>
         </div>
       `).join("") || `<p class="text-slate-500">Nenhum deploy registrado ainda.</p>`;
     }
@@ -1829,7 +1829,7 @@ ${appNets}
       const data = await res.json();
       const list = document.getElementById("sys-activity");
       list.innerHTML = (data.activity || []).length
-        ? data.activity.map(a => `<li><span class="text-zinc-500">${escHtml(a.time)}</span> · ${escHtml(a.action)} — ${escHtml(a.detail)}</li>`).join("")
+        ? data.activity.map(a => `<li><span class="text-zinc-500">${escHtml(new Date(a.time).toLocaleTimeString("pt-BR"))}</span> · ${escHtml(a.action)} — ${escHtml(a.detail)}</li>`).join("")
         : `<li class="text-zinc-500">Nenhuma atividade nesta sessão do servidor.</li>`;
     }
 

@@ -3,23 +3,31 @@ import { readable } from 'svelte/store';
 import { api } from './api.js';
 
 function live(fetcher, intervalMs) {
-  return readable({ data: null, error: null, loading: true }, (set) => {
+  let latest = 0;
+  let refresh = async () => {};
+  const store = readable({ data: null, error: null, loading: true }, (set) => {
     let stopped = false;
+    // Uma leitura antiga pode chegar depois de uma mais nova: só a última pedida vale.
     async function run() {
+      const turn = ++latest;
       try {
         const data = await fetcher();
-        if (!stopped) set({ data, error: null, loading: false });
+        if (!stopped && turn === latest) set({ data, error: null, loading: false });
       } catch (e) {
-        if (!stopped) set({ data: null, error: e.message || 'Erro ao consultar a API.', loading: false });
+        if (!stopped && turn === latest) set({ data: null, error: e.message || 'Erro ao consultar a API.', loading: false });
       }
     }
+    refresh = run;
     run();
     const timer = setInterval(run, intervalMs);
     return () => { stopped = true; clearInterval(timer); };
   });
+  // refresh: consulta agora, sem esperar o próximo intervalo.
+  return { ...store, refresh: () => refresh() };
 }
 
 export const system = live(() => api('/api/system'), 5000);
+export const smart = live(() => api('/api/disks/smart'), 15000);
 export const sensors = live(() => api('/api/system/sensors'), 5000);
 export const containers = live(() => api('/api/containers'), 15000);
 export const routes = live(() => api('/api/routes'), 30000);
