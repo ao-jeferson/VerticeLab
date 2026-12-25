@@ -10,6 +10,7 @@
   import { mobileTab, storeApp, themeState, hostDetail } from '../store.js';
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
+  import { formatWhen } from '../../lib/versions.js';
   import AppVersions from '../../components/AppVersions.svelte';
   import Loading from '../../components/Loading.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
@@ -90,11 +91,11 @@
             </div>
             <div class="m-kv">
               <span><Rocket size={15} /> Último deploy</span>
-              <strong>{d?.last_deploy?.time ?? '—'}</strong>
+              <strong>{d?.last_deploy ? formatWhen(d.last_deploy.time) : '—'}</strong>
             </div>
             <div class="m-kv">
               <span><HeartPulse size={15} /> Drift</span>
-              <strong>{d?.drift?.state ?? '—'}</strong>
+              <strong>{d?.drift?.state === 'deploying' ? 'atualizando' : d?.drift?.state ?? '—'}</strong>
             </div>
           </div>
         </div>
@@ -108,7 +109,7 @@
               <div class="m-tl-row">
                 <span class="vl-dot vl-dot-green"></span>
                 <div><strong>{c.message}</strong> · {c.hash}</div>
-                <time>{c.date}</time>
+                <time>{formatWhen(c.date)}</time>
               </div>
             {:else}
               <div class="m-tl-row"><span>Sem commits para este app.</span></div>
