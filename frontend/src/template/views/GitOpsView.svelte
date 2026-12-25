@@ -3,6 +3,7 @@
   import { readable } from 'svelte/store';
   import { apps, appGitops } from '../../lib/live.js';
   import AppVersions from '../../components/AppVersions.svelte';
+  import RemoveApp from '../../components/RemoveApp.svelte';
   import Loading from '../../components/Loading.svelte';
 
   let chosen = null;
@@ -18,9 +19,17 @@
     ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: c.date, ok: true })),
   ];
   $: lastDeploy = d?.last_deploy ?? null;
+  let removedMsg = '', removedTone = 'ok';
+  async function onRemoved(r) {
+    removedMsg = r.message;
+    removedTone = r.status === 'ok' ? 'ok' : 'warn';
+    await apps.refresh();
+    chosen = null;
+  }
 </script>
 
 <section class="page">
+  {#if removedMsg}<p class="removed {removedTone}" role="status">{removedMsg}</p>{/if}
   {#if !$apps.data}
     {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text="Carregando apps…" />{/if}
   {:else if !selected}
@@ -104,6 +113,7 @@
     {/if}
 
     {#key selected}<AppVersions name={selected} />{/key}
+    {#if $apps.data.apps.find((a) => a.name === selected)?.source === 'git'}{#key selected}<RemoveApp name={selected} {onRemoved} />{/key}{/if}
 
     <div class="split-grid">
       <div class="panel vl-glass">
@@ -373,4 +383,6 @@
     .meta-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .split-grid { grid-template-columns: 1fr; }
   }
+  .removed { margin: 0; font-size: 13px; color: var(--vl-green); overflow-wrap: anywhere; }
+  .removed.warn { color: var(--vl-amber); }
 </style>

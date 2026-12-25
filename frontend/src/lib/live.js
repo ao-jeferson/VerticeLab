@@ -3,7 +3,8 @@ import { readable } from 'svelte/store';
 import { api } from './api.js';
 
 function live(fetcher, intervalMs) {
-  return readable({ data: null, error: null, loading: true }, (set) => {
+  let refresh = async () => {};
+  const store = readable({ data: null, error: null, loading: true }, (set) => {
     let stopped = false;
     async function run() {
       try {
@@ -13,10 +14,13 @@ function live(fetcher, intervalMs) {
         if (!stopped) set({ data: null, error: e.message || 'Erro ao consultar a API.', loading: false });
       }
     }
+    refresh = run;
     run();
     const timer = setInterval(run, intervalMs);
     return () => { stopped = true; clearInterval(timer); };
   });
+  // refresh: consulta agora, sem esperar o próximo intervalo.
+  return { ...store, refresh: () => refresh() };
 }
 
 export const system = live(() => api('/api/system'), 5000);

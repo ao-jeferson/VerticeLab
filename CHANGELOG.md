@@ -33,6 +33,8 @@
 - **VerticeLab como uma stack:** em Configurações e em Operação, os containers da plataforma viram uma linha só, que abre para mostrar cada um.
 - **Administração do servidor:** em Configurações → Administração, administradores mudam o nome e o fuso do servidor, buscam e instalam atualizações do sistema, reiniciam e desligam. Atualizar, reiniciar e desligar pedem a senha, e toda ação fica registrada. Riscos em `SECURITY.md`.
 
+- **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
+
 ### Correções
 - **Token do GitHub:** o assistente recusa um token que só lê o repositório e explica qual permissão falta.
 - **Instalação de apps:** a Loja e a troca de versão esperam o Komodo terminar e mostram o motivo quando a instalação falha.

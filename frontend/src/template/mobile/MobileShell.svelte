@@ -11,6 +11,7 @@
   import { system, routes, apps, backups, me, appGitops } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
   import AppVersions from '../../components/AppVersions.svelte';
+  import RemoveApp from '../../components/RemoveApp.svelte';
   import Loading from '../../components/Loading.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
 
@@ -47,6 +48,13 @@
   function exitMobilePreview() {
     themeState.update((s) => ({ ...s, mobilePreview: false }));
   }
+  let removedMsg = '', removedTone = 'ok';
+  async function onRemoved(r) {
+    removedMsg = r.message;
+    removedTone = r.status === 'ok' ? 'ok' : 'warn';
+    await apps.refresh();
+    chosenApp = null;
+  }
 </script>
 
 <div class="mobile-shell">
@@ -65,6 +73,7 @@
     </header>
 
     <main class="m-content">
+      {#if removedMsg}<p class="removed {removedTone}" role="status">{removedMsg}</p>{/if}
       {#if selectedApp}
         <div class="m-card vl-glass">
           <div class="m-app-head">
@@ -100,6 +109,7 @@
         </div>
 
         {#key selectedApp}<AppVersions name={selectedApp} />{/key}
+        {#if $apps.data?.apps.find((a) => a.name === selectedApp)?.source === 'git'}{#key selectedApp}<RemoveApp name={selectedApp} {onRemoved} />{/key}{/if}
 
         <div class="m-card vl-glass">
           <div class="m-sec-head"><strong>Linha do tempo</strong></div>
@@ -587,4 +597,6 @@
     color: var(--vl-accent-text);
     font-weight: 600;
   }
+  .removed { margin: 0; font-size: 13px; color: var(--vl-green); overflow-wrap: anywhere; }
+  .removed.warn { color: var(--vl-amber); }
 </style>
