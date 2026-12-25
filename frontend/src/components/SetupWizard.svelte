@@ -3,7 +3,7 @@
   // (/api/auth/password e /api/setup/*). Ao concluir, o backend sobe Traefik,
   // Cloudflare, Komodo e Kopia com o domínio e o token salvos aqui.
   import { createEventDispatcher } from 'svelte';
-  import { apiPost } from '../lib/api.js';
+  import { api, apiPost } from '../lib/api.js';
   import { t } from '../lib/i18n.js';
 
   export let user = null;
@@ -21,16 +21,41 @@
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
-  const STEPS = ['Administrador', 'Domínio', 'Repositório', 'Token', 'Concluir'];
+  const STEPS = ['Administrador', 'Acesso', 'Repositório', 'Token', 'Concluir'];
 
-  let step = status?.needs_account ? 0 : 1;
+  // Retoma na primeira etapa que falta, com o que já foi salvo (tokens não voltam da API).
+  const saved = status?.saved || {};
+  let steps = status?.steps || {};
+  let step = status?.needs_account ? 0 : !steps.domain ? 1 : !steps.repo ? 2 : !steps.github_token ? 3 : 4;
   let adminUser = '', next = '', confirm = '';
-  let domain = '', tunnelToken = '', exposure = 'tunnel', acmeEmail = '';
-  let repoUrl = '', branch = 'main', gitEmail = '';
+  let domain = saved.domain || '', tunnelToken = '', exposure = saved.exposure === 'direct' ? 'direct' : 'tunnel', acmeEmail = saved.acme_email || '';
+  let hasTunnelToken = !!saved.tunnel_token;
+  let repoUrl = saved.repo_url || '', branch = saved.branch || 'main', gitEmail = saved.git_user_email || '';
   let token = '';
-  let busy = false, err = '', info = '';
+  let busy = false, err = '', info = '', warning = '';
 
-  function fail(e) { err = e.message || 'Algo deu errado. Tente de novo.'; }
+  function fail(e) {
+    // Sessão perdida no meio do assistente: quem controla a tela mostra o login e volta para cá.
+    if (e.status === 401) { dispatch('login'); return; }
+    err = e.message || 'Algo deu errado. Tente de novo.';
+  }
+
+  function goTo(i) {
+    if (busy || i >= step || i === 0) return;
+    err = ''; info = '';
+    step = i;
+  }
+
+  // O painel é recriado ao concluir: espera o processo novo responder antes de abrir o login.
+  async function waitRestart(bootId) {
+    const deadline = Date.now() + 90000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const s = await api('/api/setup/status').catch(() => null);
+      if (s?.boot_id && s.boot_id !== bootId) return;
+    }
+    throw new Error('A configuração foi concluída, mas o painel ainda não voltou. Recarregue a página em instantes.');
+  }
 
   async function saveAccount() {
     err = '';
@@ -48,11 +73,15 @@
   async function saveDomain() {
     err = '';
     const d = domain.trim().toLowerCase();
-    if (!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)) { err = 'Informe um domínio válido, como exemplo.com.'; return; }
+    // Domínio em branco: acesso só pelo IP.
+    if (d && !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)) { err = 'Informe um domínio válido, como exemplo.com, ou deixe em branco.'; return; }
     busy = true;
     try {
-      await apiPost('/api/setup/domain', { domain: d, exposure, cloudflare_tunnel_token: tunnelToken.trim(), acme_email: acmeEmail.trim() });
+      await apiPost('/api/setup/domain', { domain: d, exposure: d ? exposure : 'local', cloudflare_tunnel_token: tunnelToken.trim(), acme_email: acmeEmail.trim() });
+      if (tunnelToken.trim()) hasTunnelToken = true;
+      if (!d || exposure === 'direct') hasTunnelToken = false;
       tunnelToken = '';
+      steps = { ...steps, domain: true };
       step = 2;
     } catch (e) { fail(e); }
     finally { busy = false; }
@@ -65,6 +94,7 @@
     busy = true;
     try {
       await apiPost('/api/setup/config', { repo_url: url, branch: branch.trim() || 'main', git_user_email: gitEmail.trim() });
+      steps = { ...steps, repo: true };
       step = 3;
     } catch (e) { fail(e); }
     finally { busy = false; }
@@ -75,24 +105,65 @@
     busy = true;
     try {
       // O token vai no mesmo endpoint; o repositório é reenviado porque a API exige a URL.
-      await apiPost('/api/setup/config', {
+      const r = await apiPost('/api/setup/config', {
         repo_url: repoUrl.trim(), branch: branch.trim() || 'main',
-        git_user_email: gitEmail.trim(), github_token: token.trim(),
+        git_user_email: gitEmail.trim(), github_token: token.trim(), check: true,
       });
+      steps = r.steps;
+      warning = r.warning || '';
       token = '';
       step = 4;
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
 
+  // Endereços de acesso, mostrados antes e depois de concluir.
+  let access = null, finished = false, copied = false;
+  async function loadAccess() {
+    access = await api('/api/setup/access').catch(() => null);
+  }
+  $: if (step === 4 && !finished) loadAccess();
+  $: accessText = access
+    ? ['VerticeLab: endereços de acesso', '', 'Rede local', ...access.local.map((l) => `${l.name}: ${l.url}`),
+       '', 'Público', ...access.public.map((l) => `${l.name}: ${l.url}`), access.public_note].join('\n').trim() + '\n'
+    : '';
+
+  async function copyAccess() {
+    try {
+      await navigator.clipboard.writeText(accessText);
+    } catch {
+      // Por HTTP no IP o navegador bloqueia navigator.clipboard.
+      const area = document.createElement('textarea');
+      area.value = accessText;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    copied = true;
+    setTimeout(() => (copied = false), 2000);
+  }
+
+  function downloadAccess() {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([accessText], { type: 'text/plain' }));
+    link.download = 'verticelab-enderecos.txt';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   async function finish() {
     err = '';
-    info = 'Subindo Traefik, Cloudflare, Komodo e Kopia. Isso pode levar alguns minutos.';
+    info = 'Subindo os serviços. Isso pode levar alguns minutos.';
     busy = true;
     try {
-      await apiPost('/api/setup/complete', {});
+      const r = await apiPost('/api/setup/complete', {});
+      if (r.restarting) {
+        info = 'Serviços no ar. Reiniciando o painel com a configuração nova.';
+        await waitRestart(r.boot_id);
+      }
       info = '';
-      dispatch('done');
+      finished = true;
     } catch (e) { info = ''; fail(e); }
     finally { busy = false; }
   }
@@ -108,13 +179,16 @@
     </div>
     <span class="wiz-counter">{step + 1} / {STEPS.length}</span>
   </header>
-  <button class="wiz-restart" type="button" on:click={restart} disabled={busy}>{$t('wizard.restart')}</button>
+  {#if !finished}<button class="wiz-restart" type="button" on:click={restart} disabled={busy}>{$t('wizard.restart')}</button>{/if}
 
-  <h1 class="wiz-title">{STEPS[step]}</h1>
+  <h1 class="wiz-title">{finished ? 'Instalação concluída' : STEPS[step]}</h1>
   <ol class="wiz-steps" aria-label="Etapas do assistente">
     {#each STEPS as label, i}
       <li class:done={i < step} class:active={i === step}>
-        <span class="wiz-dot"></span>{label}
+        <span class="wiz-dot"></span>
+        {#if i > 0 && i < step}
+          <button class="wiz-back" type="button" on:click={() => goTo(i)} disabled={busy}>{label}</button>
+        {:else}{label}{/if}
       </li>
     {/each}
   </ol>
@@ -131,8 +205,9 @@
 
   {:else if step === 1}
     <form class="wiz-form" on:submit|preventDefault={saveDomain}>
-      <p class="muted">Domínio público do VerticeLab, como exemplo.com. Os serviços (painel, Komodo, Kopia) ficam em subdomínios dele.</p>
-      <label class="field">Domínio <input class="vl-input" bind:value={domain} placeholder="exemplo.com" required /></label>
+      <p class="muted">O domínio é opcional. Em branco, o painel, o Komodo e os apps abrem pelo IP do servidor, e o Kopia fica sem endereço. Com um domínio, o painel, o Komodo e o Kopia ficam em subdomínios dele.</p>
+      <label class="field">Domínio <input class="vl-input" bind:value={domain} on:input={() => (err = '')} placeholder="exemplo.com (opcional)" /></label>
+      {#if domain.trim()}
       <fieldset class="exposure">
         <legend>Como o domínio chega até aqui</legend>
         <label class="radio"><input type="radio" bind:group={exposure} value="tunnel" /> Cloudflare Tunnel (sem abrir portas)</label>
@@ -140,13 +215,15 @@
       </fieldset>
       {#if exposure === 'tunnel'}
         <label class="field">Token do túnel Cloudflare <input class="vl-input" type="password" bind:value={tunnelToken} autocomplete="off" placeholder="opcional" /></label>
-        <p class="muted">Sem o token do túnel, o acesso fica só na rede local. Ele é criado no painel Zero Trust da Cloudflare, em Networks → Tunnels.</p>
+        {#if hasTunnelToken}<p class="muted">Já existe um token salvo. Deixe em branco para manter.</p>{/if}
+        <p class="muted">Sem o token do túnel, só o painel abre, e apenas na rede local, pela porta 8000. Ele é criado no painel Zero Trust da Cloudflare, em Networks → Tunnels.</p>
       {:else}
         <label class="field">E-mail para o certificado <input class="vl-input" type="email" bind:value={acmeEmail} autocomplete="email" placeholder="opcional" /></label>
         <p class="muted">O DNS do domínio precisa apontar para este servidor, e as portas 80 e 443 do roteador precisam chegar aqui. Os certificados são emitidos pelo Let's Encrypt.</p>
       {/if}
+      {/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>Salvar domínio</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{domain.trim() ? 'Salvar domínio' : 'Continuar só com o IP'}</button>
     </form>
 
   {:else if step === 2}
@@ -169,22 +246,45 @@
         <li>Gere o token e cole aqui. Ele começa com github_pat_.</li>
       </ol>
       <label class="field">Token <input class="vl-input" type="password" bind:value={token} autocomplete="off" placeholder="opcional agora" /></label>
-      {#if status.steps?.github_token}<p class="muted">Já existe um token salvo. Deixe em branco para manter.</p>{/if}
+      {#if steps.github_token}<p class="muted">Já existe um token salvo. Deixe em branco para manter.</p>{/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{token.trim() ? 'Salvar token' : 'Continuar sem token'}</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{busy ? 'Conferindo o repositório…' : token.trim() ? 'Salvar token' : steps.github_token ? 'Manter token salvo' : 'Continuar sem token'}</button>
     </form>
 
   {:else}
     <div class="wiz-form">
-      <p class="muted">Tudo pronto. Ao concluir, as dependências sobem com o domínio informado.</p>
+      {#if finished}
+      <p class="muted">Guarde estes endereços. O próximo passo é entrar com o administrador que você criou.</p>
+      {:else}
+      <p class="muted">Tudo pronto. Ao concluir, os serviços sobem com esta configuração.</p>
       <ul class="wiz-list">
-        <li>Domínio: {domain.trim().toLowerCase() || (status.steps?.domain ? 'salvo' : 'não configurado')}</li>
+        <li>Domínio: {domain.trim().toLowerCase() || 'sem domínio, acesso pelo IP'}</li>
         <li>Repositório: {repoUrl.trim() || 'salvo'} ({branch.trim() || 'main'})</li>
-        <li>Token do GitHub: {status.steps?.github_token ? 'salvo' : 'não configurado'}</li>
+        <li>Token do GitHub: {steps.github_token ? 'salvo' : 'não configurado'}</li>
       </ul>
+      {/if}
+      {#if access}
+        <div class="access">
+          <h2>Rede local</h2>
+          {#each access.local as l}<p>{l.name}: <a href={l.url} target="_blank" rel="noreferrer">{l.url}</a></p>{/each}
+          {#if !access.local.length}<p class="muted">Use o endereço que está aberto agora: {location.origin}</p>{/if}
+          <h2>Público</h2>
+          {#each access.public as l}<p>{l.name}: <a href={l.url} target="_blank" rel="noreferrer">{l.url}</a></p>{/each}
+          {#if access.public_note}<p class="muted">{access.public_note}</p>{/if}
+          <div class="access-actions">
+            <button class="vl-btn" type="button" on:click={copyAccess}>{copied ? 'Copiado' : 'Copiar endereços'}</button>
+            <button class="vl-btn" type="button" on:click={downloadAccess}>Baixar em .txt</button>
+          </div>
+        </div>
+      {/if}
+      {#if warning && !finished}<p class="wiz-warning" role="status">{warning}</p>{/if}
       {#if info}<p class="muted" role="status">{info}</p>{/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={finish} disabled={busy}>Concluir configuração</button>
+      {#if finished}
+        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={() => dispatch('done')}>Ir para o login</button>
+      {:else}
+        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={finish} disabled={busy}>Concluir configuração</button>
+      {/if}
     </div>
   {/if}
 </section>
@@ -291,6 +391,25 @@
     color: var(--vl-red);
     font-size: 13px;
   }
+  .access { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+  .access h2 { margin: 8px 0 0; font-size: 13px; font-weight: 600; }
+  .access p { margin: 0; overflow-wrap: anywhere; }
+  .access a { color: var(--vl-accent); }
+  .access-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .wiz-warning {
+    margin: 0;
+    color: var(--vl-amber, #f59e0b);
+    font-size: 13px;
+  }
+  .wiz-back {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .wiz-back:hover { color: var(--vl-text); text-decoration: underline; }
   .wiz-submit {
     width: 100%;
     margin-top: 4px;

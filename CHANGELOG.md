@@ -15,8 +15,22 @@
 - **Stacks imutáveis:** o histórico do compose de cada stack vem do Git. Voltar, avançar ou aplicar uma versão cria um commit novo; nada é editado no lugar.
 - **Tela de versões dos apps:** em Apps & GitOps, lista as versões de cada app e permite voltar, avançar ou aplicar uma delas, com confirmação. Só administradores trocam a versão.
 - **Acesso direto ao domínio:** opção no assistente para usar HTTPS com Let's Encrypt, sem Cloudflare Tunnel.
+- **Domínio opcional:** sem domínio, o acesso é pelo IP. O Komodo abre na porta 9120 e cada app publicado recebe uma porta própria.
+- **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar.
+
+### Correções
+- **Assistente:** o domínio, o repositório e o token passam a valer no painel ao concluir. Antes ficavam só no banco.
+- **Assistente:** retoma de onde parou, com login. Tokens de túnel e do GitHub recusados são avisados. Recomeçar exige sessão depois que o administrador existe.
+- **Configurações:** recriar o painel não o derruba mais, e recriar outro serviço mantém o domínio e o modo de acesso.
+- **Início:** as rotas do Traefik voltam a aparecer, sem abrir a porta 8080.
+- **Modo direto:** `http://` no domínio redireciona para `https://`, e o e-mail do certificado passa a valer. O acesso por IP não é redirecionado.
+- Os IPs de rede local e Tailscale não têm mais valor padrão. Defina `LAN_IP` e `TAILSCALE_IP` no `infra/.env`. Sem `LAN_IP`, apps que só têm porta publicada ficam sem link.
 
 ### Alterações
+- **Imagens fixadas:** cloudflared `2026.12.2`, Komodo Core e Periphery `1.19.5` e Kopia `0.23.1`, no lugar de `latest`.
+- **Traefik `v3.6`:** a v3.2 não lia os containers no Docker 29 e todas as rotas respondiam 404.
+- **Licença:** o projeto passa a usar a GNU AGPL-3.0.
+- `SECURITY.md` explica os riscos do Kopia sem TLS próprio.
 - Senha mínima passou a ser de 3 caracteres.
 - **App é a entidade única** (um container ou serviço instalado). A pasta do repositório GitOps passa de `stacks/<app>/` para `App/<app>/`.
 - A antiga "stack" de rede virou **grupo**: API em `/api/groups`, arquivo `groups.json` (lê `stacks.json` se existir), labels `verticelab.group` e redes `vl-group-<nome>`.

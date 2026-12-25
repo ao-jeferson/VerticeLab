@@ -1106,8 +1106,8 @@ PGID=1000</textarea>
       renderNetwork(net);
       document.getElementById("network-info").innerHTML = `
         <div class="flex justify-between"><span class="text-slate-400">WAN (Público):</span><span class="font-mono text-cyan-400">${net.wan_ip}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">LAN:</span><span class="font-mono">${net.lan_ip}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">Tailscale:</span><span class="font-mono text-emerald-400">${net.tailscale_ip} (${net.tailscale_status})</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">LAN:</span><span class="font-mono">${net.lan_ip || "não configurado"}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Tailscale:</span><span class="font-mono text-emerald-400">${net.tailscale_ip ? `${net.tailscale_ip} (${net.tailscale_status})` : "não configurado"}</span></div>
       `;
       document.getElementById("dns-info").innerHTML = `
         <div class="flex justify-between mb-1"><span class="text-slate-400">Provedor:</span><span class="uppercase font-semibold">${dns.type}</span></div>

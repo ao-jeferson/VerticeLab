@@ -54,21 +54,20 @@ Ao final, o script mostra a mensagem `Base instalada`.
 
 Abra `http://IP-DA-VM:8000` no navegador.
 
-**Login inicial:** use o usuário e a senha padrão definidos em `app/auth.py` (`DEFAULT_USER` e `DEFAULT_PASSWORD`). A senha padrão pode ser trocada pela variável `VERTICELAB_DEFAULT_PASSWORD`, e o assistente exige a troca no primeiro acesso.
+O assistente abre automaticamente, em cinco etapas. Não é preciso fazer login antes.
 
-> Para mudar a senha padrão antes do primeiro start, defina `VERTICELAB_DEFAULT_PASSWORD` no ambiente do `docker compose` antes de subir a base. Se o painel já estiver no ar, a troca é feita pelo próprio assistente.
+### 1. Administrador
+Escolha o usuário e a senha do administrador do painel. A senha precisa de pelo menos 3 caracteres; use uma longa, porque o acesso ao painel equivale a controle do host.
 
-Depois do login, o assistente abre automaticamente em cinco etapas:
+![Etapa do administrador](docs/img/assistente-2-senha.png)
 
-### 1. Senha
-A senha padrão precisa ser trocada antes de continuar. Use no mínimo 8 caracteres, diferentes do usuário.
+### 2. Acesso
+O domínio é opcional:
+- **Em branco:** o acesso é pelo IP do servidor. O painel abre na porta `8000`, o Komodo na `9120`, e cada app publicado recebe uma porta própria. O Kopia sobe, mas não abre pelo IP (veja o [SECURITY.md](SECURITY.md)). O tráfego é HTTP, então use na rede local ou por VPN.
+- **Com domínio e Cloudflare Tunnel:** informe o token do túnel. Sem ele, o `cloudflared` não sobe e só o painel abre, na rede local.
+- **Com domínio e acesso direto:** as portas `80` e `443` precisam chegar ao servidor. O HTTPS é automático.
 
-![Etapa de senha](docs/img/assistente-2-senha.png)
-
-### 2. Domínio
-Informe o domínio (por exemplo `seudominio.com`) e, se tiver, o token do Cloudflare Tunnel. O token é opcional: sem ele, o `cloudflared` não sobe.
-
-![Etapa de domínio](docs/img/assistente-3-dominio.png)
+![Etapa de acesso](docs/img/assistente-3-dominio.png)
 
 ### 3. Repositório
 Informe a URL HTTPS do repositório Git que vai guardar as stacks publicadas, a branch (padrão `main`) e um e-mail opcional para os commits.
@@ -76,17 +75,26 @@ Informe a URL HTTPS do repositório Git que vai guardar as stacks publicadas, a 
 ![Etapa de repositório](docs/img/assistente-4-repositorio.png)
 
 ### 4. Token
-Token do GitHub para o VerticeLab fazer `push` no repositório. Pode ser deixado em branco e informado depois.
+Token do GitHub para o VerticeLab fazer `push` no repositório. Pode ser deixado em branco e informado depois. O assistente consulta o repositório e avisa se o token for recusado.
 
 ![Etapa de token](docs/img/assistente-5-token.png)
 
 ### 5. Concluir
-Revise o resumo e clique em **Concluir configuração**. Ao concluir, o assistente sobe as dependências com o domínio informado:
-- **Traefik** e **Kopia** sempre;
+Revise o resumo e clique em **Concluir configuração**. Ao concluir, o assistente grava a configuração no `infra/.env`, sobe os serviços e reinicia o painel:
+- **Kopia** sempre;
+- **Traefik** somente se houver domínio;
 - **Komodo** (MongoDB, core e periphery) sempre;
 - **cloudflared** somente se houver token do túnel.
 
 ![Etapa de conclusão](docs/img/assistente-6-concluir.png)
+
+No fim, o assistente mostra os endereços de acesso local e público, para copiar ou baixar em `.txt`.
+
+Se você sair no meio, entre com o administrador criado na etapa 1 para continuar. Perdeu a senha antes de concluir? Recomece pelo servidor:
+
+```bash
+docker exec verticelab-ui python -c "import auth; auth.reset_store()" && docker restart verticelab-ui
+```
 
 ## Credenciais e sincronização
 
@@ -121,3 +129,6 @@ Se alguma dependência não sincronizar, a resposta traz o aviso com o motivo. A
 - [Roadmap](docs/ROADMAP.md)
 - [Versionamento](docs/VERSIONAMENTO.md)
 - [Quadro de trabalho](docs/QUADRO.md)
+
+## Licença
+[GNU AGPL-3.0](LICENSE). Você pode usar, modificar e vender o VerticeLab. Se distribuir uma versão modificada ou oferecê-la em rede, precisa disponibilizar o código dela sob a mesma licença.
