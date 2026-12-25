@@ -2,7 +2,7 @@
 
 # 🔺 VerticeLab
 
-**Plataforma de Homelab 100% orientada a GitOps — inspirada no Cosmos OS / HexCasa, com painel glassmorphic dedicado para Desktop e Mobile.**
+**Plataforma de Homelab 100% orientada a GitOps — unindo a experiência de loja do CasaOS / Cosmos com Git como fonte única da verdade.**
 
 > *Projeto desenvolvido com o auxílio de Inteligência Artificial.*
 
@@ -15,25 +15,50 @@
 
 ---
 
+## 💡 Motivação
+
+Eu gosto muito da experiência visual e da praticidade de **loja de aplicativos** de plataformas como **CasaOS** e **Cosmos**, mas queria manter **GitOps como fonte da verdade** (versionamento, PRs, rollback e zero estado oculto no servidor).
+
+O **VerticeLab** nasce dessa ideia: uma interface amigável com catálogo baseado no **[selfh.st/apps](https://selfh.st/apps/)** (ícones SVG via CDN, sem ocupar disco), onde cada app instalado é declarado em `stacks/` e sincronizado via **Komodo**.
+
+---
+
+## 📸 Prints do Painel (Desktop & Mobile)
+
+| Desktop — Início (Escuro) | Desktop — GitOps |
+| :---: | :---: |
+| ![Desktop Início](docs/design/mockups/01-desktop-casa-escuro.svg) | ![Desktop GitOps](docs/design/mockups/02-desktop-gitops-escuro.svg) |
+
+| Desktop — Operação | Desktop — Aparência & Papel de Parede |
+| :---: | :---: |
+| ![Desktop Operação](docs/design/mockups/03-desktop-operacao-escuro.svg) | ![Desktop Aparência](docs/design/mockups/05-desktop-aparencia-papel-de-parede.svg) |
+
+| Mobile — Início | Mobile — GitOps |
+| :---: | :---: |
+| ![Mobile Início](docs/design/mockups/06-mobile-claro-carro.svg) | ![Mobile GitOps](docs/design/mockups/07-mobile-gitops-claro.svg) |
+
+---
+
+## ⚖️ Comparativo
+
+| Recurso | **VerticeLab** | **CasaOS / reCasaOS** | **Cosmos** | **Atrio** | **HexCasa** |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Experiência de Loja** | ✅ (`selfh.st/apps`) | ✅ | ✅ | ✅ | ✅ |
+| **GitOps como fonte da verdade** | ✅ (100% Git + Komodo) | ❌ | ❌ | ❌ | ❌ |
+| **Layout Mobile dedicado** | ✅ | Parcial | Parcial | Parcial | Parcial |
+| **Temas, Blur & Papel de Parede** | ✅ | ✅ | ✅ | ❌ | ✅ |
+| **Proxy + Túnel integrado** | ✅ (Traefik + Cloudflared) | Manual | ✅ (Nativo) | Manual | ✅ |
+| **Backup deduplicado** | ✅ (Kopia) | ❌ | ❌ | ❌ | ✅ (ZFS) |
+
+---
+
 ## ✨ Destaques
 
-- **Painel Glassmorphic (Desktop & Mobile):** Interface moderna em Svelte + Vite com temas **Claro/Escuro**, **5 cores de destaque**, **papéis de parede** personalizáveis, controle de **desfoque/transparência** e layout **Mobile dedicado** (navegação inferior e telas compactas).
+- **Painel Glassmorphic (Desktop & Mobile):** Interface em Svelte + Vite com temas **Claro/Escuro**, **5 cores de destaque**, **papéis de parede** personalizáveis, controle de **desfoque/transparência** e layout **Mobile dedicado**.
 - **Motor GitOps (Komodo):** Único componente com acesso `rw` ao Docker socket; sincroniza o repositório Git e sobe/atualiza stacks automaticamente.
 - **Catálogo & Ícones (`selfh.st/apps`):** Ícones vetoriais SVG carregados sob demanda via CDN (0 bytes em disco) + `lucide-svelte` para glyphicons.
 - **Proxy & Túnel (Traefik + `cloudflared`):** Roteamento automático via *labels* Docker para wildcard `*.seudominio.com`.
 - **Backup (Kopia) & Atualizações (Renovate):** Backups criptografados e deduplicados de `/srv/stacks/*/data` + Pull Requests automáticos para novas versões de imagens.
-
----
-
-## 🏗️ Arquitetura
-
-| Camada | Tecnologia | Papel |
-| :--- | :--- | :--- |
-| **Frontend Admin** | Svelte 4 + Vite + `lucide-svelte` | Dashboard, GitOps, Operação, Aparência, UI Kit e Mobile Shell |
-| **Backend / API** | `app/` & `backend-rs/` | API de catálogo, status e automação |
-| **GitOps Engine** | Komodo | Sincronização Git -> Docker Compose |
-| **Ingress** | Traefik + Cloudflare Tunnel | Exposição segura sem abrir portas no roteador |
-| **Backups** | Kopia | Snapshots criptografados e deduplicados |
 
 ---
 
