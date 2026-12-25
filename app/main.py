@@ -1234,6 +1234,10 @@ class HostConfirm(BaseModel):
     password: str
 
 
+class AutoUpdates(HostConfirm):
+    enabled: bool
+
+
 class ServiceRestart(HostConfirm):
     service: str
 
@@ -1265,7 +1269,7 @@ def _host_action(message: str, fn, *args) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except host_admin.HostError as exc:
-        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+        raise HTTPException(status_code=exc.status, detail=str(exc))
     return {"status": "ok", "message": message}
 
 
@@ -1302,6 +1306,13 @@ def host_check_updates(request: Request):
 def host_install_updates(req: HostConfirm, request: Request):
     actor = _confirm_admin(request, req.password)
     return _host_action("Atualização iniciada.", host_admin.install_updates, actor["username"])
+
+
+@app.put("/api/host/updates/automatic")
+def host_auto_updates(req: AutoUpdates, request: Request):
+    actor = _confirm_admin(request, req.password)
+    message = "Ligando as atualizações automáticas." if req.enabled else "Atualizações automáticas desligadas."
+    return _host_action(message, host_admin.set_auto_updates, actor["username"], req.enabled)
 
 
 @app.get("/api/host/services")
@@ -1345,7 +1356,7 @@ def host_docker_clean(req: DockerCleanup, request: Request):
     try:
         summary = host_admin.clean_docker(actor["username"], req.unused_images)
     except host_admin.HostError as exc:
-        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+        raise HTTPException(status_code=exc.status, detail=str(exc))
     return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
 
 
