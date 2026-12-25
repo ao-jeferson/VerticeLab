@@ -4,6 +4,7 @@
   import HealthBadge from './components/HealthBadge.svelte';
   import WallpaperPicker from './components/WallpaperPicker.svelte';
   import AppGitops from './components/AppGitops.svelte';
+  import Arquivos from './components/Arquivos.svelte';
   import { api, apiPost } from './lib/api.js';
   import { readCache, writeCache } from './lib/cache.js';
   import { applyTheme, validateTheme } from './lib/theme.js';
@@ -135,6 +136,13 @@
     }
   }
   $: if (route === '/mais' && user) loadKomodo();
+  // Rede só de leitura (/api/network e /api/settings/network); nenhuma mudança é feita aqui.
+  let network = null, networkErr = '';
+  async function loadNetwork(){
+    try { network = await api('/api/network'); networkErr = ''; }
+    catch(e) { networkErr = 'Rede indisponível agora.'; }
+  }
+  $: if (route === '/mais' && user && !network && !networkErr) loadNetwork();
   async function login(){
     loginError='';
     try { user = await apiPost('/api/auth/login', {username, password}); password=''; await load(); }
@@ -203,6 +211,7 @@
       {#each links as [href,label,ico]}
         <a class:active={route===href} href={'#'+href}><span class="ico" aria-hidden="true">{ico}</span>{label}{#if href==='/alertas' && alertGroups.length}<span class="count" title="Grupos de alertas acionáveis">{alertGroups.length}</span>{/if}</a>
       {/each}
+      <a class:active={route==='/arquivos'} href="#/arquivos"><span class="ico" aria-hidden="true">▤</span>Arquivos</a>
     </nav>
     <div class="side-foot">
       <div class="host-card">
@@ -436,6 +445,10 @@
           <AppGitops name={detailName} container={detail || null} route={detailRoute || null} on:changed={load} />
         {:else}<section class="panel"><h2>App não encontrado</h2><p class="muted">Nome de app ausente na rota.</p></section>{/if}
 
+      {:else if route === '/arquivos'}
+        <section class="hero"><h1>Arquivos</h1><p>Leitura da pasta de stacks. Edição e terminal ficam no painel anterior, porque mudam o servidor.</p></section>
+        <Arquivos />
+
       {:else if route === '/mais'}
         <section class="hero"><h1>Mais</h1><p>Aparência, temas encapsulados e estado da plataforma.</p></section>
         <section class="panel">
@@ -459,6 +472,23 @@
         </section>
         <div style="height:1rem"></div>
         <WallpaperPicker bind:wallpaper bind:blur bind:overlay bind:opacity />
+        <section class="cards3" aria-label="Rede e ações do servidor">
+          <article class="panel"><h3>Rede</h3>
+            {#if network}
+              <p><strong>LAN</strong> <code>{network.lan_ip}</code></p>
+              <p><strong>Tailscale</strong> <code>{network.tailscale_ip || '—'}</code> <span class="muted small">{network.tailscale_status === 'connected' ? 'conectado' : 'não configurado'}</span></p>
+              <p><strong>WAN</strong> <code>{network.wan_ip}</code></p>
+            {:else}<p class="muted">{networkErr || 'Lendo rede…'}</p>{/if}
+          </article>
+          <article class="panel"><h3>Ações do servidor</h3>
+            <p class="muted">Terminal, energia da máquina e deploy de stacks Komodo ficam no painel anterior. Mudam o servidor, então pedem confirmação lá.</p>
+            <p><a class="btn secondary" href="/legado">Abrir painel anterior</a></p>
+          </article>
+          <article class="panel"><h3>Arquivos</h3>
+            <p class="muted">Leitura de /srv/stacks, sem edição.</p>
+            <p><a class="btn secondary" href="#/arquivos">Abrir arquivos</a></p>
+          </article>
+        </section>
         <section class="cards3">
           <article class="panel"><h3>Plataforma</h3><p class="muted">{health ? `API ${health.version} · domínio ${health.domain} · catálogo ${health.catalog_count}` : 'Sem dados ainda.'}</p></article>
           <article class="panel"><h3>Stacks Komodo</h3>
