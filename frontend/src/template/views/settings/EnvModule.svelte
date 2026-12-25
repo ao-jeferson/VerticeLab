@@ -129,10 +129,6 @@
       <input class="vl-input" type="password" placeholder="Sua senha" autocomplete="current-password" bind:value={password} aria-label="Senha do administrador" />
       <button class="vl-btn vl-btn-primary" disabled={busy || !target} on:click={cleanup}>Voltar aos valores de instalação (Limpeza)</button>
     </div>
-    <div class="apply-row">
-      <button class="vl-btn" disabled title="Exige um agente no host, que ainda não existe.">Reiniciar host</button>
-      <span class="muted">Reiniciar o host ainda não está disponível: precisa de um agente no servidor.</span>
-    </div>
   </div>
 </div>
 

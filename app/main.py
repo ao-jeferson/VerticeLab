@@ -4,7 +4,6 @@ import hmac
 import json
 import os
 import re
-import shlex
 import shutil
 import socket
 import subprocess
@@ -26,6 +25,7 @@ from pydantic import BaseModel
 
 import admin_sync
 import config_history
+import host_admin
 import host_helper
 import host_info
 import host_net
@@ -1201,28 +1201,87 @@ def get_network_settings():
     }
 
 
-class PowerRequest(BaseModel):
+# --- Administração do host (ações fixas, ver host_admin.py) ---
+
+class HostnameUpdate(BaseModel):
+    hostname: str
+
+
+class TimezoneUpdate(BaseModel):
+    timezone: str
+
+
+class HostConfirm(BaseModel):
+    password: str
+
+
+class PowerRequest(HostConfirm):
     action: str
 
 
-@app.post("/api/system/power")
-def system_power(body: PowerRequest):
-    # Reinício e desligamento precisam de acesso ao host, que o container não tem por padrão.
-    # VERTICELAB_POWER_CMD aponta para um comando do host (ex.: um script sudo liberado só para isso).
-    if body.action not in ("restart", "shutdown"):
-        raise HTTPException(status_code=400, detail="Ação inválida.")
-    power_cmd = os.getenv("VERTICELAB_POWER_CMD", "").strip()
-    if not power_cmd:
-        raise HTTPException(
-            status_code=501,
-            detail="Energia desativada. Defina VERTICELAB_POWER_CMD com um comando do host.",
-        )
+def _confirm_admin(request: Request, password: str) -> dict:
+    """Administrador que digitou a própria senha agora. Conta como login para o bloqueio de tentativas."""
+    actor = _require_admin(request)
+    ip = _client_ip(request)
+    if authn.is_locked(ip):
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Aguarde 5 minutos.")
+    if not authn.check_credentials(actor["username"], password):
+        authn.register_failure(ip)
+        raise HTTPException(status_code=403, detail="Senha incorreta.")
+    authn.clear_failures(ip)
+    return actor
+
+
+def _host_action(message: str, fn, *args) -> dict:
     try:
-        subprocess.run(shlex.split(power_cmd) + [body.action], check=True, timeout=20, capture_output=True)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Falha ao executar {body.action}: {exc}")
-    _log_activity("sistema", f"Pedido de {body.action}")
-    return {"status": "ok", "message": f"{body.action} solicitado."}
+        fn(*args)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+    return {"status": "ok", "message": message}
+
+
+@app.get("/api/host/admin")
+def host_admin_state(request: Request):
+    _require_admin(request)
+    try:
+        return {**host_admin.state(), "audit": host_admin.audit()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.put("/api/host/hostname")
+def host_set_hostname(req: HostnameUpdate, request: Request):
+    actor = _require_admin(request)
+    name = req.hostname.strip().lower()
+    return _host_action(f"Nome do servidor alterado para {name}.", host_admin.set_hostname, actor["username"], name)
+
+
+@app.put("/api/host/timezone")
+def host_set_timezone(req: TimezoneUpdate, request: Request):
+    actor = _require_admin(request)
+    zone = req.timezone.strip()
+    return _host_action(f"Fuso horário alterado para {zone}.", host_admin.set_timezone, actor["username"], zone)
+
+
+@app.post("/api/host/updates/check")
+def host_check_updates(request: Request):
+    actor = _require_admin(request)
+    return _host_action("Lista de atualizações renovada.", host_admin.check_updates, actor["username"])
+
+
+@app.post("/api/host/updates/install")
+def host_install_updates(req: HostConfirm, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action("Atualização iniciada.", host_admin.install_updates, actor["username"])
+
+
+@app.post("/api/host/power")
+def host_power(req: PowerRequest, request: Request):
+    actor = _confirm_admin(request, req.password)
+    done = "O servidor vai reiniciar em alguns segundos." if req.action == "restart" else "O servidor vai desligar em alguns segundos."
+    return _host_action(done, host_admin.power, actor["username"], req.action)
 
 
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
@@ -2705,10 +2764,10 @@ def _finish_setup(actor: dict) -> dict:
 
 @app.post("/api/setup/reset")
 def setup_reset(req: SetupResetRequest, request: Request):
-    # Livre só enquanto não há administrador. Depois disso, exige sessão.
+    # Livre só enquanto não há administrador. Depois disso, só um administrador recomeça.
     installed = bool(admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY))
     if installed or not authn.is_first_run():
-        _require_session(request)
+        _require_admin(request)
     if req.confirm != "RESETAR":
         raise HTTPException(status_code=400, detail="Digite RESETAR para confirmar.")
     _db(setupdb.reset)
