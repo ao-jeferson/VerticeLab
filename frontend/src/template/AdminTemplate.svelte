@@ -17,6 +17,7 @@
   import SetupWizard from '../components/SetupWizard.svelte';
   import SetupProblem from '../components/SetupProblem.svelte';
   import { api } from '../lib/api.js';
+  import Loading from '../components/Loading.svelte';
 
   let isSmallScreen = false;
 
@@ -95,7 +96,7 @@
   {#if bare}
     <main class="vl-bare">
       {#if !loaded}
-        <p class="muted">Carregando…</p>
+        <div class="boot"><Loading text="Carregando…" /></div>
       {:else if setupProblem}
         <SetupProblem status={setupStatus} onRetry={loadSession} />
       {:else if setupLogin}
@@ -184,6 +185,8 @@
     display: flex;
     flex-direction: column;
   }
+
+  .boot { min-height: 100vh; display: grid; place-items: center; }
 
   .content {
     flex: 1;

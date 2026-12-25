@@ -108,6 +108,17 @@ def _komodo_typed(client: httpx.Client, jwt: str, endpoint: str, type_name: str,
     return r.json()
 
 
+def create_komodo_key(client: httpx.Client, jwt: str) -> tuple[str, str]:
+    """Cria a API key do VerticeLab e grava no infra/.env."""
+    created = _komodo_typed(client, jwt, "user", "CreateApiKey", {"name": KOMODO_API_KEY_NAME})
+    key = created.get("key") if isinstance(created, dict) else None
+    secret = created.get("secret") if isinstance(created, dict) else None
+    if not (key and secret):
+        raise KomodoError("CreateApiKey não devolveu key e secret")
+    _update_env({"KOMODO_API_KEY": key, "KOMODO_API_SECRET": secret})
+    return key, secret
+
+
 def _sync_komodo(current: str, new: str) -> list[str]:
     candidates = [current]
     if KOMODO_INIT_PASSWORD and KOMODO_INIT_PASSWORD != current:
@@ -133,12 +144,7 @@ def _sync_komodo(current: str, new: str) -> list[str]:
 
         key, secret = stored_komodo_credentials()
         if not (key and secret):
-            created = _komodo_typed(client, jwt, "user", "CreateApiKey", {"name": KOMODO_API_KEY_NAME})
-            key = created.get("key") if isinstance(created, dict) else None
-            secret = created.get("secret") if isinstance(created, dict) else None
-            if not (key and secret):
-                raise KomodoError("CreateApiKey não devolveu key e secret")
-            _update_env({"KOMODO_API_KEY": key, "KOMODO_API_SECRET": secret})
+            create_komodo_key(client, jwt)
     return []
 
 

@@ -1,6 +1,7 @@
 <script>
   import { AlertTriangle, Server, Thermometer, Activity, Box } from 'lucide-svelte';
   import { system, containers, routes, history } from '../../lib/live.js';
+  import Loading from '../../components/Loading.svelte';
 
   // Tudo vem de APIs reais: /api/system, /api/containers, /api/routes e /api/history.
   $: s = $system.data;
@@ -92,7 +93,7 @@
         </div>
       </div>
     {:else}
-      <p class="muted">{$system.error ? `Não foi possível ler o host: ${$system.error}` : 'Carregando host…'}</p>
+      {#if $system.error}<p class="muted">Não foi possível ler o host: {$system.error}</p>{:else}<Loading text="Carregando host…" />{/if}
     {/if}
   </div>
 
@@ -114,7 +115,7 @@
             </span>
           </div>
         {:else}
-          <p class="muted">{$containers.data?.error ? `Docker indisponível: ${$containers.data.error}` : 'Nenhum container.'}</p>
+          {#if $containers.loading}<Loading text="Carregando containers…" />{:else}<p class="muted">{$containers.data?.error ? `Docker indisponível: ${$containers.data.error}` : 'Nenhum container.'}</p>{/if}
         {/each}
       </div>
     </div>

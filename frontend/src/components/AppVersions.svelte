@@ -7,6 +7,7 @@
   import { api, apiPost } from '../lib/api.js';
   import { me } from '../lib/live.js';
   import { neighbors, resultTone, historyError, formatWhen } from '../lib/versions.js';
+  import Loading from './Loading.svelte';
 
   export let name;
 
@@ -67,7 +68,7 @@
     <div class="confirm" role="group" aria-label="Confirmar troca de versão">
       <p>Aplicar a versão <code>{pending.sha.slice(0, 7)}</code> de {formatWhen(pending.at)} em <strong>{name}</strong>? Isso cria um commit novo no Git e pede o deploy ao Komodo.</p>
       <div class="nav">
-        <button class="vl-btn vl-btn-sm vl-btn-primary" disabled={busy} on:click={apply}>{busy ? 'Aplicando…' : 'Confirmar'}</button>
+        <button class="vl-btn vl-btn-sm vl-btn-primary" disabled={busy} on:click={apply}>{#if busy}<Loading inline text="Aplicando…" />{:else}Confirmar{/if}</button>
         <button class="vl-btn vl-btn-sm" disabled={busy} on:click={() => (pending = null)}>Cancelar</button>
       </div>
     </div>
@@ -76,7 +77,7 @@
   {#if error}
     <p class="muted">{error}</p>
   {:else if !history}
-    <p class="muted">Carregando versões…</p>
+    <Loading text="Carregando versões…" />
   {:else}
     {#if $me.data && !isAdmin}<p class="muted">Só administradores trocam a versão de um app.</p>{/if}
     <ul class="list">
@@ -102,7 +103,6 @@
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
   .nav { display: flex; gap: 8px; }
-  .vl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .muted { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
   .msg { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
   .msg.ok { color: var(--vl-green); }

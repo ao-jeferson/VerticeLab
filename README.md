@@ -88,7 +88,9 @@ Review the summary and click **Concluir configuração** (Finish setup). When yo
 
 ![Finish step](docs/img/assistente-6-concluir.png)
 
-At the end, the wizard shows the local and public addresses, to copy or download as `.txt`.
+This step also shows the local and public addresses, to copy or download as `.txt`. Save them before you finish.
+
+While it works, the button stays disabled and the screen lists the state of each service. The wizard waits for every service to respond, creates the VerticeLab API key in Komodo, registers this host as a Komodo server, and then opens the login. If a service does not come up, the wizard names it and lets you try again.
 
 If you leave halfway, sign in with the administrator from step 1 to continue. Lost the password before finishing? Start over from the server:
 
@@ -105,7 +107,7 @@ Secrets live in `infra/.env`, with `600` permissions. This file is the single so
 | `VERTICELAB_PG_PASSWORD` | The panel's Postgres database |
 | `KOMODO_PASSKEY`, `KOMODO_INIT_ADMIN_PASSWORD` | Komodo (initial admin login) |
 | `KOPIA_PASSWORD` | Kopia server login |
-| `KOMODO_API_KEY`, `KOMODO_API_SECRET` | API key created by VerticeLab in Komodo |
+| `KOMODO_API_KEY`, `KOMODO_API_SECRET` | API key created in Komodo when the wizard finishes |
 
 **Changing the VerticeLab password** (`POST /api/auth/password`, with the `current` and `new` fields) also updates:
 - the admin password in Komodo, and creates the VerticeLab API key the first time;

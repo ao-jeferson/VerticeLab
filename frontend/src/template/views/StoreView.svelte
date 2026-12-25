@@ -4,6 +4,7 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { installDefaults, installPayload, publishTone, catalogQuery } from '../../lib/store-install.js';
+  import Loading from '../../components/Loading.svelte';
 
   // Leva à tela do app publicado (cada layout tem a sua navegação).
   export let onOpenApps = () => {};
@@ -114,7 +115,7 @@
           <p class="st-muted">{app.category} · {app.id}</p>
         </div>
       </div>
-      <p class="st-desc">{detail ? detail.description || 'Sem descrição no catálogo.' : 'Carregando detalhes…'}</p>
+      <p class="st-desc">{#if detail}{detail.description || 'Sem descrição no catálogo.'}{:else}<Loading inline text="Carregando detalhes…" />{/if}</p>
       {#if detail && !detail.description}
         <p class="st-note">Este app não está entre os destaques: imagem e porta são sugestões automáticas. Confira na documentação do app antes de publicar.</p>
       {/if}
@@ -154,7 +155,7 @@
         </label>
         <p class="st-muted">Este arquivo vai para o Git. Não coloque senhas aqui; cadastre-as no Komodo.</p>
         <div>
-          <button class="vl-btn" class:vl-btn-primary={!ready} type="submit">{busy === 'preview' ? 'Gerando…' : ready ? 'Gerar de novo' : 'Revisar instalação'}</button>
+          <button class="vl-btn" class:vl-btn-primary={!ready} type="submit">{#if busy === 'preview'}<Loading inline text="Gerando…" />{:else}{ready ? 'Gerar de novo' : 'Revisar instalação'}{/if}</button>
         </div>
       </fieldset>
       {#if error && !compose}<p class="st-msg st-err" role="alert">{error}</p>{/if}
@@ -177,7 +178,7 @@
         {:else if ready}
           <p class="st-muted">Publicar grava este arquivo no repositório Git e pede o deploy ao Komodo.</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={publish}>{busy === 'publish' ? 'Publicando…' : `Publicar ${app.name}`}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else}Publicar {app.name}{/if}</button>
           </div>
         {:else}
           <p class="st-msg st-warn">O formulário mudou. Revise a instalação de novo antes de publicar.</p>
@@ -207,7 +208,7 @@
     {#if listError}
       <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>Tentar de novo</button></div>
     {/if}
-    <p class="st-muted" aria-live="polite">{loading ? 'Carregando catálogo…' : list ? `${list.total} apps` : ''}</p>
+    {#if loading && !list}<Loading text="Carregando catálogo…" />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text="Carregando catálogo…" />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
 
     {#if list?.apps.length}
       <div class="st-grid">

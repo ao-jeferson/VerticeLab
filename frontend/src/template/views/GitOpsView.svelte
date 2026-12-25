@@ -3,6 +3,7 @@
   import { readable } from 'svelte/store';
   import { apps, appGitops } from '../../lib/live.js';
   import AppVersions from '../../components/AppVersions.svelte';
+  import Loading from '../../components/Loading.svelte';
 
   let chosen = null;
   $: selected = chosen ?? $apps.data?.apps?.[0]?.name ?? null;
@@ -21,7 +22,7 @@
 
 <section class="page">
   {#if !$apps.data}
-    <p class="muted">{$apps.error ? `Não foi possível listar os apps: ${$apps.error}` : 'Carregando apps…'}</p>
+    {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text="Carregando apps…" />{/if}
   {:else if !selected}
     <p class="muted">Nenhum app encontrado: nem apps no repositório GitOps, nem projetos Compose rodando.</p>
   {:else}

@@ -2,11 +2,12 @@
   import { Globe, RotateCcw, AlertTriangle } from 'lucide-svelte';
   import { apiPost } from '../../../lib/api.js';
   import { t, locale, setLocale, LANGUAGES } from '../../../lib/i18n.js';
+  import Loading from '../../../components/Loading.svelte';
   export let languages = LANGUAGES;
   export let onError = () => {};
   export let onInfo = () => {};
 
-  let resetConfirm = '';
+  let resetConfirm = '', resetting = false;
 
   async function changeLanguage(code) {
     try {
@@ -17,10 +18,11 @@
   }
 
   async function resetAll() {
+    resetting = true;
     try {
       await apiPost('/api/setup/reset', { confirm: resetConfirm });
       location.reload();
-    } catch (e) { onError(e.message); }
+    } catch (e) { onError(e.message); resetting = false; }
   }
 </script>
 
@@ -40,8 +42,8 @@
   <label class="field">{$t('settings.reset.confirm')}
     <input class="vl-input" bind:value={resetConfirm} autocomplete="off" />
   </label>
-  <button class="vl-btn vl-btn-danger" disabled={resetConfirm !== 'RESETAR'} on:click={resetAll}>
-    {$t('settings.reset.button')}
+  <button class="vl-btn vl-btn-danger" disabled={resetConfirm !== 'RESETAR' || resetting} on:click={resetAll}>
+    {#if resetting}<Loading inline />{/if} {$t('settings.reset.button')}
   </button>
 </div>
 

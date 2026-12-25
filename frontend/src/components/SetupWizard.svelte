@@ -6,6 +6,7 @@
   import { api, apiPost } from '../lib/api.js';
   import { t } from '../lib/i18n.js';
   import VersionTag from './VersionTag.svelte';
+  import Loading from './Loading.svelte';
 
   export let user = null;
   export let status = { steps: {} };
@@ -33,7 +34,7 @@
   let hasTunnelToken = !!saved.tunnel_token;
   let repoUrl = saved.repo_url || '', branch = saved.branch || 'main', gitEmail = saved.git_user_email || '';
   let token = '';
-  let busy = false, err = '', info = '', warning = '';
+  let busy = false, err = '', warning = '';
 
   function fail(e) {
     // Sessão perdida no meio do assistente: quem controla a tela mostra o login e volta para cá.
@@ -43,7 +44,7 @@
 
   function goTo(i) {
     if (busy || i >= step || i === 0) return;
-    err = ''; info = '';
+    err = '';
     step = i;
   }
 
@@ -119,7 +120,7 @@
   }
 
   // Endereços de acesso, mostrados antes e depois de concluir.
-  let access = null, finished = false, copied = false;
+  let access = null, finished = false, finishing = false, progress = { phase: '', services: [] }, notes = [], copied = false;
   async function loadAccess() {
     access = await api('/api/setup/access').catch(() => null);
   }
@@ -154,20 +155,39 @@
     URL.revokeObjectURL(link.href);
   }
 
+  const STATE_TEXT = { waiting: 'aguardando', starting: 'iniciando', failing: 'reiniciando', ready: 'pronto' };
+
+  // Acompanha o estado dos serviços enquanto a conclusão roda no servidor.
+  async function watchProgress() {
+    while (finishing) {
+      const p = await api('/api/setup/progress').catch(() => null);
+      if (p?.phase && finishing) progress = p;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+
   async function finish() {
+    if (busy) return;
     err = '';
-    info = 'Subindo os serviços. Isso pode levar alguns minutos.';
-    busy = true;
+    busy = finishing = true;
+    progress = { phase: 'Baixando e iniciando os serviços', services: [] };
+    watchProgress();
     try {
       const r = await apiPost('/api/setup/complete', {});
-      if (r.restarting) {
-        info = 'Serviços no ar. Reiniciando o painel com a configuração nova.';
-        await waitRestart(r.boot_id);
+      finishing = false;
+      notes = r.warnings || [];
+      if (!r.restarting) notes = [...notes, 'O painel não pôde ser reiniciado. Rode o install.sh de novo no servidor.'];
+      else {
+        progress = { ...progress, phase: 'Reiniciando o painel' };
+        try { await waitRestart(r.boot_id); } catch (e) { notes = [...notes, e.message]; }
       }
-      info = '';
-      finished = true;
-    } catch (e) { info = ''; fail(e); }
-    finally { busy = false; }
+      // Sem nada a avisar, vai direto para o login.
+      if (notes.length) finished = true;
+      else dispatch('done');
+    } catch (e) {
+      if (e.status) fail(e);
+      else err = 'A conexão com o painel caiu durante a conclusão. Tente de novo.';
+    } finally { busy = finishing = false; }
   }
 </script>
 
@@ -202,15 +222,15 @@
       <label class="field">Senha <input class="vl-input" type="password" bind:value={next} autocomplete="new-password" required /></label>
       <label class="field">Confirmar senha <input class="vl-input" type="password" bind:value={confirm} autocomplete="new-password" required /></label>
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>Criar administrador</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Criando…" />{:else}Criar administrador{/if}</button>
     </form>
 
   {:else if step === 1}
     <form class="wiz-form" on:submit|preventDefault={saveDomain}>
       <p class="muted">O domínio é opcional. Em branco, o painel, o Komodo e os apps abrem pelo IP do servidor, e o Kopia fica sem endereço. Com um domínio, o painel, o Komodo e o Kopia ficam em subdomínios dele.</p>
       <dl class="ips">
-        <div><dt>IP na rede local</dt><dd>{access ? access.lan_ip || location.hostname : 'Consultando…'}</dd></div>
-        <div><dt>IP público</dt><dd>{access ? access.wan_ip || 'Não foi possível descobrir agora' : 'Consultando…'}</dd></div>
+        <div><dt>IP na rede local</dt><dd>{#if access}{access.lan_ip || location.hostname}{:else}<Loading inline text="Consultando…" />{/if}</dd></div>
+        <div><dt>IP público</dt><dd>{#if access}{access.wan_ip || 'Não foi possível descobrir agora'}{:else}<Loading inline text="Consultando…" />{/if}</dd></div>
       </dl>
       <label class="field">Domínio (opcional) <input class="vl-input" bind:value={domain} on:input={() => (err = '')} placeholder="exemplo.com" /></label>
       {#if domain.trim()}
@@ -229,7 +249,7 @@
       {/if}
       {/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{domain.trim() ? 'Salvar domínio' : 'Continuar sem domínio, só com o IP'}</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}{domain.trim() ? 'Salvar domínio' : 'Continuar sem domínio, só com o IP'}{/if}</button>
     </form>
 
   {:else if step === 2}
@@ -239,7 +259,7 @@
       <label class="field">Branch <input class="vl-input" bind:value={branch} /></label>
       <label class="field">E-mail para os commits <input class="vl-input" type="email" bind:value={gitEmail} placeholder="opcional" /></label>
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>Salvar repositório</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}Salvar repositório{/if}</button>
     </form>
 
   {:else if step === 3}
@@ -254,15 +274,25 @@
       <label class="field">Token <input class="vl-input" type="password" bind:value={token} autocomplete="off" placeholder="opcional agora" /></label>
       {#if steps.github_token}<p class="muted">Já existe um token salvo. Deixe em branco para manter.</p>{/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{busy ? 'Conferindo o repositório…' : token.trim() ? 'Salvar token' : steps.github_token ? 'Manter token salvo' : 'Continuar sem token'}</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Conferindo o repositório…" />{:else}{token.trim() ? 'Salvar token' : steps.github_token ? 'Manter token salvo' : 'Continuar sem token'}{/if}</button>
     </form>
 
   {:else}
     <div class="wiz-form">
       {#if finished}
-      <p class="muted">Guarde estes endereços. O próximo passo é entrar com o administrador que você criou.</p>
+      <p class="muted">Os serviços estão no ar. Leia o aviso abaixo e guarde os endereços antes de entrar.</p>
+      {:else if busy}
+      <div class="progress">
+        <Loading text={progress.phase} />
+        <ul>
+          {#each progress.services as s (s.name)}
+            <li class={s.state}><span class="wiz-dot"></span>{s.label}<span class="state">{STATE_TEXT[s.state]}</span></li>
+          {/each}
+        </ul>
+        <p class="muted">Na primeira vez, baixar os serviços pode levar alguns minutos. Não feche esta página.</p>
+      </div>
       {:else}
-      <p class="muted">Tudo pronto. Ao concluir, os serviços sobem com esta configuração.</p>
+      <p class="muted">Guarde os endereços abaixo. Ao concluir, os serviços sobem, o painel confere cada um e abre o login.</p>
       <ul class="wiz-list">
         <li>Domínio: {domain.trim().toLowerCase() || 'sem domínio, acesso pelo IP'}</li>
         <li>Repositório: {repoUrl.trim() || 'salvo'} ({branch.trim() || 'main'})</li>
@@ -284,12 +314,12 @@
         </div>
       {/if}
       {#if warning && !finished}<p class="wiz-warning" role="status">{warning}</p>{/if}
-      {#if info}<p class="muted" role="status">{info}</p>{/if}
+      {#each notes as note}<p class="wiz-warning" role="status">{note}</p>{/each}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
       {#if finished}
         <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={() => dispatch('done')}>Ir para o login</button>
       {:else}
-        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={finish} disabled={busy}>Concluir configuração</button>
+        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={finish} disabled={busy}>{#if busy}<Loading inline text="Configurando…" />{:else}{err ? 'Tentar de novo' : 'Concluir configuração'}{/if}</button>
       {/if}
     </div>
   {/if}
@@ -406,6 +436,13 @@
   .access p { margin: 0; overflow-wrap: anywhere; }
   .access a { color: var(--vl-accent); }
   .access-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .progress { display: flex; flex-direction: column; gap: 10px; }
+  .progress ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+  .progress li { display: flex; align-items: center; gap: 8px; }
+  .progress .state { margin-left: auto; font-size: 12.5px; color: var(--vl-text-muted); }
+  .progress .ready .wiz-dot { background: var(--vl-green); border-color: var(--vl-green); }
+  .progress .starting .wiz-dot { background: var(--vl-amber); border-color: var(--vl-amber); }
+  .progress .failing .wiz-dot { background: var(--vl-red); border-color: var(--vl-red); }
   .wiz-warning {
     margin: 0;
     color: var(--vl-amber, #f59e0b);

@@ -9,8 +9,10 @@ import binascii
 import json
 import os
 import re
+import socket
 import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import docker
@@ -127,6 +129,62 @@ def remove_container(name: str) -> None:
         docker.from_env().containers.get(name).remove(force=True)
     except docker.errors.NotFound:
         pass
+
+
+SERVICE_LABELS = {
+    "traefik": "Traefik",
+    "cloudflared": "Cloudflare Tunnel",
+    "komodo-mongo": "Banco do Komodo",
+    "komodo-core": "Komodo",
+    "komodo-periphery": "Agente do Komodo",
+    "kopia": "Kopia",
+}
+# Porta que precisa aceitar conexão, na rede Docker que o painel também usa.
+SERVICE_PORTS = {"traefik": 80, "komodo-core": 9120, "komodo-periphery": 8120, "kopia": 51515}
+STABLE_SECONDS = 5
+
+
+def _port_open(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=2):
+            return True
+    except OSError:
+        return False
+
+
+def service_state(client: docker.DockerClient, name: str) -> str:
+    """Estado de um serviço: waiting (sem container), starting, failing (reinicia ou parou) ou ready."""
+    container_name = f"verticelab-{name}"
+    try:
+        attrs = client.containers.get(container_name).attrs
+    except docker.errors.NotFound:
+        return "waiting"
+    state = attrs["State"]
+    if state["Status"] in ("restarting", "exited", "dead"):
+        return "failing"
+    if state["Status"] != "running":
+        return "starting"
+    # Um container que cai logo após iniciar aparece como running por instantes.
+    started = datetime.fromisoformat(re.sub(r"(\.\d{1,6})\d*", r"\1", state["StartedAt"]).replace("Z", "+00:00"))
+    if (datetime.now(timezone.utc) - started).total_seconds() < STABLE_SECONDS:
+        return "starting"
+    port = SERVICE_PORTS.get(name)
+    return "ready" if port is None or _port_open(container_name, port) else "starting"
+
+
+def service_states(names: list[str]) -> list[dict]:
+    client = docker.from_env()
+    return [{"name": n, "label": SERVICE_LABELS.get(n, n), "state": service_state(client, n)} for n in names]
+
+
+def wait_services(names: list[str], seconds: float = 120.0) -> list[dict]:
+    """Espera todos os serviços responderem. Devolve os que não ficaram prontos no prazo."""
+    deadline = time.monotonic() + seconds
+    while True:
+        pending = [s for s in service_states(names) if s["state"] != "ready"]
+        if not pending or time.monotonic() > deadline:
+            return pending
+        time.sleep(2)
 
 
 def cloudflared_rejected(seconds: float = 8.0) -> bool:

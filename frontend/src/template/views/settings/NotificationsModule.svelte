@@ -2,11 +2,12 @@
   import { onMount } from 'svelte';
   import { Bell, Send, Save } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
+  import Loading from '../../../components/Loading.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
 
-  let cfg = null;
+  let cfg = null, loading = true, busy = '';
   let tg = { enabled: false, bot_token: '', chat_id: '' };
   let mq = { enabled: false, host: '', port: 1883, topic: 'verticelab/alerts', username: '', password: '' };
   let pushSupported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
@@ -17,6 +18,7 @@
       tg = { ...tg, enabled: cfg.telegram.enabled, chat_id: cfg.telegram.chat_id };
       mq = { ...mq, enabled: cfg.mqtt.enabled, host: cfg.mqtt.host, port: cfg.mqtt.port, topic: cfg.mqtt.topic, username: cfg.mqtt.username };
     } catch (e) { onError(e.message); }
+    finally { loading = false; }
   }
 
   async function save(channel, body) {
@@ -27,10 +29,12 @@
   }
 
   async function test(channel) {
+    busy = channel;
     try {
       await apiPost(`/api/notifications/test/${channel}`, {});
       onInfo(`Teste enviado pelo canal ${channel === 'telegram' ? 'Telegram' : channel === 'mqtt' ? 'MQTT' : 'Push'}.`);
     } catch (e) { onError(e.message); }
+    finally { busy = ''; }
   }
 
   // Push: pede permissão no navegador, inscreve e manda a inscrição ao servidor.
@@ -55,6 +59,7 @@
   <div class="panel-head"><h3><Bell size={16} /> Canais de notificação</h3></div>
   <p class="muted">Os alertas do painel (disco, memória, temperatura, containers parados e serviços fora do ar) são enviados para os canais ligados.</p>
 
+  {#if loading}<Loading text="Carregando canais…" />{/if}
   <div class="channels">
     <section class="channel">
       <h4>Telegram</h4>
@@ -67,7 +72,7 @@
       </label>
       <div class="actions">
         <button class="vl-btn vl-btn-sm" on:click={() => save('telegram', tg)}><Save size={13} /> Salvar</button>
-        <button class="vl-btn vl-btn-sm" on:click={() => test('telegram')}><Send size={13} /> Testar</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('telegram')}>{#if busy === 'telegram'}<Loading inline text="Enviando…" />{:else}<Send size={13} /> Testar{/if}</button>
       </div>
     </section>
 
@@ -87,7 +92,7 @@
       </label>
       <div class="actions">
         <button class="vl-btn vl-btn-sm" on:click={() => save('mqtt', mq)}><Save size={13} /> Salvar</button>
-        <button class="vl-btn vl-btn-sm" on:click={() => test('mqtt')}><Send size={13} /> Testar</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('mqtt')}>{#if busy === 'mqtt'}<Loading inline text="Enviando…" />{:else}<Send size={13} /> Testar{/if}</button>
       </div>
     </section>
 
@@ -97,7 +102,7 @@
         <p class="muted">{cfg ? `${cfg.push.subscriptions} navegador(es) inscrito(s).` : ''}</p>
         <div class="actions">
           <button class="vl-btn vl-btn-sm" on:click={enablePush}><Bell size={13} /> Ativar push neste navegador</button>
-          <button class="vl-btn vl-btn-sm" on:click={() => test('push')}><Send size={13} /> Testar</button>
+          <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('push')}>{#if busy === 'push'}<Loading inline text="Enviando…" />{:else}<Send size={13} /> Testar{/if}</button>
         </div>
       {:else}
         <p class="muted">Este navegador não oferece push. Use HTTPS ou localhost.</p>
