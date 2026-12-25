@@ -23,6 +23,8 @@ test('nenhuma combinação de tema, fundo, fonte e destaque fica ilegível', () 
             const all = [...pages, ...panels, ...insets, ...hovers];
             for (const k of ['text', 'text-muted', 'text-dim', 'accent-text', 'green', 'amber', 'red', 'blue'])
               assert.ok(worst(toRgb(vars[`--vl-${k}`]), all) >= AA_TEXT, `${k} ${label}`);
+            for (const k of ['text', 'text-muted', 'text-dim'])
+              assert.ok(worst(toRgb(vars[`--vl-${k}`]), backgrounds.tints) >= AA_TEXT, `${k} sobre aviso ${label}`);
             assert.ok(contrast(toRgb(vars['--vl-on-accent']), toRgb(vars['--vl-accent'])) >= AA_TEXT, `on-accent ${label}`);
             assert.ok(worst(toRgb(vars['--vl-accent']), panels) >= AA_GRAPHIC, `accent ${label}`);
             // Selo: texto de estado sobre o próprio fundo suave.

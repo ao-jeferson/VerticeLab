@@ -25,8 +25,10 @@ from pydantic import BaseModel
 
 import admin_sync
 import app_control
+import app_removal
 import config_history
 from deploys import DeployTracker
+import disk_usage
 import host_admin
 import host_disks
 import host_helper
@@ -1232,6 +1234,10 @@ class HostConfirm(BaseModel):
     password: str
 
 
+class AutoUpdates(HostConfirm):
+    enabled: bool
+
+
 class ServiceRestart(HostConfirm):
     service: str
 
@@ -1263,7 +1269,7 @@ def _host_action(message: str, fn, *args) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except host_admin.HostError as exc:
-        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+        raise HTTPException(status_code=exc.status, detail=str(exc))
     return {"status": "ok", "message": message}
 
 
@@ -1302,6 +1308,13 @@ def host_install_updates(req: HostConfirm, request: Request):
     return _host_action("Atualização iniciada.", host_admin.install_updates, actor["username"])
 
 
+@app.put("/api/host/updates/automatic")
+def host_auto_updates(req: AutoUpdates, request: Request):
+    actor = _confirm_admin(request, req.password)
+    message = "Ligando as atualizações automáticas." if req.enabled else "Atualizações automáticas desligadas."
+    return _host_action(message, host_admin.set_auto_updates, actor["username"], req.enabled)
+
+
 @app.get("/api/host/services")
 def host_services(request: Request):
     _require_admin(request)
@@ -1328,6 +1341,23 @@ def host_logs(request: Request, service: str = "", errors: bool = False):
         raise HTTPException(status_code=502, detail=str(exc))
 
 
+@app.get("/api/host/disk-usage")
+def host_disk_usage(request: Request):
+    _require_admin(request)
+    return disk_usage.view()
+
+
+@app.post("/api/host/disk-usage")
+def host_disk_usage_start(request: Request):
+    _require_admin(request)
+    try:
+        disk_usage.start()
+    except docker.errors.DockerException as exc:
+        print(f"[espaço] Docker indisponível: {exc}", flush=True)
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+    return disk_usage.view()
+
+
 @app.get("/api/host/docker")
 def host_docker_usage(request: Request):
     _require_admin(request)
@@ -1343,7 +1373,7 @@ def host_docker_clean(req: DockerCleanup, request: Request):
     try:
         summary = host_admin.clean_docker(actor["username"], req.unused_images)
     except host_admin.HostError as exc:
-        raise HTTPException(status_code=409 if exc.busy else 502, detail=str(exc))
+        raise HTTPException(status_code=exc.status, detail=str(exc))
     return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
 
 
@@ -1737,6 +1767,7 @@ def list_apps():
             **info,
             "running": bool(container and container["status"] == "running"),
             "image": container["image"] if container else None,
+            "project": container["project"] if container else None,
         })
     return {"apps": result}
 
@@ -1840,7 +1871,11 @@ def _sync_apps_repo() -> None:
     para não aparecer como app nem ir junto na próxima publicação.
     """
     if not REPO_DIR.exists():
-        _run_git(["clone", _auth_repo_url(), str(REPO_DIR)])
+        # Clona ao lado e só então troca o nome: quem lê nunca vê um clone pela metade.
+        partial = REPO_DIR.with_name(REPO_DIR.name + ".parcial")
+        shutil.rmtree(partial, ignore_errors=True)
+        _run_git(["clone", _auth_repo_url(), str(partial)])
+        partial.rename(REPO_DIR)
     else:
         # O token ou o repositório podem ter mudado depois do clone.
         _run_git(["remote", "set-url", "origin", _auth_repo_url()], cwd=REPO_DIR)
@@ -1855,6 +1890,43 @@ def _sync_apps_repo() -> None:
     else:
         # A branch ainda não existe no remoto: cria a local, sem commits próprios anteriores.
         _run_git(["checkout", "-B", GIT_BRANCH], cwd=REPO_DIR)
+
+
+CLONE_RETRY_S = 30
+_clone_failure = (0.0, "")  # Última falha: quando e por quê.
+
+
+def _ensure_apps_repo() -> str:
+    """Baixa o repositório de apps se ele falta: o clone some quando o painel é recriado.
+
+    Devolve o motivo quando não consegue. Depois de uma falha, espera um pouco antes de tentar de novo.
+    """
+    global _clone_failure
+    if (REPO_DIR / ".git").exists() or not GIT_REPO_URL:
+        return ""
+    with _repo_lock:
+        if (REPO_DIR / ".git").exists():
+            return ""
+        failed_at, reason = _clone_failure
+        if reason and time.monotonic() - failed_at < CLONE_RETRY_S:
+            return reason
+        try:
+            _sync_apps_repo()
+        except (HTTPException, OSError) as exc:
+            _clone_failure = (time.monotonic(), str(getattr(exc, "detail", exc)))
+            return _clone_failure[1]
+        _clone_failure = (0.0, "")
+        return ""
+
+
+@app.on_event("startup")
+async def start_apps_repo():
+    async def _watch():
+        while True:
+            await asyncio.to_thread(_ensure_apps_repo)
+            await asyncio.sleep(CLONE_RETRY_S)
+
+    asyncio.create_task(_watch())
 
 
 def _commit_and_push(message: str) -> None:
@@ -2098,6 +2170,9 @@ def _app_position(name: str, versions: list[dict]) -> int:
 def _app_repo_ready(name: str) -> None:
     if not CONTAINER_NAME_RE.match(name):
         raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    reason = _ensure_apps_repo()
+    if reason:
+        raise HTTPException(status_code=502, detail=f"Não foi possível baixar o repositório de apps. {reason}")
     if not (REPO_DIR / ".git").exists():
         raise HTTPException(status_code=409, detail="Repositório de apps ainda não configurado.")
 
@@ -2164,6 +2239,60 @@ def app_history_move(name: str, direction: str, request: Request):
             raise HTTPException(status_code=409, detail="Não há versão para este lado.")
         return _apply_app_version(name, versions[target]["sha"], actor["username"],
                                   "voltou para" if direction == "back" else "avançou para")
+
+
+class RemoveAppRequest(BaseModel):
+    delete_data: bool = False  # apaga também /srv/stacks/<app>
+    confirm: str = ""  # nome do app, exigido para apagar os dados
+
+
+@app.delete("/api/apps/{name}")
+def remove_app(name: str, req: RemoveAppRequest, request: Request):
+    """Para o app, apaga o Stack no Komodo e a pasta dele no Git. Os dados ficam, salvo pedido explícito.
+
+    A ordem permite repetir: o app só sai do Git depois de parar, e os dados são os últimos.
+    """
+    actor = _require_admin(request)
+    if not PUBLISH_ID_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    if req.delete_data:
+        if req.confirm != name:
+            raise HTTPException(status_code=400, detail="Digite o nome do app para apagar os dados.")
+        try:
+            app_removal.data_dir(name)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+    with _repo_lock:
+        _sync_apps_repo()
+        if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
+            raise HTTPException(status_code=404, detail=f"{name} não está no repositório GitOps.")
+        # Confere antes de parar o app: sem escrita no Git, a remoção ficaria pela metade.
+        if GIT_REPO_URL.startswith("https://") and infra_apply.can_push(GIT_REPO_URL, GITHUB_TOKEN) is False:
+            raise HTTPException(status_code=502, detail=f"{name} não foi removido. {infra_apply.TOKEN_WRITE_HELP}")
+        try:
+            komodo_setup.remove_stack(name)
+            left = docker.from_env().containers.list(filters={"label": f"com.docker.compose.project={name}"})
+        except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError, docker.errors.DockerException) as exc:
+            raise HTTPException(status_code=502, detail=f"{name} não foi removido: {exc or type(exc).__name__}.")
+        if left:
+            names = ", ".join(c.name for c in left)
+            raise HTTPException(status_code=409, detail=f"{name} não foi removido: o Komodo não controla {names}. Pare antes em Operação.")
+        _run_git(["rm", "-r", "-q", "--", f"{APPS_DIR}/{name}"], cwd=REPO_DIR)
+        try:
+            _commit_and_push(f"feat(app): remove {name} ({actor['username']})")
+        except HTTPException as exc:
+            raise HTTPException(status_code=502, detail=f"{name} parou, mas continua no Git. Tente remover de novo. {exc.detail}")
+    for key in ("containers", "routes", "komodo_stacks"):
+        _invalidate(key)
+    _log_activity("remover", f"{name} removido do Komodo e do Git")
+    if not req.delete_data:
+        return {"status": "ok", "message": f"{name} removido. Os dados continuam em {app_removal.STACKS_ROOT}/{name}."}
+    try:
+        app_removal.delete_data(name)
+    except (RuntimeError, OSError, docker.errors.DockerException) as exc:
+        return {"status": "partial", "message": f"{name} removido, mas os dados não foram apagados: {exc}. Apague {app_removal.STACKS_ROOT}/{name} no servidor."}
+    _log_activity("remover", f"dados de {name} apagados")
+    return {"status": "ok", "message": f"{name} e os dados dele foram removidos."}
 
 
 # ---------- v2.9: SMART de discos ----------

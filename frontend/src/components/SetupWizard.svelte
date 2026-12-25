@@ -1,4 +1,5 @@
 <script>
+  import { copyText } from '../lib/clipboard.js';
   // Assistente de primeiro uso: uma etapa por vez. Cada etapa grava na API
   // (/api/auth/password e /api/setup/*). Ao concluir, o backend sobe Traefik,
   // Cloudflare, Komodo e Kopia com o domínio e o token salvos aqui.
@@ -132,17 +133,7 @@
     : '';
 
   async function copyAccess() {
-    try {
-      await navigator.clipboard.writeText(accessText);
-    } catch {
-      // Por HTTP no IP o navegador bloqueia navigator.clipboard.
-      const area = document.createElement('textarea');
-      area.value = accessText;
-      document.body.appendChild(area);
-      area.select();
-      document.execCommand('copy');
-      area.remove();
-    }
+    if (!(await copyText(accessText))) return;
     copied = true;
     setTimeout(() => (copied = false), 2000);
   }

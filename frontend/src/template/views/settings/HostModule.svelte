@@ -5,6 +5,7 @@
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
   import SystemServicesModule from './SystemServicesModule.svelte';
+  import DiskUsageModule from './DiskUsageModule.svelte';
   import DockerSpaceModule from './DockerSpaceModule.svelte';
 
   export let onError = () => {};
@@ -14,6 +15,8 @@
   // Ações que interrompem o servidor: pedem a senha antes de executar.
   const CONFIRM = {
     install: { title: 'Instalar atualizações', text: 'Se o Docker for atualizado, o painel e os apps param por alguns instantes e voltam sozinhos.', button: 'Instalar agora' },
+    autoOn: { title: 'Ligar atualizações automáticas', text: 'O sistema passa a instalar sozinho, todo dia, as correções de segurança e da versão em uso. O servidor não reinicia sozinho.', button: 'Ligar' },
+    autoOff: { title: 'Desligar atualizações automáticas', text: 'As correções de segurança só serão instaladas quando alguém pedir.', button: 'Desligar' },
     restart: { title: 'Reiniciar o servidor', text: 'O painel e todos os apps ficam fora do ar até o servidor voltar.', button: 'Reiniciar agora' },
     shutdown: { title: 'Desligar o servidor', text: 'O painel e todos os apps param. Para ligar de novo, é preciso ter acesso ao servidor fora do painel.', button: 'Desligar agora' },
   };
@@ -59,9 +62,10 @@
   async function confirm(secret) {
     const action = asking;
     dialogError = '';
-    const sent = action === 'install'
-      ? await act(action, '/api/host/updates/install', { password: secret })
-      : await act(action, '/api/host/power', { action, password: secret });
+    let sent;
+    if (action === 'install') sent = await act(action, '/api/host/updates/install', { password: secret });
+    else if (action.startsWith('auto')) sent = await act(action, '/api/host/updates/automatic', { enabled: action === 'autoOn', password: secret }, 'PUT');
+    else sent = await act(action, '/api/host/power', { action, password: secret });
     if (sent) asking = '';
   }
 
@@ -114,15 +118,15 @@
       <p class="muted">Disponível só em sistemas com apt, como Debian e Ubuntu.</p>
     {:else}
       {#if updating}
-        <Loading inline text="Instalando atualizações…" />
+        <Loading inline text="Atualização em andamento…" />
       {:else if updates.packages.length}
         <p>{updates.packages.length} {updates.packages.length === 1 ? 'pacote pode ser atualizado' : 'pacotes podem ser atualizados'}.</p>
         <details><summary>Ver pacotes</summary><p class="muted packages">{updates.packages.join(', ')}</p></details>
       {:else}
         <p>Nenhuma atualização pendente na última lista baixada.</p>
       {/if}
-      {#if updates.state === 'failed'}<p class="msg-error" role="alert">A última atualização falhou. Veja o registro abaixo.</p>{/if}
-      {#if updates.state === 'done'}<p class="msg-ok">A última atualização terminou sem erros.</p>{/if}
+      {#if updates.state === 'failed'}<p class="msg-error" role="alert">A última operação falhou. Veja o registro abaixo.</p>{/if}
+      {#if updates.state === 'done'}<p class="msg-ok">A última operação terminou sem erros.</p>{/if}
       {#if host.reboot_required && !updating}<p class="msg-warn">Reinicie o servidor para concluir uma atualização já instalada.</p>{/if}
       {#if updates.checked_at}<p class="muted">Lista de {when(updates.checked_at * 1000)}.</p>{/if}
       {#if updates.log.length}<details open={updates.state === 'failed'}><summary>Registro</summary><pre>{updates.log.join('\n')}</pre></details>{/if}
@@ -132,10 +136,16 @@
         </button>
         <button class="vl-btn vl-btn-primary" disabled={!!busy || updating || !updates.packages.length} on:click={() => ask('install')}>Instalar atualizações</button>
       </div>
+      <div class="row auto">
+        <span>Atualizações automáticas: <strong>{updates.automatic ? 'ligadas' : 'desligadas'}</strong></span>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy || updating} on:click={() => ask(updates.automatic ? 'autoOff' : 'autoOn')}>{updates.automatic ? 'Desligar' : 'Ligar'}</button>
+      </div>
     {/if}
   </div>
 
   <SystemServicesModule onDone={() => load(true)} />
+
+  <DiskUsageModule />
 
   <DockerSpaceModule onDone={() => load(true)} />
 
@@ -173,6 +183,7 @@
   .msg-warn { color: var(--vl-amber); }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .auto { justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--vl-border); font-size: 13.5px; }
   .grow { flex: 1; min-width: 180px; }
   details { font-size: 13px; }
   summary { cursor: pointer; }

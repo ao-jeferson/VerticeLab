@@ -122,3 +122,23 @@ def failure_reason(update: dict) -> str:
         return "o Komodo não informou o motivo"
     text = re.sub(r"\x1b\[[0-9;]*m|<[^>]+>", "", failed.get("stderr") or failed.get("stdout") or "").strip()
     return f"{failed.get('stage') or 'deploy'}: {text[-400:]}" if text else f"falha em {failed.get('stage') or 'deploy'}"
+
+
+def remove_stack(app_id: str, seconds: float = 90.0) -> None:
+    """Para os containers do app e apaga o Stack. Volumes e pastas do servidor não são tocados."""
+    with _lock:
+        with _client(*_ensure_key()) as client:
+            stack = next((s for s in _call(client, "read", "ListStacks", {}) if s.get("name") == app_id), None)
+            if stack is None:
+                return
+            update = _call(client, "execute", "DestroyStack", {"stack": stack["id"]})
+            update_id = (update.get("_id") or {}).get("$oid")
+            deadline = time.monotonic() + seconds
+            while update_id and update.get("status") != "Complete":
+                if time.monotonic() > deadline:
+                    raise KomodoError("os containers ainda não pararam. Tente de novo em instantes")
+                time.sleep(1)
+                update = _call(client, "read", "GetUpdate", {"id": update_id})
+            if not update.get("success"):
+                raise KomodoError(failure_reason(update))
+            _call(client, "write", "DeleteStack", {"id": stack["id"]})

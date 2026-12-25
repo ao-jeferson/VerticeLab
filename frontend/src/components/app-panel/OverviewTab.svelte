@@ -1,9 +1,20 @@
 <script>
-  // Resumo do app: endereço, imagem e cada container. A remoção do app entra no fim desta aba.
+  // Resumo do app: endereço, imagem, cada container e, para o que veio do Git, a remoção.
   import { ExternalLink } from 'lucide-svelte';
   import { containerState, iconSlug, STATES } from '../../lib/apps.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
+  import RemoveApp from '../RemoveApp.svelte';
+  import { apps, containers } from '../../lib/live.js';
   export let app;
+
+  let removed = '';
+  $: inGit = $apps.data?.apps.some((a) => a.name === app.id && a.source === 'git');
+
+  function onRemoved(r) {
+    removed = r.message;
+    apps.refresh();
+    containers.refresh();
+  }
 
   $: running = app.containers.filter((c) => c.status === 'running').length;
 </script>
@@ -30,7 +41,14 @@
   <p>Este endereço vem do Traefik, mas o painel não encontrou o container dele. Por isso, daqui só dá para abrir.</p>
 {/if}
 
+{#if removed}
+  <p class="removed" role="status">{removed}</p>
+{:else if inGit}
+  <div class="danger"><RemoveApp name={app.id} {onRemoved} /></div>
+{/if}
+
 <style>
+  .danger, .removed { margin-top: 22px; }
   dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
   dl div { display: flex; gap: 12px; font-size: 13px; }
   dt { flex: 0 0 96px; color: var(--vl-text-muted); }

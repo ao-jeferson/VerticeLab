@@ -2,24 +2,24 @@
 // Referência: WCAG 2.x AA, 4,5:1 para texto e 3:1 para elementos gráficos.
 export const AA_TEXT = 4.5;
 export const AA_GRAPHIC = 3;
-// Folga entre o fundo e a cor de texto mais forte (branco ou preto), para o texto secundário também caber.
-const VEIL_TARGET = 7;
 
+// veilTarget: folga entre o fundo e a cor de texto mais forte (branco ou preto), para o texto
+// secundário e as cores de estado também caberem. O claro pede mais, senão verde e vermelho viram quase preto.
+// inset: quanto uma caixa interna escurece o painel; igual a --vl-inset no template.css.
 const BASE = {
   dark: {
     bg: [15, 17, 21], surface: [24, 27, 34], hover: [34, 38, 48], hoverAlpha: 0.85,
-    veil: 0.45, limit: [255, 255, 255],
+    veil: 0.45, veilTarget: 7, inset: 0.14, limit: [255, 255, 255],
     text: '#f3f4f6', muted: '#9ca3af', dim: '#6b7280',
   },
   light: {
     bg: [238, 241, 245], surface: [255, 255, 255], hover: [255, 255, 255], hoverAlpha: 0.9,
-    veil: 0.35, limit: [0, 0, 0],
+    veil: 0.35, veilTarget: 9, inset: 0.05, limit: [0, 0, 0],
     text: '#111827', muted: '#4b5563', dim: '#6b7280',
   },
 };
 const STATUS = { green: '#10b981', amber: '#f59e0b', red: '#ef4444', blue: '#3b82f6' };
 const SOFT = 0.16;
-const INSET = 0.16;
 
 export const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
 export const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -73,26 +73,30 @@ export function resolveTheme({ mode, accent, textColor = '', transparency, blur,
 
   // O véu entre a imagem e o painel só escurece (ou clareia) mais quando a imagem exige.
   let veil = base.veil;
-  while (veil < 1 && worst(base.limit, pixels.map((p) => over(base.bg, veil, p))) < VEIL_TARGET) {
+  while (veil < 1 && worst(base.limit, pixels.map((p) => over(base.bg, veil, p))) < base.veilTarget) {
     veil = Math.min(1, Math.round((veil + 0.01) * 100) / 100);
   }
 
   const pages = pixels.map((p) => over(base.bg, veil, p));
   const panels = pages.map((p) => over(base.surface, alpha, p));
-  const insets = panels.map((p) => over([0, 0, 0], INSET, p));
+  const insets = panels.map((p) => over([0, 0, 0], base.inset, p));
   const hovers = pages.map((p) => over(base.hover, base.hoverAlpha, p));
   const all = [...pages, ...panels, ...insets, ...hovers];
   const fix = (hex, bgs, min) => ensureContrast(hex, bgs, min, base.limit);
   const softOf = (hex) => [...panels, ...insets].map((p) => over(toRgb(hex), SOFT, p));
 
+  const accentFill = fix(accent, [...panels, ...insets], AA_GRAPHIC);
+  // Avisos e itens selecionados pintam o painel de leve: o texto comum também precisa caber ali.
+  const tints = [accentFill, ...Object.values(STATUS)].flatMap(softOf);
+  const everywhere = [...all, ...tints];
+
   const custom = isHex(textColor) ? textColor : '';
-  const text = fix(custom || base.text, all, AA_TEXT);
+  const text = fix(custom || base.text, everywhere, AA_TEXT);
   // Com cor de fonte própria, os textos secundários são versões mais suaves dela.
   const softer = (amount) => toHex(over(base.surface, amount, toRgb(text)));
-  const muted = fix(custom ? softer(0.25) : base.muted, all, AA_TEXT);
-  const dim = fix(custom ? softer(0.4) : base.dim, all, AA_TEXT);
+  const muted = fix(custom ? softer(0.25) : base.muted, everywhere, AA_TEXT);
+  const dim = fix(custom ? softer(0.4) : base.dim, everywhere, AA_TEXT);
 
-  const accentFill = fix(accent, [...panels, ...insets], AA_GRAPHIC);
   const accentText = fix(accent, [...all, ...softOf(accentFill)], AA_TEXT);
 
   const vars = {
@@ -119,11 +123,11 @@ export function resolveTheme({ mode, accent, textColor = '', transparency, blur,
     vars,
     veil,
     veilRaised: veil > base.veil,
-    backgrounds: { pages, panels, insets, hovers },
+    backgrounds: { pages, panels, insets, hovers, tints },
     ratios: {
-      text: worst(toRgb(text), all),
-      muted: worst(toRgb(muted), all),
-      dim: worst(toRgb(dim), all),
+      text: worst(toRgb(text), everywhere),
+      muted: worst(toRgb(muted), everywhere),
+      dim: worst(toRgb(dim), everywhere),
       accent: worst(toRgb(accentText), all),
     },
     adjusted: {

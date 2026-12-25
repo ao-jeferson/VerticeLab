@@ -351,7 +351,7 @@
   .chart-placeholder {
     height: 150px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.14);
+    background: var(--vl-inset);
     overflow: hidden;
   }
 
