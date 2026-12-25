@@ -67,7 +67,7 @@
 
     <form class="login-form" on:submit|preventDefault={handleLogin}>
       <label class="field">
-        <span>Utilizador ou e-mail</span>
+        <span>Usuário</span>
         <div class="input-icon">
           <User size={16} />
           <input class="vl-input" type="text" bind:value={username} placeholder="admin" />
@@ -75,7 +75,7 @@
       </label>
 
       <label class="field">
-        <span>Palavra-passe</span>
+        <span>Senha</span>
         <div class="input-icon">
           <Lock size={16} />
           <input class="vl-input" type="password" bind:value={password} placeholder="••••••••" />
@@ -85,7 +85,7 @@
       <div class="login-opts">
         <label class="check-row">
           <input type="checkbox" bind:checked={remember} />
-          <span>Manter sessão iniciada</span>
+          <span>Manter conectado</span>
         </label>
         <button class="link-plain" type="button" on:click={() => (recovering = true)}>Esqueceu?</button>
       </div>

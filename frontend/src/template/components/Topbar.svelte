@@ -39,7 +39,7 @@
 <header class="topbar vl-glass">
   <div class="search-box">
     <Search size={15} />
-    <input type="text" placeholder="Pesquisar apps, ficheiros, commits..." />
+    <input type="text" placeholder="Pesquisar apps, arquivos, commits..." />
     <kbd>⌘K</kbd>
   </div>
 
