@@ -1232,6 +1232,10 @@ class HostConfirm(BaseModel):
     password: str
 
 
+class ServiceRestart(HostConfirm):
+    service: str
+
+
 class DockerCleanup(HostConfirm):
     unused_images: bool = False
 
@@ -1296,6 +1300,32 @@ def host_check_updates(request: Request):
 def host_install_updates(req: HostConfirm, request: Request):
     actor = _confirm_admin(request, req.password)
     return _host_action("Atualização iniciada.", host_admin.install_updates, actor["username"])
+
+
+@app.get("/api/host/services")
+def host_services(request: Request):
+    _require_admin(request)
+    try:
+        return {"services": host_admin.services()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/host/services/restart")
+def host_restart_service(req: ServiceRestart, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"{req.service} reiniciado.", host_admin.restart_service, actor["username"], req.service)
+
+
+@app.get("/api/host/logs")
+def host_logs(request: Request, service: str = "", errors: bool = False):
+    _require_admin(request)
+    try:
+        return {"lines": host_admin.logs(service, errors)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
 
 
 @app.get("/api/host/docker")

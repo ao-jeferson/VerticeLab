@@ -4,6 +4,7 @@
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
+  import SystemServicesModule from './SystemServicesModule.svelte';
   import DockerSpaceModule from './DockerSpaceModule.svelte';
 
   export let onError = () => {};
@@ -133,6 +134,8 @@
       </div>
     {/if}
   </div>
+
+  <SystemServicesModule onDone={() => load(true)} />
 
   <DockerSpaceModule onDone={() => load(true)} />
 
