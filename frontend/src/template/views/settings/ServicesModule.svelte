@@ -5,12 +5,13 @@
   import { api, apiPost } from '../../../lib/api.js';
   import { onMount } from 'svelte';
 
-  let groups = [];
+  // Grupos salvos na API. Não confundir com `groups`, os nomes de grupo escolhidos neste navegador.
+  let savedGroups = [];
   let msg = '';
   let msgError = false;
 
   async function loadGroups() {
-    try { groups = (await api('/api/groups')).groups; } catch { groups = []; }
+    try { savedGroups = (await api('/api/groups')).groups; } catch { savedGroups = []; }
   }
 
   // Grupo: cria a rede Docker e conecta os containers do grupo a ela.
@@ -92,10 +93,10 @@
   </div>
 
   {#if msg}<p class={msgError ? 'msg-error' : 'msg-ok'} role="status">{msg}</p>{/if}
-  {#if groups.length}
+  {#if savedGroups.length}
     <div class="group-list">
       <h4>Grupos</h4>
-      {#each groups as st}
+      {#each savedGroups as st}
         <div class="group-row"><strong>{st.name}</strong> <span class="muted">rede {st.network} · {st.containers.length} container(s)</span></div>
       {/each}
     </div>

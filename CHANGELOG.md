@@ -23,6 +23,7 @@
 - `/legado`: os botões de rate limit e geoblock e o filtro por stack voltaram a funcionar após a mudança para `/api/apps/...` e `project`.
 - **Assistente:** o domínio, o repositório e o token passam a valer no painel ao concluir. Antes ficavam só no banco.
 - **Assistente:** retoma de onde parou, com login. Tokens de túnel e do GitHub recusados são avisados. Recomeçar exige sessão depois que o administrador existe.
+- **Serviços:** agrupar um container não quebra mais a tela, e a lista de grupos criados volta a aparecer.
 - **Configurações:** recriar o painel não o derruba mais, e recriar outro serviço mantém o domínio e o modo de acesso.
 - **Início:** as rotas do Traefik voltam a aparecer, sem abrir a porta 8080.
 - **Modo direto:** `http://` no domínio redireciona para `https://`, e o e-mail do certificado passa a valer. O acesso por IP não é redirecionado.
