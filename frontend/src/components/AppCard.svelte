@@ -10,14 +10,14 @@
     <div class="icon" aria-hidden="true" style={`color:hsl(${hue} 60% 62%)`}>{(pretty || '?').charAt(0).toUpperCase()}</div>
     <HealthBadge state={app.status || 'unknown'} />
   </div>
-  <h3 title={app.name}>{pretty}</h3>
+  <h3 title={app.name}><a class="name" href={`#/app/${encodeURIComponent(app.name)}`}>{pretty}</a></h3>
   <p class="sub">{app.stack ? `Stack ${app.stack.replace(/_migrated/g, '')}` : app.category || 'Aplicativo'}</p>
   {#if host}
     <a class="route" href={app.url} target="_blank" rel="noreferrer" title={app.url}>◉ {host} <span aria-hidden="true">↗</span></a>
   {:else}
     <span class="route none">Sem rota pública</span>
   {/if}
-  <div class="foot"><a class="detail" href={`#/app/${encodeURIComponent(app.name)}`}>Detalhes</a></div>
+  <div class="foot"><a class="detail" href={`#/app/${encodeURIComponent(app.name)}`}>Detalhes →</a></div>
 </article>
 <style>
   .card{display:flex;flex-direction:column;gap:.45rem;padding:1rem 1.05rem;border:1px solid color-mix(in srgb,var(--vl-border) 60%,transparent);border-radius:var(--vl-radius-card);background:color-mix(in srgb,var(--vl-surface) calc(var(--vl-panel-opacity)*100%),transparent);min-width:0}
@@ -29,7 +29,8 @@
   .route:hover{border-color:var(--vl-accent);color:var(--vl-accent)}
   .route.none{color:var(--vl-text-muted)}
   .foot{margin-top:auto;padding-top:.55rem;display:flex;justify-content:flex-end}
-  .detail{font-weight:700;font-size:.86rem;text-decoration:none;padding:.35rem .8rem;border:1px solid var(--vl-border);border-radius:999px;color:var(--vl-text)}
+  .name{color:inherit;text-decoration:none}
+  .detail{font-weight:600;font-size:.84rem;text-decoration:none;color:var(--vl-text-muted);padding:.2rem 0}
   .detail:hover{border-color:var(--vl-accent);color:var(--vl-accent)}
   @media(max-width:760px){.card{padding:.85rem}.icon{width:46px;height:46px;flex-basis:46px;border-radius:13px;font-size:1.2rem}h3{font-size:.98rem}}
 </style>

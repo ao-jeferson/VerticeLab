@@ -151,3 +151,19 @@ main{padding:1.1rem 1.4rem 2rem;max-width:1280px;width:100%;margin:0 auto;min-wi
 .install-form .search { margin: 0; }
 .install-form p { margin: 0; }
 .action-msg { font-weight: 600; }
+
+/* Ajuste para os mocks 01 (desktop) e 06 (mobile) */
+.m-ico{display:inline-grid;place-items:center;width:26px;height:26px;margin-right:.45rem;border-radius:8px;background:var(--vl-surface-muted);color:var(--vl-accent);font-size:.85rem;vertical-align:middle}
+.metric .label{display:flex;align-items:center}
+@media(max-width:760px){
+  .topbar.home-hide{display:none}
+  .grid.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+  .grid.tiles .route{display:none}
+  .grid.tiles .card{padding:.75rem .5rem;align-items:center;text-align:center}
+  .grid.tiles .top{justify-content:center;flex-direction:column;align-items:center}
+  .grid.tiles .foot{display:none}
+  .grid.tiles .sub{white-space:normal;font-size:.74rem}
+  .grid.tiles h3{font-size:.84rem;white-space:normal}
+  .grid.tiles .icon{width:50px;height:50px;flex-basis:50px}
+  .m-ico{width:22px;height:22px}
+}

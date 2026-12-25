@@ -243,7 +243,7 @@
           <a href="#/mais" aria-label="Configurações">☰</a>
         </div>
       </div>
-      <div class="topbar">
+      <div class="topbar" class:home-hide={route==='/'}>
         <input class="search" placeholder="Buscar aplicativo…" bind:value={search} aria-label="Buscar aplicativo"/>
         <span class="status-pill"><span class="dot" class:warn={alertGroups.length > 0}></span>{alertGroups.length ? `${alertGroups.length} grupo${alertGroups.length > 1 ? 's' : ''} de atenção` : 'Tudo rodando'}</span>
         <button class="btn secondary" on:click={load}>Atualizar</button>
@@ -268,24 +268,24 @@
         {#if route==='/'}
           <section class="metrics" aria-label="Saúde do sistema">
             <article class="metric">
-              <div class="label">CPU</div>
+              <div class="label"><span class="m-ico" aria-hidden="true">▣</span>CPU</div>
               <div class="value">{system?.cpu_percent_est ?? '—'}<small>%</small></div>
               <div class="sub">{system ? 'uso estimado agora' : 'sem dados ainda'}</div>
               {#if system?.cpu_percent_est != null}<div class="bar"><i style={`width:${Math.min(100, system.cpu_percent_est)}%`}></i></div>{/if}
             </article>
             <article class="metric">
-              <div class="label">Memória</div>
+              <div class="label"><span class="m-ico" aria-hidden="true">▦</span>Memória</div>
               <div class="value">{system ? system.mem_used_gb : '—'}<small>{system ? ` / ${system.mem_total_gb} GB` : ''}</small></div>
               <div class="sub">{memPercent != null ? `${memPercent}% em uso` : 'sem dados ainda'}</div>
               {#if memPercent != null}<div class="bar"><i style={`width:${memPercent}%`}></i></div>{/if}
             </article>
             <article class="metric" class:attention={system?.temp_c >= 80}>
-              <div class="label">Temperatura</div>
+              <div class="label"><span class="m-ico" aria-hidden="true">◐</span>Temperatura</div>
               <div class="value">{system?.temp_c ?? '—'}<small>°C</small></div>
               <div class="sub">{#if system?.temp_c >= 80}<span class="attention-text">▲ Atenção: temperatura alta</span>{:else if system?.temp_c}dentro do esperado{:else}sem sensor retornado{/if}</div>
             </article>
             <article class="metric" class:attention={mainDisk?.percent >= 85}>
-              <div class="label">Armazenamento</div>
+              <div class="label"><span class="m-ico" aria-hidden="true">▤</span>Armazenamento</div>
               <div class="value">{mainDisk ? mainDisk.percent : '—'}<small>% usado</small></div>
               <div class="sub">{mainDisk ? `${mainDisk.used_gb}/${mainDisk.total_gb} GB · ${mainDisk.mount}` : 'sem dados ainda'}</div>
               {#if mainDisk}<div class="bar"><i class:hot={mainDisk.percent >= 85} style={`width:${Math.min(100, mainDisk.percent)}%`}></i></div>{/if}
@@ -299,7 +299,7 @@
           {#if route==='/'}<a href="#/apps">Ver todas →</a>{/if}
         </div>
         {#if filtered.length}
-          <section class="grid">
+          <section class="grid" class:tiles={route==='/'}>
             {#each filtered as app}<AppCard {app}/>{/each}
             <a class="install-card" href="#/loja">
               <span class="plus" aria-hidden="true">+</span>
