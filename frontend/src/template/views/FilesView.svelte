@@ -1,20 +1,24 @@
 <script>
   // Arquivos do servidor, dentro das pastas liberadas. Só administradores; as regras ficam em app/host_files.py.
   import { onMount } from 'svelte';
-  import { ChevronRight, File, FilePlus, Folder, FolderCog, FolderPlus, Link2, Lock, RotateCw } from 'lucide-svelte';
+  import { ChevronRight, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, MoreVertical, RotateCw, Upload } from 'lucide-svelte';
   import { api } from '../../lib/api.js';
-  import { breadcrumbs, joinPath, rootOf } from '../../lib/files.js';
+  import { breadcrumbs, isImage, joinPath, rootOf } from '../../lib/files.js';
   import { formatBytes } from '../../lib/format.js';
   import { fileDraft, filesPath } from '../store.js';
   import Loading from '../../components/Loading.svelte';
   import FileEditor from '../../components/files/FileEditor.svelte';
   import NewItem from '../../components/files/NewItem.svelte';
+  import ItemPanel from '../../components/files/ItemPanel.svelte';
+  import UploadDialog from '../../components/files/UploadDialog.svelte';
   import FolderRoots from '../../components/files/FolderRoots.svelte';
 
   let roots = [], bases = [], dir = null;
   let loading = true, error = '', info = '';
   let creating = ''; // 'file', 'dir' ou ''
   let choosingRoots = false;
+  let selected = null; // item com as ações abertas
+  let uploading = null, uploadLimit = 0, picker, dragging = false;
   let request = 0;
 
   async function open(path) {
@@ -33,7 +37,7 @@
   async function start() {
     loading = true; error = '';
     try {
-      ({ roots, bases } = await api('/api/files/roots'));
+      ({ roots, bases, upload_limit: uploadLimit } = await api('/api/files/roots'));
       const first = $filesPath && rootOf($filesPath, roots) ? $filesPath : roots[0];
       if (first) return await open(first);
     } catch (e) { error = e.message; }
@@ -43,6 +47,7 @@
   function openEntry(entry) {
     const path = joinPath(dir.path, entry.name);
     if (entry.kind === 'dir') open(path);
+    else if (isImage(entry.name)) selected = entry;
     else fileDraft.set({ path });
   }
 
@@ -57,8 +62,32 @@
     if (!dir || !rootOf(dir.path, roots)) { dir = null; filesPath.set(''); if (roots.length) open(roots[0]); }
   }
 
-  async function created(message) {
-    creating = '';
+  // Nome que não é UTF-8 chega com este caractere no lugar e não serve para achar o item no servidor.
+  const manageable = (e) => !e.protected && !e.name.includes('\uFFFD');
+
+  function send(list) {
+    info = '';
+    if (list.length) uploading = list;
+  }
+
+  function picked() {
+    send([...picker.files]);
+    picker.value = '';
+  }
+
+  const hasFiles = (e) => !!dir && [...(e.dataTransfer?.types ?? [])].includes('Files');
+
+  function dropped(e) {
+    dragging = false;
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    const folders = [...e.dataTransfer.items].some((i) => i.webkitGetAsEntry?.()?.isDirectory);
+    if (folders) { error = 'O envio aceita arquivos, não pastas. Crie a pasta aqui e envie os arquivos dela.'; return; }
+    send([...e.dataTransfer.files]);
+  }
+
+  async function changed(message) {
+    creating = ''; selected = null;
     await open(dir.path);
     info = message;
   }
@@ -86,7 +115,9 @@
     </div>
   {/if}
 
-  <div class="panel vl-glass">
+  <!-- Soltar arquivos é um atalho: o botão Enviar faz o mesmo pelo teclado. -->
+  <!-- svelte-ignore a11y-no-static-element-interactions -->
+  <div class="panel vl-glass" class:dragging on:dragover={(e) => { if (hasFiles(e)) { e.preventDefault(); dragging = true; } }} on:dragleave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) dragging = false; }} on:drop={dropped}>
     {#if dir}
       <div class="bar">
         <nav class="crumbs" aria-label="Caminho">
@@ -96,6 +127,8 @@
           {/each}
         </nav>
         <div class="actions">
+          <button type="button" class="vl-btn vl-btn-sm vl-btn-primary" on:click={() => picker.click()}><Upload size={14} /> Enviar</button>
+          <input type="file" multiple hidden bind:this={picker} on:change={picked} />
           <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'file')}><FilePlus size={14} /> Novo arquivo</button>
           <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'dir')}><FolderPlus size={14} /> Nova pasta</button>
           <button type="button" class="vl-btn vl-btn-sm" aria-label="Atualizar" title="Atualizar" disabled={loading} on:click={() => open(dir.path)}><RotateCw size={14} /></button>
@@ -111,15 +144,16 @@
     {:else if dir}
       <ul class="entries" class:loading aria-busy={loading}>
         {#each dir.entries as e (e.kind + e.name)}
-          <li>
+          <li class:managed={manageable(e)}>
             <button type="button" class="entry" disabled={loading || locked(e)} title={locked(e) ? reason(e) : undefined} on:click={() => openEntry(e)}>
               <span class="icon" class:folder={e.kind === 'dir'}>
-                {#if e.protected}<Lock size={17} />{:else if e.kind === 'dir'}<Folder size={17} />{:else if e.kind === 'link'}<Link2 size={17} />{:else}<File size={17} />{/if}
+                {#if e.protected}<Lock size={17} />{:else if e.kind === 'dir'}<Folder size={17} />{:else if e.kind === 'link'}<Link2 size={17} />{:else if isImage(e.name)}<Image size={17} />{:else}<File size={17} />{/if}
               </span>
               <span class="name">{e.name}{#if locked(e)}<small>{reason(e)}</small>{/if}</span>
               <span class="size">{e.kind === 'file' ? formatBytes(e.size) : ''}</span>
               <span class="date">{when(e.mtime)}</span>
             </button>
+            {#if manageable(e)}<button type="button" class="vl-icon-btn" aria-label={`Ações de ${e.name}`} title="Ações" disabled={loading} on:click={() => (selected = e)}><MoreVertical size={16} /></button>{/if}
           </li>
         {/each}
       </ul>
@@ -136,7 +170,9 @@
 {#if $fileDraft}
   {#key $fileDraft.path}<FileEditor onSaved={() => dir && open(dir.path)} />{/key}
 {/if}
-{#if creating}<NewItem kind={creating} dir={dir.path} onCreated={created} onClose={() => (creating = '')} />{/if}
+{#if creating}<NewItem kind={creating} dir={dir.path} onCreated={changed} onClose={() => (creating = '')} />{/if}
+{#if selected}<ItemPanel entry={selected} dir={dir.path} onChanged={changed} onClose={() => (selected = null)} />{/if}
+{#if uploading}<UploadDialog files={uploading} dir={dir.path} existing={dir.entries.map((e) => e.name)} limit={uploadLimit} onSent={() => open(dir.path)} onClose={() => (uploading = null)} />{/if}
 {#if choosingRoots}<FolderRoots {roots} {bases} onSaved={rootsSaved} onClose={() => (choosingRoots = false)} />{/if}
 
 <style>
@@ -155,8 +191,11 @@
   .crumbs button[aria-current] { color: var(--vl-text); font-weight: 600; }
   .entries { list-style: none; margin: 0; padding: 0; }
   .entries.loading { opacity: 0.6; }
+  .panel.dragging { outline: 2px dashed var(--vl-accent); outline-offset: -6px; }
+  li { display: flex; align-items: center; gap: 6px; padding-right: 40px; }
+  li.managed { padding-right: 0; }
   li + li { border-top: 1px solid var(--vl-border); }
-  .entry { display: grid; grid-template-columns: 20px minmax(0, 1fr) 90px 130px; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--vl-text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+  .entry { flex: 1; min-width: 0; display: grid; grid-template-columns: 20px minmax(0, 1fr) 90px 130px; align-items: center; gap: 12px; min-height: 42px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--vl-text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
   .entry:hover:not(:disabled) { background: var(--vl-surface-hover); }
   .entry:disabled { cursor: default; }
   .icon { display: grid; color: var(--vl-text-muted); }
