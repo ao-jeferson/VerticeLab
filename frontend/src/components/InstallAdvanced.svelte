@@ -78,7 +78,7 @@
   summary { padding: 12px; cursor: pointer; font-size: 13.5px; font-weight: 600; }
   summary span { font-weight: 400; font-size: 12.5px; color: var(--vl-text-muted); }
   .body { padding: 4px 12px 14px; display: flex; flex-direction: column; gap: 14px; }
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
   label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
   .check { flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; }
   .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
