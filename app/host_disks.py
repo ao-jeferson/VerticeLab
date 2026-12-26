@@ -44,6 +44,7 @@ class Background:
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._read_at = 0.0
+        self._expired = False
         self.value = None
         self.error = ""
 
@@ -60,7 +61,8 @@ class Background:
         with self._lock:
             ttl = self._ttl(self.value) if callable(self._ttl) else self._ttl
             running = self._thread is not None and self._thread.is_alive()
-            if not running and time.time() - self._read_at > ttl:
+            if not running and (self._expired or time.time() - self._read_at > ttl):
+                self._expired = False
                 self._thread = threading.Thread(target=self._refresh, daemon=True)
                 self._thread.start()
             thread = self._thread
@@ -69,7 +71,8 @@ class Background:
         return self.value
 
     def expire(self) -> None:
-        self._read_at = 0.0
+        # Marca à parte: uma leitura em andamento não pode apagar o pedido ao terminar.
+        self._expired = True
 
 
 def _text(path: Path) -> str:

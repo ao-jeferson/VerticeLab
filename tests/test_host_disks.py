@@ -3,6 +3,7 @@
 import json
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -127,10 +128,31 @@ class BackgroundTest(unittest.TestCase):
         source = mock.Mock(side_effect=[{"a": 1}, RuntimeError("x")])
         cache = host_disks.Background(source, 60)
         self.assertEqual(cache.get(wait=True), {"a": 1})
+        cache._thread.join()
         cache.expire()
         cache.get()
         cache._thread.join()
         self.assertEqual((cache.value, bool(cache.error)), ({"a": 1}, True))
+
+
+    def test_expire_during_a_read_is_not_lost(self):
+        started, release = threading.Event(), threading.Event()
+
+        def read():
+            started.set()
+            release.wait(5)
+            return {}
+
+        cache = host_disks.Background(read, 60)
+        cache.get()
+        started.wait(5)
+        cache.expire()
+        release.set()
+        cache._thread.join()
+        first = cache._thread
+        cache.get()
+        self.assertIsNot(cache._thread, first)
+        cache._thread.join()
 
 
 def fixture(name):

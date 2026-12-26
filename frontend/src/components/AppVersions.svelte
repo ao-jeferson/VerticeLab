@@ -9,6 +9,7 @@
   import { neighbors, resultTone, historyError, formatWhen } from '../lib/versions.js';
   import { deployResult, waitDeploy } from '../lib/deploy.js';
   import { publishTone } from '../lib/store-install.js';
+  import ComposeDiff from './ComposeDiff.svelte';
   import Loading from './Loading.svelte';
 
   export let name;
@@ -17,6 +18,8 @@
   let error = '';
   let pending = null;
   let accepted = false; // confirmação de perda de dados, pedida quando a versão traz data_risk
+  let shown = ''; // versão com a diferença aberta na lista
+  const diffs = new Map(); // sha -> promessa; limpo quando a versão atual muda
   let busy = false;
   let msg = '';
   let tone = 'ok';
@@ -35,7 +38,13 @@
     catch (e) { history = null; error = historyError(e); }
   }
 
+  function diffOf(sha) {
+    if (!diffs.has(sha)) diffs.set(sha, api(`/api/apps/${encodeURIComponent(name)}/diff?commit=${sha}&to_apply=true`).then((r) => r.diff));
+    return diffs.get(sha);
+  }
+
   function ask(version) {
+    shown = '';
     pending = version;
     accepted = false;
     msg = '';
@@ -55,6 +64,7 @@
       } else { msg = r.message; tone = resultTone(r); }
     } catch (e) { msg = e.message; tone = 'error'; }
     pending = null;
+    diffs.clear();
     await Promise.all([load(), appGitops(name).refresh()]);
     busy = false;
   }
@@ -89,6 +99,10 @@
           <label><input type="checkbox" bind:checked={accepted} disabled={busy} /> {pending.data_risk.lost.length ? 'Já copiei os dados, ou não preciso deles' : 'Entendi, trocar mesmo assim'}</label>
         </div>
       {/if}
+      <div class="diff">
+        <small>O que muda no docker-compose.yml</small>
+        {#await diffOf(pending.sha)}<Loading text="Comparando…" />{:then diff}<ComposeDiff {diff} />{:catch e}<p class="muted">Não foi possível comparar: {e.message}</p>{/await}
+      </div>
       <div class="nav">
         <button class="vl-btn vl-btn-sm vl-btn-primary" disabled={busy || (!!pending.data_risk && !accepted)} on:click={apply}>{#if busy}<Loading inline text="Aplicando…" />{:else}Confirmar{/if}</button>
         <button class="vl-btn vl-btn-sm" disabled={busy} on:click={() => (pending = null)}>Cancelar</button>
@@ -112,7 +126,16 @@
           {#if v.current}
             <span class="vl-badge vl-badge-green">atual</span>
           {:else}
-            <button class="vl-btn vl-btn-sm" disabled={locked} aria-label={`Aplicar a versão ${v.sha.slice(0, 7)}`} on:click={() => ask(v)}>Aplicar</button>
+            <div class="nav">
+              {#if isAdmin}<button class="vl-btn vl-btn-sm" aria-expanded={shown === v.sha} aria-label={`Comparar a versão ${v.sha.slice(0, 7)} com a atual`} on:click={() => (shown = shown === v.sha ? '' : v.sha)}>Comparar</button>{/if}
+              <button class="vl-btn vl-btn-sm" disabled={locked} aria-label={`Aplicar a versão ${v.sha.slice(0, 7)}`} on:click={() => ask(v)}>Aplicar</button>
+            </div>
+          {/if}
+          {#if shown === v.sha}
+            <div class="diff">
+              <small>Da versão atual para esta</small>
+              {#await diffOf(v.sha)}<Loading text="Comparando…" />{:then diff}<ComposeDiff {diff} />{:catch e}<p class="muted">Não foi possível comparar: {e.message}</p>{/await}
+            </div>
           {/if}
         </li>
       {/each}
@@ -135,10 +158,12 @@
   .risk { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
   .risk p { flex: none; }
   .risk label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+  .diff { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .diff small { font-size: 12px; color: var(--vl-text-muted); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 10px; border-radius: 10px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
   .row.current { border-color: var(--vl-green); }
-  .info { min-width: 0; }
+  .info { flex: 1 1 160px; min-width: 0; }
   .subject { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
   .meta { font-size: 11.5px; color: var(--vl-text-muted); margin-top: 2px; }
 </style>
