@@ -50,7 +50,7 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 - [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.
 - [x] **Busca no celular:** botão no topo.
 - [x] **Testes sem falhas intermitentes.**
-- [ ] **Conferência final em uma VM:** atualização, backup e restauração passaram. Faltam a instalação limpa pelo `install.sh`, o catálogo novo e as correções dos PRs 83 e 84.
+- [ ] **Conferência final em uma VM:** atualização, backup e restauração passaram. Faltam a instalação limpa pelo `install.sh`, a Loja com o catálogo público e a tela do Calibre.
 - [ ] **Domínio com HTTPS** testado, ou marcado como experimental.
 - [ ] **Lançamento:** o changelog e a candidata `4.0.0-rc.1` estão prontos. Faltam a data, a tag e a publicação no GitHub, depois da [conferência](RELEASE.md#conferência-da-400).
 
@@ -62,6 +62,7 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
 - [ ] **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
 - [ ] **Comparar versões da configuração:** nos apps, a diferença já aparece antes de aplicar; falta fazer o mesmo com as variáveis.
+- [ ] **Site do catálogo de apps:** ver e procurar os apps do [verticelab-catalogo](https://github.com/ao-jeferson/verticelab-catalogo) pelo navegador (pedido em 26/12/2026).
 
 ### Rede & Segurança
 - [ ] **Segundo fator (TOTP) e login único (SSO):** o Komodo aceita OIDC; o Kopia não.
