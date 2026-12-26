@@ -543,7 +543,8 @@ def run_backup(app: str, reason: str) -> dict:
         _log("backup", f"backup de {app} falhou: {text}")
         raise BackupError(text) from exc
     result = {"state": "warning" if warning else "ok", "at": _now(), "message": warning, "size": made["size"], "id": made["id"]}
-    _update_app(app, last=result, **({} if warning else {"last_ok": result}))
+    # Com aviso, a cópia das pastas também foi feita e conferida: ela existe e pode ser restaurada.
+    _update_app(app, last=result, last_ok=result)
     _log("backup", f"backup de {app} concluído" + (f", com aviso: {warning}" if warning else ""))
     return made
 
@@ -620,15 +621,21 @@ def request_restore(name: str, snapshot_id: str, after: Callable[[dict], str] | 
 
 
 def run_restore(app: str, chosen: dict, after: Callable[[dict], str] | None = None) -> None:
+    # Fica no disco até o fim: é por aqui que recover sabe que o painel caiu no meio.
+    _update_app(app, restoring={"from": chosen["at"], "done": False})
     try:
         warning = _restore(app, chosen, after)
     except Exception as exc:
         text = str(exc) if isinstance(exc, (BackupError, kopia.KopiaError)) else f"erro inesperado ({type(exc).__name__}: {exc})"
-        _update_app(app, restored={"state": "failed", "at": _now(), "message": text, "from": chosen["at"]})
+        _finish_restore(app, "failed", text, chosen["at"])
         _log("backup", f"restauração de {app} falhou: {text}")
         raise BackupError(text) from exc
-    _update_app(app, restored={"state": "warning" if warning else "ok", "at": _now(), "message": warning, "from": chosen["at"]})
+    _finish_restore(app, "warning" if warning else "ok", warning, chosen["at"])
     _log("backup", f"dados de {app} restaurados do backup de {chosen['at'][:16]}" + (f", com aviso: {warning}" if warning else ""))
+
+
+def _finish_restore(app: str, state: str, message: str, source: str | None) -> None:
+    _update_app(app, restored={"state": state, "at": _now(), "message": message, "from": source}, restoring=None)
 
 
 def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str:
@@ -675,7 +682,7 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
                 ) from again
             _update(lambda s: s["journal"].update(undo=None))
             raise BackupError(f"{exc}. Os dados de antes foram devolvidos") from exc
-        _update(lambda s: s["journal"].update(undo=None))
+        _update(lambda s: (s["journal"].update(undo=None), s["apps"][app]["restoring"].update(done=True)))
         warning = after(chosen) if after else ""
     finally:
         problems = _resume()
@@ -693,18 +700,36 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
 def recover() -> None:
     """Termina o que um painel encerrado no meio deixou: desfaz a restauração parcial e religa os apps."""
     state = _load()
-    journal = state["journal"]
-    if not journal:
-        return
-    app = journal["app"]
-    if journal.get("undo"):
-        folders = journal["undo"]["folders"]
-        _repository(state).restore(journal["undo"]["root"], [(f, f) for f in folders])
-        _log("backup", f"restauração de {app} foi interrompida e desfeita")
-    problems = _start(journal["stopped"])
-    message = "o painel foi reiniciado durante a operação" + (f", e o app não voltou: {problems[0]}" if problems else "")
-    _update_app(app, last={"state": "failed", "at": _now(), "message": message})
-    _log("backup", f"{app}: {message}")
+    journal = state["journal"] or {}
+    undone, problems = False, []
+    if journal:
+        app = journal["app"]
+        if journal.get("undo"):
+            folders = journal["undo"]["folders"]
+            _repository(state).restore(journal["undo"]["root"], [(f, f) for f in folders])
+            undone = True
+        problems = _start(journal["stopped"])
+    down = f". O app não voltou: {problems[0]}" if problems else ""
+    # A restauração tem o próprio aviso: ela não muda a situação do último backup.
+    restoring = {app: a["restoring"] for app, a in state["apps"].items() if a.get("restoring")}
+    if undone:
+        before = state["apps"].get(journal["app"], {})
+        restoring.setdefault(journal["app"], {"from": (before.get("restored") or {}).get("from")})
+    for app, marker in restoring.items():
+        mine = app == journal.get("app")
+        if undone and mine:
+            result, message = "failed", "ela foi interrompida, e os dados de antes foram devolvidos"
+        elif marker.get("done"):
+            result, message = "warning", "o painel foi reiniciado antes do fim. Confira se o app abre e se está na versão certa"
+        else:
+            result, message = "failed", "o painel foi reiniciado antes de mudar os dados. Nada foi alterado"
+        message += down if mine else ""
+        _finish_restore(app, result, message, marker.get("from"))
+        _log("backup", f"restauração de {app}: {message}")
+    if journal and journal["app"] not in restoring:
+        message = "o painel foi reiniciado durante a operação" + down
+        _update_app(journal["app"], last={"state": "failed", "at": _now(), "message": message})
+        _log("backup", f"{journal['app']}: {message}")
 
 
 # ---------- agenda ----------

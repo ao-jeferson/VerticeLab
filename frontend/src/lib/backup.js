@@ -36,11 +36,13 @@ export function backupState({ last, last_ok: lastOk }) {
 export function backupSummary(apps) {
   const good = apps.filter((a) => a.last_ok);
   const failed = apps.filter((a) => a.last?.state === 'failed');
+  const warned = apps.filter((a) => a.last?.state === 'warning');
   const newest = good.map((a) => a.last_ok.at).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
   const title = good.length ? `${good.length} de ${apps.length} apps com backup` : 'Nenhum app com backup';
   const text = failed.length ? `Falhou em ${failed.map((a) => a.app).join(', ')}`
+    : warned.length ? `Com aviso em ${warned.map((a) => a.app).join(', ')}`
     : newest ? `O mais recente é de ${formatWhen(newest)}` : 'Os dados dos apps não têm cópia.';
-  const tone = failed.length ? 'red' : good.length && good.length === apps.length ? 'green' : 'amber';
+  const tone = failed.length ? 'red' : good.length && good.length === apps.length && !warned.length ? 'green' : 'amber';
   return { title, text, tone, badge: { red: 'Falha', green: 'Em dia', amber: 'Incompleto' }[tone] };
 }
 
