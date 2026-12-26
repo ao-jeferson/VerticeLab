@@ -1,7 +1,6 @@
 api:
-  dashboard: true
-  # Dashboard sem entrypoint inseguro (:8080 aberto). Exposto só pela rota
-  # do compose, que usa api@internal. Proteger a rota com Cloudflare Access.
+  # O dashboard não tem login: fica desligado. O painel lê só a lista de rotas (ver o compose).
+  dashboard: false
   insecure: false
 
 entryPoints:
@@ -13,6 +12,9 @@ entryPoints:
       trustedIPs: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
   websecure:
     address: ":443"
+  # Interno, sem porta no host. Com este nome, o Traefik não o usa para rotas sem entrypoint.
+  traefik:
+    address: ":8080"
 
 # Certificados Let's Encrypt (HTTP-01 pela porta 80). Só são usados em modo direto.
 certificatesResolvers:

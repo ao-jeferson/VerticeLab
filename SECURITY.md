@@ -23,8 +23,9 @@ Resposta inicial é um esforço de boa vontade; o projeto ainda não tem SLA.
   após 15 minutos sem uso ou quando a sessão do painel termina. Quem abriu, o container e a
   hora ficam em `host-audit.jsonl`; os comandos digitados não são gravados, porque podem
   conter senhas. O antigo `TERMINAL_TOKEN` não é mais usado.
-- O dashboard do Traefik não fica mais em entrypoint inseguro, mas a rota
-  `traefik.<domínio>` continua acessível pela borda. Proteja-a.
+- O dashboard do Traefik fica desligado, porque não tem login. O painel lê a lista de rotas
+  pela porta 8080 do container, que não é publicada. Os apps na rede Docker `proxy` alcançam
+  essa lista, só para leitura.
 - O Kopia roda com `--insecure`, ou seja, em HTTP. Veja a seção "Kopia sem TLS próprio".
 - O banco do Komodo (MongoDB) fica só na rede interna `komodo-internal`.
 
@@ -71,7 +72,7 @@ administradores usam.
 
 ## Recomendações mínimas
 
-- Proteja as rotas administrativas (VerticeLab, Komodo, Traefik, Kopia) com
+- Proteja as rotas administrativas (VerticeLab, Komodo, Kopia) com
   Cloudflare Access ou autenticação equivalente.
 - Não versione `.env`. Use `infra/.env.example` como modelo.
 - Troque a senha padrão do VerticeLab no primeiro acesso.

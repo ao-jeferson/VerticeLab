@@ -24,6 +24,7 @@ import host_net
 
 UI_CONTAINER = "verticelab-ui"
 CLOUDFLARED_CONTAINER = "verticelab-cloudflared"
+TRAEFIK_CONTAINER = "verticelab-traefik"
 HELPER_CONTAINER = "verticelab-recreate"
 
 REPO_URL_RE = re.compile(r"^https://[^\s$'\"\\`#]+$")
@@ -138,6 +139,23 @@ def remove_container(name: str) -> None:
         docker.from_env().containers.get(name).remove(force=True)
     except docker.errors.NotFound:
         pass
+
+
+def close_traefik_dashboard() -> bool:
+    """Recria o Traefik de instalações em que traefik.<domínio> abria sem login. Diz se recriou.
+
+    O install.sh recria só o painel: sem isto, a rota antiga continuaria no ar.
+    """
+    try:
+        container = docker.from_env().containers.get(TRAEFIK_CONTAINER)
+    except docker.errors.NotFound:
+        return False
+    if "Host(" not in container.labels.get("traefik.http.routers.traefik.rule", ""):
+        return False
+    result = run_compose("up", "-d", "--force-recreate", "--no-deps", "traefik")
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or result.stdout or "").strip()[-300:] or "o docker compose falhou")
+    return True
 
 
 SERVICE_LABELS = {

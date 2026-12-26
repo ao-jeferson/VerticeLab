@@ -73,8 +73,8 @@ GIT_BRANCH = os.getenv("GIT_BRANCH", "main")
 GIT_USER_NAME = os.getenv("GIT_USER_NAME", "VerticeLab")
 GIT_USER_EMAIL = os.getenv("GIT_USER_EMAIL", "verticelab@localhost")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
-# Vazio: a API é lida pela rota interna do Traefik (ver _traefik_api). Defina só para usar outro endereço.
-TRAEFIK_API_URL = os.getenv("TRAEFIK_API_URL", "")
+# Porta interna do Traefik, que só existe na rede proxy e só responde a lista de rotas.
+TRAEFIK_API_URL = os.getenv("TRAEFIK_API_URL") or "http://verticelab-traefik:8080"
 REPO_DIR = Path("/tmp/verticelab-gitops")
 # Muda a cada início do processo: o assistente usa para saber que o painel já reiniciou.
 BOOT_ID = uuid.uuid4().hex
@@ -278,7 +278,7 @@ def get_admin_config():
         "git_repo_url": GIT_REPO_URL or "Não configurado",
         "git_branch": GIT_BRANCH,
         "github_token_configured": bool(GITHUB_TOKEN),
-        "traefik_api_url": _traefik_api()[0],
+        "traefik_api_url": TRAEFIK_API_URL,
         "dns_type": os.getenv("DNS_TYPE", "adguard"),
         "dns_api_url": os.getenv("DNS_API_URL", ""),
         "webhook_url": os.getenv("WEBHOOK_URL", ""),
@@ -1057,27 +1057,13 @@ async def _check_route_health(url: str) -> dict:
     return res
 
 
-def _traefik_api() -> tuple[str, dict]:
-    """Endereço e cabeçalhos da API do Traefik.
-
-    A porta 8080 fica desligada (insecure: false), então a API é lida pela mesma rota
-    do dashboard, dentro da rede proxy. No modo direto essa rota só existe em HTTPS.
-    """
-    if TRAEFIK_API_URL:
-        return TRAEFIK_API_URL, {}
-    scheme = "https" if admin_sync.read_setting("TRAEFIK_ENTRYPOINT") == "websecure" else "http"
-    return f"{scheme}://verticelab-traefik", {"Host": f"traefik.{DOMAIN}"}
-
-
 async def _build_routes():
     if not DOMAIN:
         # Só por IP: o Traefik não sobe e os apps publicam portas.
         return {"routes": []}
     try:
-        base, headers = _traefik_api()
-        # Sem verificação só nesta chamada interna: o certificado é do domínio, não do nome do container.
-        async with httpx.AsyncClient(timeout=3.0, verify=bool(TRAEFIK_API_URL)) as client:
-            resp = await client.get(f"{base}/api/http/routers", headers=headers)
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            resp = await client.get(f"{TRAEFIK_API_URL}/api/http/routers")
             resp.raise_for_status()
             routers = [r for r in resp.json() if r.get("provider") == "docker"]
 
@@ -3508,6 +3494,19 @@ class SetupConfigRequest(BaseModel):
 
 class SetupResetRequest(BaseModel):
     confirm: str
+
+
+@app.on_event("startup")
+def close_traefik_dashboard():
+    def _close():
+        try:
+            if infra_apply.close_traefik_dashboard():
+                _log_activity("traefik", "painel do Traefik fechado para o domínio")
+        except (OSError, RuntimeError, subprocess.SubprocessError, docker.errors.DockerException) as exc:
+            print(f"[traefik] o painel dele continua aberto no domínio: {exc}", flush=True)
+
+    # Recriar o Traefik leva alguns segundos e não pode atrasar o painel.
+    threading.Thread(target=_close, daemon=True, name="traefik-dashboard").start()
 
 
 @app.on_event("startup")

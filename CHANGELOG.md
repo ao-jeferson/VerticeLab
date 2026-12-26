@@ -20,7 +20,6 @@ Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a can
 
 ### Limitações conhecidas
 - **Domínio com HTTPS é experimental:** nem o Cloudflare Tunnel nem o Let's Encrypt foram testados com um domínio real. O mesmo vale para a aba Acesso.
-- **Dashboard do Traefik:** com domínio, `traefik.<domínio>` abre sem login. Proteja o endereço com o Cloudflare Access. No acesso direto, sem Cloudflare na frente, ele fica visível para a internet.
 - **Kopia sem domínio:** a interface dele não abre pelo IP. O backup por app funciona pelo painel.
 - **Backup no mesmo servidor:** o destino padrão é `/srv/backups`, que não protege contra a perda do disco.
 - **Sensores e SMART** ainda não foram conferidos em um servidor físico.
@@ -104,6 +103,7 @@ Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a can
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Painel do Traefik fechado:** com domínio, `traefik.<domínio>` abria sem login e mostrava as rotas do servidor. O endereço deixou de existir. Ao atualizar, o painel recria o Traefik uma vez.
 - **Disco cheio:** o painel volta a abrir mesmo sem espaço, o aviso de disco cheio sai e a limpeza do Docker funciona. Antes, o painel não iniciava e o aviso se perdia. Sem conseguir gravar o histórico ao iniciar, ele guarda na memória até reiniciar.
 - **Lista de apps mais rápida:** o painel não consulta mais a imagem de cada container. Com 60 apps, a leitura caiu de cerca de 6 s para menos de 1 s.
 - **Consumo por app** não mostra mais "removido" enquanto a lista de apps carrega.
