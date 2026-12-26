@@ -23,6 +23,8 @@
   --vl-text-muted: #9ca3af;
   --vl-text-dim: #6b7280;
   --vl-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --vl-shadow-overlay: 0 16px 48px rgba(0, 0, 0, 0.55);
+  --vl-raised: rgba(24, 27, 34, 0.94);
 
   --vl-green: #10b981;
   --vl-green-soft: rgba(16, 185, 129, 0.16);
@@ -47,6 +49,8 @@
   --vl-text-muted: #4b5563;
   --vl-text-dim: #6b7280;
   --vl-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+  --vl-shadow-overlay: 0 16px 48px rgba(15, 23, 42, 0.28);
+  --vl-raised: rgba(255, 255, 255, 0.94);
 }
 
 * {
@@ -67,6 +71,52 @@ body {
   -webkit-backdrop-filter: blur(var(--vl-blur));
   border: 1px solid var(--vl-border);
   box-shadow: var(--vl-shadow);
+}
+
+/* Superfícies: escolha pela posição, não pelo gosto.
+   vl-glass    cartão que faz parte da página
+   vl-raised   barra que fica parada enquanto o conteúdo rola por baixo
+   vl-overlay  menu, painel ou janela que abre por cima: sempre opaco */
+.vl-raised {
+  background: var(--vl-raised);
+  backdrop-filter: blur(var(--vl-blur));
+  -webkit-backdrop-filter: blur(var(--vl-blur));
+  border: 1px solid var(--vl-border);
+  box-shadow: var(--vl-shadow);
+}
+
+.vl-overlay {
+  background: var(--vl-surface-solid);
+  color: var(--vl-text);
+  border: 1px solid var(--vl-border-strong);
+  border-radius: var(--vl-radius-lg);
+  box-shadow: var(--vl-shadow-overlay);
+}
+
+/* Botão só com ícone: fechar, menu, alternar. Sempre com aria-label. */
+.vl-icon-btn {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--vl-border);
+  border-radius: 9px;
+  background: var(--vl-surface);
+  color: var(--vl-text);
+  cursor: pointer;
+}
+
+.vl-icon-btn:hover {
+  background: var(--vl-surface-hover);
+  border-color: var(--vl-border-strong);
+}
+
+/* Texto secundário */
+.muted {
+  color: var(--vl-text-muted);
 }
 
 .vl-badge {
