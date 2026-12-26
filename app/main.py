@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 import docker
 import httpx
 import yaml
-from fastapi import FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -2008,12 +2008,13 @@ def auth_recover_request(req: RecoverRequest):
 
 
 @app.post("/api/auth/recover/confirm")
-def auth_recover_confirm(req: RecoverConfirm):
+def auth_recover_confirm(req: RecoverConfirm, tasks: BackgroundTasks):
     try:
         authn.confirm_recovery(req.username.strip(), req.code, req.new_password)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("autenticação", f"senha redefinida para {req.username.strip()}")
+    tasks.add_task(_sync_panels, req.username.strip(), req.new_password)
     return {"status": "ok"}
 
 
@@ -3021,6 +3022,20 @@ async def require_session(request: Request, call_next):
     return await call_next(request)
 
 
+def _sync_panels(username: str, password: str, previous: str = "") -> list[str]:
+    """Deixa o Komodo e o Kopia com a senha do administrador principal. Outras contas não mexem neles."""
+    with admin_sync.sync_lock:
+        # Conferida já com a vez: uma troca mais recente não pode ser desfeita por um login anterior.
+        user = authn.check_credentials(username, password)
+        if not user or user["must_change_password"] or not authn.is_main_admin(username):
+            return []
+        warnings = admin_sync.sync_admin_password(password, previous)
+    for warning in warnings:
+        _log_activity("auth", warning)
+        print(f"[senha] {warning}", flush=True)
+    return warnings
+
+
 class LoginRequest(BaseModel):
     username: str
     password: str
@@ -3036,7 +3051,7 @@ def _client_ip(request: Request) -> str:
 
 
 @app.post("/api/auth/login")
-def auth_login(req: LoginRequest, request: Request, response: Response):
+def auth_login(req: LoginRequest, request: Request, response: Response, tasks: BackgroundTasks):
     ip = _client_ip(request)
     username = req.username.strip()
     if authn.is_locked(ip):
@@ -3052,6 +3067,7 @@ def auth_login(req: LoginRequest, request: Request, response: Response):
         authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
     )
     _log_activity("auth", f"login de {user['username']} ({ip})")
+    tasks.add_task(_sync_panels, user["username"], req.password)
     return user
 
 
@@ -3086,9 +3102,7 @@ def auth_password(req: PasswordChangeRequest, request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("auth", f"senha alterada por {user['username']}")
-    warnings = admin_sync.sync_admin_password(req.current, req.new)
-    for warning in warnings:
-        _log_activity("auth", warning)
+    warnings = _sync_panels(user["username"], req.new, req.current)
     message = "Senha alterada com sucesso. Outras sessões foram encerradas."
     if warnings:
         message += " Atenção: " + " ".join(warnings)
@@ -3113,6 +3127,10 @@ class SetupResetRequest(BaseModel):
 
 @app.on_event("startup")
 def start_setup_schema():
+    try:
+        admin_sync.ensure_kopia_login()
+    except (OSError, RuntimeError) as exc:
+        print(f"[kopia] login não preparado: {exc}", flush=True)
     try:
         setupdb.ensure_schema()
         _apply_pending_config()
@@ -3194,7 +3212,7 @@ def setup_status(request: Request):
 
 
 @app.post("/api/setup/account")
-def setup_create_account(req: SetupAccountRequest, response: Response):
+def setup_create_account(req: SetupAccountRequest, response: Response, tasks: BackgroundTasks):
     """Primeira etapa do assistente: cria o administrador. Recusa depois que ele existir."""
     cfg = _db(setupdb.get_config)
     if cfg.get("completed") == "1":
@@ -3211,6 +3229,7 @@ def setup_create_account(req: SetupAccountRequest, response: Response):
         authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
     )
     _log_activity("auth", f"administrador criado no assistente: {username}")
+    tasks.add_task(_sync_panels, username, req.password)
     return {"username": username, "must_change_password": False}
 
 

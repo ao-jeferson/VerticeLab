@@ -105,25 +105,26 @@ Secrets live in `infra/.env`, with `600` permissions. This file is the single so
 | Key | Used by |
 |---|---|
 | `VERTICELAB_PG_PASSWORD` | The panel's Postgres database |
-| `KOMODO_PASSKEY`, `KOMODO_INIT_ADMIN_PASSWORD` | Komodo (initial admin login) |
-| `KOPIA_PASSWORD` | Kopia server login |
+| `KOMODO_PASSKEY`, `KOMODO_INIT_ADMIN_PASSWORD` | Komodo (first start only, before the sync) |
 | `KOMODO_API_KEY`, `KOMODO_API_SECRET` | API key created in Komodo when the wizard finishes |
 
-**Changing the VerticeLab password** (`POST /api/auth/password`, with the `current` and `new` fields) also updates:
-- the admin password in Komodo, and creates the VerticeLab API key the first time;
-- the Kopia password, by recreating the container with the new password;
-- the matching keys in `infra/.env`.
+**One password for the three panels.** Komodo and Kopia use the password of the main VerticeLab administrator, the one created in the wizard, with the username `admin` in each. The password is applied when you type it in VerticeLab:
+- when you log in, including the first login after the wizard;
+- when you change it (`POST /api/auth/password` or the old panel at `/legado`);
+- when you recover it with the code.
 
-If a dependency fails to sync, the response includes a warning with the reason. The VerticeLab password change is not rolled back.
+If either service is down, a warning goes to the logs and the next login tries again. A password changed directly in Komodo goes back to the VerticeLab one at the next login. Other VerticeLab accounts never change Komodo or Kopia.
 
-> In this version there is no password-change screen after the wizard. The screen is only available in step 1, and at that point Komodo and Kopia are not installed yet, so nothing is synced. Komodo and Kopia then use the passwords generated in `infra/.env`, and the panel password only applies to them after a change made through the API.
+The password is not stored in plain text. Kopia reads the username and a bcrypt hash from `infra/kopia/htpasswd`, which the panel creates. When the password changes, the Kopia container is recreated.
+
+> When you upgrade an earlier installation, just log out and back in with the main administrator.
 
 ## Troubleshooting
 
 - **The panel does not open on port 8000:** check `docker ps` and `docker logs verticelab-ui`.
 - **"Infra não encontrada: rode o install.sh" when finishing setup:** `infra/.env` or `docker-compose.yml` is not at the expected path. Run `sudo bash install.sh` again.
 - **"Falha ao subir as dependências" when finishing setup:** check `docker logs verticelab-ui`, which shows the output of `docker compose`. Lack of internet access to pull images is a common cause.
-- **Komodo rejects the admin password:** Komodo's database keeps the password from its first initialization. If `infra/.env` was regenerated after that, the passwords diverge. The correct password is `KOMODO_INIT_ADMIN_PASSWORD` in the `infra/.env` used for the first start. If it was lost, you must delete Komodo's data directory (`/srv/stacks/komodo/mongo`), which resets its configuration.
+- **Komodo or Kopia rejects the VerticeLab password:** log out and back in with the main administrator, then look for `[senha]` in `docker logs verticelab-ui`. If neither the API key nor any known password works in Komodo, change the `admin` password there.
 
 ## Documentation
 - [Architecture](docs/ARQUITETURA.md)

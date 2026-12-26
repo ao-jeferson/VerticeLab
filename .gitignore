@@ -9,3 +9,6 @@ node_modules/
 # Rust build
 backend-rs/target/
 infra/traefik/letsencrypt/acme.json
+
+# Login do Kopia (hash)
+infra/kopia/
