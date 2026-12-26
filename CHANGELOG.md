@@ -3,6 +3,7 @@
 ## Não lançado
 
 ### Novidades
+- **Atualização do VerticeLab pelas releases:** em Configurações > Servidor, o painel mostra a versão nova, lida do GitHub, e confere uma vez por semana. Atualizar pede a senha de administrador. Antes, o banco e os dados do painel são copiados; se a versão nova não responder, o painel volta sozinho à anterior. Os apps não são recriados. Exige instalação feita por `git clone` (o `git pull` do guia).
 - **Loja só com apps verificados:** app sem imagem confirmada no registro ou sem compose pronto não aparece mais. São 650, de 2.271 listados no selfh.st.
 - **Atualização dos apps:** o painel procura versão nova duas vezes por dia e avisa no Início. Na aba Atualização de cada app, ele baixa a imagem, faz um backup, grava a versão no Git e confere se o app abre. Se não abrir, a versão e os dados de antes voltam sozinhos.
 - **Automático por app, desligado por padrão:** roda no horário dos backups. Não muda de versão principal, não repete uma versão que falhou e não mexe em app que guarda dados dentro do container.

@@ -80,14 +80,21 @@ def infra_dir() -> Path:
     return Path(infra)
 
 
+def compose_overlays() -> list[str]:
+    """Complementos do compose para o modo salvo: só por IP (sem domínio), domínio direto ou túnel."""
+    if not admin_sync.read_setting("DOMAIN"):
+        return ["docker-compose.local.yml"]
+    if admin_sync.read_setting("TRAEFIK_ENTRYPOINT") == "websecure":
+        return ["docker-compose.direct.yml"]
+    return []
+
+
 def compose_cmd(*args: str) -> list[str]:
     """docker compose com os arquivos do modo salvo no .env: túnel, direto ou só por IP (sem domínio)."""
     infra = infra_dir()
     files = ["-f", str(infra / "docker-compose.yml")]
-    if not admin_sync.read_setting("DOMAIN"):
-        files += ["-f", str(infra / "docker-compose.local.yml")]
-    elif admin_sync.read_setting("TRAEFIK_ENTRYPOINT") == "websecure":
-        files += ["-f", str(infra / "docker-compose.direct.yml")]
+    for nome in compose_overlays():
+        files += ["-f", str(infra / nome)]
     return ["docker", "compose", *files, "--env-file", str(infra / ".env"), "--profile", "deps", *args]
 
 

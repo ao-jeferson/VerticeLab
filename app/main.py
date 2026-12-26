@@ -56,6 +56,7 @@ import host_info
 import host_net
 import image_ref
 import infra_apply
+import panel_update
 import komodo_setup
 import metrics
 import notify
@@ -1512,6 +1513,37 @@ def host_docker_clean(req: DockerCleanup, request: Request):
     except host_admin.HostError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc))
     return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
+
+
+# --- Atualização do próprio VerticeLab pelas releases (ver panel_update.py) ---
+
+class PanelInstall(HostConfirm):
+    tag: str
+
+
+@app.get("/api/host/panel-update")
+def panel_update_state(request: Request):
+    _require_admin(request)
+    return panel_update.view()
+
+
+@app.post("/api/host/panel-update/check")
+def panel_update_check(request: Request):
+    _require_admin(request)
+    try:
+        return panel_update.verificar()
+    except panel_update.UpdateError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.post("/api/host/panel-update/install")
+def panel_update_install(req: PanelInstall, request: Request):
+    actor = _confirm_admin(request, req.password)
+    try:
+        panel_update.instalar(req.tag, actor["username"])
+    except panel_update.UpdateError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    return {"status": "ok", "message": "Atualização do VerticeLab iniciada. O painel pode ficar fora do ar por alguns minutos."}
 
 
 @app.post("/api/host/power")
@@ -3302,6 +3334,7 @@ app.include_router(cloudflare_api.router(
 def start_app_backups():
     app_update.start(_AppsGit(), _log_activity)
     app_backup.start(_log_activity, DEPLOYS.is_running, _git_version)
+    panel_update.start()
 
 
 class RemoveAppRequest(BaseModel):
