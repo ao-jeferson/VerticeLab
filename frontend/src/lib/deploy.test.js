@@ -26,3 +26,9 @@ test('só é sucesso quando o Komodo termina sem erro', () => {
   assert.equal(publishTone(deployResult(published, { state: 'failed', error: 'e' }, 'App')), 'error');
   assert.equal(publishTone(deployResult(published, { state: 'unknown' }, 'App')), 'warn');
 });
+
+test('o endereço fica fora da mensagem, para virar link sem o ponto final', () => {
+  const r = deployResult({ url: 'http://192.168.1.5:8081' }, { state: 'ok' }, 'draw.io');
+  assert.equal(r.message, 'draw.io instalado.');
+  assert.equal(r.url, 'http://192.168.1.5:8081');
+});
