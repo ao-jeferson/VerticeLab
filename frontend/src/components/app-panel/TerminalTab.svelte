@@ -75,7 +75,7 @@
 
 <div class="terminal">
   {#if phase === 'open'}
-    <div class="bar"><span><span class="vl-dot vl-dot-green"></span> {name}</span><button type="button" class="vl-btn vl-btn-sm" on:click={() => finish('Terminal encerrado.', false)}>Encerrar</button></div>
+    <div class="session"><span><span class="vl-dot vl-dot-green"></span> {name}</span><button type="button" class="vl-btn vl-btn-sm" on:click={() => finish('Terminal encerrado.', false)}>Encerrar</button></div>
     <!-- Esc é do terminal (vim, por exemplo): não fecha o painel. -->
     <!-- svelte-ignore a11y-no-static-element-interactions -->
     <div class="screen" bind:this={screen} on:keydown={(e) => e.key === 'Escape' && e.preventDefault()}></div>
@@ -100,7 +100,7 @@
 
 <style>
   .terminal { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 240px; }
-  .bar { flex: none; display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .session { flex: none; display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
   .screen { flex: 1 1 0; min-height: 0; padding: 10px; border-radius: 12px; background: #0b0d11; overflow: hidden; }
   form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
   label { display: flex; flex-direction: column; gap: 6px; width: min(320px, 100%); font-size: 12.5px; color: var(--vl-text-muted); }
