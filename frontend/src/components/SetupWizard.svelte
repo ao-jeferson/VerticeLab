@@ -7,6 +7,7 @@
   import { api, apiPost } from '../lib/api.js';
   import { t } from '../lib/i18n.js';
   import VersionTag from './VersionTag.svelte';
+  import BrandMark from './BrandMark.svelte';
   import Loading from './Loading.svelte';
 
   export let user = null;
@@ -185,9 +186,7 @@
 <section class="wiz vl-glass">
   <header class="wiz-head">
     <div class="wiz-brand">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M4 5L12 19L20 5H15.5L12 11.5L8.5 5H4Z" fill="var(--vl-accent)" />
-      </svg>
+      <span class="wiz-mark"><BrandMark size={22} /></span>
       <span>VerticeLab</span>
     </div>
     <span class="wiz-counter">{step + 1} / {STEPS.length}</span>
@@ -318,6 +317,7 @@
 </section>
 
 <style>
+  .wiz-mark { color: var(--vl-accent); }
   .exposure { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .exposure legend { font-size: 12.5px; color: var(--vl-text-muted); margin-bottom: 4px; }
   .radio { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }

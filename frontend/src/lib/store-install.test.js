@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { installDefaults, installPayload, publishTone, catalogQuery } from './store-install.js';
+import { CAPABILITIES, installDefaults, installFromPublished, installPayload, publishTone, catalogQuery } from './store-install.js';
 
 const app = { id: 'uptime-kuma', image: 'louislam/uptime-kuma:1', port: 3001 };
 
@@ -43,4 +43,39 @@ test('painel /legado não usa as rotas /api/stacks renomeadas para /api/apps', (
   assert.doesNotMatch(html, /\/api\/stacks\//);
   assert.match(html, /\/api\/apps\/\$\{encodeURIComponent\(app\)\}\/ratelimit/);
   assert.match(html, /\/api\/apps\/\$\{encodeURIComponent\(app\)\}\/geoblock/);
+});
+
+test('linhas em branco das opções não vão para a API', () => {
+  const f = installDefaults(app);
+  f.options = {
+    ...f.options, host_port: '', memory_mb: '512',
+    env: [...f.options.env, { name: ' ', value: '', secret: false }],
+    ports: [{ host: '53', container: '53', protocol: 'udp' }, { host: '', container: '', protocol: 'tcp' }],
+    host_folders: [{ host: '', container: '', read_only: true }], devices: [{ host: '', container: '' }],
+  };
+  const o = installPayload(app, f).options;
+  assert.deepEqual(o.env.map((e) => e.name), ['TZ', 'PUID', 'PGID']);
+  assert.deepEqual([o.host_port, o.memory_mb, o.host_folders, o.devices], [null, 512, [], []]);
+  assert.deepEqual(o.ports, [{ host: 53, container: 53, protocol: 'udp' }]);
+  f.options.network = 'host';
+  assert.deepEqual(installPayload(app, f).options.ports, []);
+});
+
+test('app já publicado abre com as escolhas atuais', () => {
+  const current = { image: 'x:2', port: 9000, subdomain: 's', volumes: ['/a', '/b'], options: { restart: 'always', env: [] } };
+  const body = installPayload(app, installFromPublished(app, current));
+  assert.deepEqual([body.image, body.port, body.volumes, body.options.restart, body.options.env], ['x:2', 9000, ['/a', '/b'], 'always', []]);
+  assert.equal(body.options.cpu, 'normal');
+  assert.equal(body.accept_risks, false);
+});
+
+test('cada instalação começa com opções próprias', () => {
+  installDefaults(app).options.ports.push(1);
+  assert.deepEqual(installDefaults(app).options.ports, []);
+});
+
+test('a lista de permissões é a mesma da API', () => {
+  const py = readFileSync(new URL('../../../app/app_options.py', import.meta.url), 'utf8');
+  const block = py.match(/CAPABILITIES = \(([\s\S]*?)\)/)[1];
+  assert.deepEqual(CAPABILITIES, [...block.matchAll(/"(\w+)"/g)].map((m) => m[1]));
 });

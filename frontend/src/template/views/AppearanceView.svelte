@@ -93,7 +93,7 @@
                   : 'background: linear-gradient(135deg, #27272a, #18181b)'}
               >
                 {#if $themeState.wallpaperId === wp.id}
-                  <span class="wp-check"><Check size={12} /></span>
+                  <span class="wp-check"><Check size={14} /></span>
                 {/if}
               </div>
               <div class="wp-name">{wp.name}</div>
@@ -126,13 +126,13 @@
               >
                 <div class="wp-thumb" style="background-image: url({wp.url})">
                   {#if $themeState.wallpaperId === UPLOAD_PREFIX + wp.id}
-                    <span class="wp-check"><Check size={12} /></span>
+                    <span class="wp-check"><Check size={14} /></span>
                   {/if}
                 </div>
                 <div class="wp-name ellipsis">{wp.name}</div>
               </button>
               <button class="vl-btn vl-btn-sm" class:vl-btn-danger={removing === wp.id} aria-label="Remover {wp.name}" on:click={() => removeImage(wp.id)}>
-                <Trash2 size={12} /> {removing === wp.id ? 'Confirmar' : 'Remover'}
+                <Trash2 size={14} /> {removing === wp.id ? 'Confirmar' : 'Remover'}
               </button>
             </div>
           {/each}

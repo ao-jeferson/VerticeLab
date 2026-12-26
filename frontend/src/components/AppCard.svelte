@@ -28,7 +28,7 @@
     <span class="text">
       <strong>{app.name}</strong>
       <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
-      {#if !compact}<span class="host"><span>{app.host}</span>{#if opens}<ExternalLink size={12} />{/if}</span>{/if}
+      {#if !compact}<span class="host"><span>{app.host}</span>{#if opens}<ExternalLink size={14} />{/if}</span>{/if}
     </span>
   </svelte:element>
   <button type="button" class="more" aria-label={`Detalhes e controles de ${app.name}`} title="Detalhes e controles" on:click={() => openAppPanel(app)}><MoreVertical size={16} /></button>

@@ -1,6 +1,6 @@
 <script>
   // Início do celular: host, alertas e um atalho por app. Tudo vem das APIs, sem valor de exemplo.
-  import { AlertTriangle, ArrowRight, Clock, Cpu, Database, HardDrive, Laptop, MemoryStick, Thermometer } from 'lucide-svelte';
+  import { AlertTriangle, ArrowRight, Clock, Cpu, DatabaseBackup, HardDrive, Server, MemoryStick, Thermometer } from 'lucide-svelte';
   import { activeRoute, hostDetail, openAppPanel, storeApp } from '../store.js';
   import { backups, installedApps, me, routes, system } from '../../lib/live.js';
   import { homeApps, iconSlug, STATES } from '../../lib/apps.js';
@@ -29,7 +29,7 @@
 
 <section class="card vl-glass" aria-label="Servidor">
   <div class="host">
-    <Laptop size={18} />
+    <Server size={18} />
     <div>
       <strong>{s?.hostname || 'Host'}</strong>
       <span class="vl-badge" class:vl-badge-green={!$system.error}>{$system.error ? 'indisponível' : 'ativo'}</span>
@@ -37,10 +37,10 @@
     </div>
   </div>
   <div class="metrics">
-    <div><span><Cpu size={13} /> CPU</span><strong>{s ? `${s.cpu_percent_est ?? 0}%` : '—'}</strong></div>
-    <div><span><MemoryStick size={13} /> RAM</span><strong>{s ? `${memPercent}%` : '—'}</strong></div>
-    <button type="button" on:click={() => hostDetail.set('sensors')}><span><Thermometer size={13} /> Temp.</span><strong>{s?.temp_c != null ? `${s.temp_c}°C` : 'Ver sensores'}</strong></button>
-    <div><span><Clock size={13} /> Ligado</span><strong>{formatUptime(s?.uptime_seconds)}</strong></div>
+    <div><span><Cpu size={14} /> CPU</span><strong>{s ? `${s.cpu_percent_est ?? 0}%` : '—'}</strong></div>
+    <div><span><MemoryStick size={14} /> RAM</span><strong>{s ? `${memPercent}%` : '—'}</strong></div>
+    <button type="button" on:click={() => hostDetail.set('sensors')}><span><Thermometer size={14} /> Temp.</span><strong>{s?.temp_c != null ? `${s.temp_c}°C` : 'Ver sensores'}</strong></button>
+    <div><span><Clock size={14} /> Ligado</span><strong>{formatUptime(s?.uptime_seconds)}</strong></div>
   </div>
 </section>
 
@@ -96,12 +96,12 @@
 
 <div class="summary">
   <div class="card vl-glass">
-    <span class="top"><Database size={15} /> Backup</span>
+    <span class="top"><DatabaseBackup size={16} /> Backup</span>
     <strong>{lastBackup ? lastBackup.created : 'Nenhum backup'}</strong>
     {#if lastBackup}<small>{lastBackup.name}</small>{/if}
   </div>
   <button type="button" class="card vl-glass" on:click={() => hostDetail.set('storage')}>
-    <span class="top"><HardDrive size={15} /> Armazenamento</span>
+    <span class="top"><HardDrive size={16} /> Armazenamento</span>
     {#each s?.disks ?? [] as d}
       <span class="disk"><small>{d.device}</small> <strong>{d.percent != null ? `${d.percent}%` : '—'}</strong></span>
     {:else}

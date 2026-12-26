@@ -1,5 +1,5 @@
 <script>
-  import { Cpu, MemoryStick, ArrowLeftRight, Clock, RefreshCw, Plus, Thermometer, ArrowRight, Database, HardDrive } from 'lucide-svelte';
+  import { Cpu, MemoryStick, Container, Clock, RefreshCw, Plus, Thermometer, ArrowRight, DatabaseBackup, HardDrive } from 'lucide-svelte';
   import { system, containers, routes, backups, installedApps } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
   import { homeApps } from '../../lib/apps.js';
@@ -20,7 +20,7 @@
     { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model} · ${s.cpu_cores} núcleos` : 'Sem dados do host', pct: s?.cpu_percent_est ?? 0, icon: Cpu },
     { label: 'MEMÓRIA', value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : 'Sem dados do host', pct: memPercent, icon: MemoryStick },
     { label: 'TEMPERATURA', value: s?.temp_c != null ? `${s.temp_c} °C` : '—', sub: !s ? 'Sem dados do host' : s.temp_c != null ? 'Processador · ver sensores' : 'Processador sem sensor · ver sensores', pct: s?.temp_c ?? 0, icon: Thermometer, detail: 'sensors' },
-    { label: 'CONTAINERS', value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : 0, icon: ArrowLeftRight },
+    { label: 'CONTAINERS', value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : 0, icon: Container },
     { label: 'UPTIME', value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : 'Sem dados do host', pct: 0, icon: Clock },
   ];
 
@@ -88,7 +88,7 @@
 
     <div class="bottom-card vl-glass">
       <div class="card-head">
-        <span class="card-title"><Database size={16} /> Backup</span>
+        <span class="card-title"><DatabaseBackup size={16} /> Backup</span>
         {#if $backups.data && $backups.data.backups.length}
           <span class="vl-badge vl-badge-green">Disponível</span>
         {:else}
@@ -117,7 +117,7 @@
           <span class="disk-sub">{d.percent != null ? `${d.used_gb} de ${d.total_gb} GB` : s.disks_loading ? 'Lendo a ocupação…' : d.volumes.length ? 'Ocupação indisponível' : `${d.size_gb} GB, sem volume montado`}</span>
         </span>
       {:else}
-        <span class="disk-sub">{$system.loading ? 'Lendo os discos…' : 'Nenhum disco encontrado.'}</span>
+        <span class="disk-sub">{#if $system.loading}<Loading inline text="Lendo os discos…" />{:else}Nenhum disco encontrado.{/if}</span>
       {/each}
     </button>
   </div>
