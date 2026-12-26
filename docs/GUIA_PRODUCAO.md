@@ -74,7 +74,11 @@ Na aba **Acesso** do painel lateral do app, só para administradores e apps com 
 Vale para instalações feitas pelo assistente. A versão em uso aparece na tela de login.
 
 1. Se o Kopia tem um repositório conectado e a instalação é anterior à senha única, leia antes [Kopia: instalações anteriores](#kopia-instalações-anteriores).
-2. Na pasta do VerticeLab:
+2. Pelo painel, em Configurações > Servidor > Atualização do VerticeLab: o painel verifica as releases uma vez por semana e mostra a versão nova. Ao confirmar com a senha de administrador, ele copia o banco e os dados do painel, atualiza o clone (`git`) para a tag e recria só o container `verticelab-ui`. Se a versão nova não responder, volta sozinho à anterior, com o banco e os dados da cópia. As cópias ficam em `/srv/backups/verticelab-sistema`; as três últimas são mantidas.
+   Só funciona em instalação feita por `git clone`, com o clone limpo, sem alterações locais. Instalações feitas pela pasta do release, sem Git, seguem pelo terminal, como abaixo.
+   A primeira passagem para uma versão com esta tela é pelo terminal.
+
+   Pelo terminal, na pasta do VerticeLab:
 
    ```bash
    sudo cp -p infra/.env ~/verticelab-env.bak

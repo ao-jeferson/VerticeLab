@@ -1,6 +1,6 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
-  import { Server, PackageCheck, Power, RefreshCw, RotateCw, ScrollText } from 'lucide-svelte';
+  import { Server, PackageCheck, Power, RefreshCw, RotateCw, ScrollText, Download } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
@@ -17,11 +17,15 @@
     install: { title: 'Instalar atualizações', text: 'Se o Docker for atualizado, o painel e os apps param por alguns instantes e voltam sozinhos.', button: 'Instalar agora' },
     autoOn: { title: 'Ligar atualizações automáticas', text: 'O sistema passa a instalar sozinho, todo dia, as correções de segurança e da versão em uso. O servidor não reinicia sozinho.', button: 'Ligar' },
     autoOff: { title: 'Desligar atualizações automáticas', text: 'As correções de segurança só serão instaladas quando alguém pedir.', button: 'Desligar' },
+    panelInstall: { title: 'Atualizar o VerticeLab', text: 'O painel fica fora do ar por alguns minutos. Antes, o banco e os dados do painel são copiados. Se a versão nova falhar, o painel volta sozinho à anterior. Os apps não são alterados.', button: 'Atualizar agora' },
     restart: { title: 'Reiniciar o servidor', text: 'O painel e todos os apps ficam fora do ar até o servidor voltar.', button: 'Reiniciar agora' },
     shutdown: { title: 'Desligar o servidor', text: 'O painel e todos os apps param. Para ligar de novo, é preciso ter acesso ao servidor fora do painel.', button: 'Desligar agora' },
   };
 
   let host = null;
+  let panel = null;
+  let panelTimer;
+  let panelBusy = false;
   let loading = true;
   let failure = '';
   let hostname = '';
@@ -56,6 +60,7 @@
     finally { busy = ''; }
     // Ao reiniciar ou desligar, o servidor deixa de responder: não consulta de novo.
     if (!(sent && path === '/api/host/power')) await load(!sent);
+    if (path.startsWith('/api/host/panel-update')) await loadPanel();
     return sent;
   }
 
@@ -64,6 +69,7 @@
     dialogError = '';
     let sent;
     if (action === 'install') sent = await act(action, '/api/host/updates/install', { password: secret });
+    else if (action === 'panelInstall') sent = await act(action, '/api/host/panel-update/install', { password: secret, tag: panel.ultima.tag });
     else if (action.startsWith('auto')) sent = await act(action, '/api/host/updates/automatic', { enabled: action === 'autoOn', password: secret }, 'PUT');
     else sent = await act(action, '/api/host/power', { action, password: secret });
     if (sent) asking = '';
@@ -71,10 +77,35 @@
 
   function ask(action) { asking = action; dialogError = ''; }
 
+  // Durante a troca o painel some por instantes: mantém a última leitura e tenta de novo.
+  async function loadPanel() {
+    clearTimeout(panelTimer);
+    try { panel = await api('/api/host/panel-update'); } catch (e) { /* o painel pode estar reiniciando */ }
+    if (panel?.atualizacao?.estado === 'executando') panelTimer = setTimeout(loadPanel, 5000);
+  }
+
+  async function checkPanel() {
+    panelBusy = true;
+    onError(''); onInfo('');
+    try {
+      panel = await apiPost('/api/host/panel-update/check', {}, 'POST');
+    } catch (e) { onError(e.message); }
+    finally { panelBusy = false; }
+    await loadPanel();
+  }
+
+  const PANEL_STATES = {
+    concluida: 'ok',
+    revertida: 'warn',
+    interrompida: 'error',
+    falhou: 'error',
+    falhou_reverter: 'error',
+  };
+
   const when = (value) => new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
-  onMount(load.bind(null, false));
-  onDestroy(() => clearTimeout(timer));
+  onMount(() => { load(false); loadPanel(); });
+  onDestroy(() => { clearTimeout(timer); clearTimeout(panelTimer); });
 
   $: updates = host?.updates;
   $: updating = updates?.state === 'running';
@@ -156,6 +187,46 @@
       <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('shutdown')}>Desligar servidor</button>
     </div>
   </div>
+
+  {#if panel}
+    <div class="panel vl-glass">
+      <div class="panel-head"><h3><Download size={16} /> Atualização do VerticeLab</h3></div>
+      <p>Versão em uso: <strong>{panel.versao}</strong>{#if panel.ultima} · última release: <strong>{panel.ultima.tag}</strong>{/if}</p>
+      {#if !panel.clone_git}
+        <p class="msg-warn">Esta instalação não é um clone do Git. Atualize pela pasta nova do release, como mostra a documentação.</p>
+      {:else}
+        {#if panel.atualizacao?.estado === 'executando'}
+          <Loading inline text={`Atualizando para ${panel.atualizacao.versao_nova}: ${panel.atualizacao.passo || 'começando'}`} />
+        {:else if panel.atualizacao?.estado && PANEL_STATES[panel.atualizacao.estado]}
+          <p class="msg-{PANEL_STATES[panel.atualizacao.estado]}" role={PANEL_STATES[panel.atualizacao.estado] === 'error' ? 'alert' : undefined}>
+            {#if panel.atualizacao.estado === 'concluida'}Atualizado para {panel.atualizacao.versao_nova} em {when(panel.atualizacao.terminada_em)}.
+            {:else if panel.atualizacao.estado === 'revertida'}A atualização para {panel.atualizacao.versao_nova} não deu certo. O painel voltou à versão {panel.atualizacao.versao_anterior}. {panel.atualizacao.erro}
+            {:else if panel.atualizacao.estado === 'interrompida'}A última atualização parou no meio. {panel.atualizacao.erro}
+            {:else if panel.atualizacao.estado === 'falhou_reverter'}A atualização falhou e o painel não voltou sozinho. A cópia está em {panel.atualizacao.copia}. {panel.atualizacao.erro}
+            {:else}Não atualizou para {panel.atualizacao.versao_nova}. {panel.atualizacao.erro}{/if}
+          </p>
+          {#if panel.atualizacao.apps_sumiram?.length}<p class="msg-warn">Estes containers não estavam rodando depois da troca: {panel.atualizacao.apps_sumiram.join(', ')}.</p>{/if}
+        {/if}
+        {#if panel.disponivel && panel.atualizacao?.estado !== 'executando'}
+          <p>Há uma versão nova: <strong>{panel.ultima.nome}</strong>. {#if panel.ultima.link}<a href={panel.ultima.link} target="_blank" rel="noopener">Ver o que muda</a>{/if}</p>
+          {#if panel.ultima.notas}<details><summary>Notas da versão</summary><pre>{panel.ultima.notas}</pre></details>{/if}
+        {:else if panel.ultima && panel.atualizacao?.estado !== 'executando'}
+          <p class="muted">Este VerticeLab já está na versão mais nova.</p>
+        {/if}
+        {#if panel.erro}<p class="msg-warn">{panel.erro}</p>{/if}
+        {#if panel.verificada_em}<p class="muted">Verificado em {when(panel.verificada_em)}. Essa verificação roda sozinha uma vez por semana.</p>{/if}
+        {#if panel.atualizacao?.passos?.length}<details><summary>Registro</summary><pre>{panel.atualizacao.passos.join('\n')}</pre></details>{/if}
+        <div class="row">
+          <button class="vl-btn" disabled={!!busy || panelBusy || panel.atualizacao?.estado === 'executando'} on:click={checkPanel}>
+            {#if panelBusy}<Loading inline />{:else}<RefreshCw size={14} />{/if} Verificar agora
+          </button>
+          {#if panel.disponivel && panel.atualizacao?.estado !== 'executando'}
+            <button class="vl-btn vl-btn-primary" disabled={!!busy} on:click={() => ask('panelInstall')}>Atualizar para {panel.ultima.tag}</button>
+          {/if}
+        </div>
+      {/if}
+    </div>
+  {/if}
 
   {#if asking}
     <PasswordDialog {...CONFIRM[asking]} busy={!!busy} error={dialogError} onConfirm={confirm} onCancel={() => (asking = '')} />
