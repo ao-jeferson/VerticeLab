@@ -1,6 +1,6 @@
 # VerticeLab — checklist de abertura pública e melhorias
 
-Data: 24/12/2026
+Data: 24/12/2026. Revisado em 25/12/2026. O repositório já é público.
 Tese: **“Cosmos-like experience, GitOps-native underneath.”**
 Experiência integrada de dashboard e loja, mas o repositório Git é a fonte da verdade.
 
@@ -14,21 +14,24 @@ Experiência integrada de dashboard e loja, mas o repositório Git é a fonte da
 - [ ] Exigir Cloudflare Access, ou autenticação equivalente, nas rotas administrativas: VerticeLab, Komodo, Traefik e Kopia.
 - [x] Rodar varredura de segredos no histórico inteiro do Git (25/12/2026, gitleaks e TruffleHog, branches, tags e PRs: nenhum segredo).
 - [ ] Confirmar que nenhum `.env`, token, domínio pessoal, IP interno ou dado do homelab real está versionado.
-- [ ] Revisar permissões do socket Docker e deixar claro no README que acesso à UI equivale, na prática, a controle do host.
-- [ ] Criar `SECURITY.md` com canal privado para reportar vulnerabilidade.
+- [ ] Deixar claro também no README (hoje só no `SECURITY.md`) que acesso à UI equivale, na prática, a controle do host.
+- [x] Criar `SECURITY.md` com canal privado para reportar vulnerabilidade.
+- [ ] Ativar o relato privado de vulnerabilidades no GitHub, que o `SECURITY.md` indica e está desativado.
 
 ### Prova de que funciona — bloqueante
 - [ ] Subir a infra completa numa máquina limpa, de preferência o Dell 5400, seguindo só o README.
-- [ ] Validar os parâmetros reais do Komodo para Resource Sync, `RunSync` e `DeployStack` na versão fixada.
-- [ ] Publicar um app descartável pela Loja: gerar compose, commitar, push, webhook, Komodo sobe a stack e a rota `<app>.dominio` responde.
-- [ ] Remover esse app pelo fluxo previsto e confirmar que Git, Komodo e proxy ficam consistentes.
+- [x] Validar o deploy pelo Komodo 1.19.5 real: o assistente cadastra o servidor, e a Loja cadastra e instala cada app (25/12/2026, VM). `RunSync` não foi testado.
+- [x] Publicar um app descartável pela Loja, do commit ao app aberto pelo IP (25/12/2026, VM).
+- [ ] Repetir com domínio: a rota `<app>.dominio` responde, com túnel e com Let's Encrypt.
+- [x] Remover esse app pelo painel e confirmar que sai do Git e do Komodo (25/12/2026, VM). Correções na limpeza da remoção estão em andamento.
 - [ ] Testar reconstrução: apagar uma stack da máquina, sincronizar do Git e confirmar que ela volta.
 - [ ] Testar backup e restauração de pelo menos um volume com o Kopia. Backup sem restore testado é esperança, não backup.
 - [ ] Registrar tempo de instalação do zero e os pré-requisitos reais: Debian, domínio, Cloudflare Tunnel, GitHub e recursos mínimos.
 
 ### Produto e documentação
 - [x] Escolher a licença antes do primeiro post: AGPL-3.0 (copyleft).
-- [ ] README em inglês, curto na primeira tela: problema, tese, screenshot, arquitetura e instalação.
+- [x] README em inglês, com arquitetura, instalação e prints do assistente.
+- [ ] README mais curto na primeira tela, com um print do painel.
 - [ ] Diagrama simples: Loja gera compose → commit no Git → Komodo aplica → Traefik publica `<app>.dominio` → Kopia protege os dados.
 - [ ] Tabela honesta de comparação com Cosmos, CasaOS, Runtipi, Sencho, Dockhand/Arcane e Komodo puro.
 - [ ] Seção “What VerticeLab is not”: não é Kubernetes, não é PaaS para publicar código, não substitui backup externo, não promete suporte 24/7.
@@ -142,7 +145,7 @@ Não vender como produto pronto. Postar como construção pública:
 
 ## 4. Front novo — estado após a branch `feat/front-casa-gitops` (24/12/2026)
 
-> Para o Claude continuar: leia `docs/design/CLAUDE_THEME_GUIDE.md`, `docs/design/FRONT_API_INVENTORY.md` e o plano de implementação do front antes de mexer. Esta seção registra o que foi provado nesta branch e o que continua aberto. **Não faça merge sem aprovação do Jeferson. Não abra o repositório. Não invente dado na tela. Sem termos de Kubernetes.**
+> Para o Claude continuar: leia `docs/design/CLAUDE_THEME_GUIDE.md`, `docs/design/FRONT_API_INVENTORY.md` e o plano de implementação do front antes de mexer. Esta seção registra o que foi provado nesta branch e o que continua aberto. **Desde 25/12/2026, o Jeferson autorizou o merge dos PRs prontos sem perguntar. Não invente dado na tela. Sem termos de Kubernetes.**
 
 ### Implementado e provado nesta branch
 - [x] Fase 0: inventário de APIs e telas em `docs/design/FRONT_API_INVENTORY.md` (rotas reais de `app/main.py`, funções de `app/static/index.html`, estado de `frontend/`).
@@ -156,17 +159,17 @@ Não vender como produto pronto. Postar como construção pública:
 - [x] Front atual `app/static/index.html` preservado e acessível; nada foi apagado.
 
 ### Lacunas de API encontradas (não inventar dado para cobrir)
-- [ ] Backup/Kopia: nenhuma API de último backup, próximo backup ou restore testado, nem por app. A tela mostra "não configurado".
-- [ ] Drift/commit/deploy/rollback por app: nenhuma API; só existe `GET /api/history` geral do repositório de stacks.
-- [ ] Alertas com idade/origem: nenhuma API; alertas atuais são derivados no front de containers/rotas/disco.
+- [ ] (em andamento) Backup/Kopia: nenhuma API de último backup, próximo backup ou restore testado, nem por app. A tela mostra "não configurado".
+- [x] Drift/commit/deploy/rollback por app: API e tela em Apps & GitOps (PRs 15, 17, 36 e 38).
+- [ ] (em andamento) Alertas com idade/origem: nenhuma API; alertas atuais são derivados no front de containers/rotas/disco.
 - [ ] Ícone e descrição curta por app instalado: `/api/containers` não entrega; catálogo entrega para a loja.
 - [ ] Troca de senha obrigatória (`must_change_password`) ainda não tem tela no front novo.
-- [ ] Ações de container (start/stop/restart) existem na API, mas não foram expostas nesta entrega.
+- [x] Ações de container (start/stop/restart) no painel lateral do app (PR 44).
 
 ### Próximas fases (plano de implementação do front)
-- [ ] Fase 3 — detalhe GitOps completo: depende de API de commit/drift/deploy/rollback por app; DriftBanner com diff e decisão explícita, DeployTimeline, BackupCard real.
-- [ ] Fase 4 — operação: HostCard completo, alertas com idade e próxima ação, backup/restore com confirmação.
-- [ ] Fase 5 — loja e instalação GitOps nesta interface: mostrar stack/rota/redes/volumes/backup gerados, confirmar antes de commitar e disparar deploy, provar com app descartável.
+- [ ] Fase 3 — detalhe GitOps completo: versões, drift e linha do tempo prontos. Faltam a diferença entre versões na tela e o backup por app.
+- [ ] Fase 4 — operação: dados do host prontos (PRs 28 e 35). Faltam alertas com idade e próxima ação, e backup/restore com confirmação.
+- [x] Fase 5 — loja e instalação GitOps nesta interface, com revisão do compose antes de publicar, provada com app descartável na VM (PRs 18, 24, 31 e 43).
 - [ ] Fase 6 — polimento e prova: contraste WCAG AA nos dois temas sobre papel de parede, teclado/foco, prints desktop/mobile claro/escuro para aprovação do Jeferson antes de merge.
 - [x] Servir o front novo pelo FastAPI: raiz `/` entrega o Svelte compilado (build multi-estágio no `app/Dockerfile`, contexto na raiz do repo) e o front antigo segue acessível em `/legado`, sem apagar `app/static/index.html`. Lacunas do front novo em relação ao legado continuam listadas acima (troca de senha obrigatória, ações de container, abas Rede/Sistema/Backups do legado).
 - [x] Fidelidade visual à tela Casa dos mockups (correção após print real em 24/12/2026): papel de parede padrão aplicado nos temas escuros (`noite-generica.svg`) e claro, cartões em vidro fosco, barra superior com busca/estado/ações, faixa de métricas (CPU, memória, temperatura com atenção textual a partir de 80 °C, armazenamento), apps como protagonistas em grade generosa com cartão de instalar, navegação lateral enxuta com ícones e cartão do usuário/host.
@@ -184,8 +187,8 @@ Não vender como produto pronto. Postar como construção pública:
 6. `npm test` e `npm run build` verdes em `frontend/` antes de qualquer PR.
 
 ### O que não fazer
-- Sem merge na `main` sem aprovação do Jeferson; trabalho em branch e PR.
-- Sem abrir o repositório nem postar em lugar nenhum sem autorização nova.
+- Sem commit direto na `main`: trabalho em branch e PR.
+- Sem postar em lugar nenhum sem autorização nova.
 - Sem inventar métrica, commit, backup, drift ou app para deixar a tela bonita.
 - Sem termos de Kubernetes; o produto é Docker Compose, Komodo, Traefik e Git.
 - Sem JavaScript arbitrário dentro de tema; tema é manifesto + tokens validados.
