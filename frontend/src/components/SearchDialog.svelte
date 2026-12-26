@@ -11,6 +11,7 @@
   import { ACTION_LABELS } from '../lib/app-actions.js';
   import { t } from '../lib/i18n.js';
   import { installedApps, me } from '../lib/live.js';
+  import { closeOnBack } from '../lib/layers.js';
   import { search } from '../lib/search.js';
   import { catalogQuery } from '../lib/store-install.js';
   export let onClose = () => {};
@@ -21,7 +22,12 @@
   let store = [];
   let timer;
   let turn = 0;
-  onMount(() => el.showModal());
+  let layer;
+  onMount(() => {
+    el.showModal();
+    layer = closeOnBack(() => el.close());
+    return layer.release;
+  });
   onDestroy(() => { turn = -1; clearTimeout(timer); });
 
   $: isAdmin = $me.data?.role === 'admin';
@@ -97,6 +103,7 @@
   function choose(item) {
     if (!item) return;
     // Uma janela por vez: a escolha substitui o que estava aberto por baixo.
+    layer.leave();
     el.close();
     appPanel.set(null);
     hostDetail.set(null);

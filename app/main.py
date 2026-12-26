@@ -1622,7 +1622,7 @@ def _current_alerts() -> list[str]:
         alerts.append(f"Temperatura em {metrics['temp_c']} °C")
     for c in _build_containers().get("containers", []):
         if c["status"] != "running":
-            alerts.append(f"Container {c['name']} está {c['status']}")
+            alerts.append(f"Container {c['name']} está {app_control.STATUS_LABELS.get(c['status'], c['status'])}")
     try:
         routes_data = asyncio.run(_build_routes())
         for r in routes_data.get("routes", []):

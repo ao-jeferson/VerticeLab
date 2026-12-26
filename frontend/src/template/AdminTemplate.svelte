@@ -147,7 +147,7 @@
     <StorageDetail onClose={() => hostDetail.set(null)} />
   {/if}
   {#if !bare && $appPanel}
-    {#key $appPanel.key}<AppPanel appKey={$appPanel.key} tab={$appPanel.tab} action={$appPanel.action} onClose={() => appPanel.set(null)} />{/key}
+    {#key $appPanel}<AppPanel appKey={$appPanel.key} tab={$appPanel.tab} action={$appPanel.action} onClose={() => appPanel.set(null)} />{/key}
   {/if}
   {#if !bare && $shortcutForm}<ShortcutForm onClose={() => shortcutForm.set(false)} />{/if}
   {#if !bare && $searchOpen}<SearchDialog onClose={() => searchOpen.set(false)} />{/if}

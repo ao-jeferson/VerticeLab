@@ -17,6 +17,13 @@ export function iconSlug(image = '') {
   return image.split('@')[0].split('/').pop().split(':')[0].toLowerCase() || 'docker';
 }
 
+// Estado do Docker em português, para textos e etiquetas.
+const STATUS = {
+  running: 'Rodando', exited: 'Parado', created: 'Criado, não iniciado', paused: 'Pausado',
+  restarting: 'Reiniciando', removing: 'Sendo removido', dead: 'Com falha',
+};
+export const statusLabel = (status) => STATUS[status] ?? status;
+
 export function containerState(c) {
   if (c.status === 'restarting' || c.health === 'unhealthy') return 'unresponsive';
   return c.status === 'running' ? 'running' : 'stopped';

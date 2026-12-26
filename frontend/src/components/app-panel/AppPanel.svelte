@@ -8,6 +8,7 @@
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import Loading from '../Loading.svelte';
   import AppActions from './AppActions.svelte';
+  import { closeOnBack } from '../../lib/layers.js';
   import { tabsFor } from './tabs.js';
   export let appKey;
   export let tab = 'geral';
@@ -15,7 +16,10 @@
   export let onClose = () => {};
 
   let el;
-  onMount(() => el.showModal());
+  onMount(() => {
+    el.showModal();
+    return closeOnBack(() => el.close()).release;
+  });
 
   // Entre uma leitura e outra a lista pode falhar ou recriar o container: mantém o último app conhecido.
   let app = null;
