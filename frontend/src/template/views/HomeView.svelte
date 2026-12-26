@@ -6,6 +6,7 @@
   import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { activeRoute, hostDetail, storeApp } from '../store.js';
   import Loading from '../../components/Loading.svelte';
+  import HomeWidgets from '../components/HomeWidgets.svelte';
   import AppGrid from '../../components/AppGrid.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
 
@@ -64,23 +65,7 @@
     <button class="link-muted link-btn" type="button" on:click={() => activeRoute.set('gitops')}>Ver todas <ArrowRight size={14} /></button>
   </div>
 
-  {#if $prefs.widgets.length}
-    <div class="apps-grid">
-      {#each $prefs.widgets as w}
-        {@const item = w.kind === 'container'
-          ? ($containers.data?.containers ?? []).find((c) => c.name === w.target)
-          : ($routes.data?.routes ?? []).find((r) => r.name === w.target)}
-        <div class="app-card vl-glass">
-          <div class="app-name">{w.title}</div>
-          <div class="app-desc">{w.kind === 'container' ? 'Container' : 'Serviço'}</div>
-          <div class="app-status">
-            <span class="vl-dot {item && (item.status === 'running' || item.ok) ? 'vl-dot-green' : 'vl-dot-red'}"></span>
-            <span>{!item ? 'Não encontrado' : w.kind === 'container' ? item.status : item.ok ? 'Online' : 'Indisponível'}</span>
-          </div>
-        </div>
-      {/each}
-    </div>
-  {/if}
+  <HomeWidgets />
 
   {#if apps.length}
     <AppGrid {apps} />
@@ -270,38 +255,6 @@
     font-weight: 500;
   }
 
-  .apps-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  .app-card {
-    padding: 16px;
-    border-radius: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .app-status {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--vl-green);
-  }
-
-  .app-name {
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .app-desc {
-    font-size: 12.5px;
-    color: var(--vl-text-muted);
-  }
-
   .bottom-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -458,7 +411,6 @@
 
   @media (max-width: 1100px) {
     .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .apps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .bottom-grid { grid-template-columns: 1fr; }
   }
 </style>

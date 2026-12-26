@@ -1,0 +1,141 @@
+<script>
+  // Início do celular: host, alertas e um atalho por app. Tudo vem das APIs, sem valor de exemplo.
+  import { AlertTriangle, ArrowRight, Clock, Cpu, Database, HardDrive, Laptop, MemoryStick, Thermometer } from 'lucide-svelte';
+  import { activeRoute, hostDetail, openAppPanel, storeApp } from '../store.js';
+  import { backups, installedApps, me, routes, system } from '../../lib/live.js';
+  import { homeApps, iconSlug, STATES } from '../../lib/apps.js';
+  import { formatUptime } from '../../lib/host.js';
+  import { notifications } from '../../lib/notifications.js';
+  import { prefs } from '../../lib/prefs.js';
+  import AppSuggestions from '../../components/AppSuggestions.svelte';
+  import Loading from '../../components/Loading.svelte';
+  import HomeWidgets from '../components/HomeWidgets.svelte';
+  import SelfhIcon from '../components/SelfhIcon.svelte';
+
+  const SHOWN_ALERTS = 2;
+
+  $: s = $system.data;
+  $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
+  $: alerts = $notifications.filter((n) => n.level === 'alerta');
+  $: apps = homeApps($installedApps.data ?? [], $prefs.hidden);
+  $: lastBackup = $backups.data?.backups?.[0] ?? null;
+  const today = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+</script>
+
+<div>
+  <h1>Início</h1>
+  <p class="muted">{$me.data?.username ? `Olá, ${$me.data.username} · ` : ''}{today}</p>
+</div>
+
+<section class="card vl-glass" aria-label="Servidor">
+  <div class="host">
+    <Laptop size={18} />
+    <div>
+      <strong>{s?.hostname || 'Host'}</strong>
+      <span class="vl-badge" class:vl-badge-green={!$system.error}>{$system.error ? 'indisponível' : 'ativo'}</span>
+      <div class="muted">{s?.cpu_model ?? 'Sem dados do host'}</div>
+    </div>
+  </div>
+  <div class="metrics">
+    <div><span><Cpu size={13} /> CPU</span><strong>{s ? `${s.cpu_percent_est ?? 0}%` : '—'}</strong></div>
+    <div><span><MemoryStick size={13} /> RAM</span><strong>{s ? `${memPercent}%` : '—'}</strong></div>
+    <button type="button" on:click={() => hostDetail.set('sensors')}><span><Thermometer size={13} /> Temp.</span><strong>{s?.temp_c != null ? `${s.temp_c}°C` : 'Ver sensores'}</strong></button>
+    <div><span><Clock size={13} /> Ligado</span><strong>{formatUptime(s?.uptime_seconds)}</strong></div>
+  </div>
+</section>
+
+{#if alerts.length}
+  <button type="button" class="alerts vl-glass" on:click={() => activeRoute.set('alertas')}>
+    <AlertTriangle size={18} />
+    <span>
+      <strong>{alerts.length === 1 ? '1 alerta' : `${alerts.length} alertas`}</strong>
+      {#each alerts.slice(0, SHOWN_ALERTS) as a}<span>{a.text}</span>{/each}
+      {#if alerts.length > SHOWN_ALERTS}<span>e mais {alerts.length - SHOWN_ALERTS}</span>{/if}
+    </span>
+    <ArrowRight size={16} />
+  </button>
+{/if}
+
+<div class="head">
+  <h2>Aplicações</h2>
+  <button type="button" on:click={() => activeRoute.set('apps')}>Ver e controlar <ArrowRight size={14} /></button>
+</div>
+{#if apps.length}
+  <div class="tiles">
+    {#each apps as app (app.key)}
+      {@const opens = app.url && app.state !== 'stopped'}
+      <svelte:element
+        this={opens ? 'a' : 'button'}
+        class="tile"
+        href={opens ? app.url : undefined}
+        target={opens ? '_blank' : undefined}
+        rel={opens ? 'noreferrer' : undefined}
+        type={opens ? undefined : 'button'}
+        role={opens ? 'link' : 'button'}
+        aria-label={`${app.name}, ${STATES[app.state].label}`}
+        on:click={() => opens || openAppPanel(app)}
+      >
+        <span class="icon vl-glass">
+          <SelfhIcon slug={iconSlug(app.image || app.name)} alt="" size={30} />
+          <span class="vl-dot vl-dot-{STATES[app.state].tone}"></span>
+        </span>
+        <span class="name">{app.name}</span>
+      </svelte:element>
+    {/each}
+  </div>
+{:else if $installedApps.loading}
+  <Loading text="Carregando aplicações…" />
+{:else}
+  <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : 'Nenhum app com endereço para abrir. Instale o primeiro pela Loja.'}</p>
+{/if}
+{#if $routes.data?.error}<p class="muted">Traefik indisponível, então os apps com domínio podem não aparecer: {$routes.data.error}</p>{/if}
+
+<HomeWidgets />
+
+<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />
+
+<div class="summary">
+  <div class="card vl-glass">
+    <span class="top"><Database size={15} /> Backup</span>
+    <strong>{lastBackup ? lastBackup.created : 'Nenhum backup'}</strong>
+    {#if lastBackup}<small>{lastBackup.name}</small>{/if}
+  </div>
+  <button type="button" class="card vl-glass" on:click={() => hostDetail.set('storage')}>
+    <span class="top"><HardDrive size={15} /> Armazenamento</span>
+    {#each s?.disks ?? [] as d}
+      <span class="disk"><small>{d.device}</small> <strong>{d.percent != null ? `${d.percent}%` : '—'}</strong></span>
+    {:else}
+      <strong>—</strong>
+    {/each}
+  </button>
+</div>
+
+<style>
+  h1 { margin: 0; font-size: 24px; }
+  h2 { margin: 0; font-size: 16px; }
+  .muted { margin: 2px 0 0; font-size: 12.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; color: inherit; font: inherit; text-align: left; min-width: 0; }
+  button { cursor: pointer; }
+  .host { display: flex; align-items: center; gap: 10px; }
+  .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 8px; padding-top: 10px; border-top: 1px solid var(--vl-border); }
+  .metrics button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  .metrics span { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--vl-text-muted); }
+  .metrics strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .alerts { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border-color: var(--vl-red); color: var(--vl-red); font: inherit; text-align: left; }
+  .alerts > span { flex: 1; min-width: 0; }
+  .alerts strong { font-size: 13.5px; }
+  .alerts span span { display: block; font-size: 12.5px; color: var(--vl-text); overflow-wrap: anywhere; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .head button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--vl-accent-text); font: inherit; font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 14px 8px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--vl-text); font: inherit; text-decoration: none; }
+  .icon { position: relative; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; }
+  .icon .vl-dot { position: absolute; right: 5px; bottom: 5px; }
+  .name { max-width: 100%; font-size: 12px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .top { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
+  .summary strong { font-size: 14px; }
+  small { font-size: 11.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .disk { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  button:focus-visible, .tile:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: 2px; }
+</style>

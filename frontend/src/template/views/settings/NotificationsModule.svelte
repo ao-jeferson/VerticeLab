@@ -124,4 +124,6 @@
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   @media (max-width: 900px) { .channels { grid-template-columns: 1fr; } }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .channels { grid-template-columns: minmax(0, 1fr); }
 </style>

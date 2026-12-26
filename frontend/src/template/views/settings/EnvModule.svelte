@@ -149,4 +149,7 @@
   @media (max-width: 640px) {
     .env-row { grid-template-columns: 1fr; }
   }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .env-row { grid-template-columns: minmax(0, 1fr); }
+  :global(.mobile-shell) .env-name { overflow-wrap: anywhere; }
 </style>

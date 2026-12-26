@@ -64,7 +64,9 @@ themeState.subscribe(saveTheme);
 // Cores finais e razões de contraste, calculadas pelo AdminTemplate.
 export const resolvedTheme = writable(resolveTheme({ ...loadTheme(), extremes: null }));
 
-export const activeRoute = writable('inicio'); // 'inicio' | 'gitops' | 'loja' | 'operacao' | 'aparencia'
+// Rota atual, a mesma no computador e no celular: as telas de nav.js e, só no celular, 'apps', 'alertas' e 'mais'.
+export const activeRoute = writable('inicio');
+export const gitopsApp = writable(null); // app a abrir em Apps & GitOps, quando se chega lá por outra tela
 // Detalhe do host aberto por cima da tela: 'sensors', 'storage' ou null.
 export const hostDetail = writable(null);
 // Painel lateral do app aberto por cima da tela: { key, tab } ou null. Abra com openAppPanel.
@@ -72,4 +74,3 @@ export const appPanel = writable(null);
 export const openAppPanel = (app, tab = 'geral') => appPanel.set({ key: app.key, tab });
 export const settingsSection = writable('geral');
 export const storeApp = writable(null); // app escolhido fora da Loja, para abrir direto na instalação
-export const mobileTab = writable('inicio'); // 'inicio' | 'apps' | 'loja' | 'alertas' | 'mais'
