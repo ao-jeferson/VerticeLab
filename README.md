@@ -12,6 +12,27 @@ A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-drive
 - **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule and restore in the panel.
 - **Updates (Renovate):** automatic Pull Requests on GitHub for new image versions.
 
+## How a change flows
+
+```mermaid
+flowchart LR
+    A[Store or edit a stack] --> B[Generate docker-compose.yml]
+    B --> C[Commit to the Git repository]
+    C --> D[Komodo syncs and applies the stack]
+    D --> E[Traefik publishes &lt;app&gt;.yourdomain.com]
+    D --> F[Kopia protects the data]
+```
+
+## Comparison with similar projects
+
+| Project | What it is | How VerticeLab differs |
+|---|---|---|
+| Komodo (alone) | GitOps engine and Docker deployment manager | VerticeLab uses it as the engine and adds the store, setup wizard and panel on top |
+| Cosmos, CasaOS, Runtipi | Dashboards that install and manage apps for homelabs | VerticeLab keeps the configuration in Git, so each change can be reviewed, reverted or rebuilt |
+| Sencho, Dockhand, Arcane | Docker management panels | VerticeLab focuses on GitOps flow and per-app backup and update rollback |
+
+Each project fits a different need. Pick the one whose trade-offs match yours.
+
 ## Project Layout
 ```text
 VerticeLab/
