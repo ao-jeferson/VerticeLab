@@ -74,31 +74,50 @@ def _app(raw: dict) -> dict:
     return app
 
 
-def parse(content: bytes) -> dict[str, dict]:
-    """{id: app}, na ordem do catálogo. App com dado inválido fica de fora; arquivo inválido levanta ValueError."""
+def _read(content: bytes) -> dict:
     data = json.loads(content)
     if not isinstance(data, dict) or data.get("schema") != 1 or not isinstance(data.get("apps"), list):
         raise ValueError("formato de catálogo desconhecido")
+    return data
+
+
+def parse(content: bytes) -> dict[str, dict]:
+    """{id: app}, na ordem do catálogo. Só entra app com imagem e compose pronto no verticelab-catalogo.
+
+    App com dado inválido fica de fora; arquivo inválido levanta ValueError.
+    """
+    data = _read(content)
     apps: dict[str, dict] = {}
     for raw in data["apps"]:
         if not isinstance(raw, dict) or not ID_RE.fullmatch(str(raw.get("id"))):
             continue
         try:
-            apps[raw["id"]] = _app(raw)
+            app = _app(raw)
         except (ValueError, TypeError):
             continue
+        if app.get("image") and app.get("port") and app.get("compose_url"):
+            apps[app["id"]] = app
     if not apps:
         raise ValueError("catálogo vazio")
     return apps
 
 
-def load() -> dict[str, dict]:
+def icon_ids(content: bytes) -> set[str]:
+    """Ícones do selfh.st, também os de apps fora da Loja: servem para os containers instalados por fora dela."""
+    data = _read(content)
+    names = [str(a.get("id")) for a in data["apps"] if isinstance(a, dict)]
+    return {n for n in names if ID_RE.fullmatch(n)}
+
+
+def load() -> tuple[dict[str, dict], set[str]]:
+    """(apps, ícones) da última cópia boa."""
     for file in (SAVED, BUNDLED):
         try:
-            return parse(file.read_bytes())
+            content = file.read_bytes()
+            return parse(content), icon_ids(content)
         except (OSError, ValueError):
             continue
-    return {}
+    return {}, set()
 
 
 async def fetch(client: httpx.AsyncClient, etag: str = "") -> tuple[bytes | None, str]:
@@ -112,7 +131,7 @@ async def fetch(client: httpx.AsyncClient, etag: str = "") -> tuple[bytes | None
     return r.content, r.headers.get("ETag", "")
 
 
-def accept(content: bytes, current: dict[str, dict]) -> dict[str, dict]:
+def accept(content: bytes, current: dict[str, dict]) -> tuple[dict[str, dict], set[str]]:
     """Confere e guarda o catálogo novo. Um arquivo que perdeu metade dos apps parece defeito, e é recusado."""
     apps = parse(content)
     if len(apps) < len(current) / 2:
@@ -121,4 +140,4 @@ def accept(content: bytes, current: dict[str, dict]) -> dict[str, dict]:
     partial = SAVED.with_suffix(".tmp")
     partial.write_bytes(content)
     partial.replace(SAVED)
-    return apps
+    return apps, icon_ids(content)

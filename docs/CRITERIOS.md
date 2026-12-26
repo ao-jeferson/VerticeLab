@@ -17,6 +17,6 @@
 
 ## 4. Variáveis de Ambiente (`.env`)
 - Na Loja, variáveis comuns vão para `environment:` no compose; as marcadas como Senha viram `${NOME:?...}` e o valor é gravado só no Stack do Komodo.
-- A imagem, a porta e as pastas de um app vêm do [verticelab-catalogo](https://github.com/ao-jeferson/verticelab-catalogo). Para corrigir ou incluir um app, altere `fontes/` lá, não aqui. Sem imagem conhecida o campo fica vazio: nunca usar `<app>:latest` como palpite.
+- A imagem, a porta e as pastas de um app vêm do [verticelab-catalogo](https://github.com/ao-jeferson/verticelab-catalogo). Para corrigir ou incluir um app, altere `fontes/` lá, não aqui. A Loja só mostra app com imagem confirmada no registro e compose pronto; os outros ficam fora: nunca usar `<app>:latest` como palpite.
 - Segredos reais (senhas, tokens) ficam no **Komodo** (criptografados) ou em `.env` fora do Git.
 - No Git vai apenas `.env.example` e variáveis não-sensíveis (`TZ`, `PUID`, `PGID`).

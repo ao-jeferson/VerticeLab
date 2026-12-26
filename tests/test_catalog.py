@@ -14,7 +14,9 @@ import catalog  # noqa: E402
 
 
 def content(*apps, schema=1):
-    return json.dumps({"schema": schema, "apps": list(apps)}).encode()
+    """Cada app parte de um que a Loja aceita."""
+    ready = [{"image": "a/x:1", "port": 80, "compose": f"apps/{a['id']}/docker-compose.yml", **a} for a in apps]
+    return json.dumps({"schema": schema, "apps": ready}).encode()
 
 
 def one(**fields):
@@ -24,7 +26,7 @@ def one(**fields):
 class Parse(unittest.TestCase):
     def test_copia_que_vem_com_o_painel(self):
         apps = catalog.parse(catalog.BUNDLED.read_bytes())
-        total = len(json.loads(catalog.BUNDLED.read_bytes())["apps"])
+        total = sum("compose" in a for a in json.loads(catalog.BUNDLED.read_bytes())["apps"])
         self.assertEqual(len(apps), total)
         self.assertGreater(sum("image" in a for a in apps.values()), 600)
         self.assertEqual(apps["vikunja"]["user"], "1000:0")
@@ -37,11 +39,15 @@ class Parse(unittest.TestCase):
 
     def test_dado_perigoso_nao_entra(self):
         self.assertEqual(catalog.parse(content({"id": "x", "image": "a/x:1", "volumes": ["/proc/x"]}, {"id": "ok"})).keys(), {"ok"})
-        self.assertNotIn("image", one(image="a/x:1\n    privileged: true"))
-        self.assertNotIn("port", one(image="a/x:1", port="80\n"))
         self.assertNotIn("user", one(image="a/x:1", user="0; rm -rf /"))
         self.assertEqual(one(defaults={"env": [{"name": "A B"}, {"name": "OK"}]})["defaults"], {"env": [{"name": "OK"}]})
         self.assertEqual(catalog.parse(content({"id": "../x"}, {"id": "ok"})).keys(), {"ok"})
+
+    def test_app_sem_imagem_porta_ou_compose_fica_fora_da_loja(self):
+        for bad in ({"image": ""}, {"image": "a/x:1\n    privileged: true"}, {"port": "80\n"}, {"port": None}, {"compose": None}):
+            raw = content({"id": "x", **bad}, {"id": "ok"})
+            self.assertEqual(catalog.parse(raw).keys(), {"ok"}, bad)
+            self.assertEqual(catalog.icon_ids(raw), {"x", "ok"})
 
     def test_icone_do_repositorio_ou_do_selfhst(self):
         self.assertEqual(one(icon="apps/x/icon.png")["icon"], f"{catalog.FILES_URL}/apps/x/icon.png")
@@ -58,12 +64,12 @@ class Update(unittest.TestCase):
 
     def test_guarda_e_usa_o_catalogo_baixado(self):
         catalog.accept(content({"id": "novo"}), {})
-        self.assertEqual(list(catalog.load()), ["novo"])
+        self.assertEqual(list(catalog.load()[0]), ["novo"])
 
     def test_copia_guardada_com_defeito_usa_a_do_painel(self):
         catalog.SAVED.parent.mkdir()
         catalog.SAVED.write_text("{")
-        self.assertIn("jellyfin", catalog.load())
+        self.assertIn("jellyfin", catalog.load()[0])
 
     def test_catalogo_que_encolheu_demais_e_recusado(self):
         with self.assertRaises(ValueError):

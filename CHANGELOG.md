@@ -3,6 +3,7 @@
 ## Não lançado
 
 ### Novidades
+- **Loja só com apps verificados:** app sem imagem confirmada no registro ou sem compose pronto não aparece mais. São 650, de 2.271 listados no selfh.st.
 - **Atualização dos apps:** o painel procura versão nova duas vezes por dia e avisa no Início. Na aba Atualização de cada app, ele baixa a imagem, faz um backup, grava a versão no Git e confere se o app abre. Se não abrir, a versão e os dados de antes voltam sozinhos.
 - **Automático por app, desligado por padrão:** roda no horário dos backups. Não muda de versão principal, não repete uma versão que falhou e não mexe em app que guarda dados dentro do container.
 - **Ignorar uma versão:** o aviso some até sair outra. A próxima versão principal aparece à parte. Para bancos de dados ela não é oferecida, porque exige converter os dados.
