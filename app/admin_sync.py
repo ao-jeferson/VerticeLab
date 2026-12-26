@@ -189,6 +189,24 @@ def ensure_kopia_login() -> None:
         _write_kopia_password(read_setting("KOPIA_PASSWORD") or secrets.token_urlsafe(32))
 
 
+def check_kopia_recreate(container) -> None:
+    """Recusa recriar um Kopia que não reabriria o repositório de backup.
+
+    Sem a senha do repositório guardada ao lado do repository.config, ele a pede no terminal
+    ao iniciar e cai em sequência.
+    """
+    config = "/app/config/repository.config"
+    try:
+        result = container.exec_run(["sh", "-c", f"test -e {config} && ! test -e {config}.kopia-password"])
+    except docker.errors.APIError:
+        return  # parado ou já caindo: recriar não piora
+    if result.exit_code == 0:
+        raise RuntimeError(
+            "o repositório de backup está conectado sem a senha dele guardada, e o Kopia não voltaria. "
+            "Siga \"Kopia: instalações anteriores\" em docs/GUIA_PRODUCAO.md"
+        )
+
+
 def _sync_kopia(password: str, container) -> None:
     """container é None quando o Kopia ainda não foi instalado: basta deixar o arquivo pronto."""
     import infra_apply  # infra_apply importa este módulo
@@ -197,18 +215,21 @@ def _sync_kopia(password: str, container) -> None:
     old = path.read_text(encoding="utf-8") if path.exists() else ""
     stored = old.strip().partition(":")[2]
     matches = bool(stored) and bcrypt.checkpw(_bcrypt_input(password), stored.encode())
+    # Container criado antes do htpasswd ainda leva a senha antiga na linha de comando.
+    recreate = container is not None and not (
+        matches and any(arg.startswith(KOPIA_HTPASSWD_FLAG) for arg in container.attrs["Config"].get("Cmd") or [])
+    )
+    if recreate:
+        check_kopia_recreate(container)
     if not matches:
         _write_kopia_password(password)
-    if container is not None:
-        # Container criado antes do htpasswd ainda leva a senha antiga na linha de comando.
-        uses_file = any(arg.startswith(KOPIA_HTPASSWD_FLAG) for arg in container.attrs["Config"].get("Cmd") or [])
-        if not (matches and uses_file):
-            result = infra_apply.run_compose("up", "-d", "--force-recreate", "--no-deps", "kopia")
-            if result.returncode != 0:
-                # Devolve o arquivo para o próximo login perceber a diferença e tentar de novo.
-                if not matches and old:
-                    _write_kopia_line(old)
-                raise RuntimeError("não foi possível recriar o container")
+    if recreate:
+        result = infra_apply.run_compose("up", "-d", "--force-recreate", "--no-deps", "kopia")
+        if result.returncode != 0:
+            # Devolve o arquivo para o próximo login perceber a diferença e tentar de novo.
+            if not matches and old:
+                _write_kopia_line(old)
+            raise RuntimeError("não foi possível recriar o container")
     if read_setting("KOPIA_PASSWORD"):
         write_setting("KOPIA_PASSWORD", "")
 

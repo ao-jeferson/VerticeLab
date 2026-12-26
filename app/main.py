@@ -1377,6 +1377,11 @@ def env_recreate(req: EnvRecreate, request: Request):
             raise HTTPException(status_code=500, detail="Não foi possível recriar o painel. Veja os logs do verticelab-ui.")
         _log_activity("configuração", "Limpeza: painel em recriação com as variáveis atuais")
         return {"status": "queued", "message": "O painel será recriado em instantes. Recarregue a página em cerca de 20 segundos."}
+    if service == "kopia":
+        try:
+            admin_sync.check_kopia_recreate(c)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=409, detail=f"Kopia não recriado: {exc}.")
     try:
         result = infra_apply.run_compose("up", "-d", "--force-recreate", "--no-deps", service)
     except (OSError, subprocess.TimeoutExpired):

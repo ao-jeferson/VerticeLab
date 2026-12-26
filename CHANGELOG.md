@@ -33,6 +33,7 @@
 - **Versão visível:** o login e o assistente mostram a versão e o commit em uso.
 
 - **Uma senha para os três painéis:** o Komodo e o Kopia usam a senha do administrador principal do VerticeLab, com o usuário `admin`. Ela é aplicada no login, na troca e na recuperação, e uma falha é corrigida no login seguinte. O Kopia passa a guardar só o hash, e as outras contas deixam de alterar os dois.
+- **Kopia volta com o repositório conectado:** a senha do repositório passa a ficar guardada no servidor. Antes, qualquer reinício derrubava o Kopia. Quem já tem um repositório conectado precisa [guardar a senha uma vez](docs/GUIA_PRODUCAO.md#kopia-instalações-anteriores).
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
 - **Leitura garantida:** o painel mede o papel de parede e corrige as cores para todo texto manter contraste de pelo menos 4,5:1, em qualquer tema, transparência ou cor.

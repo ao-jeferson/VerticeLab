@@ -54,11 +54,13 @@ class SyncTest(unittest.TestCase):
         self.installed = {admin_sync.KOMODO_CONTAINER, admin_sync.KOPIA_CONTAINER}
         self.compose = mock.Mock(return_value=SimpleNamespace(returncode=0))
         self.komodo = FakeKomodo("inicial")
+        # Código 0: repositório conectado sem a senha guardada.
+        self.exec_run = mock.Mock(return_value=SimpleNamespace(exit_code=1))
 
         def get(name):
             if name not in self.installed:
                 raise docker.errors.NotFound(name)
-            return SimpleNamespace(attrs={"Config": {"Cmd": self.cmd}})
+            return SimpleNamespace(attrs={"Config": {"Cmd": self.cmd}}, exec_run=self.exec_run)
 
         client = SimpleNamespace(containers=SimpleNamespace(get=get))
         for patch in (
@@ -140,6 +142,14 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(len(warnings), 1)
         self.assertIn("não respondeu", warnings[0])
         self.assertTrue(self.kopia_accepts("nova"))
+
+    def test_connected_repository_without_saved_password_is_not_recreated(self):
+        admin_sync.ensure_kopia_login()
+        self.exec_run.return_value.exit_code = 0
+        warnings = admin_sync.sync_admin_password("nova")
+        self.assertIn("GUIA_PRODUCAO", warnings[0])
+        self.compose.assert_not_called()
+        self.assertTrue(self.kopia_accepts("velha"))
 
     def test_password_over_72_bytes(self):
         long = "a" * 100

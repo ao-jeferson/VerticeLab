@@ -23,4 +23,42 @@
 ## 5. Backup no Kopia
 - Acesse `https://kopia.<dominio>`.
 - Crie o repositório de backup (Google Drive via rclone, S3 ou HD externo).
+- A senha do repositório é outra, escolhida por você. Guarde-a fora do servidor: sem ela não há restauração.
 - Agende snapshots diários da pasta `/data/stacks` (que mapeia `/srv/stacks`).
+
+### Kopia: instalações anteriores
+O Kopia passou a ler o login de `infra/kopia/htpasswd`, no lugar de `KOPIA_PASSWORD` no `infra/.env`. O container precisa ser recriado uma vez, e o painel faz isso sozinho.
+
+**O que é preservado:** os backups (`/srv/backups`), a conexão com o repositório e as configurações (`/srv/stacks/kopia/config`) ficam em pastas do servidor. Recriar o container não os apaga. Um repositório criado em outra pasta de dentro do container se perde: confira o caminho na tela Repository antes de começar.
+
+1. Atualize o código e rode `sudo bash install.sh`. Isso recria só o painel, que cria o `htpasswd`. O Kopia continua com o login antigo.
+2. Veja se há um repositório conectado sem a senha dele guardada:
+
+   ```bash
+   docker exec verticelab-kopia ls /app/config
+   ```
+
+   - Sem `repository.config`: não há repositório conectado. Vá para o passo 4.
+   - Com `repository.config` e `repository.config.kopia-password`: vá para o passo 4.
+   - Só com `repository.config`: faça o passo 3. Nesse estado o Kopia não volta de nenhum reinício, nem do servidor.
+3. Guarde a senha do repositório. É a que você escolheu ao criá-lo, não a do painel:
+
+   ```bash
+   docker exec verticelab-kopia cp /app/config/repository.config /app/config/copia.config
+   NOME="$(docker exec verticelab-kopia sed -n 's/.*"hostname": "\(.*\)".*/\1/p' /app/config/copia.config)"
+   docker exec -it verticelab-kopia kopia repository connect from-config --file=/app/config/copia.config --override-hostname="$NOME" --persist-credentials
+   ```
+
+   Com a senha errada, o Kopia desfaz a conexão. Repita só o último comando com a senha certa: a cópia continua lá. Não reinicie o Kopia antes de dar certo. O `NOME` mantém os agendamentos, que o Kopia liga ao nome da máquina.
+4. Saia do painel e entre de novo com o administrador principal. O painel recria o Kopia em alguns segundos.
+5. Abra o Kopia com o usuário `admin` e a senha do painel, e confira o repositório e os snapshots.
+
+Se o passo 3 for necessário e não tiver sido feito, o painel não recria o Kopia e registra o motivo em `docker logs verticelab-ui`, em uma linha com `[senha]`. Se o Kopia já estiver caindo por isso, copie o `repository.config` e rode o comando em um container avulso:
+
+```bash
+sudo cp /srv/stacks/kopia/config/repository.config /srv/stacks/kopia/config/copia.config
+NOME="$(sudo sed -n 's/.*"hostname": "\(.*\)".*/\1/p' /srv/stacks/kopia/config/copia.config)"
+docker run --rm -it -v /srv/stacks/kopia/config:/app/config -v /srv/backups:/app/backups kopia/kopia:0.23.1 \
+  repository connect from-config --file=/app/config/copia.config --override-hostname="$NOME" --persist-credentials
+docker restart verticelab-kopia
+```
