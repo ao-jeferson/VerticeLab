@@ -1,0 +1,17 @@
+name: Dúvida de instalação
+description: Ajuda para instalar o VerticeLab
+labels: [duvida]
+body:
+  - type: textarea
+    id: ambiente
+    attributes:
+      label: Sistema, Docker e recursos da máquina
+    validations:
+      required: true
+  - type: textarea
+    id: duvida
+    attributes:
+      label: O que você tentou e em que passo travou?
+      description: Sem IPs internos, domínios pessoais ou tokens.
+    validations:
+      required: true

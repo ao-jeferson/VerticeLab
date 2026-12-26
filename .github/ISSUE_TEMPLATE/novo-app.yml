@@ -1,0 +1,17 @@
+name: Novo app para a Loja
+description: Sugerir um app para aparecer na Loja
+labels: [catalogo]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: Nome do app e site oficial
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por que ele vale a pena estar na Loja?
+      description: Veja os critérios em docs/CRITERIOS.md.
+    validations:
+      required: true
