@@ -6,6 +6,7 @@
   import StoreView from './views/StoreView.svelte';
   import FilesView from './views/FilesView.svelte';
   import OperationView from './views/OperationView.svelte';
+  import HistoryView from './views/HistoryView.svelte';
   import AppearanceView from './views/AppearanceView.svelte';
   import GenericTemplatesView from './views/GenericTemplatesView.svelte';
   import SettingsView from './views/SettingsView.svelte';
@@ -25,6 +26,8 @@
   <FilesView />
 {:else if $activeRoute === 'operacao'}
   <OperationView />
+{:else if $activeRoute === 'historico'}
+  <HistoryView />
 {:else if $activeRoute === 'configuracoes'}
   <SettingsView />
 {:else if $activeRoute === 'aparencia'}

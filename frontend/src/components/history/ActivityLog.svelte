@@ -1,0 +1,78 @@
+<script>
+  // Tudo que o painel fez, do mais novo para o mais antigo, em páginas.
+  import { onDestroy } from 'svelte';
+  import { ListTree } from 'lucide-svelte';
+  import { api } from '../../lib/api.js';
+  import { formatWhen } from '../../lib/versions.js';
+  import Loading from '../Loading.svelte';
+
+  const PAGE = 30;
+  let items = [];
+  let search = '';
+  let more = false;
+  let loading = false;
+  let error = '';
+  let turn = 0;
+  let timer;
+  onDestroy(() => { turn = -1; clearTimeout(timer); });
+
+  async function load(next = false) {
+    if (turn < 0) return;
+    const mine = ++turn;
+    loading = true;
+    try {
+      const before = next && items.length ? `&before=${items[items.length - 1].id}` : '';
+      const { activity } = await api(`/api/activity?limit=${PAGE}${before}&search=${encodeURIComponent(search.trim())}`);
+      if (mine !== turn) return;
+      items = next ? [...items, ...activity] : activity;
+      more = activity.length === PAGE;
+      error = '';
+    } catch (e) {
+      if (mine === turn) error = `Não foi possível ler as atividades: ${e.message}`;
+    } finally {
+      if (mine === turn) loading = false;
+    }
+  }
+  load();
+
+  function onSearch() {
+    clearTimeout(timer);
+    timer = setTimeout(() => load(), 300);
+  }
+</script>
+
+<section class="card vl-glass">
+  <div class="head">
+    <div>
+      <h2><ListTree size={16} /> Atividades</h2>
+      <p>Ficam guardadas por 90 dias.</p>
+    </div>
+    <input class="vl-input" type="search" placeholder="Buscar app, pessoa ou ação" aria-label="Buscar nas atividades" bind:value={search} on:input={onSearch} />
+  </div>
+
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  <ul>
+    {#each items as a (a.id)}
+      <li><span class="action">{a.action}</span><span class="detail">{a.detail}</span><time datetime={a.time}>{formatWhen(a.time)}</time></li>
+    {/each}
+  </ul>
+  {#if loading && !items.length}<Loading text="Lendo as atividades…" />
+  {:else if !items.length && !error}<p>{search.trim() ? 'Nada encontrado para essa busca.' : 'Nenhuma atividade registrada.'}</p>{/if}
+  {#if more}<button type="button" class="vl-btn vl-btn-sm" disabled={loading} on:click={() => load(true)}>Mostrar mais antigas</button>{/if}
+</section>
+
+<style>
+  .card { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--vl-radius-lg); }
+  .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .head .vl-input { flex: 0 1 280px; }
+  h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+  p { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
+  .error { color: var(--vl-red); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 9px 0; font-size: 13px; }
+  li + li { border-top: 1px solid var(--vl-border); }
+  .action { min-width: 92px; font-size: 12px; color: var(--vl-text-muted); }
+  .detail { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+  time { font-size: 12px; color: var(--vl-text-muted); white-space: nowrap; }
+  .vl-btn { align-self: center; }
+</style>
