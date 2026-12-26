@@ -87,7 +87,7 @@
             class="vl-input"
             type="password"
             autocomplete="new-password"
-            placeholder={item.has_value ? 'Salvo. Deixe em branco para manter.' : 'Sem valor'}
+            placeholder={item.has_value ? 'Salvo. Vazio mantém.' : 'Sem valor'}
             bind:value={drafts[item.key]}
           />
         {:else}
@@ -138,7 +138,7 @@
   .panel-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
   .muted { color: var(--vl-text-muted); font-size: 12.5px; margin: 0; }
   .env-list { display: flex; flex-direction: column; gap: 8px; }
-  .env-row { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 2fr) auto; gap: 8px; align-items: center; }
+  .env-row { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
   .env-name { font-family: var(--vl-mono, monospace); font-size: 12.5px; }
   .apply { border-top: 1px solid var(--vl-border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
   .apply h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13.5px; }

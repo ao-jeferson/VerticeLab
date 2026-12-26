@@ -192,7 +192,7 @@
 
 <style>
   .page { display: flex; flex-direction: column; gap: 16px; }
-  .page-head h1 { margin: 0; font-size: 22px; }
+  .page-head h1 { margin: 0; font-size: 24px; }
   .page-head p { margin: 4px 0 0; font-size: 13px; color: var(--vl-text-muted); }
   .panel { padding: 16px; border-radius: var(--vl-radius-md); display: flex; flex-direction: column; gap: 14px; min-width: 0; height: auto; }
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }

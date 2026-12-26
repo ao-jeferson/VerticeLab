@@ -84,7 +84,7 @@
     <div class="meta-grid">
       <div class="meta-card vl-glass">
         <div class="meta-label">ROTA</div>
-        <div class="meta-value">{runtime?.url || '—'}</div>
+        <div class="meta-value">{runtime?.url?.replace(/^https?:\/\//, '') || '—'}</div>
         <div class="meta-sub">{runtime?.networks?.join(', ') || 'sem rede'}</div>
       </div>
       <div class="meta-card vl-glass">
@@ -265,6 +265,7 @@
     font-size: 15px;
     font-weight: 700;
     margin: 6px 0 3px;
+    overflow-wrap: anywhere;
   }
 
   .meta-sub {
@@ -281,7 +282,7 @@
     justify-content: space-between;
     padding: 14px 18px;
     border-radius: 12px;
-    border-color: rgba(245, 158, 11, 0.35);
+    border-color: var(--vl-amber);
     background: linear-gradient(var(--vl-amber-soft), var(--vl-amber-soft)), var(--vl-surface);
     gap: 12px;
   }
@@ -357,6 +358,7 @@
 
   .tl-body {
     flex: 1;
+    min-width: 0;
   }
 
   .tl-top {
