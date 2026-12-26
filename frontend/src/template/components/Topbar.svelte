@@ -37,10 +37,10 @@
   }
 </script>
 
-<header class="topbar vl-glass">
+<header class="topbar vl-raised">
   <div class="search-box">
     <Search size={15} />
-    <input type="text" placeholder="Pesquisar apps, arquivos, commits..." />
+    <input type="text" placeholder="Pesquisar apps, arquivos, commits…" />
     <kbd>⌘K</kbd>
   </div>
 
@@ -62,7 +62,7 @@
       <span><Clock size={13} /> {formatUptime(s?.uptime_seconds)}</span>
     </div>
 
-    <button class="icon-btn" on:click={toggleMode} title="Alternar tema Claro/Escuro">
+    <button class="vl-icon-btn" on:click={toggleMode} title="Alternar tema Claro/Escuro">
       {#if $themeState.mode === 'dark'}
         <Sun size={16} />
       {:else}
@@ -71,18 +71,17 @@
     </button>
 
     <button
-      class="icon-btn"
+      class="vl-icon-btn"
       on:click={toggleMobilePreview}
       title="Pré-visualizar versão Mobile"
     >
       <Smartphone size={16} />
     </button>
 
-    <button class="icon-btn bell-btn" title="Notificações" aria-label="Notificações" on:click={() => (notifOpen = !notifOpen)}>
+    <button class="vl-icon-btn bell-btn" title="Notificações" aria-label="Notificações" on:click={() => (notifOpen = !notifOpen)}>
       <Bell size={16} />
       {#if $notifications.length}<span class="bell-dot"></span>{/if}
     </button>
-    <NotificationsPanel open={notifOpen} onClose={() => (notifOpen = false)} />
 
     <button class="vl-btn vl-btn-primary" on:click={() => activeRoute.set('configuracoes')}>
       <Plus size={15} />
@@ -90,9 +89,14 @@
     </button>
   </div>
 </header>
+<!-- Fora da barra: o desfoque dela prenderia o painel e o fundo de clique dentro da barra. -->
+<NotificationsPanel open={notifOpen} onClose={() => (notifOpen = false)} />
 
 <style>
   .topbar {
+    position: sticky;
+    top: 12px;
+    z-index: 15;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -110,7 +114,8 @@
     border-radius: 10px;
     background: var(--vl-inset);
     border: 1px solid var(--vl-border);
-    min-width: 280px;
+    flex: 0 1 360px;
+    min-width: 0;
     color: var(--vl-text-muted);
   }
 
@@ -121,6 +126,8 @@
     color: var(--vl-text);
     font-size: 13px;
     flex: 1;
+    min-width: 0;
+    text-overflow: ellipsis;
   }
 
   .search-box kbd {
@@ -132,6 +139,7 @@
   }
 
   .topbar-right {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -181,24 +189,6 @@
   .quick-metrics button:hover {
     color: var(--vl-text);
     text-decoration: underline;
-  }
-
-  .icon-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    border: 1px solid var(--vl-border);
-    background: var(--vl-surface);
-    color: var(--vl-text);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    position: relative;
-  }
-
-  .icon-btn:hover {
-    background: var(--vl-surface-hover);
   }
 
   .bell-dot {

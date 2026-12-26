@@ -7,12 +7,14 @@
   export let onClose = () => {};
 </script>
 
+<svelte:window on:keydown={(e) => { if (open && e.key === 'Escape') onClose(); }} />
+
 {#if open}
   <div class="notif-backdrop" role="presentation" on:click={onClose}></div>
-  <section class="notif-panel vl-glass" aria-label="Notificações">
+  <section class="notif-panel vl-overlay" aria-label="Notificações">
     <header class="notif-head">
       <strong><Bell size={16} /> Notificações</strong>
-      <button class="icon-btn" on:click={onClose} aria-label="Fechar notificações"><X size={15} /></button>
+      <button class="vl-icon-btn" on:click={onClose} aria-label="Fechar notificações"><X size={16} /></button>
     </header>
     {#if $notifications.length === 0}
       <p class="notif-empty">Nenhuma notificação. Tudo funcionando.</p>
@@ -25,14 +27,12 @@
 <style>
   .notif-backdrop { position: fixed; inset: 0; z-index: 40; }
   .notif-panel {
-    position: fixed; top: 64px; right: 18px; width: min(380px, 92vw);
-    max-height: 70vh; overflow: auto; z-index: 41;
-    border-radius: var(--vl-radius-lg); padding: 14px;
+    position: fixed; top: 76px; right: max(12px, calc((100vw - 1600px) / 2 + 12px)); width: min(400px, calc(100vw - 24px));
+    max-height: calc(100vh - 100px); overflow: auto; z-index: 41; padding: 14px;
     /* Fundo sólido: o desfoque não vale dentro da barra do topo, que já tem o dela. */
     background: var(--vl-surface-solid);
   }
   .notif-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .notif-head strong { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-  .icon-btn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--vl-border); background: none; color: var(--vl-text); cursor: pointer; }
   .notif-empty { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
 </style>
