@@ -65,11 +65,15 @@ def _start_order(containers: list, name: str) -> list:
     return sorted(containers, key=lambda c: c.name == name)
 
 
-def _finished_task(c, name: str) -> bool:
+def finished(attrs: dict, status: str) -> bool:
     """Tarefa de uma vez só (migração, permissão): terminou com sucesso e não tem reinício automático."""
-    policy = ((c.attrs.get("HostConfig") or {}).get("RestartPolicy") or {}).get("Name")
-    exit_code = (c.attrs.get("State") or {}).get("ExitCode")
-    return c.name != name and c.status == "exited" and exit_code == 0 and policy not in ("always", "unless-stopped")
+    policy = ((attrs.get("HostConfig") or {}).get("RestartPolicy") or {}).get("Name")
+    exit_code = (attrs.get("State") or {}).get("ExitCode")
+    return status == "exited" and exit_code == 0 and policy not in ("always", "unless-stopped")
+
+
+def _finished_task(c, name: str) -> bool:
+    return c.name != name and finished(c.attrs, c.status)
 
 
 def act(client, name: str, action: str) -> int:

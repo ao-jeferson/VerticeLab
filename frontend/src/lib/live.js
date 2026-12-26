@@ -54,4 +54,5 @@ export function appGitops(name) {
 }
 export const history = live(() => api('/api/history'), 60000);
 export const catalog = live(() => api('/api/catalog?per_page=12'), 300000);
+export const alerts = live(() => api('/api/alerts'), 15000);
 export const activity = live(() => api('/api/activity'), 15000);

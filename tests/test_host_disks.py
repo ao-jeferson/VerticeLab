@@ -119,7 +119,7 @@ class DisksTest(unittest.TestCase):
         self.set_usage()
         disk, = host_disks.storage()["disks"]
         self.assertIsNone(disk["percent"])
-        self.assertEqual(host_disks.full_volumes(85), [])
+        self.assertEqual(host_disks.writable_volumes(), [])
 
 
 class BackgroundTest(unittest.TestCase):
