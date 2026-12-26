@@ -77,6 +77,9 @@
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Disco cheio:** o painel volta a abrir mesmo sem espaço, o aviso de disco cheio sai e a limpeza do Docker funciona. Antes, o painel não iniciava e o aviso se perdia. Sem conseguir gravar o histórico ao iniciar, ele guarda na memória até reiniciar.
+- **Lista de apps mais rápida:** o painel não consulta mais a imagem de cada container. Com 60 apps, a leitura caiu de cerca de 6 s para menos de 1 s.
+- **Consumo por app** não mostra mais "removido" enquanto a lista de apps carrega.
 - **Bloqueio por país:** ligar o bloqueio tirava o app do ar, porque faltava uma opção obrigatória do plugin. Pelo túnel, o bloqueio também não valia para ninguém e o limite de pedidos era um só para todos os visitantes.
 - **Discos:** um pedido de releitura feito durante outra leitura não se perde mais.
 - **`/legado`:** um erro do catálogo mostra o motivo em vez de travar a lista.

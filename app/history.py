@@ -9,6 +9,7 @@ import os
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 DB_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "history.db"
@@ -71,7 +72,11 @@ class History:
             self._open(path)
         except sqlite3.DatabaseError as exc:
             if isinstance(exc, sqlite3.OperationalError):
-                raise
+                # Disco cheio ou só leitura: o painel precisa abrir assim mesmo, até para resolver isso.
+                print(f"[historico] não abriu o arquivo, guardando só na memória: {exc}", flush=True)
+                self._open(None)
+                self.add_activity("histórico", "sem espaço ou sem acesso ao disco: o que acontecer agora só fica guardado até o painel reiniciar")
+                return
             # Arquivo corrompido (queda de energia, disco ruim): guarda uma cópia e recomeça.
             print(f"[historico] arquivo ilegível, recomeçando: {exc}", flush=True)
             path.replace(path.with_suffix(".corrompido"))
@@ -79,11 +84,12 @@ class History:
                 path.with_name(path.name + extra).unlink(missing_ok=True)
             self._open(path)
 
-    def _open(self, path: Path) -> None:
+    def _open(self, path: Path | None) -> None:
         # Autocommit: cada gravação é uma instrução só. O que precisa de várias usa `with self._db`.
-        self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        self._db = sqlite3.connect(path or ":memory:", check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
-        os.chmod(path, 0o600)
+        if path:
+            os.chmod(path, 0o600)
         self._db.execute("PRAGMA auto_vacuum=INCREMENTAL")
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=NORMAL")
@@ -94,6 +100,18 @@ class History:
     def _run(self, sql: str, args: tuple = ()) -> list[sqlite3.Row]:
         with self._lock:
             return self._db.execute(sql, args).fetchall()
+
+    @contextmanager
+    def _transaction(self):
+        with self._lock:
+            self._db.execute("BEGIN")
+            try:
+                yield
+                self._db.execute("COMMIT")
+            except BaseException:
+                if self._db.in_transaction:  # Com o disco cheio, o SQLite já desfez sozinho.
+                    self._db.execute("ROLLBACK")
+                raise
 
     def add_activity(self, action: str, detail: str, now: float | None = None) -> None:
         self._run("INSERT INTO activity (ts, action, detail) VALUES (?, ?, ?)", (int(now or time.time()), action, detail))
@@ -132,10 +150,6 @@ class History:
     def close_alert(self, alert_id: int, ended: float) -> None:
         self._run("UPDATE alerts SET ended = ? WHERE id = ?", (int(ended), alert_id))
 
-    def was_notified(self, alert_id: int) -> bool:
-        rows = self._run("SELECT notified FROM alerts WHERE id = ?", (alert_id,))
-        return bool(rows and rows[0]["notified"])
-
     def last_notified(self, key: str) -> float | None:
         return self._run("SELECT max(notified) AS at FROM alerts WHERE key = ?", (key,))[0]["at"]
 
@@ -153,12 +167,13 @@ class History:
         rows = self._run("SELECT reading FROM smart_last WHERE disk = ?", (disk,))
         return json.loads(rows[0]["reading"]) if rows else None
 
-    def save_smart(self, disk: str, reading: dict) -> None:
-        self._run("INSERT INTO smart_last VALUES (?, ?) ON CONFLICT (disk) DO UPDATE SET reading = excluded.reading",
-                  (disk, json.dumps(reading)))
-
-    def add_smart_change(self, disk: str, text: str, worse: bool, now: float) -> None:
-        self._run("INSERT INTO smart_log VALUES (?, ?, ?, ?)", (int(now), disk, text, worse))
+    def save_smart(self, disk: str, reading: dict, change: str = "", worse: bool = False, now: float = 0) -> None:
+        """Leitura e mudança juntas: gravar só a mudança a repetiria na próxima leitura."""
+        with self._transaction():
+            if change:
+                self._db.execute("INSERT INTO smart_log VALUES (?, ?, ?, ?)", (int(now), disk, change, worse))
+            self._db.execute("INSERT INTO smart_last VALUES (?, ?) ON CONFLICT (disk) DO UPDATE SET reading = excluded.reading",
+                             (disk, json.dumps(reading)))
 
     def smart_log(self) -> list[dict]:
         return [dict(r) for r in self._run("SELECT * FROM smart_log ORDER BY ts DESC, rowid DESC LIMIT 200")]
@@ -167,18 +182,12 @@ class History:
 
     def add_samples(self, rows: list[tuple]) -> None:
         """rows: (escopo, métrica, instante, segundos, mínimo, soma, pico). Bloco já gravado é somado."""
-        with self._lock:
-            self._db.execute("BEGIN")
-            try:
-                self._db.executemany("INSERT OR IGNORE INTO series (scope, metric) VALUES (?, ?)", {r[:2] for r in rows})
-                self._db.executemany(
-                    "INSERT INTO samples SELECT id, ?3, ?4, ?5, ?6, ?7 FROM series WHERE scope = ?1 AND metric = ?2 "
-                    "ON CONFLICT (series, ts) DO UPDATE SET secs = secs + excluded.secs, lo = min(lo, excluded.lo), "
-                    "total = total + excluded.total, hi = max(hi, excluded.hi)", rows)
-                self._db.execute("COMMIT")
-            except BaseException:
-                self._db.execute("ROLLBACK")
-                raise
+        with self._transaction():
+            self._db.executemany("INSERT OR IGNORE INTO series (scope, metric) VALUES (?, ?)", {r[:2] for r in rows})
+            self._db.executemany(
+                "INSERT INTO samples SELECT id, ?3, ?4, ?5, ?6, ?7 FROM series WHERE scope = ?1 AND metric = ?2 "
+                "ON CONFLICT (series, ts) DO UPDATE SET secs = secs + excluded.secs, lo = min(lo, excluded.lo), "
+                "total = total + excluded.total, hi = max(hi, excluded.hi)", rows)
 
     def samples(self, scope: str, start: int, step: int) -> list[sqlite3.Row]:
         return self._run(
