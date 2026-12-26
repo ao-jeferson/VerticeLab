@@ -170,15 +170,15 @@ def merge_environment(current: str, new: dict[str, str]) -> str:
     return "\n".join([*kept, *(f"{name}='{value}'" for name, value in new.items())]).strip() + "\n"
 
 
-def _services(compose: str) -> dict:
+def services(compose: str) -> dict:
     try:
-        services = (yaml.safe_load(compose) or {}).get("services") or {}
-        return {k: v for k, v in services.items() if isinstance(v, dict)}
+        found = (yaml.safe_load(compose) or {}).get("services") or {}
+        return {k: v for k, v in found.items() if isinstance(v, dict)}
     except (yaml.YAMLError, AttributeError):
         return {}
 
 
-def _mount(item) -> tuple[str, str, bool]:
+def mount(item) -> tuple[str, str, bool]:
     if isinstance(item, dict):
         return str(item.get("source") or ""), str(item.get("target") or ""), bool(item.get("read_only"))
     parts = str(item).split(":")
@@ -188,7 +188,7 @@ def _mount(item) -> tuple[str, str, bool]:
 def risks(compose: str, app_id: str) -> list[str]:
     """O que o app ganha de acesso ao servidor, em frases para a pessoa confirmar antes de publicar."""
     found: list[str] = []
-    for service in _services(compose).values():
+    for service in services(compose).values():
         if service.get("privileged"):
             found.append("Modo privilegiado: o app controla o servidor inteiro, como se fosse o administrador.")
         if service.get("network_mode") == "host":
@@ -200,7 +200,7 @@ def risks(compose: str, app_id: str) -> list[str]:
         if devices:
             found.append(f"Dispositivos do servidor ({', '.join(devices)}): o app acessa o aparelho direto.")
         for item in service.get("volumes") or []:
-            host, _, read_only = _mount(item)
+            host, _, read_only = mount(item)
             path = _path(host) if host.startswith("/") else ""
             if not path or path.startswith(f"{app_data.STACKS_DIR}/{app_id}/"):
                 continue
@@ -243,8 +243,8 @@ def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optio
 
     `known`: pastas de dados do catálogo; entram mesmo se o compose antigo não as montava.
     """
-    services = _services(compose)
-    service = services.get(app_id)
+    found = services(compose)
+    service = found.get(app_id)
     if service is None:
         return None
     raw_labels = service.get("labels") or []
@@ -269,7 +269,7 @@ def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optio
 
     data, folders = list(known), []
     for item in service.get("volumes") or []:
-        host, target, read_only = _mount(item)
+        host, target, read_only = mount(item)
         target = _path(target)
         if host.startswith(f"{app_data.STACKS_DIR}/{app_id}/"):
             data += [] if target in data else [target]
@@ -287,7 +287,7 @@ def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optio
         "subdomain": rule[1].removesuffix(f".{domain}") if rule else app_id,
         "auth_mode": "auth" if not routed or "authelia" in middlewares else "public",
         "rate_limit": "ratelimit" in middlewares,
-        "with_postgres": f"{app_id}-db" in services,
+        "with_postgres": f"{app_id}-db" in found,
         "volumes": [p for p in data if p not in mounted],
         "options": {
             "env": _env(service.get("environment")),

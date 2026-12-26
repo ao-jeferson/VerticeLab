@@ -3,6 +3,11 @@
 ## Não lançado
 
 ### Novidades
+- **Imagens da Loja:** o catálogo não tenta mais adivinhar a imagem pelo nome do app. As conhecidas foram conferidas no registro; nos demais apps a pessoa informa a imagem.
+- **Conferência antes de publicar:** a Loja valida o YAML, procura as imagens no registro e avisa quando o disco tem menos de 3 GB livres. Arquivo com erro ou imagem inexistente não é publicado.
+- **Instalação em abas:** Formulário e YAML, com edição do arquivo e indicação da linha com erro.
+- **Apps que exigem configuração** (Homepage, Vikunja, ntfy e outros) já abrem com as variáveis necessárias. `{endereco}` e `{host}` viram o endereço do app.
+- **Voltar à Loja** mantém busca, categoria, ordenação, página e posição. O catálogo pode ser ordenado por nome.
 - **Configuração versionada:** cada alteração do `infra/.env` vira uma versão. Voltar e avançar trocam a versão ativa.
 - **Variáveis em Configurações:** segredos ficam ocultos e a API não devolve seus valores.
 - **Serviços:** "Reiniciar container" mantém a configuração. "Voltar aos valores de instalação (Limpeza)" recria o serviço com as variáveis atuais e pede a senha do administrador.
