@@ -277,7 +277,19 @@
       "/config",
       "/backups",
       "/source"
-    ]
+    ],
+    "defaults": {
+      "env": [
+        {
+          "name": "SETTINGS_ENCRYPTION_KEY",
+          "value": "",
+          "secret": true,
+          "required": true
+        }
+      ],
+      "note": "Escolha uma senha de pelo menos 8 caracteres em SETTINGS_ENCRYPTION_KEY. Ela protege as configurações do app."
+    },
+    "suggest": false
   },
   "emby": {
     "description": "Servidor de mídia para assistir à sua coleção em qualquer aparelho.",
@@ -357,7 +369,16 @@
     "screenshots": [],
     "volumes": [
       "/data"
-    ]
+    ],
+    "defaults": {
+      "env": [
+        {
+          "name": "FLATNOTES_AUTH_TYPE",
+          "value": "none"
+        }
+      ],
+      "note": "Começa sem senha. Para pedir login, veja as variáveis FLATNOTES_ na documentação do app."
+    }
   },
   "flowise": {
     "description": "Monta assistentes de IA ligando blocos na tela.",
@@ -411,7 +432,33 @@
     "screenshots": [],
     "volumes": [
       "/var/lib/ghost/content"
-    ]
+    ],
+    "defaults": {
+      "env": [
+        {
+          "name": "url",
+          "value": "{endereco}",
+          "required": true
+        },
+        {
+          "name": "NODE_ENV",
+          "value": "development"
+        },
+        {
+          "name": "database__client",
+          "value": "sqlite3"
+        },
+        {
+          "name": "database__connection__filename",
+          "value": "/var/lib/ghost/content/data/ghost.db"
+        },
+        {
+          "name": "database__useNullAsDefault",
+          "value": "true"
+        }
+      ],
+      "note": "url é o endereço em que o app abre. Deixe {endereco} e o painel troca pelo endereço do app ao gerar o arquivo. Se você usa outro endereço, como um domínio próprio, escreva-o no lugar. O banco é um arquivo, sem precisar de MySQL."
+    }
   },
   "gitea": {
     "description": "Hospeda repositórios Git, com issues e pull requests.",
@@ -440,7 +487,15 @@
     "port": 61208,
     "source": "Curadoria manual do VerticeLab (o índice selfh.st não traz descrições)",
     "screenshots": [],
-    "volumes": []
+    "volumes": [],
+    "defaults": {
+      "env": [
+        {
+          "name": "GLANCES_OPT",
+          "value": "-w"
+        }
+      ]
+    }
   },
   "gotify": {
     "description": "Recebe e mostra notificações dos seus serviços.",
@@ -501,7 +556,21 @@
     "screenshots": [],
     "volumes": [
       "/config"
-    ]
+    ],
+    "defaults": {
+      "env": [
+        {
+          "name": "SITE_ROOT",
+          "value": "{endereco}",
+          "required": true
+        },
+        {
+          "name": "SITE_NAME",
+          "value": "Healthchecks"
+        }
+      ],
+      "note": "SITE_ROOT é o endereço em que o app abre. Deixe {endereco} e o painel troca pelo endereço do app ao gerar o arquivo. Se você usa outro endereço, como um domínio próprio, escreva-o no lugar."
+    }
   },
   "heimdall": {
     "description": "Página inicial com atalhos para todos os seus apps.",
@@ -551,7 +620,17 @@
     "screenshots": [],
     "volumes": [
       "/app/config"
-    ]
+    ],
+    "defaults": {
+      "env": [
+        {
+          "name": "HOMEPAGE_ALLOWED_HOSTS",
+          "value": "{host}",
+          "required": true
+        }
+      ],
+      "note": "HOMEPAGE_ALLOWED_HOSTS diz por quais endereços a página pode ser aberta; fora deles ela responde erro 400. Deixe {host} e o painel coloca o endereço do app. Para aceitar outros, separe por vírgula, sem http://."
+    }
   },
   "homer": {
     "description": "Página inicial leve, configurada por um único arquivo.",
@@ -918,7 +997,10 @@
       "/etc/ntfy",
       "/var/cache/ntfy",
       "/var/lib/ntfy"
-    ]
+    ],
+    "defaults": {
+      "command": "serve"
+    }
   },
   "nzbget": {
     "description": "Cliente de Usenet leve e rápido.",
@@ -1215,7 +1297,19 @@
     "screenshots": [],
     "volumes": [
       "/siyuan/workspace"
-    ]
+    ],
+    "defaults": {
+      "env": [
+        {
+          "name": "SIYUAN_ACCESS_AUTH_CODE",
+          "value": "",
+          "secret": true,
+          "required": true
+        }
+      ],
+      "note": "SIYUAN_ACCESS_AUTH_CODE é a senha que você vai usar para entrar no app."
+    },
+    "suggest": false
   },
   "slskd": {
     "description": "Cliente da rede Soulseek para compartilhar músicas.",
@@ -1258,7 +1352,23 @@
     "screenshots": [],
     "volumes": [
       "/config"
-    ]
+    ],
+    "defaults": {
+      "env": [
+        {
+          "name": "APP_KEY",
+          "value": "",
+          "secret": true,
+          "required": true,
+          "generate": true
+        },
+        {
+          "name": "DB_CONNECTION",
+          "value": "sqlite"
+        }
+      ],
+      "note": "APP_KEY é uma chave que o app exige. Ela já foi gerada para você."
+    }
   },
   "sshwifty": {
     "description": "Acessa servidores por SSH e Telnet pelo navegador.",
@@ -1375,7 +1485,17 @@
       "/app/vikunja/files",
       "/db"
     ],
-    "user": "1000:0"
+    "user": "1000:0",
+    "defaults": {
+      "env": [
+        {
+          "name": "VIKUNJA_SERVICE_PUBLICURL",
+          "value": "{endereco}",
+          "required": true
+        }
+      ],
+      "note": "VIKUNJA_SERVICE_PUBLICURL é o endereço em que o app abre, e sem ele o Vikunja não inicia. Deixe {endereco} e o painel troca pelo endereço do app ao gerar o arquivo. Se você usa outro endereço, como um domínio próprio, escreva-o no lugar."
+    }
   },
   "wallabag": {
     "description": "Salva artigos para ler depois, sem anúncios.",

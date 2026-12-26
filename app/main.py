@@ -10,8 +10,9 @@ import tarfile
 import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 from urllib.parse import urlparse
 
 import docker
@@ -25,6 +26,7 @@ from pydantic import BaseModel
 import admin_sync
 import app_data
 import app_options
+import compose_check
 import app_control
 import app_removal
 import config_history
@@ -81,6 +83,9 @@ FEATURED_IDS = {"jellyfin", "nextcloud", "vaultwarden", "paperless-ngx", "uptime
 
 CATALOG_PERSISTENT_CACHE = Path("/tmp/verticelab-catalog-cache.json")
 APP_DETAILS_FILE = Path("data/app-details.json")
+# Imagem, porta e pastas dos demais apps, vindas de lojas públicas e conferidas no registro. Quem não está em
+# nenhum dos dois arquivos fica sem imagem: um palpite pelo nome falha ou instala o programa de outra pessoa.
+APP_IMAGES_FILE = Path("data/app-images.json")
 # Apps fora de APP_DETAILS_FILE: palpite, que a pessoa pode corrigir na instalação.
 DEFAULT_VOLUMES = ["/data"]
 
@@ -121,12 +126,29 @@ def _app_details(ref: str) -> dict:
     return _APP_DETAILS.get(ref, {})
 
 
+_APP_IMAGES: Optional[dict] = None
+
+
+def _app_image(ref: str) -> dict:
+    global _APP_IMAGES
+    if _APP_IMAGES is None:
+        try:
+            _APP_IMAGES = json.loads(APP_IMAGES_FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _APP_IMAGES = {}
+    return _APP_IMAGES.get(ref, {})
+
+
+def _known_app(ref: str) -> dict:
+    return _app_details(ref) or _app_image(ref)
+
+
 def _load_catalog(force_rebuild: bool = False) -> list[dict]:
     if not CATALOG_FILE.exists():
         return []
     # O cache persistente vale enquanto o índice, os dados conferidos e a versão do loader não mudarem.
-    details_raw = APP_DETAILS_FILE.read_bytes() if APP_DETAILS_FILE.exists() else b""
-    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + details_raw + b"|loader-v5").hexdigest()
+    details_raw = b"".join(f.read_bytes() for f in (APP_DETAILS_FILE, APP_IMAGES_FILE) if f.exists())
+    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + details_raw + b"|loader-v6").hexdigest()
     if not force_rebuild and CATALOG_PERSISTENT_CACHE.exists():
         try:
             cached = json.loads(CATALOG_PERSISTENT_CACHE.read_text(encoding="utf-8"))
@@ -148,6 +170,9 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
             name = str(item[0])
             ref = str(item[1]) if len(item) > 1 and item[1] else name.lower().replace(" ", "-")
             ref = ref.strip().lower()
+            # O índice é de ícones: também traz marcas e aparelhos, que não se instalam.
+            if len(item) > 7 and "Self-Hosted" not in str(item[7]) and not _app_details(ref):
+                continue
             tags = item[8] if len(item) > 8 and isinstance(item[8], list) else []
         elif isinstance(item, dict):
             ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
@@ -157,18 +182,19 @@ def _load_catalog(force_rebuild: bool = False) -> list[dict]:
             continue
         if not ref:
             continue
-        details = _app_details(ref)
+        details = _known_app(ref)
         apps.append(
             {
                 "id": ref,
                 "name": name,
                 "category": _categorize_app(ref, name, tags if isinstance(tags, list) else []),
-                "image": details.get("image") or f"{ref}:latest",
+                "image": details.get("image") or "",
                 "port": details.get("port") or 8080,
                 "icon": f"https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{ref}.svg",
                 "description": details.get("description"),
                 "volumes": details.get("volumes", DEFAULT_VOLUMES),
                 "suggest": details.get("suggest", True),
+                "defaults": details.get("defaults", {}),
             }
         )
     CATALOG_PERSISTENT_CACHE.write_text(
@@ -261,6 +287,7 @@ class PublishRequest(BaseModel):
     volumes: Optional[list[str]] = None  # pastas de dados no container; None usa as do catálogo
     accept_data_loss: bool = False
     options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
+    accept_image: bool = False  # imagem que o registro não mostrou, como uma privada
     accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
 
 
@@ -909,6 +936,7 @@ def get_catalog(
     category: str = Query("", description="Filtro de categoria"),
     page: int = Query(1, ge=1),
     per_page: int = Query(24, ge=1, le=100),
+    sort: Literal["", "az", "za"] = Query("", description="Vazio: destaques e apps conferidos primeiro"),
 ):
     query = q.strip().lower()
     cat_filter = category.strip()
@@ -922,10 +950,11 @@ def get_catalog(
         filtered = [a for a in filtered if a["category"] == cat_filter]
     if query:
         filtered = [a for a in filtered if query in a["name"].lower() or query in a["id"].lower()]
-    elif not cat_filter:
-        featured = [a for a in filtered if a["id"] in FEATURED_IDS]
-        others = [a for a in filtered if a["id"] not in FEATURED_IDS]
-        filtered = featured + others
+    if sort:
+        filtered = sorted(filtered, key=lambda a: a["name"].lower(), reverse=sort == "za")
+    else:
+        # sorted é estável: dentro de cada grupo continua a ordem do índice.
+        filtered = sorted(filtered, key=lambda a: (a["id"] not in FEATURED_IDS, not a["description"], not a["image"]))
 
     total = len(filtered)
     total_pages = max(1, (total + per_page - 1) // per_page)
@@ -2064,7 +2093,7 @@ def _validate_publish_request(req: PublishRequest) -> None:
         raise HTTPException(status_code=400, detail="Acesso inválido: use auth ou public")
     if not 1 <= req.port <= 65535:
         raise HTTPException(status_code=400, detail="Porta interna inválida")
-    if not req.image.strip():
+    if not req.custom_compose and not req.image.strip():
         raise HTTPException(status_code=400, detail="Imagem Docker obrigatória")
     try:
         _data_folders(req)
@@ -2076,7 +2105,7 @@ def _validate_publish_request(req: PublishRequest) -> None:
 
 
 def _data_folders(req: PublishRequest) -> list[str]:
-    folders = app_data.clean(req.volumes if req.volumes is not None else _app_details(req.app_id).get("volumes", DEFAULT_VOLUMES))
+    folders = app_data.clean(req.volumes if req.volumes is not None else _known_app(req.app_id).get("volumes", DEFAULT_VOLUMES))
     # Pasta do servidor escolhida pela pessoa ocupa o lugar da pasta de dados.
     chosen = {f.container.strip().rstrip("/") for f in req.options.host_folders} if req.options else set()
     return [f for f in folders if f not in chosen]
@@ -2265,16 +2294,29 @@ def _build_app_compose(req: PublishRequest) -> str:
     restart: {'"no"' if opts.restart == "no" else opts.restart}
 {network}{app_options.env_lines(opts)}{volumes_block}{app_options.extra_lines(opts)}{expose}{pg_service}"""
 
-    return compose_content
+    return _fill_address(req, compose_content)
+
+
+def _fill_address(req: PublishRequest, text: str) -> str:
+    """Troca {endereco} e {host} pelo endereço do app: a porta só é conhecida depois de montar o compose."""
+    if not req.options or not any("{endereco}" in e.value or "{host}" in e.value for e in req.options.env):
+        return text
+    url = _app_url(req, text)
+    if not url or "IP-DO-SERVIDOR" in url:
+        raise HTTPException(status_code=400, detail="O painel não sabe o endereço do servidor. Troque {endereco} ou {host}, nas variáveis, pelo endereço em que o app vai abrir.")
+    for env in req.options.env:
+        if not env.secret:
+            env.value = env.value.replace("{endereco}", url).replace("{host}", url.split("://", 1)[1])
+    return text.replace("{endereco}", url).replace("{host}", url.split("://", 1)[1])
 
 
 def _app_url(req: PublishRequest, compose: str) -> str:
-    if req.options and req.options.network == "host" and not req.custom_compose:
+    if (app_options.services(compose).get(req.app_id) or {}).get("network_mode") == "host":
         return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{req.port}"
     if DOMAIN:
         return f"https://{(req.subdomain or req.app_id).strip().lower()}.{DOMAIN}"
     ports = _compose_host_ports(compose)
-    return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{ports[0]}" if ports else "porta não publicada no compose"
+    return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{ports[0]}" if ports else ""
 
 
 def _prepare_app_folders(app_id: str, compose: str) -> str:
@@ -2294,12 +2336,56 @@ def _prepare_app_folders(app_id: str, compose: str) -> str:
 
 @app.post("/api/publish/preview")
 def preview_publish(req: PublishRequest):
-    """Gera o docker-compose.yml sem tocar no Git nem no Komodo: a tela mostra antes de confirmar."""
+    """Gera ou confere o docker-compose.yml sem tocar no Git nem no Komodo: a tela mostra antes de confirmar."""
     _validate_publish_request(req)
-    warning = None if req.custom_compose or not _container_exists(req.app_id) else _data_warning(req.app_id, _data_folders(req))
     _check_host_ports(req)
     compose = _build_app_compose(req)
-    return {"compose": compose, "data_warning": warning, "risks": app_options.risks(compose, req.app_id)}
+    checked = _check_compose(req, compose)
+    if checked["errors"]:
+        return {"compose": compose, "data_warning": None, "risks": [], "images": [], **checked}
+    client = _registry_client()
+    images = compose_check.images(compose)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        states = list(pool.map(lambda image: compose_check.image_state(client, image), images)) if client else []
+    return {
+        "compose": compose,
+        "data_warning": _publish_data_warning(req),
+        "risks": app_options.risks(compose, req.app_id),
+        "images": states,
+        **checked,
+    }
+
+
+def _registry_client():
+    try:
+        return docker.from_env(timeout=15)
+    except docker.errors.DockerException:
+        return None
+
+
+def _publish_data_warning(req: PublishRequest) -> Optional[dict]:
+    if not _container_exists(req.app_id):
+        return None
+    folders = _known_app(req.app_id).get("volumes", []) if req.custom_compose else _data_folders(req)
+    return _data_warning(req.app_id, folders)
+
+
+def _check_compose(req: PublishRequest, compose: str) -> dict:
+    """Erros e avisos do compose. No editado à mão confere também portas e pastas, que o formulário já garante."""
+    checked = compose_check.check(compose, req.app_id)
+    low = compose_check.low_disk(shutil.disk_usage("/"))  # no container, "/" fica no disco das imagens do Docker
+    if low:
+        checked["warnings"].insert(0, {"line": None, "message": low})
+    if not req.custom_compose or checked["errors"]:
+        return checked
+    used, _ = _host_ports_in_use(req.app_id)
+    taken = [str(p) for p in _compose_host_ports(compose) if p in used]
+    if taken:
+        checked["errors"].append({"line": None, "message": f"A porta {', '.join(taken)} do servidor já está em uso. Escolha outra."})
+    missing = app_data.unsaved(_known_app(req.app_id).get("volumes", []), app_data.service_mounts(compose, req.app_id))
+    if missing:
+        checked["warnings"].append({"line": None, "message": f"O app guarda dados em {', '.join(missing)}, e o arquivo não liga isso a uma pasta do servidor. Os dados somem ao recriar o container."})
+    return checked
 
 
 @app.post("/api/publish")
@@ -2308,7 +2394,7 @@ def publish_app(req: PublishRequest, request: Request):
     with _repo_lock:
         # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
         _sync_apps_repo()
-        warning = None if req.custom_compose or not _container_exists(req.app_id) else _data_warning(req.app_id, _data_folders(req))
+        warning = None if req.custom_compose and not req.options else _publish_data_warning(req)
         if warning and not req.accept_data_loss:
             raise HTTPException(
                 status_code=409,
@@ -2317,6 +2403,14 @@ def publish_app(req: PublishRequest, request: Request):
             )
         _check_host_ports(req)
         compose_content = _build_app_compose(req)
+        if req.options:
+            problems = _check_compose(req, compose_content)["errors"]
+            if problems:
+                raise HTTPException(status_code=400, detail=f"Nada foi publicado. {problems[0]['message']}")
+            client = None if req.accept_image else _registry_client()
+            for image in compose_check.images(compose_content) if client else []:
+                if compose_check.image_state(client, image)["state"] == "missing":
+                    raise HTTPException(status_code=409, detail=f"Nada foi publicado. A imagem {image} não foi encontrada no registro. Confira o nome na documentação do app.")
         risks = app_options.risks(compose_content, req.app_id)
         if risks:
             _require_admin(request)
@@ -2341,14 +2435,14 @@ def publish_app(req: PublishRequest, request: Request):
             _commit_and_push(f"feat(app): publica {req.app_id} via VerticeLab")
     _log_activity("publicar", f"{req.app_id} enviado ao Git e ao Komodo")
 
-    folder_warning = "" if req.custom_compose else _prepare_app_folders(req.app_id, compose_content)
+    folder_warning = "" if req.custom_compose and not req.options else _prepare_app_folders(req.app_id, compose_content)
     with DEPLOYS.preparing(req.app_id):
         komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id, secrets)
 
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
         try:
-            httpx.post(webhook, json={"content": f"🚀 VerticeLab: App `{req.app_id}` publicada em {url}"}, timeout=2.0)
+            httpx.post(webhook, json={"content": f"🚀 VerticeLab: App `{req.app_id}` publicada{f" em {url}" if url else ""}"}, timeout=2.0)
         except Exception:
             pass
 

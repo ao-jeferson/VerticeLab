@@ -17,5 +17,6 @@
 
 ## 4. Variáveis de Ambiente (`.env`)
 - Na Loja, variáveis comuns vão para `environment:` no compose; as marcadas como Senha viram `${NOME:?...}` e o valor é gravado só no Stack do Komodo.
+- A imagem de um app do catálogo vem de `app/data/app-details.json` (conferido à mão) ou `app/data/app-images.json` (conferida no registro). Sem nenhuma das duas, fica vazia: nunca usar `<app>:latest` como palpite.
 - Segredos reais (senhas, tokens) ficam no **Komodo** (criptografados) ou em `.env` fora do Git.
 - No Git vai apenas `.env.example` e variáveis não-sensíveis (`TZ`, `PUID`, `PGID`).

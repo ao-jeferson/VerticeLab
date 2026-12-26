@@ -77,3 +77,6 @@ export const searchOpen = writable(false); // busca geral (Ctrl+K)
 export const shortcutForm = writable(false); // formulário de atalho externo
 export const settingsSection = writable('geral');
 export const storeApp = writable(null); // app escolhido fora da Loja, para abrir direto na instalação
+
+// Onde a pessoa parou na Loja. Só em memória: recarregar a página começa do início.
+export const storePlace = writable({ q: '', category: '', sort: '', page: 1, anchor: null });
