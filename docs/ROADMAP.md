@@ -82,5 +82,6 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 
 ### Produto Final (Multi-Nó)
 - [ ] **Multi-Servidor:** gerenciar vários servidores a partir de um único VerticeLab (via Komodo Periphery).
+- [ ] **Lojas adicionais em Configurações > Lojas:** desativar ou excluir cada uma, sem repetir apps entre elas e com a origem em cada card (pedido em 26/12/2026). Fontes, licenças e adaptações em [FONTES_DA_LOJA.md](FONTES_DA_LOJA.md).
 - [ ] **Templates Multi-Container:** apps completos (App + Postgres + Redis) com 1 clique na Loja GitOps. Começar pelos 47 apps do catálogo que precisam de outro serviço.
 - [ ] **Activity Feed Unificado:** linha do tempo única de deploys, alertas, backups (Kopia) e atualizações (Renovate).

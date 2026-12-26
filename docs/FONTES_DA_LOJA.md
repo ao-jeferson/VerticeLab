@@ -1,0 +1,28 @@
+# Outras fontes de compose
+
+Levantamento de 26/12/2026 para as lojas adicionais. Nada destes repositórios foi copiado para o VerticeLab nem para o [verticelab-catalogo](https://github.com/ao-jeferson/verticelab-catalogo), que fica só com apps do selfh.st verificados.
+
+"Faltam" conta os apps do selfh.st que ainda não têm compose no verticelab-catalogo e existem na fonte. A comparação é só pelo nome, então é uma estimativa. Nenhum compose foi testado.
+
+| Repositório | Licença | Apps | Faltam | Commit |
+|---|---|---|---|---|
+| [Dokploy/templates](https://github.com/Dokploy/templates) | MIT | 852 | 168 | `9e71cec` |
+| [truenas/apps](https://github.com/truenas/apps) | LGPL-3.0 | 613 | 87 | `5f7592f` |
+| [coollabsio/coolify](https://github.com/coollabsio/coolify/tree/main/templates/compose) | Apache-2.0 | 407 | 70 | `e3e8348` |
+| [getumbrel/umbrel-apps](https://github.com/getumbrel/umbrel-apps) | sem arquivo de licença na raiz | 464 | 20 | |
+| [runtipi/runtipi-appstore](https://github.com/runtipi/runtipi-appstore) | GPL-3.0 | 267 | 20 | `0801311` |
+| [IceWhaleTech/CasaOS-AppStore](https://github.com/IceWhaleTech/CasaOS-AppStore) | Apache-2.0 | 183 | 7 | `330930f` |
+| [docker/awesome-compose](https://github.com/docker/awesome-compose) | CC0-1.0 | 39 | 0 | |
+
+O awesome-compose traz exemplos para desenvolvimento. O [portainer/templates](https://github.com/portainer/templates) não tem arquivo de licença na raiz, e a cobertura não foi medida.
+
+## Recomendação
+
+Começar por Dokploy e Coolify: a licença permite o uso com o aviso de copyright e licença, e juntos têm cerca de 178 dos apps que faltam, incluindo 13 dos 47 que precisam de banco ou de outro serviço. Fonte sem licença não deve ter o conteúdo redistribuído.
+
+## O que adaptar
+
+- **Dokploy:** `blueprints/<app>/` traz `docker-compose.yml`, `meta.json`, `template.toml` e o ícone. As variáveis `${...}` do compose são preenchidas pelo `template.toml`.
+- **Coolify:** `templates/compose/<app>.yaml`. Descrição, categoria, logo e porta ficam em comentários no início. Variáveis `SERVICE_URL_*`, `SERVICE_USER_*` e `SERVICE_PASSWORD_*` são geradas pelo Coolify, e o VerticeLab teria de gerá-las.
+- **Nos dois:** o Authentik, usado como amostra, não tem `container_name`. No Dokploy ele usa volume nomeado, e no Coolify, pasta relativa. O VerticeLab exige um serviço com o id do app, `container_name` igual e dados em `/srv/stacks/<app>` ([CRITERIOS.md](CRITERIOS.md)).
+- **Repetidos:** os nomes variam entre as fontes (`actual-budget` e `actualbudget`). Comparar sem hífen, ponto nem maiúsculas junta esses casos, mas não os apps com nomes diferentes.
