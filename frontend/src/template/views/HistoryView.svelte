@@ -1,4 +1,5 @@
 <script>
+  import AlertLog from '../../components/history/AlertLog.svelte';
   import ActivityLog from '../../components/history/ActivityLog.svelte';
 </script>
 
@@ -7,6 +8,7 @@
     <h1>Histórico</h1>
     <p>O que aconteceu no servidor e no painel.</p>
   </div>
+  <AlertLog />
   <ActivityLog />
 </section>
 

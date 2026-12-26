@@ -3,6 +3,7 @@
   import Loading from './Loading.svelte';
   import { system, smart, me } from '../lib/live.js';
   import { apiPost } from '../lib/api.js';
+  import { formatWhen } from '../lib/versions.js';
   import { smartStatus, TEST_LABELS } from '../lib/host.js';
   export let onClose;
 
@@ -79,6 +80,12 @@
         <p class="note">O disco está em repouso e não foi acordado para a leitura.</p>
       {/if}
 
+      {#if x?.changes?.length}
+        <ul class="changes" aria-label="Mudanças registradas no SMART">
+          {#each x.changes as c}<li class:worse={c.worse}>{formatWhen(c.time)}: {c.text}</li>{/each}
+        </ul>
+      {/if}
+
       {#if x?.test?.running}
         <p class="note"><Loading inline text={`Teste SMART em andamento${x.test.progress != null ? `: ${x.test.progress}%` : '…'}`} /></p>
       {:else if x?.test?.available}
@@ -116,6 +123,8 @@
   dt { font-size: 11.5px; color: var(--vl-text-muted); }
   dd { margin: 2px 0 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
   .note { margin: 12px 0 0; font-size: 13px; color: var(--vl-text-muted); }
+  .changes { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: var(--vl-text-muted); }
+  .changes .worse { color: var(--vl-red); }
   .note.failed { color: var(--vl-red); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 </style>

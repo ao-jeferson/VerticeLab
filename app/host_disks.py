@@ -206,13 +206,13 @@ def storage() -> dict:
     return {"disks": disks, "error": _usage.error, "loading": _usage.value is None and not _usage.error}
 
 
-def full_volumes(limit: int) -> list[str]:
-    """Volumes acima do limite. Somente leitura não enche, então não conta."""
+def writable_volumes() -> list[dict]:
+    """Volumes com ocupação conhecida, em todos os discos. Somente leitura não enche, então fica de fora."""
     return [
-        f"Disco {disk['device']} em {volume['percent']}% de uso ({volume['mount']})"
+        {"device": disk["device"], "mount": volume["mount"], "percent": volume["percent"]}
         for disk in storage()["disks"]
         for volume in disk["volumes"] or [{**disk, "read_only": False}]
-        if not volume["read_only"] and (volume["percent"] or 0) > limit
+        if not volume["read_only"] and volume["percent"] is not None
     ]
 
 
@@ -329,6 +329,13 @@ _smart = Background(_read_smart, _smart_ttl)
 def smart() -> dict:
     disks = _smart.get(wait=True)
     return {"available": disks is not None, "disks": disks or [], "message": _smart.error}
+
+
+def smart_latest(max_age: float) -> tuple[float, list[dict]]:
+    """(instante, discos) da última leitura, sem esperar. Mais velha que max_age, pede outra em segundo plano."""
+    if time.time() - _smart._read_at > max_age:
+        _smart.get()
+    return _smart._read_at, (_smart.value or []) if not _smart.error else []
 
 
 def start_test(name: str, kind: str) -> None:

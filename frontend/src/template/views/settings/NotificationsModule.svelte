@@ -8,6 +8,8 @@
   export let onInfo = () => {};
 
   let cfg = null, loading = true, busy = '';
+  const NAMES = { ntfy: 'ntfy', telegram: 'Telegram', mqtt: 'MQTT', push: 'Push' };
+  let nt = { enabled: false, server: 'https://ntfy.sh', topic: '', token: '' };
   let tg = { enabled: false, bot_token: '', chat_id: '' };
   let mq = { enabled: false, host: '', port: 1883, topic: 'verticelab/alerts', username: '', password: '' };
   let pushSupported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
@@ -15,6 +17,7 @@
   async function load() {
     try {
       cfg = await api('/api/notifications/channels');
+      nt = { ...nt, enabled: cfg.ntfy.enabled, server: cfg.ntfy.server, topic: cfg.ntfy.topic };
       tg = { ...tg, enabled: cfg.telegram.enabled, chat_id: cfg.telegram.chat_id };
       mq = { ...mq, enabled: cfg.mqtt.enabled, host: cfg.mqtt.host, port: cfg.mqtt.port, topic: cfg.mqtt.topic, username: cfg.mqtt.username };
     } catch (e) { onError(e.message); }
@@ -25,7 +28,7 @@
     busy = `save:${channel}`;
     try {
       cfg = await apiPost(`/api/notifications/channels/${channel}`, body, 'PUT');
-      onInfo(`Canal ${channel === 'telegram' ? 'Telegram' : 'MQTT'} salvo.`);
+      onInfo(`Canal ${NAMES[channel]} salvo.`);
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
   }
@@ -34,7 +37,7 @@
     busy = channel;
     try {
       await apiPost(`/api/notifications/test/${channel}`, {});
-      onInfo(`Teste enviado pelo canal ${channel === 'telegram' ? 'Telegram' : channel === 'mqtt' ? 'MQTT' : 'Push'}.`);
+      onInfo(`Teste enviado pelo canal ${NAMES[channel]}.`);
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
   }
@@ -61,10 +64,29 @@
 
 <div class="panel vl-glass wide">
   <div class="panel-head"><h3><Bell size={16} /> Canais de notificação</h3></div>
-  <p class="muted">Os alertas do painel (disco, memória, temperatura, containers parados e serviços fora do ar) são enviados para os canais ligados.</p>
+  <p class="muted">Os alertas do painel são enviados para os canais ligados. O teste usa o que já foi salvo.</p>
 
   {#if loading}<Loading text="Carregando canais…" />{/if}
   <div class="channels">
+    <section class="channel">
+      <h4>ntfy</h4>
+      <label class="check"><input type="checkbox" bind:checked={nt.enabled} /> Ligado</label>
+      <label class="field">Servidor
+        <input class="vl-input" type="url" bind:value={nt.server} placeholder="https://ntfy.sh" />
+      </label>
+      <label class="field">Tópico
+        <input class="vl-input" bind:value={nt.topic} placeholder="um nome difícil de adivinhar" autocomplete="off" />
+      </label>
+      <label class="field">Token de acesso
+        <input class="vl-input" type="password" bind:value={nt.token} placeholder={cfg?.ntfy.has_token ? 'Já salvo. Deixe em branco para manter.' : 'só se o tópico for protegido'} autocomplete="off" />
+      </label>
+      <p class="muted">No ntfy.sh sem token, quem souber o tópico lê os avisos.</p>
+      <div class="actions">
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('ntfy', nt)}>{#if busy === 'save:ntfy'}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('ntfy')}>{#if busy === 'ntfy'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>
+      </div>
+    </section>
+
     <section class="channel">
       <h4>Telegram</h4>
       <label class="check"><input type="checkbox" bind:checked={tg.enabled} /> Ligado</label>
