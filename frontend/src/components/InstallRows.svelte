@@ -30,5 +30,5 @@
   .row { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-radius: 10px; border: 1px solid var(--vl-border); background: var(--vl-inset); }
   .cells { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .cells :global(.vl-input) { flex: 1 1 130px; min-width: 0; width: auto; }
-  .cells :global(label) { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 12.5px; }
+  .rows .cells :global(label) { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 12.5px; }
 </style>
