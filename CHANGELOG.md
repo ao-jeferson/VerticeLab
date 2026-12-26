@@ -79,6 +79,8 @@
 - **Modo direto:** `http://` no domínio redireciona para `https://`, e o e-mail do certificado passa a valer. O acesso por IP não é redirecionado.
 - Os IPs de rede local e Tailscale não têm mais valor padrão. Defina `LAN_IP` e `TAILSCALE_IP` no `infra/.env`. Sem `LAN_IP`, apps que só têm porta publicada ficam sem link.
 - **Layout do painel:** menus e painéis que abrem sobre a tela têm fundo opaco, o conteúdo fica alinhado à barra superior e o campo de pesquisa não é mais cortado. Os estilos globais antigos, que se misturavam às telas novas, saíram.
+- **Telas em janelas menores:** os canais de notificação, o formulário de usuários e os indicadores do Início se ajustam à largura. O cartão do servidor em Operação ocupa a linha inteira.
+- **Papéis de parede:** os nomes agora correspondem às fotos.
 
 ### Alterações
 - `POST /api/system/power` e `VERTICELAB_POWER_CMD` saem. Use `POST /api/host/power`, que exige administrador e senha.

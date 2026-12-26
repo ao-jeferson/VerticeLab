@@ -201,7 +201,7 @@
     background: var(--vl-accent);
   }
 
-  @media (max-width: 1100px) {
+  @media (max-width: 1400px) {
     .quick-metrics {
       display: none;
     }
