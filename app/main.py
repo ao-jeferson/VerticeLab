@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 import access
 import admin_sync
 import alerts
+import app_address
 import app_backup
 import app_data
 import app_options
@@ -4007,6 +4008,67 @@ async def setup_public_address():
         return {"url": url, "open": await _panel_opens(url)}
 
     return await _cached_async(f"public_address:{url}", 5, check)
+
+
+@app.get(app_address.CHECK_PATH)
+def address_check():
+    """Prova de que um domínio chega a este servidor: o Traefik entrega aqui este caminho, em qualquer domínio."""
+    return JSONResponse({"boot_id": BOOT_ID}, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/apps/{name}/address")
+async def app_public_address(name: str, request: Request):
+    """Testa o endereço do app no domínio. state: none, ok, wrong (com o motivo em message) ou unknown."""
+    _require_admin(request)
+    if not PUBLISH_ID_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    service = app_options.services(path.read_text(encoding="utf-8")).get(name) if path.exists() else None
+    host = app_address.host_of(app_options.labels_of(service or {})) if DOMAIN else ""
+    if not host:
+        return {"state": "none", "url": "", "message": ""}
+    return await _cached_async(f"address:{name}:{host}", 3, lambda: _check_address(name, host))
+
+
+async def _check_address(name: str, host: str) -> dict:
+    def answer(state: str, message: str = "") -> dict:
+        return {"state": state, "url": f"https://{host}", "message": message}
+
+    async with httpx.AsyncClient(timeout=6.0) as client:
+        try:
+            r = await client.get(f"{TRAEFIK_API_URL}/api/http/routers")
+            r.raise_for_status()
+            problem = app_address.route_problem(r.json(), host)
+        except (httpx.HTTPError, ValueError):
+            problem = "O Traefik deste servidor não responde."
+        if problem:
+            return answer("wrong", f"{problem} {await asyncio.to_thread(_container_problem, name)}".strip())
+        reached = await app_address.reach(client, host, BOOT_ID)
+        if reached in ("other", "offline"):
+            try:
+                direct = (await asyncio.to_thread(_db, setupdb.get_config)).get("exposure") == "direct"
+            except Exception:
+                direct = False
+            what = "leva a outro servidor, não a este" if reached == "other" else "não abre pela internet"
+            return answer("wrong", f"O app está instalado, mas {host} {what}. {app_address.fix_help(host, direct)}")
+        if reached == "unknown":
+            return answer("unknown", f"Não deu para confirmar daqui se {host} chega a este servidor. Abra o endereço para conferir.")
+        try:
+            code = (await client.get(f"https://{host}/")).status_code
+        except httpx.HTTPError:
+            code = 504
+    if code in (502, 503, 504):
+        return answer("wrong", "O endereço chega a este servidor, mas o app não responde. Ele pode estar iniciando, ou a porta interna está errada.")
+    return answer("ok")
+
+
+def _container_problem(name: str) -> str:
+    try:
+        return app_address.container_problem(docker.from_env().containers.get(name).attrs)
+    except docker.errors.NotFound:
+        return app_address.container_problem(None)
+    except docker.errors.DockerException:
+        return ""
 
 
 def _setup_services(cfg: dict) -> list[str]:

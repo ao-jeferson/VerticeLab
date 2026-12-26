@@ -5,6 +5,7 @@
   import { containerState, iconSlug, shortImage, STATES, statusLabel } from '../../lib/apps.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import DataWarning from '../DataWarning.svelte';
+  import AddressCheck from '../AddressCheck.svelte';
   import RemoveApp from '../RemoveApp.svelte';
   import RemoveShortcut from './RemoveShortcut.svelte';
   import AppUsage from './AppUsage.svelte';
@@ -34,6 +35,8 @@
   {#if app.containers.length}<div><dt>Containers</dt><dd>{running} de {app.containers.length} rodando</dd></div>{/if}
   {#if app.containers.length === 1}<div><dt>Imagem</dt><dd><code>{shortImage(app.image)}</code></dd></div>{/if}
 </dl>
+
+{#if isAdmin && inGit && running && app.url?.startsWith('https://')}{#key app.id}<AddressCheck name={app.id} url={app.url} />{/key}{/if}
 
 {#if app.containers.length}
   <h3>Containers</h3>

@@ -9,6 +9,8 @@
   export let name;
   export let unsaved = null; // pastas com dados só dentro do container: somem na remoção
   export let onRemoved = () => {};
+  export let verb = 'Remover'; // a Loja diz Desinstalar
+  export let busyElsewhere = false; // instalação em curso na mesma tela
 
   let open = false, wipe = false, typed = '', busy = false, error = '';
   $: ready = !wipe || typed === name;
@@ -29,12 +31,12 @@
 {#if $me.data?.role === 'admin'}
   <section class="remove vl-glass" aria-labelledby="remove-title">
     <div class="head">
-      <h3 id="remove-title"><Trash2 size={16} /> Remover app</h3>
-      {#if !open}<button class="vl-btn vl-btn-sm vl-btn-danger" type="button" on:click={() => (open = true)}>Remover…</button>{/if}
+      <h3 id="remove-title"><Trash2 size={16} /> {verb} app</h3>
+      {#if !open}<button class="vl-btn vl-btn-sm vl-btn-danger" type="button" on:click={() => (open = true)}>{verb}…</button>{/if}
     </div>
     {#if open}
       <form on:submit|preventDefault={remove}>
-        <p>Remover <strong>{name}</strong>? Os containers param e o app sai do Komodo e do repositório Git. O histórico do Git continua.</p>
+        <p>{verb} <strong>{name}</strong>? Os containers param e o app sai do Komodo e do repositório Git. O histórico do Git continua.</p>
         <label class="check"><input type="checkbox" bind:checked={wipe} disabled={busy} /> Apagar também os dados em <code>/srv/stacks/{name}</code></label>
         {#if wipe}
           <label class="field"><span>Os dados apagados não voltam. Digite <strong>{name}</strong> para confirmar.</span>
@@ -47,7 +49,7 @@
         {/if}
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         <div class="actions">
-          <button class="vl-btn vl-btn-sm vl-btn-danger" type="submit" disabled={busy || !ready}>{#if busy}<Loading inline text="Removendo…" />{:else}{wipe ? 'Remover app e dados' : 'Remover app'}{/if}</button>
+          <button class="vl-btn vl-btn-sm vl-btn-danger" type="submit" disabled={busy || busyElsewhere || !ready}>{#if busy}<Loading inline text={verb === 'Remover' ? 'Removendo…' : 'Desinstalando…'} />{:else}{wipe ? `${verb} app e dados` : `${verb} app`}{/if}</button>
           <button class="vl-btn vl-btn-sm" type="button" disabled={busy} on:click={cancel}>Cancelar</button>
         </div>
       </form>
