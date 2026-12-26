@@ -6,6 +6,7 @@ O main.py lê as condições do momento e entrega a lista aqui. Uma condição �
 
 import json
 import os
+import sqlite3
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -115,45 +116,60 @@ class Tracker:
 
     def __init__(self, store, now: float):
         self._store = store
-        # chave -> {since, seen, id}. id só existe depois que virou alerta.
+        # chave -> {since, seen, alert, id, sent}. alert: já passou da espera. sent: quando foi enviado.
+        # id: linha no histórico; fica None enquanto não der para gravar.
         # seen começa agora: o tempo com o painel desligado não conta como problema resolvido.
-        self._open = {a["key"]: {"since": a["started"], "seen": now, "id": a["id"]} for a in store.open_alerts()}
+        self._open = {a["key"]: {"since": a["started"], "seen": now, "alert": True, "id": a["id"], "sent": a["notified"]}
+                      for a in store.open_alerts()}
+        self._last_sent: dict[str, float] = {}  # para o intervalo entre repetições, se não der para gravar
+
+    def _save(self, write, *args):
+        """O aviso não depende do registro: com o disco cheio, ele precisa sair assim mesmo."""
+        try:
+            return write(*args)
+        except sqlite3.Error as exc:
+            print(f"[alertas] não gravou no histórico: {exc}", flush=True)
 
     def step(self, conditions: list[dict], settings: dict, now: float, unread: tuple[str, ...] = ()) -> list[dict]:
         """Registra o que mudou e devolve os alertas a enviar agora. Quem envia chama mark_sent. unread: tipos que não deu para ler."""
         wait = settings["wait_minutes"] * 60
         current = {c["key"]: c for c in conditions}
         for key, c in current.items():
-            item = self._open.setdefault(key, {"since": now, "seen": now, "id": None})
+            item = self._open.setdefault(key, {"since": now, "seen": now, "alert": False, "id": None, "sent": None})
             item["seen"] = now
+            item["alert"] = item["alert"] or now - item["since"] >= wait or c["kind"] == "smart"
             if item["id"] is not None:
-                self._store.update_alert(item["id"], c["text"])
-            elif now - item["since"] >= wait or c["kind"] == "smart":
-                item["id"] = self._store.open_alert(c, item["since"])
+                self._save(self._store.update_alert, item["id"], c["text"])
+            elif item["alert"]:
+                item["id"] = self._save(self._store.open_alert, c, item["since"])
+                if item["id"] is not None and item["sent"]:
+                    self._save(self._store.mark_notified, item["id"], item["sent"])
         for key, item in list(self._open.items()):
             if key.split(":")[0] in unread:
                 item["seen"] = now
             elif key not in current and now - item["seen"] >= wait:
                 if item["id"] is not None:
-                    self._store.close_alert(item["id"], item["seen"])
+                    self._save(self._store.close_alert, item["id"], item["seen"])
                 del self._open[key]
 
         if is_quiet(settings["quiet"], now):
             return []  # O que ainda estiver aberto quando o silêncio acabar é enviado na hora.
         send = []
         for key, c in current.items():
-            alert_id = self._open[key]["id"]
-            if alert_id is None or self._store.was_notified(alert_id):
+            if not self._open[key]["alert"] or self._open[key]["sent"]:
                 continue
-            last = self._store.last_notified(key)
-            if last is not None and now - last < settings["repeat_hours"] * HOUR:
+            last = max(self._last_sent.get(key, 0), self._store.last_notified(key) or 0)
+            if last and now - last < settings["repeat_hours"] * HOUR:
                 continue
             send.append(c)
         return send
 
     def mark_sent(self, sent: list[dict], now: float) -> None:
         for c in sent:
-            self._store.mark_notified(self._open[c["key"]]["id"], now)
+            item = self._open[c["key"]]
+            item["sent"] = self._last_sent[c["key"]] = now
+            if item["id"] is not None:
+                self._save(self._store.mark_notified, item["id"], now)
 
     def since(self, key: str) -> float | None:
         item = self._open.get(key)

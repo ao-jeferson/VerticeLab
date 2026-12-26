@@ -522,19 +522,12 @@ def _record_host(seconds: float, now: float, ifaces: list[dict]) -> None:
     }, seconds, now)
 
 
-def _flush_metrics() -> None:
-    try:
-        RECORDER.flush()
-    except sqlite3.Error as exc:
-        print(f"[historico] não gravou as métricas: {exc}", flush=True)
-
-
 @app.on_event("startup")
 async def start_metrics_flush():
     async def _watch():
         while True:
             await asyncio.sleep(metrics.FLUSH_EVERY)
-            await asyncio.to_thread(_flush_metrics)
+            await asyncio.to_thread(RECORDER.flush)
     asyncio.create_task(_watch())
 
 
@@ -565,7 +558,7 @@ async def start_app_sampler():
 
 @app.on_event("shutdown")
 def flush_metrics_on_exit():
-    _flush_metrics()
+    RECORDER.flush()
 
 
 async def _metrics_loop() -> None:
@@ -1102,23 +1095,29 @@ def _extract_container_url(c) -> str:
     return f"http://{lan_ip}:{port}" if port and lan_ip else ""
 
 
+def _image_names(client) -> dict[str, str]:
+    """Id da imagem -> nome com a tag. Uma consulta só: perguntar por container levava segundos com 60 apps."""
+    return {i["Id"]: i["RepoTags"][0] for i in client.api.images() if i.get("RepoTags")}
+
+
 def _build_containers():
     try:
         client = docker.from_env()
         containers = client.containers.list(all=True)
+        images = _image_names(client)
         icon_ids, icon_images = {a["id"] for a in CATALOG_CACHE}, app_icons.by_image(_all_app_details())
         return {
             "containers": [
                 {
                     "name": c.name,
-                    "image": c.image.tags[0] if c.image.tags else str(c.image.id)[:12],
+                    "image": images.get(c.attrs["Image"], c.attrs["Image"][:12]),
                     "status": c.status,
                     "project": c.labels.get("com.docker.compose.project", "avulso"),
                     "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
                     "url": _extract_container_url(c),
                     "port": app_control.published_port(c.attrs),
                     "health": app_control.health(c.attrs),
-                    "icon": app_icons.icon_id(c.name, c.image.tags[0] if c.image.tags else "", icon_ids, icon_images),
+                    "icon": app_icons.icon_id(c.name, images.get(c.attrs["Image"], ""), icon_ids, icon_images),
                     "finished": app_control.finished(c.attrs, c.status),
                 }
                 for c in containers
@@ -1937,6 +1936,7 @@ def _smart_alerts(now: float) -> tuple[list[dict], bool]:
     global _smart_checked
     read_at, disks = host_disks.smart_latest(SMART_CHECK_AGE)
     if disks and read_at != _smart_checked:
+        saved = True
         for disk in disks:
             reading = alerts.smart_reading(disk)
             if not reading:
@@ -1944,9 +1944,13 @@ def _smart_alerts(now: float) -> tuple[list[dict], bool]:
             key, before = alerts.disk_id(disk), HISTORY.smart_last(alerts.disk_id(disk))
             if reading != before:
                 changes, worse = alerts.smart_changes(before, reading)
-                if changes:
-                    HISTORY.add_smart_change(key, "; ".join(changes), worse, now)
-                HISTORY.save_smart(key, reading)
+                try:
+                    HISTORY.save_smart(key, reading, "; ".join(changes), worse, now)
+                except sqlite3.Error as exc:
+                    print(f"[historico] não gravou o SMART: {exc}", flush=True)
+                    saved = False
+        if not saved:
+            read_at = _smart_checked  # Tenta de novo no próximo ciclo.
         _smart_checked = read_at
     readable = bool(disks) and not any(d["state"] in ("standby", "error") for d in disks)
     return alerts.smart_conditions(disks, HISTORY.smart_log(), now), readable

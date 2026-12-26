@@ -70,6 +70,9 @@
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Disco cheio:** o painel volta a abrir mesmo sem espaço, o aviso de disco cheio sai e a limpeza do Docker funciona. Antes, o painel não iniciava e o aviso se perdia. Sem conseguir gravar o histórico ao iniciar, ele guarda na memória até reiniciar.
+- **Lista de apps mais rápida:** o painel consulta as imagens uma vez só. Com 60 apps, a leitura caiu de cerca de 6 s para menos de 1 s.
+- **Consumo por app** não mostra mais "removido" enquanto a lista de apps carrega.
 - **Ícones dos apps instalados:** vêm do catálogo da Loja. AdGuard Home, changedetection, draw.io e Komodo mostravam uma caixa genérica.
 - **Acesso sem login corrigido:** um cabeçalho `Host` adulterado fazia a API responder sem sessão. Quem expõe o painel deve atualizar.
 - **Rotas fechadas por padrão:** usuário comum só chama as leituras de uma lista (`app/access.py`) e o que é da própria conta. Instalar apps, deploy, backup, logs, contas e configuração passam a exigir administrador, também em `/legado`.
