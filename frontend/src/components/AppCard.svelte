@@ -4,7 +4,7 @@
   import { ExternalLink, MoreVertical } from 'lucide-svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import { openAppPanel } from '../template/store.js';
-  import { iconSlug, STATES } from '../lib/apps.js';
+  import { STATES } from '../lib/apps.js';
   export let app;
   export let compact = false;
 
@@ -24,7 +24,7 @@
     title={opens ? `Abrir ${app.name}` : `Detalhes de ${app.name}`}
     on:click={() => opens || openAppPanel(app)}
   >
-    <span class="icon"><SelfhIcon slug={iconSlug(app.image || app.name)} alt="" size={compact ? 22 : 30} /></span>
+    <span class="icon"><SelfhIcon slug={app.icon} alt="" size={compact ? 22 : 30} /></span>
     <span class="text">
       <strong>{app.name}</strong>
       <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>

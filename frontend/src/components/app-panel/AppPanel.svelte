@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { ExternalLink, X } from 'lucide-svelte';
   import { installedApps, me } from '../../lib/live.js';
-  import { iconSlug, STATES } from '../../lib/apps.js';
+  import { STATES } from '../../lib/apps.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import Loading from '../Loading.svelte';
   import AppActions from './AppActions.svelte';
@@ -49,7 +49,7 @@
   <div class="box">
     <header>
       {#if app}
-        <span class="icon"><SelfhIcon slug={iconSlug(app.image || app.name)} alt="" size={32} /></span>
+        <span class="icon"><SelfhIcon slug={app.icon} alt="" size={32} /></span>
         <div class="title">
           <h2>{app.name}</h2>
           <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>

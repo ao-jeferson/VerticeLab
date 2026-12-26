@@ -63,6 +63,7 @@
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Ícones dos apps instalados:** vêm do catálogo da Loja. AdGuard Home, changedetection, draw.io e Komodo mostravam uma caixa genérica.
 - **Acesso sem login corrigido:** um cabeçalho `Host` adulterado fazia a API responder sem sessão. Quem expõe o painel deve atualizar.
 - **Rotas fechadas por padrão:** usuário comum só chama as leituras de uma lista (`app/access.py`) e o que é da própria conta. Instalar apps, deploy, backup, logs, contas e configuração passam a exigir administrador, também em `/legado`.
 - **Token do GitHub:** o token salvo não é mais enviado se o repositório mudar de servidor. É preciso informar o token do novo.

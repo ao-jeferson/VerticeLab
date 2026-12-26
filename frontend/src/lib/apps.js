@@ -12,7 +12,7 @@ export function reachableUrl(container, pageHost = '') {
   return url;
 }
 
-// Nome do ícone a partir da imagem: ghcr.io/immich-app/immich-server:v1 vira immich-server.
+// Nome do ícone. A API manda o id do app no catálogo (app/app_icons.py) em icon; sem ele, vale o nome da imagem.
 export function iconSlug(image = '') {
   return image.split('@')[0].split('/').pop().split(':')[0].toLowerCase() || 'docker';
 }
@@ -75,6 +75,7 @@ export function buildApps(containers = [], routes = [], pageHost = '', shortcuts
       main, links, url, route, routes: mine,
       host: url ? hostOf(url) : links.length ? `${links.length} endereços` : '',
       image: main.image,
+      icon: main.icon || iconSlug(main.image),
       state: stateOf(main, route),
     };
   });
@@ -84,13 +85,13 @@ export function buildApps(containers = [], routes = [], pageHost = '', shortcuts
     if (used.has(r.name)) continue;
     apps.push({
       key: `r:${r.name}`, id: r.name, name: r.name, platform: false, containers: [], links: [], main: null,
-      url: r.url, host: r.host, image: '', route: r, routes: [r], state: stateOf(null, r),
+      url: r.url, host: r.host, image: '', icon: iconSlug(r.name), route: r, routes: [r], state: stateOf(null, r),
     });
   }
   for (const x of shortcuts) {
     apps.push({
       key: `x:${x.id}`, id: x.id, name: x.name, platform: false, containers: [], links: [], main: null,
-      url: x.url, host: hostOf(x.url), image: '', routes: [], state: 'external', shortcut: true,
+      url: x.url, host: hostOf(x.url), image: '', icon: iconSlug(x.name), routes: [], state: 'external', shortcut: true,
     });
   }
   return apps.sort((a, b) => a.name.localeCompare(b.name));
