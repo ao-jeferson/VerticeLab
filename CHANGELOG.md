@@ -1,8 +1,10 @@
 # Changelog
 
-## v4.0.0 — 26/12/2026
+## Não lançado
 
-Primeira versão estável do painel novo.
+## v4.0.0 — pré-lançamento em 26/12/2026
+
+Candidata a primeira versão estável do painel novo. Ainda precisa de mais testes.
 
 ### Resumo
 - **Instala só com o IP do servidor.** O domínio virou opcional, e um assistente prepara tudo no primeiro acesso.
