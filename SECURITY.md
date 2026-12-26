@@ -77,6 +77,19 @@ administradores usam.
 - Troque a senha padrão do VerticeLab no primeiro acesso.
 - Gere tokens com `openssl rand -hex 32`.
 
+## Backup dos apps
+
+- O painel roda o Kopia em containers auxiliares sem rede, que montam só as pastas do app
+  e a do destino. O servidor do Kopia não muda: continua sem porta no host e vendo
+  `/srv/stacks` somente leitura.
+- As cópias são criptografadas. A chave fica em `app-backups.json`, no volume
+  `verticelab-data`, com permissão 600. Quem controla o painel ou o host a lê.
+  **Guarde a chave fora do servidor:** sem ela as cópias não abrem.
+- Restaurar e mostrar a chave pedem a senha do administrador.
+- O destino padrão, `/srv/backups`, costuma ficar no mesmo disco dos apps e não protege
+  contra a perda dele. O painel avisa quando é esse o caso.
+- O Kopia não guarda ACLs nem atributos estendidos. Dono, grupo, permissões e datas voltam.
+
 ## Kopia sem TLS próprio
 
 `--insecure` desliga o TLS do servidor Kopia, não a senha: sem usuário e senha

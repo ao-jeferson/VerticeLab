@@ -29,12 +29,14 @@ from pydantic import BaseModel, Field
 import access
 import admin_sync
 import alerts
+import app_backup
 import app_data
 import app_options
 import compose_check
 import app_control
 import app_icons
 import app_removal
+import backup_api
 import config_history
 from deploys import DeployTracker
 import disk_usage
@@ -997,7 +999,7 @@ def inspect_container(name: str):
             "status": c.status,
             "cpu_percent": cpu_pct,
             "memory_mb": mem_mb,
-            "image": c.image.tags[0] if c.image.tags else str(c.image.id)[:12],
+            "image": c.attrs["Config"]["Image"],
             "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
             "mounts": [m.get("Destination") for m in c.attrs.get("Mounts", [])],
             "labels": c.labels,
@@ -1111,7 +1113,7 @@ def _build_containers():
             "containers": [
                 {
                     "name": c.name,
-                    "image": c.image.tags[0] if c.image.tags else str(c.image.id)[:12],
+                    "image": c.attrs["Config"]["Image"],
                     "status": c.status,
                     "project": c.labels.get("com.docker.compose.project", "avulso"),
                     "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
@@ -1231,6 +1233,7 @@ def container_action(request: Request, name: str, action: str = Query(..., patte
             status_code=409,
             detail=f"{name} é um serviço da plataforma e não pode ser {action}ado pela UI.",
         )
+    _refuse_during_backup(name)
     try:
         client = docker.from_env()
         c = client.containers.get(name)
@@ -1251,6 +1254,7 @@ def app_action(request: Request, name: str, action: str = Query(..., pattern="^(
     actor = _require_admin(request)
     if not CONTAINER_NAME_RE.match(name):
         raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _refuse_during_backup(name)
     try:
         changed = app_control.act(docker.from_env(), name, action)
     except app_control.AppError as exc:
@@ -1964,11 +1968,13 @@ def _alert_conditions(settings: dict, now: float) -> tuple[list[dict], tuple[str
     containers = get_containers()
     if containers.get("error"):
         unread.append("app")
-    apps = alerts.app_conditions(containers["containers"])
+    # Parado pelo backup não é problema: o app volta sozinho em seguida.
+    paused = app_backup.paused_apps()
+    apps = [a for a in alerts.app_conditions(containers["containers"]) if a["app"] not in paused]
     routes = asyncio.run(_build_routes())
     if routes.get("error"):
         unread.append("service")
-    found += apps + alerts.service_conditions(routes["routes"], {a["app"] for a in apps})
+    found += apps + alerts.service_conditions(routes["routes"], {a["app"] for a in apps} | paused) + app_backup.alerts()
     smart, readable = _smart_alerts(now)
     if not readable:
         unread.append("smart")
@@ -2018,7 +2024,7 @@ def start_alert_loop():
 
 class AlertSettingsUpdate(BaseModel):
     limits: Optional[dict[Literal["disk", "memory", "temp"], int]] = None
-    enabled: Optional[dict[Literal["disk", "memory", "temp", "app", "service", "smart"], bool]] = None
+    enabled: Optional[dict[Literal["disk", "memory", "temp", "app", "service", "smart", "backup"], bool]] = None
     quiet: Optional[dict[Literal["enabled", "start", "end", "timezone"], bool | str]] = None
     wait_minutes: Optional[int] = None
     repeat_hours: Optional[int] = None
@@ -2343,12 +2349,7 @@ def app_gitops(name: str):
         "drift": drift,
         "timeline": {"commits": commits, "activity": activity},
         "last_deploy": last_deploy,
-        "backup": {
-            "configured": False,
-            "last_backup": None,
-            "last_restore_test": None,
-            "message": "Nenhuma fonte de backup por app está ligada à API. Kopia ainda não é consultado aqui.",
-        },
+        "backup": app_backup.summary(name),
     }
 
 
@@ -2773,6 +2774,7 @@ def _check_compose(req: PublishRequest, compose: str) -> dict:
 @app.post("/api/publish")
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
+    _refuse_during_backup(req.app_id)
     with _repo_lock:
         # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
         _sync_apps_repo()
@@ -2946,6 +2948,7 @@ def _apply_app_version(name: str, sha: str, actor: str, accept_data_loss: bool, 
 def app_apply_version(name: str, sha: str, request: Request, req: ApplyVersionRequest = ApplyVersionRequest()):
     actor = _require_admin(request)
     _app_repo_ready(name)
+    _refuse_during_backup(name)
     if not APP_SHA_RE.match(sha):
         raise HTTPException(status_code=400, detail="Versão inválida.")
     with DEPLOYS.preparing(name), _repo_lock:
@@ -2962,6 +2965,7 @@ def app_history_move(name: str, direction: str, request: Request, req: ApplyVers
     if direction not in ("back", "forward"):
         raise HTTPException(status_code=400, detail="Use back ou forward.")
     _app_repo_ready(name)
+    _refuse_during_backup(name)
     with DEPLOYS.preparing(name), _repo_lock:
         _sync_apps_repo()
         versions = _app_versions(name)
@@ -2971,6 +2975,73 @@ def app_history_move(name: str, direction: str, request: Request, req: ApplyVers
             raise HTTPException(status_code=409, detail="Não há versão para este lado.")
         return _apply_app_version(name, versions[target]["sha"], actor["username"], req.accept_data_loss,
                                   "voltou para" if direction == "back" else "avançou para")
+
+
+def _app_name(name: str) -> str:
+    """App dono do container. Só consulta o Docker quando há operação de backup."""
+    if app_backup.status()["job"]:
+        try:
+            return app_backup.resolve(name)
+        except (LookupError, docker.errors.DockerException):
+            pass
+    return name
+
+
+def _refuse_during_backup(name: str) -> None:
+    if app_backup.is_busy(_app_name(name)):
+        raise HTTPException(status_code=409, detail=f"Há um backup ou uma restauração de {name} em andamento. Espere terminar.")
+
+
+def _git_version(app: str) -> str:
+    """Commit da versão do app que está no Git, para o backup lembrar com qual versão foi feito."""
+    try:
+        with _repo_lock:
+            if not (REPO_DIR / APPS_DIR / app / "docker-compose.yml").exists():
+                return ""
+            versions = _app_versions(app)
+            return versions[_app_position(app, versions)]["sha"] if versions else ""
+    except (HTTPException, OSError):
+        return ""
+
+
+def _wait_deploy(update_id: str, seconds: float = 900) -> str:
+    """Espera o deploy no Komodo. Devolve o motivo da falha, ou vazio."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            update = _komodo_call_sync("read", "GetUpdate", {"id": update_id})
+        except HTTPException:
+            update = {}  # Uma consulta perdida não quer dizer que falhou.
+        if update.get("status") == "Complete":
+            _invalidate("containers")
+            return "" if update.get("success") else komodo_setup.failure_reason(update)
+        time.sleep(3)
+    return "o Komodo não terminou o deploy a tempo"
+
+
+def _version_of_backup(app: str, backup: dict, actor: str) -> str:
+    """Põe no ar a versão do app que estava no Git na data do backup."""
+    sha = backup["info"].get("version") or ""
+    try:
+        with DEPLOYS.preparing(app), _repo_lock:
+            _sync_apps_repo()
+            if sha not in {v["sha"] for v in _app_versions(app)}:
+                return "a versão do app da data do backup não está mais no Git"
+            result = _apply_app_version(app, sha, actor, "voltou para")
+    except HTTPException as exc:
+        return f"os dados voltaram, mas a versão do app não: {exc.detail}"
+    if result["status"] == "committed":
+        return result["message"]
+    problem = _wait_deploy(result["update_id"]) if result.get("update_id") else ""
+    return f"os dados voltaram, mas a versão do app não: {problem}" if problem else ""
+
+
+app.include_router(backup_api.router(_require_admin, _confirm_admin, _version_of_backup))
+
+
+@app.on_event("startup")
+def start_app_backups():
+    app_backup.start(_log_activity, DEPLOYS.is_running, _git_version)
 
 
 class RemoveAppRequest(BaseModel):
@@ -2987,6 +3058,7 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
     actor = _require_admin(request)
     if not PUBLISH_ID_RE.fullmatch(name):
         raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _refuse_during_backup(name)
     if req.delete_data:
         if req.confirm != name:
             raise HTTPException(status_code=400, detail="Digite o nome do app para apagar os dados.")
