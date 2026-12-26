@@ -1,8 +1,8 @@
 # Changelog
 
-## v4.0.0 — em conferência
+## v4.0.0 — 26/12/2026
 
-Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a candidata que está sendo conferida. A data entra aqui no lançamento.
+Primeira versão estável do painel novo.
 
 ### Resumo
 - **Instala só com o IP do servidor.** O domínio virou opcional, e um assistente prepara tudo no primeiro acesso.
@@ -20,6 +20,8 @@ Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a can
 
 ### Limitações conhecidas
 - **Domínio com HTTPS é experimental:** nem o Cloudflare Tunnel nem o Let's Encrypt foram testados com um domínio real. O mesmo vale para a aba Acesso.
+- **Instalação do zero:** não foi repetida em uma VM com a versão final. A atualização de uma instalação existente foi.
+- **Calibre sem domínio:** abre em HTTPS com certificado próprio. A tela do programa depois do login ainda não foi conferida.
 - **Kopia sem domínio:** a interface dele não abre pelo IP. O backup por app funciona pelo painel.
 - **Backup no mesmo servidor:** o destino padrão é `/srv/backups`, que não protege contra a perda do disco.
 - **Sensores e SMART** ainda não foram conferidos em um servidor físico.
@@ -107,6 +109,7 @@ Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a can
 - **Backup com aviso conta como backup:** o Início dizia "Nenhum app com backup" quando o app também grava algum arquivo dentro do container. As pastas estavam copiadas. O aviso continua, com o nome do app.
 - **Restauração interrompida:** se o painel reinicia no meio, a aba Backup diz se os dados de antes foram devolvidos. Antes, mostrava a restauração anterior como se fosse a última.
 - **aria2 e Calibre na Loja:** o aria2 ganhou uma imagem com página e login. O Calibre abria em uma porta que a imagem não usa mais, e agora pede login. Sem domínio, o painel abre o Calibre em HTTPS, porque por HTTP a tela dele não aparece. O certificado é do próprio app, e o navegador avisa.
+- **App parado com verificação de saúde** aparecia como “Não responde”, sem o botão Iniciar. Agora aparece como parado.
 - **Voltar a atualizar um app restaurado:** a lista de versões mostrava como atual um app preso à imagem do backup, e só oferecia Reaplicar, que mantinha a imagem. Agora ela mostra “imagem fixa” e o botão “Voltar a atualizar”.
 - **Restaurar com a versão do app:** em apps com a tag `latest`, voltar a versão instalava a imagem de hoje com os dados antigos. Agora volta a imagem exata do dia do backup. Cópias feitas antes desta correção não guardam essa informação.
 - **Reaplicar durante um backup:** o painel recusa reaplicar o app ou mudar a proteção dele enquanto há backup ou restauração em andamento. Antes, o app podia abrir com os dados pela metade.

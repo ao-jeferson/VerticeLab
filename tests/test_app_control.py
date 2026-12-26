@@ -32,6 +32,15 @@ class PublishedPort(unittest.TestCase):
         self.assertIsNone(app_control.published_port({}))
 
 
+class Health(unittest.TestCase):
+    def test_app_parado_nao_conta_como_sem_resposta(self):
+        def state(status, health):
+            return app_control.health({"State": {"Status": status, "Health": {"Status": health}}})
+        self.assertEqual(state("running", "unhealthy"), "unhealthy")
+        self.assertIsNone(state("exited", "unhealthy"))
+        self.assertIsNone(app_control.health({"State": {"Status": "running"}}))
+
+
 class FakeContainer:
     def __init__(self, log, name, status="running", project="wiki", policy=""):
         self.log, self.name, self.status = log, name, status
