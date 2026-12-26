@@ -12,11 +12,11 @@
 
 ## 3. Volumes
 - Sempre *bind mount* em `/srv/stacks/<app>/...` (ex: `/srv/stacks/jellyfin/data`).
-- As pastas que cada app usa dentro do container ficam em `app/data/app-details.json` (`volumes`); a regra que as liga a `/srv/stacks/<app>/<pasta>` está em `app/app_data.py`.
+- As pastas que cada app usa dentro do container vêm do [verticelab-catalogo](https://github.com/ao-jeferson/verticelab-catalogo) (`volumes`); a regra que as liga a `/srv/stacks/<app>/<pasta>` está em `app/app_data.py`.
 - Nunca usar volumes anônimos do Docker, garantindo que o **Kopia** faça backup de 100% dos dados olhando apenas para `/srv/stacks`.
 
 ## 4. Variáveis de Ambiente (`.env`)
 - Na Loja, variáveis comuns vão para `environment:` no compose; as marcadas como Senha viram `${NOME:?...}` e o valor é gravado só no Stack do Komodo.
-- A imagem de um app do catálogo vem de `app/data/app-details.json` (conferido à mão) ou `app/data/app-images.json` (conferida no registro). Sem nenhuma das duas, fica vazia: nunca usar `<app>:latest` como palpite.
+- A imagem, a porta e as pastas de um app vêm do [verticelab-catalogo](https://github.com/ao-jeferson/verticelab-catalogo). Para corrigir ou incluir um app, altere `fontes/` lá, não aqui. Sem imagem conhecida o campo fica vazio: nunca usar `<app>:latest` como palpite.
 - Segredos reais (senhas, tokens) ficam no **Komodo** (criptografados) ou em `.env` fora do Git.
 - No Git vai apenas `.env.example` e variáveis não-sensíveis (`TZ`, `PUID`, `PGID`).

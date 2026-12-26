@@ -4,20 +4,23 @@
   import { resolvedTheme } from '../store.js';
 
   export let slug = 'docker';
+  export let url = ''; // ícone do catálogo; sem ele, ou se falhar, vale o do selfh.st
   export let size = 24;
   export let alt = '';
 
   const SAMPLE = 32;
-  let failed = false;
+  // Alguns apps só têm PNG no selfh.st.
+  $: sources = [url, ...['svg', 'png'].map((kind) => `https://cdn.jsdelivr.net/gh/selfhst/icons/${kind}/${slug}.${kind}`)].filter(Boolean);
+  let attempt = 0;
   // Outro ícone, nova tentativa: a falha e a medida eram do anterior.
   let pixels = null;
-  $: src = `https://cdn.jsdelivr.net/gh/selfhst/icons/svg/${slug}.svg`;
-  $: reset(src);
+  $: reset(url, slug);
+  $: src = sources[attempt];
   // Recalcula quando o tema ou o fundo muda.
   $: plate = pixels ? iconPlate(pixels, $resolvedTheme.backgrounds.panels) : '';
 
   function reset() {
-    failed = false;
+    attempt = 0;
     pixels = null;
   }
 
@@ -35,7 +38,7 @@
   }
 </script>
 
-{#if !failed}
+{#if src}
   <img
     {src}
     alt={alt || slug}
@@ -45,7 +48,7 @@
     decoding="async"
     crossorigin="anonymous"
     on:load={measure}
-    on:error={() => (failed = true)}
+    on:error={() => (attempt += 1)}
     style="object-fit: contain; display: block; box-sizing: border-box; flex-shrink: 0;{plate ? ` background: ${plate}; padding: ${Math.round(size / 9)}px; border-radius: ${Math.round(size / 5)}px;` : ''}"
   />
 {:else}

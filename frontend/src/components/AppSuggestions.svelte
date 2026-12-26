@@ -33,7 +33,7 @@
       <div class="sg-grid">
         {#each apps as item (item.id)}
           <button class="sg-card vl-glass" type="button" on:click={() => onPick(item)}>
-            <SelfhIcon slug={item.id} size={34} alt="" />
+            <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
             <span class="sg-text">
               <strong>{item.name}</strong>
               <span class="sg-desc">{item.description}</span>

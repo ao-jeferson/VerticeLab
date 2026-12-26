@@ -44,7 +44,7 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 
 ### v4.0.0 — Versão estável (em andamento)
 - [x] **Widgets na tela inicial:** tempo e bloco de notas.
-- [ ] **Backup por app:** agenda e restauração.
+- [x] **Backup por app:** agenda e restauração. Testado com o Kopia real; falta conferir na VM.
 - [x] **Trocar a própria senha** pelo painel novo, e as funções que ainda só existem em `/legado`.
 - [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.
 - [x] **Busca no celular:** botão no topo.

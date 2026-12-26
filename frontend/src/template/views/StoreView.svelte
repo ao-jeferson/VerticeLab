@@ -215,30 +215,34 @@
 
     <div class="st-panel vl-glass">
       <div class="st-app-head">
-        <SelfhIcon slug={app.id} size={44} alt="" />
+        <SelfhIcon slug={app.id} url={app.icon} size={44} alt="" />
         <div>
           <h1>{app.name}</h1>
           <p class="st-muted">{app.category} · {app.id}</p>
         </div>
       </div>
-      <p class="st-desc">{#if detail}{detail.description || 'Sem descrição no catálogo.'}{:else}<Loading inline text="Carregando detalhes…" />{/if}</p>
+      <p class="st-desc">{#if detail?.description}{detail.description}{:else if detail?.summary}<span lang="en">{detail.summary}</span>{:else if detail}Sem descrição no catálogo.{:else}<Loading inline text="Carregando detalhes…" />{/if}</p>
       {#if detail}
         <dl class="st-facts">
           <div><dt>Imagem</dt><dd><code>{app.image || 'não conhecida'}</code></dd></div>
+          {#if detail.version}<div><dt>Versão atual</dt><dd>{detail.version}</dd></div>{/if}
           {#if app.image}<div><dt>Porta interna</dt><dd>{app.port}</dd></div>{/if}
-          {#if app.image}<div><dt>Dados em</dt><dd>{app.volumes?.length ? app.volumes.join(', ') : 'não guarda dados'}</dd></div>{/if}
+          {#if app.image}<div><dt>Dados em</dt><dd>{!detail.volumes_known ? 'não informado pela imagem' : app.volumes?.length ? app.volumes.join(', ') : 'não guarda dados'}</dd></div>{/if}
         </dl>
         <div class="st-links">
           <a href="https://selfh.st/apps/" target="_blank" rel="noopener">Procurar no selfh.st <ExternalLink size={13} /></a>
           {#if app.image && imageUrl(app.image)}<a href={imageUrl(app.image)} target="_blank" rel="noopener">Página da imagem <ExternalLink size={13} /></a>{/if}
+          {#if detail.compose_url}<a href={detail.compose_url} target="_blank" rel="noopener">Compose no catálogo <ExternalLink size={13} /></a>{/if}
         </div>
       {/if}
       {#if detail && !app.image}
         <p class="st-note">O catálogo não sabe qual é a imagem deste app. Copie o nome dela, a porta e as pastas de dados da documentação oficial.</p>
+      {:else if detail?.origin === 'automatico'}
+        <p class="st-note">{app.defaults?.note}</p>
       {:else if detail && !detail.description}
         <p class="st-note">A imagem existe no registro, mas não instalamos este app para testar. Confira a porta e as pastas de dados na documentação: com a pasta errada, o app perde tudo ao ser atualizado.</p>
       {/if}
-      {#if app.defaults?.note}<p class="st-muted">{app.defaults.note}</p>{/if}
+      {#if app.defaults?.note && detail?.origin !== 'automatico'}<p class="st-muted">{app.defaults.note}</p>{/if}
       {#if app.installed}
         <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, e as escolhas abaixo já vêm dele. Outros ajustes feitos à mão no arquivo e o geoblock são perdidos.</p>
       {/if}
@@ -404,7 +408,7 @@
       <div class="st-grid">
         {#each list.apps as item (item.id)}
           <button class="st-card vl-glass" type="button" data-app={item.id} on:click={() => open(item)}>
-            <SelfhIcon slug={item.id} size={34} alt="" />
+            <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
             <span class="st-card-text">
               <strong>{item.name}</strong>
               <span class="st-muted">{item.category}</span>

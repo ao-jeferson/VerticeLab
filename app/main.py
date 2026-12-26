@@ -1,6 +1,5 @@
 import asyncio
 import contextlib
-import hashlib
 import json
 import os
 import re
@@ -37,6 +36,7 @@ import app_protection
 import compose_check
 import app_control
 import app_icons
+import catalog
 import app_removal
 import backup_api
 import config_history
@@ -91,17 +91,9 @@ def _load_platform_config() -> None:
 
 
 _load_platform_config()
-CATALOG_FILE = Path("data/selfhst-index.json")
-
-# Aparecem primeiro na Loja. Imagem, porta e descrição vêm de APP_DETAILS_FILE.
+# Aparecem primeiro na Loja.
 FEATURED_IDS = {"jellyfin", "nextcloud", "vaultwarden", "paperless-ngx", "uptime-kuma", "it-tools", "homepage", "n8n"}
-
-CATALOG_PERSISTENT_CACHE = Path("/tmp/verticelab-catalog-cache.json")
-APP_DETAILS_FILE = Path("data/app-details.json")
-# Imagem, porta e pastas dos demais apps, vindas de lojas públicas e conferidas no registro. Quem não está em
-# nenhum dos dois arquivos fica sem imagem: um palpite pelo nome falha ou instala o programa de outra pessoa.
-APP_IMAGES_FILE = Path("data/app-images.json")
-# Apps fora de APP_DETAILS_FILE: palpite, que a pessoa pode corrigir na instalação.
+# Apps sem pastas conhecidas: palpite, que a pessoa pode corrigir na instalação.
 DEFAULT_VOLUMES = ["/data"]
 
 CATEGORY_RULES = {
@@ -128,137 +120,43 @@ def _categorize_app(ref: str, name: str, raw_tags: list[str]) -> str:
     return "Outros"
 
 
-_APP_DETAILS: Optional[dict] = None
+CATALOG = catalog.load()
 
 
 def _all_app_details() -> dict:
-    global _APP_DETAILS
-    if _APP_DETAILS is None:
-        try:
-            _APP_DETAILS = json.loads(APP_DETAILS_FILE.read_text(encoding="utf-8")) if APP_DETAILS_FILE.exists() else {}
-        except Exception:
-            _APP_DETAILS = {}
-    return _APP_DETAILS
+    """Só os apps conferidos à mão: imagem, porta e pastas certas."""
+    return {ref: a for ref, a in CATALOG.items() if a["origin"] == "curado"}
 
 
 def _app_details(ref: str) -> dict:
-    return _all_app_details().get(ref, {})
-
-
-_APP_IMAGES: Optional[dict] = None
-
-
-def _app_image(ref: str) -> dict:
-    global _APP_IMAGES
-    if _APP_IMAGES is None:
-        try:
-            _APP_IMAGES = json.loads(APP_IMAGES_FILE.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            _APP_IMAGES = {}
-    return _APP_IMAGES.get(ref, {})
+    app = CATALOG.get(ref, {})
+    return app if app.get("origin") == "curado" else {}
 
 
 def _known_app(ref: str) -> dict:
-    return _app_details(ref) or _app_image(ref)
+    return CATALOG.get(ref, {})
 
 
-def _load_catalog(force_rebuild: bool = False) -> list[dict]:
-    if not CATALOG_FILE.exists():
-        return []
-    # O cache persistente vale enquanto o índice, os dados conferidos e a versão do loader não mudarem.
-    details_raw = b"".join(f.read_bytes() for f in (APP_DETAILS_FILE, APP_IMAGES_FILE) if f.exists())
-    current_hash = hashlib.sha256(CATALOG_FILE.read_bytes() + details_raw + b"|loader-v6").hexdigest()
-    if not force_rebuild and CATALOG_PERSISTENT_CACHE.exists():
-        try:
-            cached = json.loads(CATALOG_PERSISTENT_CACHE.read_text(encoding="utf-8"))
-            if cached.get("hash") == current_hash and isinstance(cached.get("apps"), list):
-                return cached["apps"]
-        except Exception:
-            pass
-
-    raw = json.loads(CATALOG_FILE.read_text(encoding="utf-8"))
-    items = raw if isinstance(raw, list) else raw.get("icons", raw.get("apps", []))
-    apps = []
-    for item in items:
-        if isinstance(item, str):
-            ref = item
-            name = item.replace("-", " ").title()
-            tags = []
-        elif isinstance(item, list) and item:
-            # Formato posicional do índice: [Name, Reference, SVG, PNG, WebP, Light, Dark, Category, Tags, ...]
-            name = str(item[0])
-            ref = str(item[1]) if len(item) > 1 and item[1] else name.lower().replace(" ", "-")
-            ref = ref.strip().lower()
-            # O índice é de ícones: também traz marcas e aparelhos, que não se instalam.
-            if len(item) > 7 and "Self-Hosted" not in str(item[7]) and not _app_details(ref):
-                continue
-            tags = item[8] if len(item) > 8 and isinstance(item[8], list) else []
-        elif isinstance(item, dict):
-            ref = item.get("Reference") or item.get("id") or item.get("Name", "").lower().replace(" ", "-")
-            name = item.get("Name") or ref
-            tags = item.get("Tags") or []
-        else:
-            continue
-        if not ref:
-            continue
-        details = _known_app(ref)
-        apps.append(
-            {
-                "id": ref,
-                "name": name,
-                "category": _categorize_app(ref, name, tags if isinstance(tags, list) else []),
-                "image": details.get("image") or "",
-                "port": details.get("port") or 8080,
-                "icon": f"https://cdn.jsdelivr.net/gh/selfhst/icons/svg/{ref}.svg",
-                "description": details.get("description"),
-                "volumes": details.get("volumes", DEFAULT_VOLUMES),
-                "suggest": details.get("suggest", True),
-                "defaults": details.get("defaults", {}),
-            }
-        )
-    CATALOG_PERSISTENT_CACHE.write_text(
-        json.dumps({"hash": current_hash, "apps": apps}), encoding="utf-8"
-    )
-    return apps
+def _store_apps() -> list[dict]:
+    return [
+        {
+            "id": ref,
+            "name": a["name"],
+            "category": _categorize_app(ref, a["name"], []),
+            "image": a.get("image", ""),
+            "port": a.get("port") or 8080,
+            "icon": a["icon"],
+            "description": a["description"],
+            "volumes": a.get("volumes", DEFAULT_VOLUMES),
+            "suggest": a["suggest"],
+            "defaults": a["defaults"],
+        }
+        for ref, a in CATALOG.items()
+    ]
 
 
-CATALOG_CACHE = _load_catalog()
+CATALOG_CACHE = _store_apps()
 
-_INDEX_ROWS: Optional[dict] = None
-
-
-def _is_yes(v) -> bool:
-    return str(v).strip().lower() in ("y", "yes", "true", "1")
-
-
-def _index_row(ref: str) -> dict:
-    """Formatos de ícone e variantes do índice selfh.st para um app (lido uma vez)."""
-    global _INDEX_ROWS
-    if _INDEX_ROWS is None:
-        rows: dict = {}
-        try:
-            raw = json.loads(CATALOG_FILE.read_text(encoding="utf-8")) if CATALOG_FILE.exists() else []
-        except Exception:
-            raw = []
-        items = raw if isinstance(raw, list) else raw.get("icons", raw.get("apps", []))
-        for it in items:
-            if isinstance(it, dict):
-                key = str(it.get("Reference") or "").lower()
-                info = {"SVG": _is_yes(it.get("SVG")), "PNG": _is_yes(it.get("PNG")), "WebP": _is_yes(it.get("WebP"))}
-                variants = {"light": _is_yes(it.get("Light")), "dark": _is_yes(it.get("Dark"))}
-            elif isinstance(it, list) and len(it) >= 7:
-                key = str(it[1]).lower()
-                info = {"SVG": _is_yes(it[2]), "PNG": _is_yes(it[3]), "WebP": _is_yes(it[4])}
-                variants = {"light": _is_yes(it[5]), "dark": _is_yes(it[6])}
-            else:
-                continue
-            if key:
-                rows[key] = {"formats": info, "variants": variants}
-        _INDEX_ROWS = rows
-    return _INDEX_ROWS.get(ref.lower(), {"formats": {}, "variants": {}})
-
-
-CATALOG_HASH = hashlib.sha256(CATALOG_FILE.read_bytes()).hexdigest() if CATALOG_FILE.exists() else ""
 RUNTIME_CONFIG_FILE = Path("/tmp/verticelab-runtime-config.json")
 
 
@@ -273,21 +171,22 @@ class AdminConfigUpdate(BaseModel):
 @app.on_event("startup")
 async def start_catalog_watcher():
     async def _watch():
-        global CATALOG_CACHE, CATALOG_HASH
+        global CATALOG, CATALOG_CACHE
+        etag = problem = ""
         while True:
-            await asyncio.sleep(3600)
             try:
-                async with httpx.AsyncClient(timeout=10.0) as client:
-                    r = await client.get("https://raw.githubusercontent.com/selfhst/icons/main/index-consolidated.json")
-                    if r.status_code == 200:
-                        new_hash = hashlib.sha256(r.content).hexdigest()
-                        if new_hash != CATALOG_HASH:
-                            CATALOG_FILE.parent.mkdir(parents=True, exist_ok=True)
-                            CATALOG_FILE.write_bytes(r.content)
-                            CATALOG_HASH = new_hash
-                            CATALOG_CACHE = _load_catalog()
-            except Exception:
-                pass
+                async with httpx.AsyncClient(timeout=30.0) as client:
+                    content, etag = await catalog.fetch(client, etag)
+                if content:
+                    CATALOG = catalog.accept(content, CATALOG)
+                    CATALOG_CACHE = _store_apps()
+                problem = ""
+            except Exception as exc:
+                # Continua com a última cópia boa. O aviso sai uma vez por problema.
+                if str(exc) != problem:
+                    problem = str(exc)
+                    print(f"[catálogo] não foi possível atualizar: {problem}", flush=True)
+            await asyncio.sleep(3600)
 
     asyncio.create_task(_watch())
 
@@ -1036,17 +935,13 @@ def get_catalog_app(app_id: str):
     item = next((a for a in CATALOG_CACHE if a["id"] == app_id), None)
     if item is None:
         raise HTTPException(status_code=404, detail="App não encontrado no catálogo")
-    row = _index_row(app_id)
-    det = _app_details(app_id)
+    det = _known_app(app_id)
     installed = any(app_id in cname for cname in _installed_container_names())
     return {
         **item,
         "installed": installed,
-        "formats": row["formats"],
-        "variants": row["variants"],
-        "description": det.get("description"),
-        "description_source": det.get("source"),
-        "screenshots": det.get("screenshots", []),
+        "volumes_known": "volumes" in det,
+        **{k: det.get(k) for k in ("formats", "variants", "summary", "version", "needs", "origin", "compose_url", "screenshots")},
     }
 
 
@@ -1778,7 +1673,7 @@ def files_delete(req: FileDelete, request: Request):
 
 
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
-BACKUP_SOURCES = [Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json")), APP_DETAILS_FILE]
+BACKUP_SOURCES = [Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))]
 
 
 @app.get("/api/backups")
