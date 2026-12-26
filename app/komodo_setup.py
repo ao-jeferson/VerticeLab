@@ -123,6 +123,17 @@ def ensure_stack(app_id: str, compose: str, environment: str = "", secrets: dict
             _call(client, "write", "UpdateStack", {"id": stack["id"], "config": {"file_contents": compose}})
 
 
+def interrupted_by_prune(update: dict) -> bool:
+    """O deploy falhou porque uma imagem foi limpa durante o download.
+
+    O Komodo roda `docker image prune -a -f` uma vez por dia (auto_prune, ligado por padrão). Repetir resolve.
+    """
+    if update.get("success") or not (update.get("target") or {}).get("id"):
+        return False
+    text = "\n".join((log.get("stderr") or "") for log in update.get("logs") or [] if not log.get("success"))
+    return re.search(r"lease\b.*does not exist", text, re.S) is not None
+
+
 def failure_reason(update: dict) -> str:
     """Resumo do erro de um deploy: a etapa que falhou e o fim da saída dela."""
     failed = next((log for log in update.get("logs") or [] if not log.get("success")), None)

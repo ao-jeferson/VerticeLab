@@ -25,6 +25,9 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 - [x] **Aparência e UI Kit:** contraste automático, papel de parede próprio e componentes para copiar. Conferido.
 - [x] **Painel inteiro no celular:** conferido no navegador; falta um aparelho real.
 - [x] **Abrir e controlar apps:** iniciar, parar, reiniciar, uso, logs e terminal no painel lateral. Falta conferir na VM.
+- [x] **Busca com Ctrl+K** e atalhos externos. Falta conferir na VM.
+- [x] **Opções de instalação na Loja:** com as avançadas separadas e o endereço do app como link. Falta conferir na VM.
+- [x] **Carregamento novo, favicon e ícones.** Falta conferir na VM e em um celular real.
 - [x] **Grupos com rede compartilhada.** Conferido.
 - [x] **Canais Telegram, MQTT e Push:** falta testar o envio real.
 
@@ -35,16 +38,16 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 ### Em andamento
 - **Backup por app:** agenda, restauração e destino externo.
 - **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir.
-- **Busca com Ctrl+K** e atalhos externos.
 - **Gerenciador de arquivos:** navegar, editar e enviar arquivos.
 - **Histórico e alertas:** atividades gravadas, limites ajustáveis, silêncio por app e canal ntfy.
 - **Gráficos:** 24 horas e 7 dias, consumo por app e acesso por Tailscale.
-- **Instalação:** mais opções na Loja, com as avançadas separadas.
-- **Visual:** revisão do layout tela por tela, carregamento novo, favicon e ícones.
+- **Loja:** detalhes e formulário melhores, YAML em aba própria com validação, volta ao mesmo ponto da lista e imagens do catálogo conferidas no registro.
+- **Visual:** revisão do layout tela por tela.
 
 ### v2.8.2 — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
 - [ ] **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
+- [ ] **Busca no celular:** falta o botão no topo.
 - [ ] **Comparar versões na tela:** a configuração e o compose já são versionados e dá para voltar; falta mostrar a diferença.
 
 ### v2.9 — Rede & Segurança
