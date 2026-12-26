@@ -115,7 +115,7 @@ Se um dos dois estiver fora do ar, o aviso aparece nos registros e o próximo lo
 
 A senha não é gravada em texto. O Kopia lê usuário e hash (bcrypt) de `infra/kopia/htpasswd`, que o painel cria. Quando a senha muda, o container do Kopia é recriado.
 
-> Ao atualizar uma instalação anterior, basta sair e entrar de novo no painel com o administrador principal.
+> Ao atualizar uma instalação anterior, saia e entre de novo no painel com o administrador principal. Se já usa o Kopia com um repositório conectado, siga antes [estes passos](docs/GUIA_PRODUCAO.md#kopia-instalações-anteriores).
 
 ## Solução de problemas
 

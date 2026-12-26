@@ -94,6 +94,8 @@ O que isso implica:
 - O Komodo e o Kopia usam a senha do administrador principal do VerticeLab. Quem
   descobre uma entra nos três, então use uma senha longa. O Kopia guarda só o hash,
   em `infra/kopia/htpasswd`; ela não vai para o `.env` nem para a linha de comando.
+- A senha do repositório de backup fica em `/srv/stacks/kopia/config`, legível só pelo
+  root, para o Kopia reabrir o repositório depois de um reinício.
 - No modo só por IP (sem domínio), o painel (8000), o Komodo (9120) e os apps
   publicados usam HTTP puro, e os apps ficam sem a tela de login do Authelia. Use na
   rede local ou por VPN e não libere essas portas no roteador. O Docker publica portas

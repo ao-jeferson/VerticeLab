@@ -117,7 +117,7 @@ If either service is down, a warning goes to the logs and the next login tries a
 
 The password is not stored in plain text. Kopia reads the username and a bcrypt hash from `infra/kopia/htpasswd`, which the panel creates. When the password changes, the Kopia container is recreated.
 
-> When you upgrade an earlier installation, just log out and back in with the main administrator.
+> When you upgrade an earlier installation, log out and back in with the main administrator. If Kopia already has a connected repository, follow [these steps](docs/GUIA_PRODUCAO.md#kopia-instalações-anteriores) first (in Portuguese).
 
 ## Troubleshooting
 

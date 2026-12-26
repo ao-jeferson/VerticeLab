@@ -129,6 +129,10 @@ services:
       - --server-username=${KOPIA_USER}
       # Usuário e hash da senha, gravados pelo painel: é a mesma senha do administrador.
       - --htpasswd-file=/app/auth/htpasswd
+    environment:
+      # Guarda a senha do repositório em /app/config ao conectar. Sem isso, o Kopia não volta
+      # de um reinício com o repositório conectado.
+      KOPIA_PERSIST_CREDENTIALS_ON_CONNECT: "true"
     volumes:
       - /srv/stacks:/data/stacks:ro
       - /srv/backups:/app/backups
