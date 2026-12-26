@@ -12,7 +12,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 SETTINGS_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "alerts.json"
-KINDS = ("disk", "memory", "temp", "app", "service", "smart")
+KINDS = ("disk", "memory", "temp", "app", "service", "smart", "backup")
 HOUR = 3600
 
 DEFAULTS = {
@@ -128,7 +128,7 @@ class Tracker:
             item["seen"] = now
             if item["id"] is not None:
                 self._store.update_alert(item["id"], c["text"])
-            elif now - item["since"] >= wait or c["kind"] == "smart":
+            elif now - item["since"] >= wait or c["kind"] in ("smart", "backup"):
                 item["id"] = self._store.open_alert(c, item["since"])
         for key, item in list(self._open.items()):
             if key.split(":")[0] in unread:

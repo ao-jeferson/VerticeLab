@@ -3,6 +3,7 @@
 //   admin: true        só aparece para administradores
 //   show: (app) => …   só aparece quando se aplica; sem ele, vale para todo app com container
 import AccessTab from './AccessTab.svelte';
+import BackupTab from './BackupTab.svelte';
 import LogsTab from './LogsTab.svelte';
 import ChartsTab from './ChartsTab.svelte';
 import OverviewTab from './OverviewTab.svelte';
@@ -13,6 +14,7 @@ export const TABS = [
   { id: 'graficos', label: 'Gráficos', component: ChartsTab },
   { id: 'logs', label: 'Logs', component: LogsTab, admin: true },
   { id: 'acesso', label: 'Acesso', component: AccessTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform && app.links.some((c) => c.url.startsWith('https://')) },
+  { id: 'backup', label: 'Backup', component: BackupTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
   { id: 'terminal', label: 'Terminal', component: TerminalTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
 ];
 

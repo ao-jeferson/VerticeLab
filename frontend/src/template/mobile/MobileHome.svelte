@@ -2,8 +2,9 @@
   // Início do celular: host, alertas e um atalho por app. Tudo vem das APIs, sem valor de exemplo.
   import { AlertTriangle, ArrowRight, Clock, Cpu, DatabaseBackup, HardDrive, Server, MemoryStick, Thermometer } from 'lucide-svelte';
   import { activeRoute, hostDetail, openAppPanel, storeApp } from '../store.js';
-  import { backups, installedApps, isAdmin, me, routes, system } from '../../lib/live.js';
+  import { appBackups, installedApps, isAdmin, me, routes, system } from '../../lib/live.js';
   import { homeApps, STATES } from '../../lib/apps.js';
+  import { backupSummary } from '../../lib/backup.js';
   import { formatUptime } from '../../lib/host.js';
   import { notifications } from '../../lib/notifications.js';
   import { prefs } from '../../lib/prefs.js';
@@ -18,7 +19,7 @@
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
   $: alerts = $notifications.filter((n) => n.level === 'alerta');
   $: apps = homeApps($installedApps.data ?? [], $prefs.hidden);
-  $: lastBackup = $backups.data?.backups?.[0] ?? null;
+  $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
   const today = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
 </script>
 
@@ -97,8 +98,8 @@
 <div class="summary">
   <div class="card vl-glass">
     <span class="top"><DatabaseBackup size={16} /> Backup</span>
-    <strong>{lastBackup ? lastBackup.created : 'Nenhum backup'}</strong>
-    {#if lastBackup}<small>{lastBackup.name}</small>{/if}
+    <strong>{backup ? backup.title : 'Sem dados'}</strong>
+    {#if backup}<small>{backup.text}</small>{/if}
   </div>
   <button type="button" class="card vl-glass" on:click={() => hostDetail.set('storage')}>
     <span class="top"><HardDrive size={16} /> Armazenamento</span>

@@ -9,6 +9,7 @@ export const KIND_LABELS = {
   app: 'App parado ou com falha',
   service: 'Endereço fora do ar',
   smart: 'Saúde do disco (SMART)',
+  backup: 'Backup com falha',
 };
 
 export async function muteApp(app, muted, hours = 0) {

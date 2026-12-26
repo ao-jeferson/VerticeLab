@@ -1,0 +1,759 @@
+"""Backup e restauração dos dados de cada app, com o Kopia.
+
+Copiar um banco de dados em uso pode gerar um arquivo que não abre. Por isso o app para
+durante a cópia. Para a parada ser curta, pastas grandes são copiadas antes com o app no
+ar: depois de parar, só o que mudou é lido de novo.
+
+Uma operação por vez. Antes de parar qualquer container, a lista do que parou vai para o
+disco: se o painel cair no meio, ele religa os apps e desfaz a restauração ao voltar.
+"""
+
+import json
+import os
+import secrets
+import threading
+import time
+from collections import deque
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Callable
+from zoneinfo import ZoneInfo
+
+import docker
+
+import app_folders
+import host_disks
+import host_helper
+import kopia
+from disk_usage import SHARED_ROOTS, SYSTEM_PREFIXES
+
+STATE_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "app-backups.json"
+FREQUENCIES = {"off": None, "daily": timedelta(days=1), "weekly": timedelta(days=7)}
+GIB = 1024**3
+MB = 1024**2
+# Abaixo disso a cópia é rápida e uma passada só basta.
+WARM_FROM = 200 * MB
+STOP_TIMEOUT = 30
+UP_TIMEOUT = 180
+STABLE_FOR = 10
+
+PROBE = """
+for path in /d/*; do
+  size=$(timeout "$1" nice -n 19 du -sx --block-size=1 -- "$path" 2>/dev/null | tail -n 1 | cut -f 1)
+  echo "$(basename "$path") ${size:--} $(stat -f -c '%a %S' "$path")"
+done
+"""
+
+
+class BackupError(RuntimeError):
+    pass
+
+
+# ---------- estado ----------
+
+_state_lock = threading.RLock()
+
+
+def _load() -> dict:
+    try:
+        state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        state = {}
+    state.setdefault("settings", {})
+    for key, value in {"hour": 3, "timezone": "America/Sao_Paulo", "location": kopia.DEFAULT_LOCATION, "password": ""}.items():
+        state["settings"].setdefault(key, value)
+    state.setdefault("apps", {})
+    state.setdefault("journal", None)
+    return state
+
+
+def _save(state: dict) -> None:
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".tmp")
+    # Guarda a chave do repositório: só o painel lê.
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(state, fh, ensure_ascii=False, indent=2)
+        fh.flush()
+        os.fsync(fh.fileno())
+    tmp.replace(STATE_FILE)
+
+
+def _update(change: Callable[[dict], None]) -> dict:
+    with _state_lock:
+        state = _load()
+        change(state)
+        _save(state)
+        return state
+
+
+def _update_app(app: str, **values) -> None:
+    _update(lambda s: s["apps"].setdefault(app, {}).update(values))
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+# ---------- repositório ----------
+
+def _repository(state: dict) -> kopia.Repository:
+    s = state["settings"]
+    if not s["password"]:
+        raise BackupError("Nenhum backup foi feito ainda.")
+    return kopia.Repository(s["location"], s["password"])
+
+
+def _ensure_repository() -> kopia.Repository:
+    """Repositório pronto para gravar. Na primeira vez, cria com uma chave nova."""
+    state = _load()
+    if state["settings"]["password"]:
+        repo = _repository(state)
+        repo.connect()
+        return repo
+    location, password = state["settings"]["location"], secrets.token_urlsafe(32)
+    _make_location(location)
+    # A chave é gravada antes: um repositório criado sem ela salva não abriria nunca mais.
+    _update(lambda s: s["settings"].update(password=password))
+    repo = kopia.Repository(location, password)
+    try:
+        repo.create()
+    except kopia.KopiaError as exc:
+        _update(lambda s: s["settings"].update(password=""))
+        if "found existing data" in str(exc):
+            raise BackupError(f"Já existem backups em {location}. Informe a chave de recuperação deles em Configurações, Backup.") from exc
+        raise
+    return repo
+
+
+def _make_location(location: str) -> None:
+    """A pasta padrão pode não existir ainda. Uma escolhida pela pessoa precisa existir: pode ser um disco desmontado."""
+    if location == kopia.DEFAULT_LOCATION:
+        host_helper.run(["true"], volumes={location: {"bind": "/d", "mode": "rw"}})
+
+
+def connect_existing(password: str) -> None:
+    """Abre um repositório que já está no destino, por exemplo depois de reinstalar o servidor."""
+    if status()["job"]:
+        raise BackupError("Há um backup em andamento. Espere terminar.")
+    kopia.Repository(_load()["settings"]["location"], password).connect()
+    _update(lambda s: s["settings"].update(password=password))
+
+
+def recovery_key() -> str:
+    return _load()["settings"]["password"]
+
+
+def update_settings(hour: int, zone: str, location: str) -> None:
+    location = "/" + location.strip().strip("/")
+    if not 0 <= hour <= 23:
+        raise ValueError("Horário inválido.")
+    try:
+        ZoneInfo(zone)
+    except Exception as exc:
+        raise ValueError("Fuso horário inválido.") from exc
+    current = _load()["settings"]
+    if location != current["location"]:
+        if ".." in location.split("/") or location in SHARED_ROOTS or f"{location}/".startswith(SYSTEM_PREFIXES):
+            raise ValueError("Escolha uma pasta só para os backups, como /mnt/backup/verticelab.")
+        if app_folders._inside(location, "/srv/stacks") or app_folders._inside(location, "/var/lib/docker"):
+            raise ValueError("Essa pasta guarda os dados dos apps. Escolha outra para os backups.")
+        if status()["job"]:
+            raise BackupError("Há um backup em andamento. Espere terminar.")
+        _check_folder(location)
+        # Outro destino é outro repositório. O anterior fica no disco, com a mesma chave de antes.
+        password = current["password"]
+        new = kopia.Repository(location, password) if password else None
+        if new:
+            try:
+                new.connect()
+            except kopia.KopiaError:
+                try:
+                    new.create()
+                except kopia.KopiaError as exc:
+                    raise BackupError(f"Não foi possível usar {location}: {exc}.") from exc
+    _update(lambda s: s["settings"].update(hour=hour, timezone=zone, location=location))
+
+
+def _check_folder(location: str) -> None:
+    try:
+        result = host_helper.run(["test", "-d", "/d"], mounts=[kopia.bind(location, "/d")])
+    except docker.errors.DockerException as exc:
+        raise ValueError(f"A pasta {location} não existe no servidor.") from exc
+    if result.code != 0:
+        raise ValueError(f"{location} não é uma pasta.")
+
+
+def _disks_of(path: str) -> set[str]:
+    owner = max((v for v in host_disks.host_volumes() if app_folders._inside(path, v["mount"]) or v["mount"] == "/"),
+                key=lambda v: len(v["mount"]), default=None)
+    return set(owner["disks"]) if owner else set()
+
+
+# ---------- pastas de cada app ----------
+
+def _containers() -> list[dict]:
+    return docker.from_env().api.containers(all=True)
+
+
+def _chosen(app: str, containers: list[dict], state: dict) -> list[dict]:
+    """Pastas do app, com o que entra no backup. Pasta usada por outros apps só entra se a pessoa marcar."""
+    location = state["settings"]["location"]
+    choices = state["apps"].get(app, {}).get("folders", {})
+    found = app_folders.folders(app, containers)
+    for f in found:
+        # A pasta dos próprios backups cresceria a cada cópia.
+        f["blocked"] = app_folders._overlap(f["path"], location) or app_folders._overlap(f["path"], kopia.CONFIG_DIR)
+        f["included"] = not f["blocked"] and choices.get(f["path"], not f["shared_with"])
+    return found
+
+
+def _probe(folders: list[dict], seconds: int) -> dict[str, dict]:
+    """Tamanho de cada pasta e espaço livre no disco dela. Tamanho None se não deu tempo de somar."""
+    if not folders:
+        return {}
+    result = host_helper.run(
+        ["sh", "-c", PROBE, "probe", str(seconds)],
+        timeout=seconds * len(folders) + 60,
+        cap_add=("DAC_READ_SEARCH",),
+        mounts=[kopia.folder_mount(f, f"/d/{f['key']}", True) for f in folders],
+    )
+    if result.code != 0:
+        raise BackupError(f"Não foi possível ler as pastas do app: {result.stderr.strip()[-200:]}")
+    found = {}
+    for line in result.stdout.splitlines():
+        key, size, blocks, block_size = line.split()
+        found[key] = {"size": int(size) if size.isdigit() else None, "free": int(blocks) * int(block_size)}
+    return found
+
+
+def resolve(name: str, containers: list[dict] | None = None) -> str:
+    """App a que o nome se refere: projeto do Compose ou container. Levanta LookupError se não existir."""
+    apps = app_folders.by_app(containers if containers is not None else _containers())
+    if name in apps:
+        return name
+    for app, members in apps.items():
+        if any(f"/{name}" in c["Names"] for c in members):
+            return app
+    raise LookupError(f"{name} não tem containers neste servidor.")
+
+
+def detail(name: str) -> dict:
+    """Pastas, avisos e backups de um app."""
+    containers = _containers()
+    app = resolve(name, containers)
+    state = _load()
+    folders = _chosen(app, containers, state)
+    saved: list[dict] = []
+    error = ""
+    if state["settings"]["password"]:
+        try:
+            saved = _visible(_repository(state).snapshots(app))
+        except (kopia.KopiaError, ValueError) as exc:
+            error = f"Não foi possível ler os backups: {exc}."
+    location = state["settings"]["location"]
+    disks = _disks_of(location)
+    return {
+        "app": app,
+        "folders": folders,
+        "unsafe": app_folders.unsafe_paths(docker.from_env(), app, containers),
+        "pauses": sorted({app_folders.app_of(c) for c in app_folders.to_pause(app, [f["path"] for f in folders if f["included"]], containers)}),
+        "snapshots": saved,
+        "error": error,
+        "location": location,
+        "version": _version(app),
+        "restored": state["apps"].get(app, {}).get("restored"),
+        "same_disk": bool(disks) and any(disks & _disks_of(f["path"]) for f in folders if f["included"]),
+        **_app_view(app, state),
+    }
+
+
+def sizes(name: str) -> dict:
+    containers = _containers()
+    app = resolve(name, containers)
+    return {"sizes": {key: v["size"] for key, v in _probe(app_folders.folders(app, containers), 60).items()}}
+
+
+def _visible(snapshots: list[dict]) -> list[dict]:
+    return [s for s in snapshots if s["tags"].get("etapa") != "previa"]
+
+
+def _app_view(app: str, state: dict) -> dict:
+    saved = state["apps"].get(app, {})
+    return {"frequency": saved.get("frequency", "off"), "last": saved.get("last"), "last_ok": saved.get("last_ok")}
+
+
+def summary(app: str) -> dict:
+    """Situação do backup sem consultar o Docker nem o Kopia, para a tela do app."""
+    try:
+        return _app_view(app, _load())
+    except (OSError, ValueError):
+        return {"frequency": "off", "last": None, "last_ok": None}
+
+
+def overview() -> dict:
+    state = _load()
+    apps = sorted(app_folders.by_app(_containers()))
+    settings = {k: v for k, v in state["settings"].items() if k != "password"}
+    return {
+        "settings": {**settings, "ready": bool(state["settings"]["password"])},
+        "apps": [{"app": app, **_app_view(app, state)} for app in apps],
+        **status(),
+    }
+
+
+def update_app(name: str, frequency: str | None, folders: dict[str, bool] | None) -> None:
+    containers = _containers()
+    app = resolve(name, containers)
+    values: dict = {}
+    if frequency is not None:
+        values.update(_schedule_values(frequency))
+    if folders is not None:
+        known = {f["path"] for f in _chosen(app, containers, _load()) if not f["blocked"]}
+        if set(folders) - known:
+            raise ValueError("Pasta desconhecida ou que não pode entrar no backup.")
+        values["folders"] = folders
+    _update_app(app, **values)
+
+
+def schedule_all(frequency: str) -> int:
+    values = _schedule_values(frequency)
+    apps = list(app_folders.by_app(_containers()))
+
+    def change(state: dict) -> None:
+        for app in apps:
+            state["apps"].setdefault(app, {}).update(values)
+
+    _update(change)
+    return len(apps)
+
+
+def _schedule_values(frequency: str) -> dict:
+    if frequency not in FREQUENCIES:
+        raise ValueError("Frequência inválida: use off, daily ou weekly.")
+    # O primeiro sai no próximo horário, não no instante em que a pessoa liga a agenda.
+    return {"frequency": frequency, "attempted_at": time.time()}
+
+
+# ---------- fila ----------
+
+_queue: deque[dict] = deque()
+_wake = threading.Condition()
+_job: dict | None = None
+_log: Callable[[str, str], None] = lambda action, text: None
+_deploying: Callable[[str], bool] = lambda app: False
+
+
+def status() -> dict:
+    with _wake:
+        return {"job": dict(_job, run=None) if _job else None, "queue": [j["app"] for j in _queue]}
+
+
+def is_busy(app: str) -> bool:
+    """Há operação em andamento ou na fila que para ou altera este app."""
+    with _wake:
+        return any(app == j["app"] or app in j.get("pauses", []) for j in [*([_job] if _job else []), *_queue])
+
+
+def enqueue(app: str, kind: str, run: Callable[[], None]) -> None:
+    with _wake:
+        if any(j["app"] == app for j in [*([_job] if _job else []), *_queue]):
+            raise BackupError(f"Já há uma operação de backup em andamento ou na fila para {app}.")
+        _queue.append({"app": app, "kind": kind, "phase": "na fila", "run": run, "since": time.time()})
+        _wake.notify()
+
+
+def _phase(text: str) -> None:
+    with _wake:
+        if _job:
+            _job["phase"] = text
+
+
+def _worker() -> None:
+    global _job
+    while True:
+        with _wake:
+            while not _queue:
+                _wake.wait()
+            _job = _queue.popleft()
+            job = _job
+        try:
+            recover()  # Só há o que recuperar se a operação anterior não conseguiu se desfazer.
+            job["run"]()
+        except Exception as exc:
+            # Quem roda já registrou o motivo. Aqui só se garante que a fila continua.
+            print(f"[backup] {job['kind']} de {job['app']}: {type(exc).__name__}: {exc}", flush=True)
+        finally:
+            with _wake:
+                _job = None
+
+
+# ---------- parar e religar ----------
+
+def _stop(app: str, paths: list[str], containers: list[dict]) -> list[str]:
+    """Para o que grava nas pastas e devolve os ids, na ordem de religar."""
+    order = app_folders.to_pause(app, paths, containers)
+    ids = [c["Id"] for c in order]
+    with _wake:
+        if _job:
+            _job["pauses"] = sorted({app_folders.app_of(c) for c in order})
+    _update(lambda s: s.update(journal={"app": app, "stopped": ids, "undo": None}))
+    client = docker.from_env(timeout=STOP_TIMEOUT * 3)
+    for container_id in reversed(ids):
+        container = client.containers.get(container_id)
+        limit = container.attrs["Config"].get("StopTimeout") or 0
+        container.stop(timeout=max(limit, STOP_TIMEOUT))
+        container.reload()
+        if container.status in ("running", "restarting"):
+            raise BackupError(f"o container {container.name} não parou")
+    return ids
+
+
+def _resume() -> list[str]:
+    """Religa o que a operação parou. Com uma restauração pela metade, o app continua parado."""
+    journal = _load()["journal"]
+    if not journal or journal.get("undo"):
+        return []
+    return _start(journal["stopped"])
+
+
+def _start(ids: list[str]) -> list[str]:
+    """Religa os containers. Devolve o que não subiu."""
+    problems = []
+    client = docker.from_env(timeout=120)
+    for container_id in ids:
+        try:
+            client.containers.get(container_id).start()
+        except docker.errors.NotFound:
+            continue  # Recriado por um deploy: o novo já está no ar.
+        except docker.errors.DockerException as exc:
+            problems.append(str(exc)[:200])
+    if not problems:
+        _update(lambda s: s.update(journal=None))
+    return problems
+
+
+def idle_names(app: str, containers: list[dict]) -> set[str]:
+    """Containers do app que já estavam parados: não se espera que voltem."""
+    return {c["Names"][0].lstrip("/") for c in app_folders.by_app(containers).get(app, []) if c.get("State") != "running"}
+
+
+def wait_up(app: str, idle: set[str], seconds: float = UP_TIMEOUT) -> str:
+    """Espera os containers do app ficarem de pé e estáveis. Devolve o problema, ou vazio."""
+    client = docker.from_env()
+    deadline = time.monotonic() + seconds
+    good_since, seen = None, None
+    problem = "nenhum container"
+    while time.monotonic() < deadline:
+        problem, snapshot = "", []
+        for c in app_folders.by_app(client.api.containers(all=True)).get(app, []):
+            try:
+                info = client.api.inspect_container(c["Id"])
+            except docker.errors.NotFound:
+                problem = "containers sendo recriados"
+                break
+            st = info["State"]
+            name = info["Name"].lstrip("/")
+            if name in idle and st["Status"] != "running":
+                continue
+            snapshot.append((info["Id"], info["RestartCount"], st["StartedAt"]))
+            policy = (info["HostConfig"].get("RestartPolicy") or {}).get("Name")
+            if st["Status"] == "exited" and st["ExitCode"] == 0 and policy in ("", "no", "on-failure", None):
+                continue  # Tarefa de preparação, que roda e termina.
+            health = (st.get("Health") or {}).get("Status")
+            if st["Status"] != "running" or health in ("starting", "unhealthy"):
+                problem = f"{name} está {health if st['Status'] == 'running' else st['Status']}"
+        if not snapshot and not problem:
+            problem = "nenhum container"
+        if problem or snapshot != seen:
+            good_since, seen = None, snapshot
+        if not problem:
+            good_since = good_since or time.monotonic()
+            if time.monotonic() - good_since >= STABLE_FOR:
+                return ""
+        time.sleep(2)
+    return problem or "o container reinicia sem parar"
+
+
+# ---------- backup ----------
+
+# Versão do compose e imagens no momento do backup. O main liga à leitura do Git.
+_version: Callable[[str], str] = lambda app: ""
+
+
+def _images(app: str, containers: list[dict]) -> dict[str, str]:
+    return {app_folders.service_of(c): c.get("Image", "") for c in app_folders.by_app(containers).get(app, [])}
+
+
+def _describe(app: str, folders: list[dict], containers: list[dict]) -> str:
+    keep = ("key", "kind", "source", "path", "uses")
+    return json.dumps({
+        "folders": [{k: f[k] for k in keep} for f in folders],
+        "version": _version(app),
+        "images": _images(app, containers),
+    }, ensure_ascii=False)
+
+
+def _check_space(repo: kopia.Repository, app: str, total: int | None, saved: list[dict]) -> None:
+    if total is None:
+        raise BackupError("não deu tempo de somar o tamanho das pastas, então não dá para saber se o backup cabe")
+    free = repo.available()
+    known = max((s["size"] for s in saved), default=0)
+    # O que já está guardado não ocupa de novo. A folga cobre o que mudou e não deixa o disco cheio.
+    needed = max(total - known, 0) + max(total // 10, GIB // 2)
+    if needed > free:
+        raise BackupError(f"sem espaço no destino: precisa de {needed / GIB:.1f} GB e há {free / GIB:.1f} GB livres")
+
+
+def _copy(repo: kopia.Repository, app: str, folders: list[dict], containers: list[dict], reason: str) -> dict:
+    """Snapshot das pastas, com o app já parado."""
+    made = repo.snapshot(app, folders, {"motivo": reason}, _describe(app, folders, containers))
+    repo.verify(made["id"], 0)
+    return made
+
+
+def run_backup(app: str, reason: str) -> dict:
+    """Faz o backup e registra o resultado. Levanta BackupError quando não houve backup."""
+    started = time.time()
+    _update_app(app, attempted_at=started)
+    try:
+        made, warning = _backup(app, reason)
+    except Exception as exc:
+        text = str(exc) if isinstance(exc, (BackupError, kopia.KopiaError)) else f"erro inesperado ({type(exc).__name__}: {exc})"
+        _update_app(app, last={"state": "failed", "at": _now(), "message": text})
+        _log("backup", f"backup de {app} falhou: {text}")
+        raise BackupError(text) from exc
+    result = {"state": "warning" if warning else "ok", "at": _now(), "message": warning, "size": made["size"], "id": made["id"]}
+    _update_app(app, last=result, **({} if warning else {"last_ok": result}))
+    _log("backup", f"backup de {app} concluído" + (f", com aviso: {warning}" if warning else ""))
+    return made
+
+
+def _backup(app: str, reason: str) -> tuple[dict, str]:
+    if _deploying(app):
+        raise BackupError("há um deploy em andamento neste app")
+    _phase("conferindo as pastas")
+    client = docker.from_env()
+    containers = _containers()
+    if app not in app_folders.by_app(containers):
+        raise BackupError("o app não tem containers")
+    state = _load()
+    folders = [f for f in _chosen(app, containers, state) if f["included"]]
+    unsafe = app_folders.unsafe_paths(client, app, containers)
+    if not folders:
+        if unsafe:
+            raise BackupError("o app grava dentro do container, fora de uma pasta do servidor. Não há o que copiar, e os dados somem quando ele é recriado")
+        raise BackupError("nenhuma pasta escolhida para copiar")
+    repo = _ensure_repository()
+    saved = repo.snapshots(app)
+    probe = _probe(folders, 1800)
+    values = [probe.get(f["key"], {}).get("size") for f in folders]
+    total = None if None in values else sum(values)
+    _check_space(repo, app, total, saved)
+
+    early = None
+    if total >= WARM_FROM:
+        _phase("copiando com o app no ar")
+        try:
+            early = repo.snapshot(app, folders, {"etapa": "previa"}, "")
+        except kopia.KopiaError as exc:
+            if "sem espaço" in str(exc):
+                raise
+            # Arquivos que mudam durante a leitura dão erro aqui. A cópia que vale é a próxima.
+    _phase("copiando com o app parado")
+    try:
+        ids = _stop(app, [f["path"] for f in folders], containers)
+        made = _copy(repo, app, folders, containers, reason)
+    finally:
+        problems = _resume()
+    for old in [early, *(s for s in saved if s["tags"].get("etapa") == "previa")]:
+        if old:
+            repo.delete(old["id"])
+    if problems:
+        return made, f"a cópia foi feita, mas o app não voltou: {problems[0]}"
+    if ids:
+        _phase("esperando o app voltar")
+        problem = wait_up(app, idle_names(app, containers))
+        if problem:
+            return made, f"a cópia foi feita, mas o app não voltou ao normal: {problem}"
+    if unsafe:
+        names = ", ".join(unsafe[0]["files"][:2])
+        return made, f"incompleto: o app também grava dentro do container ({names}), e isso não é copiado"
+    return made, ""
+
+
+def request_backup(name: str) -> str:
+    app = resolve(name)
+    enqueue(app, "backup", lambda: run_backup(app, "manual"))
+    return app
+
+
+# ---------- restauração ----------
+
+def request_restore(name: str, snapshot_id: str, after: Callable[[dict], str] | None = None) -> str:
+    """Pede a restauração. after roda com os dados prontos, antes de o app subir, e devolve um aviso ou vazio."""
+    app = resolve(name)
+    chosen = next((s for s in _visible(_repository(_load()).snapshots(app)) if s["id"] == snapshot_id), None)
+    if chosen is None:
+        raise LookupError("Esse backup não existe mais.")
+    enqueue(app, "restore", lambda: run_restore(app, chosen, after))
+    return app
+
+
+def run_restore(app: str, chosen: dict, after: Callable[[dict], str] | None = None) -> None:
+    try:
+        warning = _restore(app, chosen, after)
+    except Exception as exc:
+        text = str(exc) if isinstance(exc, (BackupError, kopia.KopiaError)) else f"erro inesperado ({type(exc).__name__}: {exc})"
+        _update_app(app, restored={"state": "failed", "at": _now(), "message": text, "from": chosen["at"]})
+        _log("backup", f"restauração de {app} falhou: {text}")
+        raise BackupError(text) from exc
+    _update_app(app, restored={"state": "warning" if warning else "ok", "at": _now(), "message": warning, "from": chosen["at"]})
+    _log("backup", f"dados de {app} restaurados do backup de {chosen['at'][:16]}" + (f", com aviso: {warning}" if warning else ""))
+
+
+def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str:
+    if _deploying(app):
+        raise BackupError("há um deploy em andamento neste app")
+    containers = _containers()
+    state = _load()
+    folders = [f for f in _chosen(app, containers, state) if not f["blocked"]]
+    pairs, missing = app_folders.match(chosen["info"].get("folders") or [], folders)
+    if missing or not pairs:
+        lost = ", ".join(sorted({u["dest"] for f in missing for u in f["uses"]})) or "nenhuma pasta"
+        raise BackupError(f"o app não usa mais as pastas deste backup ({lost}). Nada foi alterado")
+    repo = _repository(state)
+    repo.connect()
+    targets = [t for _, t in pairs]
+
+    # Tudo que pode dar errado sem tocar nos dados vem antes de parar o app.
+    _phase("conferindo o backup inteiro")
+    repo.verify(chosen["id"], 100)
+    probe = _probe(targets, 1800)
+    current = [v["size"] for v in probe.values()]
+    now_size = None if None in current else sum(current)
+    _check_space(repo, app, now_size, repo.snapshots(app))
+    if chosen["size"] - now_size > min(v["free"] for v in probe.values()):
+        raise BackupError("os dados do backup não cabem no disco do app. Nada foi alterado")
+
+    try:
+        _phase("guardando o estado atual")
+        ids = _stop(app, [t["path"] for t in targets], containers)
+        safety = _copy(repo, app, targets, containers, "antes de restaurar")
+        undo = {"root": safety["root"], "folders": [{k: t[k] for k in ("key", "kind", "source")} for t in targets]}
+        _update(lambda s: s["journal"].update(undo=undo))
+        _phase("restaurando os dados")
+        try:
+            repo.restore(chosen["root"], pairs)
+        except Exception as exc:
+            _phase("desfazendo a restauração")
+            try:
+                repo.restore(safety["root"], [(t, t) for t in targets])
+            except Exception as again:
+                raise BackupError(
+                    f"{exc}. Também não deu para devolver os dados de antes ({again}). O app fica parado, "
+                    "e o painel tenta de novo na próxima operação ou ao reiniciar"
+                ) from again
+            _update(lambda s: s["journal"].update(undo=None))
+            raise BackupError(f"{exc}. Os dados de antes foram devolvidos") from exc
+        _update(lambda s: s["journal"].update(undo=None))
+        warning = after(chosen) if after else ""
+    finally:
+        problems = _resume()
+    if problems:
+        return f"os dados voltaram, mas o app não subiu: {problems[0]}"
+    if not ids:
+        return warning  # O app já estava parado.
+    _phase("esperando o app voltar")
+    problem = wait_up(app, idle_names(app, containers))
+    if problem:
+        return f"os dados voltaram, mas o app não ficou de pé: {problem}. O estado anterior está no backup marcado como antes de restaurar"
+    return warning
+
+
+def recover() -> None:
+    """Termina o que um painel encerrado no meio deixou: desfaz a restauração parcial e religa os apps."""
+    state = _load()
+    journal = state["journal"]
+    if not journal:
+        return
+    app = journal["app"]
+    if journal.get("undo"):
+        folders = journal["undo"]["folders"]
+        _repository(state).restore(journal["undo"]["root"], [(f, f) for f in folders])
+        _log("backup", f"restauração de {app} foi interrompida e desfeita")
+    problems = _start(journal["stopped"])
+    message = "o painel foi reiniciado durante a operação" + (f", e o app não voltou: {problems[0]}" if problems else "")
+    _update_app(app, last={"state": "failed", "at": _now(), "message": message})
+    _log("backup", f"{app}: {message}")
+
+
+# ---------- agenda ----------
+
+def last_slot(frequency: str, hour: int, zone: str, now: datetime) -> datetime:
+    """Horário mais recente em que o backup deveria ter saído. O semanal sai no domingo."""
+    local = now.astimezone(ZoneInfo(zone))
+    slot = local.replace(hour=hour, minute=0, second=0, microsecond=0)
+    if slot > local:
+        slot -= timedelta(days=1)
+    if frequency == "weekly":
+        slot -= timedelta(days=(slot.weekday() + 1) % 7)
+    return slot
+
+
+def due(state: dict, now: datetime) -> list[str]:
+    s = state["settings"]
+    return [
+        app for app, a in state["apps"].items()
+        if FREQUENCIES.get(a.get("frequency", "off"))
+        and a.get("attempted_at", 0) < last_slot(a["frequency"], s["hour"], s["timezone"], now).timestamp()
+    ]
+
+
+def alerts() -> list[dict]:
+    """Apps com agenda cujo último backup falhou ou saiu incompleto, no formato de alerts.py."""
+    try:
+        state = _load()
+    except (OSError, ValueError):
+        return [{"key": "backup:", "kind": "backup", "app": "", "text": "Não foi possível ler a agenda de backups"}]
+    found = []
+    for app, a in state["apps"].items():
+        last = a.get("last") or {}
+        if FREQUENCIES.get(a.get("frequency", "off")) and last.get("state") in ("failed", "warning"):
+            verb = "falhou" if last["state"] == "failed" else "saiu com aviso"
+            found.append({"key": f"backup:{app}", "kind": "backup", "app": app, "text": f"Backup de {app} {verb}: {last['message']}"})
+    return found
+
+
+def paused_apps() -> set[str]:
+    """Apps que a operação em andamento parou, ou vai parar."""
+    with _wake:
+        return {_job["app"], *_job.get("pauses", [])} if _job else set()
+
+
+def _scheduler() -> None:
+    # Só depois de recuperar: uma cópia nova não pode sair por cima de uma restauração pela metade.
+    while True:
+        try:
+            host_helper.remove_leftovers()
+            recover()
+            break
+        except Exception as exc:
+            print(f"[backup] recuperação falhou, nova tentativa em 30 s: {type(exc).__name__}: {exc}", flush=True)
+            time.sleep(30)
+    threading.Thread(target=_worker, daemon=True, name="backup-worker").start()
+    while True:
+        try:
+            present = app_folders.by_app(_containers())
+            for app in due(_load(), datetime.now(timezone.utc)):
+                if app in present and not is_busy(app):
+                    enqueue(app, "backup", lambda app=app: run_backup(app, "agendado"))
+        except Exception as exc:
+            print(f"[backup] agenda: {type(exc).__name__}: {exc}", flush=True)
+        time.sleep(60)
+
+
+def start(log, deploying, version) -> None:
+    global _log, _deploying, _version
+    _log, _deploying, _version = log, deploying, version
+    threading.Thread(target=_scheduler, daemon=True, name="backup-scheduler").start()

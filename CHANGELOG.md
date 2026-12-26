@@ -3,6 +3,7 @@
 ## Não lançado
 
 ### Novidades
+- **Loja com domínio:** o login do Authelia só é oferecido quando ele está ligado no servidor. Sem ele, o app é publicado sem tela de login na frente, depois de uma confirmação.
 - **Imagens da Loja:** o catálogo não tenta mais adivinhar a imagem pelo nome do app. As conhecidas foram conferidas no registro; nos demais apps a pessoa informa a imagem.
 - **Conferência antes de publicar:** a Loja valida o YAML, procura as imagens no registro e avisa quando o disco tem menos de 3 GB livres. Arquivo com erro ou imagem inexistente não é publicado.
 - **Instalação em abas:** Formulário e YAML, com edição do arquivo e indicação da linha com erro.
@@ -27,6 +28,7 @@
 - **Opções de instalação:** porta no servidor, variáveis (com senha guardada só no Komodo) e, em Opções avançadas, portas adicionais, pastas do servidor, dispositivos, rede, reinício, memória, CPU, comando e permissões. O que dá acesso ao servidor pede confirmação e só administrador publica. Publicar de novo abre com as escolhas atuais.
 - **Ícones legíveis:** ícones de apps que sumiriam no fundo do tema ganham uma base clara ou escura.
 - **Catálogo conferido:** 139 apps populares têm imagem, porta e descrição próprias. Antes eram 8.
+- **Backup por app:** cada app tem uma aba Backup, com cópia na hora ou por agenda, pastas escolhidas, cópias guardadas e restauração. O app para durante a cópia, para bancos de dados saírem inteiros. Restaurar guarda antes o estado atual e se desfaz sozinho se falhar.
 - **Carregamento com o carrinho:** toda espera mostra a marca e um carrinho percorrendo a estrada. Quem pede menos movimento no sistema vê o carrinho parado.
 - **Favicon e ícone na tela inicial:** o painel tem ícone na aba do navegador, no atalho do celular e nas notificações push.
 - **Ícones consistentes:** cada assunto usa sempre o mesmo ícone, com a mesma espessura de linha em qualquer tamanho.

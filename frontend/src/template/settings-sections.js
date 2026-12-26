@@ -1,6 +1,6 @@
 // Seções de Configurações. A tela e a busca (Ctrl+K) leem esta lista.
 // items: blocos de cada seção que a busca também encontra. title é o título do bloco na tela; words, outras palavras.
-import { Bell, Container, KeyRound, ShieldCheck, SlidersHorizontal, Users } from 'lucide-svelte';
+import { Bell, Container, DatabaseBackup, KeyRound, ShieldCheck, SlidersHorizontal, Users } from 'lucide-svelte';
 
 export const SETTINGS_SECTIONS = [
   { id: 'geral', icon: SlidersHorizontal, items: [
@@ -12,6 +12,10 @@ export const SETTINGS_SECTIONS = [
   { id: 'notificacoes', icon: Bell, items: [
     { title: 'Canais de notificação', words: 'ntfy telegram mqtt push alerta aviso' },
     { title: 'Quando avisar', words: 'limite disco memória temperatura silêncio silenciar alerta espera' },
+  ] },
+  { id: 'backup', icon: DatabaseBackup, admin: true, items: [
+    { title: 'Backup dos apps', words: 'kopia cópia restaurar agenda destino' },
+    { title: 'Chave de recuperação', words: 'senha backup kopia' },
   ] },
   { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
   { id: 'administracao', icon: ShieldCheck, admin: true, items: [

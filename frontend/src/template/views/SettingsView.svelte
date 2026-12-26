@@ -9,6 +9,7 @@
   import NotificationsModule from './settings/NotificationsModule.svelte';
   import AlertRulesModule from './settings/AlertRulesModule.svelte';
   import EnvModule from './settings/EnvModule.svelte';
+  import BackupModule from './settings/BackupModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
   import { SETTINGS_SECTIONS } from '../settings-sections.js';
@@ -75,6 +76,8 @@
       {:else if current === 'notificacoes'}
         <NotificationsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         {#if me?.role === 'admin'}<AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />{/if}
+      {:else if current === 'backup'}
+        <BackupModule />
       {:else if current === 'variaveis'}
         <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'administracao'}
