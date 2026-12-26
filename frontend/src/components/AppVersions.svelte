@@ -6,7 +6,7 @@
   import { Undo2, Redo2, RefreshCw, History } from 'lucide-svelte';
   import { api, apiPost } from '../lib/api.js';
   import { me, appGitops } from '../lib/live.js';
-  import { neighbors, resultTone, historyError, formatWhen } from '../lib/versions.js';
+  import { neighbors, resultTone, historyError, formatWhen, shortDigest } from '../lib/versions.js';
   import { deployResult, waitDeploy } from '../lib/deploy.js';
   import { publishTone } from '../lib/store-install.js';
   import ComposeDiff from './ComposeDiff.svelte';
@@ -18,6 +18,7 @@
   let error = '';
   let pending = null;
   let accepted = false; // confirmação de perda de dados, pedida quando a versão traz data_risk
+  let opened = ''; // versão com os detalhes abertos
   let shown = ''; // versão com a diferença aberta na lista
   const diffs = new Map(); // sha -> promessa; limpo quando a versão atual muda
   let busy = false;
@@ -122,12 +123,14 @@
   {:else}
     {#if $me.data && !isAdmin}<p class="muted">Só administradores trocam a versão de um app.</p>{/if}
     <ul class="list">
-      {#each history.versions as v (v.sha)}
+      {#each history.versions as v, i (v.sha)}
         <li class="row" class:current={v.current} aria-current={v.current ? 'true' : undefined}>
           <div class="info">
             <div class="subject">{v.subject}</div>
-            <div class="meta"><code>{v.sha.slice(0, 7)}</code> · {formatWhen(v.at)}</div>
+            <div class="meta"><code>{v.sha.slice(0, 7)}</code> · {formatWhen(v.at, undefined, true)} · por {v.by} · {v.origin}</div>
+            <div class="meta">{v.images.map((i) => i.image.split('@')[0]).join(', ')}</div>
           </div>
+          <button class="vl-btn vl-btn-sm" type="button" aria-expanded={opened === v.sha} aria-label={`Detalhes da versão ${v.sha.slice(0, 7)}`} on:click={() => (opened = opened === v.sha ? '' : v.sha)}>Detalhes</button>
           {#if v.current}
             <div class="nav">
               <span class="vl-badge vl-badge-green">atual</span>
@@ -139,6 +142,20 @@
               {#if isAdmin}<button class="vl-btn vl-btn-sm" aria-expanded={shown === v.sha} aria-label={`Comparar a versão ${v.sha.slice(0, 7)} com a atual`} on:click={() => (shown = shown === v.sha ? '' : v.sha)}>Comparar</button>{/if}
               <button class="vl-btn vl-btn-sm" disabled={locked} aria-label={v.pinned ? undefined : `Aplicar a versão ${v.sha.slice(0, 7)}`} on:click={() => ask(v)}>{v.pinned ? 'Voltar a atualizar' : 'Aplicar'}</button>
             </div>
+          {/if}
+          {#if opened === v.sha}
+            <dl class="detail">
+              <div><dt>Publicada em</dt><dd>{formatWhen(v.at, undefined, true)}</dd></div>
+              <div><dt>Por</dt><dd>{v.by}</dd></div>
+              <div><dt>Origem</dt><dd>{v.origin}</dd></div>
+              <div><dt>Commit</dt><dd><code>{v.sha}</code></dd></div>
+              <div class="full"><dt>{v.current ? 'Itens desta versão' : 'Vai entrar com esta versão'}</dt><dd>
+                <ul>{#each v.images as i}<li><strong>{i.service}</strong> <code>{i.image.split('@')[0]}</code> <small>{i.digest ? shortDigest(i.digest) : 'digest não registrado'}</small></li>{/each}</ul></dd></div>
+              <div class="full"><dt>Instalado agora</dt><dd>
+                {#if history.running.length}<ul>{#each history.running as i}<li><strong>{i.service}</strong> <code>{i.image}</code> <small>{shortDigest(i.digest)}</small></li>{/each}</ul>{:else}Nada em execução, ou o Docker não respondeu.{/if}</dd></div>
+              {#if v.installed}<div class="full"><dt>Instalado antes desta versão</dt><dd>{#if v.installed.length}<ul>{#each v.installed as item}<li><code>{item}</code></li>{/each}</ul>{:else}Nada: foi a primeira instalação.{/if}</dd></div>{/if}
+              <div class="full"><dt>O que mudou da versão anterior</dt><dd>{#if v.changes.length}<ul>{#each v.changes as c}<li>{c}</li>{/each}</ul>{:else}{i === history.versions.length - 1 ? 'É a primeira versão.' : 'Só a formatação do arquivo.'}{/if}</dd></div>
+            </dl>
           {/if}
           {#if shown === v.sha}
             <div class="diff">
@@ -170,6 +187,12 @@
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
   .diff { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .diff small { font-size: 12px; color: var(--vl-text-muted); }
+  .detail { flex: 1 1 100%; min-width: 0; margin: 0; padding-top: 8px; border-top: 1px solid var(--vl-border); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; font-size: 13px; }
+  .detail .full { grid-column: 1 / -1; }
+  .detail dt { font-size: 12px; color: var(--vl-text-muted); }
+  .detail dd { margin: 0; overflow-wrap: anywhere; }
+  .detail ul { margin: 0; padding-left: 16px; }
+  .detail small { color: var(--vl-text-muted); }
   .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 10px; border-radius: 10px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
   .row.current { border-color: var(--vl-green); }
   .info { flex: 1 1 160px; min-width: 0; }

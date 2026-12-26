@@ -17,6 +17,8 @@
 
 ### Loja e aparência
 - **Endereço testado depois de instalar:** com domínio, a Loja dizia que o app estava instalado mesmo quando o endereço levava a outro servidor e respondia 404. Agora ela confere se o domínio chega a este servidor e, se não chega, mostra o que ajustar. O painel do app faz o mesmo teste.
+- **Endereço criado na Cloudflare:** em servidor com túnel, o painel pode incluir o endereço do app no túnel e no DNS. Precisa de um token da API, guardado no servidor, e mostra o que vai mudar antes de você confirmar.
+- **Versões com mais detalhes:** cada versão mostra data, hora com segundos, quem publicou, origem, commit, imagens com digest e o que mudou. A descrição do commit passa a guardar o que estava instalado e o que entra.
 - **Desinstalar pela Loja:** a página de um app publicado pelo painel tem a opção de desinstalar, com a mesma escolha de manter ou apagar os dados.
 - **Banco Postgres na Loja:** escolher o Postgres não criava a senha dele, e a instalação falhava. Agora a senha já vem criada no formulário.
 - **Variáveis que o arquivo pede:** antes de publicar, a Loja lista as que estão sem valor, inclusive em um arquivo editado à mão, e não publica enquanto faltar uma obrigatória. Os valores ficam só no Komodo.
