@@ -1,6 +1,5 @@
 import asyncio
 import hashlib
-import hmac
 import json
 import os
 import re
@@ -42,6 +41,7 @@ import wallpapers
 import auth as authn
 from version import COMMIT, VERSION
 import setup_store as setupdb
+import terminal
 from suggestions import pick_suggestions
 
 app = FastAPI(title="VerticeLab")
@@ -2554,98 +2554,83 @@ def toggle_geoblock(app_id: str, enabled: bool = Query(...), countries: str = Qu
     )
 
 
-# ---------- v2.9: terminal web por container (WebSocket, token obrigatório) ----------
-TERMINAL_TOKEN = os.getenv("TERMINAL_TOKEN", "")
+# ---------- terminal web por container (WebSocket, só administrador e com a senha) ----------
+def _open_shell(name: str) -> terminal.Shell:
+    client = docker.from_env()
+    try:
+        container = client.containers.get(name)
+    except docker.errors.NotFound:
+        raise app_control.AppError(f"O container {name} não foi encontrado.")
+    if container.labels.get(app_control.PROJECT_LABEL) == app_control.PLATFORM_PROJECT or name.lower() in PROTECTED_CONTAINERS:
+        raise app_control.AppError(f"{name} faz parte do VerticeLab e não abre terminal.")
+    if container.status != "running":
+        raise app_control.AppError(f"{name} não está rodando.")
+    return terminal.Shell(client, container)
 
 
 @app.websocket("/ws/terminal/{name}")
 async def terminal_ws(websocket: WebSocket, name: str):
+    """Primeira mensagem: {"password": "..."}. Depois, o protocolo de terminal.py."""
     # Anti cross-site WebSocket: a origem do navegador precisa ser o mesmo host.
     origin = websocket.headers.get("origin", "")
     if origin and urlparse(origin).netloc != websocket.headers.get("host", ""):
         await websocket.close(code=1008)
         return
-    # Exige sessão de login (o middleware HTTP não cobre WebSocket).
-    if not authn.user_from_token(websocket.cookies.get(authn.SESSION_COOKIE)):
+    # O middleware HTTP não cobre WebSocket: sessão e troca de senha pendente são conferidas aqui.
+    token = websocket.cookies.get(authn.SESSION_COOKIE)
+    user = authn.user_from_token(token)
+    if not user or user["must_change_password"] or not CONTAINER_NAME_RE.match(name):
         await websocket.close(code=1008)
         return
-    if not TERMINAL_TOKEN:
-        await websocket.accept()
-        await websocket.send_text("Terminal desativado: defina TERMINAL_TOKEN em infra/.env.\r\n")
+
+    def still_admin() -> bool:
+        actor = authn.user_from_token(token)
+        return bool(actor) and authn.user_role(authn.get_user(actor["username"]) or {}) == "admin"
+
+    async def refuse(message: str) -> None:
+        await websocket.send_text(json.dumps({"error": message}))
         await websocket.close(code=1008)
-        return
-    if not CONTAINER_NAME_RE.match(name) or name.lower() in PROTECTED_CONTAINERS:
-        await websocket.close(code=1008)
-        return
 
     await websocket.accept()
     try:
-        auth = json.loads(await asyncio.wait_for(websocket.receive_text(), timeout=10))
-        token_ok = hmac.compare_digest(str(auth.get("token", "")), TERMINAL_TOKEN)
-    except Exception:
-        token_ok = False
-    if not token_ok:
-        await websocket.send_text("[acesso negado]\r\n")
-        await websocket.close(code=1008)
-        _log_activity("terminal", f"tentativa negada em {name}")
+        first = json.loads(await asyncio.wait_for(websocket.receive_text(), timeout=15))
+        password = str(first.get("password", ""))
+    except WebSocketDisconnect:
+        return
+    except (asyncio.TimeoutError, ValueError, AttributeError):
+        await refuse("Digite a sua senha para abrir o terminal.")
+        return
+    action = f"terminal em {name}"
+    try:
+        await asyncio.to_thread(_confirm_admin, websocket, password)
+        # Registra antes de abrir: sem registro, não há terminal.
+        host_admin.record(user["username"], action, "pedido")
+        shell = await asyncio.to_thread(_open_shell, name)
+    except HTTPException as exc:
+        _log_activity("terminal", f"recusado para {user['username']} em {name}")
+        await refuse(str(exc.detail))
+        return
+    except app_control.AppError as exc:
+        host_admin.record(user["username"], action, f"falhou: {exc}")
+        await refuse(str(exc))
+        return
+    except (docker.errors.DockerException, OSError) as exc:
+        print(f"[terminal] {type(exc).__name__}: {exc}", flush=True)
+        await refuse("Não foi possível abrir o terminal deste container.")
         return
 
+    _log_activity("terminal", f"{user['username']} abriu o terminal de {name}")
     try:
-        client = docker.from_env()
-        container = client.containers.get(name)
-        if container.status != "running":
-            await websocket.send_text("Container não está em execução.\r\n")
-            await websocket.close(code=1008)
-            return
-        exec_id = client.api.exec_create(name, ["/bin/sh"], stdin=True, tty=True)["Id"]
-        raw = client.api.exec_start(exec_id, socket=True, tty=True)
-        sock = getattr(raw, "_sock", raw)
-    except Exception as exc:
-        await websocket.send_text(f"Falha ao abrir sessão: {exc}\r\n")
-        await websocket.close(code=1011)
-        return
-
-    _log_activity("terminal", f"sessão aberta em {name}")
-    loop = asyncio.get_running_loop()
-    queue: asyncio.Queue = asyncio.Queue()
-    stop = threading.Event()
-
-    def reader() -> None:
-        try:
-            while not stop.is_set():
-                data = sock.recv(4096)
-                if not data:
-                    break
-                loop.call_soon_threadsafe(queue.put_nowait, data)
-        except Exception:
-            pass
-        finally:
-            loop.call_soon_threadsafe(queue.put_nowait, None)
-
-    threading.Thread(target=reader, daemon=True).start()
-
-    async def pump_out() -> None:
-        while True:
-            data = await queue.get()
-            if data is None:
-                break
-            await websocket.send_text(data.decode("utf-8", "replace"))
-
-    out_task = asyncio.create_task(pump_out())
+        await websocket.send_text(json.dumps({"ready": True}))
+        reason = await terminal.serve(websocket, shell, still_admin)
+    except WebSocketDisconnect:
+        await asyncio.to_thread(shell.close)
+        reason = "fechado"
+    host_admin.record(user["username"], action, f"encerrado: {reason}")
     try:
-        while True:
-            msg = await websocket.receive_text()
-            sock.sendall(msg.encode("utf-8"))
-    except (WebSocketDisconnect, Exception):
-        pass
-    finally:
-        stop.set()
-        out_task.cancel()
-        try:
-            sock.close()
-        except Exception:
-            pass
-        _log_activity("terminal", f"sessão encerrada em {name}")
+        await websocket.close(code=1000, reason=reason)
+    except RuntimeError:
+        pass  # O navegador já tinha saído.
 
 
 BASE_DIR = Path(__file__).resolve().parent
