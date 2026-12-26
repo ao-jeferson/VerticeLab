@@ -64,4 +64,7 @@
   .user-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; }
   .user-form { display: grid; grid-template-columns: 1fr 1fr 130px auto; gap: 8px; }
   @media (max-width: 900px) { .user-form { grid-template-columns: 1fr; } }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .user-form { grid-template-columns: minmax(0, 1fr); }
+  :global(.mobile-shell) .user-row > div { min-width: 0; overflow-wrap: anywhere; }
 </style>

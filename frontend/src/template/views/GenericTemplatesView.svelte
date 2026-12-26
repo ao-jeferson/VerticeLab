@@ -223,4 +223,7 @@
   .token-text code, .token-value { font-size: 11.5px; color: var(--vl-text-muted); }
   .token-value { text-align: right; font-variant-numeric: tabular-nums; }
   .more { align-self: center; }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .card-head { flex-wrap: wrap; }
+  :global(.mobile-shell) .card-head > :first-child { flex: 1 1 200px; }
 </style>

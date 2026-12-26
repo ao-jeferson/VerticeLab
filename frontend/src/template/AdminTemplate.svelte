@@ -1,21 +1,15 @@
 <script>
   import { onMount } from 'svelte';
   import './template.css';
-  import { themeState, resolvedTheme, activeRoute, hostDetail, appPanel, WALLPAPERS } from './store.js';
+  import { themeState, resolvedTheme, hostDetail, appPanel, WALLPAPERS } from './store.js';
   import { resolveTheme } from '../lib/contrast.js';
   import { uploadUrl } from '../lib/wallpaper-upload.js';
   import { measureWallpaper } from '../lib/wallpaper.js';
   import Sidebar from './components/Sidebar.svelte';
   import Topbar from './components/Topbar.svelte';
-  import HomeView from './views/HomeView.svelte';
-  import GitOpsView from './views/GitOpsView.svelte';
-  import StoreView from './views/StoreView.svelte';
-  import OperationView from './views/OperationView.svelte';
-  import AppearanceView from './views/AppearanceView.svelte';
-  import GenericTemplatesView from './views/GenericTemplatesView.svelte';
-  import SettingsView from './views/SettingsView.svelte';
   import { setLocale } from '../lib/i18n.js';
   import LoginView from './views/LoginView.svelte';
+  import Screen from './Screen.svelte';
   import MobileShell from './mobile/MobileShell.svelte';
   import SetupWizard from '../components/SetupWizard.svelte';
   import SetupProblem from '../components/SetupProblem.svelte';
@@ -131,23 +125,7 @@
       <div class="main-area">
         <Topbar />
         <main class="content">
-          {#if $activeRoute === 'inicio'}
-            <HomeView />
-          {:else if $activeRoute === 'gitops'}
-            <GitOpsView />
-          {:else if $activeRoute === 'loja'}
-            <StoreView onOpenApps={() => activeRoute.set('gitops')} />
-          {:else if $activeRoute === 'operacao'}
-            <OperationView />
-          {:else if $activeRoute === 'configuracoes'}
-            <SettingsView />
-          {:else if $activeRoute === 'aparencia'}
-            <AppearanceView />
-          {:else if $activeRoute === 'uikit'}
-            <GenericTemplatesView />
-          {:else if $activeRoute === 'login'}
-            <LoginView />
-          {/if}
+          <Screen />
         </main>
       </div>
     </div>

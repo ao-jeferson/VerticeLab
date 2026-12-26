@@ -481,3 +481,12 @@ body {
   font-size: 13px;
   color: var(--vl-text-muted);
 }
+
+/* Celular: alvo de toque maior, e campo com 16px para o iOS não dar zoom ao focar. */
+.mobile-shell .vl-btn { min-height: 40px; }
+.mobile-shell .vl-input,
+.mobile-shell .vl-select { font-size: 16px; }
+@media (max-width: 768px) {
+  .vl-root .vl-input,
+  .vl-root .vl-select { font-size: 16px; }
+}

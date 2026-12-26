@@ -49,4 +49,8 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; }
   .grid.compact { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
   p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .tools .vl-input { flex: 1; width: auto; min-width: 0; }
+  :global(.mobile-shell) .chips { order: 1; flex: 1 1 100%; }
+  :global(.mobile-shell) .chip { min-height: 38px; }
 </style>
