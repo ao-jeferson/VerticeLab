@@ -1,23 +1,25 @@
 <script>
   import { copyText } from '../../lib/clipboard.js';
-  import { onDestroy, onMount } from 'svelte';
-  import { ArrowLeft, Search, ShoppingBag, Copy } from 'lucide-svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
+  import { ArrowLeft, Copy, ExternalLink, Search, ShoppingBag } from 'lucide-svelte';
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
-  import { installDefaults, installFromPublished, installPayload, publishTone, catalogQuery } from '../../lib/store-install.js';
+  import { catalogQuery, imageUrl, installDefaults, installFromPublished, installPayload, missingRequired, publishTone } from '../../lib/store-install.js';
   import Loading from '../../components/Loading.svelte';
   import InstallAdvanced from '../../components/InstallAdvanced.svelte';
   import InstallRows from '../../components/InstallRows.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
-  import { storeApp } from '../store.js';
+  import ComposeCheck from '../../components/ComposeCheck.svelte';
+  import { storeApp, storePlace } from '../store.js';
 
   // Leva à tela do app publicado (cada layout tem a sua navegação).
   export let onOpenApps = () => {};
 
   let list = null, listError = '', loading = false;
-  let q = '', category = '', page = 1;
+  let { q, category, sort, page, anchor } = $storePlace;
+  let root;
   let request = 0, timer;
   let suggestions = null; // sorteadas ao entrar na Loja; filtrar ou voltar de um app não troca
 
@@ -27,10 +29,12 @@
     page = nextPage;
     loading = true;
     try {
-      const data = await api(catalogQuery({ q, category, page }));
+      const data = await api(catalogQuery({ q, category, sort, page }));
       if (id !== request) return; // uma busca mais nova já saiu
       list = data;
+      storePlace.set({ q, category, sort, page, anchor });
       listError = '';
+      restorePlace();
     } catch (e) {
       if (id === request) listError = `Catálogo indisponível agora: ${e.message}`;
     } finally {
@@ -43,30 +47,64 @@
   }
   function pick(cat) {
     category = cat;
+    anchor = null;
     load(1);
   }
+  // Guarda o cartão que serve de referência e a altura dele na tela, para voltar ao mesmo ponto.
+  let placeTimer;
+  function savePlace(id = '') {
+    const cards = [...(root?.querySelectorAll('[data-app]') ?? [])];
+    const card = cards.find((c) => c.dataset.app === id) ?? cards.find((c) => c.getBoundingClientRect().top >= 0);
+    const found = card && (id || window.scrollY > 0) ? { id: card.dataset.app, top: card.getBoundingClientRect().top } : null;
+    storePlace.set({ q, category, sort, page, anchor: found });
+    return found;
+  }
+  // Salva ao parar de rolar: ao sair da Loja, a tela pode voltar ao topo antes de este componente fechar.
+  function onScroll() {
+    clearTimeout(placeTimer);
+    placeTimer = setTimeout(() => { if (!app && !anchor) savePlace(); }, 100);
+  }
+  async function restorePlace() {
+    if (!anchor || app) return;
+    await tick();
+    const card = anchor && root?.querySelector(`[data-app="${CSS.escape(anchor.id)}"]`);
+    if (card) window.scrollBy(0, card.getBoundingClientRect().top - anchor.top);
+  }
+  // As sugestões chegam depois e empurram o catálogo: acerta de novo, se a pessoa ainda não rolou.
+  $: if (suggestions) restorePlace();
+  const releasePlace = () => { if (!app) anchor = null; };
+
   onMount(() => {
-    load(1);
+    load(page);
   });
-  onDestroy(() => clearTimeout(timer));
+  onDestroy(() => {
+    clearTimeout(timer);
+    clearTimeout(placeTimer);
+  });
 
   $: categories = Object.entries(list?.counts ?? {}).filter(([name]) => name);
 
   // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
   let app = null, detail = null, form = null;
-  let dataWarning = null, risks = [], reading = false;
+  let dataWarning = null, risks = [], check = null, reading = false, published = false;
+  let tab = 'form', yaml = '', formEl, editor;
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
+  // Editado à mão: o arquivo da aba YAML vale no lugar do que o formulário geraria.
+  $: edited = !!compose && yaml !== compose;
   // As confirmações não mudam o compose: ficam fora da comparação com a revisão.
-  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false })) : '';
-  $: ready = !!compose && payloadKey === previewed;
+  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null)) : '';
+  $: ready = !!compose && payloadKey === previewed && !check?.errors.length;
+  $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
   $: byIp = list?.domain === '';
   $: if (byIp && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   $: host = form ? `${form.subdomain.trim().toLowerCase() || app.id}.${list?.domain ?? 'seu domínio'}` : '';
 
   function open(item) {
+    if (!app && root) anchor = savePlace(item.id);
     app = item;
     form = installDefaults(item);
+    tab = 'form'; yaml = ''; check = null; published = false;
     detail = null; dataWarning = null; risks = []; reading = true; compose = ''; previewed = ''; busy = ''; error = ''; result = null; copied = false;
     window.scrollTo({ top: 0 });
     api(`/api/catalog/${encodeURIComponent(item.id)}`)
@@ -74,7 +112,7 @@
       .catch(() => { if (app === item) detail = {}; });
     // Publicado antes: abre com as escolhas que estão no Git, para não perder nenhuma ao publicar de novo.
     api(`/api/apps/${encodeURIComponent(item.id)}/options`)
-      .then((r) => { if (app === item && r.current) form = installFromPublished(item, r.current); })
+      .then((r) => { if (app === item && r.current) { form = installFromPublished(item, r.current); published = true; } })
       .catch((e) => { if (app === item) error = `Não foi possível ler a instalação atual deste app. ${e.message}`; })
       .finally(() => { if (app === item) reading = false; });
   }
@@ -83,24 +121,55 @@
   function close() {
     app = null;
     form = null;
+    restorePlace();
+    load(page); // atualiza o selo Instalado, na mesma página
   }
 
+  // Gera o arquivo pelo formulário, ou confere o que foi editado à mão, e mostra na aba YAML.
   async function preview() {
-    const item = app, key = payloadKey;
+    const item = app, manual = edited;
+    if (!manual) {
+      const missing = missingRequired(item, form, published);
+      if (missing.length) { error = `Preencha ${missing.join(', ')}. O app não inicia sem isso.`; return; }
+    }
+    const key = payloadKey;
     busy = 'preview'; error = ''; result = null; copied = false;
     try {
       const r = await apiPost('/api/publish/preview', JSON.parse(key));
       if (app !== item) return;
-      compose = r.compose;
+      if (!manual) compose = yaml = r.compose;
       dataWarning = r.data_warning;
       risks = r.risks ?? [];
-      form.accept_risks = false;
+      check = { errors: r.errors ?? [], warnings: r.warnings ?? [], images: r.images ?? [] };
+      form.accept_risks = form.accept_image = form.accept_data_loss = false;
       previewed = key;
+      tab = 'yaml';
     } catch (e) {
-      if (app === item) { compose = ''; error = e.message; }
+      if (app === item) error = e.message;
     } finally {
       if (app === item) busy = '';
     }
+  }
+
+  function openYaml() {
+    if (busy || tab === 'yaml') return;
+    if (edited || result || payloadKey === previewed) tab = 'yaml';
+    else if (formEl.reportValidity()) preview();
+  }
+  function discard() {
+    yaml = compose = previewed = '';
+    check = null; error = ''; tab = 'form';
+  }
+  function goToLine(line) {
+    const start = yaml.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
+    const end = yaml.indexOf('\n', start);
+    editor.focus();
+    editor.setSelectionRange(start, end < 0 ? yaml.length : end);
+    editor.scrollTop = (line - 4) * parseFloat(getComputedStyle(editor).lineHeight);
+  }
+  function moveTab(e) {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    if (tab === 'form') openYaml(); else tab = 'form';
   }
 
   async function publish() {
@@ -108,7 +177,7 @@
     const item = app;
     busy = 'publish'; error = '';
     try {
-      const r = await apiPost('/api/publish', { ...JSON.parse(previewed), accept_data_loss: form.accept_data_loss, accept_risks: form.accept_risks });
+      const r = await apiPost('/api/publish', { ...JSON.parse(previewed), accept_data_loss: form.accept_data_loss, accept_risks: form.accept_risks, accept_image: form.accept_image });
       suggestions = suggestions?.filter((a) => a.id !== item.id) ?? null;
       if (app !== item) return;
       // O Komodo instala em segundo plano: só é sucesso quando ele termina sem erro.
@@ -129,12 +198,14 @@
   }
 
   async function copy() {
-    copied = await copyText(compose);
+    copied = await copyText(yaml);
     if (!copied) error = 'Não foi possível copiar. Selecione o texto e copie manualmente.';
   }
 </script>
 
-<section class="store">
+<svelte:window on:scroll|passive={onScroll} on:wheel|passive={releasePlace} on:pointerdown={releasePlace} on:touchmove|passive={releasePlace} on:keydown={releasePlace} />
+
+<section class="store" bind:this={root}>
   {#if app}
     <div>
       <button class="vl-btn vl-btn-sm" type="button" disabled={busy === 'publish'} on:click={close}><ArrowLeft size={14} /> Voltar à Loja</button>
@@ -149,17 +220,41 @@
         </div>
       </div>
       <p class="st-desc">{#if detail}{detail.description || 'Sem descrição no catálogo.'}{:else}<Loading inline text="Carregando detalhes…" />{/if}</p>
-      {#if detail && !detail.description}
-        <p class="st-note">Este app não está entre os destaques: imagem, porta e pasta de dados são palpites. Se a pasta de dados estiver errada, o app perde tudo ao ser atualizado. Confira na documentação dele antes de publicar.</p>
+      {#if detail}
+        <dl class="st-facts">
+          <div><dt>Imagem</dt><dd><code>{app.image || 'não conhecida'}</code></dd></div>
+          {#if app.image}<div><dt>Porta interna</dt><dd>{app.port}</dd></div>{/if}
+          {#if app.image}<div><dt>Dados em</dt><dd>{app.volumes?.length ? app.volumes.join(', ') : 'não guarda dados'}</dd></div>{/if}
+        </dl>
+        <div class="st-links">
+          <a href="https://selfh.st/apps/" target="_blank" rel="noopener">Procurar no selfh.st <ExternalLink size={13} /></a>
+          {#if app.image && imageUrl(app.image)}<a href={imageUrl(app.image)} target="_blank" rel="noopener">Página da imagem <ExternalLink size={13} /></a>{/if}
+        </div>
       {/if}
+      {#if detail && !app.image}
+        <p class="st-note">O catálogo não sabe qual é a imagem deste app. Copie o nome dela, a porta e as pastas de dados da documentação oficial.</p>
+      {:else if detail && !detail.description}
+        <p class="st-note">A imagem existe no registro, mas não instalamos este app para testar. Confira a porta e as pastas de dados na documentação: com a pasta errada, o app perde tudo ao ser atualizado.</p>
+      {/if}
+      {#if app.defaults?.note}<p class="st-muted">{app.defaults.note}</p>{/if}
       {#if app.installed}
         <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, e as escolhas abaixo já vêm dele. Outros ajustes feitos à mão no arquivo e o geoblock são perdidos.</p>
       {/if}
     </div>
 
-    <form class="st-panel vl-glass" on:submit|preventDefault={preview} aria-label={`Instalar ${app.name}`}>
+    <!-- svelte-ignore a11y-interactive-supports-focus -->
+    <div class="vl-tabs" role="tablist" aria-label="Configuração da instalação" on:keydown={moveTab}>
+      <button type="button" role="tab" id="st-tab-form" aria-controls="st-form" aria-selected={tab === 'form'} on:click={() => (tab = 'form')}>Formulário</button>
+      <button type="button" role="tab" id="st-tab-yaml" aria-controls="st-yaml" aria-selected={tab === 'yaml'} disabled={reading} on:click={openYaml}>YAML{edited ? ' (editado)' : ''}</button>
+    </div>
+
+    <div id="st-form" role="tabpanel" hidden={tab !== 'form'} aria-labelledby="st-tab-form">
+    <form class="st-panel vl-glass" bind:this={formEl} on:submit|preventDefault={preview} aria-label={`Instalar ${app.name}`}>
       <h2>Instalar</h2>
-      <fieldset disabled={!!busy || !!result || reading}>
+      {#if edited}
+        <div class="st-note">O arquivo foi editado na aba YAML e vale no lugar deste formulário. <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy || !!result} on:click={discard}>Descartar a edição</button></div>
+      {/if}
+      <fieldset disabled={!!busy || !!result || reading || edited}>
         <div class="st-fields">
           <label>Imagem Docker<input class="vl-input" bind:value={form.image} required /></label>
           <label>Porta interna<input class="vl-input" type="number" min="1" max="65535" bind:value={form.port} required /></label>
@@ -204,19 +299,24 @@
         </InstallRows>
         <InstallAdvanced bind:options={form.options} port={form.port} hasDomain={!byIp} />
         <div>
-          <button class="vl-btn" class:vl-btn-primary={!ready} type="submit">{#if busy === 'preview'}<Loading inline text="Gerando…" />{:else}{ready ? 'Gerar de novo' : 'Revisar instalação'}{/if}</button>
+          <button class="vl-btn" class:vl-btn-primary={!edited} type="submit">{#if busy === 'preview'}<Loading inline text="Gerando…" />{:else}Revisar instalação{/if}</button>
         </div>
       </fieldset>
-      {#if error && !compose}<p class="st-msg st-err" role="alert">{error}</p>{/if}
+      {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
     </form>
+    </div>
 
-    {#if compose}
-      <div class="st-panel vl-glass">
+    {#if tab === 'yaml'}
+      <div class="st-panel vl-glass" id="st-yaml" role="tabpanel" aria-labelledby="st-tab-yaml">
         <div class="st-row">
           <h2>docker-compose.yml</h2>
-          <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={14} /> {copied ? 'Copiado' : 'Copiar'}</button>
+          <div class="st-actions">
+            {#if edited && !result}<button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={discard}>Descartar a edição</button>{/if}
+            <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={14} /> {copied ? 'Copiado' : 'Copiar'}</button>
+          </div>
         </div>
-        <pre class="st-code">{compose}</pre>
+        <textarea class="vl-input st-code st-yaml" rows="20" wrap="off" spellcheck="false" autocapitalize="none" aria-label="Conteúdo do docker-compose.yml" readonly={!!busy || !!result} bind:this={editor} bind:value={yaml}></textarea>
+        {#if check && payloadKey === previewed && !result}<ComposeCheck {check} onLine={goToLine} />{/if}
         {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
         {#if result}
           <p class="st-msg {publishTone(result) === 'warn' ? 'st-warn' : 'st-ok'}" role="status">
@@ -232,6 +332,9 @@
             <DataWarning name={app.id} warning={dataWarning} />
             <label class="st-check"><input type="checkbox" bind:checked={form.accept_data_loss} /> Já copiei os dados, ou não preciso deles</label>
           {/if}
+          {#if missingImages.length}
+            <label class="st-check"><input type="checkbox" bind:checked={form.accept_image} /> É uma imagem privada e o servidor já tem acesso a ela</label>
+          {/if}
           {#if risks.length}
             <div class="st-note" role="alert">
               <strong>Este app terá acesso ao servidor</strong>
@@ -241,10 +344,13 @@
           {/if}
           <p class="st-muted">Publicar grava este arquivo no repositório Git e pede o deploy ao Komodo.</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks) || (missingImages.length > 0 && !form.accept_image)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
           </div>
         {:else}
-          <p class="st-msg st-warn">O formulário mudou. Revise a instalação de novo antes de publicar.</p>
+          <p class="st-muted">{check?.errors.length && payloadKey === previewed ? 'Corrija o arquivo e valide de novo para publicar.' : 'O arquivo mudou. Valide antes de publicar.'}</p>
+          <div>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={preview}>{#if busy === 'preview'}<Loading inline text="Validando…" />{:else}Validar YAML{/if}</button>
+          </div>
         {/if}
       </div>
     {/if}
@@ -259,6 +365,14 @@
       <input class="vl-input" type="search" placeholder="Buscar na Loja…" aria-label="Buscar na Loja" bind:value={q} on:input={onSearch} />
     </label>
 
+    <label class="st-sort">Ordenar por
+      <select class="vl-select" bind:value={sort} on:change={() => { anchor = null; load(1); }}>
+        <option value="">Destaques</option>
+        <option value="az">Nome, de A a Z</option>
+        <option value="za">Nome, de Z a A</option>
+      </select>
+    </label>
+
     {#if categories.length}
       <div class="st-chips" role="group" aria-label="Categorias">
         <button type="button" class:active={category === ''} aria-pressed={category === ''} on:click={() => pick('')}>Todas ({list.counts['']})</button>
@@ -268,7 +382,7 @@
       </div>
     {/if}
 
-    {#if !q && !category && page === 1}
+    {#if !q && !category && !sort && page === 1}
       <AppSuggestions bind:apps={suggestions} onPick={open} />
       <h2>Catálogo</h2>
     {/if}
@@ -281,7 +395,7 @@
     {#if list?.apps.length}
       <div class="st-grid">
         {#each list.apps as item (item.id)}
-          <button class="st-card vl-glass" type="button" on:click={() => open(item)}>
+          <button class="st-card vl-glass" type="button" data-app={item.id} on:click={() => open(item)}>
             <SelfhIcon slug={item.id} size={34} alt="" />
             <span class="st-card-text">
               <strong>{item.name}</strong>
@@ -314,6 +428,16 @@
   .st-search :global(svg) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; }
   .st-search input { padding-left: 36px; background: var(--vl-surface-solid); }
 
+  .st-sort { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--vl-text-muted); }
+  .st-sort select { width: auto; }
+  .st-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; font-size: 13px; }
+  .st-facts dt { font-size: 12px; color: var(--vl-text-muted); }
+  .st-facts dd { margin: 0; overflow-wrap: anywhere; }
+  .st-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+  .st-links a { display: inline-flex; align-items: center; gap: 5px; color: var(--vl-accent-text); text-decoration: underline; }
+  .st-yaml { white-space: pre; overflow: auto; line-height: 1.5; resize: vertical; }
+  [hidden] { display: none; }
+
   .st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .st-chips button {
     padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; white-space: nowrap;
@@ -344,7 +468,6 @@
   form label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
   .st-panel label.st-check { flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; }
   .st-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-  pre { margin: 0; padding: 12px; border-radius: 10px; overflow: auto; max-height: 420px; border: 1px solid var(--vl-border); background: var(--vl-inset); }
 
   .st-note, .st-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
   .st-note, .st-warn { background: linear-gradient(var(--vl-amber-soft), var(--vl-amber-soft)), var(--vl-surface); border: 1px solid var(--vl-amber); }

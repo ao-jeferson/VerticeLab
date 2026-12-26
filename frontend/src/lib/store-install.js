@@ -9,26 +9,42 @@ export const CAPABILITIES = [
   'SYS_RAWIO', 'SYS_RESOURCE', 'SYS_TIME', 'SYS_TTY_CONFIG', 'SYSLOG', 'WAKE_ALARM',
 ];
 
-const defaultOptions = () => ({
-  env: DEFAULT_ENV.map(([name, value]) => ({ name, value, secret: false })),
+function randomKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return `base64:${btoa(String.fromCharCode(...bytes))}`;
+}
+
+// `defaults` do catálogo: o que o app exige para iniciar (comando e variáveis).
+const defaultOptions = (defaults = {}) => ({
+  env: [
+    ...DEFAULT_ENV.map(([name, value]) => ({ name, value, secret: false })),
+    ...(defaults.env ?? []).map((e) => ({ name: e.name, value: e.generate ? randomKey() : e.value ?? '', secret: !!e.secret })),
+  ],
   host_port: null, ports: [], host_folders: [], network: 'proxy', restart: 'unless-stopped',
-  memory_mb: null, cpu: 'normal', command: '', devices: [], capabilities: [], privileged: false,
+  memory_mb: null, cpu: 'normal', command: defaults.command ?? '', devices: [], capabilities: [], privileged: false,
 });
 
 export function installDefaults(app) {
   return {
-    image: app.image || `${app.id}:latest`,
+    image: app.image || '',
     port: app.port || 8080,
     subdomain: app.id,
     auth_mode: 'auth', // a API só aceita 'auth' ou 'public'
     rate_limit: false,
     with_postgres: false,
     volumes: (app.volumes ?? ['/data']).join('\n'),
-    options: defaultOptions(),
+    options: defaultOptions(app.defaults),
     accept_data_loss: false,
     accept_risks: false,
+    accept_image: false,
   };
 }
+
+// Instalação antiga pode não ter o que o app exige: entra no formulário, sem mexer no que já existe.
+const withDefaults = (app, env) => {
+  const names = new Set(env.map((e) => e.name));
+  return [...env, ...defaultOptions(app.defaults).env.filter((e) => !names.has(e.name) && app.defaults?.env?.some((d) => d.required && d.name === e.name))];
+};
 
 // App já publicado: o formulário abre com o que está no Git (`current` de GET /api/apps/<app>/options).
 export function installFromPublished(app, current) {
@@ -38,7 +54,7 @@ export function installFromPublished(app, current) {
     ...current,
     port: current.port ?? base.port,
     volumes: current.volumes.join('\n'),
-    options: { ...base.options, ...current.options },
+    options: { ...base.options, ...current.options, env: withDefaults(app, current.options?.env ?? base.options.env) },
   };
 }
 
@@ -58,7 +74,8 @@ function cleanOptions(o) {
 }
 
 // Corpo de POST /api/publish e /api/publish/preview (PublishRequest em app/main.py).
-export function installPayload(app, form) {
+// `yaml`: compose editado à mão, que substitui o gerado pelo formulário.
+export function installPayload(app, form, yaml = null) {
   return {
     app_id: app.id,
     image: form.image.trim(),
@@ -71,7 +88,25 @@ export function installPayload(app, form) {
     options: cleanOptions(form.options),
     accept_data_loss: form.accept_data_loss,
     accept_risks: form.accept_risks,
+    accept_image: form.accept_image,
+    ...(yaml == null ? {} : { custom_compose: yaml }),
   };
+}
+
+// Variáveis sem as quais o app não inicia. Em app já publicado a senha em branco mantém a que está no Komodo.
+export function missingRequired(app, form, published = false) {
+  const filled = new Set(form.options.env.filter((e) => e.value || (published && e.secret)).map((e) => e.name.trim()));
+  return (app.defaults?.env ?? []).filter((e) => e.required && !filled.has(e.name)).map((e) => e.name);
+}
+
+// Página da imagem no registro, para conferir versões e documentação.
+export function imageUrl(image) {
+  const path = image.trim().split('@')[0].replace(/:[^/:]*$/, '').replace(/^docker\.io\//, '');
+  if (!/^[a-z0-9._/-]+$/.test(path)) return '';
+  if (/^lscr\.io\/linuxserver\//.test(path)) return `https://hub.docker.com/r/${path.slice(8)}`;
+  if (path.startsWith('ghcr.io/')) return `https://${path}`;
+  if (/^[^/]*[.:][^/]*\//.test(path)) return '';
+  return `https://hub.docker.com/${path.includes('/') ? 'r' : '_'}/${path}`;
 }
 
 // O push pode dar certo e o Komodo não confirmar o deploy: isso é aviso, não sucesso.
@@ -80,6 +115,6 @@ export function publishTone(result) {
   return result.komodo_warnings?.length ? 'warn' : 'ok';
 }
 
-export function catalogQuery({ q = '', category = '', page = 1 }) {
-  return '/api/catalog?' + new URLSearchParams({ q, category, page: String(page), per_page: '24' });
+export function catalogQuery({ q = '', category = '', page = 1, sort = '' }) {
+  return '/api/catalog?' + new URLSearchParams({ q, category, page: String(page), per_page: '24', ...(sort && { sort }) });
 }
