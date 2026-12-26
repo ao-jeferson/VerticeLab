@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { neighbors, resultTone, historyError, formatWhen } from './versions.js';
+import { diffLines, neighbors, resultTone, historyError, formatWhen } from './versions.js';
 
 const v = (sha, current = false) => ({ sha, at: '2026-12-25T17:15:00-03:00', subject: `publica ${sha}`, current });
 
@@ -32,4 +32,10 @@ test('explica app sem histórico e repositório não configurado', () => {
 test('data do commit aparece no fuso de quem olha', () => {
   assert.equal(formatWhen('2026-12-25T20:15:00+00:00', 'America/Sao_Paulo'), '25/12/2026, 17:15');
   assert.equal(formatWhen('inválida'), 'inválida');
+});
+
+test('diferença sem os cabeçalhos do Git', () => {
+  const diff = 'diff --git a/x b/x\nindex 1..2\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@ services\n igual\n---- a\n+novo\n\\ No newline at end of file';
+  assert.deepEqual(diffLines(diff).map((l) => l.kind), ['gap', 'same', 'del', 'add']);
+  assert.deepEqual(diffLines(''), []);
 });

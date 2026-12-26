@@ -47,14 +47,11 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 ### v2.8.2 — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
 - [ ] **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
-- [ ] **Busca no celular:** falta o botão no topo.
-- [ ] **Comparar versões na tela:** a configuração e o compose já são versionados e dá para voltar; falta mostrar a diferença.
+- [ ] **Comparar versões da configuração:** nos apps, a diferença já aparece antes de aplicar; falta fazer o mesmo com as variáveis.
 - [ ] **Widgets:** avaliar widgets na tela inicial, como relógio e bloco de notas.
 
 ### v2.9 — Rede & Segurança
 - [ ] **Segundo fator (TOTP) e login único (SSO):** o Komodo aceita OIDC; o Kopia não.
-- [ ] **Middlewares do Traefik:** ligar e desligar limite de taxa e geoblock por rota no painel novo. Hoje só existem em `/legado`.
-- [ ] **Trocar a própria senha** pelo painel novo.
 - [ ] **Loja com domínio:** oferecer o Authelia só quando ele existir.
 - [ ] **Kopia:** senha fora da linha de comando, TLS até o Traefik e senha própria para o repositório de backup.
 - [ ] **Tradução completa e permissões por papel.**

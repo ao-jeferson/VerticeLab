@@ -1460,8 +1460,9 @@ PGID=1000</textarea>
 
     async function fetchCatalog(q = "", page = 1) {
       currentPage = page;
-      const res = await fetch(`/api/catalog?q=${encodeURIComponent(q)}&category=${encodeURIComponent(activeCategory)}&page=${page}&per_page=24`);
-      const data = await res.json();
+      const res = await fetch(`/api/catalog?q=${encodeURIComponent(q)}&category=${encodeURIComponent(activeCategory)}&page=${page}&per_page=24`).catch(() => null);
+      const data = res && (await res.json().catch(() => null));
+      if (!res?.ok || !data?.apps) return showToast(data?.detail || "Não foi possível carregar o catálogo.", true);
       domain = data.domain;
       categoryCounts = data.counts || {};
       renderCategoryChips();
