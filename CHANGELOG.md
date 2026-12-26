@@ -21,6 +21,9 @@
 - **Sugestões de apps:** o Início e a Loja mostram apps sorteados do catálogo a cada entrada, sem os já instalados e com uma breve descrição. Tocar em um abre a instalação.
 - **Ícones legíveis:** ícones de apps que sumiriam no fundo do tema ganham uma base clara ou escura.
 - **Catálogo conferido:** 139 apps populares têm imagem, porta e descrição próprias. Antes eram 8.
+- **Carregamento com o carrinho:** toda espera mostra a marca e um carrinho percorrendo a estrada. Quem pede menos movimento no sistema vê o carrinho parado.
+- **Favicon e ícone na tela inicial:** o painel tem ícone na aba do navegador, no atalho do celular e nas notificações push.
+- **Ícones consistentes:** cada assunto usa sempre o mesmo ícone, com a mesma espessura de linha em qualquer tamanho.
 - **Versão visível:** o login e o assistente mostram a versão e o commit em uso.
 
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
