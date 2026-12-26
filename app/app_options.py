@@ -160,6 +160,16 @@ def secrets(opts: Options) -> dict[str, str]:
     return {e.name.strip(): e.value for e in opts.env if e.secret and e.value}
 
 
+def filled_names(environment: str) -> set[str]:
+    """Nomes que têm valor nas variáveis de um Stack do Komodo (NOME=valor, uma por linha)."""
+    found = set()
+    for line in environment.splitlines():
+        m = re.match(r"\s*(?:-\s*)?[\"']?([A-Za-z_]\w*)\s*[=:]\s*(.*)", line)
+        if m and m[2].strip().strip("\"'"):
+            found.add(m[1])
+    return found
+
+
 def env_example(opts: Options) -> str:
     return "".join(f"{e.name.strip()}={'' if e.secret else e.value}\n" for e in opts.env)
 

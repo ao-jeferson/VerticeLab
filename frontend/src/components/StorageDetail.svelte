@@ -120,7 +120,7 @@
   .bar div { height: 100%; background: var(--vl-accent); }
   .bar div.full { background: var(--vl-red); }
   dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 10px; margin: 14px 0 0; }
-  dt { font-size: 11.5px; color: var(--vl-text-muted); }
+  dt { font-size: 12px; color: var(--vl-text-muted); }
   dd { margin: 2px 0 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
   .note { margin: 12px 0 0; font-size: 13px; color: var(--vl-text-muted); }
   .changes { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: var(--vl-text-muted); }

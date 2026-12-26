@@ -176,14 +176,14 @@
 <style>
   .panel { padding: 18px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
   .panel-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
-  p { margin: 0; font-size: 13.5px; }
+  p { margin: 0; font-size: 14px; }
   .muted { font-size: 13px; color: var(--vl-text-muted); }
   .msg-error { color: var(--vl-red); }
   .msg-ok { color: var(--vl-green); }
   .msg-warn { color: var(--vl-amber); }
-  .field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
+  .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--vl-text-muted); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .auto { justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--vl-border); font-size: 13.5px; }
+  .auto { justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--vl-border); font-size: 14px; }
   .grow { flex: 1; min-width: 180px; }
   details { font-size: 13px; }
   summary { cursor: pointer; }

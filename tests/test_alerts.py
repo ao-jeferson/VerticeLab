@@ -50,6 +50,48 @@ class TrackerTest(unittest.TestCase):
         self.assertEqual(self.step(60, WIKI), [])
         self.assertEqual(len(self.store.alerts()), 1)
 
+    def test_excluido_nao_volta_enquanto_o_problema_for_o_mesmo(self):
+        for m in range(5):
+            self.step(m, WIKI)
+        self.tracker.delete(["app:wiki"], [])
+        self.assertTrue(self.tracker.hidden("app:wiki"))
+        self.assertEqual(self.store.alerts(), [])
+        self.tracker = alerts.Tracker(self.store, 5 * MIN)  # vale também depois de reiniciar
+        self.assertEqual(self.step(5, WIKI), [])
+        self.assertTrue(self.tracker.hidden("app:wiki"))
+        for m in range(6, 10):
+            self.step(m)
+        for m in range(400, 405):
+            self.step(m, WIKI)
+        self.assertFalse(self.tracker.hidden("app:wiki"))
+        self.assertEqual(len(self.store.alerts()), 1)
+
+    def test_excluido_antes_da_espera_nao_avisa(self):
+        self.step(0, WIKI)
+        self.tracker.delete(["app:wiki"], [])
+        self.assertEqual([t for m in range(1, 8) for t in self.step(m, WIKI)], [])
+        self.assertEqual(self.store.alerts(), [])
+
+    def test_exclui_do_historico_um_ou_todos(self):
+        ids = [self.store.open_alert({**WIKI, "key": f"app:{n}"}, n) for n in range(4)]
+        self.tracker.delete([], ids[:1])
+        self.assertEqual([a["id"] for a in self.store.alerts(0)], ids[:0:-1])
+        self.assertEqual(len(self.store.alerts(2)), 2)
+        self.tracker.delete([], [], everything=True)
+        self.assertEqual(self.store.alerts(0), [])
+
+    def test_banco_antigo_ganha_a_coluna(self):
+        path = Path(self.dir.name) / "antigo.db"
+        old = history.sqlite3.connect(path)
+        old.execute("CREATE TABLE alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, kind TEXT NOT NULL, app TEXT NOT NULL, "
+                    "text TEXT NOT NULL, started INTEGER NOT NULL, ended INTEGER, notified INTEGER)")
+        old.execute("INSERT INTO alerts (key, kind, app, text, started) VALUES ('app:a', 'app', 'a', 'a', 1)")
+        old.commit()
+        old.close()
+        store = history.History(path)
+        self.addCleanup(store._db.close)
+        self.assertEqual(len(store.alerts()), 1)
+
     def test_envio_que_falhou_e_tentado_de_novo(self):
         self.settings["wait_minutes"] = 0
         self.assertEqual(len(self.tracker.step([WIKI], self.settings, 0)), 1)

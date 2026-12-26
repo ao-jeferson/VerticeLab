@@ -82,13 +82,13 @@
 
 <style>
   .box, ul, li { display: flex; flex-direction: column; }
-  .box { gap: 14px; font-size: 13.5px; }
+  .box { gap: 14px; font-size: 14px; }
   p, ul { margin: 0; padding: 0; }
   ul { gap: 12px; }
   li { gap: 4px; }
   .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .name, .muted { overflow-wrap: anywhere; }
-  .muted { font-size: 12.5px; color: var(--vl-text-muted); }
+  .muted { font-size: 13px; color: var(--vl-text-muted); }
   .warn { color: var(--vl-amber); }
   .error { color: var(--vl-red); }
   .row { display: flex; justify-content: flex-end; }

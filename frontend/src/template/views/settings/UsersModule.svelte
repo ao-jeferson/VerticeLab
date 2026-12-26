@@ -66,7 +66,7 @@
   .panel-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
   .muted { font-size: 13px; color: var(--vl-text-muted); }
   .user-list { display: flex; flex-direction: column; gap: 8px; }
-  .user-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+  .user-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
   .user-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .user-form { grid-template-columns: minmax(0, 1fr); }

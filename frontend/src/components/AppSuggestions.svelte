@@ -49,13 +49,13 @@
   .suggestions { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   h2 { margin: 0; font-size: 16px; font-weight: 600; }
   p { margin: 0; }
-  .sg-muted { font-size: 12.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .sg-muted { font-size: 13px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .sg-card {
     display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px;
     color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0;
   }
-  .sg-desc { font-size: 12.5px; line-height: 1.35; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .sg-desc { font-size: 13px; line-height: 1.35; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .sg-card:hover { background: var(--vl-surface-hover); border-color: var(--vl-accent); }
   .sg-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .sg-text strong { font-size: 14px; overflow-wrap: anywhere; }

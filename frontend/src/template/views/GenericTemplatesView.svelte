@@ -1,7 +1,9 @@
 <script>
   import { Copy, Check, Code, Search, Sun, Moon, Monitor, Smartphone } from 'lucide-svelte';
   import SelfhIcon from '../components/SelfhIcon.svelte';
+  import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
+  import PageSize from '../../components/PageSize.svelte';
   import { api } from '../../lib/api.js';
   import { copyText } from '../../lib/clipboard.js';
   import { contrast, resolveTheme, toRgb, isHex } from '../../lib/contrast.js';
@@ -59,6 +61,7 @@
 
   // Ícones: busca no catálogo inteiro, uma página por vez.
   let iconQuery = '';
+  let iconSize = pageSize('icones', 50);
   let icons = [], iconTotal = 0, iconPage = 0, iconBusy = false, iconError = '';
   let request = 0, timer;
   async function loadIcons(page) {
@@ -66,7 +69,7 @@
     iconBusy = true;
     iconError = '';
     try {
-      const r = await api(`/api/catalog?per_page=48&page=${page}&q=${encodeURIComponent(iconQuery.trim())}`);
+      const r = await api(`/api/catalog?per_page=${iconSize}&page=${page}&q=${encodeURIComponent(iconQuery.trim())}`);
       if (mine !== request) return;
       icons = page === 1 ? r.apps : [...icons, ...r.apps];
       iconTotal = r.total;
@@ -171,6 +174,7 @@
     <div class="panel vl-glass">
       <div class="toolbar">
         <label class="find"><Search size={14} /><input class="vl-input" type="search" placeholder="Buscar em todo o catálogo" aria-label="Buscar ícone" bind:value={iconQuery} on:input={searchIcons} /></label>
+        <PageSize list="icones" bind:value={iconSize} onChange={() => loadIcons(1)} />
         <span class="hint">{iconTotal} ícones. Clique para copiar o código.</span>
       </div>
       {#if iconError}<div class="vl-alert vl-alert-red" role="alert">{iconError} <button class="vl-btn vl-btn-sm" on:click={() => loadIcons(1)}>Tentar de novo</button></div>{/if}
@@ -203,7 +207,7 @@
   .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .card-head .group { flex-wrap: nowrap; }
   .card-head h3 { margin: 0; font-size: 15px; }
-  .card-head p, .hint { margin: 4px 0 0; font-size: 12.5px; color: var(--vl-text-muted); }
+  .card-head p, .hint { margin: 4px 0 0; font-size: 13px; color: var(--vl-text-muted); }
   .hint { margin: 0; }
   .preview { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px; border-radius: var(--vl-radius-sm); border: 1px solid var(--vl-border-strong); background: var(--vl-bg); color: var(--vl-text); color-scheme: dark; min-width: 0; }
   .preview[data-theme='light'] { color-scheme: light; }
@@ -220,7 +224,7 @@
   .token-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .token-text strong { font-size: 13px; }
   .token-text strong, .token-text code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .token-text code, .token-value { font-size: 11.5px; color: var(--vl-text-muted); }
+  .token-text code, .token-value { font-size: 12px; color: var(--vl-text-muted); }
   .token-value { text-align: right; font-variant-numeric: tabular-nums; }
   .more { align-self: center; }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */

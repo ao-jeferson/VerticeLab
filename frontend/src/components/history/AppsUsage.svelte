@@ -7,18 +7,19 @@
   import { containers, installedApps } from '../../lib/live.js';
   import { percent, periodic } from '../../lib/metrics.js';
   import { openAppPanel } from '../../template/store.js';
+  import { PAGE_SIZES, pageSize } from '../../lib/page-size.js';
   import Loading from '../Loading.svelte';
+  import PageSize from '../PageSize.svelte';
 
   export let period;
 
-  const SHOWN = 10;
   const COLUMNS = [
     { id: 'cpu', label: 'Processador', value: (a) => a.cpu?.avg, main: (a) => percent(a.cpu.avg), more: (a) => `pico ${percent(a.cpu.max)}` },
     { id: 'memory', label: 'Memória', value: (a) => a.memory?.avg, main: (a) => formatBytes(a.memory.avg), more: (a) => `pico ${formatBytes(a.memory.max)}` },
     { id: 'net', label: 'Tráfego', value: (a) => (a.rx ? a.rx.total + a.tx.total : undefined), main: (a) => formatBytes(a.rx.total + a.tx.total), more: (a) => `↓ ${formatBytes(a.rx.total)} ↑ ${formatBytes(a.tx.total)}` },
   ];
   let sort = 'memory';
-  let all = false;
+  let size = pageSize('consumo', 10);
 
   const metrics = periodic((wanted) => api(`/api/metrics/apps?period=${wanted}`));
   onDestroy(metrics.stop);
@@ -50,7 +51,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each all ? rows : rows.slice(0, SHOWN) as r (r.app)}
+        {#each size ? rows.slice(0, size) : rows as r (r.app)}
           {@const app = find(r.app)}
           <tr>
             <td class="name">
@@ -64,7 +65,7 @@
         {/each}
       </tbody>
     </table>
-    {#if rows.length > SHOWN}<button type="button" class="vl-btn vl-btn-sm more" on:click={() => (all = !all)}>{all ? 'Mostrar menos' : `Mostrar todos (${rows.length})`}</button>{/if}
+    {#if rows.length > PAGE_SIZES[0]}<div class="more"><PageSize list="consumo" bind:value={size} /> <span>de {rows.length} apps</span></div>{/if}
   {:else if data}
     <p>As primeiras leituras aparecem em cerca de 2 minutos.</p>
   {:else if !error}
@@ -76,7 +77,7 @@
   .card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; border-radius: var(--vl-radius-lg); }
   .stale { opacity: 0.55; }
   h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
-  p { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
+  p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   .error { color: var(--vl-red); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
   th, td { padding: 8px 6px; text-align: right; vertical-align: top; }
@@ -90,10 +91,10 @@
   .name button { font-weight: 600; text-align: left; }
   .name button:hover, th button:hover { text-decoration: underline; }
   td:not(.name) { white-space: nowrap; }
-  small { display: block; font-size: 11.5px; color: var(--vl-text-muted); }
+  small { display: block; font-size: 12px; color: var(--vl-text-muted); }
   .bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--vl-border); }
   .bar span { display: block; height: 100%; border-radius: 2px; background: var(--vl-blue); }
   /* No celular o pico e a divisão do tráfego ficam nos gráficos do app. */
   :global(.mobile-shell) td:not(.name) small { display: none; }
-  .more { align-self: center; }
+  .more { align-self: center; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vl-text-muted); }
 </style>

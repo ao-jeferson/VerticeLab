@@ -14,6 +14,30 @@ function randomKey() {
   return `base64:${btoa(String.fromCharCode(...bytes))}`;
 }
 
+// Só letras e números: serve em endereço de banco sem precisar de escape.
+export function randomPassword() {
+  return [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Nome que o servidor usa no Postgres incluído (_build_app_compose em app/main.py).
+export const databaseVariable = (appId) => `${appId.toUpperCase().replaceAll('-', '_')}_DB_PASSWORD`;
+
+// Incluir o Postgres já traz a senha dele, criada na hora. Tirar o Postgres tira a senha.
+export function withDatabase(appId, env, on) {
+  const name = databaseVariable(appId);
+  if (!on) return env.filter((e) => e.name.trim() !== name);
+  return env.some((e) => e.name.trim() === name) ? env : [...env, { name, value: randomPassword(), secret: true }];
+}
+
+export const looksSecret = (name) => /PASS|SECRET|TOKEN|KEY|PWD|CREDENTIAL/i.test(name);
+
+// Valores pedidos na conferência do arquivo: vão para o Komodo, como as senhas, porque é ele que os troca no compose.
+export function withValues(env, values) {
+  const typed = Object.entries(values).filter(([, value]) => value);
+  const names = new Set(typed.map(([name]) => name));
+  return [...env.filter((e) => !names.has(e.name.trim())), ...typed.map(([name, value]) => ({ name, value, secret: true }))];
+}
+
 // `defaults` do catálogo: o que o app exige para iniciar (comando e variáveis).
 const defaultOptions = (defaults = {}) => ({
   env: [
@@ -115,6 +139,6 @@ export function publishTone(result) {
   return result.komodo_warnings?.length ? 'warn' : 'ok';
 }
 
-export function catalogQuery({ q = '', category = '', page = 1, sort = '' }) {
-  return '/api/catalog?' + new URLSearchParams({ q, category, page: String(page), per_page: '24', ...(sort && { sort }) });
+export function catalogQuery({ q = '', category = '', page = 1, sort = '', size = 20 }) {
+  return '/api/catalog?' + new URLSearchParams({ q, category, page: String(page), per_page: String(size), ...(sort && { sort }) });
 }

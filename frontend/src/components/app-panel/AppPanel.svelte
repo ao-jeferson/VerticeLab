@@ -95,7 +95,7 @@
   .icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--vl-surface-hover); }
   .title { flex: 1; min-width: 0; }
   h2 { margin: 0 0 3px; font-size: 18px; overflow-wrap: anywhere; }
-  .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+  .state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
   .state.green { color: var(--vl-green); }
   .state.red { color: var(--vl-red); }
   .state.blue { color: var(--vl-text-muted); }

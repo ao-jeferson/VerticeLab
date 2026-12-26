@@ -29,7 +29,7 @@
 <style>
   .stack-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .stack-toggle { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .stack-main { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+  .stack-main { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
   .muted { font-size: 13px; color: var(--vl-text-muted); }
   .chevron { display: flex; transition: transform 0.15s ease; }
   .chevron.open { transform: rotate(90deg); }

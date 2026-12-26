@@ -40,8 +40,8 @@
   .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
   .dialog { width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--vl-radius-lg); border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); box-shadow: var(--vl-shadow); }
   h3 { margin: 0; font-size: 16px; }
-  p { margin: 0; font-size: 13.5px; }
+  p { margin: 0; font-size: 14px; }
   .error { color: var(--vl-red); }
-  label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--vl-text-muted); }
   .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 </style>

@@ -34,7 +34,7 @@
 
 <style>
   form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-  label { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 12.5px; color: var(--vl-text-muted); }
+  label { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 13px; color: var(--vl-text-muted); }
   p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   .error { color: var(--vl-red); }
 </style>

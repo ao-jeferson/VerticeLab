@@ -61,7 +61,7 @@
   h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
   form { display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
   p { margin: 0; overflow-wrap: anywhere; }
-  .muted { color: var(--vl-text-muted); font-size: 12.5px; }
+  .muted { color: var(--vl-text-muted); font-size: 13px; }
   .error { color: var(--vl-red); }
   .check { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .field { display: flex; flex-direction: column; gap: 6px; }

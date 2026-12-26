@@ -113,12 +113,12 @@
   .panel { padding: 18px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
   h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
   h4 { margin: 8px 0 0; font-size: 13px; }
-  p { margin: 0; font-size: 13.5px; overflow-wrap: anywhere; }
-  .muted, small { font-size: 12.5px; color: var(--vl-text-muted); }
+  p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+  .muted, small { font-size: 13px; color: var(--vl-text-muted); }
   .ok { color: var(--vl-green); }
   .error { color: var(--vl-red); }
   form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
-  form label { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
+  form label { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--vl-text-muted); }
   form .hour { flex: 0 0 110px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

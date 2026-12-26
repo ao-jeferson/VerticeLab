@@ -84,9 +84,9 @@
 </Modal>
 
 <style>
-  .box, form { display: flex; flex-direction: column; gap: 14px; font-size: 13.5px; }
+  .box, form { display: flex; flex-direction: column; gap: 14px; font-size: 14px; }
   p { margin: 0; overflow-wrap: anywhere; }
-  .muted { font-size: 12.5px; color: var(--vl-text-muted); }
+  .muted { font-size: 13px; color: var(--vl-text-muted); }
   img { max-width: 100%; max-height: 62vh; margin: 0 auto; border-radius: var(--vl-radius-sm); }
   .hidden { display: none; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }

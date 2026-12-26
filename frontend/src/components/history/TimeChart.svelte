@@ -133,10 +133,10 @@
   .tip div { display: flex; align-items: center; gap: 6px; }
   .tip strong { font-size: 13px; color: var(--vl-text); }
   .tip small { padding-left: 20px; }
-  p, summary { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
+  p, summary { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   summary { cursor: pointer; }
   .table { max-height: 240px; margin-top: 8px; overflow: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
   th, td { padding: 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--vl-border); }
   th:first-child, td:first-child { text-align: left; }
   th { position: sticky; top: 0; background: var(--vl-surface-solid); font-weight: 600; color: var(--vl-text-muted); }

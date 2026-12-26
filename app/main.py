@@ -954,7 +954,7 @@ def get_catalog(
     q: str = Query("", description="Filtro de busca"),
     category: str = Query("", description="Filtro de categoria"),
     page: int = Query(1, ge=1),
-    per_page: int = Query(24, ge=1, le=100),
+    per_page: int = Query(24, ge=0, le=100, description="0: todos"),
     sort: Literal["", "az", "za"] = Query("", description="Vazio: destaques e apps conferidos primeiro"),
 ):
     query = q.strip().lower()
@@ -976,6 +976,7 @@ def get_catalog(
         filtered = sorted(filtered, key=lambda a: (a["id"] not in FEATURED_IDS, not a["description"], not a["image"]))
 
     total = len(filtered)
+    per_page = per_page or max(1, total)
     total_pages = max(1, (total + per_page - 1) // per_page)
     start = (page - 1) * per_page
     installed_names = _installed_container_names()
@@ -1333,7 +1334,7 @@ def env_recreate(req: EnvRecreate, request: Request):
 
 
 @app.get("/api/activity")
-def get_activity(request: Request, limit: int = Query(30, ge=1, le=100), before: Optional[int] = None,
+def get_activity(request: Request, limit: int = Query(30, ge=0, le=100), before: Optional[int] = None,
                  search: str = Query("", max_length=80)):
     hide = () if _is_admin(request) else ADMIN_ACTIVITY
     return {"activity": HISTORY.activity(limit, before, search.strip(), hide=hide)}
@@ -1899,7 +1900,7 @@ def _check_alerts() -> None:
     settings = ALERT_SETTINGS.read()
     conditions, unread = _alert_conditions(settings, now)
     send = ALERTS.step(conditions, settings, now, unread)
-    ALERTS_NOW = [{"kind": c["kind"], "app": c["app"], "text": c["text"], "since": history.iso(ALERTS.since(c["key"]) or now)}
+    ALERTS_NOW = [{"key": c["key"], "kind": c["kind"], "app": c["app"], "text": c["text"], "since": history.iso(ALERTS.since(c["key"]) or now)}
                   for c in conditions]
     if not send:
         return
@@ -1941,11 +1942,31 @@ class MuteRequest(BaseModel):
 
 @app.get("/api/alerts")
 def get_alerts():
-    return {"alerts": ALERTS_NOW}
+    return {"alerts": [a for a in ALERTS_NOW if not ALERTS.hidden(a["key"])]}
+
+
+class DeleteAlertsRequest(BaseModel):
+    keys: list[str] = Field([], max_length=500)
+    ids: list[int] = Field([], max_length=5000)
+    all: bool = False
+
+
+@app.post("/api/alerts/delete")
+def delete_alerts(req: DeleteAlertsRequest, request: Request):
+    """Exclui os alertas escolhidos, ou todos. Um problema que acabar e voltar gera um alerta novo."""
+    actor = _require_admin(request)
+    if not (req.all or req.keys or req.ids):
+        raise HTTPException(status_code=400, detail="Escolha ao menos um alerta.")
+    try:
+        ALERTS.delete(req.keys, req.ids, req.all)
+    except sqlite3.Error:
+        raise HTTPException(status_code=503, detail="O histórico não pôde ser gravado agora. Confira o espaço em disco.")
+    _log_activity("alertas", f"{'todos os alertas excluídos' if req.all else 'alertas excluídos'} por {actor['username']}")
+    return {"ok": True}
 
 
 @app.get("/api/alerts/history")
-def get_alert_history(limit: int = Query(30, ge=1, le=100), before: Optional[int] = None):
+def get_alert_history(limit: int = Query(30, ge=0, le=100), before: Optional[int] = None):
     return {"alerts": HISTORY.alerts(limit, before)}
 
 
@@ -2472,7 +2493,7 @@ def _commit_and_push(message: str) -> None:
 
 def _validate_publish_request(req: PublishRequest) -> None:
     if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
-        raise HTTPException(status_code=400, detail="O Authelia não está ligado neste servidor, e o app não abriria. Escolha o acesso sem login ou instale o Authelia antes.")
+        raise HTTPException(status_code=400, detail="O Authelia não está ligado neste servidor, e o app não abriria. Escolha o acesso sem login.")
     # app_id vira nome de pasta (App/<app_id>) e de container: aceita só o padrão seguro.
     if not PUBLISH_ID_RE.fullmatch(req.app_id):
         raise HTTPException(status_code=400, detail="Identificador de app inválido")
@@ -2775,6 +2796,8 @@ def _check_compose(req: PublishRequest, compose: str) -> dict:
     low = compose_check.low_disk(shutil.disk_usage("/"))  # no container, "/" fica no disco das imagens do Docker
     if low:
         checked["warnings"].insert(0, {"line": None, "message": low})
+    if not checked["errors"]:
+        _check_variables(req, compose, checked)
     if not req.custom_compose or checked["errors"]:
         return checked
     used, _ = _host_ports_in_use(req.app_id)
@@ -2785,6 +2808,30 @@ def _check_compose(req: PublishRequest, compose: str) -> dict:
     if missing:
         checked["warnings"].append({"line": None, "message": f"O app guarda dados em {', '.join(missing)}, e o arquivo não liga isso a uma pasta do servidor. Os dados somem ao recriar o container."})
     return checked
+
+
+def _check_variables(req: PublishRequest, compose: str, checked: dict) -> None:
+    """Variáveis sem valor: a tela pede antes, em vez de a instalação falhar no Komodo. Preenche checked["variables"]."""
+    typed = app_options.secrets(req.options) if req.options else {}
+    wanted = {name: needed for name, needed in compose_check.variables(compose).items() if name not in typed}
+    checked["variables"] = []
+    if not wanted:
+        return
+    known = True
+    try:
+        saved = komodo_setup.stack_variables(req.app_id)
+    except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError):
+        saved, known = set(), False
+    wanted = {name: needed for name, needed in wanted.items() if name not in saved}
+    required = [name for name, needed in wanted.items() if needed]
+    if required and not known:
+        checked["warnings"].append({"line": None, "message": f"O Komodo não respondeu, e não deu para conferir se {', '.join(required)} já tem valor nele. Sem valor, a instalação falha."})
+    elif required and KOMODO_SYNC_NAME:
+        checked["warnings"].append({"line": None, "message": f"Cadastre {', '.join(required)} no Komodo antes de publicar. Sem valor, a instalação falha."})
+        return
+    elif required:
+        checked["errors"].append({"line": None, "message": f"Falta o valor de {', '.join(required)}. Sem ele, a instalação falha."})
+    checked["variables"] = [{"name": name, "required": needed} for name, needed in wanted.items()]
 
 
 @app.post("/api/publish")
@@ -2851,7 +2898,7 @@ def publish_app(req: PublishRequest, request: Request):
     else:
         msg = f"App {req.app_id} enviada para o Git e enviada ao Komodo para deploy"
     if not DOMAIN and req.auth_mode == "auth":
-        msg += ". Sem domínio, o app abre direto pela porta, sem a tela de login do Authelia"
+        msg += ". Sem domínio, o app abre direto pela porta"
     if folder_warning:
         msg += f". {folder_warning}"
     return {"status": "published", "folder_warning": folder_warning, "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id}

@@ -190,7 +190,7 @@
     align-items: center;
     gap: 8px;
     color: var(--vl-text-muted);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.04em;
   }
@@ -290,7 +290,7 @@
   }
 
   .install-sub {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--vl-text-muted);
   }
 
@@ -319,7 +319,7 @@
   }
 
   .backup-meta {
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--vl-text-muted);
   }
 
@@ -339,7 +339,7 @@
   }
 
   .restore-sub {
-    font-size: 11.5px;
+    font-size: 12px;
     opacity: 0.85;
   }
 

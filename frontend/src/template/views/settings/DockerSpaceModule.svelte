@@ -74,7 +74,7 @@
 <style>
   .panel { padding: 18px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
   .panel-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
-  p { margin: 0; font-size: 13.5px; }
+  p { margin: 0; font-size: 14px; }
   .muted { color: var(--vl-text-muted); white-space: nowrap; }
   .msg-error { color: var(--vl-red); }
   .msg-ok { color: var(--vl-green); }

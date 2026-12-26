@@ -5,8 +5,10 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
-  import { catalogQuery, imageUrl, installDefaults, installFromPublished, installPayload, missingRequired, publishTone } from '../../lib/store-install.js';
+  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, withDatabase, withValues } from '../../lib/store-install.js';
+  import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
+  import PageSize from '../../components/PageSize.svelte';
   import InstallAdvanced from '../../components/InstallAdvanced.svelte';
   import InstallRows from '../../components/InstallRows.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
@@ -19,6 +21,7 @@
 
   let list = null, listError = '', loading = false;
   let { q, category, sort, page, anchor } = $storePlace;
+  let size = pageSize('loja', 20);
   let root;
   let request = 0, timer;
   let suggestions = null; // sorteadas ao entrar na Loja; filtrar ou voltar de um app não troca
@@ -29,7 +32,7 @@
     page = nextPage;
     loading = true;
     try {
-      const data = await api(catalogQuery({ q, category, sort, page }));
+      const data = await api(catalogQuery({ q, category, sort, page, size }));
       if (id !== request) return; // uma busca mais nova já saiu
       list = data;
       storePlace.set({ q, category, sort, page, anchor });
@@ -97,7 +100,7 @@
   $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
   $: byIp = list?.domain === '';
-  // Com domínio e sem o Authelia ligado, a rota com login não abriria: só resta o acesso sem login, com confirmação.
+  // O Authelia é opcional: só vira uma escolha quando está ligado neste servidor.
   $: noAuthelia = !byIp && list?.authelia === false;
   $: if ((byIp || noAuthelia) && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   $: host = form ? `${form.subdomain.trim().toLowerCase() || app.id}.${list?.domain ?? 'seu domínio'}` : '';
@@ -142,8 +145,9 @@
       if (!manual) compose = yaml = r.compose;
       dataWarning = r.data_warning;
       risks = r.risks ?? [];
-      check = { errors: r.errors ?? [], warnings: r.warnings ?? [], images: r.images ?? [] };
-      form.accept_public = form.accept_risks = form.accept_image = form.accept_data_loss = false;
+      check = { errors: r.errors ?? [], warnings: r.warnings ?? [], images: r.images ?? [], variables: r.variables ?? [] };
+      answers = Object.fromEntries(check.variables.map((v) => [v.name, '']));
+      form.accept_risks = form.accept_image = form.accept_data_loss = false;
       previewed = key;
       tab = 'yaml';
     } catch (e) {
@@ -151,6 +155,14 @@
     } finally {
       if (app === item) busy = '';
     }
+  }
+
+  // Valores que o arquivo exige e ninguém informou ainda: guarda e confere de novo.
+  let answers = {};
+  async function fillVariables() {
+    form.options.env = withValues(form.options.env, answers);
+    await tick();
+    preview();
   }
 
   function openYaml() {
@@ -243,6 +255,9 @@
         <p class="st-note">A imagem existe no registro, mas não instalamos este app para testar. Confira a porta e as pastas de dados na documentação: com a pasta errada, o app perde tudo ao ser atualizado.</p>
       {/if}
       {#if app.defaults?.note && detail?.origin !== 'automatico'}<p class="st-muted">{app.defaults.note}</p>{/if}
+      {#if detail?.needs?.length}
+        <p class="st-note"><strong>Este app precisa de {detail.needs.join(' e ')} para funcionar.</strong> {detail.needs.includes('PostgreSQL') ? 'O formulário pode incluir um banco Postgres. ' : ''}Informe nas variáveis o endereço e a senha, com os nomes que a documentação do app pede.</p>
+      {/if}
       {#if app.installed}
         <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, e as escolhas abaixo já vêm dele. Outros ajustes feitos à mão no arquivo e o geoblock são perdidos.</p>
       {/if}
@@ -269,12 +284,14 @@
           {/if}
           {#if !byIp}
           <label>Subdomínio<input class="vl-input" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" /></label>
+          {#if !noAuthelia}
           <label>Acesso
             <select class="vl-select" bind:value={form.auth_mode}>
-              {#if !noAuthelia}<option value="auth">Com login (Authelia)</option>{/if}
+              <option value="auth">Com login (Authelia)</option>
               <option value="public">Público, sem login</option>
             </select>
           </label>
+          {/if}
           {/if}
         </div>
         <p class="st-muted">
@@ -282,16 +299,13 @@
             Sem domínio, o app abre pelo IP do servidor em uma porta livre ou na que você escolher, sem tela de login na frente. O endereço aparece ao publicar.
           {:else}
           Endereço: <code>{host}</code>.
-{form.auth_mode === 'auth' ? 'Quem abrir passa antes pela tela de login do Authelia.' : 'Qualquer pessoa com o endereço chega à tela do app.'}
+{form.auth_mode === 'auth' ? 'Quem abrir passa antes pela tela de login do Authelia.' : 'Quem tem o endereço chega à tela do app.'}
           {/if}
         </p>
-        {#if noAuthelia}
-          <div class="st-note">O Authelia não está ligado neste servidor, então o painel não pode pôr uma tela de login na frente. O app fica protegido só pelo login dele, se tiver um.</div>
-        {/if}
         {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar requisições (rate limit)</label>{/if}
-        <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} /> Incluir Postgres 16</label>
+        <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} on:change={() => (form.options.env = withDatabase(app.id, form.options.env, form.with_postgres))} /> Incluir um banco Postgres 16, só se o app usar</label>
         {#if form.with_postgres}
-          <p class="st-muted">O banco precisa de uma senha: inclua abaixo a variável <code>{app.id.toUpperCase().replaceAll('-', '_')}_DB_PASSWORD</code>, marcada como Senha. No app, use o servidor <code>{app.id}-db</code>, com banco e usuário <code>{app.id}</code>.</p>
+          <p class="st-muted">A senha do banco é a variável <code>{databaseVariable(app.id)}</code>, abaixo, já criada pelo painel em uma instalação nova. Ela vale quando o banco é criado: trocar depois aqui não troca no banco. O app só usa o banco se for configurado para isso, com o servidor <code>{app.id}-db</code> e banco e usuário <code>{app.id}</code>. Veja na documentação dele quais variáveis usar.</p>
         {/if}
         <label>Pastas de dados no container (uma por linha)
           <textarea class="vl-input st-code" rows="2" bind:value={form.volumes}></textarea>
@@ -326,6 +340,25 @@
         </div>
         <textarea class="vl-input st-code st-yaml" rows="20" wrap="off" spellcheck="false" autocapitalize="none" aria-label="Conteúdo do docker-compose.yml" readonly={!!busy || !!result} bind:this={editor} bind:value={yaml}></textarea>
         {#if check && payloadKey === previewed && !result}<ComposeCheck {check} onLine={goToLine} />{/if}
+        {#if check?.variables.length && payloadKey === previewed && !result}
+          <form class="st-vars" on:submit|preventDefault={fillVariables}>
+            <h2>Variáveis que o arquivo pede</h2>
+            <p class="st-muted">Os valores ficam só no Komodo, fora do Git.</p>
+            {#each check.variables as v (v.name)}
+              <label>{v.name}{v.required ? '' : ' (opcional, fica vazia)'}
+                <span class="st-var">
+                  {#if looksSecret(v.name)}
+                    <input class="vl-input st-code" type="password" autocomplete="new-password" required={v.required} bind:value={answers[v.name]} />
+                    <button class="vl-btn vl-btn-sm" type="button" on:click={() => (answers[v.name] = randomPassword())}>{answers[v.name] ? 'Gerar outra' : 'Gerar senha'}</button>
+                  {:else}
+                    <input class="vl-input st-code" autocapitalize="none" spellcheck="false" required={v.required} bind:value={answers[v.name]} />
+                  {/if}
+                </span>
+              </label>
+            {/each}
+            <div><button class="vl-btn vl-btn-primary" type="submit" disabled={!!busy || !Object.values(answers).some(Boolean)}>{#if busy === 'preview'}<Loading inline text="Validando…" />{:else}Usar estes valores{/if}</button></div>
+          </form>
+        {/if}
         {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
         {#if result}
           <p class="st-msg {publishTone(result) === 'warn' ? 'st-warn' : 'st-ok'}" role="status">
@@ -341,9 +374,6 @@
             <DataWarning name={app.id} warning={dataWarning} />
             <label class="st-check"><input type="checkbox" bind:checked={form.accept_data_loss} /> Já copiei os dados, ou não preciso deles</label>
           {/if}
-          {#if noAuthelia}
-            <label class="st-check"><input type="checkbox" bind:checked={form.accept_public} /> Entendi que qualquer pessoa com o endereço chega à tela do app</label>
-          {/if}
           {#if missingImages.length}
             <label class="st-check"><input type="checkbox" bind:checked={form.accept_image} /> É uma imagem privada e o servidor já tem acesso a ela</label>
           {/if}
@@ -356,7 +386,7 @@
           {/if}
           <p class="st-muted">Publicar grava este arquivo no repositório Git e pede o deploy ao Komodo.</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks) || (missingImages.length > 0 && !form.accept_image) || (noAuthelia && !form.accept_public)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks) || (missingImages.length > 0 && !form.accept_image)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
           </div>
         {:else}
           <p class="st-muted">{check?.errors.length && payloadKey === previewed ? 'Corrija o arquivo e valide de novo para publicar.' : 'O arquivo mudou. Valide antes de publicar.'}</p>
@@ -384,6 +414,7 @@
         <option value="za">Nome, de Z a A</option>
       </select>
     </label>
+    <PageSize list="loja" bind:value={size} onChange={() => { anchor = null; load(1); }} />
 
     {#if categories.length}
       <div class="st-chips" role="group" aria-label="Categorias">
@@ -433,14 +464,14 @@
   h1 { margin: 0; font-size: 24px; }
   h2 { margin: 0; font-size: 16px; }
   p { margin: 0; }
-  .st-muted { font-size: 12.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
-  .st-desc { font-size: 13.5px; }
+  .st-muted { font-size: 13px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .st-desc { font-size: 14px; }
 
   .st-search { position: relative; display: block; color: var(--vl-text-muted); }
   .st-search :global(svg) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; }
   .st-search input { padding-left: 36px; background: var(--vl-surface-solid); }
 
-  .st-sort { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--vl-text-muted); }
+  .st-sort { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vl-text-muted); }
   .st-sort select { width: auto; }
   .st-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; font-size: 13px; }
   .st-facts dt { font-size: 12px; color: var(--vl-text-muted); }
@@ -477,8 +508,11 @@
 
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .st-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-  form label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
-  .st-panel label.st-check { flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; }
+  form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+  .st-panel label.st-check { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
+  .st-vars { display: flex; flex-direction: column; gap: 12px; }
+  .st-var { display: flex; align-items: center; gap: 8px; }
+  .st-var .vl-input { flex: 1; min-width: 0; }
   .st-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 
   .st-note, .st-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }

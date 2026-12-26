@@ -75,16 +75,16 @@
 
 <style>
   details { border: 1px solid var(--vl-border-strong); border-radius: 12px; min-width: 0; }
-  summary { padding: 12px; cursor: pointer; font-size: 13.5px; font-weight: 600; }
-  summary span { font-weight: 400; font-size: 12.5px; color: var(--vl-text-muted); }
+  summary { padding: 12px; cursor: pointer; font-size: 14px; font-weight: 600; }
+  summary span { font-weight: 400; font-size: 13px; color: var(--vl-text-muted); }
   .body { padding: 4px 12px 14px; display: flex; flex-direction: column; gap: 14px; }
   .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
-  label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
-  .check { flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+  .check { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
   .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .caps { height: auto; }
   .danger { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 10px; border: 1px solid var(--vl-amber); min-width: 0; }
   h3, p { margin: 0; }
   h3 { font-size: 14px; }
-  p { font-size: 12.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  p { font-size: 13px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
 </style>

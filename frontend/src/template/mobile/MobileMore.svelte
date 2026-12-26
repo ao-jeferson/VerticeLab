@@ -48,6 +48,6 @@
   .row:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: -2px; }
   .alone { border: 1px solid var(--vl-border); border-radius: 16px; background: var(--vl-surface); }
   .label { flex: 1; min-width: 0; }
-  .label small { display: block; font-size: 12.5px; color: var(--vl-text-muted); }
+  .label small { display: block; font-size: 13px; color: var(--vl-text-muted); }
   p { margin: 0; font-size: 12px; color: var(--vl-text-muted); text-align: center; }
 </style>

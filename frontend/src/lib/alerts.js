@@ -18,6 +18,12 @@ export async function muteApp(app, muted, hours = 0) {
   return settings;
 }
 
+/** Exclui para todos: { keys } dos alertas de agora, { ids } do histórico ou { all: true }. */
+export async function deleteAlerts(which) {
+  await apiPost('/api/alerts/delete', which);
+  await alerts.refresh();
+}
+
 // "durou 12 min": o tempo entre o início e o fim de um alerta.
 export function duration(from, to) {
   const min = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 60000));

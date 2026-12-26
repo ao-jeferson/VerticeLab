@@ -47,7 +47,7 @@ Marque só o que foi visto funcionando na candidata, com o Komodo real. Última 
 - [ ] **Conexão pelo assistente:** ao salvar o token, a página da Cloudflare mostra o túnel conectado. Um token de túnel apagado aparece como recusado.
 - [ ] Ao concluir, o painel abre em `vertice.<domínio>`, na tela de login.
 - [ ] **Acesso direto:** certificado do Let's Encrypt emitido, `http://` vai para `https://`, e o acesso por IP continua sem redirecionar.
-- [ ] Um app publicado pela Loja responde em `<app>.<domínio>`, com o aviso de que não há tela de login.
+- [ ] Um app publicado pela Loja responde em `<app>.<domínio>`.
 - [ ] Aba Acesso: o limite de pedidos e o bloqueio por país valem, nos dois modos, sem tirar o app do ar.
 - [ ] `traefik.<domínio>` não abre, nem em uma instalação atualizada, e as rotas dos apps continuam aparecendo no painel.
 

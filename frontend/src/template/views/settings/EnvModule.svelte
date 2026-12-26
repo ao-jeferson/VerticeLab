@@ -136,15 +136,15 @@
 <style>
   .panel { padding: 18px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
   .panel-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
-  .muted { color: var(--vl-text-muted); font-size: 12.5px; margin: 0; }
+  .muted { color: var(--vl-text-muted); font-size: 13px; margin: 0; }
   .env-list { display: flex; flex-direction: column; gap: 8px; }
   .env-row { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-  .env-name { font-family: var(--vl-mono, monospace); font-size: 12.5px; }
+  .env-name { font-family: var(--vl-mono, monospace); font-size: 13px; }
   .apply { border-top: 1px solid var(--vl-border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .apply h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13.5px; }
+  .apply h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; }
   .history { border-top: 1px solid var(--vl-border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .history h4 { margin: 0; font-size: 13.5px; }
-  .versions { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--vl-text-muted); }
+  .history h4 { margin: 0; font-size: 14px; }
+  .versions { margin: 0; padding-left: 18px; font-size: 13px; color: var(--vl-text-muted); }
   .versions .current { color: var(--vl-text); font-weight: 600; }
   .apply-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   @media (max-width: 640px) {

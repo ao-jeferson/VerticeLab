@@ -9,6 +9,16 @@
 - **Docker Compose nos releases:** cada release publicado recebe dois arquivos: os composes do VerticeLab, prontos para instalar sem clonar o repositório, e um pacote com o `docker-compose.yml` de cada app do catálogo.
 - **Testes automáticos dos fluxos:** o painel é usado pelo navegador em um servidor descartável, com um comando para todos os fluxos e um para cada. Veja [e2e/README.md](e2e/README.md).
 
+### Listas e alertas
+- **Excluir alertas:** no sino, na aba Alertas do celular e no Histórico, dá para excluir um, os marcados ou todos. Um alerta excluído só volta se o problema acabar e acontecer de novo. No sino, as atividades também saem da lista, mas continuam no Histórico.
+- **Itens por página:** a Loja, o Histórico e os ícones do UI Kit mostram 10, 20, 50, 100 ou todos. O navegador guarda a escolha de cada lista.
+- **Authelia opcional:** sem ele no servidor, a Loja não mostra mais o aviso nem pede confirmação para publicar. Com ele ligado, a tela de login continua disponível como escolha.
+
+### Loja e aparência
+- **Banco Postgres na Loja:** escolher o Postgres não criava a senha dele, e a instalação falhava. Agora a senha já vem criada no formulário.
+- **Variáveis que o arquivo pede:** antes de publicar, a Loja lista as que estão sem valor, inclusive em um arquivo editado à mão, e não publica enquanto faltar uma obrigatória. Os valores ficam só no Komodo.
+- **Fonte nova (Geist):** vem com o painel, em vez de depender da que existe no aparelho. Os tamanhos quebrados, que deixavam a letra falhada em telas comuns, viraram inteiros.
+
 ### Assistente de primeiro uso
 - **Túnel da Cloudflare conecta na hora:** o conector só subia no fim do assistente, e a página da Cloudflare ficava esperando a conexão. Agora ele sobe ao salvar o token, e o assistente mostra se conectou ou por que não. Falta de internet deixou de aparecer como token recusado.
 - **Voltar às etapas:** há um botão Voltar em cada etapa, e as já preenchidas abrem de novo para corrigir, inclusive o administrador.

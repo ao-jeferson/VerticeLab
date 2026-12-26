@@ -46,7 +46,7 @@
   .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .tools .vl-input { width: 220px; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
-  .chip { padding: 6px 11px; border: 1px solid var(--vl-border); border-radius: 999px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+  .chip { padding: 6px 11px; border: 1px solid var(--vl-border); border-radius: 999px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
   .chip span { font-variant-numeric: tabular-nums; }
   .chip.active { background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); color: var(--vl-accent-text); border-color: transparent; font-weight: 600; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; }
