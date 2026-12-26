@@ -39,6 +39,7 @@ import app_control
 import app_icons
 import catalog
 import app_removal
+import app_update
 import backup_api
 import config_history
 from deploys import DeployTracker
@@ -56,6 +57,7 @@ import infra_apply
 import komodo_setup
 import metrics
 import notify
+import update_api
 import wallpapers
 import weather
 import auth as authn
@@ -2439,13 +2441,17 @@ async def start_apps_repo():
     asyncio.create_task(_watch())
 
 
+def _commit(message: str) -> None:
+    _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
+    _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
+    _run_git(["commit", "-m", message], cwd=REPO_DIR)
+
+
 def _commit_and_push(message: str) -> None:
     """Grava o que está no índice e envia. Se o remoto recusar, desfaz tudo no clone."""
     head = subprocess.run(["git", "rev-parse", "--verify", "-q", "HEAD"], cwd=str(REPO_DIR), capture_output=True, text=True)
     try:
-        _run_git(["config", "user.name", GIT_USER_NAME], cwd=REPO_DIR)
-        _run_git(["config", "user.email", GIT_USER_EMAIL], cwd=REPO_DIR)
-        _run_git(["commit", "-m", message], cwd=REPO_DIR)
+        _commit(message)
         _run_git(["push", "origin", GIT_BRANCH], cwd=REPO_DIR)
     except HTTPException as exc:
         if head.returncode == 0:
@@ -3030,13 +3036,18 @@ def _git_version(app: str) -> str:
 
 def _wait_deploy(update_id: str, seconds: float = 900) -> str:
     """Espera o deploy no Komodo. Devolve o motivo da falha, ou vazio."""
-    deadline = time.monotonic() + seconds
+    deadline, retried = time.monotonic() + seconds, False
     while time.monotonic() < deadline:
         try:
             update = _komodo_call_sync("read", "GetUpdate", {"id": update_id})
         except HTTPException:
             update = {}  # Uma consulta perdida não quer dizer que falhou.
         if update.get("status") == "Complete":
+            if not retried and komodo_setup.interrupted_by_prune(update):
+                retried = True
+                again = _komodo_call_sync("execute", "DeployStack", {"stack": update["target"]["id"]})
+                update_id = (again.get("_id") or {}).get("$oid") or update_id
+                continue
             _invalidate("containers")
             return "" if update.get("success") else komodo_setup.failure_reason(update)
         time.sleep(3)
@@ -3063,8 +3074,89 @@ def _version_of_backup(app: str, backup: dict, actor: str) -> str:
 app.include_router(backup_api.router(_require_admin, _confirm_admin, _version_of_backup))
 
 
+class _AppsGit:
+    """Repositório de apps e Komodo, como o app_update precisa deles. Ver app_update.Git."""
+
+    def images(self) -> dict[str, dict[str, str]]:
+        _ensure_apps_repo()  # O clone fica no container e some quando o painel é recriado.
+        found = {}
+        for path in sorted((REPO_DIR / APPS_DIR).glob("*/docker-compose.yml")):
+            try:
+                found[path.parent.name] = compose_images.read(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError, AttributeError, yaml.YAMLError):
+                continue  # Compose quebrado aparece na tela do app; aqui só não há o que comparar.
+        return found
+
+    def publish(self, app: str, old: dict[str, str], new: dict[str, str], actor: str, ready) -> tuple[str, str]:
+        path = REPO_DIR / APPS_DIR / app / "docker-compose.yml"
+        relative = f"{APPS_DIR}/{app}/docker-compose.yml"
+        with DEPLOYS.preparing(app), _repo_lock:
+            try:
+                _sync_apps_repo()
+                text = path.read_text(encoding="utf-8").strip() + "\n"
+                images = compose_images.read(text)
+                if any(s not in images or not image_ref.same_tag(images[s], ref) for s, ref in old.items()):
+                    raise app_update.UpdateError("o compose do app mudou no Git durante a atualização")
+                pinned = compose_images.replace(text, old)
+                changed = compose_images.replace(pinned, new)
+                # Primeiro a versão em uso com a imagem exata: é para ela que voltar aponta.
+                path.write_text(pinned, encoding="utf-8")
+                _run_git(["add", relative], cwd=REPO_DIR)
+                if _run_git(["status", "--porcelain", "--", relative], cwd=REPO_DIR):
+                    _commit(f"feat(app): {app} fixa a versão em uso ({actor})")
+                ready(_run_git(["rev-parse", "HEAD"], cwd=REPO_DIR).strip())
+                path.write_text(changed, encoding="utf-8")
+                _run_git(["add", relative], cwd=REPO_DIR)
+                summary = ", ".join(f"{image_ref.parse(r)['name'].rsplit('/', 1)[-1]} {image_ref.parse(r)['tag']}" for r in new.values())
+                _commit_and_push(f"feat(app): {app} atualiza {summary} ({actor})")
+            except HTTPException as exc:
+                raise app_update.UpdateError(str(exc.detail)) from exc
+            except (ValueError, OSError, yaml.YAMLError) as exc:
+                raise app_update.UpdateError(str(exc)) from exc
+            try:
+                warnings, update_id = _komodo_sync_and_deploy(app)
+            except HTTPException as exc:
+                warnings, update_id = [str(exc.detail)], ""
+        if warnings or not update_id:
+            return "", "o Komodo não aceitou o deploy" + (f": {'; '.join(warnings)}" if warnings else "")
+        return update_id, ""
+
+    def go_back(self, app: str, commit: str, actor: str) -> str:
+        try:
+            with DEPLOYS.preparing(app), _repo_lock:
+                _sync_apps_repo()
+                result = _apply_app_version(app, commit, actor, True, "voltou para")
+                if result["status"] == "unchanged":  # Um painel interrompido já tinha voltado o Git.
+                    warnings, update_id = _komodo_sync_and_deploy(app)
+                    result = {"status": "committed", "message": "; ".join(warnings)} if warnings else {"status": "ok", "update_id": update_id}
+        except HTTPException as exc:
+            return str(exc.detail)
+        if result["status"] == "committed" or not result.get("update_id"):
+            return result.get("message") or "o Komodo não aceitou o deploy"
+        return _wait_deploy(result["update_id"])
+
+    def wait(self, update_id: str) -> str:
+        return _wait_deploy(update_id)
+
+    def answers(self, app: str) -> bool:
+        """Algum endereço do app responde sem erro do servidor. Pedir login (401) conta como resposta."""
+        urls = [c["url"] for c in _build_containers().get("containers", []) if c["project"] == app and c["url"]]
+        for url in urls:
+            try:
+                # Só para saber se responde: certificado próprio do app não é problema.
+                if httpx.get(url, timeout=5, verify=False).status_code < 500:
+                    return True
+            except httpx.HTTPError:
+                continue
+        return False
+
+
+app.include_router(update_api.router(_require_admin, _refuse_during_backup))
+
+
 @app.on_event("startup")
 def start_app_backups():
+    app_update.start(_AppsGit(), _log_activity)
     app_backup.start(_log_activity, DEPLOYS.is_running, _git_version)
 
 

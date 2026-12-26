@@ -55,7 +55,7 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 - [ ] **Lançamento:** o changelog e a candidata `4.0.0-rc.1` estão prontos. Faltam a data, a tag e a publicação no GitHub, depois da [conferência](RELEASE.md#conferência-da-400).
 
 ### Também em andamento
-- **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir.
+- **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir. Pronto em um PR, fora da 4.0.0 até decisão. Falta conferir com o Komodo real.
 - **Backup em destino externo.**
 
 ### Depois da versão estável — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)

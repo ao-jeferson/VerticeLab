@@ -8,6 +8,7 @@ import LogsTab from './LogsTab.svelte';
 import ChartsTab from './ChartsTab.svelte';
 import OverviewTab from './OverviewTab.svelte';
 import TerminalTab from './TerminalTab.svelte';
+import UpdateTab from './UpdateTab.svelte';
 
 export const TABS = [
   { id: 'geral', label: 'Geral', component: OverviewTab, show: () => true },
@@ -15,6 +16,7 @@ export const TABS = [
   { id: 'logs', label: 'Logs', component: LogsTab, admin: true },
   { id: 'acesso', label: 'Acesso', component: AccessTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform && app.links.some((c) => c.url.startsWith('https://')) },
   { id: 'backup', label: 'Backup', component: BackupTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
+  { id: 'atualizar', label: 'Atualização', component: UpdateTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
   { id: 'terminal', label: 'Terminal', component: TerminalTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
 ];
 

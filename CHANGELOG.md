@@ -1,5 +1,11 @@
 # Changelog
 
+## Não lançado
+
+- **Atualização dos apps:** o painel procura versão nova duas vezes por dia e avisa no Início. Na aba Atualização de cada app, ele baixa a imagem, faz um backup, grava a versão no Git e confere se o app abre. Se não abrir, a versão e os dados de antes voltam sozinhos.
+- **Automático por app, desligado por padrão:** roda no horário dos backups. Não muda de versão principal, não repete uma versão que falhou e não mexe em app que guarda dados dentro do container.
+- **Ignorar uma versão:** o aviso some até sair outra. A próxima versão principal aparece à parte. Para bancos de dados ela não é oferecida, porque exige converter os dados.
+
 ## v4.0.0 — em conferência
 
 Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a candidata que está sendo conferida. A data entra aqui no lançamento.

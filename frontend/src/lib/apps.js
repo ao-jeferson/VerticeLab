@@ -24,6 +24,9 @@ const STATUS = {
 };
 export const statusLabel = (status) => STATUS[status] ?? status;
 
+// A imagem publicada pelo painel leva o digest, que não ajuda quem lê.
+export const shortImage = (image = '') => image.split('@')[0];
+
 export function containerState(c) {
   if (c.status === 'restarting' || c.health === 'unhealthy') return 'unresponsive';
   return c.status === 'running' ? 'running' : 'stopped';
@@ -114,9 +117,15 @@ export const appOfContainer = (apps, name) => apps.find((a) => a.containers.some
 
 const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+// Marca os apps com versão nova, lida de /api/app-updates.
+export function markUpdates(apps, updates = []) {
+  const names = new Set(updates.filter((u) => u.available).map((u) => u.app));
+  return apps.map((a) => (names.has(a.id) && a.containers.length && !a.platform ? { ...a, update: true } : a));
+}
+
 // Busca por nome, endereço ou container, sem diferenciar acento nem maiúscula.
 export function filterApps(apps, query, state = 'todos') {
   const q = plain(query.trim());
-  return apps.filter((a) => (state === 'todos' || a.state === state)
+  return apps.filter((a) => (state === 'todos' || (state === 'update' ? a.update : a.state === state))
     && (!q || plain([a.name, a.host, ...a.containers.map((c) => c.name)].join(' ')).includes(q)));
 }

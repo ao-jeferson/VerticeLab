@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildApps, filterApps, homeApps, iconSlug, reachableUrl, appOfContainer } from './apps.js';
+import { buildApps, markUpdates, shortImage, filterApps, homeApps, iconSlug, reachableUrl, appOfContainer } from './apps.js';
 
 const c = (name, extra = {}) => ({ name, image: `x/${name}:1`, status: 'running', project: name, url: '', port: null, health: null, ...extra });
 
@@ -70,4 +70,10 @@ test('filtro acha pelo container do conjunto e respeita o estado', () => {
 test('atalho externo entra no Início sem estado de container', () => {
   const [app] = homeApps(buildApps([], [], '', [{ id: 'a1', name: 'NAS', url: 'http://192.168.0.20:8080/ui' }]));
   assert.deepEqual([app.key, app.host, app.state], ['x:a1', '192.168.0.20:8080', 'external']);
+});
+
+test('versão nova marca o app e tem filtro próprio', () => {
+  const apps = markUpdates(buildApps([c('wiki'), c('foto')]), [{ app: 'wiki', available: true }, { app: 'foto', available: false }]);
+  assert.deepEqual(filterApps(apps, '', 'update').map((a) => a.name), ['wiki']);
+  assert.equal(shortImage('x/wiki:1@sha256:abc'), 'x/wiki:1');
 });
