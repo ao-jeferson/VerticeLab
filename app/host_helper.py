@@ -39,19 +39,30 @@ def run(
     volumes: dict | None = None,
     pid_mode: str | None = None,
     privileged: bool = False,
+    image_of: str = UI_CONTAINER,
+    environment: dict[str, str] | None = None,
+    mounts: list | None = None,
+    tmpfs: dict[str, str] | None = None,
+    network: str = "none",
 ) -> Result:
     """Roda argv e devolve código, stdout e stderr. Código diferente de zero não levanta exceção.
 
+    image_of é o container de onde vem a imagem. Segredos vão em environment, nunca em argv.
     Levanta TimeoutError no prazo e docker.errors.DockerException se o container não subir.
     """
     client = docker.from_env()
     # Pelo id: é a mesma versão do código em execução, mesmo após um build novo.
-    image = client.containers.get(UI_CONTAINER).attrs["Image"]
+    image = client.containers.get(image_of).attrs["Image"]
     container = client.containers.create(
         image,
-        command=argv,
+        # Sem o entrypoint da imagem: argv é o comando inteiro.
+        entrypoint=argv[:1],
+        command=argv[1:],
         labels={LABEL: OWNER},
-        network_mode="none",
+        network_mode=network,
+        environment=environment or {},
+        mounts=mounts or [],
+        tmpfs=tmpfs or {},
         read_only=True,
         security_opt=["no-new-privileges"],
         cap_drop=[] if privileged else ["ALL"],
