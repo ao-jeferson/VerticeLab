@@ -3,6 +3,9 @@
 ## Não lançado
 
 ### Novidades
+- **Atualização dos apps:** o painel procura versão nova duas vezes por dia e avisa no Início. Na aba Atualização de cada app, ele baixa a imagem, faz um backup, grava a versão no Git e confere se o app abre. Se não abrir, a versão e os dados de antes voltam sozinhos.
+- **Automático por app, desligado por padrão:** roda no horário dos backups. Não muda de versão principal, não repete uma versão que falhou e não mexe em app que guarda dados dentro do container.
+- **Ignorar uma versão:** o aviso some até sair outra. A próxima versão principal aparece à parte. Para bancos de dados ela não é oferecida, porque exige converter os dados.
 - **Docker Compose nos releases:** cada release publicado recebe dois arquivos: os composes do VerticeLab, prontos para instalar sem clonar o repositório, e um pacote com o `docker-compose.yml` de cada app do catálogo.
 
 ## v4.0.0 — pré-lançamento em 26/12/2026

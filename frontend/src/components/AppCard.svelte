@@ -1,13 +1,16 @@
 <script>
   // Cartão de um app: clicar abre o app em outra aba, e o menu abre o painel lateral.
   // Parado ou com vários endereços, o cartão inteiro leva ao painel, onde dá para iniciar ou escolher.
-  import { ExternalLink, MoreVertical } from 'lucide-svelte';
+  import { ArrowUpCircle, ExternalLink, MoreVertical } from 'lucide-svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import { openAppPanel } from '../template/store.js';
   import { STATES } from '../lib/apps.js';
+  import { isAdmin } from '../lib/live.js';
   export let app;
   export let compact = false;
 
+  // O painel do app abre direto na aba que explica a versão nova.
+  $: tab = app.update && $isAdmin ? 'atualizar' : 'geral';
   $: state = STATES[app.state];
   $: opens = app.url && app.state !== 'stopped';
 </script>
@@ -28,10 +31,11 @@
     <span class="text">
       <strong>{app.name}</strong>
       <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
+      {#if app.update}<span class="new"><ArrowUpCircle size={13} /> Versão nova</span>{/if}
       {#if !compact}<span class="host"><span>{app.host}</span>{#if opens}<ExternalLink size={14} />{/if}</span>{/if}
     </span>
   </svelte:element>
-  <button type="button" class="more" aria-label={`Detalhes e controles de ${app.name}`} title="Detalhes e controles" on:click={() => openAppPanel(app)}><MoreVertical size={16} /></button>
+  <button type="button" class="more" aria-label={`Detalhes e controles de ${app.name}`} title="Detalhes e controles" on:click={() => openAppPanel(app, tab)}><MoreVertical size={16} /></button>
 </article>
 
 <style>
@@ -47,6 +51,7 @@
   .state.red { color: var(--vl-red); }
   .state.blue { color: var(--vl-text-muted); }
   .state.amber { color: var(--vl-amber); }
+  .new { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-accent-text); }
   .host { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-text-muted); min-width: 0; }
   .host span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .more { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--vl-text-muted); cursor: pointer; }

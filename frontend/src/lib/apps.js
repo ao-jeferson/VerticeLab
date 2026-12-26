@@ -7,8 +7,10 @@ const IP = /^(\d{1,3}\.){3}\d{1,3}$/;
 // é a mesma em todos eles: usa o IP que a pessoa já está usando.
 export function reachableUrl(container, pageHost = '') {
   const { url = '', port } = container;
-  if (url.startsWith('https://')) return url;
-  if (port && IP.test(pageHost)) return `http://${pageHost}:${port}`;
+  // Com domínio o endereço não tem porta. Há app que por IP abre em HTTPS, na porta dele.
+  const byIp = /^https?:\/\/(\d{1,3}\.){3}\d{1,3}:/.test(url);
+  if (url.startsWith('https://') && !byIp) return url;
+  if (port && IP.test(pageHost)) return `${url.startsWith('https://') ? 'https' : 'http'}://${pageHost}:${port}`;
   return url;
 }
 
@@ -23,6 +25,9 @@ const STATUS = {
   restarting: 'Reiniciando', removing: 'Sendo removido', dead: 'Com falha',
 };
 export const statusLabel = (status) => STATUS[status] ?? status;
+
+// A imagem publicada pelo painel leva o digest, que não ajuda quem lê.
+export const shortImage = (image = '') => image.split('@')[0];
 
 export function containerState(c) {
   if (c.status === 'restarting' || c.health === 'unhealthy') return 'unresponsive';
@@ -114,9 +119,15 @@ export const appOfContainer = (apps, name) => apps.find((a) => a.containers.some
 
 const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+// Marca os apps com versão nova, lida de /api/app-updates.
+export function markUpdates(apps, updates = []) {
+  const names = new Set(updates.filter((u) => u.available).map((u) => u.app));
+  return apps.map((a) => (names.has(a.id) && a.containers.length && !a.platform ? { ...a, update: true } : a));
+}
+
 // Busca por nome, endereço ou container, sem diferenciar acento nem maiúscula.
 export function filterApps(apps, query, state = 'todos') {
   const q = plain(query.trim());
-  return apps.filter((a) => (state === 'todos' || a.state === state)
+  return apps.filter((a) => (state === 'todos' || (state === 'update' ? a.update : a.state === state))
     && (!q || plain([a.name, a.host, ...a.containers.map((c) => c.name)].join(' ')).includes(q)));
 }

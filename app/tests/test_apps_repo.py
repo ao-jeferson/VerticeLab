@@ -86,6 +86,17 @@ class AppsRepoTest(unittest.TestCase):
         self.assertNotIn("sha256", compose.read_text())
         self.assertEqual(shown(), [(False, False), (True, False), (False, False)])
 
+        # Uma atualização desfeita aplica de novo o commit da restauração: a origem continua sendo a mesma.
+        main._apply_app_version("gitea", middle, "ana", True, pins={"gitea": pin})
+        restored = main._run_git(["rev-parse", "HEAD"], cwd=main.REPO_DIR).strip()
+        compose.write_text(compose.read_text().replace("a" * 64, "b" * 64))
+        main._run_git(["add", "."], cwd=main.REPO_DIR)
+        main._commit_and_push("feat(app): gitea atualiza gitea latest (ana)")
+        self.assertEqual(shown()[0], (True, False))
+        main._apply_app_version("gitea", restored, "ana", True)
+        self.assertEqual(shown(), [(False, False), (False, False), (False, True)])
+        main._apply_app_version("gitea", middle, "ana", True)
+
         # Publicar de novo com a tag também solta a imagem.
         main._apply_app_version("gitea", middle, "ana", True, pins={"gitea": pin})
         compose.write_text(text)

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildApps, filterApps, homeApps, iconSlug, reachableUrl, appOfContainer } from './apps.js';
+import { buildApps, markUpdates, shortImage, filterApps, homeApps, iconSlug, reachableUrl, appOfContainer } from './apps.js';
 
 const c = (name, extra = {}) => ({ name, image: `x/${name}:1`, status: 'running', project: name, url: '', port: null, health: null, ...extra });
 
@@ -34,6 +34,11 @@ test('estado vem do container principal, da saúde e da rota', () => {
   assert.equal(state({}, route(false)), 'unresponsive');
   assert.equal(state({ health: 'unhealthy' }), 'unresponsive');
   assert.equal(state({ status: 'exited' }, route(false)), 'stopped');
+});
+
+test('app que por IP só abre em HTTPS mantém o https no IP de quem abriu o painel', () => {
+  assert.equal(reachableUrl({ url: 'https://10.0.0.5:8080', port: 8080 }, '100.64.0.2'), 'https://100.64.0.2:8080');
+  assert.equal(reachableUrl({ url: 'https://tv.casa.com', port: 8080 }, '100.64.0.2'), 'https://tv.casa.com');
 });
 
 test('rota sem container aparece e não duplica a que tem', () => {
@@ -70,4 +75,10 @@ test('filtro acha pelo container do conjunto e respeita o estado', () => {
 test('atalho externo entra no Início sem estado de container', () => {
   const [app] = homeApps(buildApps([], [], '', [{ id: 'a1', name: 'NAS', url: 'http://192.168.0.20:8080/ui' }]));
   assert.deepEqual([app.key, app.host, app.state], ['x:a1', '192.168.0.20:8080', 'external']);
+});
+
+test('versão nova marca o app e tem filtro próprio', () => {
+  const apps = markUpdates(buildApps([c('wiki'), c('foto')]), [{ app: 'wiki', available: true }, { app: 'foto', available: false }]);
+  assert.deepEqual(filterApps(apps, '', 'update').map((a) => a.name), ['wiki']);
+  assert.equal(shortImage('x/wiki:1@sha256:abc'), 'x/wiki:1');
 });

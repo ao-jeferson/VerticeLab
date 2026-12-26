@@ -8,12 +8,12 @@
   import { filterApps } from '../lib/apps.js';
   export let apps;
 
-  const FILTERS = [['todos', 'Todos'], ['running', 'Rodando'], ['stopped', 'Parados'], ['unresponsive', 'Não respondem'], ['external', 'Atalhos']];
+  const FILTERS = [['todos', 'Todos'], ['running', 'Rodando'], ['stopped', 'Parados'], ['unresponsive', 'Não respondem'], ['update', 'Versão nova'], ['external', 'Atalhos']];
   let query = '';
   let state = 'todos';
 
   $: compact = $prefs.compactApps;
-  $: count = (id) => (id === 'todos' ? apps.length : apps.filter((a) => a.state === id).length);
+  $: count = (id) => filterApps(apps, '', id).length;
   // Filtro que ficou vazio some da tela: volta para todos em vez de prender a lista vazia.
   $: if (state !== 'todos' && !count(state)) state = 'todos';
   $: shown = filterApps(apps, query, state);

@@ -75,7 +75,7 @@
         rel={opens ? 'noreferrer' : undefined}
         type={opens ? undefined : 'button'}
         role={opens ? 'link' : 'button'}
-        aria-label={`${app.name}, ${STATES[app.state].label}`}
+        aria-label={`${app.name}, ${STATES[app.state].label}${app.update ? ', versão nova' : ''}`}
         on:click={() => opens || openAppPanel(app)}
       >
         <span class="icon vl-glass">

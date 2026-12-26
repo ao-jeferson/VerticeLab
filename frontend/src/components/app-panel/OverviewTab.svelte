@@ -2,7 +2,7 @@
   // Resumo do app: endereço, imagem, cada container e, para o que veio do Git, a remoção.
   import { readable } from 'svelte/store';
   import { ExternalLink } from 'lucide-svelte';
-  import { containerState, iconSlug, STATES, statusLabel } from '../../lib/apps.js';
+  import { containerState, iconSlug, shortImage, STATES, statusLabel } from '../../lib/apps.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import DataWarning from '../DataWarning.svelte';
   import RemoveApp from '../RemoveApp.svelte';
@@ -32,7 +32,7 @@
 <dl>
   {#if app.url}<div><dt>Endereço</dt><dd><a href={app.url} target="_blank" rel="noreferrer">{app.host}</a></dd></div>{/if}
   {#if app.containers.length}<div><dt>Containers</dt><dd>{running} de {app.containers.length} rodando</dd></div>{/if}
-  {#if app.containers.length === 1}<div><dt>Imagem</dt><dd><code>{app.image}</code></dd></div>{/if}
+  {#if app.containers.length === 1}<div><dt>Imagem</dt><dd><code>{shortImage(app.image)}</code></dd></div>{/if}
 </dl>
 
 {#if app.containers.length}
@@ -41,7 +41,7 @@
     {#each app.containers as c (c.name)}
       <li>
         <SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={20} />
-        <div class="who"><strong>{c.name}</strong><small>{c.image}</small></div>
+        <div class="who"><strong>{c.name}</strong><small>{shortImage(c.image)}</small></div>
         <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{containerState(c) === 'stopped' ? statusLabel(c.status) : STATES[containerState(c)].label}</span>
         {#if c.url && c.status === 'running'}<a class="open" href={c.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${c.name}`} title={c.url}><ExternalLink size={16} /></a>{/if}
         {#if isAdmin && !app.platform && app.containers.length > 1}<ContainerActions container={c} />{/if}
