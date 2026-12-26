@@ -13,8 +13,8 @@ export async function api(path) {
   if (!r.ok) throw await failure(path, r);
   return r.json();
 }
-export async function apiPost(path, body, method = 'POST') {
-  const r = await fetch(path, { method, credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+export async function apiPost(path, body, method = 'POST', options = {}) {
+  const r = await fetch(path, { method, credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), ...options });
   if (!r.ok) throw await failure(path, r);
   return r.json();
 }

@@ -57,6 +57,8 @@
   </button>
 {/if}
 
+<HomeWidgets />
+
 <div class="head">
   <h2>Aplicações</h2>
   <button type="button" on:click={() => activeRoute.set('apps')}>Ver e controlar <ArrowRight size={14} /></button>
@@ -90,8 +92,6 @@
   <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : 'Nenhum app com endereço para abrir. Instale o primeiro pela Loja.'}</p>
 {/if}
 {#if $routes.data?.error}<p class="muted">Traefik indisponível, então os apps com domínio podem não aparecer: {$routes.data.error}</p>{/if}
-
-<HomeWidgets />
 
 {#if $isAdmin}<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />{/if}
 

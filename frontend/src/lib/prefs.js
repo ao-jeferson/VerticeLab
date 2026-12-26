@@ -1,5 +1,6 @@
-// Preferências do painel: itens ocultos, grupos e widgets. Ficam no navegador (localStorage).
-import { writable } from 'svelte/store';
+// Preferências do painel: itens ocultos e grupos. Ficam no navegador (localStorage).
+import { get, writable } from 'svelte/store';
+import { apiPost } from './api.js';
 
 const KEY = 'vl-prefs';
 const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false };
@@ -34,10 +35,14 @@ export function setGroup(name, group) {
   });
 }
 
-export function addWidget(widget) {
-  prefs.update((p) => ({ ...p, widgets: [...p.widgets, { id: crypto.randomUUID(), ...widget }] }));
-}
-
-export function removeWidget(id) {
-  prefs.update((p) => ({ ...p, widgets: p.widgets.filter((w) => w.id !== id) }));
+// Os widgets ficavam no navegador; agora são da conta. Leva os antigos uma vez e devolve se levou algum.
+// O que a API recusar continua aqui e é tentado de novo na próxima vez.
+export async function moveLocalWidgets() {
+  let moved = false;
+  for (const w of get(prefs).widgets) {
+    try { await apiPost('/api/widgets', { kind: w.kind, target: w.target, title: w.title }); } catch { continue; }
+    moved = true;
+    prefs.update((p) => ({ ...p, widgets: p.widgets.filter((x) => x.id !== w.id) }));
+  }
+  return moved;
 }

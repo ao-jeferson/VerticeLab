@@ -43,7 +43,7 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 ## Próximas Versões
 
 ### v4.0.0 — Versão estável (em andamento)
-- [ ] **Widgets na tela inicial:** tempo e bloco de notas.
+- [x] **Widgets na tela inicial:** tempo e bloco de notas.
 - [ ] **Backup por app:** agenda e restauração.
 - [ ] **Trocar a própria senha** pelo painel novo, e as funções que ainda só existem em `/legado`.
 - [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.

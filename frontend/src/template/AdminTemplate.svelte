@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import './template.css';
-  import { themeState, resolvedTheme, hostDetail, appPanel, searchOpen, shortcutForm, WALLPAPERS } from './store.js';
+  import { themeState, resolvedTheme, hostDetail, appPanel, searchOpen, shortcutForm, widgetsDialog, WALLPAPERS } from './store.js';
   import { resolveTheme } from '../lib/contrast.js';
   import { uploadUrl } from '../lib/wallpaper-upload.js';
   import { measureWallpaper } from '../lib/wallpaper.js';
@@ -20,6 +20,7 @@
   import AppPanel from '../components/app-panel/AppPanel.svelte';
   import SearchDialog from '../components/SearchDialog.svelte';
   import ShortcutForm from '../components/ShortcutForm.svelte';
+  import WidgetsDialog from '../components/widgets/WidgetsDialog.svelte';
 
   let isSmallScreen = false;
 
@@ -150,6 +151,7 @@
     {#key $appPanel}<AppPanel appKey={$appPanel.key} tab={$appPanel.tab} action={$appPanel.action} onClose={() => appPanel.set(null)} />{/key}
   {/if}
   {#if !bare && $shortcutForm}<ShortcutForm onClose={() => shortcutForm.set(false)} />{/if}
+  {#if !bare && $widgetsDialog}<WidgetsDialog city={$widgetsDialog.city} onClose={() => widgetsDialog.set(null)} />{/if}
   {#if !bare && $searchOpen}<SearchDialog onClose={() => searchOpen.set(false)} />{/if}
 </div>
 

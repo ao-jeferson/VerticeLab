@@ -39,6 +39,8 @@ export const installedApps = derived([containers, routes, shortcuts], ([$c, $r, 
   error: $c.data?.error ?? $c.error,
   loading: $c.loading,
 }));
+// Widgets do Início, da conta de quem entrou.
+export const widgets = live(() => api('/api/widgets'), 60000);
 export const me = live(() => api('/api/auth/me'), 60000);
 // A API recusa o que não for permitido (app/access.py); isto só esconde o que daria erro.
 export const isAdmin = derived(me, ($m) => $m.data?.role === 'admin');

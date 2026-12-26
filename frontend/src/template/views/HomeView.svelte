@@ -62,12 +62,12 @@
     {/each}
   </div>
 
+  <HomeWidgets />
+
   <div class="section-head">
     <h2>Aplicações</h2>
     <button class="link-muted link-btn" type="button" on:click={() => activeRoute.set('gitops')}>Ver todas <ArrowRight size={14} /></button>
   </div>
-
-  <HomeWidgets />
 
   {#if apps.length}
     <AppGrid {apps} />

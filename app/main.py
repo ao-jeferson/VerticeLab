@@ -41,6 +41,7 @@ import config_history
 from deploys import DeployTracker
 import disk_usage
 import history
+import home_widgets
 import host_admin
 import host_disks
 import host_files
@@ -52,6 +53,7 @@ import komodo_setup
 import metrics
 import notify
 import wallpapers
+import weather
 import auth as authn
 from version import COMMIT, VERSION
 import setup_store as setupdb
@@ -2219,6 +2221,99 @@ def wallpapers_delete(key: str, request: Request):
     return {"status": "ok"}
 
 
+# ---------- Widgets do Início: uma lista por usuário ----------
+class WidgetPlace(BaseModel):
+    name: str
+    region: str = ""
+    lat: float = Field(allow_inf_nan=False)
+    lon: float = Field(allow_inf_nan=False)
+
+
+class WidgetCreate(BaseModel):
+    kind: Literal["weather", "notes", "container", "service"]
+    title: str = ""
+    target: str = ""
+    place: Optional[WidgetPlace] = None
+
+
+class WidgetNote(BaseModel):
+    rev: int
+    title: str = ""
+    text: str = ""
+
+
+class WidgetOrder(BaseModel):
+    ids: list[str] = Field(max_length=home_widgets.LIMIT)
+
+
+def _widget_call(fn, *args):
+    try:
+        return fn(*args)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Este widget já foi removido.")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except OSError:
+        raise HTTPException(status_code=507, detail="Não foi possível gravar no servidor. Confira o espaço em disco.")
+
+
+@app.get("/api/widgets")
+def widgets_list(request: Request):
+    return {"widgets": home_widgets.read(_require_session(request)["username"]), "max_items": home_widgets.LIMIT}
+
+
+@app.post("/api/widgets")
+def widgets_create(req: WidgetCreate, request: Request):
+    user = _require_session(request)["username"]
+    return _widget_call(home_widgets.add, user, req.kind, req.title, req.target, req.place and req.place.model_dump())
+
+
+@app.put("/api/widgets/order")
+def widgets_order(req: WidgetOrder, request: Request):
+    return {"widgets": _widget_call(home_widgets.reorder, _require_session(request)["username"], req.ids)}
+
+
+@app.get("/api/widgets/places")
+async def widgets_places(request: Request, q: str = Query(min_length=2, max_length=100)):
+    _require_session(request)
+    try:
+        return {"places": await weather.places(q.strip())}
+    except weather.WeatherError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/weather")
+async def widgets_weather(widget_id: str, request: Request):
+    """A cidade vem do widget salvo, não da requisição."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "weather":
+        raise HTTPException(status_code=404, detail="Este widget não mostra o tempo.")
+    try:
+        return await weather.forecast(item["place"]["lat"], item["place"]["lon"])
+    except weather.WeatherError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.put("/api/widgets/{widget_id}/place")
+def widgets_place(widget_id: str, req: WidgetPlace, request: Request):
+    return _widget_call(home_widgets.set_place, _require_session(request)["username"], widget_id, req.model_dump())
+
+
+@app.put("/api/widgets/{widget_id}/note")
+def widgets_note(widget_id: str, req: WidgetNote, request: Request):
+    user = _require_session(request)["username"]
+    try:
+        return _widget_call(home_widgets.save_note, user, widget_id, req.rev, req.title, req.text)
+    except home_widgets.NoteConflict:
+        return JSONResponse({"detail": "Esta nota mudou em outro aparelho.", "code": "conflict"}, status_code=409)
+
+
+@app.delete("/api/widgets/{widget_id}")
+def widgets_delete(widget_id: str, request: Request):
+    _widget_call(home_widgets.remove, _require_session(request)["username"], widget_id)
+    return {"status": "ok"}
+
+
 # ---------- Recuperação de senha ----------
 
 class RecoverRequest(BaseModel):
@@ -3847,6 +3942,7 @@ def setup_reset(req: SetupResetRequest, request: Request):
     _load_platform_config()
     authn.reset_store()
     wallpapers.remove_all()
+    home_widgets.remove_all()
     HISTORY.clear()
     ALERT_SETTINGS.clear()
     ALERTS = alerts.Tracker(HISTORY, time.time())
@@ -3896,6 +3992,7 @@ def users_delete(username: str, request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     wallpapers.remove(username)
+    home_widgets.remove_owner(username)
     _log_activity("usuários", f"usuário removido: {username}")
     return authn.list_users()
 
