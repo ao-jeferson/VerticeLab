@@ -1,0 +1,306 @@
+"""Opções de instalação de um app: viram linhas do docker-compose.yml e podem ser lidas de volta dele."""
+import json
+import re
+import shlex
+from typing import Literal, Optional
+
+import yaml
+from pydantic import BaseModel, Field
+
+import app_data
+
+ENV_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,99}")
+HOST_PATH_RE = re.compile(r"/[^:\x00-\x1f]*")
+DEVICE_RE = re.compile(r"/dev/[A-Za-z0-9._/-]+")
+RESTART = ("unless-stopped", "always", "on-failure", "no")
+# O padrão do Docker é 1024: só pesa quando a CPU está disputada.
+CPU_SHARES = {"low": 256, "normal": 1024, "high": 2048}
+CAPABILITIES = (
+    "AUDIT_CONTROL", "AUDIT_READ", "BLOCK_SUSPEND", "BPF", "CHECKPOINT_RESTORE", "DAC_READ_SEARCH", "IPC_LOCK",
+    "IPC_OWNER", "LEASE", "LINUX_IMMUTABLE", "MAC_ADMIN", "MAC_OVERRIDE", "NET_ADMIN", "NET_BROADCAST", "PERFMON",
+    "SYS_ADMIN", "SYS_BOOT", "SYS_MODULE", "SYS_NICE", "SYS_PACCT", "SYS_PTRACE", "SYS_RAWIO", "SYS_RESOURCE",
+    "SYS_TIME", "SYS_TTY_CONFIG", "SYSLOG", "WAKE_ALARM",
+)
+
+
+class EnvVar(BaseModel):
+    name: str
+    value: str = ""
+    secret: bool = False  # o valor vai só para o Komodo; no compose fica ${NOME}
+
+
+class Port(BaseModel):
+    host: int = Field(ge=1, le=65535)
+    container: int = Field(ge=1, le=65535)
+    protocol: Literal["tcp", "udp"] = "tcp"
+    ip: str = Field(default="", pattern=r"^(\d{1,3}(\.\d{1,3}){3})?$")  # só de compose editado à mão: porta presa a um IP
+
+
+class HostFolder(BaseModel):
+    host: str
+    container: str
+    read_only: bool = False
+
+
+class Device(BaseModel):
+    host: str
+    container: str = ""
+
+
+class Options(BaseModel):
+    env: list[EnvVar] = []
+    host_port: Optional[int] = Field(default=None, ge=1, le=65535)  # sem domínio; None escolhe uma livre
+    ports: list[Port] = []  # além da porta principal
+    host_folders: list[HostFolder] = []
+    network: Literal["proxy", "host"] = "proxy"
+    restart: Literal["unless-stopped", "always", "on-failure", "no"] = "unless-stopped"
+    memory_mb: Optional[int] = Field(default=None, ge=16, le=4_194_304)
+    cpu: Literal["low", "normal", "high"] = "normal"
+    command: str = ""
+    devices: list[Device] = []
+    capabilities: list[str] = []
+    privileged: bool = False
+
+
+def _path(path: str) -> str:
+    return path.strip().rstrip("/") or "/"
+
+
+def check(opts: Options) -> None:
+    """Levanta ValueError, com o motivo, se alguma opção não puder ir para o compose."""
+    names = [e.name.strip() for e in opts.env]
+    for env, name in zip(opts.env, names):
+        if not ENV_RE.fullmatch(name):
+            raise ValueError(f"Nome de variável inválido: {name or 'em branco'}")
+        if names.count(name) > 1:
+            raise ValueError(f"A variável {name} aparece mais de uma vez")
+        if re.search(r"[\x00-\x1f]", env.value):
+            raise ValueError(f"A variável {name} precisa caber em uma linha")
+        # O Komodo corta o valor em " #", troca [[...]] e o valor segue entre aspas simples no .env.
+        if env.secret and ("'" in env.value or " #" in env.value or "[[" in env.value):
+            raise ValueError(f"A senha em {name} não pode ter aspas simples, espaço seguido de # nem [[")
+    hosts = [(p.host, p.protocol) for p in opts.ports] + ([(opts.host_port, "tcp")] if opts.host_port else [])
+    for port, protocol in hosts:
+        if hosts.count((port, protocol)) > 1:
+            raise ValueError(f"A porta {port}/{protocol} do servidor aparece mais de uma vez")
+    for folder in opts.host_folders:
+        if not HOST_PATH_RE.fullmatch(folder.host.strip()) or ".." in folder.host.split("/"):
+            raise ValueError(f"Pasta do servidor inválida: {folder.host.strip() or 'em branco'}. Use o caminho completo, começando com /")
+        if not HOST_PATH_RE.fullmatch(folder.container.strip()) or ".." in folder.container.split("/") or _path(folder.container) == "/":
+            raise ValueError(f"Pasta do container inválida: {folder.container.strip() or 'em branco'}")
+    targets = [_path(f.container) for f in opts.host_folders]
+    if len(set(targets)) < len(targets):
+        raise ValueError("Duas pastas do servidor apontam para a mesma pasta do container")
+    for device in opts.devices:
+        for path in filter(None, (device.host.strip(), device.container.strip())):
+            if not DEVICE_RE.fullmatch(path) or ".." in path.split("/"):
+                raise ValueError(f"Dispositivo inválido: {path}. Use um caminho de /dev")
+        if not device.host.strip():
+            raise ValueError("Dispositivo em branco")
+    for cap in opts.capabilities:
+        if cap not in CAPABILITIES:
+            raise ValueError(f"Permissão desconhecida: {cap}")
+    if re.search(r"[\x00-\x1f]", opts.command):
+        raise ValueError("O comando precisa caber em uma linha")
+    try:
+        shlex.split(opts.command)
+    except ValueError:
+        raise ValueError("Comando com aspas sem fechar") from None
+    if opts.network == "host" and opts.ports:
+        raise ValueError("Na rede do servidor o app já usa as portas direto: remova as portas adicionais")
+
+
+def _q(text: str) -> str:
+    """Texto entre aspas no YAML, sem que o Compose troque $ por variável."""
+    return json.dumps(text.replace("$", "$$"), ensure_ascii=False)
+
+
+def env_lines(opts: Options) -> str:
+    if not opts.env:
+        return ""
+    rows = []
+    for env in opts.env:
+        name = env.name.strip()
+        value = f'"${{{name}:?defina {name} no Komodo}}"' if env.secret else _q(env.value)
+        rows.append(f"      {name}: {value}\n")
+    return "    environment:\n" + "".join(rows)
+
+
+def folder_lines(opts: Options) -> str:
+    return "".join(
+        f"      - {_q(_path(f.host) + ':' + _path(f.container) + (':ro' if f.read_only else ''))}\n" for f in opts.host_folders
+    )
+
+
+def port_lines(opts: Options) -> str:
+    return "".join(f'      - "{p.ip + ":" if p.ip else ""}{p.host}:{p.container}{"/udp" if p.protocol == "udp" else ""}"\n' for p in opts.ports)
+
+
+def extra_lines(opts: Options) -> str:
+    """Opções avançadas do serviço principal; as que estão no padrão não aparecem."""
+    out = ""
+    if opts.command.strip():
+        out += f"    command: [{', '.join(_q(a) for a in shlex.split(opts.command))}]\n"
+    if opts.memory_mb:
+        out += f"    mem_limit: {opts.memory_mb}m\n"
+    if opts.cpu != "normal":
+        out += f"    cpu_shares: {CPU_SHARES[opts.cpu]}\n"
+    if opts.privileged:
+        out += "    privileged: true\n"
+    if opts.capabilities:
+        out += "    cap_add:\n" + "".join(f"      - {c}\n" for c in opts.capabilities)
+    if opts.devices:
+        rows = [f"{d.host.strip()}:{d.container.strip() or d.host.strip()}" for d in opts.devices]
+        out += "    devices:\n" + "".join(f"      - {_q(r)}\n" for r in rows)
+    return out
+
+
+def secrets(opts: Options) -> dict[str, str]:
+    """Senhas digitadas agora. Em branco fica a que já estiver no Komodo."""
+    return {e.name.strip(): e.value for e in opts.env if e.secret and e.value}
+
+
+def env_example(opts: Options) -> str:
+    return "".join(f"{e.name.strip()}={'' if e.secret else e.value}\n" for e in opts.env)
+
+
+def merge_environment(current: str, new: dict[str, str]) -> str:
+    """Variáveis de um Stack do Komodo com as senhas novas; as outras linhas ficam como estão."""
+    kept = [line for line in current.splitlines() if re.split(r"[=:]", line.strip().lstrip("- '\""), maxsplit=1)[0].strip() not in new]
+    return "\n".join([*kept, *(f"{name}='{value}'" for name, value in new.items())]).strip() + "\n"
+
+
+def _services(compose: str) -> dict:
+    try:
+        services = (yaml.safe_load(compose) or {}).get("services") or {}
+        return {k: v for k, v in services.items() if isinstance(v, dict)}
+    except (yaml.YAMLError, AttributeError):
+        return {}
+
+
+def _mount(item) -> tuple[str, str, bool]:
+    if isinstance(item, dict):
+        return str(item.get("source") or ""), str(item.get("target") or ""), bool(item.get("read_only"))
+    parts = str(item).split(":")
+    return (parts[0], parts[1], "ro" in parts[2:]) if len(parts) > 1 else ("", parts[0], False)
+
+
+def risks(compose: str, app_id: str) -> list[str]:
+    """O que o app ganha de acesso ao servidor, em frases para a pessoa confirmar antes de publicar."""
+    found: list[str] = []
+    for service in _services(compose).values():
+        if service.get("privileged"):
+            found.append("Modo privilegiado: o app controla o servidor inteiro, como se fosse o administrador.")
+        if service.get("network_mode") == "host":
+            found.append("Rede do servidor: o app alcança todos os serviços internos e abre portas sem passar pelo painel.")
+        caps = [str(c) for c in service.get("cap_add") or []]
+        if caps:
+            found.append(f"Permissões do sistema ({', '.join(caps)}): o app faz ações que um container comum não faz.")
+        devices = [str(d).split(":")[0] for d in service.get("devices") or []]
+        if devices:
+            found.append(f"Dispositivos do servidor ({', '.join(devices)}): o app acessa o aparelho direto.")
+        for item in service.get("volumes") or []:
+            host, _, read_only = _mount(item)
+            path = _path(host) if host.startswith("/") else ""
+            if not path or path.startswith(f"{app_data.STACKS_DIR}/{app_id}/"):
+                continue
+            if path.endswith("docker.sock"):
+                found.append("Controle do Docker (docker.sock): o app pode criar, alterar e apagar qualquer container, e assim controlar o servidor.")
+            elif path == "/":
+                found.append(f"Disco inteiro do servidor: o app pode {'ler' if read_only else 'ler, alterar e apagar'} todos os arquivos.")
+            else:
+                found.append(f"Pasta {path} do servidor: o app pode {'ler' if read_only else 'ler, alterar e apagar'} o que está nela.")
+    return list(dict.fromkeys(found))
+
+
+def _plain(value) -> str:
+    text = "" if value is None else str(value).lower() if isinstance(value, bool) else str(value)
+    return text.replace("$$", "$")
+
+
+def _env(raw) -> list[dict]:
+    if isinstance(raw, dict):
+        pairs = list(raw.items())
+    else:
+        pairs = [str(item).partition("=")[::2] for item in raw or []]
+    out = []
+    for name, value in pairs:
+        secret = bool(re.match(r"\$\{", str(value or "")))
+        out.append({"name": str(name), "value": "" if secret else _plain(value), "secret": secret})
+    return out
+
+
+def _memory(service: dict) -> Optional[int]:
+    limit = service.get("mem_limit") or (((service.get("deploy") or {}).get("resources") or {}).get("limits") or {}).get("memory")
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*([bkmg]?)b?", str(limit or "").strip().lower())
+    if not m:
+        return None
+    return int(float(m[1]) * {"": 1 / 1048576, "b": 1 / 1048576, "k": 1 / 1024, "m": 1, "g": 1024}[m[2]]) or None
+
+
+def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optional[dict]:
+    """Formulário de um app já publicado, lido do compose dele. None se o serviço principal não existir.
+
+    `known`: pastas de dados do catálogo; entram mesmo se o compose antigo não as montava.
+    """
+    services = _services(compose)
+    service = services.get(app_id)
+    if service is None:
+        return None
+    raw_labels = service.get("labels") or []
+    labels = {str(k): str(v) for k, v in raw_labels.items()} if isinstance(raw_labels, dict) else dict(
+        str(label).partition("=")[::2] for label in raw_labels
+    )
+    rule = re.search(r"Host\(`([^`]+)`\)", labels.get(f"traefik.http.routers.{app_id}.rule", ""))
+    routed = labels.get(f"traefik.http.services.{app_id}.loadbalancer.server.port", "")
+    middlewares = labels.get(f"traefik.http.routers.{app_id}.middlewares", "")
+
+    ports = []
+    for item in service.get("ports") or []:
+        if isinstance(item, dict):
+            host, container, protocol = str(item.get("published") or ""), str(item.get("target") or ""), item.get("protocol") or "tcp"
+            ip = str(item.get("host_ip") or "")
+        else:
+            text, _, protocol = str(item).partition("/")
+            ip, host, container = (["", "", ""] + text.split(":"))[-3:]
+        if host.isdigit() and container.isdigit():
+            ports.append({"host": int(host), "container": int(container), "protocol": "udp" if protocol == "udp" else "tcp", "ip": ip})
+    main = None if routed or not ports else ports.pop(0)
+
+    data, folders = list(known), []
+    for item in service.get("volumes") or []:
+        host, target, read_only = _mount(item)
+        target = _path(target)
+        if host.startswith(f"{app_data.STACKS_DIR}/{app_id}/"):
+            data += [] if target in data else [target]
+        elif host.startswith("/"):
+            folders.append({"host": _plain(_path(host)), "container": _plain(target), "read_only": read_only})
+    mounted = {f["container"] for f in folders}
+
+    command = service.get("command") or ""
+    shares = service.get("cpu_shares") or 1024
+    restart = service.get("restart")
+    restart = "no" if restart is False else str(restart or "unless-stopped").split(":")[0]
+    return {
+        "image": str(service.get("image") or ""),
+        "port": int(routed) if routed.isdigit() else main["container"] if main else None,
+        "subdomain": rule[1].removesuffix(f".{domain}") if rule else app_id,
+        "auth_mode": "auth" if not routed or "authelia" in middlewares else "public",
+        "rate_limit": "ratelimit" in middlewares,
+        "with_postgres": f"{app_id}-db" in services,
+        "volumes": [p for p in data if p not in mounted],
+        "options": {
+            "env": _env(service.get("environment")),
+            "host_port": main["host"] if main else None,
+            "ports": ports,
+            "host_folders": folders,
+            "network": "host" if service.get("network_mode") == "host" else "proxy",
+            "restart": restart if restart in RESTART else "unless-stopped",
+            "memory_mb": _memory(service),
+            "cpu": "low" if shares < 1024 else "high" if shares > 1024 else "normal",
+            "command": _plain(shlex.join(str(c) for c in command) if isinstance(command, list) else command),
+            "devices": [{"host": p[0], "container": p[1] if len(p) > 1 else ""} for p in (str(d).split(":") for d in service.get("devices") or [])],
+            "capabilities": [str(c) for c in service.get("cap_add") or [] if str(c) in CAPABILITIES],
+            "privileged": bool(service.get("privileged")),
+        },
+    }

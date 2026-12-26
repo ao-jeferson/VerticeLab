@@ -6,7 +6,8 @@
 
 ## 2. Containers
 - `container_name` padronizado: `<app>` para o serviço principal, `<app>-db` / `<app>-redis` para dependências.
-- Sempre `restart: unless-stopped`.
+- `restart: unless-stopped` por padrão; a Loja deixa trocar nas opções avançadas.
+- `privileged`, `cap_add`, `devices`, rede `host` e pastas fora de `/srv/stacks/<app>` pedem confirmação e só administrador publica (`app/app_options.py`).
 - Sem mapeamento `ports:` no host para apps web (o Traefik acessa direto via rede `proxy`).
 
 ## 3. Volumes
@@ -15,5 +16,6 @@
 - Nunca usar volumes anônimos do Docker, garantindo que o **Kopia** faça backup de 100% dos dados olhando apenas para `/srv/stacks`.
 
 ## 4. Variáveis de Ambiente (`.env`)
+- Na Loja, variáveis comuns vão para `environment:` no compose; as marcadas como Senha viram `${NOME:?...}` e o valor é gravado só no Stack do Komodo.
 - Segredos reais (senhas, tokens) ficam no **Komodo** (criptografados) ou em `.env` fora do Git.
 - No Git vai apenas `.env.example` e variáveis não-sensíveis (`TZ`, `PUID`, `PGID`).

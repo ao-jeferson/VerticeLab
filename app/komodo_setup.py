@@ -16,6 +16,7 @@ import time
 import httpx
 
 import admin_sync
+import app_options
 from admin_sync import KomodoError
 
 PERIPHERY_ADDRESS = "https://verticelab-komodo-periphery:8120"
@@ -96,18 +97,25 @@ def ensure_ready(wait: float = 30.0) -> None:
             _wait_server(client, _ensure_server(client), wait)
 
 
-def ensure_stack(app_id: str, compose: str, environment: str = "") -> None:
+def ensure_stack(app_id: str, compose: str, environment: str = "", secrets: dict[str, str] | None = None) -> None:
     """Cria o Stack do app, ou atualiza o compose dele. As variáveis só são gravadas na criação:
-    depois disso valem as que a pessoa cadastrou no Komodo."""
+    depois disso valem as que a pessoa cadastrou no Komodo, menos as senhas digitadas agora na instalação."""
     with _lock:
         with _client(*_ensure_key()) as client:
             stack = next((s for s in _call(client, "read", "ListStacks", {}) if s.get("name") == app_id), None)
             if stack is None:
                 config = {"server_id": _ensure_server(client), "file_contents": compose}
+                if secrets:
+                    environment = app_options.merge_environment(environment, secrets)
                 if environment.strip():
                     config["environment"] = environment
                 _call(client, "write", "CreateStack", {"name": app_id, "config": config})
                 return
+            if secrets:
+                full = _call(client, "read", "GetStack", {"stack": stack["id"]})
+                current = (full.get("config") or {}).get("environment") or ""
+                environment = app_options.merge_environment(current, secrets)
+                _call(client, "write", "UpdateStack", {"id": stack["id"], "config": {"environment": environment}})
             info = stack.get("info") or {}
             # Stack ligado a um repositório ou a arquivos do servidor já busca o compose sozinho.
             if info.get("repo") or info.get("linked_repo") or info.get("files_on_host"):

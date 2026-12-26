@@ -19,6 +19,7 @@
 - **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar. Os IPs do servidor já aparecem na etapa Acesso.
 - **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular. Ao terminar, o endereço do app abre em nova aba.
 - **Sugestões de apps:** o Início e a Loja mostram apps sorteados do catálogo a cada entrada, sem os já instalados e com uma breve descrição. Tocar em um abre a instalação.
+- **Opções de instalação:** porta no servidor, variáveis (com senha guardada só no Komodo) e, em Opções avançadas, portas adicionais, pastas do servidor, dispositivos, rede, reinício, memória, CPU, comando e permissões. O que dá acesso ao servidor pede confirmação e só administrador publica. Publicar de novo abre com as escolhas atuais.
 - **Ícones legíveis:** ícones de apps que sumiriam no fundo do tema ganham uma base clara ou escura.
 - **Catálogo conferido:** 139 apps populares têm imagem, porta e descrição próprias. Antes eram 8.
 - **Versão visível:** o login e o assistente mostram a versão e o commit em uso.

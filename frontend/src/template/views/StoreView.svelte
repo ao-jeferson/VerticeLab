@@ -5,8 +5,10 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
-  import { installDefaults, installPayload, publishTone, catalogQuery } from '../../lib/store-install.js';
+  import { installDefaults, installFromPublished, installPayload, publishTone, catalogQuery } from '../../lib/store-install.js';
   import Loading from '../../components/Loading.svelte';
+  import InstallAdvanced from '../../components/InstallAdvanced.svelte';
+  import InstallRows from '../../components/InstallRows.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
   import { storeApp } from '../store.js';
@@ -53,10 +55,10 @@
 
   // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
   let app = null, detail = null, form = null;
-  let dataWarning = null;
+  let dataWarning = null, risks = [], reading = false;
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
-  // A confirmação de perda de dados não muda o compose: fica fora da comparação com a revisão.
-  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false })) : '';
+  // As confirmações não mudam o compose: ficam fora da comparação com a revisão.
+  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false })) : '';
   $: ready = !!compose && payloadKey === previewed;
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
   $: byIp = list?.domain === '';
@@ -66,11 +68,16 @@
   function open(item) {
     app = item;
     form = installDefaults(item);
-    detail = null; dataWarning = null; compose = ''; previewed = ''; busy = ''; error = ''; result = null; copied = false;
+    detail = null; dataWarning = null; risks = []; reading = true; compose = ''; previewed = ''; busy = ''; error = ''; result = null; copied = false;
     window.scrollTo({ top: 0 });
     api(`/api/catalog/${encodeURIComponent(item.id)}`)
       .then((d) => { if (app === item) detail = d; })
       .catch(() => { if (app === item) detail = {}; });
+    // Publicado antes: abre com as escolhas que estão no Git, para não perder nenhuma ao publicar de novo.
+    api(`/api/apps/${encodeURIComponent(item.id)}/options`)
+      .then((r) => { if (app === item && r.current) form = installFromPublished(item, r.current); })
+      .catch((e) => { if (app === item) error = `Não foi possível ler a instalação atual deste app. ${e.message}`; })
+      .finally(() => { if (app === item) reading = false; });
   }
   function close() {
     app = null;
@@ -85,6 +92,8 @@
       if (app !== item) return;
       compose = r.compose;
       dataWarning = r.data_warning;
+      risks = r.risks ?? [];
+      form.accept_risks = false;
       previewed = key;
     } catch (e) {
       if (app === item) { compose = ''; error = e.message; }
@@ -98,7 +107,7 @@
     const item = app;
     busy = 'publish'; error = '';
     try {
-      const r = await apiPost('/api/publish', { ...JSON.parse(previewed), accept_data_loss: form.accept_data_loss });
+      const r = await apiPost('/api/publish', { ...JSON.parse(previewed), accept_data_loss: form.accept_data_loss, accept_risks: form.accept_risks });
       suggestions = suggestions?.filter((a) => a.id !== item.id) ?? null;
       if (app !== item) return;
       // O Komodo instala em segundo plano: só é sucesso quando ele termina sem erro.
@@ -143,16 +152,19 @@
         <p class="st-note">Este app não está entre os destaques: imagem, porta e pasta de dados são palpites. Se a pasta de dados estiver errada, o app perde tudo ao ser atualizado. Confira na documentação dele antes de publicar.</p>
       {/if}
       {#if app.installed}
-        <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, incluindo ajustes manuais, rate limit e geoblock.</p>
+        <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, e as escolhas abaixo já vêm dele. Outros ajustes feitos à mão no arquivo e o geoblock são perdidos.</p>
       {/if}
     </div>
 
     <form class="st-panel vl-glass" on:submit|preventDefault={preview} aria-label={`Instalar ${app.name}`}>
       <h2>Instalar</h2>
-      <fieldset disabled={!!busy || !!result}>
+      <fieldset disabled={!!busy || !!result || reading}>
         <div class="st-fields">
           <label>Imagem Docker<input class="vl-input" bind:value={form.image} required /></label>
           <label>Porta interna<input class="vl-input" type="number" min="1" max="65535" bind:value={form.port} required /></label>
+          {#if byIp && form.options.network !== 'host'}
+          <label>Porta no servidor<input class="vl-input" type="number" min="1" max="65535" placeholder="Automática" bind:value={form.options.host_port} /></label>
+          {/if}
           {#if !byIp}
           <label>Subdomínio<input class="vl-input" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" /></label>
           <label>Acesso
@@ -165,7 +177,7 @@
         </div>
         <p class="st-muted">
           {#if byIp}
-            Sem domínio, o app abre pelo IP do servidor em uma porta livre, sem tela de login na frente. O endereço aparece ao publicar.
+            Sem domínio, o app abre pelo IP do servidor em uma porta livre ou na que você escolher, sem tela de login na frente. O endereço aparece ao publicar.
           {:else}
           Endereço: <code>{host}</code>.
           {form.auth_mode === 'auth' ? 'O VerticeLab não instala o Authelia: sem ele no Traefik, a rota não abre.' : 'Qualquer pessoa com o endereço chega à tela do app.'}
@@ -173,14 +185,23 @@
         </p>
         {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar requisições (rate limit)</label>{/if}
         <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} /> Incluir Postgres 16</label>
+        {#if form.with_postgres}
+          <p class="st-muted">O banco precisa de uma senha: inclua abaixo a variável <code>{app.id.toUpperCase().replaceAll('-', '_')}_DB_PASSWORD</code>, marcada como Senha. No app, use o servidor <code>{app.id}-db</code>, com banco e usuário <code>{app.id}</code>.</p>
+        {/if}
         <label>Pastas de dados no container (uma por linha)
           <textarea class="vl-input st-code" rows="2" bind:value={form.volumes}></textarea>
         </label>
         <p class="st-muted">Só o que está nestas pastas continua no servidor quando o app é atualizado. Elas ficam em <code>/srv/stacks/{app.id}</code>.</p>
-        <label>Variáveis de exemplo (.env.example)
-          <textarea class="vl-input st-code" rows="3" bind:value={form.env_vars}></textarea>
-        </label>
-        <p class="st-muted">Este arquivo vai para o Git. Não coloque senhas aqui; cadastre-as no Komodo.</p>
+        <InstallRows title="Variáveis" hint="Configurações que o app recebe, como fuso horário. Marque Senha para o valor ficar só no Komodo, fora do Git; em branco, vale a que já está lá." add="Incluir variável" blank={{ name: '', value: '', secret: false }} bind:rows={form.options.env} let:i>
+          <input class="vl-input st-code" placeholder="NOME" aria-label="Nome da variável" autocapitalize="none" spellcheck="false" bind:value={form.options.env[i].name} />
+          {#if form.options.env[i].secret}
+            <input class="vl-input st-code" type="password" placeholder="Senha" aria-label="Valor da variável" autocomplete="new-password" bind:value={form.options.env[i].value} />
+          {:else}
+            <input class="vl-input st-code" placeholder="valor" aria-label="Valor da variável" autocapitalize="none" spellcheck="false" bind:value={form.options.env[i].value} />
+          {/if}
+          <label><input type="checkbox" bind:checked={form.options.env[i].secret} /> Senha</label>
+        </InstallRows>
+        <InstallAdvanced bind:options={form.options} port={form.port} hasDomain={!byIp} />
         <div>
           <button class="vl-btn" class:vl-btn-primary={!ready} type="submit">{#if busy === 'preview'}<Loading inline text="Gerando…" />{:else}{ready ? 'Gerar de novo' : 'Revisar instalação'}{/if}</button>
         </div>
@@ -210,9 +231,16 @@
             <DataWarning name={app.id} warning={dataWarning} />
             <label class="st-check"><input type="checkbox" bind:checked={form.accept_data_loss} /> Já copiei os dados, ou não preciso deles</label>
           {/if}
+          {#if risks.length}
+            <div class="st-note" role="alert">
+              <strong>Este app terá acesso ao servidor</strong>
+              <ul>{#each risks as risk}<li>{risk}</li>{/each}</ul>
+            </div>
+            <label class="st-check"><input type="checkbox" bind:checked={form.accept_risks} /> Entendi e confio neste app</label>
+          {/if}
           <p class="st-muted">Publicar grava este arquivo no repositório Git e pede o deploy ao Komodo.</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
           </div>
         {:else}
           <p class="st-msg st-warn">O formulário mudou. Revise a instalação de novo antes de publicar.</p>
@@ -319,6 +347,7 @@
 
   .st-note, .st-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
   .st-note, .st-warn { background: var(--vl-amber-soft); border: 1px solid var(--vl-amber); }
+  .st-note ul { margin: 6px 0 0; padding-left: 18px; }
   .st-address { display: block; margin-top: 4px; }
   .st-address a { color: var(--vl-accent-text); text-decoration: underline; font-weight: 600; }
   .st-ok { background: var(--vl-green-soft); border: 1px solid var(--vl-green); }
