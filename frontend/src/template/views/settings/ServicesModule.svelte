@@ -1,5 +1,5 @@
 <script>
-  import { Eye, EyeOff, Layers, Plus, Trash2 } from 'lucide-svelte';
+  import { Eye, EyeOff, Container, Plus, Trash2 } from 'lucide-svelte';
   import { containers, routes } from '../../../lib/live.js';
   import { prefs, toggleHidden, setGroup, addWidget, removeWidget } from '../../../lib/prefs.js';
   import { api, apiPost } from '../../../lib/api.js';
@@ -62,7 +62,7 @@
 </script>
 
 <div class="panel vl-glass wide">
-  <div class="panel-head"><h3><Layers size={16} /> Containers e serviços</h3></div>
+  <div class="panel-head"><h3><Container size={16} /> Containers e serviços</h3></div>
   <p class="muted">Oculte o que não quer ver no painel, agrupe por função e crie widgets para o Início.</p>
 
   <div class="item-table">
@@ -71,7 +71,7 @@
       <div class="item-row stack-row" class:hidden-item={$prefs.hidden.includes(platform.stack.key)}>
         <PlatformStack stack={platform.stack}>
           <button class="vl-btn vl-btn-sm" on:click={() => toggleHidden(platform.stack.key)}>
-            {#if $prefs.hidden.includes(platform.stack.key)}<Eye size={13} /> Mostrar{:else}<EyeOff size={13} /> Ocultar{/if}
+            {#if $prefs.hidden.includes(platform.stack.key)}<Eye size={14} /> Mostrar{:else}<EyeOff size={14} /> Ocultar{/if}
           </button>
         </PlatformStack>
       </div>
@@ -94,7 +94,7 @@
               <input class="vl-input small" placeholder="Grupo" bind:value={groupDraft[item.key]} on:keydown={(e) => e.key === 'Enter' && applyGroup(item)} />
               <button class="vl-btn vl-btn-sm" on:click={() => applyGroup(item)}>Agrupar</button>
               <button class="vl-btn vl-btn-sm" on:click={() => toggleHidden(item.key)}>
-                {#if $prefs.hidden.includes(item.key)}<Eye size={13} /> Mostrar{:else}<EyeOff size={13} /> Ocultar{/if}
+                {#if $prefs.hidden.includes(item.key)}<Eye size={14} /> Mostrar{:else}<EyeOff size={14} /> Ocultar{/if}
               </button>
             </div>
           </div>
@@ -132,7 +132,7 @@
         {#each $prefs.widgets as w}
           <li>
             <span>{w.title} <span class="muted">({w.kind === 'container' ? 'Container' : 'Serviço'})</span></span>
-            <button class="vl-btn vl-btn-ghost vl-btn-sm" on:click={() => removeWidget(w.id)}><Trash2 size={13} /> Remover</button>
+            <button class="vl-btn vl-btn-ghost vl-btn-sm" on:click={() => removeWidget(w.id)}><Trash2 size={14} /> Remover</button>
           </li>
         {/each}
       </ul>

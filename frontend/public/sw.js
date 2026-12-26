@@ -9,5 +9,5 @@ self.addEventListener('push', (event) => {
   } catch {
     // Sem JSON: mantém o texto padrão.
   }
-  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, tag: 'verticelab' }));
+  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, tag: 'verticelab', icon: '/icon-192.png' }));
 });
