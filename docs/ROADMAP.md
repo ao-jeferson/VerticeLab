@@ -12,32 +12,50 @@
 - **Loja GitOps:** Catálogo `selfh.st` com categorizador persistente, paginação, sinalização de instalados, preview YAML, `.env` e notificações Webhook.
 - **Admin & Arquivos:** Explorador de arquivos `/srv/stacks` e Configuração Form/YAML.
 
+## Entregue na main, ainda sem versão lançada (25/12/2026)
+
+O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" quer dizer testado em uma VM Debian com o Komodo real.
+
+- [x] **Assistente só com IP:** domínio opcional, endereços para salvar, serviços verificados e Komodo pronto ao concluir. Conferido.
+- [x] **Loja no painel novo:** sugestões, descrições, cerca de 140 apps com imagem e porta verificadas, e dados nas pastas certas. Conferido.
+- [x] **Versões dos apps:** voltar, avançar ou aplicar pelo painel. Conferido.
+- [x] **Remover app:** com os dados preservados por padrão. Conferido.
+- [x] **Administração do servidor:** nome, fuso, atualizações, serviços, logs e espaço. Conferido, menos instalar atualizações, reiniciar e desligar.
+- [x] **Sensores, discos e SMART:** falta conferir sensores e SMART em um servidor físico.
+- [x] **Aparência e UI Kit:** contraste automático, papel de parede próprio e componentes para copiar. Conferido.
+- [x] **Painel inteiro no celular:** conferido no navegador; falta um aparelho real.
+- [x] **Abrir e controlar apps:** iniciar, parar, reiniciar, uso, logs e terminal no painel lateral. Falta conferir na VM.
+- [x] **Grupos com rede compartilhada.** Conferido.
+- [x] **Canais Telegram, MQTT e Push:** falta testar o envio real.
+
 ---
 
 ## Próximas Versões
 
-### v2.8 — Operação & Controle
-- **Ações de Container via API do Komodo:** Start, Stop, Restart e Update direto pelo menu `⋮` mantendo o GitOps sincronizado.
-- **Terminal Web:** Console rápido por container/host integrado ao painel (inspirado no HexCasa).
-- **Edição no File Manager:** Editar arquivos de configuração em `/srv/stacks` direto pelo navegador.
-
-### v2.8.1 — Containers, Stacks & Notificações (pedido em 25/12/2026)
-- **Stacks com rede compartilhada:** agrupar containers em Configurações cria uma stack (ex.: `arr`) com uma rede Docker própria; os containers da stack se comunicam pelo nome.
-- **Canais de notificação:** Telegram (bot + chat), MQTT (broker, tópico) e Push (Web Push no navegador), com teste de envio por canal.
+### Em andamento
+- **Backup por app:** agenda, restauração e destino externo.
+- **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir.
+- **Busca com Ctrl+K** e atalhos externos.
+- **Gerenciador de arquivos:** navegar, editar e enviar arquivos.
+- **Histórico e alertas:** atividades gravadas, limites ajustáveis, silêncio por app e canal ntfy.
+- **Gráficos:** 24 horas e 7 dias, consumo por app e acesso por Tailscale.
+- **Instalação:** mais opções na Loja, com as avançadas separadas.
+- **Visual:** revisão do layout tela por tela, carregamento novo, favicon e ícones.
 
 ### v2.8.2 — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
+- [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
+- [ ] **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
+- [ ] **Comparar versões na tela:** a configuração e o compose já são versionados e dá para voltar; falta mostrar a diferença.
 
-- **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, backup do estado, recriar a UI, checar saúde e permitir voltar à versão anterior.
-- **Gerenciamento de containers criados pela loja:** na página de detalhes, atualizar, parar, pausar, reiniciar, desinstalar e demais ações úteis.
-- **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
-- **Grupos integrados (roadmap):** um grupo reúne apps (ex.: a stack arr) em uma rede compartilhada, com comunicação entre eles, sem deixar de ser um conjunto de apps individuais.
-- **Imutabilidade:** cada mudança de configuração vira uma versão nova (YAML e variáveis versionados no Git), sem alterar o estado em execução. Permite comparar, aplicar e voltar a uma versão anterior.
-
-### v2.9 — Hardware, Rede & Segurança (HexCasa + Cosmos)
-- **Saúde de Discos (SMART):** Temperatura e status de HDs/NVMe/MergerFS no Monitoramento.
-- **Middlewares Traefik (estilo Cosmos):** Ativar/desativar Rate Limit e GeoBlock por rota direto na interface.
+### v2.9 — Rede & Segurança
+- [ ] **Segundo fator (TOTP) e login único (SSO):** o Komodo aceita OIDC; o Kopia não.
+- [ ] **Middlewares do Traefik:** ligar e desligar limite de taxa e geoblock por rota no painel novo. Hoje só existem em `/legado`.
+- [ ] **Trocar a própria senha** pelo painel novo.
+- [ ] **Loja com domínio:** oferecer o Authelia só quando ele existir.
+- [ ] **Kopia:** senha fora da linha de comando, TLS até o Traefik e senha própria para o repositório de backup.
+- [ ] **Tradução completa e permissões por papel.**
 
 ### v3.0 — Produto Final (Multi-Nó)
-- **Multi-Servidor:** Gerenciar `caronte` e novos servidores a partir de um único VerticeLab (via Komodo Periphery).
-- **Templates Multi-Container:** Apps completos (App + Postgres + Redis) com 1 clique na Loja GitOps.
-- **Activity Feed Unificado:** Linha do tempo única de deploys, alertas, backups (Kopia) e atualizações (Renovate).
+- [ ] **Multi-Servidor:** gerenciar vários servidores a partir de um único VerticeLab (via Komodo Periphery).
+- [ ] **Templates Multi-Container:** apps completos (App + Postgres + Redis) com 1 clique na Loja GitOps.
+- [ ] **Activity Feed Unificado:** linha do tempo única de deploys, alertas, backups (Kopia) e atualizações (Renovate).
