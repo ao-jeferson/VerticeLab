@@ -25,7 +25,8 @@
   <div class="box {result.state === 'ok' ? 'ok' : 'warn'}" role={result.state === 'wrong' ? 'alert' : 'status'}>
     <p>
       {#if result.state === 'ok'}O endereço abre neste servidor:{:else}{result.message}{/if}
-      <a href={result.url || url} target="_blank" rel="noopener">{result.url || url}</a>
+      <!-- Endereço que não chega aqui não vira link: ele abriria o app de outro servidor, ou um erro. -->
+      {#if result.state !== 'wrong'}<a href={result.url || url} target="_blank" rel="noopener">{result.url || url}</a>{/if}
     </p>
     {#if result.state !== 'ok'}<button class="vl-btn vl-btn-sm" type="button" on:click={() => test()}>Testar de novo</button>{/if}
   </div>
