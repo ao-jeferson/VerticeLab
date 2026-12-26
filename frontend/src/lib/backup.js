@@ -46,3 +46,11 @@ export function backupSummary(apps) {
 
 // Outros apps que param junto, por gravarem nas mesmas pastas.
 export const othersPaused = (detail) => detail.pauses.filter((a) => a !== detail.app);
+
+// O backup é de outra versão do app: mudou o compose no Git ou, com uma tag como latest, a imagem.
+export function isOtherVersion(info, { version, images = {} }) {
+  if (!info.version || !version) return false;
+  const saved = Object.entries(info.images ?? {});
+  return info.version !== version
+    || saved.some(([name, ref]) => ref.includes('@') && images[name]?.includes('@') && ref !== images[name]);
+}

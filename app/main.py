@@ -34,6 +34,7 @@ import app_data
 import app_options
 import app_protection
 import compose_check
+import compose_images
 import app_control
 import app_icons
 import catalog
@@ -50,6 +51,7 @@ import host_files
 import host_helper
 import host_info
 import host_net
+import image_ref
 import infra_apply
 import komodo_setup
 import metrics
@@ -2923,10 +2925,19 @@ def _check_data_risk(name: str, sha: str, accept_data_loss: bool) -> None:
         )
 
 
-def _apply_app_version(name: str, sha: str, actor: str, accept_data_loss: bool, verb: str = "foi trocado para") -> dict:
+def _apply_app_version(name: str, sha: str, actor: str, accept_data_loss: bool, verb: str = "foi trocado para",
+                       pins: Optional[dict[str, str]] = None) -> dict:
+    """pins troca a tag de cada serviço pela imagem exata, quando é a mesma tag: latest daquela data já não é a de hoje."""
     _check_data_risk(name, sha, accept_data_loss)
     path = f"{APPS_DIR}/{name}/docker-compose.yml"
     content = _run_git(["show", f"{sha}:{path}"], cwd=REPO_DIR)
+    if pins:
+        images = compose_images.read(content)
+        same = {s: ref for s, ref in pins.items() if s in images and image_ref.same_tag(images[s], ref)}
+        try:
+            content = compose_images.replace(content, same)
+        except (ValueError, yaml.YAMLError):
+            pass  # Sem como fixar a imagem, vale a tag que está no Git.
     (REPO_DIR / path).write_text(content + "\n", encoding="utf-8")
     _run_git(["add", path], cwd=REPO_DIR)
     if not _run_git(["status", "--porcelain", "--", path], cwd=REPO_DIR):
@@ -2958,6 +2969,7 @@ def app_redeploy(name: str, request: Request, req: ApplyVersionRequest = ApplyVe
     """Pede de novo o deploy do que já está no Git: desfaz o drift ou repete um deploy que falhou. Não cria commit."""
     _require_admin(request)
     _app_repo_ready(name)
+    _refuse_during_backup(name)
     with DEPLOYS.preparing(name), _repo_lock:
         _sync_apps_repo()
         if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
@@ -3039,7 +3051,7 @@ def _version_of_backup(app: str, backup: dict, actor: str) -> str:
             _sync_apps_repo()
             if sha not in {v["sha"] for v in _app_versions(app)}:
                 return "a versão do app da data do backup não está mais no Git"
-            result = _apply_app_version(app, sha, actor, "voltou para")
+            result = _apply_app_version(app, sha, actor, True, "voltou para", backup["info"].get("images"))
     except HTTPException as exc:
         return f"os dados voltaram, mas a versão do app não: {exc.detail}"
     if result["status"] == "committed":
@@ -3163,6 +3175,7 @@ def _patch_app(app_id: str, change, state_label: str, commit_msg: str, deploy: b
     """change recebe as labels do serviço com a rota do app e se o acesso é direto, e devolve as novas."""
     if not APP_NAME_RE.match(app_id):
         raise HTTPException(status_code=400, detail="Nome de app inválido")
+    _refuse_during_backup(app_id)
     warnings, update_id = [], ""
     with DEPLOYS.preparing(app_id) if deploy else contextlib.nullcontext(), _repo_lock:
         _sync_apps_repo()
