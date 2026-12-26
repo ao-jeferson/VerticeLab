@@ -26,7 +26,8 @@ Marque só o que foi visto funcionando na candidata, com o Komodo real. Última 
 - [ ] Loja: ícones, compose do catálogo e instalação de um app encontrado automaticamente.
 - [x] Alist, aMuTorrent, Homepage e Vikunja instalam. Eles falhavam antes das correções.
 - [ ] Aria2 e Calibre, corrigidos depois da conferência na VM, instalam e abrem.
-- [ ] Restauração interrompida e backup com aviso aparecem certos na tela. Restaurar volta à imagem do dia do backup.
+- [ ] Restauração interrompida e backup com aviso aparecem certos na tela. A aba Backup avisa quando a restauração prende o app a uma imagem.
+- [x] Restaurar com e sem a versão do dia do backup, no commit 196de33.
 - [ ] Trocar a versão de um app com dados em risco pede confirmação e mostra "atualizando" durante o deploy.
 - [x] Comparar versões e Reaplicar.
 - [x] Remover um app com e sem apagar os dados, sem sobras em `/srv/stacks/stacks`.

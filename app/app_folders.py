@@ -29,6 +29,11 @@ def service_of(container: dict) -> str:
     return (container.get("Labels") or {}).get("com.docker.compose.service") or container["Names"][0].lstrip("/")
 
 
+def pinned(app: str, containers: list[dict]) -> list[str]:
+    """Serviços presos a uma imagem exata, pelo digest: publicar de novo não traz versão nova."""
+    return sorted({service_of(c) for c in by_app(containers).get(app, []) if "@sha256:" in (c.get("Image") or "")})
+
+
 def _is_helper(container: dict) -> bool:
     return host_helper.LABEL in (container.get("Labels") or {})
 
