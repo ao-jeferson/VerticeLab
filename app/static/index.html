@@ -1829,7 +1829,7 @@ ${appNets}
       const list = document.getElementById("sys-activity");
       list.innerHTML = (data.activity || []).length
         ? data.activity.map(a => `<li><span class="text-zinc-500">${escHtml(new Date(a.time).toLocaleTimeString("pt-BR"))}</span> · ${escHtml(a.action)} — ${escHtml(a.detail)}</li>`).join("")
-        : `<li class="text-zinc-500">Nenhuma atividade nesta sessão do servidor.</li>`;
+        : `<li class="text-zinc-500">Nenhuma atividade registrada.</li>`;
     }
 
     async function loadBackups() {

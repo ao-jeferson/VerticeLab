@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import socket
+import sqlite3
 import subprocess
 import tarfile
 import threading
@@ -30,6 +31,7 @@ import app_removal
 import config_history
 from deploys import DeployTracker
 import disk_usage
+import history
 import host_admin
 import host_disks
 import host_helper
@@ -269,13 +271,36 @@ class FileSaveRequest(BaseModel):
     content: str
 
 
-ACTIVITY_LOG: list[dict] = []
+HISTORY = history.History(history.DB_FILE)
+HOST_ACTIVITY = "servidor"  # só administradores veem, como o registro em Administração
 
 
 def _log_activity(action: str, detail: str):
-    # Com fuso: o container roda em UTC, e cada tela mostra o horário local de quem olha.
-    ACTIVITY_LOG.insert(0, {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "action": action, "detail": detail})
-    del ACTIVITY_LOG[30:]
+    try:
+        HISTORY.add_activity(action, detail)
+    except sqlite3.Error as exc:
+        # Disco cheio, por exemplo: a ação já aconteceu e não pode falhar por causa do registro.
+        print(f"[historico] não gravou {action}: {exc}", flush=True)
+
+
+def _log_host_action(entry: dict) -> None:
+    if entry["status"] != "pedido":
+        _log_activity(HOST_ACTIVITY, f"{entry['action']}: {entry['status']} ({entry['actor']})")
+
+
+host_admin.on_record = _log_host_action
+
+
+@app.on_event("startup")
+async def start_history_cleanup():
+    async def _watch():
+        while True:
+            try:
+                await asyncio.to_thread(HISTORY.prune)
+            except sqlite3.Error as exc:
+                print(f"[historico] limpeza falhou: {exc}", flush=True)
+            await asyncio.sleep(6 * 3600)
+    asyncio.create_task(_watch())
 
 
 def _auth_repo_url() -> str:
@@ -1295,8 +1320,10 @@ def save_file(req: FileSaveRequest):
 
 
 @app.get("/api/activity")
-def get_activity():
-    return {"activity": ACTIVITY_LOG}
+def get_activity(request: Request, limit: int = Query(30, ge=1, le=100), before: Optional[int] = None,
+                 search: str = Query("", max_length=80)):
+    hide = () if _is_admin(request) else (HOST_ACTIVITY,)
+    return {"activity": HISTORY.activity(limit, before, search.strip(), hide=hide)}
 
 
 # --- Rede, Sistema e Backups (equivalentes às abas do Atrio) ---
@@ -1573,9 +1600,14 @@ class NotifyUpdate(BaseModel):
     password: Optional[str] = None
 
 
+def _is_admin(request: Request) -> bool:
+    actor = _require_session(request)
+    return authn.user_role(authn.get_user(actor["username"]) or {}) == "admin"
+
+
 def _require_admin(request: Request) -> dict:
     actor = _require_session(request)
-    if authn.user_role(authn.get_user(actor["username"]) or {}) != "admin":
+    if not _is_admin(request):
         raise HTTPException(status_code=403, detail="Só administradores alteram isto.")
     return actor
 
@@ -1912,8 +1944,8 @@ def app_gitops(name: str):
                     drift["items"].append({"field": "estado", "git": "running", "running": running["status"]})
                 drift["state"] = "drift" if drift["items"] else "ok"
 
-    activity = [a for a in ACTIVITY_LOG if name in str(a.get("detail", ""))][:10]
-    last_deploy = next((a for a in activity if a.get("action") == "publicar"), None)
+    activity = HISTORY.activity(10, search=name, hide=(HOST_ACTIVITY,))
+    last_deploy = next(iter(HISTORY.activity(1, search=f"publicar {name} ", action="publicar")), None)
 
     volumes = _app_details(name).get("volumes")
     return {
@@ -3261,6 +3293,7 @@ def setup_reset(req: SetupResetRequest, request: Request):
     _load_platform_config()
     authn.reset_store()
     wallpapers.remove_all()
+    HISTORY.clear()
     _log_activity("setup", "voltou ao estado inicial")
     return _setup_status()
 
