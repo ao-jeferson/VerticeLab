@@ -207,7 +207,7 @@
 
   {#if step === 0}
     <form class="wiz-form" on:submit|preventDefault={saveAccount}>
-      <p class="muted">Crie o administrador do painel. Esta conta entra no VerticeLab depois da configuração.</p>
+      <p class="muted">Crie o administrador do painel. Esta conta entra no VerticeLab depois da configuração. A mesma senha vale no Komodo e no Kopia, com o usuário <strong>admin</strong>.</p>
       <label class="field">Usuário <input class="vl-input" bind:value={adminUser} autocomplete="username" required /></label>
       <label class="field">Senha <input class="vl-input" type="password" bind:value={next} autocomplete="new-password" required /></label>
       <label class="field">Confirmar senha <input class="vl-input" type="password" bind:value={confirm} autocomplete="new-password" required /></label>

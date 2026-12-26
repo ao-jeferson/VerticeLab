@@ -32,6 +32,7 @@
 - **Ícones consistentes:** cada assunto usa sempre o mesmo ícone, com a mesma espessura de linha em qualquer tamanho.
 - **Versão visível:** o login e o assistente mostram a versão e o commit em uso.
 
+- **Uma senha para os três painéis:** o Komodo e o Kopia usam a senha do administrador principal do VerticeLab, com o usuário `admin`. Ela é aplicada no login, na troca e na recuperação, e uma falha é corrigida no login seguinte. O Kopia passa a guardar só o hash, e as outras contas deixam de alterar os dois.
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
 - **Leitura garantida:** o painel mede o papel de parede e corrige as cores para todo texto manter contraste de pelo menos 4,5:1, em qualquer tema, transparência ou cor.
@@ -58,9 +59,15 @@
 - **Terminal do container:** aba do painel lateral, só para administradores e com a senha a cada abertura. Quem abriu e quando fica registrado em Administração. Substitui o `TERMINAL_TOKEN`.
 - **Painel inteiro no celular:** a aba Mais abre Configurações, Operação, Apps & GitOps, Aparência e UI Kit. Alertas tem tela própria, aberta também pelo sino. A aba Apps abre e controla cada app, e o botão voltar do celular volta de tela.
 
+- **Histórico:** tela nova com as atividades do painel, com busca. Elas sobrevivem a reinícios e ficam guardadas por 90 dias. Ações no servidor só aparecem para administradores.
+- **Alertas ajustáveis:** em Configurações → Notificações, administradores mudam os limites de disco, memória e temperatura, o tempo de espera, o horário de silêncio e os apps silenciados. Um app que cai e volta gera um aviso só, e reiniciar o painel não repete avisos. O histórico mostra quando cada alerta começou e quanto durou.
+- **ntfy:** novo canal de aviso, com servidor próprio ou o ntfy.sh.
+- **Saúde dos discos:** o painel grava as mudanças do SMART e avisa quando um disco passa a prever falha ou acumula setores ruins, mesmo que o veredito volte ao normal depois.
+- **Arquivos do servidor:** administradores navegam pelas pastas dos apps, editam arquivos de texto, veem imagens e criam, enviam, baixam, renomeiam e apagam arquivos. Dá para liberar outras pastas além de `/srv/stacks`. Segredos e links simbólicos não abrem. Limites em `SECURITY.md`.
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Arquivos no painel antigo:** qualquer usuário, mesmo sem ser administrador, podia ler e alterar arquivos do container do painel. As rotas antigas foram removidas, e a tela nova é só para administradores.
 - **Remoção sem sobras:** o painel apaga o compose e o `.env` que o Komodo deixava em `/srv/stacks/stacks/<app>`. Apagar os dados também remove os volumes do Docker que são só do app.
 - **Aviso de dados mantidos:** só aparece quando há dados, com a pasta certa.
 - **Instalação durante a limpeza do Komodo:** se a limpeza diária de imagens derrubar o download, o painel repete a instalação uma vez.

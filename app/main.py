@@ -5,25 +5,29 @@ import os
 import re
 import shutil
 import socket
+import sqlite3
 import subprocess
 import tarfile
+import tempfile
 import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal, Optional
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import docker
 import httpx
 import yaml
-from fastapi import FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import admin_sync
+import alerts
 import app_data
 import app_options
 import compose_check
@@ -32,8 +36,10 @@ import app_removal
 import config_history
 from deploys import DeployTracker
 import disk_usage
+import history
 import host_admin
 import host_disks
+import host_files
 import host_helper
 import host_info
 import host_net
@@ -291,18 +297,36 @@ class PublishRequest(BaseModel):
     accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
 
 
-class FileSaveRequest(BaseModel):
-    path: str
-    content: str
-
-
-ACTIVITY_LOG: list[dict] = []
+HISTORY = history.History(history.DB_FILE)
+HOST_ACTIVITY = "servidor"  # só administradores veem, como o registro em Administração
 
 
 def _log_activity(action: str, detail: str):
-    # Com fuso: o container roda em UTC, e cada tela mostra o horário local de quem olha.
-    ACTIVITY_LOG.insert(0, {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "action": action, "detail": detail})
-    del ACTIVITY_LOG[30:]
+    try:
+        HISTORY.add_activity(action, detail)
+    except sqlite3.Error as exc:
+        # Disco cheio, por exemplo: a ação já aconteceu e não pode falhar por causa do registro.
+        print(f"[historico] não gravou {action}: {exc}", flush=True)
+
+
+def _log_host_action(entry: dict) -> None:
+    if entry["status"] != "pedido":
+        _log_activity(HOST_ACTIVITY, f"{entry['action']}: {entry['status']} ({entry['actor']})")
+
+
+host_admin.on_record = _log_host_action
+
+
+@app.on_event("startup")
+async def start_history_cleanup():
+    async def _watch():
+        while True:
+            try:
+                await asyncio.to_thread(HISTORY.prune)
+            except sqlite3.Error as exc:
+                print(f"[historico] limpeza falhou: {exc}", flush=True)
+            await asyncio.sleep(6 * 3600)
+    asyncio.create_task(_watch())
 
 
 def _auth_repo_url() -> str:
@@ -878,21 +902,6 @@ def inspect_container(name: str):
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.get("/api/files")
-def list_files(path: str = Query("", description="Subcaminho dentro de /srv/stacks")):
-    base = Path("/srv/stacks") if Path("/srv/stacks").exists() else Path("/app")
-    target = (base / path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())) or not target.exists():
-        raise HTTPException(status_code=404, detail="Caminho inválido")
-    if target.is_file():
-        return {"type": "file", "name": target.name, "content": target.read_text(errors="replace")[:20000]}
-    entries = [
-        {"name": p.name, "is_dir": p.is_dir(), "size": p.stat().st_size if p.is_file() else 0}
-        for p in sorted(target.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower()))
-    ]
-    return {"type": "dir", "path": str(target.relative_to(base.resolve())), "entries": entries}
-
-
 def _installed_container_names() -> set[str]:
     try:
         client = docker.from_env()
@@ -1004,6 +1013,7 @@ def _build_containers():
                     "url": _extract_container_url(c),
                     "port": app_control.published_port(c.attrs),
                     "health": app_control.health(c.attrs),
+                    "finished": app_control.finished(c.attrs, c.status),
                 }
                 for c in containers
                 if host_helper.LABEL not in c.labels
@@ -1309,23 +1319,11 @@ def env_recreate(req: EnvRecreate, request: Request):
     return {"status": "ok", "message": f"{service} recriado com as variáveis atuais."}
 
 
-@app.post("/api/files/save")
-def save_file(req: FileSaveRequest):
-    base = Path("/srv/stacks") if Path("/srv/stacks").exists() else Path("/app")
-    target = (base / req.path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())) or not target.exists() or not target.is_file():
-        raise HTTPException(status_code=404, detail="Arquivo inválido")
-    try:
-        target.write_text(req.content, encoding="utf-8")
-        _log_activity("file", f"Editado {req.path}")
-        return {"status": "ok", "message": f"Arquivo {target.name} salvo."}
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
-
-
 @app.get("/api/activity")
-def get_activity():
-    return {"activity": ACTIVITY_LOG}
+def get_activity(request: Request, limit: int = Query(30, ge=1, le=100), before: Optional[int] = None,
+                 search: str = Query("", max_length=80)):
+    hide = () if _is_admin(request) else (HOST_ACTIVITY,)
+    return {"activity": HISTORY.activity(limit, before, search.strip(), hide=hide)}
 
 
 # --- Rede, Sistema e Backups (equivalentes às abas do Atrio) ---
@@ -1505,6 +1503,159 @@ def host_power(req: PowerRequest, request: Request):
     return _host_action(done, host_admin.power, actor["username"], req.action)
 
 
+# --- Arquivos do servidor (só administradores, ver host_files.py) ---
+
+class FileRoots(HostConfirm):
+    roots: list[str]
+
+
+class FileContent(BaseModel):
+    path: str
+    content: str
+    version: Optional[str] = None  # None grava por cima, depois de a pessoa confirmar
+
+
+class FileCreate(BaseModel):
+    path: str
+    kind: Literal["file", "dir"]
+
+
+class FileRename(BaseModel):
+    path: str
+    name: str
+
+
+class FileDelete(BaseModel):
+    path: str
+    confirm: str  # nome do item, para um pedido errado não apagar outra coisa
+
+
+@app.exception_handler(host_files.FilesError)
+def files_error(request: Request, exc: host_files.FilesError):
+    return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=exc.status)
+
+
+def _file_change(actor: dict, action: str, fn, *args):
+    """Registra na auditoria o que mudou no servidor e o que falhou."""
+    try:
+        result = fn(*args)
+    except host_files.FilesError as exc:
+        host_admin.record(actor["username"], action, f"falhou: {exc}")
+        raise
+    host_admin.record(actor["username"], action, "aceito")
+    return result
+
+
+@app.get("/api/files/roots")
+def files_roots(request: Request):
+    _require_admin(request)
+    return {"roots": host_files.roots(), "bases": host_files.BASES, "upload_limit": host_files.UPLOAD_LIMIT}
+
+
+@app.put("/api/files/roots")
+def files_set_roots(req: FileRoots, request: Request):
+    actor = _confirm_admin(request, req.password)
+    action = f"liberar pastas em Arquivos: {', '.join(req.roots) or 'nenhuma'}"
+    return {"roots": _file_change(actor, action, host_files.set_roots, req.roots)}
+
+
+@app.get("/api/files")
+def files_list(path: str, request: Request):
+    _require_admin(request)
+    return host_files.list_dir(path)
+
+
+@app.get("/api/files/content")
+def files_read(path: str, request: Request):
+    _require_admin(request)
+    return host_files.read_text(path)
+
+
+@app.put("/api/files/content")
+def files_write(req: FileContent, request: Request):
+    actor = _require_admin(request)
+    return _file_change(actor, f"editar arquivo {req.path}", host_files.write_text, req.path, req.content, req.version)
+
+
+@app.post("/api/files/create")
+def files_create(req: FileCreate, request: Request):
+    actor = _require_admin(request)
+    action = f"criar {'pasta' if req.kind == 'dir' else 'arquivo'} {req.path}"
+    return {"path": _file_change(actor, action, host_files.create, req.path, req.kind)}
+
+
+# O conteúdo vem de fora do painel: o navegador não pode adivinhar o tipo nem rodar nada dele.
+UNTRUSTED_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+    "Cache-Control": "no-store",
+}
+
+
+@app.get("/api/files/image")
+def files_image(path: str, request: Request):
+    _require_admin(request)
+    data, media_type = host_files.image(path)
+    return Response(data, media_type=media_type, headers=UNTRUSTED_HEADERS)
+
+
+class FileDownload(StreamingResponse):
+    """Fecha o conteúdo mesmo se a pessoa cancelar o download: isso remove o container auxiliar."""
+
+    def __init__(self, content, **options):
+        super().__init__(content, **options)
+        self.content = content
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # Em outra thread, sem esperar: uma requisição cancelada não pode mais usar await.
+            threading.Thread(target=self.content.close, daemon=True).start()
+
+
+@app.get("/api/files/download")
+def files_download(path: str, request: Request):
+    actor = _require_admin(request)
+    size, content = _file_change(actor, f"baixar arquivo {path}", host_files.download, path)
+    name = quote(path.rsplit("/", 1)[-1], safe="")
+    headers = {**UNTRUSTED_HEADERS, "Content-Length": str(size), "Content-Disposition": f"attachment; filename*=UTF-8''{name}"}
+    return FileDownload(content, media_type="application/octet-stream", headers=headers)
+
+
+@app.put("/api/files/upload")
+async def files_upload(path: str, request: Request, overwrite: bool = False):
+    """O corpo é o próprio arquivo. Fica em disco no container só até ir para o servidor."""
+    actor = await run_in_threadpool(_require_admin, request)
+    host_files.allowed(path, inside=True)
+    size = 0
+    with tempfile.TemporaryFile() as spool:
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > host_files.UPLOAD_LIMIT:
+                raise HTTPException(status_code=413, detail="O painel envia arquivos de até 1 GB.")
+            await run_in_threadpool(spool.write, chunk)
+        spool.seek(0)
+        action = f"{'substituir' if overwrite else 'enviar'} arquivo {path}"
+        await run_in_threadpool(_file_change, actor, action, host_files.upload, path, spool, size, overwrite)
+    return {"status": "ok"}
+
+
+@app.post("/api/files/rename")
+def files_rename(req: FileRename, request: Request):
+    actor = _require_admin(request)
+    return {"path": _file_change(actor, f"renomear {req.path} para {req.name}", host_files.rename, req.path, req.name)}
+
+
+@app.post("/api/files/delete")
+def files_delete(req: FileDelete, request: Request):
+    actor = _require_admin(request)
+    if req.confirm != req.path.rsplit("/", 1)[-1]:
+        raise HTTPException(status_code=400, detail="Confirme o nome do item que será apagado.")
+    _file_change(actor, f"apagar {req.path}", host_files.delete, req.path)
+    return {"status": "ok"}
+
+
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
 BACKUP_SOURCES = [Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json")), APP_DETAILS_FILE]
 
@@ -1600,11 +1751,18 @@ class NotifyUpdate(BaseModel):
     topic: Optional[str] = None
     username: Optional[str] = None
     password: Optional[str] = None
+    server: Optional[str] = None
+    token: Optional[str] = None
+
+
+def _is_admin(request: Request) -> bool:
+    actor = _require_session(request)
+    return authn.user_role(authn.get_user(actor["username"]) or {}) == "admin"
 
 
 def _require_admin(request: Request) -> dict:
     actor = _require_session(request)
-    if authn.user_role(authn.get_user(actor["username"]) or {}) != "admin":
+    if not _is_admin(request):
         raise HTTPException(status_code=403, detail="Só administradores alteram isto.")
     return actor
 
@@ -1654,45 +1812,157 @@ def notify_push_subscribe(sub: dict, request: Request):
     return {"status": "ok"}
 
 
-def _current_alerts() -> list[str]:
-    """Mesmas regras do painel: disco, memória, temperatura, containers parados e serviços fora do ar."""
-    alerts: list[str] = []
+ALERT_SETTINGS = alerts.Settings()
+ALERTS = alerts.Tracker(HISTORY, time.time())
+ALERTS_NOW: list[dict] = []  # condições da última leitura, para o sino e a tela
+ALERT_INTERVAL = 30
+SMART_CHECK_AGE = 3600
+_smart_checked = 0.0
+_channel_errors: dict[str, str] = {}
+
+
+def _smart_alerts(now: float) -> tuple[list[dict], bool]:
+    """Grava o que mudou no SMART e devolve (discos com problema, se todos deram para ler)."""
+    global _smart_checked
+    read_at, disks = host_disks.smart_latest(SMART_CHECK_AGE)
+    if disks and read_at != _smart_checked:
+        for disk in disks:
+            reading = alerts.smart_reading(disk)
+            if not reading:
+                continue
+            key, before = alerts.disk_id(disk), HISTORY.smart_last(alerts.disk_id(disk))
+            if reading != before:
+                changes, worse = alerts.smart_changes(before, reading)
+                if changes:
+                    HISTORY.add_smart_change(key, "; ".join(changes), worse, now)
+                HISTORY.save_smart(key, reading)
+        _smart_checked = read_at
+    readable = bool(disks) and not any(d["state"] in ("standby", "error") for d in disks)
+    return alerts.smart_conditions(disks, HISTORY.smart_log(), now), readable
+
+
+def _alert_conditions(settings: dict, now: float) -> tuple[list[dict], tuple[str, ...]]:
+    """(problemas de agora, tipos que não deu para ler)."""
+    unread = []
     metrics = get_system_metrics()
-    alerts += host_disks.full_volumes(85)
-    if metrics["mem_total_gb"]:
-        mem = round(100 * metrics["mem_used_gb"] / metrics["mem_total_gb"])
-        if mem > 90:
-            alerts.append(f"Memória em {mem}% de uso")
-    if metrics["temp_c"] is not None and metrics["temp_c"] > 80:
-        alerts.append(f"Temperatura em {metrics['temp_c']} °C")
-    for c in _build_containers().get("containers", []):
-        if c["status"] != "running":
-            alerts.append(f"Container {c['name']} está {app_control.STATUS_LABELS.get(c['status'], c['status'])}")
-    try:
-        routes_data = asyncio.run(_build_routes())
-        for r in routes_data.get("routes", []):
-            if not r.get("ok"):
-                alerts.append(f"Serviço {r['name']} não responde")
-    except Exception:
-        pass
-    return alerts
+    if metrics["disks_loading"] or metrics["disks_error"]:
+        unread.append("disk")
+    if metrics["sampled_at"] is None:
+        unread.append("temp")
+    found = alerts.host_conditions(metrics, host_disks.writable_volumes(), settings["limits"])
+    containers = get_containers()
+    if containers.get("error"):
+        unread.append("app")
+    apps = alerts.app_conditions(containers["containers"])
+    routes = asyncio.run(_build_routes())
+    if routes.get("error"):
+        unread.append("service")
+    found += apps + alerts.service_conditions(routes["routes"], {a["app"] for a in apps})
+    smart, readable = _smart_alerts(now)
+    if not readable:
+        unread.append("smart")
+    found += smart
+    found = [c for c in found if settings["enabled"][c["kind"]] and not alerts.is_muted(settings["muted"], c["app"], now)]
+    return found, tuple(unread)
+
+
+def _channel_failed(channel: str, error: str) -> None:
+    # O envio é tentado de novo a cada leitura: registra só quando o motivo muda.
+    if _channel_errors.get(channel) != error:
+        _channel_errors[channel] = error
+        _log_activity("notificações", f"falha no canal {channel}: {error}")
+
+
+def _check_alerts() -> None:
+    global ALERTS_NOW
+    now = time.time()
+    settings = ALERT_SETTINGS.read()
+    conditions, unread = _alert_conditions(settings, now)
+    send = ALERTS.step(conditions, settings, now, unread)
+    ALERTS_NOW = [{"kind": c["kind"], "app": c["app"], "text": c["text"], "since": history.iso(ALERTS.since(c["key"]) or now)}
+                  for c in conditions]
+    if not send:
+        return
+    host = host_info.hostname()
+    lines = [c["text"] for c in send]
+    text = f"{host}: {lines[0]}" if len(lines) == 1 else f"{host}: {len(lines)} alertas\n" + "\n".join(f"• {line}" for line in lines)
+    if notify.dispatch_all(text, on_error=_channel_failed):
+        ALERTS.mark_sent(send, now)
 
 
 def _alert_loop() -> None:
-    """A cada minuto envia os alertas novos para os canais ligados. Alerta resolvido pode voltar a disparar."""
-    sent: set[str] = set()
+    time.sleep(15)  # Dá tempo da primeira leitura do host e dos discos.
     while True:
         try:
-            current = set(_current_alerts())
-            for text in sorted(current - sent):
-                notify.dispatch_all(text, on_error=lambda ch, err: _log_activity("notificações", f"falha no canal {ch}: {err}"))
-            sent = current
+            _check_alerts()
         except Exception as exc:
-            print(f"[alertas] ciclo falhou: {type(exc).__name__}", flush=True)
-        time.sleep(60)
+            print(f"[alertas] ciclo falhou: {type(exc).__name__}: {exc}", flush=True)
+        time.sleep(ALERT_INTERVAL)
 
 
-threading.Thread(target=_alert_loop, daemon=True, name="alert-loop").start()
+@app.on_event("startup")
+def start_alert_loop():
+    threading.Thread(target=_alert_loop, daemon=True, name="alert-loop").start()
+
+
+class AlertSettingsUpdate(BaseModel):
+    limits: Optional[dict[Literal["disk", "memory", "temp"], int]] = None
+    enabled: Optional[dict[Literal["disk", "memory", "temp", "app", "service", "smart"], bool]] = None
+    quiet: Optional[dict[Literal["enabled", "start", "end", "timezone"], bool | str]] = None
+    wait_minutes: Optional[int] = None
+    repeat_hours: Optional[int] = None
+
+
+class MuteRequest(BaseModel):
+    app: str = Field(min_length=1, max_length=128)
+    muted: bool
+    hours: int = Field(0, ge=0, le=24 * 365)  # 0: sem prazo
+
+
+@app.get("/api/alerts")
+def get_alerts():
+    return {"alerts": ALERTS_NOW}
+
+
+@app.get("/api/alerts/history")
+def get_alert_history(limit: int = Query(30, ge=1, le=100), before: Optional[int] = None):
+    return {"alerts": HISTORY.alerts(limit, before)}
+
+
+def _alert_settings_view(settings: dict) -> dict:
+    now = time.time()
+    muted = [{"app": app_name, "until": history.iso(until) if until else None}
+             for app_name, until in sorted(settings["muted"].items()) if not until or until > now]
+    return {**settings, "muted": muted, "ranges": alerts.RANGES, "quiet_now": alerts.is_quiet(settings["quiet"], now)}
+
+
+@app.get("/api/alerts/settings")
+def get_alert_settings():
+    return _alert_settings_view(ALERT_SETTINGS.read())
+
+
+@app.put("/api/alerts/settings")
+def update_alert_settings(req: AlertSettingsUpdate, request: Request):
+    actor = _require_admin(request)
+    try:
+        settings = ALERT_SETTINGS.update(req.model_dump(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("alertas", f"regras alteradas por {actor['username']}")
+    return _alert_settings_view(settings)
+
+
+@app.put("/api/alerts/mute")
+def mute_alerts(req: MuteRequest, request: Request):
+    global ALERTS_NOW
+    actor = _require_admin(request)
+    until = (time.time() + req.hours * 3600 if req.hours else 0) if req.muted else None
+    settings = ALERT_SETTINGS.mute(req.app, until)
+    if req.muted:
+        ALERTS_NOW = [a for a in ALERTS_NOW if a["app"] != req.app]
+    period = f" por {req.hours} h" if req.muted and req.hours else ""
+    _log_activity("alertas", f"{req.app} {'silenciado' if req.muted else 'voltou a avisar'}{period} por {actor['username']}")
+    return _alert_settings_view(settings)
 
 
 # ---------- Grupos: containers agrupados com rede Docker compartilhada (um app pode pertencer a um grupo) ----------
@@ -1851,12 +2121,13 @@ def auth_recover_request(req: RecoverRequest):
 
 
 @app.post("/api/auth/recover/confirm")
-def auth_recover_confirm(req: RecoverConfirm):
+def auth_recover_confirm(req: RecoverConfirm, tasks: BackgroundTasks):
     try:
         authn.confirm_recovery(req.username.strip(), req.code, req.new_password)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("autenticação", f"senha redefinida para {req.username.strip()}")
+    tasks.add_task(_sync_panels, req.username.strip(), req.new_password)
     return {"status": "ok"}
 
 
@@ -1941,8 +2212,8 @@ def app_gitops(name: str):
                     drift["items"].append({"field": "estado", "git": "running", "running": running["status"]})
                 drift["state"] = "drift" if drift["items"] else "ok"
 
-    activity = [a for a in ACTIVITY_LOG if name in str(a.get("detail", ""))][:10]
-    last_deploy = next((a for a in activity if a.get("action") == "publicar"), None)
+    activity = HISTORY.activity(10, search=name, hide=(HOST_ACTIVITY,))
+    last_deploy = next(iter(HISTORY.activity(1, search=f"publicar {name} ", action="publicar")), None)
 
     volumes = _app_details(name).get("volumes")
     return {
@@ -2661,7 +2932,13 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
 # ---------- v2.9: SMART de discos ----------
 @app.get("/api/disks/smart")
 def disks_smart():
-    return host_disks.smart()
+    # Mudanças gravadas de cada disco: um veredito que piorou e voltou ao normal continua visível.
+    result, log = host_disks.smart(), HISTORY.smart_log()
+    return {**result, "disks": [
+        {**d, "changes": [{"time": history.iso(e["ts"]), "text": e["text"], "worse": bool(e["worse"])}
+                          for e in log if e["disk"] == alerts.disk_id(d)][:10]}
+        for d in result["disks"]
+    ]}
 
 
 class SmartTestRequest(BaseModel):
@@ -2923,6 +3200,20 @@ async def require_session(request: Request, call_next):
     return await call_next(request)
 
 
+def _sync_panels(username: str, password: str, previous: str = "") -> list[str]:
+    """Deixa o Komodo e o Kopia com a senha do administrador principal. Outras contas não mexem neles."""
+    with admin_sync.sync_lock:
+        # Conferida já com a vez: uma troca mais recente não pode ser desfeita por um login anterior.
+        user = authn.check_credentials(username, password)
+        if not user or user["must_change_password"] or not authn.is_main_admin(username):
+            return []
+        warnings = admin_sync.sync_admin_password(password, previous)
+    for warning in warnings:
+        _log_activity("auth", warning)
+        print(f"[senha] {warning}", flush=True)
+    return warnings
+
+
 class LoginRequest(BaseModel):
     username: str
     password: str
@@ -2938,7 +3229,7 @@ def _client_ip(request: Request) -> str:
 
 
 @app.post("/api/auth/login")
-def auth_login(req: LoginRequest, request: Request, response: Response):
+def auth_login(req: LoginRequest, request: Request, response: Response, tasks: BackgroundTasks):
     ip = _client_ip(request)
     username = req.username.strip()
     if authn.is_locked(ip):
@@ -2954,6 +3245,7 @@ def auth_login(req: LoginRequest, request: Request, response: Response):
         authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
     )
     _log_activity("auth", f"login de {user['username']} ({ip})")
+    tasks.add_task(_sync_panels, user["username"], req.password)
     return user
 
 
@@ -2988,9 +3280,7 @@ def auth_password(req: PasswordChangeRequest, request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("auth", f"senha alterada por {user['username']}")
-    warnings = admin_sync.sync_admin_password(req.current, req.new)
-    for warning in warnings:
-        _log_activity("auth", warning)
+    warnings = _sync_panels(user["username"], req.new, req.current)
     message = "Senha alterada com sucesso. Outras sessões foram encerradas."
     if warnings:
         message += " Atenção: " + " ".join(warnings)
@@ -3015,6 +3305,10 @@ class SetupResetRequest(BaseModel):
 
 @app.on_event("startup")
 def start_setup_schema():
+    try:
+        admin_sync.ensure_kopia_login()
+    except (OSError, RuntimeError) as exc:
+        print(f"[kopia] login não preparado: {exc}", flush=True)
     try:
         setupdb.ensure_schema()
         _apply_pending_config()
@@ -3096,7 +3390,7 @@ def setup_status(request: Request):
 
 
 @app.post("/api/setup/account")
-def setup_create_account(req: SetupAccountRequest, response: Response):
+def setup_create_account(req: SetupAccountRequest, response: Response, tasks: BackgroundTasks):
     """Primeira etapa do assistente: cria o administrador. Recusa depois que ele existir."""
     cfg = _db(setupdb.get_config)
     if cfg.get("completed") == "1":
@@ -3113,6 +3407,7 @@ def setup_create_account(req: SetupAccountRequest, response: Response):
         authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
     )
     _log_activity("auth", f"administrador criado no assistente: {username}")
+    tasks.add_task(_sync_panels, username, req.password)
     return {"username": username, "must_change_password": False}
 
 
@@ -3343,6 +3638,7 @@ def _finish_setup(actor: dict) -> dict:
 
 @app.post("/api/setup/reset")
 def setup_reset(req: SetupResetRequest, request: Request):
+    global ALERTS
     # Livre só enquanto não há administrador. Depois disso, só um administrador recomeça.
     installed = bool(admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY))
     if installed or not authn.is_first_run():
@@ -3355,6 +3651,10 @@ def setup_reset(req: SetupResetRequest, request: Request):
     _load_platform_config()
     authn.reset_store()
     wallpapers.remove_all()
+    HISTORY.clear()
+    ALERT_SETTINGS.clear()
+    ALERTS = alerts.Tracker(HISTORY, time.time())
+    host_files.reset_roots()
     _log_activity("setup", "voltou ao estado inicial")
     return _setup_status()
 

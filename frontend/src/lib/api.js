@@ -1,16 +1,20 @@
 
+// Quando a API explica o motivo (HTTPException com detail em texto), mostra a explicação em vez de só o status.
+// code só existe nas rotas que o devolvem, para a tela reagir a uma causa.
+async function failure(path, r) {
+  const body = await r.json().catch(() => null);
+  const e = new Error(typeof body?.detail === 'string' ? body.detail : `${path}: HTTP ${r.status}`);
+  e.status = r.status;
+  e.code = body?.code;
+  return e;
+}
 export async function api(path) {
   const r = await fetch(path, { credentials: 'same-origin' });
-  if (!r.ok) { const e = new Error(`${path}: HTTP ${r.status}`); e.status = r.status; throw e; }
+  if (!r.ok) throw await failure(path, r);
   return r.json();
 }
 export async function apiPost(path, body, method = 'POST') {
   const r = await fetch(path, { method, credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
-  if (!r.ok) {
-    // Quando a API explica o motivo (HTTPException com detail em texto), mostra a explicação em vez de só o status.
-    let msg = `${path}: HTTP ${r.status}`;
-    try { const j = await r.json(); if (typeof j.detail === 'string') msg = j.detail; } catch {}
-    const e = new Error(msg); e.status = r.status; throw e;
-  }
+  if (!r.ok) throw await failure(path, r);
   return r.json();
 }

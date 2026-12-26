@@ -10,7 +10,7 @@
 - Cadastre as variáveis sensíveis diretamente na aba **Environment** de cada stack no Komodo (armazenadas criptografadas).
 
 ## 3. Explorador de Arquivos
-- Disponível na aba **Arquivos** do VerticeLab UI (somente leitura segura em `/srv/stacks`).
+- Em **Arquivos**, no menu do painel, só para administradores. Limites em `SECURITY.md`.
 
 ## 4. Cloudflare Access (Zero Trust)
 - No painel da Cloudflare Zero Trust (`Access → Applications`), crie uma política protegendo:

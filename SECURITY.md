@@ -44,6 +44,31 @@ auxiliar privilegiado, que entra no sistema do host como root, roda um comando f
 - **Quem obtém a senha de um administrador pode desligar o servidor.** No modo só por IP
   a senha trafega em HTTP: use na rede local ou por VPN.
 
+## Arquivos do servidor
+
+A tela Arquivos lista, lê, grava, envia, baixa, renomeia e apaga arquivos do host. Só
+administradores usam.
+
+- **O que alcança:** `/srv/stacks`, onde ficam os dados dos apps. Um administrador pode
+  liberar outras pastas, com a senha, dentro de `/srv`, `/opt`, `/mnt` e `/media`, porque os
+  dados dos apps nem sempre ficam em `/srv/stacks`. Sistema, Docker e contas (`/etc`,
+  `/var`, `/root`, `/home`) ficam sempre de fora.
+- **O que fica protegido** mesmo dentro de uma pasta liberada: a pasta da instalação do
+  VerticeLab (com o `infra/.env`), os dados do Komodo e do Kopia, `/srv/backups`, arquivos
+  `.env`, `.git`, `.ssh`, chaves e certificados. A proteção é por nome e local: um segredo
+  dentro de outro arquivo, como um `config.yml`, aparece normalmente.
+- **Links simbólicos não são seguidos** em nenhuma parte do caminho.
+- O painel não monta essas pastas. Cada operação cria um container auxiliar sem rede, com
+  acesso somente leitura para ler, que roda um programa fixo e é removido.
+- O editor abre até 1 MB e avisa antes de gravar por cima de uma mudança feita por fora.
+- O envio aceita até 1 GB por arquivo, só substitui depois de confirmação e não deixa metade
+  de um arquivo se for interrompido. Atrás do Cloudflare vale também o limite de envio dele.
+- Apagar não tem volta e pede confirmação; em pastas, o nome digitado. Pastas com um disco
+  montado, uma pasta liberada ou dados da plataforma dentro são recusadas.
+- Um arquivo do servidor nunca é aberto como página do painel: baixa como anexo, e a prévia
+  só mostra JPG, PNG, GIF e WebP, conferidos pelo conteúdo.
+- O que é criado, alterado, baixado, apagado ou recusado fica em `host-audit.jsonl`, sem o conteúdo.
+
 ## Recomendações mínimas
 
 - Proteja as rotas administrativas (VerticeLab, Komodo, Traefik, Kopia) com
@@ -66,6 +91,9 @@ O que isso implica:
 - O trecho entre o Traefik e o Kopia é HTTP na rede Docker `proxy`. Os apps
   ligados a essa rede alcançam o Kopia direto, sem passar pela autenticação da
   borda; ali a única barreira é a senha do Kopia.
+- O Komodo e o Kopia usam a senha do administrador principal do VerticeLab. Quem
+  descobre uma entra nos três, então use uma senha longa. O Kopia guarda só o hash,
+  em `infra/kopia/htpasswd`; ela não vai para o `.env` nem para a linha de comando.
 - No modo só por IP (sem domínio), o painel (8000), o Komodo (9120) e os apps
   publicados usam HTTP puro, e os apps ficam sem a tela de login do Authelia. Use na
   rede local ou por VPN e não libere essas portas no roteador. O Docker publica portas

@@ -49,6 +49,7 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 - [ ] **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
 - [ ] **Busca no celular:** falta o botão no topo.
 - [ ] **Comparar versões na tela:** a configuração e o compose já são versionados e dá para voltar; falta mostrar a diferença.
+- [ ] **Widgets:** avaliar widgets na tela inicial, como relógio e bloco de notas.
 
 ### v2.9 — Rede & Segurança
 - [ ] **Segundo fator (TOTP) e login único (SSO):** o Komodo aceita OIDC; o Kopia não.

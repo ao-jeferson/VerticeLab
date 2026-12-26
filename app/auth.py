@@ -274,6 +274,13 @@ def user_role(user: dict) -> str:
     return user.get("role") or "admin"
 
 
+def is_main_admin(username: str) -> bool:
+    """O administrador mais antigo, criado no assistente. Só a senha dele vale no Komodo e no Kopia."""
+    users = _read_store()["users"]
+    admins = [name for name, data in users.items() if user_role(data) == "admin"]
+    return bool(admins) and username == min(admins, key=lambda name: users[name].get("created_at") or 0)
+
+
 def list_users() -> list[dict]:
     with _lock:
         users = _read_store()["users"]

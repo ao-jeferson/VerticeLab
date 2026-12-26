@@ -1,7 +1,7 @@
 <script>
   import BrandMark from '../../components/BrandMark.svelte';
   import { Server, ChevronRight } from 'lucide-svelte';
-  import { NAV_ITEMS } from '../nav.js';
+  import { navFor } from '../nav.js';
   import { activeRoute, settingsSection } from '../store.js';
   import { system, containers, me, health } from '../../lib/live.js';
   import { countStacks } from '../../lib/stacks.js';
@@ -24,7 +24,7 @@
   </button>
 
   <nav class="nav-list">
-    {#each NAV_ITEMS as item}
+    {#each navFor($me.data?.role) as item (item.id)}
       <button
         class="nav-item"
         class:active={$activeRoute === item.id}

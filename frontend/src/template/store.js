@@ -80,3 +80,7 @@ export const storeApp = writable(null); // app escolhido fora da Loja, para abri
 
 // Onde a pessoa parou na Loja. Só em memória: recarregar a página começa do início.
 export const storePlace = writable({ q: '', category: '', sort: '', page: 1, anchor: null });
+// Arquivo aberto no editor: { path, content, original, crlf, version } ou null.
+// Fica aqui para o texto não se perder se a tela for trocada com o editor aberto.
+export const fileDraft = writable(null);
+export const filesPath = writable(''); // última pasta aberta em Arquivos
