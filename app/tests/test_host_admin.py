@@ -54,7 +54,7 @@ class HostAdminTest(unittest.TestCase):
         self.assertEqual(self.statuses(), ["falhou: Há uma atualização em andamento.", "pedido"])
 
     def test_without_audit_the_action_does_not_run(self):
-        with mock.patch.object(host_admin, "_record", side_effect=OSError):
+        with mock.patch.object(host_admin, "record", side_effect=OSError):
             with self.assertRaises(OSError):
                 host_admin.power("admin", "shutdown")
         self.run_mock.assert_not_called()
