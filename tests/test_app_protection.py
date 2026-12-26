@@ -98,7 +98,7 @@ class Api(unittest.TestCase):
         self.assertEqual((result["status"], result["update_id"]), ("ok", "a" * 24))
         self.assertEqual((self.commits(), self.deploy.call_count), (2, 1))
         self.assertEqual(main.app_protection_state("wiki"),
-                         {"available": True, "ratelimit": True, "geoblock": True, "countries": "BR,PT", "direct": False})
+                         {"available": True, "ratelimit": True, "geoblock": True, "countries": "BR,PT", "direct": False, "data_risk": None})
         self.assertEqual(self.save(ratelimit=True, geoblock=True, countries="BR,PT")["status"], "unchanged")
         self.save()
         state = main.app_protection_state("wiki")
@@ -117,6 +117,27 @@ class Api(unittest.TestCase):
         self.save(ratelimit=True)
         diff = main.app_diff("wiki", commit=old, to_apply=True)["diff"]
         self.assertIn("-    - traefik.http.middlewares.wiki-ratelimit.ratelimit.average=100", diff)
+
+    def test_reaplicar_pede_o_deploy_sem_criar_commit(self):
+        self.assertEqual(main.app_redeploy("wiki", None)["update_id"], "a" * 24)
+        self.assertEqual((self.commits(), self.deploy.call_count), (1, 1))
+        with self.assertRaises(HTTPException) as ctx:
+            main.app_redeploy("nada", None)
+        self.assertEqual(ctx.exception.status_code, 404)
+        self.deploy.return_value = (["sem resposta"], "")
+        with self.assertRaises(HTTPException) as ctx:
+            main.app_redeploy("wiki", None)
+        self.assertEqual(ctx.exception.status_code, 502)
+
+    def test_reaplicar_avisa_antes_de_apagar_dados_do_container(self):
+        with mock.patch.object(main, "_version_risk", return_value={"lost": ["/data"], "hidden": []}):
+            with self.assertRaises(HTTPException) as ctx:
+                main.app_redeploy("wiki", None)
+            with self.assertRaises(HTTPException):
+                self.save(ratelimit=True)
+            self.assertEqual((ctx.exception.status_code, self.deploy.call_count), (409, 0))
+            main.app_redeploy("wiki", None, main.ApplyVersionRequest(accept_data_loss=True))
+        self.assertEqual(self.deploy.call_count, 1)
 
 
 if __name__ == "__main__":

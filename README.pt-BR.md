@@ -108,7 +108,7 @@ Os segredos ficam em `infra/.env`, com permissão `600`. Esse arquivo é a fonte
 
 **Uma senha para os três painéis.** O Komodo e o Kopia usam a senha do administrador principal do VerticeLab, que é o criado no assistente, com o usuário `admin` em cada um. A senha é aplicada quando você a digita no VerticeLab:
 - ao entrar no painel, inclusive no primeiro login depois do assistente;
-- ao trocar a senha (`POST /api/auth/password` ou o painel antigo, em `/legado`);
+- ao trocar a senha em Configurações → Geral;
 - ao recuperar a senha com o código.
 
 Se um dos dois estiver fora do ar, o aviso aparece nos registros e o próximo login tenta de novo. Uma senha trocada direto no Komodo volta a ser a do VerticeLab no próximo login. As outras contas do VerticeLab não alteram o Komodo nem o Kopia.
