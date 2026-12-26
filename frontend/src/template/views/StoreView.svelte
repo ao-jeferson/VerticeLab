@@ -259,20 +259,18 @@
       <p class="st-desc">{#if detail?.description}{detail.description}{:else if detail?.summary}<span lang="en">{detail.summary}</span>{:else if detail}Sem descrição no catálogo.{:else}<Loading inline text="Carregando detalhes…" />{/if}</p>
       {#if detail}
         <dl class="st-facts">
-          <div><dt>Imagem</dt><dd><code>{app.image || 'não conhecida'}</code></dd></div>
+          <div><dt>Imagem</dt><dd><code>{app.image}</code></dd></div>
           {#if detail.version}<div><dt>Versão atual</dt><dd>{detail.version}</dd></div>{/if}
-          {#if app.image}<div><dt>Porta interna</dt><dd>{app.port}</dd></div>{/if}
-          {#if app.image}<div><dt>Dados em</dt><dd>{!detail.volumes_known ? 'não informado pela imagem' : app.volumes?.length ? app.volumes.join(', ') : 'não guarda dados'}</dd></div>{/if}
+          <div><dt>Porta interna</dt><dd>{app.port}</dd></div>
+          <div><dt>Dados em</dt><dd>{!detail.volumes_known ? 'não informado pela imagem' : app.volumes?.length ? app.volumes.join(', ') : 'não guarda dados'}</dd></div>
         </dl>
         <div class="st-links">
           <a href="https://selfh.st/apps/" target="_blank" rel="noopener">Procurar no selfh.st <ExternalLink size={13} /></a>
-          {#if app.image && imageUrl(app.image)}<a href={imageUrl(app.image)} target="_blank" rel="noopener">Página da imagem <ExternalLink size={13} /></a>{/if}
+          {#if imageUrl(app.image)}<a href={imageUrl(app.image)} target="_blank" rel="noopener">Página da imagem <ExternalLink size={13} /></a>{/if}
           {#if detail.compose_url}<a href={detail.compose_url} target="_blank" rel="noopener">Compose no catálogo <ExternalLink size={13} /></a>{/if}
         </div>
       {/if}
-      {#if detail && !app.image}
-        <p class="st-note">O catálogo não sabe qual é a imagem deste app. Copie o nome dela, a porta e as pastas de dados da documentação oficial.</p>
-      {:else if detail?.origin === 'automatico'}
+      {#if detail?.origin === 'automatico'}
         <p class="st-note">{app.defaults?.note}</p>
       {:else if detail && !detail.description}
         <p class="st-note">A imagem existe no registro, mas não instalamos este app para testar. Confira a porta e as pastas de dados na documentação: com a pasta errada, o app perde tudo ao ser atualizado.</p>
