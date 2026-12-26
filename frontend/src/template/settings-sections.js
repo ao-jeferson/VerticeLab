@@ -1,0 +1,24 @@
+// Seções de Configurações. A tela e a busca (Ctrl+K) leem esta lista.
+// items: blocos de cada seção que a busca também encontra. title é o título do bloco na tela; words, outras palavras.
+import { Bell, Container, KeyRound, ShieldCheck, SlidersHorizontal, Users } from 'lucide-svelte';
+
+export const SETTINGS_SECTIONS = [
+  { id: 'geral', icon: SlidersHorizontal, items: [
+    { title: 'Idioma', words: 'língua language inglês português' },
+    { title: 'Sessão', words: 'sair logout senha conta' },
+  ] },
+  { id: 'usuarios', icon: Users, items: [] },
+  { id: 'servicos', icon: Container, items: [{ title: 'Containers e serviços', words: 'ocultar esconder grupo widget rede' }] },
+  { id: 'notificacoes', icon: Bell, items: [{ title: 'Canais de notificação', words: 'telegram mqtt push alerta aviso' }] },
+  { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
+  { id: 'administracao', icon: ShieldCheck, admin: true, items: [
+    { title: 'Servidor', words: 'nome hostname fuso horário' },
+    { title: 'Atualizações do sistema', words: 'apt pacotes update segurança automática' },
+    { title: 'O que ocupa o disco', words: 'espaço pastas partição' },
+    { title: 'Espaço do Docker', words: 'limpar limpeza imagens cache prune' },
+    { title: 'Serviços e logs do sistema', words: 'systemd journal' },
+    { title: 'Energia', words: 'reiniciar desligar servidor reboot' },
+    { title: 'Registro de ações', words: 'auditoria histórico terminal' },
+    { title: 'Voltar ao estado inicial', words: 'reset resetar assistente' },
+  ] },
+];

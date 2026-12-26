@@ -69,8 +69,11 @@ export const activeRoute = writable('inicio');
 export const gitopsApp = writable(null); // app a abrir em Apps & GitOps, quando se chega lá por outra tela
 // Detalhe do host aberto por cima da tela: 'sensors', 'storage' ou null.
 export const hostDetail = writable(null);
-// Painel lateral do app aberto por cima da tela: { key, tab } ou null. Abra com openAppPanel.
+// Painel lateral do app aberto por cima da tela: { key, tab, action } ou null. Abra com openAppPanel.
+// action (start, stop ou restart) já começa executada, para quem escolheu a ação fora do painel.
 export const appPanel = writable(null);
-export const openAppPanel = (app, tab = 'geral') => appPanel.set({ key: app.key, tab });
+export const openAppPanel = (app, tab = 'geral', action = '') => appPanel.set({ key: app.key, tab, action });
+export const searchOpen = writable(false); // busca geral (Ctrl+K)
+export const shortcutForm = writable(false); // formulário de atalho externo
 export const settingsSection = writable('geral');
 export const storeApp = writable(null); // app escolhido fora da Loja, para abrir direto na instalação

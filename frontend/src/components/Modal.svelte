@@ -2,10 +2,14 @@
   // Janela de detalhe. <dialog> nativo: Esc fecha, e o foco fica preso e volta para quem abriu.
   import { onMount } from 'svelte';
   import { X } from 'lucide-svelte';
+  import { closeOnBack } from '../lib/layers.js';
   export let title = '';
   export let onClose = () => {};
   let el;
-  onMount(() => el.showModal());
+  onMount(() => {
+    el.showModal();
+    return closeOnBack(() => el.close()).release;
+  });
 </script>
 
 <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->

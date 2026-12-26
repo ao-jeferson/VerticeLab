@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import './template.css';
-  import { themeState, resolvedTheme, hostDetail, appPanel, WALLPAPERS } from './store.js';
+  import { themeState, resolvedTheme, hostDetail, appPanel, searchOpen, shortcutForm, WALLPAPERS } from './store.js';
   import { resolveTheme } from '../lib/contrast.js';
   import { uploadUrl } from '../lib/wallpaper-upload.js';
   import { measureWallpaper } from '../lib/wallpaper.js';
@@ -18,6 +18,8 @@
   import StorageDetail from '../components/StorageDetail.svelte';
   import SensorsDetail from '../components/SensorsDetail.svelte';
   import AppPanel from '../components/app-panel/AppPanel.svelte';
+  import SearchDialog from '../components/SearchDialog.svelte';
+  import ShortcutForm from '../components/ShortcutForm.svelte';
 
   let isSmallScreen = false;
 
@@ -89,7 +91,16 @@
   $: measure(currentWp.url);
   $: resolvedTheme.set(resolveTheme({ ...$themeState, extremes }));
   $: styleVars = Object.entries($resolvedTheme.vars).map(([k, v]) => `${k}: ${v}`).join('; ');
+
+  function onKey(e) {
+    // Dentro do terminal, Ctrl+K é um comando do shell.
+    if (bare || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k' || e.target.closest?.('.xterm')) return;
+    e.preventDefault();
+    searchOpen.set(true);
+  }
 </script>
+
+<svelte:window on:keydown={onKey} />
 
 <div
   class="vl-root"
@@ -136,8 +147,10 @@
     <StorageDetail onClose={() => hostDetail.set(null)} />
   {/if}
   {#if !bare && $appPanel}
-    {#key $appPanel.key}<AppPanel appKey={$appPanel.key} tab={$appPanel.tab} onClose={() => appPanel.set(null)} />{/key}
+    {#key $appPanel}<AppPanel appKey={$appPanel.key} tab={$appPanel.tab} action={$appPanel.action} onClose={() => appPanel.set(null)} />{/key}
   {/if}
+  {#if !bare && $shortcutForm}<ShortcutForm onClose={() => shortcutForm.set(false)} />{/if}
+  {#if !bare && $searchOpen}<SearchDialog onClose={() => searchOpen.set(false)} />{/if}
 </div>
 
 <style>

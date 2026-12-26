@@ -3,7 +3,7 @@
   import { system, containers, routes, history, installedApps } from '../../lib/live.js';
   import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { hostDetail, openAppPanel } from '../store.js';
-  import { appOfContainer } from '../../lib/apps.js';
+  import { appOfContainer, statusLabel } from '../../lib/apps.js';
   import { splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
@@ -120,7 +120,7 @@
         {#if platform.stack}
           <PlatformStack stack={platform.stack}>
             <span class="vl-badge" class:vl-badge-green={platform.stack.ok} class:vl-badge-red={!platform.stack.ok}>
-              {platform.stack.ok ? 'running' : 'incompleta'}
+              {platform.stack.ok ? 'Rodando' : 'Incompleta'}
             </span>
           </PlatformStack>
         {/if}
@@ -131,7 +131,7 @@
               <div class="d-host">{c.image} · {c.project}</div>
             </div>
             <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
-              {c.status}
+              {statusLabel(c.status)}
             </span>
           </button>
         {:else}

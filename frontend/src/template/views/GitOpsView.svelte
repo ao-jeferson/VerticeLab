@@ -9,7 +9,7 @@
   import AppVersions from '../../components/AppVersions.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
   import RemoveApp from '../../components/RemoveApp.svelte';
-  import { appOfContainer } from '../../lib/apps.js';
+  import { appOfContainer, statusLabel } from '../../lib/apps.js';
   import { openAppPanel } from '../store.js';
   import Loading from '../../components/Loading.svelte';
 
@@ -55,9 +55,9 @@
           <div class="hero-title">
             <h1>{isPlatform ? 'VerticeLab' : selected}</h1>
             {#if isPlatform}
-              {#if platform}<span class="vl-badge" class:vl-badge-green={platform.ok} class:vl-badge-red={!platform.ok}>{platform.ok ? 'running' : 'incompleta'}</span>{/if}
+              {#if platform}<span class="vl-badge" class:vl-badge-green={platform.ok} class:vl-badge-red={!platform.ok}>{platform.ok ? 'Rodando' : 'Incompleta'}</span>{/if}
             {:else if runtime}
-              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{runtime.status}</span>
+              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(runtime.status)}</span>
             {:else}
               <span class="vl-badge">não está rodando</span>
             {/if}
@@ -122,7 +122,7 @@
             <div class="drift-title">Drift detectado em {selected}</div>
             <div class="drift-sub">
               {#each drift.items as it}
-                {it.field}: Git <b>{it.git}</b> ≠ execução <b>{it.running}</b>.
+                {it.field}: Git <b>{statusLabel(it.git)}</b> ≠ execução <b>{statusLabel(it.running)}</b>.
               {/each}
             </div>
           </div>
@@ -175,7 +175,7 @@
                 <div class="res-name">{runtime.name}</div>
                 <div class="res-desc">{runtime.image}</div>
               </div>
-              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{runtime.status}</span>
+              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(runtime.status)}</span>
             </div>
           {:else}
             <p class="muted">Nenhum container encontrado para {selected}.</p>

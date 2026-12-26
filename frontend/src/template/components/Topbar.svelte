@@ -12,11 +12,12 @@
     HardDrive,
     Clock,
   } from 'lucide-svelte';
-  import { themeState, activeRoute, hostDetail } from '../store.js';
+  import { themeState, activeRoute, hostDetail, searchOpen } from '../store.js';
   import { system } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
   import { notifications } from '../../lib/notifications.js';
   import NotificationsPanel from './NotificationsPanel.svelte';
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   let notifOpen = false;
 
   $: s = $system.data;
@@ -38,11 +39,11 @@
 </script>
 
 <header class="topbar vl-raised">
-  <div class="search-box">
+  <button type="button" class="search-box" aria-keyshortcuts="Control+K Meta+K" on:click={() => searchOpen.set(true)}>
     <Search size={15} />
-    <input type="text" placeholder="Pesquisar apps, arquivos, commits…" />
-    <kbd>⌘K</kbd>
-  </div>
+    <span>Buscar apps, ações e ajustes</span>
+    <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+  </button>
 
   <div class="topbar-right">
     <div class="status-pill">
@@ -83,7 +84,7 @@
       {#if $notifications.length}<span class="bell-dot"></span>{/if}
     </button>
 
-    <button class="vl-btn vl-btn-primary" on:click={() => activeRoute.set('configuracoes')}>
+    <button class="vl-btn vl-btn-primary" on:click={() => activeRoute.set('loja')} title="Instalar um app da Loja">
       <Plus size={15} />
       <span>Adicionar</span>
     </button>
@@ -107,6 +108,9 @@
   }
 
   .search-box {
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -119,16 +123,8 @@
     color: var(--vl-text-muted);
   }
 
-  .search-box input {
-    background: transparent;
-    border: none;
-    outline: none;
-    color: var(--vl-text);
-    font-size: 13px;
-    flex: 1;
-    min-width: 0;
-    text-overflow: ellipsis;
-  }
+  .search-box span { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-box:hover { border-color: var(--vl-border-strong); color: var(--vl-text); }
 
   .search-box kbd {
     font-size: 11px;
