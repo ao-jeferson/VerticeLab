@@ -7,7 +7,7 @@
   import { SETTINGS_SECTIONS } from '../template/settings-sections.js';
   import { activeRoute, appPanel, hostDetail, openAppPanel, settingsSection, shortcutForm, storeApp, themeState } from '../template/store.js';
   import { api } from '../lib/api.js';
-  import { iconSlug, STATES } from '../lib/apps.js';
+  import { STATES } from '../lib/apps.js';
   import { ACTION_LABELS } from '../lib/app-actions.js';
   import { t } from '../lib/i18n.js';
   import { installedApps, me } from '../lib/live.js';
@@ -47,7 +47,7 @@
   };
 
   function appItems(app) {
-    const base = { slug: iconSlug(app.image || app.name), words: app.containers.map((c) => c.name).join(' ') };
+    const base = { slug: app.icon, words: app.containers.map((c) => c.name).join(' ') };
     const items = [];
     const canOpen = app.url && app.state !== 'stopped';
     if (canOpen) items.push({ ...base, id: `open:${app.key}`, group: 'App', label: app.name, hint: app.host, run: () => window.open(app.url, '_blank', 'noreferrer') });

@@ -3,6 +3,11 @@
 ## Não lançado
 
 ### Novidades
+- **Imagens da Loja:** o catálogo não tenta mais adivinhar a imagem pelo nome do app. As conhecidas foram conferidas no registro; nos demais apps a pessoa informa a imagem.
+- **Conferência antes de publicar:** a Loja valida o YAML, procura as imagens no registro e avisa quando o disco tem menos de 3 GB livres. Arquivo com erro ou imagem inexistente não é publicado.
+- **Instalação em abas:** Formulário e YAML, com edição do arquivo e indicação da linha com erro.
+- **Apps que exigem configuração** (Homepage, Vikunja, ntfy e outros) já abrem com as variáveis necessárias. `{endereco}` e `{host}` viram o endereço do app.
+- **Voltar à Loja** mantém busca, categoria, ordenação, página e posição. O catálogo pode ser ordenado por nome.
 - **Configuração versionada:** cada alteração do `infra/.env` vira uma versão. Voltar e avançar trocam a versão ativa.
 - **Variáveis em Configurações:** segredos ficam ocultos e a API não devolve seus valores.
 - **Serviços:** "Reiniciar container" mantém a configuração. "Voltar aos valores de instalação (Limpeza)" recria o serviço com as variáveis atuais e pede a senha do administrador.
@@ -56,6 +61,7 @@
 - **Painel inteiro no celular:** a aba Mais abre Configurações, Operação, Apps & GitOps, Aparência e UI Kit. Alertas tem tela própria, aberta também pelo sino. A aba Apps abre e controla cada app, e o botão voltar do celular volta de tela.
 
 - **Histórico:** tela nova com as atividades do painel, com busca. Elas sobrevivem a reinícios e ficam guardadas por 90 dias. Ações no servidor só aparecem para administradores.
+- **Gráficos do servidor:** o Histórico mostra processador, memória, temperatura e rede em 24 horas e 7 dias, com mínimo, média e pico. As leituras ficam guardadas por 8 dias e ocupam poucos megabytes.
 - **Alertas ajustáveis:** em Configurações → Notificações, administradores mudam os limites de disco, memória e temperatura, o tempo de espera, o horário de silêncio e os apps silenciados. Um app que cai e volta gera um aviso só, e reiniciar o painel não repete avisos. O histórico mostra quando cada alerta começou e quanto durou.
 - **ntfy:** novo canal de aviso, com servidor próprio ou o ntfy.sh.
 - **Saúde dos discos:** o painel grava as mudanças do SMART e avisa quando um disco passa a prever falha ou acumula setores ruins, mesmo que o veredito volte ao normal depois.
@@ -63,6 +69,7 @@
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Ícones dos apps instalados:** vêm do catálogo da Loja. AdGuard Home, changedetection, draw.io e Komodo mostravam uma caixa genérica.
 - **Acesso sem login corrigido:** um cabeçalho `Host` adulterado fazia a API responder sem sessão. Quem expõe o painel deve atualizar.
 - **Rotas fechadas por padrão:** usuário comum só chama as leituras de uma lista (`app/access.py`) e o que é da própria conta. Instalar apps, deploy, backup, logs, contas e configuração passam a exigir administrador, também em `/legado`.
 - **Token do GitHub:** o token salvo não é mais enviado se o repositório mudar de servidor. É preciso informar o token do novo.

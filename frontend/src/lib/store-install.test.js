@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAPABILITIES, installDefaults, installFromPublished, installPayload, publishTone, catalogQuery } from './store-install.js';
+import { CAPABILITIES, catalogQuery, imageUrl, installDefaults, installFromPublished, installPayload, missingRequired, publishTone } from './store-install.js';
 
 const app = { id: 'uptime-kuma', image: 'louislam/uptime-kuma:1', port: 3001 };
 
@@ -78,4 +78,49 @@ test('a lista de permissões é a mesma da API', () => {
   const py = readFileSync(new URL('../../../app/app_options.py', import.meta.url), 'utf8');
   const block = py.match(/CAPABILITIES = \(([\s\S]*?)\)/)[1];
   assert.deepEqual(CAPABILITIES, [...block.matchAll(/"(\w+)"/g)].map((m) => m[1]));
+});
+
+test('sem imagem conhecida o campo começa vazio, sem palpite', () => {
+  assert.equal(installDefaults({ id: 'app-novo' }).image, '');
+});
+
+test('padrões do catálogo entram no comando e nas variáveis', () => {
+  const o = installDefaults({ ...app, defaults: { command: 'serve', env: [{ name: 'A', value: '1' }, { name: 'CHAVE', secret: true, generate: true }] } }).options;
+  assert.equal(o.command, 'serve');
+  assert.deepEqual(o.env[3], { name: 'A', value: '1', secret: false });
+  assert.match(o.env[4].value, /^base64:[A-Za-z0-9+/]{43}=$/);
+  assert.equal(o.env[4].secret, true);
+});
+
+test('variável obrigatória em branco é cobrada, menos a senha já guardada', () => {
+  const a = { ...app, defaults: { env: [{ name: 'URL', required: true }, { name: 'SENHA', required: true, secret: true }] } };
+  assert.deepEqual(missingRequired(a, installDefaults(a)), ['URL', 'SENHA']);
+  assert.deepEqual(missingRequired(a, installDefaults(a), true), ['URL']);
+});
+
+test('YAML editado vai junto com as opções', () => {
+  assert.equal('custom_compose' in installPayload(app, installDefaults(app)), false);
+  const body = installPayload(app, installDefaults(app), 'services: {}');
+  assert.equal(body.custom_compose, 'services: {}');
+  assert.ok(body.options.env.length);
+});
+
+test('ordenação entra na consulta só quando escolhida', () => {
+  assert.match(catalogQuery({ sort: 'za' }), /&sort=za$/);
+  assert.doesNotMatch(catalogQuery({}), /sort/);
+});
+
+test('página da imagem no registro', () => {
+  assert.equal(imageUrl('redis:7'), 'https://hub.docker.com/_/redis');
+  assert.equal(imageUrl('xhofe/alist:latest'), 'https://hub.docker.com/r/xhofe/alist');
+  assert.equal(imageUrl('lscr.io/linuxserver/sonarr:latest'), 'https://hub.docker.com/r/linuxserver/sonarr');
+  assert.equal(imageUrl('ghcr.io/requarks/wiki:2'), 'https://ghcr.io/requarks/wiki');
+  assert.equal(imageUrl('meu.registro:5000/app:1'), '');
+  assert.equal(imageUrl('nome inválido'), '');
+});
+
+test('app publicado sem a variável obrigatória ganha a linha, e o resto fica igual', () => {
+  const a = { ...app, defaults: { env: [{ name: 'HOSTS', value: '{host}', required: true }, { name: 'EXTRA', value: '1' }] } };
+  const current = { image: 'x:1', port: 1, volumes: [], options: { env: [{ name: 'TZ', value: 'UTC', secret: false }] } };
+  assert.deepEqual(installFromPublished(a, current).options.env.map((e) => [e.name, e.value]), [['TZ', 'UTC'], ['HOSTS', '{host}']]);
 });

@@ -3,7 +3,7 @@
   import { AlertTriangle, ArrowRight, Clock, Cpu, DatabaseBackup, HardDrive, Server, MemoryStick, Thermometer } from 'lucide-svelte';
   import { activeRoute, hostDetail, openAppPanel, storeApp } from '../store.js';
   import { backups, installedApps, isAdmin, me, routes, system } from '../../lib/live.js';
-  import { homeApps, iconSlug, STATES } from '../../lib/apps.js';
+  import { homeApps, STATES } from '../../lib/apps.js';
   import { formatUptime } from '../../lib/host.js';
   import { notifications } from '../../lib/notifications.js';
   import { prefs } from '../../lib/prefs.js';
@@ -76,7 +76,7 @@
         on:click={() => opens || openAppPanel(app)}
       >
         <span class="icon vl-glass">
-          <SelfhIcon slug={iconSlug(app.image || app.name)} alt="" size={30} />
+          <SelfhIcon slug={app.icon} alt="" size={30} />
           <span class="vl-dot vl-dot-{STATES[app.state].tone}"></span>
         </span>
         <span class="name">{app.name}</span>
