@@ -3,6 +3,7 @@
 ## Não lançado
 
 ### Novidades
+- **Loja com domínio:** o login do Authelia só é oferecido quando ele está ligado no servidor. Sem ele, o app é publicado sem tela de login na frente, depois de uma confirmação.
 - **Imagens da Loja:** o catálogo não tenta mais adivinhar a imagem pelo nome do app. As conhecidas foram conferidas no registro; nos demais apps a pessoa informa a imagem.
 - **Conferência antes de publicar:** a Loja valida o YAML, procura as imagens no registro e avisa quando o disco tem menos de 3 GB livres. Arquivo com erro ou imagem inexistente não é publicado.
 - **Instalação em abas:** Formulário e YAML, com edição do arquivo e indicação da linha com erro.

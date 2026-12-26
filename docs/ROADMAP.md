@@ -55,7 +55,7 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 - [ ] **Segundo fator (TOTP) e login único (SSO):** o Komodo aceita OIDC; o Kopia não.
 - [ ] **Middlewares do Traefik:** ligar e desligar limite de taxa e geoblock por rota no painel novo. Hoje só existem em `/legado`.
 - [ ] **Trocar a própria senha** pelo painel novo.
-- [ ] **Loja com domínio:** oferecer o Authelia só quando ele existir.
+- [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.
 - [ ] **Kopia:** senha fora da linha de comando, TLS até o Traefik e senha própria para o repositório de backup.
 - [ ] **Tradução completa e permissões por papel.**
 

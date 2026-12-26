@@ -185,6 +185,11 @@ def mount(item) -> tuple[str, str, bool]:
     return (parts[0], parts[1], "ro" in parts[2:]) if len(parts) > 1 else ("", parts[0], False)
 
 
+def creates_authelia(labels) -> bool:
+    """`labels`: as etiquetas de cada container ligado."""
+    return any(key.lower().startswith("traefik.http.middlewares.authelia.") for item in labels for key in item)
+
+
 def risks(compose: str, app_id: str) -> list[str]:
     """O que o app ganha de acesso ao servidor, em frases para a pessoa confirmar antes de publicar."""
     found: list[str] = []

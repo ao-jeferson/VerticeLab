@@ -1014,6 +1014,14 @@ def _installed_container_names() -> set[str]:
         return set()
 
 
+def _has_authelia() -> Optional[bool]:
+    """O Traefik só atende authelia@docker se um container ligado criar esse middleware. None: não deu para saber."""
+    try:
+        return app_options.creates_authelia(c.labels for c in docker.from_env().containers.list())
+    except Exception:
+        return None
+
+
 # Precisa vir antes de /api/catalog/{app_id}, que aceitaria "suggestions" como id.
 @app.get("/api/catalog/suggestions")
 def get_catalog_suggestions(response: Response, count: int = Query(6, ge=1, le=24)):
@@ -1086,6 +1094,7 @@ def get_catalog(
         "total_pages": total_pages,
         "counts": counts,
         "domain": DOMAIN,
+        "authelia": _has_authelia() if DOMAIN else None,
     }
 
 
@@ -2465,6 +2474,8 @@ def _commit_and_push(message: str) -> None:
 
 
 def _validate_publish_request(req: PublishRequest) -> None:
+    if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
+        raise HTTPException(status_code=400, detail="O Authelia não está ligado neste servidor, e o app não abriria. Escolha o acesso sem login ou instale o Authelia antes.")
     # app_id vira nome de pasta (App/<app_id>) e de container: aceita só o padrão seguro.
     if not PUBLISH_ID_RE.fullmatch(req.app_id):
         raise HTTPException(status_code=400, detail="Identificador de app inválido")

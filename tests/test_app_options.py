@@ -119,5 +119,13 @@ class Risks(unittest.TestCase):
         self.assertEqual(len(ao.risks("services:\n  app:\n    volumes:\n      - /srv/stacks/outro/data:/x\n", "app")), 1)
 
 
+class Authelia(unittest.TestCase):
+    def test_so_vale_o_container_que_cria_o_middleware(self):
+        uses = {"traefik.http.routers.memos.middlewares": "authelia@docker"}
+        creates = {"traefik.http.middlewares.authelia.forwardAuth.address": "http://authelia:9091"}
+        self.assertFalse(ao.creates_authelia([uses, {}]))
+        self.assertTrue(ao.creates_authelia([uses, creates]))
+
+
 if __name__ == "__main__":
     unittest.main()
