@@ -1,6 +1,6 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
-  import { Server, PackageCheck, Power, RotateCw, History } from 'lucide-svelte';
+  import { Server, PackageCheck, Power, RefreshCw, RotateCw, ScrollText } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
@@ -132,7 +132,7 @@
       {#if updates.log.length}<details open={updates.state === 'failed'}><summary>Registro</summary><pre>{updates.log.join('\n')}</pre></details>{/if}
       <div class="row">
         <button class="vl-btn" disabled={!!busy || updating} on:click={() => act('check', '/api/host/updates/check', {})}>
-          {#if busy === 'check'}<Loading inline />{:else}<RotateCw size={14} />{/if} Buscar atualizações
+          {#if busy === 'check'}<Loading inline />{:else}<RefreshCw size={14} />{/if} Buscar atualizações
         </button>
         <button class="vl-btn vl-btn-primary" disabled={!!busy || updating || !updates.packages.length} on:click={() => ask('install')}>Instalar atualizações</button>
       </div>
@@ -162,7 +162,7 @@
   {/if}
 
   <div class="panel vl-glass">
-    <div class="panel-head"><h3><History size={16} /> Registro de ações</h3></div>
+    <div class="panel-head"><h3><ScrollText size={16} /> Registro de ações</h3></div>
     {#if host.audit.length}
       <ul class="audit">
         {#each host.audit as a}

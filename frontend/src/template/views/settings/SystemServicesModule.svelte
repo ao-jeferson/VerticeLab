@@ -1,5 +1,5 @@
 <script>
-  import { ListTree, RotateCw } from 'lucide-svelte';
+  import { ListTree, ScrollText } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
@@ -76,7 +76,7 @@
           {#each services as s (s.name)}<option value={s.name}>{s.name}</option>{/each}
         </select>
         <label class="check"><input type="checkbox" bind:checked={errorsOnly} /> Só erros</label>
-        <button class="vl-btn" disabled={reading} on:click={readLogs}>{#if reading}<Loading inline />{:else}<RotateCw size={14} />{/if} Ler logs</button>
+        <button class="vl-btn" disabled={reading} on:click={readLogs}>{#if reading}<Loading inline />{:else}<ScrollText size={14} />{/if} Ler logs</button>
       </div>
       {#if logError}<p class="msg-error" role="alert">{logError}</p>{/if}
       {#if lines}

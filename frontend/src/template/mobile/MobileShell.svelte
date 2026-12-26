@@ -1,6 +1,7 @@
 <script>
   // Celular: cinco abas embaixo e as telas do painel dentro delas. A rota é a mesma do computador.
   import { onMount } from 'svelte';
+  import BrandMark from '../../components/BrandMark.svelte';
   import { Bell, ChevronLeft, Home, LayoutGrid, Monitor, MoreHorizontal, ShoppingBag } from 'lucide-svelte';
   import { activeRoute, themeState } from '../store.js';
   import { notifications } from '../../lib/notifications.js';
@@ -47,7 +48,7 @@
   <header class="m-header">
     {#if tab}
       <button type="button" class="m-brand" aria-label="Ir para o Início" on:click={() => activeRoute.set('inicio')}>
-        <span class="m-logo">V</span>
+        <span class="m-logo"><BrandMark size={22} /></span>
         <span>
           <span class="m-title">VerticeLab</span>
           <span class="m-sub">Painel da sua homelab</span>
@@ -58,10 +59,10 @@
     {/if}
     <div class="m-head-btns">
       {#if $themeState.mobilePreview}
-        <button type="button" class="m-icon-btn" on:click={exitPreview} title="Voltar ao Desktop" aria-label="Voltar ao Desktop"><Monitor size={17} /></button>
+        <button type="button" class="m-icon-btn" on:click={exitPreview} title="Voltar ao Desktop" aria-label="Voltar ao Desktop"><Monitor size={18} /></button>
       {/if}
       <button type="button" class="m-icon-btn" aria-label={alertCount ? `Alertas: ${alertCount}` : 'Alertas'} on:click={() => activeRoute.set('alertas')}>
-        <Bell size={17} />
+        <Bell size={18} />
         {#if alertCount}<span class="m-count">{alertCount > 99 ? '99+' : alertCount}</span>{/if}
       </button>
     </div>
@@ -90,7 +91,7 @@
   .m-brand, .m-back { display: flex; align-items: center; padding: 0; border: 0; background: none; color: var(--vl-text); font: inherit; text-align: left; cursor: pointer; }
   .m-brand { gap: 10px; }
   .m-back { gap: 4px; min-height: 44px; padding-right: 12px; font-size: 15px; font-weight: 600; }
-  .m-logo { width: 32px; height: 32px; border-radius: 9px; background: var(--vl-accent); color: var(--vl-on-accent); font-weight: 800; display: grid; place-items: center; }
+  .m-logo { width: 32px; height: 32px; border-radius: 9px; background: var(--vl-accent); color: var(--vl-on-accent); display: grid; place-items: center; }
   .m-title, .m-sub { display: block; }
   .m-title { font-weight: 700; font-size: 16px; }
   .m-sub { font-size: 11px; color: var(--vl-text-muted); }

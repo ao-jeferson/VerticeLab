@@ -3,7 +3,7 @@
   // por isso toda troca passa por uma confirmação que mostra a versão de destino.
   // Monte dentro de {#key name}: o estado pertence a um único app.
   import { onDestroy, onMount } from 'svelte';
-  import { ArrowLeft, ArrowRight, History } from 'lucide-svelte';
+  import { Undo2, Redo2, History } from 'lucide-svelte';
   import { api, apiPost } from '../lib/api.js';
   import { me, appGitops } from '../lib/live.js';
   import { neighbors, resultTone, historyError, formatWhen } from '../lib/versions.js';
@@ -67,8 +67,8 @@
     <h3 id="versions-title"><History size={16} /> Versões</h3>
     {#if history}
       <div class="nav">
-        <button class="vl-btn vl-btn-sm" disabled={locked || !targets.back} on:click={() => ask(targets.back)}><ArrowLeft size={13} /> Voltar</button>
-        <button class="vl-btn vl-btn-sm" disabled={locked || !targets.forward} on:click={() => ask(targets.forward)}><ArrowRight size={13} /> Avançar</button>
+        <button class="vl-btn vl-btn-sm" disabled={locked || !targets.back} on:click={() => ask(targets.back)}><Undo2 size={14} /> Voltar</button>
+        <button class="vl-btn vl-btn-sm" disabled={locked || !targets.forward} on:click={() => ask(targets.forward)}><Redo2 size={14} /> Avançar</button>
       </div>
     {/if}
   </div>

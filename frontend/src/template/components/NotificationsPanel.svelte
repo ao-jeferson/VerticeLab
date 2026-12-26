@@ -11,7 +11,7 @@
   <div class="notif-backdrop" role="presentation" on:click={onClose}></div>
   <section class="notif-panel vl-glass" aria-label="Notificações">
     <header class="notif-head">
-      <strong><Bell size={15} /> Notificações</strong>
+      <strong><Bell size={16} /> Notificações</strong>
       <button class="icon-btn" on:click={onClose} aria-label="Fechar notificações"><X size={15} /></button>
     </header>
     {#if $notifications.length === 0}

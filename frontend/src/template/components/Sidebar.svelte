@@ -1,4 +1,5 @@
 <script>
+  import BrandMark from '../../components/BrandMark.svelte';
   import { Server, ChevronRight } from 'lucide-svelte';
   import { NAV_ITEMS } from '../nav.js';
   import { activeRoute, settingsSection } from '../store.js';
@@ -15,14 +16,7 @@
 
 <aside class="sidebar vl-glass">
   <button class="brand" type="button" aria-label="Ir para o Início" on:click={() => activeRoute.set('inicio')}>
-    <div class="brand-logo">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M4 5L12 19L20 5H15.5L12 11.5L8.5 5H4Z"
-          fill="var(--vl-accent)"
-        />
-      </svg>
-    </div>
+    <div class="brand-logo"><BrandMark size={24} /></div>
     <div>
       <div class="brand-title">VerticeLab</div>
       <div class="brand-sub">HOMELAB · SELF-HOSTED</div>
@@ -36,7 +30,7 @@
         class:active={$activeRoute === item.id}
         on:click={() => activeRoute.set(item.id)}
       >
-        <svelte:component this={item.icon} size={17} />
+        <svelte:component this={item.icon} size={18} />
         <span class="nav-label">{$t(item.labelKey)}</span>
         {#if item.countKey === 'containers' && containerCount !== null}
           <span class="nav-badge">{containerCount}</span>
@@ -48,7 +42,7 @@
   <div class="sidebar-footer">
     <div class="host-card">
       <div class="host-row">
-        <Server size={15} />
+        <Server size={16} />
         <span class="host-name">{$system.data?.hostname || 'Host'}</span>
       </div>
       <div class="host-meta">{$system.data?.cpu_model ?? 'Sem dados do host'}</div>
@@ -71,7 +65,7 @@
         <div class="user-name">{$me.data?.username ?? '—'}</div>
         <div class="user-role">{$me.data?.role === 'admin' ? 'Administrador' : 'Usuário'}</div>
       </div>
-      <ChevronRight size={15} />
+      <ChevronRight size={16} />
     </button>
   </div>
 </aside>
@@ -105,7 +99,8 @@
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: var(--vl-accent-soft);
+    background: var(--vl-accent);
+    color: var(--vl-on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
