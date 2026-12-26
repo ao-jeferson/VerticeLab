@@ -2815,7 +2815,7 @@ def app_versions(name: str, request: Request):
     return {
         "versions": [
             {"sha": v["sha"], "at": v["at"], "subject": v["subject"], "current": i == pos,
-             "data_risk": None if i == pos else _version_risk(name, v["sha"], in_use)}
+             "data_risk": _version_risk(name, v["sha"], in_use)}
             for i, v in enumerate(versions)
         ],
         "can_back": pos + 1 < len(versions),
@@ -2827,7 +2827,7 @@ class ApplyVersionRequest(BaseModel):
     accept_data_loss: bool = False
 
 
-def _apply_app_version(name: str, sha: str, actor: str, accept_data_loss: bool, verb: str = "foi trocado para") -> dict:
+def _check_data_risk(name: str, sha: str, accept_data_loss: bool) -> None:
     risk = None if accept_data_loss else _version_risk(name, sha, _container_exists(name))
     if risk and risk["lost"]:
         raise HTTPException(
@@ -2840,6 +2840,10 @@ def _apply_app_version(name: str, sha: str, actor: str, accept_data_loss: bool, 
             status_code=409,
             detail=f"Essa versão não usa a pasta do servidor para {', '.join(risk['hidden'])}: {name} abriria sem os dados. Confirme a troca.",
         )
+
+
+def _apply_app_version(name: str, sha: str, actor: str, accept_data_loss: bool, verb: str = "foi trocado para") -> dict:
+    _check_data_risk(name, sha, accept_data_loss)
     path = f"{APPS_DIR}/{name}/docker-compose.yml"
     content = _run_git(["show", f"{sha}:{path}"], cwd=REPO_DIR)
     (REPO_DIR / path).write_text(content + "\n", encoding="utf-8")
@@ -2866,6 +2870,23 @@ def app_apply_version(name: str, sha: str, request: Request, req: ApplyVersionRe
         if sha not in {v["sha"] for v in _app_versions(name)}:
             raise HTTPException(status_code=404, detail="Essa versão não está no histórico deste app.")
         return _apply_app_version(name, sha, actor["username"], req.accept_data_loss)
+
+
+@app.post("/api/apps/{name}/redeploy")
+def app_redeploy(name: str, request: Request, req: ApplyVersionRequest = ApplyVersionRequest()):
+    """Pede de novo o deploy do que já está no Git: desfaz o drift ou repete um deploy que falhou. Não cria commit."""
+    _require_admin(request)
+    _app_repo_ready(name)
+    with DEPLOYS.preparing(name), _repo_lock:
+        _sync_apps_repo()
+        if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
+            raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
+        _check_data_risk(name, "HEAD", req.accept_data_loss)
+        warnings, update_id = _komodo_sync_and_deploy(name)
+    if warnings:
+        raise HTTPException(status_code=502, detail="O Komodo não aceitou o pedido: " + "; ".join(warnings))
+    _log_activity("app", f"{name} reaplicado a partir do Git")
+    return {"status": "ok", "message": f"{name} enviado ao Komodo.", "update_id": update_id}
 
 
 @app.post("/api/apps/{name}/history/{direction}")
@@ -3101,6 +3122,7 @@ class ProtectionRequest(BaseModel):
     ratelimit: bool = False
     geoblock: bool = False
     countries: str = ""
+    accept_data_loss: bool = False
 
 
 @app.get("/api/apps/{app_id}/protection")
@@ -3109,7 +3131,8 @@ def app_protection_state(app_id: str):
     path = REPO_DIR / APPS_DIR / app_id / "docker-compose.yml"
     if not path.exists():
         raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
-    return app_protection.read(path.read_text(encoding="utf-8"), app_id)
+    return {**app_protection.read(path.read_text(encoding="utf-8"), app_id),
+            "data_risk": _version_risk(app_id, "HEAD", _container_exists(app_id))}
 
 
 @app.post("/api/apps/{app_id}/protection")
@@ -3117,6 +3140,10 @@ def set_app_protection(app_id: str, req: ProtectionRequest, request: Request):
     """Aplica as duas proteções de uma vez: um commit e um deploy."""
     actor = _require_admin(request)
     codes = _geo_codes(req.countries) if req.geoblock else []
+    _app_repo_ready(app_id)
+    if not (REPO_DIR / APPS_DIR / app_id / "docker-compose.yml").exists():
+        raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
+    _check_data_risk(app_id, "HEAD", req.accept_data_loss)  # O deploy recria o container.
 
     def change(labels: list, direct: bool) -> list:
         labels = app_protection.set_middleware(labels, app_id, "ratelimit", app_protection.rate_config(direct) if req.ratelimit else None)

@@ -64,6 +64,7 @@
 - **Trocar a própria senha:** em Configurações → Geral, sem sair da sessão.
 - **Acesso ao app:** em apps com domínio, uma aba do painel lateral limita os pedidos por visitante e aceita só os países escolhidos. Um commit e um deploy por mudança.
 - **Comparar versões de um app:** mostra o que muda no `docker-compose.yml` antes de aplicar.
+- **Reaplicar um app:** pede de novo o deploy da versão atual, para desfazer um drift ou repetir um deploy que falhou.
 - **Atalhos externos:** administradores criam cartões no Início para endereços fora do servidor.
 - **Terminal do container:** aba do painel lateral, só para administradores e com a senha a cada abertura. Quem abriu e quando fica registrado em Administração. Substitui o `TERMINAL_TOKEN`.
 - **Painel inteiro no celular:** a aba Mais abre Configurações, Operação, Apps & GitOps, Aparência e UI Kit. Alertas tem tela própria, aberta também pelo sino. A aba Apps abre e controla cada app, e o botão voltar do celular volta de tela.
