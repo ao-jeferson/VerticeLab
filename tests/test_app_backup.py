@@ -126,10 +126,69 @@ class StateTest(unittest.TestCase):
         view = app_backup.summary("x")
         self.assertEqual((view["last"]["state"], view["last_ok"]), ("failed", {"at": "ontem"}))
 
-    def test_warning_is_not_a_good_backup(self):
+    def test_backup_with_a_warning_exists_but_keeps_the_warning(self):
         with mock.patch.object(app_backup, "_backup", return_value=({"id": "1", "size": 1}, "incompleto")):
             app_backup.run_backup("x", "manual")
-        self.assertIsNone(app_backup.summary("x")["last_ok"])
+        view = app_backup.summary("x")
+        self.assertEqual((view["last"]["state"], view["last_ok"]["id"]), ("warning", "1"))
+
+    def interrupted(self, done=False, undo=None, journal=True):
+        app_backup._update_app("x", last={"state": "ok"}, restored={"state": "ok", "from": "velho"}, restoring={"from": "ontem", "done": done})
+        if journal:
+            app_backup._update(lambda s: s.update(journal={"app": "x", "stopped": ["1"], "undo": undo}))
+        with mock.patch.object(app_backup, "_start", return_value=[]), mock.patch.object(app_backup, "_repository") as repo:
+            app_backup.recover()
+        app = app_backup._load()["apps"]["x"]
+        self.assertEqual((app["last"], app["restoring"], app["restored"]["from"]), ({"state": "ok"}, None, "ontem"))
+        self.assertEqual(repo.called, bool(undo))
+        return app["restored"]
+
+    def test_interrupted_restore_is_not_shown_as_the_previous_one(self):
+        undone = self.interrupted(undo={"root": "k", "folders": []})
+        self.assertEqual(undone["state"], "failed")
+        self.assertIn("devolvidos", undone["message"])
+        for journal in (True, False):
+            self.assertIn("Nada foi alterado", self.interrupted(journal=journal)["message"])
+            self.assertEqual(self.interrupted(done=True, journal=journal)["state"], "warning")
+
+    def test_interrupted_backup_is_a_failed_backup(self):
+        app_backup._update(lambda s: s.update(journal={"app": "x", "stopped": ["1"], "undo": None}))
+        with mock.patch.object(app_backup, "_start", return_value=["sem rede"]):
+            app_backup.recover()
+        self.assertIn("sem rede", app_backup.summary("x")["last"]["message"])
+
+    def test_restore_marks_when_the_data_is_back(self):
+        folder = {"key": "k", "kind": "bind", "source": "/d", "path": "/d", "blocked": False, "uses": [{"service": "x", "dest": "/data"}]}
+        seen = []
+        repo = mock.Mock()
+        repo.snapshots.return_value = []
+        repo.available.return_value = 1024**4
+        repo.snapshot.return_value = {"id": "s", "root": "r"}
+        repo.restore.side_effect = lambda *a: seen.append(app_backup._load()["apps"]["x"]["restoring"]["done"])
+
+        def stop(app, paths, containers):
+            app_backup._update(lambda s: s.update(journal={"app": app, "stopped": [], "undo": None}))
+            return []
+
+        def after(chosen):
+            seen.append(app_backup._load()["apps"]["x"]["restoring"]["done"])
+            return ""
+
+        with mock.patch.multiple(app_backup, _containers=mock.Mock(return_value=[]), _chosen=mock.Mock(return_value=[folder]),
+                                 _repository=mock.Mock(return_value=repo), _probe=mock.Mock(return_value={"k": {"size": 1, "free": 1024**4}}),
+                                 _describe=mock.Mock(return_value=""), _stop=stop, _resume=mock.Mock(return_value=[])):
+            app_backup.run_restore("x", {"id": "1", "at": "ontem", "size": 1, "root": "a", "info": {"folders": [folder]}}, after)
+        self.assertEqual(seen, [False, True])
+
+    def test_finished_restore_leaves_no_marker(self):
+        for effect, state in ((None, "ok"), (app_backup.BackupError("x"), "failed")):
+            with mock.patch.object(app_backup, "_restore", side_effect=effect, return_value=""):
+                try:
+                    app_backup.run_restore("x", {"at": "2026-12-26T10:00:00Z"})
+                except app_backup.BackupError:
+                    pass
+            app = app_backup._load()["apps"]["x"]
+            self.assertEqual((app["restoring"], app["restored"]["state"]), (None, state))
 
     def test_half_restored_app_stays_stopped(self):
         app_backup._update(lambda s: s.update(journal={"app": "x", "stopped": ["1"], "undo": {"root": "k", "folders": []}}))

@@ -19,6 +19,8 @@ test('o resumo só fica verde com todos os apps', () => {
   assert.equal(backupSummary([ok]).tone, 'green');
   assert.equal(backupSummary([ok, { app: 'b' }]).tone, 'amber');
   assert.equal(backupSummary([ok, { app: 'b', last: { state: 'failed' } }]).text, 'Falhou em b');
+  const warned = backupSummary([ok, { app: 'c', last: { state: 'warning' }, last_ok: ok.last_ok }]);
+  assert.deepEqual([warned.title, warned.text, warned.tone], ['2 de 2 apps com backup', 'Com aviso em c', 'amber']);
   assert.equal(backupSummary([]).title, 'Nenhum app com backup');
 });
 
