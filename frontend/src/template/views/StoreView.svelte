@@ -198,7 +198,10 @@
         <pre class="st-code">{compose}</pre>
         {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
         {#if result}
-          <p class="st-msg {publishTone(result) === 'warn' ? 'st-warn' : 'st-ok'}" role="status">{result.message}</p>
+          <p class="st-msg {publishTone(result) === 'warn' ? 'st-warn' : 'st-ok'}" role="status">
+            {result.message}
+            {#if result.url}<span class="st-address">Endereço: <a href={result.url} target="_blank" rel="noopener">{result.url}</a></span>{/if}
+          </p>
           <div class="st-actions">
             <button class="vl-btn vl-btn-primary" type="button" on:click={() => onOpenApps(app.id)}>Ver em Apps</button>
             <button class="vl-btn" type="button" on:click={close}>Voltar à Loja</button>
@@ -317,6 +320,8 @@
 
   .st-note, .st-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
   .st-note, .st-warn { background: var(--vl-amber-soft); border: 1px solid var(--vl-amber); }
+  .st-address { display: block; margin-top: 4px; }
+  .st-address a { color: var(--vl-accent-text); text-decoration: underline; font-weight: 600; }
   .st-ok { background: var(--vl-green-soft); border: 1px solid var(--vl-green); }
   .st-err { background: var(--vl-red-soft); border: 1px solid var(--vl-red); }
 
