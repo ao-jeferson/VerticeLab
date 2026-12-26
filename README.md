@@ -110,7 +110,7 @@ Secrets live in `infra/.env`, with `600` permissions. This file is the single so
 
 **One password for the three panels.** Komodo and Kopia use the password of the main VerticeLab administrator, the one created in the wizard, with the username `admin` in each. The password is applied when you type it in VerticeLab:
 - when you log in, including the first login after the wizard;
-- when you change it (`POST /api/auth/password` or the old panel at `/legado`);
+- when you change it in Configurações → Geral (Settings → General);
 - when you recover it with the code.
 
 If either service is down, a warning goes to the logs and the next login tries again. A password changed directly in Komodo goes back to the VerticeLab one at the next login. Other VerticeLab accounts never change Komodo or Kopia.

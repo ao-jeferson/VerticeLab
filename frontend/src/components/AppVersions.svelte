@@ -3,7 +3,7 @@
   // por isso toda troca passa por uma confirmação que mostra a versão de destino.
   // Monte dentro de {#key name}: o estado pertence a um único app.
   import { onDestroy, onMount } from 'svelte';
-  import { Undo2, Redo2, History } from 'lucide-svelte';
+  import { Undo2, Redo2, RefreshCw, History } from 'lucide-svelte';
   import { api, apiPost } from '../lib/api.js';
   import { me, appGitops } from '../lib/live.js';
   import { neighbors, resultTone, historyError, formatWhen } from '../lib/versions.js';
@@ -55,11 +55,13 @@
   async function apply() {
     busy = true; msg = '';
     try {
-      const r = await apiPost(`${base}/${pending.sha}/apply`, { accept_data_loss: accepted });
+      const again = pending.current;
+      const r = await apiPost(again ? `/api/apps/${encodeURIComponent(name)}/redeploy` : `${base}/${pending.sha}/apply`, { accept_data_loss: accepted });
       const deploy = r.update_id ? await waitDeploy(r.update_id, () => alive) : null;
       if (deploy) {
         const done = deployResult(r, deploy, name);
-        msg = deploy.state === 'ok' ? r.message.replace(', enviada ao Komodo.', ', já instalada.') : done.message;
+        msg = deploy.state === 'ok' ? again ? `${name} reaplicado.` : r.message.replace(', enviada ao Komodo.', ', já instalada.')
+          : again && deploy.state === 'failed' ? `Não foi possível reaplicar ${name}. ${deploy.error}` : done.message;
         tone = publishTone(done);
       } else { msg = r.message; tone = resultTone(r); }
     } catch (e) { msg = e.message; tone = 'error'; }
@@ -87,7 +89,9 @@
 
   {#if pending}
     <div class="confirm" role="group" aria-label="Confirmar troca de versão">
-      <p>Aplicar a versão <code>{pending.sha.slice(0, 7)}</code> de {formatWhen(pending.at)} em <strong>{name}</strong>? Isso cria um commit novo no Git e pede o deploy ao Komodo.</p>
+      {#if pending.current}
+        <p>Reaplicar <strong>{name}</strong> como está no Git? O app pode ficar fora do ar por alguns segundos.</p>
+      {:else}<p>Aplicar a versão <code>{pending.sha.slice(0, 7)}</code> de {formatWhen(pending.at)} em <strong>{name}</strong>? Isso cria um commit novo no Git e pede o deploy ao Komodo.</p>{/if}
       {#if pending.data_risk}
         <div class="risk" role="alert">
           {#if pending.data_risk.lost.length}
@@ -99,10 +103,10 @@
           <label><input type="checkbox" bind:checked={accepted} disabled={busy} /> {pending.data_risk.lost.length ? 'Já copiei os dados, ou não preciso deles' : 'Entendi, trocar mesmo assim'}</label>
         </div>
       {/if}
-      <div class="diff">
+      {#if !pending.current}<div class="diff">
         <small>O que muda no docker-compose.yml</small>
         {#await diffOf(pending.sha)}<Loading text="Comparando…" />{:then diff}<ComposeDiff {diff} />{:catch e}<p class="muted">Não foi possível comparar: {e.message}</p>{/await}
-      </div>
+      </div>{/if}
       <div class="nav">
         <button class="vl-btn vl-btn-sm vl-btn-primary" disabled={busy || (!!pending.data_risk && !accepted)} on:click={apply}>{#if busy}<Loading inline text="Aplicando…" />{:else}Confirmar{/if}</button>
         <button class="vl-btn vl-btn-sm" disabled={busy} on:click={() => (pending = null)}>Cancelar</button>
@@ -124,7 +128,10 @@
             <div class="meta"><code>{v.sha.slice(0, 7)}</code> · {formatWhen(v.at)}</div>
           </div>
           {#if v.current}
-            <span class="vl-badge vl-badge-green">atual</span>
+            <div class="nav">
+              <span class="vl-badge vl-badge-green">atual</span>
+              {#if isAdmin}<button class="vl-btn vl-btn-sm" disabled={busy} title="Pede de novo o deploy desta versão" on:click={() => ask(v)}><RefreshCw size={13} /> Reaplicar</button>{/if}
+            </div>
           {:else}
             <div class="nav">
               {#if isAdmin}<button class="vl-btn vl-btn-sm" aria-expanded={shown === v.sha} aria-label={`Comparar a versão ${v.sha.slice(0, 7)} com a atual`} on:click={() => (shown = shown === v.sha ? '' : v.sha)}>Comparar</button>{/if}
@@ -147,7 +154,7 @@
   .versions { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-  .nav { display: flex; gap: 8px; }
+  .nav { display: flex; align-items: center; gap: 8px; }
   .muted { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
   .msg { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
   .msg.ok { color: var(--vl-green); }

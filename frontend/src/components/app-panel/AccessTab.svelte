@@ -21,7 +21,7 @@
   async function load() {
     try {
       saved = await api(path);
-      form = { ratelimit: saved.ratelimit, geoblock: saved.geoblock, countries: saved.countries || 'BR' };
+      form = { ratelimit: saved.ratelimit, geoblock: saved.geoblock, countries: saved.countries || 'BR', accept_data_loss: false };
     } catch (e) { error = e.status === 404 ? 'Este app não está no repositório Git, então o painel não altera a rota dele.' : e.message; }
   }
   onMount(load);
@@ -65,8 +65,14 @@
       </label>
     {/if}
     <p class="muted">Salvar cria um commit e reinstala o app, que fica fora do ar por alguns segundos.</p>
+    {#if saved.data_risk?.lost.length}
+      <div class="risk" role="alert">
+        <p>Os dados em <code>{saved.data_risk.lost.join(', ')}</code> estão só dentro do container e serão apagados. O passo a passo para copiar está em Apps & GitOps.</p>
+        <label class="opt"><input type="checkbox" bind:checked={form.accept_data_loss} disabled={busy} /> Já copiei os dados, ou não preciso deles</label>
+      </div>
+    {/if}
     {#if msg}<p class="msg {tone}" role={tone === 'error' ? 'alert' : 'status'}>{msg}</p>{/if}
-    <button class="vl-btn vl-btn-primary" disabled={busy}>{#if busy}<Loading inline text="Aplicando…" />{:else}Salvar{/if}</button>
+    <button class="vl-btn vl-btn-primary" disabled={busy || (!!saved.data_risk && !form.accept_data_loss)}>{#if busy}<Loading inline text="Aplicando…" />{:else}Salvar{/if}</button>
   </form>
 {/if}
 
@@ -79,6 +85,7 @@
   .field { font-size: 13px; }
   small, .muted { font-size: 12.5px; color: var(--vl-text-muted); }
   p { margin: 0; }
+  .risk { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid var(--vl-border-strong); font-size: 13px; overflow-wrap: anywhere; }
   .msg { font-size: 13px; overflow-wrap: anywhere; }
   .msg.ok { color: var(--vl-green); }
   .msg.warn { color: var(--vl-amber); }
