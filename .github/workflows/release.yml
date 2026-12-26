@@ -1,0 +1,30 @@
+# Anexa os docker-compose a cada release publicado. Para um release antigo: Actions, este fluxo, Run workflow.
+name: Arquivos do release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag de um release que já existe
+        required: true
+        default: v4.0.0
+permissions:
+  contents: write
+jobs:
+  anexar:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: ao-jeferson/verticelab-catalogo
+          path: catalogo
+      - run: scripts/pacote-release.sh "$TAG" saida catalogo
+      - run: gh release upload "$TAG" saida/*.zip --clobber

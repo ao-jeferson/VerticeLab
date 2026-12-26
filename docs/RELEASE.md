@@ -10,7 +10,8 @@ Para lançar uma versão:
 1. **Candidata:** pôr `X.Y.Z-rc.N` em `VERSION`, no `app/version.py`. No topo do CHANGELOG, escrever o resumo, o que fazer antes de atualizar e as limitações.
 2. **Conferência:** instalar a candidata em uma VM e seguir a lista da versão. Cada correção que mudar o que já foi conferido pede uma nova candidata.
 3. **Lançamento:** com a conferência aprovada pelo Jeferson, trocar para `X.Y.Z`, pôr a data no título do CHANGELOG, atualizar `app/data/catalogo.json`, criar a tag anotada `vX.Y.Z` e publicar a release com o trecho do CHANGELOG.
-4. **Depois:** abrir uma seção "Não lançado" no topo do CHANGELOG.
+4. **Arquivos:** ao publicar, o GitHub Actions ("Arquivos do release") anexa os `docker-compose` do VerticeLab e dos apps. Se faltar algum, rode o fluxo à mão com a tag.
+5. **Depois:** abrir uma seção "Não lançado" no topo do CHANGELOG.
 
 Versionamento: mudança incompatível em configuração ou dados = MAJOR; funcionalidade nova = MINOR; correção = PATCH.
 

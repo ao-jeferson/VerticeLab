@@ -2,6 +2,9 @@
 
 ## Não lançado
 
+### Novidades
+- **Docker Compose nos releases:** cada release publicado recebe dois arquivos: os composes do VerticeLab, prontos para instalar sem clonar o repositório, e um pacote com o `docker-compose.yml` de cada app do catálogo.
+
 ## v4.0.0 — pré-lançamento em 26/12/2026
 
 Candidata a primeira versão estável do painel novo. Ainda precisa de mais testes.
