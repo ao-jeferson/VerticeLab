@@ -152,7 +152,7 @@
   @media (max-width: 600px) { dialog { margin-top: 12px; max-height: calc(100dvh - 24px); } }
   .field { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--vl-border); color: var(--vl-text-muted); }
   input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--vl-text); font: inherit; font-size: 16px; }
-  .field button { padding: 3px 8px; border: 1px solid var(--vl-border); border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 11.5px; cursor: pointer; }
+  .field button { padding: 3px 8px; border: 1px solid var(--vl-border); border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
   ul { flex: 1; min-height: 0; margin: 0; padding: 8px; list-style: none; overflow-y: auto; }
   li { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
   li[aria-selected='true'] { background: var(--vl-accent-soft); }
@@ -160,5 +160,5 @@
   .label { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
   .label > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   small, .group { font-size: 12px; color: var(--vl-text-muted); }
-  p { margin: 0; padding: 18px; font-size: 13.5px; color: var(--vl-text-muted); }
+  p { margin: 0; padding: 18px; font-size: 14px; color: var(--vl-text-muted); }
 </style>

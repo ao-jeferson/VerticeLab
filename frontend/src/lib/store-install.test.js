@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAPABILITIES, catalogQuery, imageUrl, installDefaults, installFromPublished, installPayload, missingRequired, publishTone } from './store-install.js';
+import { CAPABILITIES, catalogQuery, imageUrl, installDefaults, installFromPublished, installPayload, missingRequired, publishTone, withDatabase, withValues } from './store-install.js';
 
 const app = { id: 'uptime-kuma', image: 'louislam/uptime-kuma:1', port: 3001 };
 
@@ -35,7 +35,7 @@ test('Komodo sem confirmação vira aviso', () => {
 });
 
 test('consulta do catálogo escapa busca e categoria', () => {
-  assert.equal(catalogQuery({ q: 'a&b', category: 'Rede/DNS', page: 2 }), '/api/catalog?q=a%26b&category=Rede%2FDNS&page=2&per_page=24');
+  assert.equal(catalogQuery({ q: 'a&b', category: 'Rede/DNS', page: 2 }), '/api/catalog?q=a%26b&category=Rede%2FDNS&page=2&per_page=20');
 });
 
 test('painel /legado não usa as rotas /api/stacks renomeadas para /api/apps', () => {
@@ -108,6 +108,7 @@ test('YAML editado vai junto com as opções', () => {
 test('ordenação entra na consulta só quando escolhida', () => {
   assert.match(catalogQuery({ sort: 'za' }), /&sort=za$/);
   assert.doesNotMatch(catalogQuery({}), /sort/);
+  assert.match(catalogQuery({ size: 0 }), /per_page=0/);
 });
 
 test('página da imagem no registro', () => {
@@ -123,4 +124,17 @@ test('app publicado sem a variável obrigatória ganha a linha, e o resto fica i
   const a = { ...app, defaults: { env: [{ name: 'HOSTS', value: '{host}', required: true }, { name: 'EXTRA', value: '1' }] } };
   const current = { image: 'x:1', port: 1, volumes: [], options: { env: [{ name: 'TZ', value: 'UTC', secret: false }] } };
   assert.deepEqual(installFromPublished(a, current).options.env.map((e) => [e.name, e.value]), [['TZ', 'UTC'], ['HOSTS', '{host}']]);
+});
+
+test('incluir o Postgres cria a senha uma vez, e tirar o banco tira a senha', () => {
+  const on = withDatabase('meu-app', [], true);
+  assert.equal(on[0].name, 'MEU_APP_DB_PASSWORD');
+  assert.ok(on[0].secret && on[0].value.length >= 32);
+  assert.equal(withDatabase('meu-app', on, true), on);
+  assert.deepEqual(withDatabase('meu-app', on, false), []);
+});
+
+test('valor pedido na conferência troca a linha antiga e vai como senha', () => {
+  assert.deepEqual(withValues([{ name: 'A', value: '1', secret: false }, { name: 'B', value: '2', secret: false }], { A: 'x', C: '' }),
+    [{ name: 'B', value: '2', secret: false }, { name: 'A', value: 'x', secret: true }]);
 });

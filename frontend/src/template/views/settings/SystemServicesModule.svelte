@@ -95,14 +95,14 @@
   .panel { padding: 18px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
   .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .panel-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
-  p { margin: 0; font-size: 13.5px; }
+  p { margin: 0; font-size: 14px; }
   .muted { font-size: 13px; color: var(--vl-text-muted); }
   .msg-error { color: var(--vl-red); }
   .msg-ok { color: var(--vl-green); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .grow { flex: 1; min-width: 180px; }
   .check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-  ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; font-size: 13.5px; }
+  ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; font-size: 14px; }
   li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 6px 8px 0; border-bottom: 1px solid var(--vl-border); }
   .service { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
   pre { margin: 0; padding: 10px; max-height: 360px; overflow: auto; border: 1px solid var(--vl-border); border-radius: var(--vl-radius-sm); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -79,11 +79,11 @@
 <style>
   form { display: flex; flex-direction: column; gap: 14px; }
   form > button { align-self: flex-start; }
-  .opt { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 13.5px; }
+  .opt { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px; }
   .opt input { margin-top: 3px; }
   .opt span, .field { display: flex; flex-direction: column; gap: 4px; }
   .field { font-size: 13px; }
-  small, .muted { font-size: 12.5px; color: var(--vl-text-muted); }
+  small, .muted { font-size: 13px; color: var(--vl-text-muted); }
   p { margin: 0; }
   .risk { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid var(--vl-border-strong); font-size: 13px; overflow-wrap: anywhere; }
   .msg { font-size: 13px; overflow-wrap: anywhere; }

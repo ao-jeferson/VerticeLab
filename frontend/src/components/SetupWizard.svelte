@@ -446,8 +446,8 @@
 <style>
   .wiz-mark { color: var(--vl-accent); }
   .exposure { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-  .exposure legend { font-size: 12.5px; color: var(--vl-text-muted); margin-bottom: 4px; }
-  .radio { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+  .exposure legend { font-size: 13px; color: var(--vl-text-muted); margin-bottom: 4px; }
+  .radio { display: flex; gap: 8px; align-items: center; font-size: 14px; }
   .wiz {
     width: min(560px, 92vw);
     margin: 8vh auto;
@@ -530,7 +530,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--vl-text-muted);
   }
   .wiz-list {
@@ -547,17 +547,17 @@
     font-size: 13px;
   }
   .ips { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; }
-  .ips dt { font-size: 12.5px; color: var(--vl-text-muted); }
+  .ips dt { font-size: 13px; color: var(--vl-text-muted); }
   .ips dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-  .access { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+  .access { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
   .access h2 { margin: 8px 0 0; font-size: 13px; font-weight: 600; }
   .access p { margin: 0; overflow-wrap: anywhere; }
   .access a { color: var(--vl-accent-text); }
   .access-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .progress { display: flex; flex-direction: column; gap: 10px; }
-  .progress ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+  .progress ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
   .progress li { display: flex; align-items: center; gap: 8px; }
-  .progress .state { margin-left: auto; font-size: 12.5px; color: var(--vl-text-muted); }
+  .progress .state { margin-left: auto; font-size: 13px; color: var(--vl-text-muted); }
   .progress .ready .wiz-dot { background: var(--vl-green); border-color: var(--vl-green); }
   .progress .starting .wiz-dot { background: var(--vl-amber); border-color: var(--vl-amber); }
   .progress .failing .wiz-dot { background: var(--vl-red); border-color: var(--vl-red); }
@@ -576,7 +576,7 @@
   }
   .wiz-back:hover { color: var(--vl-text); text-decoration: underline; }
   .wiz-prev { width: 100%; }
-  .tunnel { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+  .tunnel { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
   .tunnel h2 { margin: 0; font-size: 14px; font-weight: 600; }
   .tunnel p { margin: 0; overflow-wrap: anywhere; }
   .tunnel .wiz-dot { display: inline-block; margin-right: 8px; }

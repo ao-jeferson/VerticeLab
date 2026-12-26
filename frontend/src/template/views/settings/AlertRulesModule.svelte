@@ -129,7 +129,7 @@
   .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px 24px; }
   .kind, .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 13px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px 24px; }
-  .limit, .times { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--vl-text-muted); }
+  .limit, .times { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vl-text-muted); }
   .limit.off { opacity: 0.6; }
   .num { width: 76px; }
   small, .muted { margin: 0; font-size: 12px; color: var(--vl-text-muted); }

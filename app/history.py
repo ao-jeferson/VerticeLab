@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS alerts (
     text TEXT NOT NULL,
     started INTEGER NOT NULL,
     ended INTEGER,
-    notified INTEGER
+    notified INTEGER,
+    hidden INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS alerts_key ON alerts (key, notified);
 CREATE TABLE IF NOT EXISTS smart_last (disk TEXT PRIMARY KEY, reading TEXT NOT NULL);
@@ -96,6 +97,9 @@ class History:
         if self._db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
             raise sqlite3.DatabaseError("quick_check falhou")
         self._db.executescript(_SCHEMA)
+        # Bancos de antes de o painel excluir alertas.
+        if "hidden" not in [row["name"] for row in self._db.execute("PRAGMA table_info(alerts)")]:
+            self._db.execute("ALTER TABLE alerts ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
 
     def _run(self, sql: str, args: tuple = ()) -> list[sqlite3.Row]:
         with self._lock:
@@ -118,7 +122,7 @@ class History:
 
     def activity(self, limit: int = 30, before: int | None = None, search: str = "",
                  action: str = "", hide: tuple[str, ...] = ()) -> list[dict]:
-        """Do mais novo para o mais antigo. before é o id do último item já recebido."""
+        """Do mais novo para o mais antigo. before é o id do último item já recebido; limit 0 traz todos."""
         where, args = ["1"], []
         if before:
             where.append("id < ?")
@@ -132,7 +136,7 @@ class History:
         if hide:
             where.append(f"action NOT IN ({','.join('?' * len(hide))})")
             args.extend(hide)
-        rows = self._run(f"SELECT * FROM activity WHERE {' AND '.join(where)} ORDER BY id DESC LIMIT ?", (*args, limit))
+        rows = self._run(f"SELECT * FROM activity WHERE {' AND '.join(where)} ORDER BY id DESC LIMIT ?", (*args, limit or -1))
         return [{"id": r["id"], "time": iso(r["ts"]), "action": r["action"], "detail": r["detail"]} for r in rows]
 
     # ---------- alertas (regras em alerts.py) ----------
@@ -157,9 +161,17 @@ class History:
         self._run("UPDATE alerts SET notified = ? WHERE id = ?", (int(now), alert_id))
 
     def alerts(self, limit: int = 30, before: int | None = None) -> list[dict]:
-        rows = self._run("SELECT * FROM alerts WHERE ? IS NULL OR id < ? ORDER BY id DESC LIMIT ?", (before, before, limit))
+        rows = self._run("SELECT * FROM alerts WHERE hidden = 0 AND (? IS NULL OR id < ?) ORDER BY id DESC LIMIT ?",
+                         (before, before, limit or -1))
         return [{"id": r["id"], "kind": r["kind"], "app": r["app"], "text": r["text"], "started": iso(r["started"]),
                  "ended": iso(r["ended"]) if r["ended"] else None, "notified": bool(r["notified"])} for r in rows]
+
+    def hide_alerts(self, ids: list[int] | None = None) -> None:
+        """Tira do histórico; None tira todos. A linha fica até vencer: o intervalo entre avisos do mesmo problema depende dela."""
+        if ids is None:
+            self._run("UPDATE alerts SET hidden = 1 WHERE hidden = 0")
+        else:
+            self._run("UPDATE alerts SET hidden = 1 WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))
 
     # ---------- SMART: só o que mudou ----------
 

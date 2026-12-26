@@ -4,9 +4,11 @@
   import { ListTree } from 'lucide-svelte';
   import { api } from '../../lib/api.js';
   import { formatWhen } from '../../lib/versions.js';
+  import { pageSize } from '../../lib/page-size.js';
   import Loading from '../Loading.svelte';
+  import PageSize from '../PageSize.svelte';
 
-  const PAGE = 30;
+  let size = pageSize('atividades', 20);
   let items = [];
   let search = '';
   let more = false;
@@ -22,10 +24,10 @@
     loading = true;
     try {
       const before = next && items.length ? `&before=${items[items.length - 1].id}` : '';
-      const { activity } = await api(`/api/activity?limit=${PAGE}${before}&search=${encodeURIComponent(search.trim())}`);
+      const { activity } = await api(`/api/activity?limit=${size}${before}&search=${encodeURIComponent(search.trim())}`);
       if (mine !== turn) return;
       items = next ? [...items, ...activity] : activity;
-      more = activity.length === PAGE;
+      more = size > 0 && activity.length === size;
       error = '';
     } catch (e) {
       if (mine === turn) error = `Não foi possível ler as atividades: ${e.message}`;
@@ -48,6 +50,7 @@
       <p>Ficam guardadas por 90 dias.</p>
     </div>
     <input class="vl-input" type="search" placeholder="Buscar app, pessoa ou ação" aria-label="Buscar nas atividades" bind:value={search} on:input={onSearch} />
+    <PageSize list="atividades" bind:value={size} onChange={() => load()} />
   </div>
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -66,7 +69,7 @@
   .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
   .head .vl-input { flex: 0 1 280px; }
   h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
-  p { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
+  p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   .error { color: var(--vl-red); }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 9px 0; font-size: 13px; }

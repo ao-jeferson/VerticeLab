@@ -111,8 +111,8 @@
 
 <style>
   .link-plain { background: none; border: 0; padding: 0; font: inherit; color: var(--vl-accent-text); cursor: pointer; }
-  .forgot-note { font-size: 12.5px; color: var(--vl-text-muted); margin: 8px 0 0; }
-  .domain { margin: 0; font-size: 12.5px; text-align: center; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .forgot-note { font-size: 13px; color: var(--vl-text-muted); margin: 8px 0 0; }
+  .domain { margin: 0; font-size: 13px; text-align: center; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .domain a { color: var(--vl-accent-text); }
   .resume-note { font-size: 13px; color: var(--vl-text-muted); }
   .resume-note p { margin: 0 0 6px; }
@@ -160,7 +160,7 @@
 
   .login-brand p {
     margin: 2px 0 0;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--vl-text-muted);
   }
 
@@ -172,7 +172,7 @@
 
   .field span {
     display: block;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 500;
     margin-bottom: 6px;
     color: var(--vl-text-muted);
@@ -199,7 +199,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .check-row {

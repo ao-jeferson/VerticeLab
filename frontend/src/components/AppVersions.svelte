@@ -157,7 +157,7 @@
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
   .nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .muted { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
+  .muted { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   .msg { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
   .msg.ok { color: var(--vl-green); }
   .msg.warn { color: var(--vl-amber); }
@@ -174,5 +174,5 @@
   .row.current { border-color: var(--vl-green); }
   .info { flex: 1 1 160px; min-width: 0; }
   .subject { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
-  .meta { font-size: 11.5px; color: var(--vl-text-muted); margin-top: 2px; }
+  .meta { font-size: 12px; color: var(--vl-text-muted); margin-top: 2px; }
 </style>

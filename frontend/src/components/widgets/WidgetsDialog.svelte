@@ -128,7 +128,7 @@
   form { display: flex; flex-wrap: wrap; gap: 8px; }
   form select { flex: 1 1 220px; width: auto; min-width: 0; }
   ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-  li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--vl-border); font-size: 13.5px; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--vl-border); font-size: 14px; }
   li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   li button:disabled { opacity: 0.4; cursor: not-allowed; }
   .confirm { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--vl-red); }

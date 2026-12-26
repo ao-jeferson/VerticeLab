@@ -210,7 +210,7 @@
 
   .page-head p {
     margin: 3px 0 0;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--vl-text-muted);
   }
 
@@ -267,7 +267,7 @@
   }
 
   .metric-box span {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--vl-text-muted);
   }
 
@@ -374,12 +374,12 @@
   }
 
   .ver {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--vl-text-muted);
   }
 
   .d-host {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--vl-text-dim);
   }
 

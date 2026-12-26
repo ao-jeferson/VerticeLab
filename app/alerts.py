@@ -118,8 +118,9 @@ class Tracker:
         self._store = store
         # chave -> {since, seen, alert, id, sent}. alert: já passou da espera. sent: quando foi enviado.
         # id: linha no histórico; fica None enquanto não der para gravar.
+        # hidden: excluído por alguém; não aparece nem avisa até o problema acabar e voltar.
         # seen começa agora: o tempo com o painel desligado não conta como problema resolvido.
-        self._open = {a["key"]: {"since": a["started"], "seen": now, "alert": True, "id": a["id"], "sent": a["notified"]}
+        self._open = {a["key"]: {"since": a["started"], "seen": now, "alert": True, "id": a["id"], "sent": a["notified"], "hidden": bool(a["hidden"])}
                       for a in store.open_alerts()}
         self._last_sent: dict[str, float] = {}  # para o intervalo entre repetições, se não der para gravar
 
@@ -135,7 +136,7 @@ class Tracker:
         wait = settings["wait_minutes"] * 60
         current = {c["key"]: c for c in conditions}
         for key, c in current.items():
-            item = self._open.setdefault(key, {"since": now, "seen": now, "alert": False, "id": None, "sent": None})
+            item = self._open.setdefault(key, {"since": now, "seen": now, "alert": False, "id": None, "sent": None, "hidden": False})
             item["seen"] = now
             item["alert"] = item["alert"] or now - item["since"] >= wait or c["kind"] in ("smart", "backup")
             if item["id"] is not None:
@@ -144,6 +145,8 @@ class Tracker:
                 item["id"] = self._save(self._store.open_alert, c, item["since"])
                 if item["id"] is not None and item["sent"]:
                     self._save(self._store.mark_notified, item["id"], item["sent"])
+                if item["id"] is not None and item["hidden"]:
+                    self._save(self._store.hide_alerts, [item["id"]])
         for key, item in list(self._open.items()):
             if key.split(":")[0] in unread:
                 item["seen"] = now
@@ -156,7 +159,7 @@ class Tracker:
             return []  # O que ainda estiver aberto quando o silêncio acabar é enviado na hora.
         send = []
         for key, c in current.items():
-            if not self._open[key]["alert"] or self._open[key]["sent"]:
+            if not self._open[key]["alert"] or self._open[key]["sent"] or self._open[key]["hidden"]:
                 continue
             last = max(self._last_sent.get(key, 0), self._store.last_notified(key) or 0)
             if last and now - last < settings["repeat_hours"] * HOUR:
@@ -170,6 +173,19 @@ class Tracker:
             item["sent"] = self._last_sent[c["key"]] = now
             if item["id"] is not None:
                 self._save(self._store.mark_notified, item["id"], now)
+
+    def delete(self, keys: list[str], ids: list[int], everything: bool = False) -> None:
+        """Exclui alertas, pela chave (os de agora) ou pela linha do histórico."""
+        rows = set(ids)
+        for key, item in list(self._open.items()):
+            if everything or key in keys or item["id"] in rows:
+                item["hidden"] = True
+                if item["id"] is not None:
+                    rows.add(item["id"])
+        self._store.hide_alerts(None if everything else sorted(rows))
+
+    def hidden(self, key: str) -> bool:
+        return bool(self._open.get(key, {}).get("hidden"))
 
     def since(self, key: str) -> float | None:
         item = self._open.get(key)

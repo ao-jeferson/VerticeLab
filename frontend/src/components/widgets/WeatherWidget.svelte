@@ -78,12 +78,12 @@
   small { flex: none; font-size: 12px; color: var(--vl-text-muted); }
   .now { display: flex; align-items: center; gap: 12px; }
   .now strong { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
-  .now div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13.5px; }
+  .now div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
   .now b { font-weight: 600; }
   .extra { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--vl-text-muted); }
   .extra span { display: inline-flex; align-items: center; gap: 5px; }
   ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--vl-border); list-style: none; }
-  li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; }
+  li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; }
   li small { display: inline-flex; align-items: center; gap: 3px; }
   .day { color: var(--vl-text-muted); }
   .range { color: var(--vl-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }

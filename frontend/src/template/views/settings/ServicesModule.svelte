@@ -124,7 +124,7 @@
   .item-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--vl-border); flex-wrap: wrap; }
   .stack-row { display: block; }
   .item-row.hidden-item { opacity: 0.5; }
-  .item-main { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+  .item-main { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
   .item-actions { display: flex; gap: 6px; align-items: center; }
   .vl-input.small { width: 130px; }
   .widgets { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }

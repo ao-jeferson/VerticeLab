@@ -38,5 +38,5 @@
   .tiles div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 12px; border: 1px solid var(--vl-border); border-radius: 12px; }
   span, small { font-size: 12px; color: var(--vl-text-muted); }
   strong { font-size: 18px; font-variant-numeric: tabular-nums; }
-  p { margin: -8px 0 18px; font-size: 12.5px; color: var(--vl-text-muted); }
+  p { margin: -8px 0 18px; font-size: 13px; color: var(--vl-text-muted); }
 </style>

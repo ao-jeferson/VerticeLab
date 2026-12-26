@@ -123,6 +123,17 @@ def ensure_stack(app_id: str, compose: str, environment: str = "", secrets: dict
             _call(client, "write", "UpdateStack", {"id": stack["id"], "config": {"file_contents": compose}})
 
 
+def stack_variables(app_id: str) -> set[str]:
+    """Variáveis com valor no Stack do app. Vazio se ele ainda não existe."""
+    with _lock:
+        with _client(*_ensure_key()) as client:
+            stack = next((s for s in _call(client, "read", "ListStacks", {}) if s.get("name") == app_id), None)
+            if stack is None:
+                return set()
+            full = _call(client, "read", "GetStack", {"stack": stack["id"]})
+            return app_options.filled_names((full.get("config") or {}).get("environment") or "")
+
+
 def interrupted_by_prune(update: dict) -> bool:
     """O deploy falhou porque uma imagem foi limpa durante o download.
 

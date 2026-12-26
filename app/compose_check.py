@@ -97,6 +97,31 @@ def check(text: str, app_id: str) -> dict:
     return result
 
 
+# ${NOME}, ${NOME:-padrão}, ${NOME:?mensagem} ou $NOME. $$ é um cifrão comum.
+_VARIABLE = re.compile(r"\$(?:(?P<escaped>\$)|\{(?P<braced>[A-Za-z_]\w*)(?P<rule>:?[-?+])?|(?P<plain>[A-Za-z_]\w*))")
+
+
+def variables(text: str) -> dict[str, bool]:
+    """Variáveis que o arquivo espera de fora e que não têm valor padrão. True: o Compose não sobe sem ela."""
+    found: dict[str, bool] = {}
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+        elif isinstance(node, str):
+            for m in _VARIABLE.finditer(node):
+                name, rule = m["braced"] or m["plain"], m["rule"] or ""
+                if name and not rule.endswith(("-", "+")):
+                    found[name] = found.get(name, False) or rule.endswith("?")
+
+    walk(yaml.safe_load(text))
+    return found
+
+
 def low_disk(usage) -> str:
     """Imagens costumam ter de 200 MB a 2 GB: com menos de 3 GB livres a instalação pode encher o disco."""
     if usage.free >= 3 * 1024**3:

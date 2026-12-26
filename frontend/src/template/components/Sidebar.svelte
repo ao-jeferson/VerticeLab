@@ -134,7 +134,7 @@
     border: none;
     background: transparent;
     color: var(--vl-text-muted);
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 500;
     cursor: pointer;
     text-align: left;
@@ -183,7 +183,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
   }
 
@@ -264,7 +264,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
   }
 

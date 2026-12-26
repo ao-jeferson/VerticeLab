@@ -103,7 +103,7 @@
   .session { flex: none; display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
   .screen { flex: 1 1 0; min-height: 0; padding: 10px; border-radius: 12px; background: #0b0d11; overflow: hidden; }
   form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-  label { display: flex; flex-direction: column; gap: 6px; width: min(320px, 100%); font-size: 12.5px; color: var(--vl-text-muted); }
+  label { display: flex; flex-direction: column; gap: 6px; width: min(320px, 100%); font-size: 13px; color: var(--vl-text-muted); }
   p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   p.failed { color: var(--vl-red); }
 </style>

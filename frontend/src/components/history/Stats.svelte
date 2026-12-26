@@ -7,6 +7,6 @@
 
 <style>
   dl { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; }
-  dt { font-size: 11.5px; color: var(--vl-text-muted); }
+  dt { font-size: 12px; color: var(--vl-text-muted); }
   dd { margin: 1px 0 0; font-size: 16px; font-weight: 600; }
 </style>

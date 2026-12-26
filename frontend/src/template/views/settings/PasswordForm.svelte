@@ -56,9 +56,9 @@
 
 <style>
   form { display: flex; flex-direction: column; gap: 12px; width: min(360px, 100%); }
-  label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--vl-text-muted); }
   p { margin: 0; }
-  .muted { font-size: 12.5px; color: var(--vl-text-muted); }
+  .muted { font-size: 13px; color: var(--vl-text-muted); }
   .msg { font-size: 13px; color: var(--vl-green); overflow-wrap: anywhere; }
   .msg.warn { color: var(--vl-amber); }
   .msg.error { color: var(--vl-red); }

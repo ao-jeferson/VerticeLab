@@ -28,5 +28,5 @@
   .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
   h2 { margin: 0; font-size: 16px; }
   h1 { margin: 0; font-size: 22px; }
-  p { margin: 3px 0 0; font-size: 12.5px; color: var(--vl-text-muted); }
+  p { margin: 3px 0 0; font-size: 13px; color: var(--vl-text-muted); }
 </style>

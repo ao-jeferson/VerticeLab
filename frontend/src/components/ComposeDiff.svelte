@@ -18,5 +18,5 @@
   .add { background: var(--vl-green-soft); color: var(--vl-green); }
   .del { background: var(--vl-red-soft); color: var(--vl-red); }
   .gap { color: var(--vl-text-muted); }
-  p { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
+  p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
 </style>

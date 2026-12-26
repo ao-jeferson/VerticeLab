@@ -114,18 +114,18 @@
 <style>
   h1 { margin: 0; font-size: 24px; }
   h2 { margin: 0; font-size: 16px; }
-  .muted { margin: 2px 0 0; font-size: 12.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .muted { margin: 2px 0 0; font-size: 13px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; color: inherit; font: inherit; text-align: left; min-width: 0; }
   button { cursor: pointer; }
   .host { display: flex; align-items: center; gap: 10px; }
   .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 8px; padding-top: 10px; border-top: 1px solid var(--vl-border); }
   .metrics button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-  .metrics span { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--vl-text-muted); }
+  .metrics span { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--vl-text-muted); }
   .metrics strong { font-size: 16px; font-variant-numeric: tabular-nums; }
   .alerts { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border-color: var(--vl-red); color: var(--vl-red); font: inherit; text-align: left; }
   .alerts > span { flex: 1; min-width: 0; }
-  .alerts strong { font-size: 13.5px; }
-  .alerts span span { display: block; font-size: 12.5px; color: var(--vl-text); overflow-wrap: anywhere; }
+  .alerts strong { font-size: 14px; }
+  .alerts span span { display: block; font-size: 13px; color: var(--vl-text); overflow-wrap: anywhere; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .head button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--vl-accent-text); font: inherit; font-size: 13px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 14px 8px; }
@@ -134,9 +134,9 @@
   .icon .vl-dot { position: absolute; right: 5px; bottom: 5px; }
   .name { max-width: 100%; font-size: 12px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .top { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
+  .top { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--vl-text-muted); }
   .summary strong { font-size: 14px; }
-  small { font-size: 11.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  small { font-size: 12px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .disk { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   button:focus-visible, .tile:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: 2px; }
 </style>

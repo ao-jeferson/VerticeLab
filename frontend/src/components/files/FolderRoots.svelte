@@ -47,7 +47,7 @@
 </Modal>
 
 <style>
-  form { display: flex; flex-direction: column; gap: 14px; font-size: 13.5px; }
+  form { display: flex; flex-direction: column; gap: 14px; font-size: 14px; }
   p, ul { margin: 0; }
   ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

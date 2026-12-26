@@ -59,6 +59,6 @@
   .compact .main { align-items: center; gap: 10px; padding: 8px 40px 8px 8px; }
   .compact .icon { width: 34px; height: 34px; border-radius: 9px; }
   .compact .text { gap: 1px; }
-  .compact strong { font-size: 13.5px; }
-  .compact .state { font-size: 11.5px; }
+  .compact strong { font-size: 14px; }
+  .compact .state { font-size: 12px; }
 </style>

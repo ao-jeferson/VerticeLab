@@ -365,7 +365,7 @@
   }
 
   .wp-name {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
   }
 
@@ -499,7 +499,7 @@
   .ratios .accent { color: var(--vl-accent-text); }
 
   .c-name {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   @media (max-width: 1050px) {

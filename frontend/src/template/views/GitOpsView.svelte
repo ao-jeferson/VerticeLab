@@ -235,7 +235,7 @@
 
   .hero-left p {
     margin: 3px 0 0;
-    font-size: 12.5px;
+    font-size: 13px;
     color: var(--vl-text-muted);
   }
 
@@ -256,7 +256,7 @@
   }
 
   .meta-label {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--vl-text-dim);
     letter-spacing: 0.05em;
@@ -295,7 +295,7 @@
   }
 
   .drift-title {
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--vl-amber);
   }
@@ -366,12 +366,12 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: 14px;
   }
 
   .tl-time {
     margin-left: auto;
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--vl-text-dim);
   }
 
@@ -403,7 +403,7 @@
   }
 
   .res-desc {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--vl-text-muted);
   }
 

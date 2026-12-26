@@ -105,11 +105,11 @@
 <style>
   .editor { display: flex; flex-direction: column; gap: 12px; }
   p { margin: 0; }
-  .path { font-size: 12.5px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .path { font-size: 13px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   textarea { height: 58vh; height: 58dvh; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; line-height: 1.5; tab-size: 4; white-space: pre; }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .vl-alert .row { margin-top: 8px; }
   .end { justify-content: flex-end; }
   a { text-decoration: none; }
-  .muted { font-size: 12.5px; color: var(--vl-text-muted); margin-right: auto; }
+  .muted { font-size: 13px; color: var(--vl-text-muted); margin-right: auto; }
 </style>
