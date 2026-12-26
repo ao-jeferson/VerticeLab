@@ -7,14 +7,16 @@ export function closeOnBack(close, win = window) {
   history.pushState({ ...history.state, vlLayer: depth }, '');
   const onPop = (e) => { if ((e.state?.vlLayer ?? 0) < depth) close(); };
   win.addEventListener('popstate', onPop);
+  let left = false;
   return {
     release() {
       win.removeEventListener('popstate', onPop);
       // Fechada pelo X ou por Esc: tira do histórico a entrada que ela criou.
-      if (history.state?.vlLayer === depth) history.back();
+      if (!left && history.state?.vlLayer === depth) history.back();
     },
     // A janela fecha para ir a outra tela. Voltar é assíncrono e desfaria essa ida: só desmarca a entrada.
     leave() {
+      left = true; // A próxima janela pode ter a mesma profundidade desta.
       if (history.state?.vlLayer) history.replaceState({ ...history.state, vlLayer: 0 }, '');
     },
   };

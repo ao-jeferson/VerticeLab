@@ -17,8 +17,8 @@ function fakeWindow() {
 test('Voltar fecha só a janela de cima', () => {
   const win = fakeWindow();
   const closed = [];
-  closeOnBack(() => closed.push('painel'), win);
-  closeOnBack(() => closed.push('busca'), win);
+  const panel = closeOnBack(() => { closed.push('painel'); panel.release(); }, win);
+  const search = closeOnBack(() => { closed.push('busca'); search.release(); }, win);
   win.history.back();
   assert.deepEqual(closed, ['busca']);
   win.history.back();
@@ -34,4 +34,14 @@ test('fechar pelo X limpa o histórico; sair para outra tela não volta', () => 
   const search = closeOnBack(() => {}, win);
   search.leave(); search.release(); panel.release();
   assert.equal(win.stack.length, 3);
+});
+
+test('janela aberta a partir da busca continua aberta', () => {
+  const win = fakeWindow();
+  const search = closeOnBack(() => {}, win);
+  search.leave();
+  let open = true;
+  closeOnBack(() => (open = false), win);
+  search.release();
+  assert.equal(open, true);
 });
