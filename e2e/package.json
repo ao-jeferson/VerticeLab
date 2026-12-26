@@ -1,0 +1,13 @@
+{
+  "name": "verticelab-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "relatorio": "playwright show-report relatorio",
+    "derrubar": "node servidor/derrubar.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
