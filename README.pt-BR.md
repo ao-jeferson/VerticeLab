@@ -65,7 +65,7 @@ Escolha o usuário e a senha do administrador do painel. A senha precisa de pelo
 ### 2. Acesso
 O domínio é opcional:
 - **Em branco:** o acesso é pelo IP do servidor. O painel abre na porta `8000`, o Komodo na `9120`, e cada app publicado recebe uma porta própria. O Kopia sobe, mas não abre pelo IP (veja o [SECURITY.md](SECURITY.md)). O tráfego é HTTP, então use na rede local ou por VPN.
-- **Com domínio e Cloudflare Tunnel:** informe o token do túnel. Sem ele, o `cloudflared` não sobe e só o painel abre, na rede local.
+- **Com domínio e Cloudflare Tunnel:** cole o token do túnel ou o comando inteiro do Docker que a Cloudflare mostra. Ao salvar, o servidor conecta e o assistente mostra o estado da conexão. Na Cloudflare, publique `vertice`, `komodo` e `kopia` do seu domínio com o serviço `http://verticelab-traefik:80`. Sem o token, o `cloudflared` não sobe e só o painel abre, na rede local.
 - **Com domínio e acesso direto:** as portas `80` e `443` precisam chegar ao servidor. O HTTPS é automático.
 
 ![Etapa de acesso](docs/img/assistente-3-dominio.png)
@@ -89,7 +89,9 @@ Revise o resumo e clique em **Concluir configuração**. Ao concluir, o assisten
 
 ![Etapa de conclusão](docs/img/assistente-6-concluir.png)
 
-No fim, o assistente mostra os endereços de acesso local e público, para copiar ou baixar em `.txt`.
+No fim, o assistente mostra os endereços de acesso local e público, para copiar ou baixar em `.txt`. Com domínio, o painel abre em `https://vertice.seudominio.com` assim que o endereço responder, sempre na tela de login. O acesso pelo IP continua na rede local.
+
+Para corrigir uma etapa anterior, use **Voltar** ou clique no nome dela.
 
 Se você sair no meio, entre com o administrador criado na etapa 1 para continuar. Perdeu a senha antes de concluir? Recomece pelo servidor:
 

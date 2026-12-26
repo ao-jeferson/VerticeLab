@@ -2,8 +2,8 @@
   import RecoverView from './RecoverView.svelte';
   import BrandMark from '../../components/BrandMark.svelte';
   import { Lock, User, LogIn } from 'lucide-svelte';
-  import { createEventDispatcher } from 'svelte';
-  import { apiPost } from '../../lib/api.js';
+  import { createEventDispatcher, onMount } from 'svelte';
+  import { api, apiPost } from '../../lib/api.js';
   import VersionTag from '../../components/VersionTag.svelte';
   import Loading from '../../components/Loading.svelte';
 
@@ -18,6 +18,14 @@
   let recovering = false;
   let busy = false;
   let error = '';
+
+  // Aberto pelo IP em um servidor com domínio: oferece o endereço HTTPS, se ele responder.
+  let panelUrl = '';
+  onMount(async () => {
+    if (resuming || location.protocol === 'https:') return;
+    const s = await api('/api/setup/public-address').catch(() => null);
+    if (s?.open) panelUrl = s.url;
+  });
 
   // Login real: POST /api/auth/login (cookie de sessão). Sem sessão, a API responde 401.
   async function handleLogin() {
@@ -95,6 +103,7 @@
         {#if busy}<Loading inline text="Entrando…" />{:else}<LogIn size={16} /> Entrar no painel{/if}
       </button>
     </form>
+    {#if panelUrl}<p class="domain">Este painel também abre com HTTPS em <a href={panelUrl}>{panelUrl.replace('https://', '')}</a>.</p>{/if}
     <VersionTag />
   </div>
 </div>
@@ -103,6 +112,8 @@
 <style>
   .link-plain { background: none; border: 0; padding: 0; font: inherit; color: var(--vl-accent-text); cursor: pointer; }
   .forgot-note { font-size: 12.5px; color: var(--vl-text-muted); margin: 8px 0 0; }
+  .domain { margin: 0; font-size: 12.5px; text-align: center; color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .domain a { color: var(--vl-accent-text); }
   .resume-note { font-size: 13px; color: var(--vl-text-muted); }
   .resume-note p { margin: 0 0 6px; }
   .resume-note summary { cursor: pointer; color: var(--vl-accent-text); }

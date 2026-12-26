@@ -24,6 +24,7 @@ import host_net
 
 UI_CONTAINER = "verticelab-ui"
 CLOUDFLARED_CONTAINER = "verticelab-cloudflared"
+TUNNEL_METRICS_PORT = 20241  # a mesma do docker-compose.yml
 TRAEFIK_CONTAINER = "verticelab-traefik"
 HELPER_CONTAINER = "verticelab-recreate"
 
@@ -195,6 +196,8 @@ def service_state(client: docker.DockerClient, name: str) -> str:
     started = datetime.fromisoformat(re.sub(r"(\.\d{1,6})\d*", r"\1", state["StartedAt"]).replace("Z", "+00:00"))
     if (datetime.now(timezone.utc) - started).total_seconds() < STABLE_SECONDS:
         return "starting"
+    if name == "cloudflared":
+        return "ready" if _tunnel_connections() else "starting"
     port = SERVICE_PORTS.get(name)
     return "ready" if port is None or _port_open(container_name, port) else "starting"
 
@@ -214,21 +217,61 @@ def wait_services(names: list[str], seconds: float = 120.0) -> list[dict]:
         time.sleep(2)
 
 
-def cloudflared_rejected(seconds: float = 8.0) -> bool:
-    """Acompanha o cloudflared por alguns segundos e diz se o token foi recusado."""
-    client = docker.from_env()
+# Mensagens do cloudflared que explicam a falta de conexão. Vale a mais recente.
+_TUNNEL_LOGS = re.compile(
+    r"(?P<rejected>Unauthorized|token is not valid)"
+    r"|(?P<network>edge discovery: error|Could not lookup srv|failed to dial|Unable to establish connection)",
+    re.IGNORECASE,
+)
+
+
+def _tunnel_connections() -> int:
+    """Conexões abertas com a Cloudflare agora, segundo o próprio cloudflared."""
+    try:
+        r = httpx.get(f"http://{CLOUDFLARED_CONTAINER}:{TUNNEL_METRICS_PORT}/ready", timeout=2.0, trust_env=False)
+        return int(r.json().get("readyConnections") or 0)
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return 0
+
+
+def tunnel_state() -> str:
+    """Estado do túnel: off (sem container), connected, rejected (token recusado), network (sem saída) ou connecting."""
+    try:
+        container = docker.from_env().containers.get(CLOUDFLARED_CONTAINER)
+    except docker.errors.NotFound:
+        return "off"
+    if container.status == "running" and _tunnel_connections():
+        return "connected"
+    logs = container.logs(tail=200).decode("utf-8", "replace")
+    reasons = [match.lastgroup for match in _TUNNEL_LOGS.finditer(logs)]
+    return reasons[-1] if reasons else "connecting"
+
+
+def wait_tunnel(seconds: float = 20.0) -> str:
+    """Espera o túnel conectar. No fim do prazo, devolve o estado em que ele ficou.
+
+    Uma recusa logo no início pode ser passageira: a Cloudflare leva alguns segundos para
+    reconhecer um túnel recém-criado, e o cloudflared tenta de novo sozinho.
+    """
     deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
-        container = client.containers.get(CLOUDFLARED_CONTAINER)
-        logs = container.logs(tail=40).decode("utf-8", "replace")
-        if container.status in ("restarting", "exited") or container.attrs.get("RestartCount", 0) > 0:
-            return True
-        if re.search(r"Unauthorized|token is not valid", logs, re.IGNORECASE):
-            return True
-        if "Registered tunnel connection" in logs:
-            return False
+    while (state := tunnel_state()) != "connected" and time.monotonic() < deadline:
         time.sleep(1)
-    return False
+    return state
+
+
+def start_tunnel(token: str) -> None:
+    """Sobe só o cloudflared, antes dos outros serviços: a Cloudflare espera a conexão para seguir."""
+    infra_dir()
+    admin_sync.write_setting("CLOUDFLARE_TUNNEL_TOKEN", token)
+    # Recriado sempre: as mensagens de uma tentativa anterior não valem para esta.
+    result = run_compose("up", "-d", "--no-deps", "--force-recreate", "cloudflared")
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or result.stdout or "").strip()[-300:] or "o docker compose falhou")
+
+
+def stop_tunnel() -> None:
+    admin_sync.write_setting("CLOUDFLARE_TUNNEL_TOKEN", "")
+    remove_container(CLOUDFLARED_CONTAINER)
 
 
 def parse_tunnel_token(raw: str) -> str:
@@ -245,7 +288,7 @@ def parse_tunnel_token(raw: str) -> str:
     except (binascii.Error, ValueError):
         data = None
     if not isinstance(data, dict) or not all(data.get(key) for key in ("a", "t", "s")):
-        raise ValueError("Token do túnel inválido. Copie o token completo no painel Zero Trust da Cloudflare.")
+        raise ValueError("Token do túnel inválido. Copie o token completo na página do túnel, na Cloudflare.")
     return token
 
 

@@ -9,6 +9,11 @@
 - **Docker Compose nos releases:** cada release publicado recebe dois arquivos: os composes do VerticeLab, prontos para instalar sem clonar o repositório, e um pacote com o `docker-compose.yml` de cada app do catálogo.
 - **Testes automáticos dos fluxos:** o painel é usado pelo navegador em um servidor descartável, com um comando para todos os fluxos e um para cada. Veja [e2e/README.md](e2e/README.md).
 
+### Assistente de primeiro uso
+- **Túnel da Cloudflare conecta na hora:** o conector só subia no fim do assistente, e a página da Cloudflare ficava esperando a conexão. Agora ele sobe ao salvar o token, e o assistente mostra se conectou ou por que não. Falta de internet deixou de aparecer como token recusado.
+- **Voltar às etapas:** há um botão Voltar em cada etapa, e as já preenchidas abrem de novo para corrigir, inclusive o administrador.
+- **Abre pelo domínio:** ao concluir, o painel abre em `vertice.<domínio>` quando o endereço responde. Se ainda não responde, o assistente diz o que falta. O login pelo IP continua e mostra o link do domínio.
+
 ## v4.0.0 — pré-lançamento em 26/12/2026
 
 Candidata a primeira versão estável do painel novo. Ainda precisa de mais testes.
