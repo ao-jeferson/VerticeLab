@@ -59,6 +59,17 @@ def unsaved(paths: list[str], current: dict[str, str]) -> list[str]:
     return [p for p in paths if not any(p == t or p.startswith(t + "/") for t in current)]
 
 
+def version_risk(paths: list[str], current: dict[str, str], target: dict[str, str], in_use: bool) -> dict | None:
+    """Risco de trocar o compose publicado por outro do histórico; None se os dados seguem no lugar.
+
+    `lost`: só existem no container em uso e são apagados. `hidden`: estão no servidor, mas a outra
+    versão não as monta, e o app abre sem elas.
+    """
+    lost = unsaved(paths, current) if in_use else []
+    hidden = [p for p in unsaved(paths, target) if p not in unsaved(paths, current)]
+    return {"lost": lost, "hidden": hidden} if lost or hidden else None
+
+
 def copy_commands(app_id: str, missing: list[str], current: dict[str, str]) -> list[str]:
     """Passos para a pessoa copiar os dados antes de publicar de novo. O painel não executa isto."""
     target = mounts(app_id, missing, current)

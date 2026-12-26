@@ -37,6 +37,29 @@ class Mounts(unittest.TestCase):
         self.assertEqual(got["/app/data"], "/srv/stacks/uptime-kuma/app-data")
 
 
+class VersionRisk(unittest.TestCase):
+    """O que acontece com os dados ao trocar o docker-compose.yml publicado por outro do histórico."""
+
+    def test_dados_so_no_container_somem_na_troca(self):
+        self.assertEqual(
+            app_data.version_risk(["/app/data"], {"/data": "/s/data"}, {"/data": "/s/data"}, True),
+            {"lost": ["/app/data"], "hidden": []},
+        )
+
+    def test_versao_antiga_sem_a_pasta_abre_o_app_sem_os_dados(self):
+        self.assertEqual(
+            app_data.version_risk(["/app/data"], {"/app/data": "/s/app"}, {"/data": "/s/data"}, True),
+            {"lost": [], "hidden": ["/app/data"]},
+        )
+
+    def test_pasta_montada_nas_duas_versoes_nao_pede_confirmacao(self):
+        both = {"/app/data": "/s/app"}
+        self.assertIsNone(app_data.version_risk(["/app/data"], both, both, True))
+
+    def test_sem_container_nao_ha_o_que_perder(self):
+        self.assertIsNone(app_data.version_risk(["/app/data"], {}, {"/app/data": "/s/app"}, False))
+
+
 class ReadCompose(unittest.TestCase):
     def test_le_as_montagens_do_servico(self):
         self.assertEqual(app_data.service_mounts(OLD, "jellyfin"), {"/data": "/srv/stacks/jellyfin/data"})
