@@ -3,6 +3,7 @@
 ## Não lançado
 
 ### Novidades
+- **Widgets no Início:** previsão do tempo da cidade escolhida e bloco de notas que salva sozinho, no computador e no celular. Organizar adiciona, ordena e remove. Os widgets passam a ser da conta, e os que estavam no navegador são levados para ela. Se a mesma nota mudar em dois aparelhos, o painel pergunta qual manter. A previsão vem do Open-Meteo, gratuito para uso não comercial: o servidor envia a ele só a cidade.
 - **Catálogo em repositório próprio:** composes, imagens e ícones vêm do [verticelab-catalogo](https://github.com/ao-jeferson/verticelab-catalogo), conferido todo dia a partir do selfh.st. O painel só consome e guarda uma cópia para funcionar sem internet.
 - **Mais apps com imagem conhecida:** a Loja mostra a versão atual, o compose do catálogo e um resumo em inglês dos apps sem descrição. Os encontrados automaticamente trazem um aviso.
 - **Loja com domínio:** o login do Authelia só é oferecido quando ele está ligado no servidor. Sem ele, o app é publicado sem tela de login na frente, depois de uma confirmação.

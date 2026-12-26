@@ -1,8 +1,9 @@
 <script>
   import { statusLabel } from '../../../lib/apps.js';
-  import { Eye, EyeOff, Container, Plus, Trash2 } from 'lucide-svelte';
+  import { Eye, EyeOff, Container, SlidersHorizontal } from 'lucide-svelte';
   import { containers, routes } from '../../../lib/live.js';
-  import { prefs, toggleHidden, setGroup, addWidget, removeWidget } from '../../../lib/prefs.js';
+  import { prefs, toggleHidden, setGroup } from '../../../lib/prefs.js';
+  import { widgetsDialog } from '../../store.js';
   import { api, apiPost } from '../../../lib/api.js';
   import { onMount } from 'svelte';
   import { splitPlatform } from '../../../lib/stacks.js';
@@ -32,8 +33,6 @@
   onMount(loadGroups);
 
   let groupDraft = {};
-  let widgetKind = 'container';
-  let widgetTarget = '';
 
   $: platform = splitPlatform($containers.data?.containers ?? []);
   // Itens: containers dos apps (pelo nome) e serviços publicados (pelo nome do roteador).
@@ -44,27 +43,17 @@
   $: groups = [...new Set(Object.values($prefs.groups))].sort();
   $: grouped = groups.map((g) => ({ group: g, items: items.filter((i) => $prefs.groups[i.key] === g) }));
   $: ungrouped = items.filter((i) => !$prefs.groups[i.key]);
-  $: targets = widgetKind === 'container'
-    ? ($containers.data?.containers ?? []).map((c) => ({ key: c.name, label: c.name }))
-    : ($routes.data?.routes ?? []).map((r) => ({ key: r.name, label: r.name }));
 
   function applyGroup(item) {
     const g = (groupDraft[item.key] || '').trim();
     setGroup(item.key, g);
     groupDraft[item.key] = '';
   }
-
-  function createWidget() {
-    if (!widgetTarget) return;
-    const label = targets.find((t) => t.key === widgetTarget)?.label ?? widgetTarget;
-    addWidget({ kind: widgetKind, target: widgetTarget, title: label });
-    widgetTarget = '';
-  }
 </script>
 
 <div class="panel vl-glass wide">
   <div class="panel-head"><h3><Container size={16} /> Containers e serviços</h3></div>
-  <p class="muted">Oculte o que não quer ver no painel, agrupe por função e crie widgets para o Início.</p>
+  <p class="muted">Oculte o que não quer ver no painel e agrupe por função.</p>
 
   <div class="item-table">
     {#if platform.stack}
@@ -115,29 +104,9 @@
     </div>
   {/if}
 
-  <div class="widget-create">
-    <h4>Criar widget</h4>
-    <div class="widget-form">
-      <select class="vl-input" bind:value={widgetKind} on:change={() => (widgetTarget = '')}>
-        <option value="container">Container</option>
-        <option value="service">Serviço</option>
-      </select>
-      <select class="vl-input" bind:value={widgetTarget}>
-        <option value="">Escolha um {widgetKind === 'container' ? 'container' : 'serviço'}</option>
-        {#each targets as t}<option value={t.key}>{t.label}</option>{/each}
-      </select>
-      <button class="vl-btn vl-btn-primary" on:click={createWidget} disabled={!widgetTarget}><Plus size={14} /> Criar widget</button>
-    </div>
-    {#if $prefs.widgets.length}
-      <ul class="widget-list">
-        {#each $prefs.widgets as w}
-          <li>
-            <span>{w.title} <span class="muted">({w.kind === 'container' ? 'Container' : 'Serviço'})</span></span>
-            <button class="vl-btn vl-btn-ghost vl-btn-sm" on:click={() => removeWidget(w.id)}><Trash2 size={14} /> Remover</button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+  <div class="widgets">
+    <span class="muted">O tempo, as notas e o estado de containers ficam nos widgets do Início.</span>
+    <button class="vl-btn vl-btn-sm" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> Organizar widgets</button>
   </div>
 </div>
 
@@ -158,15 +127,9 @@
   .item-main { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
   .item-actions { display: flex; gap: 6px; align-items: center; }
   .vl-input.small { width: 130px; }
-  .widget-create { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-  .widget-create h4 { margin: 0; font-size: 13px; }
-  .widget-form { display: grid; grid-template-columns: 160px 1fr auto; gap: 8px; }
-  .widget-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-  .widget-list li { display: flex; justify-content: space-between; align-items: center; }
-  @media (max-width: 900px) { .widget-form { grid-template-columns: 1fr; } }
+  .widgets { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .item-main { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
   :global(.mobile-shell) .item-actions { flex: 1 1 100%; min-width: 0; }
   :global(.mobile-shell) .vl-input.small { flex: 1; width: auto; min-width: 0; }
-  :global(.mobile-shell) .widget-form { grid-template-columns: minmax(0, 1fr); }
 </style>

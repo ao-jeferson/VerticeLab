@@ -24,10 +24,13 @@ USER_ROUTES = {
         "/api/alerts", "/api/alerts/history",
         "/api/wallpapers", "/api/wallpapers/{}",
         "/api/notifications/push/key",
+        "/api/widgets", "/api/widgets/places", "/api/widgets/{}/weather",
     ),
-    # Só o que é da própria conta: senha, idioma, papel de parede e o push deste navegador.
-    "POST": ("/api/auth/password", "/api/auth/language", "/api/wallpapers", "/api/notifications/push/subscribe"),
-    "DELETE": ("/api/wallpapers/{}",),
+    # Só o que é da própria conta: senha, idioma, papel de parede, widgets do Início e o push deste navegador.
+    "POST": ("/api/auth/password", "/api/auth/language", "/api/wallpapers", "/api/notifications/push/subscribe",
+             "/api/widgets"),
+    "PUT": ("/api/widgets/order", "/api/widgets/{}/place", "/api/widgets/{}/note"),
+    "DELETE": ("/api/wallpapers/{}", "/api/widgets/{}"),
 }
 
 _ALLOWED = {

@@ -1,31 +1,46 @@
 <script>
-  // Itens escolhidos em Configurações → Serviços para o Início.
-  import { containers, routes } from '../../lib/live.js';
-  import { prefs } from '../../lib/prefs.js';
+  // Widgets do Início, da conta de quem entrou. Adicionar, ordenar e remover ficam em WidgetsDialog.
+  import { onMount } from 'svelte';
+  import { SlidersHorizontal, Plus } from 'lucide-svelte';
+  import { widgets } from '../../lib/live.js';
+  import { moveLocalWidgets } from '../../lib/prefs.js';
+  import { widgetsDialog } from '../store.js';
+  import NotesWidget from '../../components/widgets/NotesWidget.svelte';
+  import StatusWidget from '../../components/widgets/StatusWidget.svelte';
+  import WeatherWidget from '../../components/widgets/WeatherWidget.svelte';
+
+  const KINDS = { weather: WeatherWidget, notes: NotesWidget };
+  // Uma leitura que falha zera data: sem isto, a nota sumiria enquanto a pessoa digita.
+  let list = null;
+  $: if ($widgets.data) list = $widgets.data.widgets;
+
+  onMount(async () => { if (await moveLocalWidgets()) widgets.refresh(); });
 </script>
 
-{#if $prefs.widgets.length}
+{#if list?.length}
+  <div class="head">
+    <h2>Widgets</h2>
+    <button type="button" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> Organizar</button>
+  </div>
   <div class="widgets">
-    {#each $prefs.widgets as w (w.id)}
-      {@const item = w.kind === 'container'
-        ? ($containers.data?.containers ?? []).find((c) => c.name === w.target)
-        : ($routes.data?.routes ?? []).find((r) => r.name === w.target)}
-      <div class="widget vl-glass">
-        <div class="name">{w.title}</div>
-        <div class="desc">{w.kind === 'container' ? 'Container' : 'Serviço'}</div>
-        <div class="status">
-          <span class="vl-dot {item && (item.status === 'running' || item.ok) ? 'vl-dot-green' : 'vl-dot-red'}"></span>
-          <span>{!item ? 'Não encontrado' : w.kind === 'container' ? item.status : item.ok ? 'Online' : 'Indisponível'}</span>
-        </div>
-      </div>
+    {#each list as widget (widget.id)}
+      <svelte:component this={KINDS[widget.kind] ?? StatusWidget} {widget} />
     {/each}
   </div>
+{:else if list}
+  <button type="button" class="empty" on:click={() => widgetsDialog.set({})}><Plus size={15} /> Adicionar previsão do tempo ou bloco de notas</button>
+{:else if $widgets.error}
+  <p>Widgets indisponíveis: {$widgets.error}</p>
 {/if}
 
 <style>
-  .widgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 14px; }
-  .widget { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-  .desc { font-size: 12.5px; color: var(--vl-text-muted); }
-  .status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--vl-text-muted); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .head button { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+  .widgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 14px; }
+  .empty { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border: 1px dashed var(--vl-border-strong); border-radius: 14px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+  .empty:hover { color: var(--vl-text); }
+  p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
+  :global(.mobile-shell) .head button { min-height: 44px; color: var(--vl-accent-text); }
+  :global(.mobile-shell) .empty { min-height: 44px; }
 </style>

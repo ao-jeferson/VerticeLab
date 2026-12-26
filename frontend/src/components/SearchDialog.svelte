@@ -1,11 +1,11 @@
 <script>
   // Busca geral, aberta por Ctrl+K ou pelo topo: apps, ações, telas, ajustes e apps da Loja.
   import { onDestroy, onMount } from 'svelte';
-  import { AppWindow, Link2, HardDrive, Play, RotateCw, ScrollText, Search, SlidersHorizontal, Square, SquareTerminal, SunMoon, Thermometer } from 'lucide-svelte';
+  import { AppWindow, LayoutGrid, Link2, HardDrive, Play, RotateCw, ScrollText, Search, SlidersHorizontal, Square, SquareTerminal, SunMoon, Thermometer } from 'lucide-svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import { navFor } from '../template/nav.js';
   import { SETTINGS_SECTIONS } from '../template/settings-sections.js';
-  import { activeRoute, appPanel, hostDetail, openAppPanel, settingsSection, shortcutForm, storeApp, themeState } from '../template/store.js';
+  import { activeRoute, appPanel, hostDetail, openAppPanel, settingsSection, shortcutForm, storeApp, themeState, widgetsDialog } from '../template/store.js';
   import { api } from '../lib/api.js';
   import { STATES } from '../lib/apps.js';
   import { ACTION_LABELS } from '../lib/app-actions.js';
@@ -74,6 +74,7 @@
   });
   $: actions = [
     ...(isAdmin ? [{ id: 'act:shortcut', group: 'Ação', label: 'Criar atalho externo', words: 'link novo adicionar', icon: Link2, start: true, run: () => shortcutForm.set(true) }] : []),
+    { id: 'act:widgets', group: 'Ação', label: 'Organizar widgets do Início', words: 'tempo clima previsão notas anotação adicionar', icon: LayoutGrid, start: true, run: () => widgetsDialog.set({}) },
     { id: 'act:theme', group: 'Ação', label: 'Alternar tema claro e escuro', icon: SunMoon, start: true, run: () => themeState.update((s) => ({ ...s, mode: s.mode === 'dark' ? 'light' : 'dark' })) },
     { id: 'act:sensors', group: 'Ação', label: 'Ver sensores de temperatura', icon: Thermometer, run: () => hostDetail.set('sensors') },
     { id: 'act:storage', group: 'Ação', label: 'Ver discos e SMART', words: 'armazenamento', icon: HardDrive, run: () => hostDetail.set('storage') },
