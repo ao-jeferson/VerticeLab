@@ -18,7 +18,11 @@ Resposta inicial é um esforço de boa vontade; o projeto ainda não tem SLA.
   privilégio permanente no container exposto na rede.
   A ocupação dos discos monta `/` somente leitura no auxiliar. O SMART recebe um disco por
   vez, com `SYS_RAWIO` (SATA e USB) ou `SYS_ADMIN` (NVMe). Só administradores iniciam testes.
-- O terminal web por container é desligado por padrão (`TERMINAL_TOKEN` vazio).
+- O terminal de um container dá acesso total a ele e aos dados dele. Só administradores abrem,
+  digitando a própria senha a cada vez. Os containers do VerticeLab ficam de fora. Ele fecha
+  após 15 minutos sem uso ou quando a sessão do painel termina. Quem abriu, o container e a
+  hora ficam em `host-audit.jsonl`; os comandos digitados não são gravados, porque podem
+  conter senhas. O antigo `TERMINAL_TOKEN` não é mais usado.
 - O dashboard do Traefik não fica mais em entrypoint inseguro, mas a rota
   `traefik.<domínio>` continua acessível pela borda. Proteja-a.
 - O Kopia roda com `--insecure`, ou seja, em HTTP. Veja a seção "Kopia sem TLS próprio".

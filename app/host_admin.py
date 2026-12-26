@@ -147,7 +147,7 @@ def _on_host(script: str, *args: str, timeout: float = 30) -> str:
     return result.stdout
 
 
-def _record(actor: str, action: str, status: str) -> None:
+def record(actor: str, action: str, status: str) -> None:
     AUDIT_FILE.parent.mkdir(parents=True, exist_ok=True)
     entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "actor": actor, "action": action, "status": status}
     with AUDIT_FILE.open("a", encoding="utf-8") as fh:
@@ -167,13 +167,13 @@ def _recorded(actor: str, action: str, fn) -> str:
     if not _LOCK.acquire(blocking=False):
         raise HostError("Outra ação no servidor está em andamento.", status=409)
     try:
-        _record(actor, action, "pedido")
+        record(actor, action, "pedido")
         try:
             summary = fn() or ""
         except HostError as exc:
-            _record(actor, action, f"falhou: {exc}")
+            record(actor, action, f"falhou: {exc}")
             raise
-        _record(actor, action, f"aceito: {summary}" if summary else "aceito")
+        record(actor, action, f"aceito: {summary}" if summary else "aceito")
         return summary
     finally:
         _LOCK.release()
