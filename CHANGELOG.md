@@ -56,6 +56,9 @@
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Remoção sem sobras:** o painel apaga o compose e o `.env` que o Komodo deixava em `/srv/stacks/stacks/<app>`. Apagar os dados também remove os volumes do Docker que são só do app.
+- **Aviso de dados mantidos:** só aparece quando há dados, com a pasta certa.
+- **Instalação durante a limpeza do Komodo:** se a limpeza diária de imagens derrubar o download, o painel repete a instalação uma vez.
 - **Dados dos apps:** cada app instalado pela Loja guarda as pastas que usa em `/srv/stacks/<app>`. Antes só `/data` era guardada, e apps como Jellyfin, Gotify e Memos perdiam tudo ao recriar o container. Apps já instalados nessa situação mostram um aviso com os passos para copiar os dados; o painel não move nem apaga nada, e publicar de novo ou trocar a versão exige confirmação.
 - **Loja:** o botão de copiar o compose funciona também no acesso por IP, sem HTTPS.
 - **Apps & GitOps:** trocar de versão não mostra mais um falso aviso de drift. Durante o deploy, o app aparece como "atualizando".
