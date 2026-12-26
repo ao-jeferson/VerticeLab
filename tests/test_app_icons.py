@@ -10,7 +10,7 @@ import catalog  # noqa: E402
 
 APPS = catalog.parse(catalog.BUNDLED.read_bytes())
 DETAILS = {k: a for k, a in APPS.items() if a["origin"] == "curado"}
-IDS = set(APPS)
+IDS = catalog.icon_ids(catalog.BUNDLED.read_bytes())
 KNOWN = app_icons.by_image(DETAILS)
 
 

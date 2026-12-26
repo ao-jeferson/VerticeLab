@@ -124,7 +124,7 @@ def _categorize_app(ref: str, name: str, raw_tags: list[str]) -> str:
     return "Outros"
 
 
-CATALOG = catalog.load()
+CATALOG, ICON_IDS = catalog.load()
 
 
 def _all_app_details() -> dict:
@@ -175,14 +175,14 @@ class AdminConfigUpdate(BaseModel):
 @app.on_event("startup")
 async def start_catalog_watcher():
     async def _watch():
-        global CATALOG, CATALOG_CACHE
+        global CATALOG, ICON_IDS, CATALOG_CACHE
         etag = problem = ""
         while True:
             try:
                 async with httpx.AsyncClient(timeout=30.0) as client:
                     content, etag = await catalog.fetch(client, etag)
                 if content:
-                    CATALOG = catalog.accept(content, CATALOG)
+                    CATALOG, ICON_IDS = catalog.accept(content, CATALOG)
                     CATALOG_CACHE = _store_apps()
                 problem = ""
             except Exception as exc:
@@ -1021,7 +1021,7 @@ def _build_containers():
     try:
         client = docker.from_env()
         containers = client.containers.list(all=True)
-        icon_ids, icon_images = {a["id"] for a in CATALOG_CACHE}, app_icons.by_image(_all_app_details())
+        icon_ids, icon_images = ICON_IDS, app_icons.by_image(_all_app_details())
         return {
             "containers": [
                 {
