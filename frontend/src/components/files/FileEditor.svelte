@@ -1,9 +1,9 @@
 <script>
   // Editor de texto do arquivo em $fileDraft. Avisa antes de descartar e antes de gravar por cima de outra mudança.
   import { onMount } from 'svelte';
-  import { Save } from 'lucide-svelte';
+  import { Download, Save } from 'lucide-svelte';
   import { api, apiPost } from '../../lib/api.js';
-  import { baseName, fromEditor, toEditor, usesCrlf } from '../../lib/files.js';
+  import { baseName, downloadUrl, fromEditor, toEditor, usesCrlf } from '../../lib/files.js';
   import { fileDraft } from '../../template/store.js';
   import Modal from '../Modal.svelte';
   import Loading from '../Loading.svelte';
@@ -95,6 +95,7 @@
 
     <div class="row end">
       {#if dirty}<span class="muted">Alterações não salvas</span>{/if}
+      {#if error && !ready}<a class="vl-btn" href={downloadUrl(path)} download={baseName(path)}><Download size={14} /> Baixar</a>{/if}
       <button type="button" class="vl-btn" on:click={() => modal.close()}>Fechar</button>
       {#if ready}<button type="button" class="vl-btn vl-btn-primary" disabled={busy || !dirty} on:click={() => save()}>{#if busy}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>{/if}
     </div>
@@ -109,5 +110,6 @@
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .vl-alert .row { margin-top: 8px; }
   .end { justify-content: flex-end; }
+  a { text-decoration: none; }
   .muted { font-size: 12.5px; color: var(--vl-text-muted); margin-right: auto; }
 </style>

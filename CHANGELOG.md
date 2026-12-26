@@ -59,10 +59,13 @@
 - **Alertas ajustáveis:** em Configurações → Notificações, administradores mudam os limites de disco, memória e temperatura, o tempo de espera, o horário de silêncio e os apps silenciados. Um app que cai e volta gera um aviso só, e reiniciar o painel não repete avisos. O histórico mostra quando cada alerta começou e quanto durou.
 - **ntfy:** novo canal de aviso, com servidor próprio ou o ntfy.sh.
 - **Saúde dos discos:** o painel grava as mudanças do SMART e avisa quando um disco passa a prever falha ou acumula setores ruins, mesmo que o veredito volte ao normal depois.
-- **Arquivos do servidor:** administradores navegam pelas pastas dos apps, editam arquivos de texto e criam arquivos e pastas. Dá para liberar outras pastas além de `/srv/stacks`. Segredos e links simbólicos não abrem. Limites em `SECURITY.md`.
+- **Arquivos do servidor:** administradores navegam pelas pastas dos apps, editam arquivos de texto, veem imagens e criam, enviam, baixam, renomeiam e apagam arquivos. Dá para liberar outras pastas além de `/srv/stacks`. Segredos e links simbólicos não abrem. Limites em `SECURITY.md`.
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Acesso sem login corrigido:** um cabeçalho `Host` adulterado fazia a API responder sem sessão. Quem expõe o painel deve atualizar.
+- **Rotas fechadas por padrão:** usuário comum só chama as leituras de uma lista (`app/access.py`) e o que é da própria conta. Instalar apps, deploy, backup, logs, contas e configuração passam a exigir administrador, também em `/legado`.
+- **Token do GitHub:** o token salvo não é mais enviado se o repositório mudar de servidor. É preciso informar o token do novo.
 - **Arquivos no painel antigo:** qualquer usuário, mesmo sem ser administrador, podia ler e alterar arquivos do container do painel. As rotas antigas foram removidas, e a tela nova é só para administradores.
 - **Remoção sem sobras:** o painel apaga o compose e o `.env` que o Komodo deixava em `/srv/stacks/stacks/<app>`. Apagar os dados também remove os volumes do Docker que são só do app.
 - **Aviso de dados mantidos:** só aparece quando há dados, com a pasta certa.

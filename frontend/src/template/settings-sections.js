@@ -7,7 +7,7 @@ export const SETTINGS_SECTIONS = [
     { title: 'Idioma', words: 'língua language inglês português' },
     { title: 'Sessão', words: 'sair logout senha conta' },
   ] },
-  { id: 'usuarios', icon: Users, items: [] },
+  { id: 'usuarios', icon: Users, admin: true, items: [] },
   { id: 'servicos', icon: Container, items: [{ title: 'Containers e serviços', words: 'ocultar esconder grupo widget rede' }] },
   { id: 'notificacoes', icon: Bell, items: [
     { title: 'Canais de notificação', words: 'ntfy telegram mqtt push alerta aviso' },

@@ -19,7 +19,7 @@ Data: 2026-12-24. Fonte: leitura de `app/main.py`, `app/static/index.html` e `fr
 | Rotas | `GET /api/routes` (host, url, healthcheck ok/código, geoblock, rate limit) |
 | Loja/publicação | `GET /api/catalog`, `GET /api/catalog/{app_id}`, `POST /api/publish`, `POST /api/apps/{app_id}/ratelimit`, `POST /api/apps/{app_id}/geoblock` |
 | Komodo | `GET /api/komodo/status`, `GET /api/komodo/stacks`, `POST /api/komodo/stacks/{name}/deploy` |
-| Arquivos (administradores) | `GET /api/files`, `GET`/`PUT /api/files/content`, `POST /api/files/create`, `GET`/`PUT /api/files/roots` |
+| Arquivos (administradores) | `GET /api/files`, `GET`/`PUT /api/files/content`, `POST /api/files/create`, `GET`/`PUT /api/files/roots`, `PUT /api/files/upload`, `GET /api/files/download`, `GET /api/files/image`, `POST /api/files/rename`, `POST /api/files/delete` |
 | Histórico | `GET /api/activity`, `GET /api/history` (últimos 15 commits do repositório de stacks) |
 | Outros | `GET/POST /api/todos` |
 

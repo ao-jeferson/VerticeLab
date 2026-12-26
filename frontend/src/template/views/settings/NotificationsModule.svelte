@@ -1,13 +1,13 @@
 <script>
-  import { onMount } from 'svelte';
   import { Bell, Send, Save } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
+  import { isAdmin } from '../../../lib/live.js';
   import Loading from '../../../components/Loading.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
 
-  let cfg = null, loading = true, busy = '';
+  let cfg = null, loading = false, busy = '';
   const NAMES = { ntfy: 'ntfy', telegram: 'Telegram', mqtt: 'MQTT', push: 'Push' };
   let nt = { enabled: false, server: 'https://ntfy.sh', topic: '', token: '' };
   let tg = { enabled: false, bot_token: '', chat_id: '' };
@@ -54,12 +54,13 @@
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       await apiPost('/api/notifications/push/subscribe', sub.toJSON());
       onInfo('Este navegador recebe notificações push.');
-      await load();
+      if ($isAdmin) await load();
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
   }
 
-  onMount(load);
+  // Usuário comum só ativa o push do próprio navegador: os canais são do administrador.
+  $: if ($isAdmin && !cfg) { loading = true; load(); }
 </script>
 
 <div class="panel vl-glass wide">
@@ -68,6 +69,7 @@
 
   {#if loading}<Loading text="Carregando canais…" />{/if}
   <div class="channels">
+    {#if $isAdmin}
     <section class="channel">
       <h4>ntfy</h4>
       <label class="check"><input type="checkbox" bind:checked={nt.enabled} /> Ligado</label>
@@ -121,6 +123,7 @@
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('mqtt')}>{#if busy === 'mqtt'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>
       </div>
     </section>
+    {/if}
 
     <section class="channel">
       <h4>Push (este navegador)</h4>
@@ -128,7 +131,7 @@
         <p class="muted">{cfg ? `${cfg.push.subscriptions} navegador(es) inscrito(s).` : ''}</p>
         <div class="actions">
           <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={enablePush}>{#if busy === 'save:push'}<Loading inline />{:else}<Bell size={14} />{/if} Ativar push neste navegador</button>
-          <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('push')}>{#if busy === 'push'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>
+          {#if $isAdmin}<button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('push')}>{#if busy === 'push'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>{/if}
         </div>
       {:else}
         <p class="muted">Este navegador não oferece push. Use HTTPS ou localhost.</p>

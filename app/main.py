@@ -8,21 +8,24 @@ import socket
 import sqlite3
 import subprocess
 import tarfile
+import tempfile
 import threading
 import time
 import uuid
 from pathlib import Path
 from typing import Literal, Optional
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import docker
 import httpx
 import yaml
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import access
 import admin_sync
 import alerts
 import app_data
@@ -271,6 +274,8 @@ class PublishRequest(BaseModel):
 
 HISTORY = history.History(history.DB_FILE)
 HOST_ACTIVITY = "servidor"  # só administradores veem, como o registro em Administração
+# Também escondidos de usuário comum: trazem nomes de contas, IPs e o que foi digitado no login.
+ADMIN_ACTIVITY = (HOST_ACTIVITY, "auth", "autenticação", "usuários", "setup", "configuração", "terminal", "notificações")
 
 
 def _log_activity(action: str, detail: str):
@@ -346,8 +351,16 @@ def get_admin_config():
 @app.post("/api/admin/config")
 def update_admin_config(cfg: AdminConfigUpdate):
     global DOMAIN, GIT_REPO_URL
+    repo = cfg.git_repo_url.strip()
+    if repo == "Não configurado":
+        repo = ""  # Texto que a leitura devolve quando não há repositório.
+    if repo and repo != GIT_REPO_URL:
+        if not infra_apply.REPO_URL_RE.match(repo):
+            raise HTTPException(status_code=400, detail="Informe a URL HTTPS do repositório.")
+        if GITHUB_TOKEN and not infra_apply.same_host(repo, GIT_REPO_URL):
+            raise HTTPException(status_code=400, detail="O token salvo é de outro servidor. Troque o repositório pelo assistente, com um token novo.")
     DOMAIN = cfg.domain.strip()
-    GIT_REPO_URL = cfg.git_repo_url.strip()
+    GIT_REPO_URL = repo
     os.environ["DNS_TYPE"] = cfg.dns_type.strip()
     os.environ["DNS_API_URL"] = cfg.dns_api_url.strip()
     os.environ["WEBHOOK_URL"] = cfg.webhook_url.strip()
@@ -1342,7 +1355,7 @@ def env_recreate(req: EnvRecreate, request: Request):
 @app.get("/api/activity")
 def get_activity(request: Request, limit: int = Query(30, ge=1, le=100), before: Optional[int] = None,
                  search: str = Query("", max_length=80)):
-    hide = () if _is_admin(request) else (HOST_ACTIVITY,)
+    hide = () if _is_admin(request) else ADMIN_ACTIVITY
     return {"activity": HISTORY.activity(limit, before, search.strip(), hide=hide)}
 
 
@@ -1540,6 +1553,16 @@ class FileCreate(BaseModel):
     kind: Literal["file", "dir"]
 
 
+class FileRename(BaseModel):
+    path: str
+    name: str
+
+
+class FileDelete(BaseModel):
+    path: str
+    confirm: str  # nome do item, para um pedido errado não apagar outra coisa
+
+
 @app.exception_handler(host_files.FilesError)
 def files_error(request: Request, exc: host_files.FilesError):
     return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=exc.status)
@@ -1559,7 +1582,7 @@ def _file_change(actor: dict, action: str, fn, *args):
 @app.get("/api/files/roots")
 def files_roots(request: Request):
     _require_admin(request)
-    return {"roots": host_files.roots(), "bases": host_files.BASES}
+    return {"roots": host_files.roots(), "bases": host_files.BASES, "upload_limit": host_files.UPLOAD_LIMIT}
 
 
 @app.put("/api/files/roots")
@@ -1592,6 +1615,78 @@ def files_create(req: FileCreate, request: Request):
     actor = _require_admin(request)
     action = f"criar {'pasta' if req.kind == 'dir' else 'arquivo'} {req.path}"
     return {"path": _file_change(actor, action, host_files.create, req.path, req.kind)}
+
+
+# O conteúdo vem de fora do painel: o navegador não pode adivinhar o tipo nem rodar nada dele.
+UNTRUSTED_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+    "Cache-Control": "no-store",
+}
+
+
+@app.get("/api/files/image")
+def files_image(path: str, request: Request):
+    _require_admin(request)
+    data, media_type = host_files.image(path)
+    return Response(data, media_type=media_type, headers=UNTRUSTED_HEADERS)
+
+
+class FileDownload(StreamingResponse):
+    """Fecha o conteúdo mesmo se a pessoa cancelar o download: isso remove o container auxiliar."""
+
+    def __init__(self, content, **options):
+        super().__init__(content, **options)
+        self.content = content
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # Em outra thread, sem esperar: uma requisição cancelada não pode mais usar await.
+            threading.Thread(target=self.content.close, daemon=True).start()
+
+
+@app.get("/api/files/download")
+def files_download(path: str, request: Request):
+    actor = _require_admin(request)
+    size, content = _file_change(actor, f"baixar arquivo {path}", host_files.download, path)
+    name = quote(path.rsplit("/", 1)[-1], safe="")
+    headers = {**UNTRUSTED_HEADERS, "Content-Length": str(size), "Content-Disposition": f"attachment; filename*=UTF-8''{name}"}
+    return FileDownload(content, media_type="application/octet-stream", headers=headers)
+
+
+@app.put("/api/files/upload")
+async def files_upload(path: str, request: Request, overwrite: bool = False):
+    """O corpo é o próprio arquivo. Fica em disco no container só até ir para o servidor."""
+    actor = await run_in_threadpool(_require_admin, request)
+    host_files.allowed(path, inside=True)
+    size = 0
+    with tempfile.TemporaryFile() as spool:
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > host_files.UPLOAD_LIMIT:
+                raise HTTPException(status_code=413, detail="O painel envia arquivos de até 1 GB.")
+            await run_in_threadpool(spool.write, chunk)
+        spool.seek(0)
+        action = f"{'substituir' if overwrite else 'enviar'} arquivo {path}"
+        await run_in_threadpool(_file_change, actor, action, host_files.upload, path, spool, size, overwrite)
+    return {"status": "ok"}
+
+
+@app.post("/api/files/rename")
+def files_rename(req: FileRename, request: Request):
+    actor = _require_admin(request)
+    return {"path": _file_change(actor, f"renomear {req.path} para {req.name}", host_files.rename, req.path, req.name)}
+
+
+@app.post("/api/files/delete")
+def files_delete(req: FileDelete, request: Request):
+    actor = _require_admin(request)
+    if req.confirm != req.path.rsplit("/", 1)[-1]:
+        raise HTTPException(status_code=400, detail="Confirme o nome do item que será apagado.")
+    _file_change(actor, f"apagar {req.path}", host_files.delete, req.path)
+    return {"status": "ok"}
 
 
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
@@ -2150,7 +2245,7 @@ def app_gitops(name: str):
                     drift["items"].append({"field": "estado", "git": "running", "running": running["status"]})
                 drift["state"] = "drift" if drift["items"] else "ok"
 
-    activity = HISTORY.activity(10, search=name, hide=(HOST_ACTIVITY,))
+    activity = HISTORY.activity(10, search=name, hide=ADMIN_ACTIVITY)
     last_deploy = next(iter(HISTORY.activity(1, search=f"publicar {name} ", action="publicar")), None)
 
     volumes = _app_details(name).get("volumes")
@@ -3046,14 +3141,7 @@ def legacy_index():
 
 
 # ---------- autenticação: login, sessão e troca de senha ----------
-# Todas as rotas /api exigem sessão, exceto as listadas aqui.
-AUTH_PUBLIC_PATHS = {
-    "/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout",
-    # Assistente de primeiro uso: sem login antes da conta do administrador ser criada.
-    "/api/setup/status", "/api/setup/account",
-    "/api/setup/reset",
-    "/api/auth/recover/request", "/api/auth/recover/confirm",
-}
+# Todas as rotas /api exigem sessão, exceto access.PUBLIC_PATHS. As demais regras por papel estão em access.py.
 # Com senha pendente de troca, só estas rotas funcionam.
 # Enquanto a senha padrão não foi trocada, o assistente precisa ler o estado do setup
 # para abrir a etapa de senha (leitura apenas, sem dados sensíveis).
@@ -3062,14 +3150,20 @@ AUTH_PASSWORD_CHANGE_PATHS = {"/api/auth/password", "/api/auth/me", "/api/auth/l
 
 @app.middleware("http")
 async def require_session(request: Request, call_next):
-    path = request.url.path
-    if not path.startswith("/api/") or path in AUTH_PUBLIC_PATHS:
+    # O caminho vem do scope, o mesmo que escolhe a rota. request.url é montado com o cabeçalho Host,
+    # que o cliente controla: "Host: x/y?" fazia qualquer rota parecer pública.
+    path = request.scope["path"]
+    if not path.startswith("/api/") or path in access.PUBLIC_PATHS:
         return await call_next(request)
     user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
     if not user:
         return JSONResponse({"detail": "Não autenticado."}, status_code=401)
     if user["must_change_password"] and path not in AUTH_PASSWORD_CHANGE_PATHS:
         return JSONResponse({"detail": "password_change_required"}, status_code=403)
+    record = authn.get_user(user["username"])
+    admin = bool(record) and authn.user_role(record) == "admin"
+    if not admin and not access.user_allowed(request.method, path):
+        return JSONResponse({"detail": "Só administradores podem fazer isto."}, status_code=403)
     return await call_next(request)
 
 
@@ -3251,7 +3345,7 @@ def setup_status(request: Request):
     status["needs_account"] = authn.is_first_run()
     status["boot_id"] = BOOT_ID
     status["authenticated"] = bool(authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE)))
-    if status["authenticated"] and status["db_ok"] and not status["complete"]:
+    if status["authenticated"] and _is_admin(request) and status["db_ok"] and not status["complete"]:
         # Para retomar de onde parou. Os tokens nunca são devolvidos, só se existem.
         cfg = _db(setupdb.get_config)
         status["saved"] = {
@@ -3286,7 +3380,7 @@ def setup_create_account(req: SetupAccountRequest, response: Response, tasks: Ba
 
 @app.post("/api/setup/config")
 def setup_save_config(req: SetupConfigRequest, request: Request):
-    _require_session(request)
+    _require_admin(request)
     repo = req.repo_url.strip()
     if not infra_apply.REPO_URL_RE.match(repo):
         raise HTTPException(status_code=400, detail="Informe a URL HTTPS do repositório.")
@@ -3302,10 +3396,13 @@ def setup_save_config(req: SetupConfigRequest, request: Request):
         if not infra_apply.TOKEN_RE.match(token):
             raise HTTPException(status_code=400, detail="Token do GitHub inválido: há espaços ou caracteres que não fazem parte dele.")
         values["github_token"] = token
+    saved = _db(setupdb.get_config)
+    if not token and saved.get("github_token") and not infra_apply.same_host(repo, saved.get("repo_url", "")):
+        raise HTTPException(status_code=400, detail="O token salvo é de outro servidor. Informe o token deste repositório.")
     warning = ""
     if req.check:
         try:
-            warning = infra_apply.check_repo(repo, branch, token or _db(setupdb.get_config).get("github_token", ""))
+            warning = infra_apply.check_repo(repo, branch, token or saved.get("github_token", ""))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
     _db(setupdb.set_config, values)
@@ -3328,7 +3425,7 @@ DEPS_SERVICES = ["traefik", "cloudflared", "komodo-mongo", "komodo-core", "komod
 
 @app.post("/api/setup/domain")
 def setup_save_domain(req: SetupDomainRequest, request: Request):
-    _require_session(request)
+    _require_admin(request)
     domain = req.domain.strip().lower()
     if not domain:
         _db(setupdb.set_config, {"domain": "", "exposure": "local", "cloudflare_tunnel_token": "", "acme_email": ""})
@@ -3466,7 +3563,7 @@ def _setup_deps(cfg: dict) -> None:
 
 @app.post("/api/setup/complete")
 def setup_complete(request: Request):
-    actor = _require_session(request)
+    actor = _require_admin(request)
     if not _setup_lock.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="A configuração já está sendo concluída. Aguarde alguns instantes.")
     try:
