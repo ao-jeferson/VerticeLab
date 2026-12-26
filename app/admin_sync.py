@@ -1,29 +1,32 @@
-"""Sincroniza a senha de admin do VerticeLab com Komodo e Kopia.
+"""Faz o Komodo e o Kopia usarem a senha do administrador principal do VerticeLab.
 
-Fonte única: infra/.env (VERTICELAB_HOST_INFRA). Ao trocar a senha no VerticeLab:
-- Komodo: login local com a senha atual (ou a inicial do .env, no primeiro sync),
-  UpdateUserPassword com a nova e, se KOMODO_API_KEY ainda não existir no .env, cria
-  uma API key do VerticeLab e grava KOMODO_API_KEY/KOMODO_API_SECRET no .env.
-- Kopia: o login do servidor vai na linha de comando do container, então o container é
-  recriado com a mesma configuração (lida do inspect) e a nova senha, e KOPIA_PASSWORD
-  é atualizado no .env para que um `docker compose up` futuro não reverta a senha.
+O VerticeLab só conhece a senha em texto quando ela é digitada: ao criar a conta, ao trocar,
+ao recuperar e a cada login. Nesses momentos sync_admin_password confere os dois painéis e
+corrige o que estiver diferente, então uma falha se resolve no login seguinte.
+- Komodo: UpdateUserPassword, com a API key do VerticeLab ou com uma senha que ainda entre.
+- Kopia: lê usuário e hash bcrypt de infra/kopia/htpasswd; ao mudar, o container é recriado.
 
-Falhas parciais viram avisos devolvidos a quem chamou; nunca são silenciosas.
+A senha nunca é gravada em texto. Falhas viram avisos devolvidos a quem chamou.
 """
 
 import os
+import secrets
+import subprocess
+import threading
 from pathlib import Path
 
+import bcrypt
 import docker
 import httpx
 
 KOMODO_API_URL = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120").rstrip("/")
 KOMODO_ADMIN_USER = os.getenv("KOMODO_INIT_ADMIN_USERNAME", "admin")
-KOMODO_INIT_PASSWORD = os.getenv("KOMODO_INIT_ADMIN_PASSWORD", "")
 KOMODO_API_KEY_NAME = "verticelab"
 KOMODO_CONTAINER = os.getenv("VERTICELAB_KOMODO_CONTAINER", "verticelab-komodo-core")
 KOPIA_CONTAINER = os.getenv("VERTICELAB_KOPIA_CONTAINER", "verticelab-kopia")
-KOPIA_PASSWORD_FLAG = "--server-password="
+KOPIA_HTPASSWD_FLAG = "--htpasswd-file="
+# Uma sincronização por vez: login e troca de senha podem chegar juntos.
+sync_lock = threading.Lock()
 
 
 class KomodoError(Exception):
@@ -96,11 +99,15 @@ def _komodo_login(client: httpx.Client, password: str) -> str:
     return jwt
 
 
-def _komodo_typed(client: httpx.Client, jwt: str, endpoint: str, type_name: str, params: dict) -> dict:
+def _jwt_headers(jwt: str) -> dict:
     # O JWT vai puro no header Authorization (sem "Bearer"), como o Komodo 1.19 espera.
+    return {"Authorization": jwt}
+
+
+def _komodo_typed(client: httpx.Client, headers: dict, endpoint: str, type_name: str, params: dict) -> dict:
     r = client.post(
         f"{KOMODO_API_URL}/{endpoint}",
-        headers={"Authorization": jwt},
+        headers=headers,
         json={"type": type_name, "params": params},
     )
     if r.status_code >= 400:
@@ -110,7 +117,7 @@ def _komodo_typed(client: httpx.Client, jwt: str, endpoint: str, type_name: str,
 
 def create_komodo_key(client: httpx.Client, jwt: str) -> tuple[str, str]:
     """Cria a API key do VerticeLab e grava no infra/.env."""
-    created = _komodo_typed(client, jwt, "user", "CreateApiKey", {"name": KOMODO_API_KEY_NAME})
+    created = _komodo_typed(client, _jwt_headers(jwt), "user", "CreateApiKey", {"name": KOMODO_API_KEY_NAME})
     key = created.get("key") if isinstance(created, dict) else None
     secret = created.get("secret") if isinstance(created, dict) else None
     if not (key and secret):
@@ -119,112 +126,119 @@ def create_komodo_key(client: httpx.Client, jwt: str) -> tuple[str, str]:
     return key, secret
 
 
-def _sync_komodo(current: str, new: str) -> list[str]:
-    candidates = [current]
-    if KOMODO_INIT_PASSWORD and KOMODO_INIT_PASSWORD != current:
-        candidates.append(KOMODO_INIT_PASSWORD)
+def _komodo_admin_headers(client: httpx.Client, passwords: list[str]) -> dict:
+    """Acesso como o admin do Komodo: pela API key do VerticeLab ou por uma senha que ainda entre."""
+    key, secret = stored_komodo_credentials()
+    if key and secret:
+        headers = {"X-API-KEY": key, "X-API-SECRET": secret}
+        try:
+            user = _komodo_typed(client, headers, "auth", "GetUser", {})
+        except KomodoError:
+            user = {}
+        # UpdateUserPassword troca a senha do dono da chave: ele precisa ser o admin.
+        if user.get("username") == KOMODO_ADMIN_USER:
+            return headers
+    for password in filter(None, passwords):
+        try:
+            return _jwt_headers(_komodo_login(client, password))
+        except KomodoError:
+            continue
+    raise KomodoError("nem a API key nem as senhas conhecidas entraram; ajuste a senha do admin no próprio Komodo")
 
+
+def _sync_komodo(password: str, previous: str) -> None:
     with httpx.Client(timeout=15.0) as client:
-        jwt = None
-        for password in candidates:
-            try:
-                jwt = _komodo_login(client, password)
-                break
-            except KomodoError:
-                continue
-        if jwt is None:
-            return [
-                "Komodo não sincronizado: nenhuma senha conhecida fez login. "
-                "Ajuste a senha do admin no Komodo manualmente."
-            ]
-
-        _komodo_typed(client, jwt, "write", "UpdateUserPassword", {"password": new})
-        # Entra de novo com a senha nova para criar a API key com a sessão já atualizada.
-        jwt = _komodo_login(client, new)
-
-        key, secret = stored_komodo_credentials()
-        if not (key and secret):
+        try:
+            jwt = _komodo_login(client, password)
+        except KomodoError:
+            headers = _komodo_admin_headers(client, [previous, read_setting("KOMODO_INIT_ADMIN_PASSWORD")])
+            _komodo_typed(client, headers, "write", "UpdateUserPassword", {"password": password})
+            jwt = _komodo_login(client, password)
+        if not all(stored_komodo_credentials()):
             create_komodo_key(client, jwt)
-    return []
 
 
-def _recreate_kopia(new_password: str) -> None:
-    client = docker.from_env()
-    old = client.containers.get(KOPIA_CONTAINER)
-    attrs = old.attrs
-    config = attrs["Config"]
-    host = attrs["HostConfig"]
-
-    if host.get("PortBindings"):
-        raise RuntimeError("o container do Kopia publica portas; recriação automática não cobre isso")
-
-    command = config.get("Cmd") or []
-    if not any(arg.startswith(KOPIA_PASSWORD_FLAG) for arg in command):
-        raise RuntimeError("comando do Kopia sem --server-password")
-    command = [KOPIA_PASSWORD_FLAG + new_password if arg.startswith(KOPIA_PASSWORD_FLAG) else arg for arg in command]
-
-    networks = list((attrs["NetworkSettings"].get("Networks") or {}).keys())
-    backup_name = f"{KOPIA_CONTAINER}-anterior"
-
-    old.stop(timeout=20)
-    old.rename(backup_name)
-    try:
-        new = client.containers.create(
-            image=config["Image"],
-            command=command,
-            name=KOPIA_CONTAINER,
-            labels=config.get("Labels") or {},
-            environment=config.get("Env") or [],
-            volumes=host.get("Binds") or [],
-            restart_policy=host.get("RestartPolicy") or {"Name": "unless-stopped"},
-            network=networks[0] if networks else None,
-        )
-        for name in networks[1:]:
-            client.networks.get(name).connect(new)
-        new.start()
-    except Exception:
-        # Devolve o container antigo para não deixar o Kopia fora do ar.
-        old.rename(KOPIA_CONTAINER)
-        old.start()
-        raise
-    old.remove(force=True)
+def _kopia_file() -> Path:
+    return _env_file().parent / "kopia" / "htpasswd"
 
 
-def sync_admin_password(current: str, new: str) -> list[str]:
-    """Propaga a senha nova para Komodo e Kopia. Devolve avisos do que não foi sincronizado.
+def _write_kopia_line(line: str) -> None:
+    path = _kopia_file()
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.unlink(missing_ok=True)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(line)
+    tmp.replace(path)
 
-    Dependência ainda não instalada (o assistente sobe Komodo e Kopia só ao concluir)
-    não gera aviso: ela usa as senhas geradas no infra/.env na instalação.
+
+def _bcrypt_input(password: str) -> bytes:
+    # O bcrypt usa só os primeiros 72 bytes, e a biblioteca recusa mais que isso.
+    return password.encode("utf-8")[:72]
+
+
+def _write_kopia_password(password: str) -> None:
+    user = read_setting("KOPIA_USER") or "admin"
+    _write_kopia_line(f"{user}:{bcrypt.hashpw(_bcrypt_input(password), bcrypt.gensalt()).decode()}\n")
+
+
+def ensure_kopia_login() -> None:
+    """O Kopia não inicia sem o htpasswd. Instalação antiga mantém a senha do infra/.env até a sincronização."""
+    if not _kopia_file().exists():
+        _write_kopia_password(read_setting("KOPIA_PASSWORD") or secrets.token_urlsafe(32))
+
+
+def _sync_kopia(password: str, container) -> None:
+    """container é None quando o Kopia ainda não foi instalado: basta deixar o arquivo pronto."""
+    import infra_apply  # infra_apply importa este módulo
+
+    path = _kopia_file()
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    stored = old.strip().partition(":")[2]
+    matches = bool(stored) and bcrypt.checkpw(_bcrypt_input(password), stored.encode())
+    if not matches:
+        _write_kopia_password(password)
+    if container is not None:
+        # Container criado antes do htpasswd ainda leva a senha antiga na linha de comando.
+        uses_file = any(arg.startswith(KOPIA_HTPASSWD_FLAG) for arg in container.attrs["Config"].get("Cmd") or [])
+        if not (matches and uses_file):
+            result = infra_apply.run_compose("up", "-d", "--force-recreate", "--no-deps", "kopia")
+            if result.returncode != 0:
+                # Devolve o arquivo para o próximo login perceber a diferença e tentar de novo.
+                if not matches and old:
+                    _write_kopia_line(old)
+                raise RuntimeError("não foi possível recriar o container")
+    if read_setting("KOPIA_PASSWORD"):
+        write_setting("KOPIA_PASSWORD", "")
+
+
+def sync_admin_password(password: str, previous: str = "") -> list[str]:
+    """Leva a senha do VerticeLab ao Komodo e ao Kopia. Devolve avisos do que não foi sincronizado.
+
+    O que ainda não foi instalado não gera aviso: o login seguinte à instalação sincroniza.
     """
-    warnings: list[str] = []
     try:
         client = docker.from_env()
     except Exception as exc:
         return [f"Komodo e Kopia não verificados: Docker indisponível ({type(exc).__name__})."]
 
-    def installed(name: str) -> bool:
+    def installed(name: str):
         try:
-            client.containers.get(name)
-            return True
+            return client.containers.get(name)
         except docker.errors.NotFound:
-            return False
+            return None
 
-    if installed(KOMODO_CONTAINER):
-        try:
-            warnings += _sync_komodo(current, new)
-        except (KomodoError, httpx.HTTPError, RuntimeError) as exc:
-            warnings.append(f"Komodo não sincronizado: {exc}.")
-
-    if installed(KOPIA_CONTAINER):
-        try:
-            _recreate_kopia(new)
-        except Exception as exc:
-            warnings.append(f"Kopia não sincronizado: {exc}.")
-        else:
-            try:
-                _update_env({"KOPIA_PASSWORD": new})
-            except (OSError, RuntimeError) as exc:
-                warnings.append(f"KOPIA_PASSWORD não gravado no infra/.env: {exc}.")
+    warnings: list[str] = []
+    try:
+        if installed(KOMODO_CONTAINER):
+            _sync_komodo(password, previous)
+    except (KomodoError, httpx.HTTPError, docker.errors.DockerException, OSError, RuntimeError) as exc:
+        warnings.append(f"Komodo não sincronizado: {exc}.")
+    try:
+        _sync_kopia(password, installed(KOPIA_CONTAINER))
+    except (docker.errors.DockerException, subprocess.SubprocessError, OSError, RuntimeError, ValueError) as exc:
+        warnings.append(f"Kopia não sincronizado: {exc}.")
     return warnings
 
 

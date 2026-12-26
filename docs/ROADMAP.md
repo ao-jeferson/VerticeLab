@@ -46,6 +46,7 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
 - [ ] **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
 - [ ] **Comparar versões na tela:** a configuração e o compose já são versionados e dá para voltar; falta mostrar a diferença.
+- [ ] **Widgets:** avaliar widgets na tela inicial, como relógio e bloco de notas.
 
 ### v2.9 — Rede & Segurança
 - [ ] **Segundo fator (TOTP) e login único (SSO):** o Komodo aceita OIDC; o Kopia não.

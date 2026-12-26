@@ -5,4 +5,5 @@ frontend/dist
 *.pyc
 .env
 infra/.env
+infra/kopia
 stacks

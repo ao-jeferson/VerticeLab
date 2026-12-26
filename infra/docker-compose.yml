@@ -127,11 +127,13 @@ services:
       - --insecure
       - --address=0.0.0.0:51515
       - --server-username=${KOPIA_USER}
-      - --server-password=${KOPIA_PASSWORD}
+      # Usuário e hash da senha, gravados pelo painel: é a mesma senha do administrador.
+      - --htpasswd-file=/app/auth/htpasswd
     volumes:
       - /srv/stacks:/data/stacks:ro
       - /srv/backups:/app/backups
       - /srv/stacks/kopia/config:/app/config
+      - ${VERTICELAB_HOST_INFRA}/kopia:/app/auth:ro
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.kopia.rule=Host(`kopia.${DOMAIN}`)"
@@ -181,7 +183,7 @@ services:
       - /proc:/host/proc:ro
       - verticelab-data:/var/lib/verticelab
       # infra/ no mesmo caminho do host (compose das dependências e .env).
-      # Gravável: a troca de senha do admin atualiza KOMODO_API_KEY e KOPIA_PASSWORD no .env.
+      # Gravável: a troca de senha do admin grava a KOMODO_API_KEY no .env e o kopia/htpasswd.
       - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}
     labels:
       - "traefik.enable=true"
