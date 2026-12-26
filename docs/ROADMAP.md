@@ -35,6 +35,7 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 - [x] **Mesma senha no VerticeLab, no Komodo e no Kopia.** Falta conferir em um painel em uso.
 - [x] **Permissões:** toda rota exige login, e o usuário comum só acessa o que é liberado para ele. Conferido.
 - [x] **Layout revisto tela a tela.** Falta conferir na VM.
+- [x] **Catálogo de apps em repositório próprio**, atualizado todo dia e só consumido pelo VerticeLab. Falta conferir na VM.
 - [x] **Grupos com rede compartilhada.** Conferido.
 - [x] **Canais Telegram, MQTT e Push:** falta testar o envio real.
 
@@ -56,7 +57,6 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 ### Também em andamento
 - **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir.
 - **Backup em destino externo.**
-- **Catálogo de apps em repositório próprio**, atualizado sozinho e só consumido pelo VerticeLab.
 
 ### Depois da versão estável — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
@@ -71,5 +71,5 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 
 ### Produto Final (Multi-Nó)
 - [ ] **Multi-Servidor:** gerenciar vários servidores a partir de um único VerticeLab (via Komodo Periphery).
-- [ ] **Templates Multi-Container:** apps completos (App + Postgres + Redis) com 1 clique na Loja GitOps.
+- [ ] **Templates Multi-Container:** apps completos (App + Postgres + Redis) com 1 clique na Loja GitOps. Começar pelos 47 apps do catálogo que precisam de outro serviço.
 - [ ] **Activity Feed Unificado:** linha do tempo única de deploys, alertas, backups (Kopia) e atualizações (Renovate).
