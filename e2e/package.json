@@ -1,0 +1,34 @@
+{
+  "name": "verticelab-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:assistente": "playwright test --project=assistente",
+    "test:loja": "playwright test --project=loja",
+    "test:app": "playwright test --project=app",
+    "test:terminal": "playwright test --project=terminal",
+    "test:atalhos": "playwright test --project=atalhos",
+    "test:busca": "playwright test --project=busca",
+    "test:widgets": "playwright test --project=widgets",
+    "test:versoes": "playwright test --project=versoes",
+    "test:arquivos": "playwright test --project=arquivos",
+    "test:usuarios": "playwright test --project=usuarios",
+    "test:alertas": "playwright test --project=alertas",
+    "test:historico": "playwright test --project=historico",
+    "test:aparencia": "playwright test --project=aparencia",
+    "test:ajustes": "playwright test --project=ajustes",
+    "test:operacao": "playwright test --project=operacao",
+    "test:celular": "playwright test --project=celular",
+    "test:backup": "playwright test --project=backup",
+    "test:atualizar": "playwright test --project=atualizar",
+    "test:remover": "playwright test --project=remover",
+    "test:senha": "playwright test --project=senha",
+    "test:reset": "playwright test --project=reset",
+    "relatorio": "playwright show-report relatorio",
+    "derrubar": "node servidor/derrubar.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

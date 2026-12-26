@@ -18,6 +18,7 @@ VerticeLab/
 ├── app/                   # FastAPI backend, first-run wizard, and password sync
 ├── frontend/              # Svelte dashboard (template, GitOps store, wizard)
 ├── docs/                  # Technical docs, architecture, and roadmap
+├── e2e/                   # End-to-end tests with Playwright
 ├── infra/                 # Base stack: Traefik, cloudflared, Komodo, Kopia, Postgres, and UI
 ├── App/                   # Apps published via GitOps (one folder per app)
 └── install.sh             # Bootstrap for Debian
@@ -136,6 +137,7 @@ See [Atualizar o VerticeLab](docs/GUIA_PRODUCAO.md#7-atualizar-o-verticelab) in 
 - [Roadmap](docs/ROADMAP.md)
 - [Versioning](docs/VERSIONAMENTO.md)
 - [Work board](docs/QUADRO.md)
+- [End-to-end tests](e2e/README.md)
 
 ## License
 [GNU AGPL-3.0](LICENSE). You may use, modify, and sell VerticeLab. If you distribute a modified version or offer it over a network, you must make its source code available under the same license.

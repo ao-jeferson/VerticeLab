@@ -7,6 +7,7 @@
 - **Automático por app, desligado por padrão:** roda no horário dos backups. Não muda de versão principal, não repete uma versão que falhou e não mexe em app que guarda dados dentro do container.
 - **Ignorar uma versão:** o aviso some até sair outra. A próxima versão principal aparece à parte. Para bancos de dados ela não é oferecida, porque exige converter os dados.
 - **Docker Compose nos releases:** cada release publicado recebe dois arquivos: os composes do VerticeLab, prontos para instalar sem clonar o repositório, e um pacote com o `docker-compose.yml` de cada app do catálogo.
+- **Testes automáticos dos fluxos:** o painel é usado pelo navegador em um servidor descartável, com um comando para todos os fluxos e um para cada. Veja [e2e/README.md](e2e/README.md).
 
 ## v4.0.0 — pré-lançamento em 26/12/2026
 
