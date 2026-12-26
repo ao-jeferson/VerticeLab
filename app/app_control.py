@@ -33,8 +33,9 @@ STATUS_LABELS = {
 
 
 def health(attrs: dict) -> Optional[str]:
-    """healthy, unhealthy ou starting. None quando a imagem não tem verificação de saúde."""
-    return ((attrs.get("State") or {}).get("Health") or {}).get("Status")
+    """healthy, unhealthy ou starting. None sem verificação de saúde ou fora do ar: ao parar, o Docker guarda "unhealthy"."""
+    state = attrs.get("State") or {}
+    return (state.get("Health") or {}).get("Status") if state.get("Status") == "running" else None
 
 
 PLATFORM_PROJECT = "verticelab"
