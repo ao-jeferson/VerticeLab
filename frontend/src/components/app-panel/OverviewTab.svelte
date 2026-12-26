@@ -2,10 +2,11 @@
   // Resumo do app: endereço, imagem, cada container e, para o que veio do Git, a remoção.
   import { readable } from 'svelte/store';
   import { ExternalLink } from 'lucide-svelte';
-  import { containerState, iconSlug, STATES } from '../../lib/apps.js';
+  import { containerState, iconSlug, STATES, statusLabel } from '../../lib/apps.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import DataWarning from '../DataWarning.svelte';
   import RemoveApp from '../RemoveApp.svelte';
+  import RemoveShortcut from './RemoveShortcut.svelte';
   import AppUsage from './AppUsage.svelte';
   import ContainerActions from './ContainerActions.svelte';
   import { apps, appGitops, containers } from '../../lib/live.js';
@@ -41,12 +42,15 @@
       <li>
         <SelfhIcon slug={iconSlug(c.image)} alt="" size={20} />
         <div class="who"><strong>{c.name}</strong><small>{c.image}</small></div>
-        <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{STATES[containerState(c)].label}</span>
+        <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{containerState(c) === 'stopped' ? statusLabel(c.status) : STATES[containerState(c)].label}</span>
         {#if c.url && c.status === 'running'}<a class="open" href={c.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${c.name}`} title={c.url}><ExternalLink size={16} /></a>{/if}
         {#if isAdmin && !app.platform && app.containers.length > 1}<ContainerActions container={c} />{/if}
       </li>
     {/each}
   </ul>
+{:else if app.shortcut}
+  <p>Atalho para um endereço fora deste servidor. O painel só abre o link: não controla nem verifica o que está lá.</p>
+  {#if isAdmin}<RemoveShortcut {app} />{/if}
 {:else}
   <p>Este endereço vem do Traefik, mas o painel não encontrou o container dele. Por isso, daqui só dá para abrir.</p>
 {/if}

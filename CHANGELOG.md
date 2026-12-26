@@ -47,6 +47,9 @@
 - **Apps no Início:** cada app instalado é um cartão, aberto pelo domínio ou pela porta. Apps com vários containers viram um cartão só. Há filtro por nome e estado e um modo compacto.
 - **Painel lateral do app:** o menu do cartão mostra o endereço, a imagem e o estado de cada container.
 - **Controle dos apps:** no painel lateral, administradores iniciam, param e reiniciam o app inteiro ou um container. Mostra também CPU, memória, rede e os logs, com filtro e ao vivo.
+- **Voltar do navegador:** fecha o painel do app, a busca ou a janela aberta, em vez de trocar a tela atrás.
+- **Busca (Ctrl+K):** acha apps, ações, telas, cada bloco das Configurações e apps da Loja, sem diferenciar acentos. O botão Adicionar abre a Loja.
+- **Atalhos externos:** administradores criam cartões no Início para endereços fora do servidor.
 - **Terminal do container:** aba do painel lateral, só para administradores e com a senha a cada abertura. Quem abriu e quando fica registrado em Administração. Substitui o `TERMINAL_TOKEN`.
 - **Painel inteiro no celular:** a aba Mais abre Configurações, Operação, Apps & GitOps, Aparência e UI Kit. Alertas tem tela própria, aberta também pelo sino. A aba Apps abre e controla cada app, e o botão voltar do celular volta de tela.
 

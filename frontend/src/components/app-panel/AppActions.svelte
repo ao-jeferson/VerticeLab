@@ -4,6 +4,7 @@
   import { ACTION_LABELS, appAction } from '../../lib/app-actions.js';
   import Loading from '../Loading.svelte';
   export let app;
+  export let first = ''; // ação já escolhida fora do painel, como na busca
 
   const ICONS = { start: Play, stop: Square, restart: RotateCw };
   let busy = '';
@@ -19,6 +20,7 @@
     catch (e) { msg = e.message; failed = true; }
     busy = '';
   }
+  if (first) run(first);
 </script>
 
 {#each actions as a (a)}
