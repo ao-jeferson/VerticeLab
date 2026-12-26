@@ -1,5 +1,4 @@
 """Sugestões da Loja: python3 -m unittest discover tests"""
-import json
 import random
 import sys
 import unittest
@@ -7,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 import app_data  # noqa: E402
+import catalog  # noqa: E402
 from suggestions import pick_suggestions  # noqa: E402
 
 CATALOG = [{"id": f"app-{i:02d}", "description": "Um app."} for i in range(50)]
@@ -45,17 +45,13 @@ class PickSuggestions(unittest.TestCase):
 
 
 class CuratedApps(unittest.TestCase):
-    """app-details.json: cada app tem descrição breve, imagem e porta, e existe no catálogo."""
+    """Apps conferidos à mão: cada um tem descrição breve, imagem, porta e pastas."""
 
-    DATA = Path(__file__).resolve().parent.parent / "app" / "data"
-
-    def test_dados_completos_e_no_catalogo(self):
-        details = json.loads((self.DATA / "app-details.json").read_text(encoding="utf-8"))
-        ids = {row[1] for row in json.loads((self.DATA / "selfhst-index.json").read_text(encoding="utf-8"))}
+    def test_dados_completos(self):
+        details = {k: a for k, a in catalog.parse(catalog.BUNDLED.read_bytes()).items() if a["origin"] == "curado"}
         self.assertGreater(len(details), 100)
         for app_id, d in details.items():
             with self.subTest(app_id):
-                self.assertIn(app_id, ids)
                 self.assertTrue(0 < len(d["description"]) <= 90)
                 self.assertRegex(d["image"], r"^[a-z0-9./_-]+:[A-Za-z0-9._-]+$")
                 self.assertTrue(1 <= d["port"] <= 65535)

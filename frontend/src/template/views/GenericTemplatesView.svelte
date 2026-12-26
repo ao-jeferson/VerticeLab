@@ -177,7 +177,7 @@
       <div class="icons">
         {#each icons as app (app.id)}
           <button class="token" title={app.id} on:click={() => copy(app.id, `<SelfhIcon slug="${app.id}" size={28} alt="${app.name}" />`)}>
-            <SelfhIcon slug={app.id} size={28} alt="" />
+            <SelfhIcon slug={app.id} url={app.icon} size={28} alt="" />
             <span class="token-text"><strong>{app.name}</strong><code>{copied === app.id ? 'Copiado' : app.id}</code></span>
           </button>
         {:else}
