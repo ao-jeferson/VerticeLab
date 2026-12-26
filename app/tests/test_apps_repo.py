@@ -58,6 +58,78 @@ class AppsRepoTest(unittest.TestCase):
         self.assertEqual(sync.call_count, 1)
         self.assertFalse(main.REPO_DIR.exists())
 
+    def test_restaurar_com_a_versao_fixa_a_imagem_e_da_para_soltar(self):
+        """O compose com a imagem exata não é igual a nenhuma versão: nenhuma é a atual, e aplicar a de origem volta à tag."""
+        git("config", "receive.denyCurrentBranch", "ignore", cwd=self.remote)
+        file = self.remote / "App" / "gitea" / "docker-compose.yml"
+        text = "services:\n  gitea:\n    image: gitea/gitea:latest\n"
+        for extra in ("", "    restart: always\n", "    restart: always\n    cpu_shares: 256\n"):
+            file.write_text(text + extra)
+            git("commit", "-am", "feat(app): publica gitea", cwd=self.remote)
+        self.use(_komodo_sync_and_deploy=lambda *a: ([], ""), _log_activity=lambda *a: None,
+                 _require_session=lambda r: None, _container_exists=lambda n: False)
+        main._app_repo_ready("gitea")
+
+        def shown():
+            return [(v["current"], v["pinned"]) for v in main.app_versions("gitea", None)["versions"]][:3]
+
+        self.assertEqual(shown(), [(True, False), (False, False), (False, False)])
+        middle = main._app_versions("gitea")[1]["sha"]
+        pin = "gitea/gitea:latest@sha256:" + "a" * 64
+        main._apply_app_version("gitea", middle, "ana", True, pins={"gitea": pin})
+        compose = main.REPO_DIR / "App" / "gitea" / "docker-compose.yml"
+        self.assertIn(pin, compose.read_text())
+        self.assertEqual(shown(), [(False, False), (False, True), (False, False)])
+        self.assertEqual(main._git_version("gitea"), middle)
+
+        main._apply_app_version("gitea", middle, "ana", True)
+        self.assertNotIn("sha256", compose.read_text())
+        self.assertEqual(shown(), [(False, False), (True, False), (False, False)])
+
+        # Publicar de novo com a tag também solta a imagem.
+        main._apply_app_version("gitea", middle, "ana", True, pins={"gitea": pin})
+        compose.write_text(text)
+        main._run_git(["add", "."], cwd=main.REPO_DIR)
+        main._commit_and_push("feat(app): publica gitea via VerticeLab")
+        self.assertEqual(shown()[0], (True, False))
+
+
+class DirectHttpsTest(unittest.TestCase):
+    """App que, por IP, só abre na porta HTTPS dele."""
+
+    def setUp(self):
+        app = {"origin": "curado", "port": 8080, "https_port": 8181}
+        for target, value in (("CATALOG", {"calibre": app}), ("DOMAIN", ""), ("_host_ports_in_use", lambda a: (set(), []))):
+            patcher = mock.patch.object(main, target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(main.admin_sync, "read_setting", lambda k: "10.0.0.5")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def container(self, name, ports):
+        bindings = {f"{inside}/tcp": [{"HostIp": "", "HostPort": str(host)}] for inside, host in ports.items()}
+        c = mock.Mock(labels={}, attrs={"HostConfig": {"PortBindings": bindings}})
+        c.name = name
+        return c
+
+    def test_instala_e_abre_pela_porta_https(self):
+        req = main.PublishRequest(app_id="calibre", image="x/calibre:latest", port=8080, volumes=[], options={})
+        compose = main._build_app_compose(req)
+        self.assertIn('- "8080:8181"', compose)
+        self.assertEqual(main._app_url(req, compose), "https://10.0.0.5:8080")
+
+    def test_com_dominio_o_traefik_segue_na_porta_http(self):
+        with mock.patch.object(main, "DOMAIN", "exemplo.com"):
+            req = main.PublishRequest(app_id="calibre", image="x/calibre:latest", port=8080, volumes=[], auth_mode="public", options={})
+            self.assertIn("loadbalancer.server.port=8080", main._build_app_compose(req))
+
+    def test_link_do_container(self):
+        url = lambda name, ports: main._extract_container_url(self.container(name, ports))  # noqa: E731
+        self.assertEqual(url("calibre", {8080: 8082, 8181: 8181}), "https://10.0.0.5:8181")
+        self.assertEqual(url("calibre", {8080: 8082}), "http://10.0.0.5:8082")
+        self.assertEqual(url("outro", {8181: 8181}), "http://10.0.0.5:8181")
+
 
 if __name__ == "__main__":
     unittest.main()

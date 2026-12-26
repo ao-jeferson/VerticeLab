@@ -106,7 +106,8 @@ Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a can
 - **Aviso de app preso a uma imagem:** ao restaurar com a versão antiga, a tela avisa que o app deixa de receber versões novas e diz como voltar. O aviso continua na aba Backup enquanto durar.
 - **Backup com aviso conta como backup:** o Início dizia "Nenhum app com backup" quando o app também grava algum arquivo dentro do container. As pastas estavam copiadas. O aviso continua, com o nome do app.
 - **Restauração interrompida:** se o painel reinicia no meio, a aba Backup diz se os dados de antes foram devolvidos. Antes, mostrava a restauração anterior como se fosse a última.
-- **aria2 e Calibre na Loja:** o aria2 ganhou uma imagem com página e login. O Calibre abria em uma porta que a imagem não usa mais, e agora pede login.
+- **aria2 e Calibre na Loja:** o aria2 ganhou uma imagem com página e login. O Calibre abria em uma porta que a imagem não usa mais, e agora pede login. Sem domínio, o painel abre o Calibre em HTTPS, porque por HTTP a tela dele não aparece. O certificado é do próprio app, e o navegador avisa.
+- **Voltar a atualizar um app restaurado:** a lista de versões mostrava como atual um app preso à imagem do backup, e só oferecia Reaplicar, que mantinha a imagem. Agora ela mostra “imagem fixa” e o botão “Voltar a atualizar”.
 - **Restaurar com a versão do app:** em apps com a tag `latest`, voltar a versão instalava a imagem de hoje com os dados antigos. Agora volta a imagem exata do dia do backup. Cópias feitas antes desta correção não guardam essa informação.
 - **Reaplicar durante um backup:** o painel recusa reaplicar o app ou mudar a proteção dele enquanto há backup ou restauração em andamento. Antes, o app podia abrir com os dados pela metade.
 - **Painel do Traefik fechado:** com domínio, `traefik.<domínio>` abria sem login e mostrava as rotas do servidor. O endereço deixou de existir. Ao atualizar, o painel recria o Traefik uma vez.

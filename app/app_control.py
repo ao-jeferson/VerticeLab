@@ -8,8 +8,8 @@ import docker
 LOOPBACK = ("127.", "::1")
 
 
-def published_port(attrs: dict) -> Optional[int]:
-    """Porta TCP que o container publica no host. A menor porta interna vem primeiro.
+def published_port(attrs: dict, only: Optional[int] = None) -> Optional[int]:
+    """Porta TCP que o container publica no host. A menor porta interna vem primeiro; `only` procura só uma.
 
     HostConfig guarda a configuração mesmo com o container parado. NetworkSettings só existe
     com ele rodando, mas é a única fonte quando o Docker sorteia a porta do host.
@@ -17,7 +17,7 @@ def published_port(attrs: dict) -> Optional[int]:
     for section, key in (("NetworkSettings", "Ports"), ("HostConfig", "PortBindings")):
         ports = (attrs.get(section) or {}).get(key) or {}
         for spec in sorted(ports, key=lambda p: int(p.split("/")[0])):
-            if spec.endswith(("/udp", "/sctp")):
+            if spec.endswith(("/udp", "/sctp")) or only and spec.split("/")[0] != str(only):
                 continue
             for binding in ports[spec] or []:
                 host_port = str(binding.get("HostPort") or "")

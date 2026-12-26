@@ -11,6 +11,11 @@ test('voltar aponta para a versão mais antiga e avançar para a mais nova', () 
   assert.equal(forward.sha, 'c');
 });
 
+test('com a imagem fixa, voltar e avançar partem da versão de origem', () => {
+  const { back, forward } = neighbors({ versions: [v('c'), { ...v('b'), pinned: true }, v('a')], can_back: true, can_forward: true });
+  assert.deepEqual([back.sha, forward.sha], ['a', 'c']);
+});
+
 test('sem destino nas pontas do histórico', () => {
   assert.equal(neighbors({ versions: [v('b', true), v('a')], can_back: true, can_forward: false }).forward, null);
   assert.equal(neighbors({ versions: [v('b'), v('a', true)], can_back: false, can_forward: true }).back, null);

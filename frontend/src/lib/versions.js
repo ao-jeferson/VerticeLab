@@ -3,7 +3,7 @@
 
 // Versões vizinhas da atual: destino de "Voltar" (mais antiga) e de "Avançar" (mais nova).
 export function neighbors({ versions, can_back, can_forward }) {
-  const pos = versions.findIndex((v) => v.current);
+  const pos = versions.findIndex((v) => v.current || v.pinned);
   return {
     back: can_back ? versions[pos + 1] ?? null : null,
     forward: can_forward ? versions[pos - 1] ?? null : null,

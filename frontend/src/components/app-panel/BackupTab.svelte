@@ -97,7 +97,7 @@
   {/each}
   {#if data.pinned?.length}
     <div class="vl-alert vl-alert-amber" role="status">
-      <strong>Este app não recebe versões novas.</strong> {data.pinned.join(', ')} usa uma imagem exata, como acontece depois de restaurar com a versão antiga. Para voltar a atualizar, aplique em Apps & GitOps a versão que estava em uso antes da restauração. Faça um backup antes: a versão nova pode alterar os dados.
+      <strong>Este app não recebe versões novas.</strong> {data.pinned.join(', ')} usa uma imagem exata, como acontece depois de restaurar com a versão antiga. Faça um backup e depois use <strong>Voltar a atualizar</strong>, nas versões do app em Apps & GitOps. Se esse botão não aparecer, publique o app de novo com a imagem sem o trecho <code>@sha256</code>.
     </div>
   {/if}
   {#if data.same_disk}
@@ -164,7 +164,7 @@
     {#if otherVersion(restoring)}
       <label class="check"><input type="checkbox" bind:checked={withVersion} disabled={busy} /> Voltar também para a versão do app daquela data</label>
       {#if withVersion}
-        <p class="muted">O app fica preso à imagem daquela data e deixa de receber versões novas, até você aplicar outra versão em Apps & GitOps.</p>
+        <p class="muted">O app fica preso à imagem daquela data e deixa de receber versões novas, até você usar “Voltar a atualizar” em Apps & GitOps.</p>
       {:else}
         <p class="muted">A versão atual vai abrir dados de outra versão. Alguns apps não aceitam isso.</p>
       {/if}
