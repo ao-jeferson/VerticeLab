@@ -20,7 +20,7 @@ USER_ROUTES = {
         "/api/containers", "/api/routes", "/api/shortcuts", "/api/groups",
         "/api/apps", "/api/apps/{}/usage", "/api/apps/{}/gitops", "/api/apps/{}/versions",
         "/api/catalog", "/api/catalog/{}",
-        "/api/backups", "/api/app-backups", "/api/history", "/api/activity",
+        "/api/backups", "/api/app-backups", "/api/app-updates", "/api/history", "/api/activity",
         "/api/alerts", "/api/alerts/history",
         "/api/wallpapers", "/api/wallpapers/{}",
         "/api/notifications/push/key",
