@@ -1363,7 +1363,7 @@ PGID=1000</textarea>
       out.scrollTop = out.scrollHeight;
     }
     function termSend(text) {
-      if (termSocket && termSocket.readyState === WebSocket.OPEN) termSocket.send(text);
+      if (termSocket && termSocket.readyState === WebSocket.OPEN) termSocket.send(JSON.stringify({ type: "input", data: text }));
     }
     function termSubmit(event) {
       if (event.key !== "Enter") return;
@@ -1374,12 +1374,8 @@ PGID=1000</textarea>
     }
     function openTerminal(name) {
       toggleMenu(name);
-      let token = sessionStorage.getItem("vl_terminal_token");
-      if (!token) {
-        token = window.prompt("Token do terminal (TERMINAL_TOKEN do infra/.env):");
-        if (!token) return;
-        sessionStorage.setItem("vl_terminal_token", token);
-      }
+      const password = window.prompt("Sua senha de administrador, para abrir o terminal:");
+      if (!password) return;
       closeTerminal(true);
       document.getElementById("term-title").textContent = `Terminal — ${name}`;
       document.getElementById("term-out").textContent = "";
@@ -1388,9 +1384,11 @@ PGID=1000</textarea>
       m.classList.add("flex");
       const proto = location.protocol === "https:" ? "wss" : "ws";
       termSocket = new WebSocket(`${proto}://${location.host}/ws/terminal/${encodeURIComponent(name)}`);
-      termSocket.onopen = () => termSocket.send(JSON.stringify({ token }));
+      termSocket.onopen = () => termSocket.send(JSON.stringify({ password }));
       termSocket.onmessage = e => {
-        if (e.data.includes("[acesso negado]")) sessionStorage.removeItem("vl_terminal_token");
+        // A primeira resposta é um aviso em JSON; o resto é a saída do terminal.
+        if (e.data === '{"ready": true}') return;
+        if (e.data.startsWith('{"error"')) { termWrite(JSON.parse(e.data).error); return; }
         termWrite(e.data);
       };
       termSocket.onclose = () => { termWrite("\n[sessão encerrada]\n"); termSocket = null; };

@@ -24,7 +24,7 @@ export async function waitDeploy(id, keepGoing = () => true, { fetcher = api, in
 
 // Resultado mostrado na tela depois da espera, a partir da resposta da publicação.
 export function deployResult(published, deploy, name) {
-  if (deploy.state === 'ok') return { ...published, message: `${name} instalado${published.url ? `. Endereço: ${published.url}` : ''}.` };
+  if (deploy.state === 'ok') return { ...published, message: `${name} instalado.` };
   if (deploy.state === 'failed') {
     return { ...published, failed: true, message: `${name} foi para o Git, mas a instalação falhou. ${deploy.error}` };
   }

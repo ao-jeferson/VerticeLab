@@ -4,10 +4,12 @@
 //   show: (app) => …   só aparece quando se aplica; sem ele, vale para todo app com container
 import LogsTab from './LogsTab.svelte';
 import OverviewTab from './OverviewTab.svelte';
+import TerminalTab from './TerminalTab.svelte';
 
 export const TABS = [
   { id: 'geral', label: 'Geral', component: OverviewTab, show: () => true },
   { id: 'logs', label: 'Logs', component: LogsTab },
+  { id: 'terminal', label: 'Terminal', component: TerminalTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
 ];
 
 const hasContainer = (app) => app.containers.length > 0;
