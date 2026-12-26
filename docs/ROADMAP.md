@@ -43,7 +43,7 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 
 ## Próximas Versões
 
-### v4.0.0 — Versão estável (lançada em 26/12/2026)
+### v4.0.0 — Versão estável (pré-lançamento em 26/12/2026)
 - [x] **Widgets na tela inicial:** tempo e bloco de notas.
 - [x] **Backup por app:** agenda e restauração. Conferido na VM, com o Komodo e o Kopia reais.
 - [x] **Trocar a própria senha** pelo painel novo, e as funções que ainda só existem em `/legado`.
@@ -52,7 +52,8 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 - [x] **Testes sem falhas intermitentes.**
 - [ ] **Conferência final em uma VM:** atualização, backup e restauração passaram. Faltam a instalação limpa pelo `install.sh`, a Loja com o catálogo público e a tela do Calibre.
 - [x] **Domínio com HTTPS** marcado como experimental. Falta testar com um domínio real.
-- [x] **Lançamento:** a [conferência](RELEASE.md#conferência-da-400) dos itens abertos continua depois dele.
+- [x] **Pré-lançamento** `v4.0.0` publicado no GitHub.
+- [ ] **Versão estável:** terminar a [conferência](RELEASE.md#conferência-da-400) e os testes automáticos dos fluxos. Se algo no código mudar até lá, ela sai como 4.0.1.
 
 ### Também em andamento
 - **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir.
