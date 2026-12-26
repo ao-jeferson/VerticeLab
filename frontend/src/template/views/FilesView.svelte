@@ -1,0 +1,171 @@
+<script>
+  // Arquivos do servidor, dentro das pastas liberadas. Só administradores; as regras ficam em app/host_files.py.
+  import { onMount } from 'svelte';
+  import { ChevronRight, File, FilePlus, Folder, FolderCog, FolderPlus, Link2, Lock, RotateCw } from 'lucide-svelte';
+  import { api } from '../../lib/api.js';
+  import { breadcrumbs, joinPath, rootOf } from '../../lib/files.js';
+  import { formatBytes } from '../../lib/format.js';
+  import { fileDraft, filesPath } from '../store.js';
+  import Loading from '../../components/Loading.svelte';
+  import FileEditor from '../../components/files/FileEditor.svelte';
+  import NewItem from '../../components/files/NewItem.svelte';
+  import FolderRoots from '../../components/files/FolderRoots.svelte';
+
+  let roots = [], bases = [], dir = null;
+  let loading = true, error = '', info = '';
+  let creating = ''; // 'file', 'dir' ou ''
+  let choosingRoots = false;
+  let request = 0;
+
+  async function open(path) {
+    const mine = ++request;
+    loading = true; error = ''; info = '';
+    try {
+      const result = await api(`/api/files?path=${encodeURIComponent(path)}`);
+      if (mine !== request) return;
+      dir = result;
+      filesPath.set(result.path);
+    } catch (e) {
+      if (mine === request) error = e.message;
+    } finally { if (mine === request) loading = false; }
+  }
+
+  async function start() {
+    loading = true; error = '';
+    try {
+      ({ roots, bases } = await api('/api/files/roots'));
+      const first = $filesPath && rootOf($filesPath, roots) ? $filesPath : roots[0];
+      if (first) return await open(first);
+    } catch (e) { error = e.message; }
+    loading = false;
+  }
+
+  function openEntry(entry) {
+    const path = joinPath(dir.path, entry.name);
+    if (entry.kind === 'dir') open(path);
+    else fileDraft.set({ path });
+  }
+
+  const locked = (e) => e.protected || (e.kind !== 'dir' && e.kind !== 'file');
+  const reason = (e) => e.protected ? 'Protegido: guarda segredos ou dados internos da plataforma'
+    : e.kind === 'link' ? 'Link simbólico: o painel não abre' : 'Item especial: o painel não abre';
+  const when = (seconds) => new Date(seconds * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+  function rootsSaved(list) {
+    roots = list;
+    choosingRoots = false;
+    if (!dir || !rootOf(dir.path, roots)) { dir = null; filesPath.set(''); if (roots.length) open(roots[0]); }
+  }
+
+  async function created(message) {
+    creating = '';
+    await open(dir.path);
+    info = message;
+  }
+
+  onMount(start);
+
+  $: root = dir && rootOf(dir.path, roots);
+  $: crumbs = root ? breadcrumbs(dir.path, root) : [];
+</script>
+
+<section class="page">
+  <div class="page-head">
+    <div>
+      <h1>Arquivos</h1>
+      <p>Pastas do servidor liberadas para o painel.</p>
+    </div>
+    <button type="button" class="vl-btn" on:click={() => (choosingRoots = true)}><FolderCog size={15} /> Pastas liberadas</button>
+  </div>
+
+  {#if roots.length > 1}
+    <div class="roots" role="group" aria-label="Pastas liberadas">
+      {#each roots as r (r)}
+        <button type="button" class="vl-btn vl-btn-sm" class:active={r === root} aria-pressed={r === root} on:click={() => open(r)}>{r}</button>
+      {/each}
+    </div>
+  {/if}
+
+  <div class="panel vl-glass">
+    {#if dir}
+      <div class="bar">
+        <nav class="crumbs" aria-label="Caminho">
+          {#each crumbs as c, i (c.path)}
+            {#if i}<ChevronRight size={13} aria-hidden="true" />{/if}
+            <button type="button" aria-current={i === crumbs.length - 1 ? 'page' : undefined} on:click={() => open(c.path)}>{c.label}</button>
+          {/each}
+        </nav>
+        <div class="actions">
+          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'file')}><FilePlus size={14} /> Novo arquivo</button>
+          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'dir')}><FolderPlus size={14} /> Nova pasta</button>
+          <button type="button" class="vl-btn vl-btn-sm" aria-label="Atualizar" title="Atualizar" disabled={loading} on:click={() => open(dir.path)}><RotateCw size={14} /></button>
+        </div>
+      </div>
+    {/if}
+
+    {#if error}<p class="vl-alert vl-alert-red" role="alert">{error}</p>{/if}
+    {#if info}<p class="vl-alert vl-alert-green" role="status">{info}</p>{/if}
+
+    {#if loading && !dir}
+      <Loading text="Lendo a pasta…" />
+    {:else if dir}
+      <ul class="entries" class:loading aria-busy={loading}>
+        {#each dir.entries as e (e.kind + e.name)}
+          <li>
+            <button type="button" class="entry" disabled={loading || locked(e)} title={locked(e) ? reason(e) : undefined} on:click={() => openEntry(e)}>
+              <span class="icon" class:folder={e.kind === 'dir'}>
+                {#if e.protected}<Lock size={17} />{:else if e.kind === 'dir'}<Folder size={17} />{:else if e.kind === 'link'}<Link2 size={17} />{:else}<File size={17} />{/if}
+              </span>
+              <span class="name">{e.name}{#if locked(e)}<small>{reason(e)}</small>{/if}</span>
+              <span class="size">{e.kind === 'file' ? formatBytes(e.size) : ''}</span>
+              <span class="date">{when(e.mtime)}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if !dir.entries.length}<div class="vl-empty"><Folder size={22} /><p>Pasta vazia.</p></div>{/if}
+      {#if dir.truncated}<p class="muted">A pasta tem itens demais. Mostrando {dir.entries.length} deles.</p>{/if}
+    {:else if !roots.length && !error}
+      <div class="vl-empty"><FolderCog size={22} /><p>Nenhuma pasta liberada. Escolha em Pastas liberadas.</p></div>
+    {:else if error}
+      <div><button type="button" class="vl-btn" on:click={start}>Tentar de novo</button></div>
+    {/if}
+  </div>
+</section>
+
+{#if $fileDraft}
+  {#key $fileDraft.path}<FileEditor onSaved={() => dir && open(dir.path)} />{/key}
+{/if}
+{#if creating}<NewItem kind={creating} dir={dir.path} onCreated={created} onClose={() => (creating = '')} />{/if}
+{#if choosingRoots}<FolderRoots {roots} {bases} onSaved={rootsSaved} onClose={() => (choosingRoots = false)} />{/if}
+
+<style>
+  .page { display: flex; flex-direction: column; gap: 16px; }
+  .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 22px; }
+  p { margin: 0; }
+  .page-head p, .muted { font-size: 12.5px; color: var(--vl-text-muted); }
+  .roots, .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .roots .active { border-color: var(--vl-accent); color: var(--vl-accent-text); }
+  .panel { padding: 16px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; color: var(--vl-text-muted); }
+  .crumbs button { padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--vl-accent-text); font: inherit; font-size: 13.5px; overflow-wrap: anywhere; text-align: left; cursor: pointer; }
+  .crumbs button:hover { background: var(--vl-surface-hover); }
+  .crumbs button[aria-current] { color: var(--vl-text); font-weight: 600; }
+  .entries { list-style: none; margin: 0; padding: 0; }
+  .entries.loading { opacity: 0.6; }
+  li + li { border-top: 1px solid var(--vl-border); }
+  .entry { display: grid; grid-template-columns: 20px minmax(0, 1fr) 90px 130px; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--vl-text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+  .entry:hover:not(:disabled) { background: var(--vl-surface-hover); }
+  .entry:disabled { cursor: default; }
+  .icon { display: grid; color: var(--vl-text-muted); }
+  .icon.folder { color: var(--vl-accent-text); }
+  .name { overflow-wrap: anywhere; }
+  .name small { display: block; font-size: 12px; color: var(--vl-text-muted); }
+  .size, .date { font-size: 12.5px; color: var(--vl-text-muted); text-align: right; white-space: nowrap; }
+  button:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: -2px; }
+  :global(.mobile-shell) .entry { grid-template-columns: 20px minmax(0, 1fr) auto; min-height: 48px; }
+  :global(.mobile-shell) .date { display: none; }
+  :global(.mobile-shell) .crumbs button { min-height: 36px; }
+</style>

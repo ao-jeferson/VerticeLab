@@ -6,11 +6,16 @@ e o remove ao terminar. Passe comandos fixos no código: quem escolhe os argumen
 controla o que roda no host.
 """
 
+import json
+import threading
 import uuid
-from typing import NamedTuple
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import BinaryIO, NamedTuple
 
 import docker
 import requests
+from docker.utils.socket import frames_iter
 
 UI_CONTAINER = "verticelab-ui"
 LABEL = "verticelab.helper"
@@ -66,6 +71,95 @@ def run(
         return Result(code, stdout, stderr)
     finally:
         container.remove(force=True)
+
+
+class Reply(NamedTuple):
+    header: dict
+    body: Iterator[bytes]
+
+
+@contextmanager
+def exchange(
+    argv: list[str],
+    request: dict,
+    *,
+    mount: docker.types.Mount,
+    body: BinaryIO | None = None,
+    timeout: float = 30,
+    cap_add: tuple[str, ...] = (),
+):
+    """Troca dados com argv: uma linha JSON e, se houver, bytes, nos dois sentidos.
+
+    O conteúdo passa pela conexão com o Docker e não fica nos logs do container.
+    Levanta TimeoutError no prazo, RuntimeError se argv morrer sem responder e
+    docker.errors.DockerException se o container não subir.
+    """
+    client = docker.from_env()
+    image = client.containers.get(UI_CONTAINER).attrs["Image"]
+    container = client.containers.create(
+        image,
+        command=argv,
+        labels={LABEL: OWNER},
+        network_mode="none",
+        read_only=True,
+        security_opt=["no-new-privileges"],
+        cap_drop=["ALL"],
+        cap_add=list(cap_add),
+        mounts=[mount],
+        stdin_open=True,
+        log_config=docker.types.LogConfig(type="none"),
+    )
+    expired = threading.Event()
+
+    def expire() -> None:
+        expired.set()
+        container.remove(force=True)  # Fecha a conexão e destrava a leitura.
+
+    timer = threading.Timer(timeout, expire)
+    sock = None
+    try:
+        sock = client.api.attach_socket(container.id, params={"stdin": 1, "stdout": 1, "stderr": 1, "stream": 1})
+        container.start()
+        timer.start()
+        stderr = bytearray()
+
+        def stdout() -> Iterator[bytes]:
+            for stream, data in frames_iter(sock, tty=False):
+                if stream == 1:
+                    yield data
+                else:
+                    stderr.extend(data[:4000])
+            if expired.is_set():
+                raise TimeoutError(f"{argv[0]} não terminou em {timeout:g} s")
+
+        try:
+            sock._sock.sendall(json.dumps(request).encode() + b"\n")
+            while body and (chunk := body.read(256 * 1024)):
+                sock._sock.sendall(chunk)
+        except OSError:
+            pass  # O processo terminou antes de ler tudo: a resposta diz por quê.
+        output = stdout()
+        head = b""
+        while b"\n" not in head:
+            chunk = next(output, None)
+            if chunk is None:
+                raise RuntimeError(stderr.decode("utf-8", "replace").strip() or "sem resposta")
+            head += chunk
+        line, _, rest = head.partition(b"\n")
+
+        def content() -> Iterator[bytes]:
+            if rest:
+                yield rest
+            yield from output
+
+        yield Reply(json.loads(line), content())
+    finally:
+        timer.cancel()
+        if sock is not None:
+            sock.close()
+        if not expired.is_set():
+            container.remove(force=True)
+        client.close()
 
 
 def remove_leftovers() -> None:

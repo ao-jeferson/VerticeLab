@@ -420,27 +420,7 @@
 
     <!-- TAB: ARQUIVOS -->
     <div id="view-files" class="hidden space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-semibold">Explorador de Arquivos <span class="text-xs text-slate-400 font-normal">(/srv/stacks)</span></h2>
-        <div class="flex gap-2 text-xs">
-          <button onclick="goBackFiles()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">← Voltar</button>
-          <button onclick="loadFiles('')" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">🏠 Raiz</button>
-          <button onclick="loadFiles(currentFilesPath)" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">↻ Atualizar</button>
-        </div>
-      </div>
-      <div id="files-breadcrumb" class="text-xs text-cyan-400 flex flex-wrap gap-1 items-center bg-slate-900 px-3 py-2 rounded-lg border border-slate-800"></div>
-      <div id="files-list" class="bg-slate-900 border border-slate-800 rounded-xl divide-y divide-slate-800 text-sm"></div>
-      <div id="file-viewer" class="hidden bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
-          <span id="viewer-name" class="font-mono text-xs text-indigo-400"></span>
-          <div class="flex gap-2">
-            <span id="viewer-dirty" class="hidden text-xs text-amber-400 self-center">● não salvo</span>
-            <button onclick="saveCurrentFile()" class="text-xs px-3 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white">Salvar (Ctrl+S)</button>
-            <button onclick="closeFileViewer()" class="text-xs text-zinc-400 hover:text-white">Fechar</button>
-          </div>
-        </div>
-        <textarea id="viewer-content" oninput="markFileDirty()" onkeydown="handleEditorKey(event)" rows="14" class="w-full bg-zinc-950 p-3 rounded text-xs font-mono text-zinc-300 border border-zinc-800 focus:outline-none focus:border-indigo-500"></textarea>
-      </div>
+      <p class="text-sm text-slate-300">Os arquivos agora ficam no painel novo, só para administradores: <a href="/" class="text-cyan-400 underline">abra o painel</a> e escolha <strong>Arquivos</strong> no menu.</p>
     </div>
 
     <!-- TAB: ADMINISTRAÇÃO -->
@@ -609,7 +589,7 @@
         <ul class="space-y-2 text-sm text-slate-300">
           <li>1. <strong>Webhook GitHub → Komodo:</strong> Configurar webhook no repo privado apontando para <code>https://komodo.&lt;dominio&gt;/listener/github</code>.</li>
           <li>2. <strong>Segredos (.env) no Komodo:</strong> Cadastrar variáveis sensíveis criptografadas nas stacks dentro do Komodo.</li>
-          <li>3. <strong>File Manager:</strong> Ativo na aba <em>Arquivos</em> (somente leitura segura em <code>/srv/stacks</code>).</li>
+          <li>3. <strong>File Manager:</strong> Em <em>Arquivos</em>, no painel novo, só para administradores.</li>
           <li>4. <strong>Cloudflare Access (Zero Trust):</strong> Proteger <code>vertice</code>, <code>komodo</code>, <code>traefik</code> e <code>kopia</code> com login Google/GitHub.</li>
           <li>5. <strong>Backup no Kopia:</strong> Agendar snapshot diário de <code>/data/stacks</code> para Google Drive / S3 / HD externo.</li>
         </ul>
@@ -929,7 +909,6 @@ PGID=1000</textarea>
     let searchTimer = null;
     let activeCategory = "";
     let categoryCounts = {};
-    let currentFilesPath = "";
     let currentPage = 1;
 
     const CATEGORIES = ["", "Mídia", "Downloads & *Arr", "IA & LLMs", "Produtividade", "Segurança", "Monitoramento", "Rede/DNS", "Backup & Storage", "Desenvolvimento & Git", "Banco de Dados", "Automação", "Utilitários", "Outros"];
@@ -947,7 +926,6 @@ PGID=1000</textarea>
           : "flex flex-col items-center text-slate-400";
       });
       if (tab === "monitor") { loadRoutes(); loadHistory(); loadNetworkAndDns(); loadSmart(); }
-      if (tab === "files") loadFiles("");
       if (tab === "admin") loadAdmin();
     }
 
@@ -1450,81 +1428,6 @@ PGID=1000</textarea>
     loadContainers();
     }
 
-    let currentEditingFilePath = "";
-
-    async function loadFiles(path) {
-      currentFilesPath = path;
-      const res = await fetch(`/api/files?path=${encodeURIComponent(path)}`);
-      const data = await res.json();
-      if (data.type === "file") {
-        currentEditingFilePath = path;
-        document.getElementById("viewer-name").textContent = data.name;
-        document.getElementById("viewer-content").value = data.content;
-        setFileDirty(false);
-        document.getElementById("file-viewer").classList.remove("hidden");
-        return;
-      }
-      const parts = data.path === "." ? [] : data.path.split("/");
-      let acc = "";
-      const crumbs = [`<button onclick="loadFiles('')" class="hover:underline">/</button>`];
-      for (const p of parts) {
-        acc = acc ? `${acc}/${p}` : p;
-        crumbs.push(`<span>/</span><button onclick="loadFiles('${acc}')" class="hover:underline">${p}</button>`);
-      }
-      document.getElementById("files-breadcrumb").innerHTML = crumbs.join(" ");
-      document.getElementById("files-list").innerHTML = data.entries.map(e => {
-        const nextPath = data.path === "." ? e.name : `${data.path}/${e.name}`;
-        return `
-          <button onclick="loadFiles('${nextPath}')" class="w-full px-4 py-2.5 flex items-center justify-between hover:bg-slate-800/60 text-left">
-            <span>${e.is_dir ? "📁" : "📄"} ${e.name}</span>
-            <span class="text-xs text-slate-500">${e.is_dir ? "pasta" : `${e.size} B`}</span>
-          </button>
-        `;
-      }).join("") || `<div class="p-4 text-slate-500">Pasta vazia.</div>`;
-    }
-
-    async function saveCurrentFile() {
-      if (!currentEditingFilePath) return;
-      const content = document.getElementById("viewer-content").value;
-      const res = await fetch("/api/files/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: currentEditingFilePath, content })
-      });
-      const data = await res.json();
-      if (!res.ok) return showToast(data.detail || "Erro ao salvar", true);
-      setFileDirty(false);
-      showToast(data.message);
-    }
-
-    let fileDirty = false;
-    function setFileDirty(value) {
-      fileDirty = value;
-      document.getElementById("viewer-dirty").classList.toggle("hidden", !value);
-    }
-    function markFileDirty() { setFileDirty(true); }
-    function handleEditorKey(event) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        saveCurrentFile();
-      }
-    }
-    async function closeFileViewer() {
-      if (fileDirty) {
-        const ok = await askConfirm("Há alterações não salvas neste arquivo. Descartar?", "Descartar", true);
-        if (!ok) return;
-      }
-      setFileDirty(false);
-      document.getElementById("file-viewer").classList.add("hidden");
-    }
-
-    function goBackFiles() {
-      if (!currentFilesPath || currentFilesPath === ".") return loadFiles("");
-      const parts = currentFilesPath.split("/");
-      parts.pop();
-      loadFiles(parts.join("/"));
-    }
-
     async function saveAdminConfig() {
       const payload = {
         domain: document.getElementById("cfg-domain").value,
@@ -1829,7 +1732,7 @@ ${appNets}
       const list = document.getElementById("sys-activity");
       list.innerHTML = (data.activity || []).length
         ? data.activity.map(a => `<li><span class="text-zinc-500">${escHtml(new Date(a.time).toLocaleTimeString("pt-BR"))}</span> · ${escHtml(a.action)} — ${escHtml(a.detail)}</li>`).join("")
-        : `<li class="text-zinc-500">Nenhuma atividade nesta sessão do servidor.</li>`;
+        : `<li class="text-zinc-500">Nenhuma atividade registrada.</li>`;
     }
 
     async function loadBackups() {

@@ -147,11 +147,17 @@ def _on_host(script: str, *args: str, timeout: float = 30) -> str:
     return result.stdout
 
 
+# Quem quiser acompanhar as ações recebe cada registro. Definido pelo main.py.
+on_record = None
+
+
 def record(actor: str, action: str, status: str) -> None:
     AUDIT_FILE.parent.mkdir(parents=True, exist_ok=True)
     entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "actor": actor, "action": action, "status": status}
     with AUDIT_FILE.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    if on_record:
+        on_record(entry)
 
 
 def audit(limit: int = 30) -> list[dict]:

@@ -44,6 +44,24 @@ auxiliar privilegiado, que entra no sistema do host como root, roda um comando f
 - **Quem obtém a senha de um administrador pode desligar o servidor.** No modo só por IP
   a senha trafega em HTTP: use na rede local ou por VPN.
 
+## Arquivos do servidor
+
+A tela Arquivos lista, lê e grava arquivos do host. Só administradores usam.
+
+- **O que alcança:** `/srv/stacks`, onde ficam os dados dos apps. Um administrador pode
+  liberar outras pastas, com a senha, dentro de `/srv`, `/opt`, `/mnt` e `/media`, porque os
+  dados dos apps nem sempre ficam em `/srv/stacks`. Sistema, Docker e contas (`/etc`,
+  `/var`, `/root`, `/home`) ficam sempre de fora.
+- **O que fica protegido** mesmo dentro de uma pasta liberada: a pasta da instalação do
+  VerticeLab (com o `infra/.env`), os dados do Komodo e do Kopia, `/srv/backups`, arquivos
+  `.env`, `.git`, `.ssh`, chaves e certificados. A proteção é por nome e local: um segredo
+  dentro de outro arquivo, como um `config.yml`, aparece normalmente.
+- **Links simbólicos não são seguidos** em nenhuma parte do caminho.
+- O painel não monta essas pastas. Cada operação cria um container auxiliar sem rede, com
+  acesso somente leitura para ler, que roda um programa fixo e é removido.
+- O editor abre até 1 MB e avisa antes de gravar por cima de uma mudança feita por fora.
+- O que é criado, alterado ou recusado fica em `host-audit.jsonl`, sem o conteúdo.
+
 ## Recomendações mínimas
 
 - Proteja as rotas administrativas (VerticeLab, Komodo, Traefik, Kopia) com

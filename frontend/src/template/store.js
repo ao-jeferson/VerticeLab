@@ -77,3 +77,7 @@ export const searchOpen = writable(false); // busca geral (Ctrl+K)
 export const shortcutForm = writable(false); // formulário de atalho externo
 export const settingsSection = writable('geral');
 export const storeApp = writable(null); // app escolhido fora da Loja, para abrir direto na instalação
+// Arquivo aberto no editor: { path, content, original, crlf, version } ou null.
+// Fica aqui para o texto não se perder se a tela for trocada com o editor aberto.
+export const fileDraft = writable(null);
+export const filesPath = writable(''); // última pasta aberta em Arquivos
