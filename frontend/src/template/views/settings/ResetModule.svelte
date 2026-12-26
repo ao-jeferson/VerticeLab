@@ -29,6 +29,7 @@
 
 <style>
   .panel { padding: 18px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
+  .panel > .vl-btn { align-self: flex-start; }
   .panel-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
   .muted { margin: 0; font-size: 13px; color: var(--vl-text-muted); display: flex; gap: 6px; align-items: center; }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }

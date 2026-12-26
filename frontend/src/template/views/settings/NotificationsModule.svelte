@@ -116,14 +116,13 @@
   .wide { grid-column: 1 / -1; }
   .panel-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
   .muted { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
-  .channels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 24px 20px; }
   .channel { display: flex; flex-direction: column; gap: 10px; }
   .channel h4 { margin: 0; font-size: 14px; }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--vl-text-muted); }
   .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  @media (max-width: 900px) { .channels { grid-template-columns: 1fr; } }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .channels { grid-template-columns: minmax(0, 1fr); }
 </style>

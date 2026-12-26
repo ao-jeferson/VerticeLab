@@ -245,7 +245,7 @@
     cursor: pointer;
   }
 
-  .link-btn { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+  .link-btn { background: none; border: 0; padding: 0; cursor: pointer; }
   .link-muted {
     color: var(--vl-text-muted);
   }
@@ -410,7 +410,8 @@
   .dot.muted { background: var(--vl-text-dim); }
 
   @media (max-width: 1100px) {
-    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-grid { display: flex; flex-wrap: wrap; }
+    .kpi-grid > :global(*) { flex: 1 1 200px; }
     .bottom-grid { grid-template-columns: 1fr; }
   }
 </style>

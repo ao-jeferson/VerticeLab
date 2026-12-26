@@ -23,20 +23,20 @@ export const TEXT_COLORS = [
 export const WALLPAPERS = [
   {
     id: 'green-coupe',
-    name: 'Coupe verde clássico',
-    subtitle: 'Vintage · 1972',
+    name: 'Porsche preto',
+    subtitle: 'Panamera Turbo',
     url: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1920&q=80',
   },
   {
     id: 'red-ferrari',
-    name: 'Ferrari vermelho',
-    subtitle: 'Ferrari 458 · Itália',
+    name: 'Ferrari vermelha',
+    subtitle: 'Carro esportivo',
     url: 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1920&q=80',
   },
   {
     id: 'blue-rally',
-    name: 'Rally azul',
-    subtitle: 'Subaru WRX STI',
+    name: 'Lamborghini branca',
+    subtitle: 'Carro esportivo',
     url: 'https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1920&q=80',
   },
   {
@@ -47,8 +47,8 @@ export const WALLPAPERS = [
   },
   {
     id: 'mountain-road',
-    name: 'Estrada nas montanhas',
-    subtitle: 'Alpes suíços',
+    name: 'Vale nas montanhas',
+    subtitle: 'Natureza',
     url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80',
   },
   {

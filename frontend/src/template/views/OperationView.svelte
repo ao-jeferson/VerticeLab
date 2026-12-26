@@ -180,7 +180,7 @@
     justify-content: space-between;
     padding: 12px 16px;
     border-radius: 12px;
-    border-color: rgba(239, 68, 68, 0.35);
+    border-color: var(--vl-red);
     background: linear-gradient(var(--vl-red-soft), var(--vl-red-soft)), var(--vl-surface);
     gap: 12px;
     flex-wrap: wrap;
@@ -201,6 +201,7 @@
 
   .alert-chips {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -212,7 +213,7 @@
 
   .page-head h1 {
     margin: 0;
-    font-size: 22px;
+    font-size: 24px;
   }
 
   .page-head p {
@@ -228,7 +229,7 @@
 
   .hosts-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
     gap: 14px;
   }
 
@@ -391,7 +392,6 @@
   }
 
   @media (max-width: 1100px) {
-    .hosts-grid,
     .ops-bottom {
       grid-template-columns: 1fr;
     }
