@@ -2228,7 +2228,7 @@ def publish_app(req: PublishRequest):
     if komodo_warnings:
         msg = f"App {req.app_id} enviada para o Git, mas o Komodo não confirmou o deploy: " + "; ".join(komodo_warnings)
     else:
-        msg = f"App {req.app_id} enviada para o Git e enviada ao Komodo para deploy em {url}"
+        msg = f"App {req.app_id} enviada para o Git e enviada ao Komodo para deploy"
     if not DOMAIN and req.auth_mode == "auth":
         msg += ". Sem domínio, o app abre direto pela porta, sem a tela de login do Authelia"
     if folder_warning:

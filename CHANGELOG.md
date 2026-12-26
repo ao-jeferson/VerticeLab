@@ -17,8 +17,9 @@
 - **Acesso direto ao domínio:** opção no assistente para usar HTTPS com Let's Encrypt, sem Cloudflare Tunnel.
 - **Domínio opcional:** sem domínio, o acesso é pelo IP. O Komodo abre na porta 9120 e cada app publicado recebe uma porta própria.
 - **Endereços de acesso:** o assistente mostra os links locais e públicos, para copiar ou baixar. Os IPs do servidor já aparecem na etapa Acesso.
-- **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular.
+- **Loja no painel novo:** busca, categorias e instalação com revisão do `docker-compose.yml` antes de publicar, no desktop e na aba Loja do celular. Ao terminar, o endereço do app abre em nova aba.
 - **Sugestões de apps:** o Início e a Loja mostram apps sorteados do catálogo a cada entrada, sem os já instalados e com uma breve descrição. Tocar em um abre a instalação.
+- **Ícones legíveis:** ícones de apps que sumiriam no fundo do tema ganham uma base clara ou escura.
 - **Catálogo conferido:** 139 apps populares têm imagem, porta e descrição próprias. Antes eram 8.
 - **Versão visível:** o login e o assistente mostram a versão e o commit em uso.
 
