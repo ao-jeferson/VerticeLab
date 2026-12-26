@@ -45,7 +45,6 @@
   }
   onMount(() => {
     load(1);
-    if ($storeApp) { open($storeApp); storeApp.set(null); }
   });
   onDestroy(() => clearTimeout(timer));
 
@@ -72,6 +71,8 @@
       .then((d) => { if (app === item) detail = d; })
       .catch(() => { if (app === item) detail = {}; });
   }
+  // Escolhido no Início ou na busca, também com a Loja já aberta.
+  $: if ($storeApp) { open($storeApp); storeApp.set(null); }
   function close() {
     app = null;
     form = null;

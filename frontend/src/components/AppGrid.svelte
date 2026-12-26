@@ -1,12 +1,14 @@
 <script>
   // Grade de apps com filtro por nome e por estado, e modo compacto para quem tem muitos.
-  import { LayoutGrid, List } from 'lucide-svelte';
+  import { LayoutGrid, Link2, List } from 'lucide-svelte';
   import AppCard from './AppCard.svelte';
   import { prefs } from '../lib/prefs.js';
+  import { me } from '../lib/live.js';
+  import { shortcutForm } from '../template/store.js';
   import { filterApps } from '../lib/apps.js';
   export let apps;
 
-  const FILTERS = [['todos', 'Todos'], ['running', 'Rodando'], ['stopped', 'Parados'], ['unresponsive', 'Não respondem']];
+  const FILTERS = [['todos', 'Todos'], ['running', 'Rodando'], ['stopped', 'Parados'], ['unresponsive', 'Não respondem'], ['external', 'Atalhos']];
   let query = '';
   let state = 'todos';
 
@@ -26,6 +28,7 @@
       {/if}
     {/each}
   </div>
+  {#if $me.data?.role === 'admin'}<button type="button" class="vl-btn vl-btn-sm" on:click={() => shortcutForm.set(true)}><Link2 size={14} /> Novo atalho</button>{/if}
   <button type="button" class="vl-btn vl-btn-sm" aria-pressed={!!compact} on:click={() => prefs.update((p) => ({ ...p, compactApps: !p.compactApps }))}>
     {#if compact}<LayoutGrid size={14} /> Cartões{:else}<List size={14} /> Compacto{/if}
   </button>

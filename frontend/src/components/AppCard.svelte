@@ -45,6 +45,7 @@
   .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
   .state.green { color: var(--vl-green); }
   .state.red { color: var(--vl-red); }
+  .state.blue { color: var(--vl-text-muted); }
   .state.amber { color: var(--vl-amber); }
   .host { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-text-muted); min-width: 0; }
   .host span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

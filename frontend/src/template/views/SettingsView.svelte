@@ -10,17 +10,8 @@
   import EnvModule from './settings/EnvModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
-  import { Settings, Users, Layers, Bell, KeyRound, ShieldCheck } from 'lucide-svelte';
+  import { SETTINGS_SECTIONS } from '../settings-sections.js';
   import { settingsSection } from '../store.js';
-
-  const SECTIONS = [
-    { id: 'geral', icon: Settings },
-    { id: 'usuarios', icon: Users },
-    { id: 'servicos', icon: Layers },
-    { id: 'notificacoes', icon: Bell },
-    { id: 'variaveis', icon: KeyRound, admin: true },
-    { id: 'administracao', icon: ShieldCheck, admin: true },
-  ];
 
   let users = [];
   let languages = LANGUAGES;
@@ -39,7 +30,7 @@
     }
   }
 
-  $: sections = SECTIONS.filter((s) => !s.admin || me?.role === 'admin');
+  $: sections = SETTINGS_SECTIONS.filter((s) => !s.admin || me?.role === 'admin');
   $: current = sections.some((s) => s.id === $settingsSection) ? $settingsSection : 'geral';
 
   function open(id) {

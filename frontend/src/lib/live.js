@@ -32,9 +32,10 @@ export const smart = live(() => api('/api/disks/smart'), 15000);
 export const sensors = live(() => api('/api/system/sensors'), 5000);
 export const containers = live(() => api('/api/containers'), 15000);
 export const routes = live(() => api('/api/routes'), 30000);
-// Apps instalados: containers agrupados por app, com o endereço e o estado de cada um (ver lib/apps.js).
-export const installedApps = derived([containers, routes], ([$c, $r]) => ({
-  data: $c.data || $r.data ? buildApps($c.data?.containers, $r.data?.routes, globalThis.location?.hostname) : null,
+// Apps instalados e atalhos externos: containers agrupados por app, com o endereço e o estado de cada um (ver lib/apps.js).
+export const shortcuts = live(() => api('/api/shortcuts'), 60000);
+export const installedApps = derived([containers, routes, shortcuts], ([$c, $r, $s]) => ({
+  data: $c.data || $r.data ? buildApps($c.data?.containers, $r.data?.routes, globalThis.location?.hostname, $s.data?.shortcuts) : null,
   error: $c.data?.error ?? $c.error,
   loading: $c.loading,
 }));

@@ -32,13 +32,15 @@ export const STATES = {
   running: { label: 'Rodando', tone: 'green' },
   stopped: { label: 'Parado', tone: 'red' },
   unresponsive: { label: 'Não responde', tone: 'amber' },
+  external: { label: 'Atalho', tone: 'blue' },
 };
 
 const hostOf = (url) => url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 
-// Cada app: { id, name, url, host, image, state, main, containers, links, platform, route }.
+// Cada app: { key, id, name, url, host, image, state, main, containers, links, platform, route, routes }.
+// Atalho externo tem shortcut: true e nenhum container.
 // id é o projeto do Compose ou, sem projeto, o nome do container.
-export function buildApps(containers = [], routes = [], pageHost = '') {
+export function buildApps(containers = [], routes = [], pageHost = '', shortcuts = []) {
   const groups = new Map();
   for (const c of containers) {
     const platform = c.project === PLATFORM_PROJECT;
@@ -76,6 +78,12 @@ export function buildApps(containers = [], routes = [], pageHost = '') {
     apps.push({
       key: `r:${r.name}`, id: r.name, name: r.name, platform: false, containers: [], links: [], main: null,
       url: r.url, host: r.host, image: '', route: r, routes: [r], state: stateOf(null, r),
+    });
+  }
+  for (const x of shortcuts) {
+    apps.push({
+      key: `x:${x.id}`, id: x.id, name: x.name, platform: false, containers: [], links: [], main: null,
+      url: x.url, host: hostOf(x.url), image: '', routes: [], state: 'external', shortcut: true,
     });
   }
   return apps.sort((a, b) => a.name.localeCompare(b.name));

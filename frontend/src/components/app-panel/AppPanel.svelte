@@ -11,6 +11,7 @@
   import { tabsFor } from './tabs.js';
   export let appKey;
   export let tab = 'geral';
+  export let action = '';
   export let onClose = () => {};
 
   let el;
@@ -56,7 +57,7 @@
     {#if app}
       <div class="actions">
         {#if app.url && app.state !== 'stopped'}<a class="vl-btn vl-btn-primary" href={app.url} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir</a>{/if}
-        {#if isAdmin && app.containers.length && !app.platform && !gone}<AppActions {app} />{/if}
+        {#if isAdmin && app.containers.length && !app.platform && !gone}<AppActions {app} first={action} />{/if}
       </div>
       {#if gone}<p class="note" role="status">Este app não está mais na lista do Docker. Ele pode ter sido removido ou estar sendo recriado.</p>{/if}
 
@@ -93,6 +94,7 @@
   .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
   .state.green { color: var(--vl-green); }
   .state.red { color: var(--vl-red); }
+  .state.blue { color: var(--vl-text-muted); }
   .state.amber { color: var(--vl-amber); }
   .close { flex: none; margin-left: auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--vl-border); background: none; color: var(--vl-text); cursor: pointer; }
   .close:hover { background: var(--vl-surface-hover); }

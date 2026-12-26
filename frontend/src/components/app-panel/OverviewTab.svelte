@@ -6,6 +6,7 @@
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import DataWarning from '../DataWarning.svelte';
   import RemoveApp from '../RemoveApp.svelte';
+  import RemoveShortcut from './RemoveShortcut.svelte';
   import AppUsage from './AppUsage.svelte';
   import ContainerActions from './ContainerActions.svelte';
   import { apps, appGitops, containers } from '../../lib/live.js';
@@ -47,6 +48,9 @@
       </li>
     {/each}
   </ul>
+{:else if app.shortcut}
+  <p>Atalho para um endereço fora deste servidor. O painel só abre o link: não controla nem verifica o que está lá.</p>
+  {#if isAdmin}<RemoveShortcut {app} />{/if}
 {:else}
   <p>Este endereço vem do Traefik, mas o painel não encontrou o container dele. Por isso, daqui só dá para abrir.</p>
 {/if}
