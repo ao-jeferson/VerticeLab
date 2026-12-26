@@ -4,7 +4,7 @@
   import { ArrowDown, LayoutGrid } from 'lucide-svelte';
   import { api } from '../../lib/api.js';
   import { formatBytes } from '../../lib/format.js';
-  import { installedApps } from '../../lib/live.js';
+  import { containers, installedApps } from '../../lib/live.js';
   import { percent, periodic } from '../../lib/metrics.js';
   import { openAppPanel } from '../../template/store.js';
   import Loading from '../Loading.svelte';
@@ -28,6 +28,8 @@
   $: rows = [...(data?.apps ?? [])].sort((a, b) => (column.value(b) ?? -1) - (column.value(a) ?? -1));
   $: top = Math.max(1e-9, ...rows.map((r) => column.value(r) ?? 0));
   $: installed = $installedApps.data ?? [];
+  // Sem a lista do Docker, não dá para dizer que um app saiu.
+  $: listed = $containers.data && !$containers.data.error;
   $: find = (id) => installed.find((a) => a.id === id && a.containers.length);
 </script>
 
@@ -52,7 +54,7 @@
           {@const app = find(r.app)}
           <tr>
             <td class="name">
-              {#if app}<button type="button" on:click={() => openAppPanel(app, 'graficos')}>{app.name}</button>{:else}{r.app}<small>removido</small>{/if}
+              {#if app}<button type="button" on:click={() => openAppPanel(app, 'graficos')}>{app.name}</button>{:else}{r.app}{#if listed}<small>removido</small>{/if}{/if}
               <span class="bar"><span style="width: {(100 * (column.value(r) ?? 0)) / top}%"></span></span>
             </td>
             {#each COLUMNS as c (c.id)}

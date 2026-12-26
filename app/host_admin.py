@@ -152,10 +152,15 @@ on_record = None
 
 
 def record(actor: str, action: str, status: str) -> None:
-    AUDIT_FILE.parent.mkdir(parents=True, exist_ok=True)
     entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "actor": actor, "action": action, "status": status}
-    with AUDIT_FILE.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    line = json.dumps(entry, ensure_ascii=False)
+    try:
+        AUDIT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with AUDIT_FILE.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except OSError as exc:
+        # Com o disco cheio, a limpeza é a saída e não pode parar aqui: o registro fica no log do container.
+        print(f"[host] registro não gravado ({exc}): {line}", flush=True)
     if on_record:
         on_record(entry)
 
@@ -165,7 +170,15 @@ def audit(limit: int = 30) -> list[dict]:
         lines = AUDIT_FILE.read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
         return []
-    return [json.loads(line) for line in reversed(lines[-limit:])]
+    entries = []
+    for line in reversed(lines):
+        try:
+            entries.append(json.loads(line))
+        except ValueError:
+            continue  # Linha cortada quando o disco encheu.
+        if len(entries) == limit:
+            break
+    return entries
 
 
 def _recorded(actor: str, action: str, fn) -> str:

@@ -4,6 +4,7 @@ As leituras se somam na memória em blocos de poucos minutos e vão para o disco
 uma semana de um servidor com 50 apps cabe em poucos MB (ver history.py).
 """
 
+import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +19,7 @@ HOST_BUCKET = 300
 APP_BUCKET = 900
 FLUSH_EVERY = 300
 APP_SAMPLE_EVERY = 60
+PENDING_MAX = 86400  # sem conseguir gravar, guarda na memória só o último dia
 # Período -> (duração, passo dos pontos do servidor, passo dos pontos dos apps)
 RANGES = {"24h": (86400, HOST_BUCKET, APP_BUCKET), "7d": (7 * 86400, 3600, 3600)}
 
@@ -55,11 +57,16 @@ class Recorder:
 
     def flush(self) -> None:
         with self._lock:
-            pending = self._pending
-            if not pending:
+            if not self._pending:
                 return
-            self._store.add_samples([(*key, *item) for key, item in pending.items()])
-            self._pending = {}
+            try:
+                self._store.add_samples([(*key, *item) for key, item in self._pending.items()])
+                self._pending = {}
+            except sqlite3.Error as exc:
+                # Disco cheio, por exemplo: tenta de novo depois, e os gráficos mostram o que já existe.
+                print(f"[historico] não gravou as métricas: {exc}", flush=True)
+                oldest = max(ts for _, _, ts in self._pending) - PENDING_MAX
+                self._pending = {k: v for k, v in self._pending.items() if k[2] >= oldest}
 
     def series(self, scope: str, period: str, now: float | None = None) -> dict:
         """Pontos [instante, média, mínimo, pico] por métrica e o resumo do período."""
