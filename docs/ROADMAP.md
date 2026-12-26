@@ -59,6 +59,12 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 - [x] **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir. Conferida na VM, com o Komodo real.
 - [x] **Testes automáticos dos fluxos** com Playwright, em `e2e/`. Usam Komodo, GitHub e Docker Hub simulados.
 - [ ] **Arquivos docker-compose** anexados às releases: o fluxo do GitHub está pronto, falta rodar pela primeira vez.
+- [x] **Loja só com apps verificados:** imagem confirmada e compose pronto. Falta conferir na VM.
+- [x] **Assistente com a Cloudflare:** o túnel conecta ao salvar o token, e cada etapa tem Voltar. Falta testar com a Cloudflare real.
+- [x] **Alertas excluíveis, itens por página e senha do banco** criada no formulário da Loja. Falta conferir na VM.
+- [ ] **Endereço do app testado** antes de dar a instalação como pronta, e desinstalar pela Loja.
+- [ ] **Várias lojas de apps:** ativar, desativar e excluir fontes, com instalação e exclusão em lote.
+- [ ] **Versões detalhadas** no painel do app, com data, hora e origem.
 
 ### Depois da versão estável — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
