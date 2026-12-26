@@ -16,7 +16,6 @@
 - No painel da Cloudflare Zero Trust (`Access → Applications`), crie uma política protegendo:
   - `vertice.<dominio>`
   - `komodo.<dominio>`
-  - `traefik.<dominio>`
   - `kopia.<dominio>`
 - Restrinja o acesso ao seu e-mail (login via Google ou GitHub).
 
@@ -84,7 +83,7 @@ Vale para instalações feitas pelo assistente. A versão em uso aparece na tela
    ```
 
    O script recria o painel. Contas, configuração, apps e os dados em `/srv` são mantidos.
-3. Com domínio, reinicie o Traefik: `docker restart verticelab-traefik`.
+3. Com domínio, o painel recria o Traefik sozinho se `traefik.<domínio>` ainda abria sem login. Os apps ficam alguns segundos fora do ar. Confira que esse endereço não abre mais; se abrir, veja a linha com `[traefik]` em `docker logs verticelab-ui`.
 4. Saia e entre de novo com o administrador principal.
 
 **Da v3.5.0 ou anterior:** não há conversão automática. Aquela versão não tinha o assistente nem o banco do painel, e usava o Komodo em `latest`, que pode ser mais novo que o 1.19.5 fixado aqui e ter dados que ele não lê. Faça uma instalação nova, de preferência em outra máquina, e copie os dados dos apps de `/srv/stacks`.

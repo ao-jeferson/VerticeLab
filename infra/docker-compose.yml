@@ -46,10 +46,10 @@ services:
       - ./traefik/letsencrypt:/letsencrypt
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN}`)"
-      - "traefik.http.routers.traefik.entrypoints=${TRAEFIK_ENTRYPOINT:-web}"
-      - "traefik.http.routers.traefik.tls=${TRAEFIK_TLS:-false}"
-      - "traefik.http.routers.traefik.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}"
+      # Só a lista de rotas, lida pelo painel na rede proxy. A porta 8080 não é publicada, e o
+      # domínio não leva até aqui: a API do Traefik não tem login.
+      - "traefik.http.routers.traefik.rule=Path(`/api/http/routers`)"
+      - "traefik.http.routers.traefik.entrypoints=traefik"
       - "traefik.http.routers.traefik.service=api@internal"
 
   cloudflared:

@@ -11,7 +11,7 @@ Experiência integrada de dashboard e loja, mas o repositório Git é a fonte da
 - [x] Eliminar `latest` de cloudflared, Komodo e Kopia (versão exata). Traefik, Postgres e MongoDB seguem uma linha de versão.
 - [x] Desligar o dashboard inseguro do Traefik (`insecure: true`).
 - [x] Documentar por que o Kopia com `--insecure` só pode rodar atrás de autenticação forte (`SECURITY.md`).
-- [ ] Exigir Cloudflare Access, ou autenticação equivalente, nas rotas administrativas: VerticeLab, Komodo, Traefik e Kopia.
+- [ ] Exigir Cloudflare Access, ou autenticação equivalente, nas rotas administrativas: VerticeLab, Komodo e Kopia.
 - [x] Rodar varredura de segredos no histórico inteiro do Git (25/12/2026, gitleaks e TruffleHog, branches, tags e PRs: nenhum segredo).
 - [ ] Confirmar que nenhum `.env`, token, domínio pessoal, IP interno ou dado do homelab real está versionado.
 - [ ] Deixar claro também no README (hoje só no `SECURITY.md`) que acesso à UI equivale, na prática, a controle do host.

@@ -40,7 +40,7 @@ Marque só o que foi visto funcionando na candidata, com o Komodo real.
 - [ ] **Acesso direto:** certificado do Let's Encrypt emitido, `http://` vai para `https://`, e o acesso por IP continua sem redirecionar.
 - [ ] Um app publicado pela Loja responde em `<app>.<domínio>`, com o aviso de que não há tela de login.
 - [ ] Aba Acesso: o limite de pedidos e o bloqueio por país valem, nos dois modos, sem tirar o app do ar.
-- [ ] `traefik.<domínio>` está protegido.
+- [ ] `traefik.<domínio>` não abre, nem em uma instalação atualizada, e as rotas dos apps continuam aparecendo no painel.
 
 Sem esse teste, a 4.0.0 pode sair com o domínio marcado como experimental.
 
