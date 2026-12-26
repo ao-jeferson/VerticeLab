@@ -8,7 +8,7 @@ const CONSULTA = `
 import sys, httpx
 senha = sys.argv[1]
 komodo = httpx.post("http://verticelab-komodo-core:9120/auth/LoginLocalUser", json={"username": "admin", "password": senha})
-kopia = httpx.get("http://verticelab-kopia:51515/api/v1/repo/status", auth=("admin", senha))
+kopia = httpx.get("http://verticelab-kopia:51515/", auth=("admin", senha))
 print(komodo.status_code, kopia.status_code)
 `;
 const servicos = (senha) => noServidor('docker', 'exec', 'verticelab-ui', 'python', '-c', CONSULTA, senha);

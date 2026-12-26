@@ -1,7 +1,7 @@
 """Serviços de fora do VerticeLab, simulados para os testes de ponta a ponta. Nunca vai para produção.
 
 A mesma imagem faz os quatro papéis, escolhidos pelo ambiente que o docker-compose.yml já define:
-- externos (E2E_EXTERNOS): Git com HTTPS e token, Open-Meteo, ipify e o catálogo da Loja;
+- externos (E2E_EXTERNOS): Git com HTTPS e token, Open-Meteo, ipify, ntfy, Telegram e o catálogo da Loja;
 - Komodo Core (KOMODO_DATABASE_ADDRESS): só as chamadas da API que o painel usa;
 - Komodo Periphery (PERIPHERY_PASSKEY): roda o docker compose de verdade, com o socket do Docker;
 - banco do Komodo (nenhum dos dois): só fica no ar, porque o Core simulado guarda tudo na memória.
@@ -96,9 +96,20 @@ class Externos(Base):
             self.json(previsao(float(busca["latitude"][0])))
         elif host == "api.ipify.org":
             self.responder(200, b"203.0.113.10")  # faixa reservada para documentação
+        elif host == "ntfy.e2e.test":
+            self.aviso("ntfy", json.loads(corpo)["message"])
+        elif host == "api.telegram.org":
+            if url.path != "/botbot-de-teste/sendMessage":
+                raise Resposta(401, "bot desconhecido")
+            self.aviso("telegram", json.loads(corpo)["text"])
         else:
             # Catálogo da Loja fora do ar: o painel usa a cópia que vem com ele, e o teste não muda com o site.
             raise Resposta(404, "não existe")
+
+    def aviso(self, canal: str, texto: str) -> None:
+        # Os testes leem as mensagens recebidas no log deste container.
+        print(f"[{canal}] {texto}", flush=True)
+        self.json({"ok": True})
 
     def git(self, url, corpo: bytes) -> None:
         usuario, _, senha = base64.b64decode(self.headers.get("Authorization", "").removeprefix("Basic ")).decode().partition(":")

@@ -19,3 +19,5 @@ export const TOKEN = 'token-de-teste-gravacao';
 export const TOKEN_SO_LEITURA = 'token-de-teste-leitura';
 
 export const APP = { id: 'flatnotes', nome: 'flatnotes', url: `http://127.0.0.1:${PORTA_APP}` };
+export const NTFY = 'https://ntfy.e2e.test';
+export const TOKEN_TELEGRAM = 'bot-de-teste';

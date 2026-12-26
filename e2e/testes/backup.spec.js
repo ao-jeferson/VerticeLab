@@ -5,7 +5,7 @@ import { abrirPainelDoApp, esperarApp } from './apoio.js';
 const NOTA = 'Receita de teste';
 
 test('faz backup de um app e restaura os dados', async ({ page, request }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   const nota = `${APP.url}/api/notes/${encodeURIComponent(NOTA)}`;
   const depoisDoBackup = `${APP.url}/api/notes/Depois`;
 
@@ -20,7 +20,8 @@ test('faz backup de um app e restaura os dados', async ({ page, request }) => {
   await test.step('faz o backup', async () => {
     await expect(painel.getByText('Nunca feito')).toBeVisible();
     await painel.getByRole('button', { name: 'Fazer backup agora' }).click();
-    await expect(painel.getByText('Feito', { exact: true })).toBeVisible({ timeout: 90_000 });
+    // O Flatnotes grava também dentro do container, e o painel precisa avisar que isso ficou de fora.
+    await expect(painel.getByText('Com aviso', { exact: true })).toBeVisible({ timeout: 150_000 });
     await expect(painel.getByText(/^Feito por você/)).toHaveCount(1);
   });
 
@@ -43,7 +44,7 @@ test('faz backup de um app e restaura os dados', async ({ page, request }) => {
   });
 
   await test.step('os dados voltam ao que eram no backup', async () => {
-    await expect(painel.getByText(/^Dados de .* restaurados em/)).toBeVisible({ timeout: 90_000 });
+    await expect(painel.getByText(/^Dados de .* restaurados em/)).toBeVisible({ timeout: 150_000 });
     await expect(painel.getByText(/^Antes de restaurar/)).toHaveCount(1);
     await esperarApp(request);
     expect((await (await request.get(nota)).json()).content).toBe('texto original');

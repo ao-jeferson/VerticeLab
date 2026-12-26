@@ -3,8 +3,12 @@ import { PAINEL, SESSAO } from './servidor/config.js';
 
 const comSessao = { storageState: SESSAO };
 
-// Um servidor só, com estado: os fluxos rodam em ordem, um por vez. As dependências fazem
-// `--project=backup`, por exemplo, instalar o painel e o app antes, sem rodar o resto.
+// Um servidor só, com estado: um fluxo por vez, nesta ordem. Todos partem do painel instalado e com um app,
+// então `--project=backup` roda só o assistente, a Loja e o backup. Os que desfazem algo ficam no fim.
+const COM_APP = ['app', 'terminal', 'atalhos', 'busca', 'widgets', 'versoes', 'arquivos', 'usuarios', 'alertas', 'historico',
+  'aparencia', 'ajustes', 'operacao', 'celular', 'backup', 'remover'];
+const fluxo = (name, dependencies, use = {}) => ({ name, testMatch: `${name}.spec.js`, dependencies, use });
+
 export default defineConfig({
   testDir: 'testes',
   outputDir: 'resultados',
@@ -29,13 +33,11 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.E2E_CHROMIUM || undefined },
   },
   projects: [
-    { name: 'assistente', testMatch: 'assistente.spec.js' },
-    { name: 'loja', testMatch: 'loja.spec.js', dependencies: ['assistente'], use: comSessao },
-    { name: 'app', testMatch: 'app.spec.js', dependencies: ['loja'], use: comSessao },
-    { name: 'backup', testMatch: 'backup.spec.js', dependencies: ['loja'], use: comSessao },
-    { name: 'widgets', testMatch: 'widgets.spec.js', dependencies: ['assistente'], use: comSessao },
-    { name: 'busca', testMatch: 'busca.spec.js', dependencies: ['loja'], use: comSessao },
-    // Por último: a troca de senha encerra as outras sessões.
-    { name: 'senha', testMatch: 'senha.spec.js', dependencies: ['app', 'backup', 'widgets', 'busca'] },
+    fluxo('assistente', []),
+    fluxo('loja', ['assistente'], comSessao),
+    ...COM_APP.map((nome) => fluxo(nome, ['loja'], comSessao)),
+    // Encerram as outras sessões e apagam a instalação.
+    fluxo('senha', ['loja']),
+    fluxo('reset', ['loja']),
   ],
 });

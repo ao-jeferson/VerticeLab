@@ -14,7 +14,9 @@ const REGISTRO = 'registry:2';
 // Versão fixa: o catálogo pede `latest`, e o registro de dentro do servidor entrega esta.
 const IMAGEM_APP = 'dullage/flatnotes:v5.5.4';
 const INFRA = '/opt/VerticeLab/infra';
-const HOSTS = ['git.e2e.test', 'api.open-meteo.com', 'geocoding-api.open-meteo.com', 'api.ipify.org', 'raw.githubusercontent.com'];
+const HOSTS = ['git.e2e.test', 'api.open-meteo.com', 'geocoding-api.open-meteo.com', 'api.ipify.org', 'raw.githubusercontent.com',
+  'ntfy.e2e.test', 'api.telegram.org'];
+const COMANDOS_DO_HOST = ['hostnamectl', 'timedatectl', 'systemctl', 'systemd-run', 'journalctl', 'apt-get', 'apt-config'];
 
 const passo = (texto) => console.log(`[servidor de teste] ${texto}`);
 
@@ -86,6 +88,13 @@ KOMODO_SYNC_NAME=
   docker('exec', '-i', SERVIDOR, 'sh', '-c', `umask 077; cat > ${INFRA}/.env`, { input: env });
 }
 
+// A tela de administração usa systemd e apt, que esta máquina não tem.
+function simularHost() {
+  for (const comando of COMANDOS_DO_HOST) docker('cp', join(AQUI, 'host.sh'), `${SERVIDOR}:/usr/local/bin/${comando}`);
+  noServidor('sh', '-c', `cd /usr/local/bin && chmod 755 ${COMANDOS_DO_HOST.join(' ')}
+    mkdir -p /var/lib/apt/lists /usr/share/zoneinfo/America && touch /usr/share/zoneinfo/America/Recife`);
+}
+
 async function subir() {
   exigirDockerLocal();
   derrubar();
@@ -122,6 +131,7 @@ async function subir() {
   noServidor('docker', 'run', '-d', '--name', 'e2e-externos', '--network', 'proxy', '-e', 'E2E_EXTERNOS=1',
     ...HOSTS.flatMap((h) => ['--network-alias', h]), 'verticelab-e2e-simulado');
 
+  simularHost();
   passo('subindo a base do VerticeLab');
   copiarInfra();
   noServidor('docker', 'compose', '-f', `${INFRA}/docker-compose.yml`, '--env-file', `${INFRA}/.env`, 'up', '-d', '--no-build');
