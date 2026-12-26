@@ -50,15 +50,15 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 - [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.
 - [x] **Busca no celular:** botão no topo.
 - [x] **Testes sem falhas intermitentes.**
-- [ ] **Conferência final em uma VM:** atualização, backup e restauração passaram. Faltam a instalação limpa pelo `install.sh`, a instalação de um app encontrado automaticamente e a tela do Calibre.
+- [ ] **Conferência final em uma VM:** atualização, backup e restauração passaram. Faltam a instalação limpa pelo `install.sh`, a tela do Calibre e os itens abertos da [lista](RELEASE.md#conferência-da-400).
 - [x] **Domínio com HTTPS** marcado como experimental. Falta testar com um domínio real.
 - [x] **Pré-lançamento** `v4.0.0` publicado no GitHub.
-- [ ] **Versão estável:** terminar a [conferência](RELEASE.md#conferência-da-400) e os testes automáticos dos fluxos. Se algo no código mudar até lá, ela sai como 4.0.1.
+- [ ] **Versão estável:** terminar a [conferência](RELEASE.md#conferência-da-400). Se algo no código mudar até lá, ela sai como 4.0.1.
 
-### Também em andamento
-- **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir. Está na `main` depois do pré-lançamento. Falta conferir com o Komodo real.
-- **Testes automáticos dos fluxos** com Playwright.
-- **Arquivos docker-compose** anexados às releases.
+### Na `main`, depois do pré-lançamento
+- [x] **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir. Conferida na VM, com o Komodo real.
+- [x] **Testes automáticos dos fluxos** com Playwright, em `e2e/`. Usam Komodo, GitHub e Docker Hub simulados.
+- [ ] **Arquivos docker-compose** anexados às releases: o fluxo do GitHub está pronto, falta rodar pela primeira vez.
 
 ### Depois da versão estável — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
