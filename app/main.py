@@ -2270,6 +2270,14 @@ def _app_position(name: str, versions: list[dict]) -> int:
     return next((i for i, v in enumerate(versions) if v["blob"] == head), 0)
 
 
+def _version_risk(name: str, sha: str, in_use: bool) -> Optional[dict]:
+    volumes = _app_details(name).get("volumes")
+    if not volumes:
+        return None
+    compose = _run_git(["show", f"{sha}:{APPS_DIR}/{name}/docker-compose.yml"], cwd=REPO_DIR)
+    return app_data.version_risk(volumes, _published_mounts(name), app_data.service_mounts(compose, name), in_use)
+
+
 def _app_repo_ready(name: str) -> None:
     if not CONTAINER_NAME_RE.match(name):
         raise HTTPException(status_code=400, detail="Nome de app inválido.")
@@ -2288,9 +2296,11 @@ def app_versions(name: str, request: Request):
     if not versions:
         raise HTTPException(status_code=404, detail="App sem histórico no Git.")
     pos = _app_position(name, versions)
+    in_use = _container_exists(name)
     return {
         "versions": [
-            {"sha": v["sha"], "at": v["at"], "subject": v["subject"], "current": i == pos}
+            {"sha": v["sha"], "at": v["at"], "subject": v["subject"], "current": i == pos,
+             "data_risk": None if i == pos else _version_risk(name, v["sha"], in_use)}
             for i, v in enumerate(versions)
         ],
         "can_back": pos + 1 < len(versions),
@@ -2298,7 +2308,23 @@ def app_versions(name: str, request: Request):
     }
 
 
-def _apply_app_version(name: str, sha: str, actor: str, verb: str = "foi trocado para") -> dict:
+class ApplyVersionRequest(BaseModel):
+    accept_data_loss: bool = False
+
+
+def _apply_app_version(name: str, sha: str, actor: str, accept_data_loss: bool, verb: str = "foi trocado para") -> dict:
+    risk = None if accept_data_loss else _version_risk(name, sha, _container_exists(name))
+    if risk and risk["lost"]:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Os dados de {name} em {', '.join(risk['lost'])} estão só dentro do container e seriam apagados. "
+            "Copie os dados antes e confirme a troca.",
+        )
+    if risk:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Essa versão não usa a pasta do servidor para {', '.join(risk['hidden'])}: {name} abriria sem os dados. Confirme a troca.",
+        )
     path = f"{APPS_DIR}/{name}/docker-compose.yml"
     content = _run_git(["show", f"{sha}:{path}"], cwd=REPO_DIR)
     (REPO_DIR / path).write_text(content + "\n", encoding="utf-8")
@@ -2314,7 +2340,7 @@ def _apply_app_version(name: str, sha: str, actor: str, verb: str = "foi trocado
 
 
 @app.post("/api/apps/{name}/versions/{sha}/apply")
-def app_apply_version(name: str, sha: str, request: Request):
+def app_apply_version(name: str, sha: str, request: Request, req: ApplyVersionRequest = ApplyVersionRequest()):
     actor = _require_admin(request)
     _app_repo_ready(name)
     if not APP_SHA_RE.match(sha):
@@ -2323,11 +2349,11 @@ def app_apply_version(name: str, sha: str, request: Request):
         _sync_apps_repo()
         if sha not in {v["sha"] for v in _app_versions(name)}:
             raise HTTPException(status_code=404, detail="Essa versão não está no histórico deste app.")
-        return _apply_app_version(name, sha, actor["username"])
+        return _apply_app_version(name, sha, actor["username"], req.accept_data_loss)
 
 
 @app.post("/api/apps/{name}/history/{direction}")
-def app_history_move(name: str, direction: str, request: Request):
+def app_history_move(name: str, direction: str, request: Request, req: ApplyVersionRequest = ApplyVersionRequest()):
     """Voltar (versão mais antiga) ou avançar (mais nova) no histórico, aplicando a versão alvo."""
     actor = _require_admin(request)
     if direction not in ("back", "forward"):
@@ -2340,7 +2366,7 @@ def app_history_move(name: str, direction: str, request: Request):
         target = pos + 1 if direction == "back" else pos - 1
         if target < 0 or target >= len(versions):
             raise HTTPException(status_code=409, detail="Não há versão para este lado.")
-        return _apply_app_version(name, versions[target]["sha"], actor["username"],
+        return _apply_app_version(name, versions[target]["sha"], actor["username"], req.accept_data_loss,
                                   "voltou para" if direction == "back" else "avançou para")
 
 

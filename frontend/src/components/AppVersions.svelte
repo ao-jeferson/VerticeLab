@@ -16,6 +16,7 @@
   let history = null;
   let error = '';
   let pending = null;
+  let accepted = false; // confirmação de perda de dados, pedida quando a versão traz data_risk
   let busy = false;
   let msg = '';
   let tone = 'ok';
@@ -36,6 +37,7 @@
 
   function ask(version) {
     pending = version;
+    accepted = false;
     msg = '';
   }
 
@@ -44,7 +46,7 @@
   async function apply() {
     busy = true; msg = '';
     try {
-      const r = await apiPost(`${base}/${pending.sha}/apply`, {});
+      const r = await apiPost(`${base}/${pending.sha}/apply`, { accept_data_loss: accepted });
       const deploy = r.update_id ? await waitDeploy(r.update_id, () => alive) : null;
       if (deploy) {
         const done = deployResult(r, deploy, name);
@@ -76,8 +78,19 @@
   {#if pending}
     <div class="confirm" role="group" aria-label="Confirmar troca de versão">
       <p>Aplicar a versão <code>{pending.sha.slice(0, 7)}</code> de {formatWhen(pending.at)} em <strong>{name}</strong>? Isso cria um commit novo no Git e pede o deploy ao Komodo.</p>
+      {#if pending.data_risk}
+        <div class="risk" role="alert">
+          {#if pending.data_risk.lost.length}
+            <p>Os dados em <code>{pending.data_risk.lost.join(', ')}</code> estão só dentro do container e serão apagados. Para guardar, siga antes os passos do aviso acima.</p>
+          {/if}
+          {#if pending.data_risk.hidden.length}
+            <p>Essa versão não usa a pasta do servidor para <code>{pending.data_risk.hidden.join(', ')}</code>. O app vai abrir sem os dados atuais, que continuam em <code>/srv/stacks/{name}</code>.</p>
+          {/if}
+          <label><input type="checkbox" bind:checked={accepted} disabled={busy} /> {pending.data_risk.lost.length ? 'Já copiei os dados, ou não preciso deles' : 'Entendi, trocar mesmo assim'}</label>
+        </div>
+      {/if}
       <div class="nav">
-        <button class="vl-btn vl-btn-sm vl-btn-primary" disabled={busy} on:click={apply}>{#if busy}<Loading inline text="Aplicando…" />{:else}Confirmar{/if}</button>
+        <button class="vl-btn vl-btn-sm vl-btn-primary" disabled={busy || (!!pending.data_risk && !accepted)} on:click={apply}>{#if busy}<Loading inline text="Aplicando…" />{:else}Confirmar{/if}</button>
         <button class="vl-btn vl-btn-sm" disabled={busy} on:click={() => (pending = null)}>Cancelar</button>
       </div>
     </div>
@@ -119,6 +132,9 @@
   .msg.error { color: var(--vl-red); }
   .confirm { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px; border-radius: 10px; border: 1px solid var(--vl-border-strong); background: var(--vl-surface-hover); }
   .confirm p { margin: 0; font-size: 13px; flex: 1 1 240px; }
+  .risk { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+  .risk p { flex: none; }
+  .risk label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
   .row.current { border-color: var(--vl-green); }
