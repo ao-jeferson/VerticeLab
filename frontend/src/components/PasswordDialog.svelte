@@ -23,6 +23,7 @@
   <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="password-dialog-title" on:submit|preventDefault={submit}>
     <h3 id="password-dialog-title">{title}</h3>
     <p>{text}</p>
+    <slot />
     <label>Sua senha
       <!-- svelte-ignore a11y-autofocus -->
       <input class="vl-input" type="password" autocomplete="current-password" autofocus bind:value={password} />

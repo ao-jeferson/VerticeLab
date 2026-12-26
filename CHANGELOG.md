@@ -27,6 +27,7 @@
 - **Opções de instalação:** porta no servidor, variáveis (com senha guardada só no Komodo) e, em Opções avançadas, portas adicionais, pastas do servidor, dispositivos, rede, reinício, memória, CPU, comando e permissões. O que dá acesso ao servidor pede confirmação e só administrador publica. Publicar de novo abre com as escolhas atuais.
 - **Ícones legíveis:** ícones de apps que sumiriam no fundo do tema ganham uma base clara ou escura.
 - **Catálogo conferido:** 139 apps populares têm imagem, porta e descrição próprias. Antes eram 8.
+- **Backup por app:** cada app tem uma aba Backup, com cópia na hora ou por agenda, pastas escolhidas, cópias guardadas e restauração. O app para durante a cópia, para bancos de dados saírem inteiros. Restaurar guarda antes o estado atual e se desfaz sozinho se falhar.
 - **Carregamento com o carrinho:** toda espera mostra a marca e um carrinho percorrendo a estrada. Quem pede menos movimento no sistema vê o carrinho parado.
 - **Favicon e ícone na tela inicial:** o painel tem ícone na aba do navegador, no atalho do celular e nas notificações push.
 - **Ícones consistentes:** cada assunto usa sempre o mesmo ícone, com a mesma espessura de linha em qualquer tamanho.

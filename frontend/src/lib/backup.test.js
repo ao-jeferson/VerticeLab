@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { backupState, backupSummary, formatSize } from './backup.js';
+
+test('uma falha não esconde a data do último backup bom', () => {
+  const s = backupState({ last: { state: 'failed', at: '2026-12-26T06:00:00Z', message: 'sem espaço' }, last_ok: { at: '2026-12-25T06:00:00Z' } });
+  assert.equal(s.tone, 'red');
+  assert.match(s.detail, /sem espaço/);
+  assert.match(s.detail, /Último bom: 25\/12\/2026/);
+});
+
+test('backup com aviso não aparece como em dia', () => {
+  assert.equal(backupState({ last: { state: 'warning', at: '2026-12-26T06:00:00Z', message: 'incompleto' } }).tone, 'amber');
+  assert.equal(backupState({}).label, 'Nunca feito');
+});
+
+test('o resumo só fica verde com todos os apps', () => {
+  const ok = { app: 'a', last: { state: 'ok' }, last_ok: { at: '2026-12-26T06:00:00Z' } };
+  assert.equal(backupSummary([ok]).tone, 'green');
+  assert.equal(backupSummary([ok, { app: 'b' }]).tone, 'amber');
+  assert.equal(backupSummary([ok, { app: 'b', last: { state: 'failed' } }]).text, 'Falhou em b');
+  assert.equal(backupSummary([]).title, 'Nenhum app com backup');
+});
+
+test('tamanhos', () => {
+  assert.equal(formatSize(0), '0 KB');
+  assert.equal(formatSize(1.5e9), '1,5 GB');
+  assert.equal(formatSize(null), 'tamanho não calculado');
+});

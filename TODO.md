@@ -25,7 +25,7 @@ Experiência integrada de dashboard e loja, mas o repositório Git é a fonte da
 - [ ] Repetir com domínio: a rota `<app>.dominio` responde, com túnel e com Let's Encrypt.
 - [x] Remover esse app pelo painel e confirmar que sai do Git e do Komodo (25/12/2026, VM). Correções na limpeza da remoção estão em andamento.
 - [ ] Testar reconstrução: apagar uma stack da máquina, sincronizar do Git e confirmar que ela volta.
-- [ ] Testar backup e restauração de pelo menos um volume com o Kopia. Backup sem restore testado é esperança, não backup.
+- [x] Testar backup e restauração de pelo menos um volume com o Kopia. Backup sem restore testado é esperança, não backup.
 - [ ] Registrar tempo de instalação do zero e os pré-requisitos reais: Debian, domínio, Cloudflare Tunnel, GitHub e recursos mínimos.
 
 ### Produto e documentação
@@ -159,7 +159,7 @@ Não vender como produto pronto. Postar como construção pública:
 - [x] Front atual `app/static/index.html` preservado e acessível; nada foi apagado.
 
 ### Lacunas de API encontradas (não inventar dado para cobrir)
-- [ ] (em andamento) Backup/Kopia: nenhuma API de último backup, próximo backup ou restore testado, nem por app. A tela mostra "não configurado".
+- [x] Backup/Kopia: cópia, agenda e restauração por app no painel (`app/app_backup.py`).
 - [x] Drift/commit/deploy/rollback por app: API e tela em Apps & GitOps (PRs 15, 17, 36 e 38).
 - [ ] (em andamento) Alertas com idade/origem: nenhuma API; alertas atuais são derivados no front de containers/rotas/disco.
 - [ ] Ícone e descrição curta por app instalado: `/api/containers` não entrega; catálogo entrega para a loja.
@@ -167,8 +167,8 @@ Não vender como produto pronto. Postar como construção pública:
 - [x] Ações de container (start/stop/restart) no painel lateral do app (PR 44).
 
 ### Próximas fases (plano de implementação do front)
-- [ ] Fase 3 — detalhe GitOps completo: versões, drift e linha do tempo prontos. Faltam a diferença entre versões na tela e o backup por app.
-- [ ] Fase 4 — operação: dados do host prontos (PRs 28 e 35). Faltam alertas com idade e próxima ação, e backup/restore com confirmação.
+- [ ] Fase 3 — detalhe GitOps completo: versões, drift e linha do tempo prontos. Falta a diferença entre versões na tela.
+- [ ] Fase 4 — operação: dados do host prontos (PRs 28 e 35). Backup e restauração com confirmação prontos. Faltam alertas com idade e próxima ação.
 - [x] Fase 5 — loja e instalação GitOps nesta interface, com revisão do compose antes de publicar, provada com app descartável na VM (PRs 18, 24, 31 e 43).
 - [ ] Fase 6 — polimento e prova: contraste WCAG AA nos dois temas sobre papel de parede, teclado/foco, prints desktop/mobile claro/escuro para aprovação do Jeferson antes de merge.
 - [x] Servir o front novo pelo FastAPI: raiz `/` entrega o Svelte compilado (build multi-estágio no `app/Dockerfile`, contexto na raiz do repo) e o front antigo segue acessível em `/legado`, sem apagar `app/static/index.html`. Lacunas do front novo em relação ao legado continuam listadas acima (troca de senha obrigatória, ações de container, abas Rede/Sistema/Backups do legado).

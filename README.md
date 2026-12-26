@@ -9,7 +9,7 @@ A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-drive
 - **GitOps app store:** installs apps by generating a `docker-compose.yml` in a Git repository, with a preview and confirmation before publishing.
 - **GitOps engine (Komodo):** the only component with `rw` access to the Docker socket; it syncs the repository and deploys or updates stacks.
 - **Proxy & tunnel (Traefik + `cloudflared`):** automatic routing through Docker labels for `*.yourdomain.com`.
-- **Backup (Kopia):** encrypted, deduplicated backups with a web UI.
+- **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule and restore in the panel.
 - **Updates (Renovate):** automatic Pull Requests on GitHub for new image versions.
 
 ## Project Layout

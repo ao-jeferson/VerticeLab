@@ -1,10 +1,11 @@
 <script>
   import { Cpu, MemoryStick, Container, Clock, RefreshCw, Plus, Thermometer, ArrowRight, DatabaseBackup, HardDrive } from 'lucide-svelte';
-  import { system, containers, routes, backups, installedApps, isAdmin } from '../../lib/live.js';
+  import { system, containers, routes, appBackups, installedApps, isAdmin } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
   import { homeApps } from '../../lib/apps.js';
   import { formatUptime, fullVolumes } from '../../lib/host.js';
-  import { activeRoute, hostDetail, storeApp } from '../store.js';
+  import { backupSummary } from '../../lib/backup.js';
+  import { activeRoute, hostDetail, settingsSection, storeApp } from '../store.js';
   import Loading from '../../components/Loading.svelte';
   import HomeWidgets from '../components/HomeWidgets.svelte';
   import AppGrid from '../../components/AppGrid.svelte';
@@ -24,6 +25,7 @@
     { label: 'UPTIME', value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : 'Sem dados do host', pct: 0, icon: Clock },
   ];
 
+  $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
   $: apps = homeApps($installedApps.data ?? [], $prefs.hidden);
 </script>
 
@@ -89,20 +91,15 @@
     <div class="bottom-card vl-glass">
       <div class="card-head">
         <span class="card-title"><DatabaseBackup size={16} /> Backup</span>
-        {#if $backups.data && $backups.data.backups.length}
-          <span class="vl-badge vl-badge-green">Disponível</span>
-        {:else}
-          <span class="vl-badge">Sem backups</span>
-        {/if}
+        {#if backup}<span class="vl-badge vl-badge-{backup.tone}">{backup.badge}</span>{/if}
       </div>
-      {#if $backups.data && $backups.data.backups.length}
-        {@const last = $backups.data.backups[0]}
-        <div class="backup-main">{last.name}</div>
-        <div class="backup-meta">{last.created} · {(last.size / 1024 / 1024).toFixed(1)} MB</div>
+      {#if backup}
+        <div class="backup-main">{backup.title}</div>
+        <div class="backup-meta">{backup.text}</div>
       {:else}
-        <div class="backup-meta">Nenhum backup criado ainda.</div>
+        <div class="backup-meta">{$appBackups.loading ? 'Lendo os backups…' : 'Situação dos backups indisponível.'}</div>
       {/if}
-      <div class="card-foot">{$backups.data ? `${$backups.data.backups.length} backup(s) em ${$backups.data.dir}` : 'Sem dados de backup'}</div>
+      {#if backup}<button class="link-accent link-btn" type="button" on:click={() => { settingsSection.set('backup'); activeRoute.set('configuracoes'); }}>Ver os backups <ArrowRight size={14} /></button>{/if}
     </div>
 
     <button type="button" class="bottom-card vl-glass storage-card" on:click={() => hostDetail.set('storage')}>
