@@ -1,7 +1,7 @@
 <script>
-  import { Bell, X, AlertTriangle, Info } from 'lucide-svelte';
+  import { Bell, X } from 'lucide-svelte';
   import { notifications } from '../../lib/notifications.js';
-  import { formatWhen } from '../../lib/versions.js';
+  import NotificationList from './NotificationList.svelte';
 
   export let open = false;
   export let onClose = () => {};
@@ -17,15 +17,7 @@
     {#if $notifications.length === 0}
       <p class="notif-empty">Nenhuma notificação. Tudo funcionando.</p>
     {:else}
-      <ul class="notif-list">
-        {#each $notifications as n}
-          <li class="notif-item {n.level}">
-            {#if n.level === 'alerta'}<AlertTriangle size={14} />{:else}<Info size={14} />{/if}
-            <span>{n.text}</span>
-            {#if n.time}<time>{formatWhen(n.time)}</time>{/if}
-          </li>
-        {/each}
-      </ul>
+      <NotificationList items={$notifications} />
     {/if}
   </section>
 {/if}
@@ -36,14 +28,11 @@
     position: fixed; top: 64px; right: 18px; width: min(380px, 92vw);
     max-height: 70vh; overflow: auto; z-index: 41;
     border-radius: var(--vl-radius-lg); padding: 14px;
+    /* Fundo sólido: o desfoque não vale dentro da barra do topo, que já tem o dela. */
+    background: var(--vl-surface-solid);
   }
   .notif-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .notif-head strong { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  .icon-btn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--vl-border); background: none; color: var(--vl-text); cursor: pointer; }
   .notif-empty { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
-  .notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .notif-item { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
-  .notif-item.alerta { color: var(--vl-red); }
-  .notif-item.info { color: var(--vl-text-muted); }
-  .notif-item span { flex: 1; }
-  .notif-item time { font-size: 11px; color: var(--vl-text-dim); white-space: nowrap; }
 </style>

@@ -506,4 +506,7 @@
     .appearance-grid { grid-template-columns: 1fr; }
     .wp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .appearance-grid { grid-template-columns: minmax(0, 1fr); }
+  :global(.mobile-shell) .wp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 </style>

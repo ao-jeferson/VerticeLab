@@ -163,4 +163,9 @@
   .widget-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
   .widget-list li { display: flex; justify-content: space-between; align-items: center; }
   @media (max-width: 900px) { .widget-form { grid-template-columns: 1fr; } }
+  /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
+  :global(.mobile-shell) .item-main { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+  :global(.mobile-shell) .item-actions { flex: 1 1 100%; min-width: 0; }
+  :global(.mobile-shell) .vl-input.small { flex: 1; width: auto; min-width: 0; }
+  :global(.mobile-shell) .widget-form { grid-template-columns: minmax(0, 1fr); }
 </style>

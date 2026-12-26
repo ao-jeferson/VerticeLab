@@ -1,19 +1,6 @@
 <script>
-  import {
-    Home,
-    LayoutGrid,
-    GitBranch,
-    Activity,
-    HardDrive,
-    Palette,
-    Server,
-    ExternalLink,
-    ChevronRight,
-    Layers,
-    Settings,
-    LogIn,
-    ShoppingBag,
-  } from 'lucide-svelte';
+  import { Server, ChevronRight } from 'lucide-svelte';
+  import { NAV_ITEMS } from '../nav.js';
   import { activeRoute, settingsSection } from '../store.js';
   import { system, containers, me, health } from '../../lib/live.js';
   import { countStacks } from '../../lib/stacks.js';
@@ -24,16 +11,6 @@
   $: memPercent = $system.data && $system.data.mem_total_gb
     ? Math.round((100 * $system.data.mem_used_gb) / $system.data.mem_total_gb)
     : 0;
-
-  const navItems = [
-    { id: 'inicio', labelKey: 'nav.home', icon: Home },
-    { id: 'gitops', labelKey: 'nav.gitops', icon: GitBranch, countKey: 'containers' },
-    { id: 'loja', labelKey: 'nav.store', icon: ShoppingBag },
-    { id: 'operacao', labelKey: 'nav.ops', icon: Activity },
-    { id: 'aparencia', labelKey: 'nav.appearance', icon: Palette },
-    { id: 'uikit', labelKey: 'nav.uikit', icon: Layers },
-    { id: 'configuracoes', labelKey: 'nav.settings', icon: Settings },
-  ];
 </script>
 
 <aside class="sidebar vl-glass">
@@ -53,7 +30,7 @@
   </button>
 
   <nav class="nav-list">
-    {#each navItems as item}
+    {#each NAV_ITEMS as item}
       <button
         class="nav-item"
         class:active={$activeRoute === item.id}
@@ -92,7 +69,7 @@
       <div class="avatar">{($me.data?.username ?? '?').slice(0, 2).toUpperCase()}</div>
       <div class="user-info">
         <div class="user-name">{$me.data?.username ?? '—'}</div>
-        <div class="user-role">Administrador</div>
+        <div class="user-role">{$me.data?.role === 'admin' ? 'Administrador' : 'Usuário'}</div>
       </div>
       <ChevronRight size={15} />
     </button>
