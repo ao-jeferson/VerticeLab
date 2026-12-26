@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -31,6 +32,7 @@ import alerts
 import app_backup
 import app_data
 import app_options
+import app_protection
 import compose_check
 import app_control
 import app_icons
@@ -2270,12 +2272,17 @@ def app_install_options(name: str, request: Request):
 
 
 @app.get("/api/apps/{name}/diff")
-def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40)):
+def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40), to_apply: bool = False):
+    """O que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora."""
     if not CONTAINER_NAME_RE.match(name) or not HASH_RE.match(commit):
         raise HTTPException(status_code=400, detail="Parâmetros inválidos")
     if not (REPO_DIR / ".git").exists():
         raise HTTPException(status_code=409, detail="Repositório GitOps ainda não sincronizado")
-    out = _run_git(["show", "--format=", commit, "--", f"{APPS_DIR}/{name}"], cwd=REPO_DIR)
+    if to_apply:
+        args = ["diff", "HEAD", commit, "--", f"{APPS_DIR}/{name}/docker-compose.yml"]
+    else:
+        args = ["show", "--format=", commit, "--", f"{APPS_DIR}/{name}"]
+    out = _run_git(args, cwd=REPO_DIR)
     return {"app": name, "commit": commit, "diff": out[:20000]}
 
 
@@ -2527,12 +2534,11 @@ def _build_app_compose(req: PublishRequest) -> str:
     if req.rate_limit:
         middlewares.append(f"{req.app_id}-ratelimit@docker")
     mw_label = f'\n      - "traefik.http.routers.{req.app_id}.middlewares={",".join(middlewares)}"' if middlewares else ""
-    rl_labels = (
-        f'\n      - "traefik.http.middlewares.{req.app_id}-ratelimit.ratelimit.average=100"'
-        f'\n      - "traefik.http.middlewares.{req.app_id}-ratelimit.ratelimit.burst=50"'
-        if req.rate_limit
-        else ""
-    )
+    router = _router_labels(req.app_id)
+    rl_labels = "".join(
+        f'\n      - "traefik.http.middlewares.{req.app_id}-ratelimit.{key}={value}"'
+        for key, value in app_protection.rate_config("entrypoints=websecure" in router).items()
+    ) if req.rate_limit else ""
     db_var = req.app_id.upper().replace("-", "_") + "_DB_PASSWORD"
     pg_service = (
         f"""
@@ -2562,7 +2568,7 @@ def _build_app_compose(req: PublishRequest) -> str:
         expose = f"""    labels:
       - "traefik.enable=true"
       - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
-{_router_labels(req.app_id)}
+{router}
       - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{mw_label}{rl_labels}
 """
         if opts.ports:
@@ -3051,82 +3057,82 @@ def disk_smart_test(name: str, body: SmartTestRequest, request: Request):
 # ---------- v2.9: middleware Traefik por rota (GitOps) ----------
 APP_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 CONTAINER_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,126}$")
-GEO_COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
 
 
-def _set_middleware_labels(labels: list, app_id: str, suffix: str, config: list, enabled: bool) -> list:
-    """Liga/desliga o middleware <app>-<suffix> no router do app, preservando as demais chains.
-    config: pares (chave, valor) relativos ao middleware, ex.: ("ratelimit.average", "100")."""
-    mw = f"{app_id}-{suffix}"
-    mw_prefix = f"traefik.http.middlewares.{mw}."
-    chain_prefix = f"traefik.http.routers.{app_id}.middlewares="
-    out, chains = [], []
-    for label in labels:
-        text = str(label)
-        if text.startswith(mw_prefix):
-            continue
-        if text.startswith(chain_prefix):
-            chains = [c for c in text[len(chain_prefix):].split(",") if c]
-            continue
-        out.append(label)
-    target = f"{mw}@docker"
-    if enabled:
-        if target not in chains:
-            chains.append(target)
-        out += [f"{mw_prefix}{key}={value}" for key, value in config]
-    else:
-        chains = [c for c in chains if c != target]
-    if chains:
-        out.append(f"{chain_prefix}{','.join(chains)}")
-    return out
-
-
-def _patch_app(app_id: str, change, state_label: str, commit_msg: str) -> dict:
+def _patch_app(app_id: str, change, state_label: str, commit_msg: str, deploy: bool = False) -> dict:
+    """change recebe as labels do serviço com a rota do app e se o acesso é direto, e devolve as novas."""
     if not APP_NAME_RE.match(app_id):
         raise HTTPException(status_code=400, detail="Nome de app inválido")
-    _repo_lock.acquire()
-    try:
+    warnings, update_id = [], ""
+    with DEPLOYS.preparing(app_id) if deploy else contextlib.nullcontext(), _repo_lock:
         _sync_apps_repo()
         compose_path = REPO_DIR / APPS_DIR / app_id / "docker-compose.yml"
         if not compose_path.exists():
             raise HTTPException(status_code=404, detail=f"App {app_id} não existe no repositório GitOps")
         doc = yaml.safe_load(compose_path.read_text(encoding="utf-8")) or {}
-        target = next(
-            (s for s in (doc.get("services") or {}).values() if isinstance(s, dict) and isinstance(s.get("labels"), list)),
-            None,
-        )
+        target = app_protection.routed_service(doc, app_id)
         if target is None:
-            raise HTTPException(status_code=409, detail="Labels em formato não suportado (use lista)")
+            raise HTTPException(status_code=409, detail=f"{app_id} não tem rota com domínio, ou as labels dele não estão em lista.")
         before = [str(x) for x in target["labels"]]
-        after = change(target["labels"])
+        after = change(target["labels"], app_protection.is_direct(target["labels"], app_id))
         if sorted(before) == sorted(str(x) for x in after):
             return {"status": "unchanged", "message": f"Nada mudou em {app_id}."}
         target["labels"] = after
         compose_path.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
-
         _run_git(["add", f"{APPS_DIR}/{app_id}/"], cwd=REPO_DIR)
-        if not _run_git(["status", "--porcelain"], cwd=REPO_DIR):
-            return {"status": "unchanged", "message": f"Nada mudou em {app_id}."}
         _commit_and_push(commit_msg)
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
-    finally:
-        _repo_lock.release()
-
-    _invalidate("routes")
-    _log_activity("traefik", f"{state_label} em {app_id}")
+        _invalidate("routes")
+        _log_activity("traefik", f"{state_label} em {app_id}")
+        if deploy:
+            warnings, update_id = _komodo_sync_and_deploy(app_id)
+    if warnings:
+        return {"status": "committed", "message": "A mudança foi para o Git, mas o Komodo não confirmou: " + "; ".join(warnings)}
+    if deploy:
+        return {"status": "ok", "message": f"{state_label} em {app_id}, enviado ao Komodo.", "update_id": update_id}
     return {"status": "published", "message": f"{state_label} em {app_id}. Será aplicado no próximo deploy do Komodo."}
+
+
+def _geo_codes(countries: str) -> list[str]:
+    try:
+        return app_protection.countries_of(countries)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+class ProtectionRequest(BaseModel):
+    ratelimit: bool = False
+    geoblock: bool = False
+    countries: str = ""
+
+
+@app.get("/api/apps/{app_id}/protection")
+def app_protection_state(app_id: str):
+    _app_repo_ready(app_id)
+    path = REPO_DIR / APPS_DIR / app_id / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
+    return app_protection.read(path.read_text(encoding="utf-8"), app_id)
+
+
+@app.post("/api/apps/{app_id}/protection")
+def set_app_protection(app_id: str, req: ProtectionRequest, request: Request):
+    """Aplica as duas proteções de uma vez: um commit e um deploy."""
+    actor = _require_admin(request)
+    codes = _geo_codes(req.countries) if req.geoblock else []
+
+    def change(labels: list, direct: bool) -> list:
+        labels = app_protection.set_middleware(labels, app_id, "ratelimit", app_protection.rate_config(direct) if req.ratelimit else None)
+        return app_protection.set_middleware(labels, app_id, "geoblock", app_protection.geo_config(codes, direct) if codes else None)
+
+    return _patch_app(app_id, change, "Proteção de acesso alterada", f"feat(traefik): proteção de {app_id} ({actor['username']})", deploy=True)
 
 
 @app.post("/api/apps/{app_id}/ratelimit")
 def toggle_ratelimit(app_id: str, enabled: bool = Query(...)):
     label = "Rate limit ativado" if enabled else "Rate limit desativado"
-    config = [("ratelimit.average", "100"), ("ratelimit.burst", "50")]
     return _patch_app(
         app_id,
-        lambda labels: _set_middleware_labels(labels, app_id, "ratelimit", config, enabled),
+        lambda labels, direct: app_protection.set_middleware(labels, app_id, "ratelimit", app_protection.rate_config(direct) if enabled else None),
         label,
         f"feat(traefik): {label.lower()} em {app_id} via VerticeLab",
     )
@@ -3134,18 +3140,11 @@ def toggle_ratelimit(app_id: str, enabled: bool = Query(...)):
 
 @app.post("/api/apps/{app_id}/geoblock")
 def toggle_geoblock(app_id: str, enabled: bool = Query(...), countries: str = Query("BR")):
-    codes = [c.strip().upper() for c in countries.split(",") if c.strip()]
-    if enabled and (not codes or not all(GEO_COUNTRY_RE.match(c) for c in codes)):
-        raise HTTPException(status_code=400, detail="Use códigos ISO de 2 letras separados por vírgula (ex.: BR,PT)")
-    config = [
-        ("plugin.geoblock.countries", ",".join(codes)),
-        ("plugin.geoblock.allowLocalRequests", "true"),
-        ("plugin.geoblock.silentStartUp", "false"),
-    ]
+    codes = _geo_codes(countries) if enabled else []
     label = "Geoblock ativado" if enabled else "Geoblock desativado"
     return _patch_app(
         app_id,
-        lambda labels: _set_middleware_labels(labels, app_id, "geoblock", config, enabled),
+        lambda labels, direct: app_protection.set_middleware(labels, app_id, "geoblock", app_protection.geo_config(codes, direct) if codes else None),
         label,
         f"feat(traefik): {label.lower()} em {app_id} via VerticeLab",
     )

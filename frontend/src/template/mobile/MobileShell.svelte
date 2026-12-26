@@ -2,8 +2,8 @@
   // Celular: cinco abas embaixo e as telas do painel dentro delas. A rota é a mesma do computador.
   import { onMount } from 'svelte';
   import BrandMark from '../../components/BrandMark.svelte';
-  import { Bell, ChevronLeft, Home, LayoutGrid, Monitor, MoreHorizontal, ShoppingBag } from 'lucide-svelte';
-  import { activeRoute, themeState } from '../store.js';
+  import { Bell, ChevronLeft, Home, LayoutGrid, Monitor, MoreHorizontal, Search, ShoppingBag } from 'lucide-svelte';
+  import { activeRoute, searchOpen, themeState } from '../store.js';
   import { isAdmin } from '../../lib/live.js';
   import { notifications } from '../../lib/notifications.js';
   import Screen from '../Screen.svelte';
@@ -63,6 +63,7 @@
       {#if $themeState.mobilePreview}
         <button type="button" class="m-icon-btn" on:click={exitPreview} title="Voltar ao Desktop" aria-label="Voltar ao Desktop"><Monitor size={18} /></button>
       {/if}
+      <button type="button" class="m-icon-btn" aria-label="Buscar" on:click={() => searchOpen.set(true)}><Search size={18} /></button>
       <button type="button" class="m-icon-btn" aria-label={alertCount ? `Alertas: ${alertCount}` : 'Alertas'} on:click={() => activeRoute.set('alertas')}>
         <Bell size={18} />
         {#if alertCount}<span class="m-count">{alertCount > 99 ? '99+' : alertCount}</span>{/if}
