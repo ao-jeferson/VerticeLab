@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import socket
+import sqlite3
 import subprocess
 import tarfile
 import tempfile
@@ -18,7 +19,7 @@ from urllib.parse import quote, urlparse
 import docker
 import httpx
 import yaml
-from fastapi import FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -32,6 +33,7 @@ import app_removal
 import config_history
 from deploys import DeployTracker
 import disk_usage
+import history
 import host_admin
 import host_disks
 import host_files
@@ -267,13 +269,36 @@ class PublishRequest(BaseModel):
     accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
 
 
-ACTIVITY_LOG: list[dict] = []
+HISTORY = history.History(history.DB_FILE)
+HOST_ACTIVITY = "servidor"  # só administradores veem, como o registro em Administração
 
 
 def _log_activity(action: str, detail: str):
-    # Com fuso: o container roda em UTC, e cada tela mostra o horário local de quem olha.
-    ACTIVITY_LOG.insert(0, {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "action": action, "detail": detail})
-    del ACTIVITY_LOG[30:]
+    try:
+        HISTORY.add_activity(action, detail)
+    except sqlite3.Error as exc:
+        # Disco cheio, por exemplo: a ação já aconteceu e não pode falhar por causa do registro.
+        print(f"[historico] não gravou {action}: {exc}", flush=True)
+
+
+def _log_host_action(entry: dict) -> None:
+    if entry["status"] != "pedido":
+        _log_activity(HOST_ACTIVITY, f"{entry['action']}: {entry['status']} ({entry['actor']})")
+
+
+host_admin.on_record = _log_host_action
+
+
+@app.on_event("startup")
+async def start_history_cleanup():
+    async def _watch():
+        while True:
+            try:
+                await asyncio.to_thread(HISTORY.prune)
+            except sqlite3.Error as exc:
+                print(f"[historico] limpeza falhou: {exc}", flush=True)
+            await asyncio.sleep(6 * 3600)
+    asyncio.create_task(_watch())
 
 
 def _auth_repo_url() -> str:
@@ -1264,8 +1289,10 @@ def env_recreate(req: EnvRecreate, request: Request):
 
 
 @app.get("/api/activity")
-def get_activity():
-    return {"activity": ACTIVITY_LOG}
+def get_activity(request: Request, limit: int = Query(30, ge=1, le=100), before: Optional[int] = None,
+                 search: str = Query("", max_length=80)):
+    hide = () if _is_admin(request) else (HOST_ACTIVITY,)
+    return {"activity": HISTORY.activity(limit, before, search.strip(), hide=hide)}
 
 
 # --- Rede, Sistema e Backups (equivalentes às abas do Atrio) ---
@@ -1695,9 +1722,14 @@ class NotifyUpdate(BaseModel):
     password: Optional[str] = None
 
 
+def _is_admin(request: Request) -> bool:
+    actor = _require_session(request)
+    return authn.user_role(authn.get_user(actor["username"]) or {}) == "admin"
+
+
 def _require_admin(request: Request) -> dict:
     actor = _require_session(request)
-    if authn.user_role(authn.get_user(actor["username"]) or {}) != "admin":
+    if not _is_admin(request):
         raise HTTPException(status_code=403, detail="Só administradores alteram isto.")
     return actor
 
@@ -1944,12 +1976,13 @@ def auth_recover_request(req: RecoverRequest):
 
 
 @app.post("/api/auth/recover/confirm")
-def auth_recover_confirm(req: RecoverConfirm):
+def auth_recover_confirm(req: RecoverConfirm, tasks: BackgroundTasks):
     try:
         authn.confirm_recovery(req.username.strip(), req.code, req.new_password)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("autenticação", f"senha redefinida para {req.username.strip()}")
+    tasks.add_task(_sync_panels, req.username.strip(), req.new_password)
     return {"status": "ok"}
 
 
@@ -2034,8 +2067,8 @@ def app_gitops(name: str):
                     drift["items"].append({"field": "estado", "git": "running", "running": running["status"]})
                 drift["state"] = "drift" if drift["items"] else "ok"
 
-    activity = [a for a in ACTIVITY_LOG if name in str(a.get("detail", ""))][:10]
-    last_deploy = next((a for a in activity if a.get("action") == "publicar"), None)
+    activity = HISTORY.activity(10, search=name, hide=(HOST_ACTIVITY,))
+    last_deploy = next(iter(HISTORY.activity(1, search=f"publicar {name} ", action="publicar")), None)
 
     volumes = _app_details(name).get("volumes")
     return {
@@ -2951,6 +2984,20 @@ async def require_session(request: Request, call_next):
     return await call_next(request)
 
 
+def _sync_panels(username: str, password: str, previous: str = "") -> list[str]:
+    """Deixa o Komodo e o Kopia com a senha do administrador principal. Outras contas não mexem neles."""
+    with admin_sync.sync_lock:
+        # Conferida já com a vez: uma troca mais recente não pode ser desfeita por um login anterior.
+        user = authn.check_credentials(username, password)
+        if not user or user["must_change_password"] or not authn.is_main_admin(username):
+            return []
+        warnings = admin_sync.sync_admin_password(password, previous)
+    for warning in warnings:
+        _log_activity("auth", warning)
+        print(f"[senha] {warning}", flush=True)
+    return warnings
+
+
 class LoginRequest(BaseModel):
     username: str
     password: str
@@ -2966,7 +3013,7 @@ def _client_ip(request: Request) -> str:
 
 
 @app.post("/api/auth/login")
-def auth_login(req: LoginRequest, request: Request, response: Response):
+def auth_login(req: LoginRequest, request: Request, response: Response, tasks: BackgroundTasks):
     ip = _client_ip(request)
     username = req.username.strip()
     if authn.is_locked(ip):
@@ -2982,6 +3029,7 @@ def auth_login(req: LoginRequest, request: Request, response: Response):
         authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
     )
     _log_activity("auth", f"login de {user['username']} ({ip})")
+    tasks.add_task(_sync_panels, user["username"], req.password)
     return user
 
 
@@ -3016,9 +3064,7 @@ def auth_password(req: PasswordChangeRequest, request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("auth", f"senha alterada por {user['username']}")
-    warnings = admin_sync.sync_admin_password(req.current, req.new)
-    for warning in warnings:
-        _log_activity("auth", warning)
+    warnings = _sync_panels(user["username"], req.new, req.current)
     message = "Senha alterada com sucesso. Outras sessões foram encerradas."
     if warnings:
         message += " Atenção: " + " ".join(warnings)
@@ -3043,6 +3089,10 @@ class SetupResetRequest(BaseModel):
 
 @app.on_event("startup")
 def start_setup_schema():
+    try:
+        admin_sync.ensure_kopia_login()
+    except (OSError, RuntimeError) as exc:
+        print(f"[kopia] login não preparado: {exc}", flush=True)
     try:
         setupdb.ensure_schema()
         _apply_pending_config()
@@ -3124,7 +3174,7 @@ def setup_status(request: Request):
 
 
 @app.post("/api/setup/account")
-def setup_create_account(req: SetupAccountRequest, response: Response):
+def setup_create_account(req: SetupAccountRequest, response: Response, tasks: BackgroundTasks):
     """Primeira etapa do assistente: cria o administrador. Recusa depois que ele existir."""
     cfg = _db(setupdb.get_config)
     if cfg.get("completed") == "1":
@@ -3141,6 +3191,7 @@ def setup_create_account(req: SetupAccountRequest, response: Response):
         authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
     )
     _log_activity("auth", f"administrador criado no assistente: {username}")
+    tasks.add_task(_sync_panels, username, req.password)
     return {"username": username, "must_change_password": False}
 
 
@@ -3383,6 +3434,7 @@ def setup_reset(req: SetupResetRequest, request: Request):
     _load_platform_config()
     authn.reset_store()
     wallpapers.remove_all()
+    HISTORY.clear()
     host_files.reset_roots()
     _log_activity("setup", "voltou ao estado inicial")
     return _setup_status()

@@ -31,7 +31,7 @@ IMAGE_TYPES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png",
 # Dados e segredos da própria plataforma: editar aqui quebra o painel, o Komodo ou os backups.
 PROTECTED_DIRS = ["/srv/backups", "/srv/stacks/komodo", "/srv/stacks/kopia", "/opt/containerd"]
 PROTECTED_NAMES = (
-    ".env", ".env.*", "*.env", ".git", ".git-credentials", ".ssh", ".gnupg", ".docker", ".netrc",
+    ".env", "htpasswd", ".env.*", "*.env", ".git", ".git-credentials", ".ssh", ".gnupg", ".docker", ".netrc",
     "id_rsa*", "id_ed25519*", "id_ecdsa*", "*.pem", "*.key", "*.p12", "*.pfx", "acme.json",
 )
 ALLOWED_NAMES = (".env.example", ".env.sample", ".env.template")

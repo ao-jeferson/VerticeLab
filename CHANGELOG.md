@@ -27,6 +27,7 @@
 - **Ícones consistentes:** cada assunto usa sempre o mesmo ícone, com a mesma espessura de linha em qualquer tamanho.
 - **Versão visível:** o login e o assistente mostram a versão e o commit em uso.
 
+- **Uma senha para os três painéis:** o Komodo e o Kopia usam a senha do administrador principal do VerticeLab, com o usuário `admin`. Ela é aplicada no login, na troca e na recuperação, e uma falha é corrigida no login seguinte. O Kopia passa a guardar só o hash, e as outras contas deixam de alterar os dois.
 - **Conclusão verificada:** o assistente confere se cada serviço responde antes de concluir, mostra o andamento e abre o login. Se algum falhar, diz qual e permite tentar de novo.
 - **Komodo pronto para instalar apps:** ao concluir, o assistente cria a API key e registra o servidor. Cada app publicado vira um Stack no Komodo.
 - **Leitura garantida:** o painel mede o papel de parede e corrige as cores para todo texto manter contraste de pelo menos 4,5:1, em qualquer tema, transparência ou cor.
@@ -53,6 +54,7 @@
 - **Terminal do container:** aba do painel lateral, só para administradores e com a senha a cada abertura. Quem abriu e quando fica registrado em Administração. Substitui o `TERMINAL_TOKEN`.
 - **Painel inteiro no celular:** a aba Mais abre Configurações, Operação, Apps & GitOps, Aparência e UI Kit. Alertas tem tela própria, aberta também pelo sino. A aba Apps abre e controla cada app, e o botão voltar do celular volta de tela.
 
+- **Histórico:** tela nova com as atividades do painel, com busca. Elas sobrevivem a reinícios e ficam guardadas por 90 dias. Ações no servidor só aparecem para administradores.
 - **Arquivos do servidor:** administradores navegam pelas pastas dos apps, editam arquivos de texto, veem imagens e criam, enviam, baixam, renomeiam e apagam arquivos. Dá para liberar outras pastas além de `/srv/stacks`. Segredos e links simbólicos não abrem. Limites em `SECURITY.md`.
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
