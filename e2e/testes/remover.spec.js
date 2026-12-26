@@ -24,6 +24,6 @@ test('remove o app e os dados, só depois de digitar o nome', async ({ page }) =
   expect(dados()).toBe('');
   expect(noServidor('docker', 'exec', 'e2e-externos', 'git', '-C', '/git/apps.git', 'ls-tree', '-r', '--name-only', 'main')).not.toContain(`App/${APP.id}/`);
   await abrirInicio(page);
-  await expect(page.getByRole('button', { name: /^Todos/ }).or(page.getByText('Nenhum app'))).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Novo atalho' })).toBeVisible();
   await expect(page.getByRole('link', { name: APP.nome })).toBeHidden();
 });
