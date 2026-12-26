@@ -3,7 +3,7 @@
   import { system, containers, routes, history, installedApps } from '../../lib/live.js';
   import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { hostDetail, openAppPanel } from '../store.js';
-  import { appOfContainer } from '../../lib/apps.js';
+  import { appOfContainer, statusLabel } from '../../lib/apps.js';
   import { splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
@@ -120,7 +120,7 @@
         {#if platform.stack}
           <PlatformStack stack={platform.stack}>
             <span class="vl-badge" class:vl-badge-green={platform.stack.ok} class:vl-badge-red={!platform.stack.ok}>
-              {platform.stack.ok ? 'running' : 'incompleta'}
+              {platform.stack.ok ? 'Rodando' : 'Incompleta'}
             </span>
           </PlatformStack>
         {/if}
@@ -131,7 +131,7 @@
               <div class="d-host">{c.image} · {c.project}</div>
             </div>
             <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
-              {c.status}
+              {statusLabel(c.status)}
             </span>
           </button>
         {:else}
@@ -180,7 +180,7 @@
     justify-content: space-between;
     padding: 12px 16px;
     border-radius: 12px;
-    border-color: rgba(239, 68, 68, 0.35);
+    border-color: var(--vl-red);
     background: linear-gradient(var(--vl-red-soft), var(--vl-red-soft)), var(--vl-surface);
     gap: 12px;
     flex-wrap: wrap;
@@ -201,6 +201,7 @@
 
   .alert-chips {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -212,7 +213,7 @@
 
   .page-head h1 {
     margin: 0;
-    font-size: 22px;
+    font-size: 24px;
   }
 
   .page-head p {
@@ -228,7 +229,7 @@
 
   .hosts-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
     gap: 14px;
   }
 
@@ -391,7 +392,6 @@
   }
 
   @media (max-width: 1100px) {
-    .hosts-grid,
     .ops-bottom {
       grid-template-columns: 1fr;
     }

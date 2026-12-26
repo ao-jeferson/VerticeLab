@@ -191,6 +191,10 @@ body {
   background: var(--vl-red);
 }
 
+.vl-dot-blue {
+  background: var(--vl-blue);
+}
+
 .vl-dot-amber {
   background: var(--vl-amber);
 }

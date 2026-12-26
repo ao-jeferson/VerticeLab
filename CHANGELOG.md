@@ -48,12 +48,18 @@
 - **Apps no Início:** cada app instalado é um cartão, aberto pelo domínio ou pela porta. Apps com vários containers viram um cartão só. Há filtro por nome e estado e um modo compacto.
 - **Painel lateral do app:** o menu do cartão mostra o endereço, a imagem e o estado de cada container.
 - **Controle dos apps:** no painel lateral, administradores iniciam, param e reiniciam o app inteiro ou um container. Mostra também CPU, memória, rede e os logs, com filtro e ao vivo.
+- **Voltar do navegador:** fecha o painel do app, a busca ou a janela aberta, em vez de trocar a tela atrás.
+- **Busca (Ctrl+K):** acha apps, ações, telas, cada bloco das Configurações e apps da Loja, sem diferenciar acentos. O botão Adicionar abre a Loja.
+- **Atalhos externos:** administradores criam cartões no Início para endereços fora do servidor.
 - **Terminal do container:** aba do painel lateral, só para administradores e com a senha a cada abertura. Quem abriu e quando fica registrado em Administração. Substitui o `TERMINAL_TOKEN`.
 - **Painel inteiro no celular:** a aba Mais abre Configurações, Operação, Apps & GitOps, Aparência e UI Kit. Alertas tem tela própria, aberta também pelo sino. A aba Apps abre e controla cada app, e o botão voltar do celular volta de tela.
 
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Remoção sem sobras:** o painel apaga o compose e o `.env` que o Komodo deixava em `/srv/stacks/stacks/<app>`. Apagar os dados também remove os volumes do Docker que são só do app.
+- **Aviso de dados mantidos:** só aparece quando há dados, com a pasta certa.
+- **Instalação durante a limpeza do Komodo:** se a limpeza diária de imagens derrubar o download, o painel repete a instalação uma vez.
 - **Dados dos apps:** cada app instalado pela Loja guarda as pastas que usa em `/srv/stacks/<app>`. Antes só `/data` era guardada, e apps como Jellyfin, Gotify e Memos perdiam tudo ao recriar o container. Apps já instalados nessa situação mostram um aviso com os passos para copiar os dados; o painel não move nem apaga nada, e publicar de novo ou trocar a versão exige confirmação.
 - **Loja:** o botão de copiar o compose funciona também no acesso por IP, sem HTTPS.
 - **Apps & GitOps:** trocar de versão não mostra mais um falso aviso de drift. Durante o deploy, o app aparece como "atualizando".
@@ -80,6 +86,8 @@
 - **Modo direto:** `http://` no domínio redireciona para `https://`, e o e-mail do certificado passa a valer. O acesso por IP não é redirecionado.
 - Os IPs de rede local e Tailscale não têm mais valor padrão. Defina `LAN_IP` e `TAILSCALE_IP` no `infra/.env`. Sem `LAN_IP`, apps que só têm porta publicada ficam sem link.
 - **Layout do painel:** menus e painéis que abrem sobre a tela têm fundo opaco, o conteúdo fica alinhado à barra superior e o campo de pesquisa não é mais cortado. Os estilos globais antigos, que se misturavam às telas novas, saíram.
+- **Telas em janelas menores:** os canais de notificação, o formulário de usuários e os indicadores do Início se ajustam à largura. O cartão do servidor em Operação ocupa a linha inteira.
+- **Papéis de parede:** os nomes agora correspondem às fotos.
 
 ### Alterações
 - `POST /api/system/power` e `VERTICELAB_POWER_CMD` saem. Use `POST /api/host/power`, que exige administrador e senha.

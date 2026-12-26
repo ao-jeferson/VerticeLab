@@ -26,6 +26,12 @@ def published_port(attrs: dict) -> Optional[int]:
     return None
 
 
+STATUS_LABELS = {
+    "running": "rodando", "exited": "parado", "created": "criado, mas não iniciado", "paused": "pausado",
+    "restarting": "reiniciando", "removing": "sendo removido", "dead": "com falha",
+}
+
+
 def health(attrs: dict) -> Optional[str]:
     """healthy, unhealthy ou starting. None quando a imagem não tem verificação de saúde."""
     return ((attrs.get("State") or {}).get("Health") or {}).get("Status")

@@ -42,6 +42,7 @@ import wallpapers
 import auth as authn
 from version import COMMIT, VERSION
 import setup_store as setupdb
+import shortcuts
 import terminal
 from suggestions import pick_suggestions
 
@@ -685,14 +686,26 @@ def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = Non
     return warnings, update_id
 
 
+# Deploy interrompido pela limpeza de imagens do Komodo -> id da segunda e última tentativa.
+DEPLOY_RETRIES: dict[str, str] = {}
+
+
 @app.get("/api/deploys/{update_id}")
 async def deploy_status(update_id: str):
     """Andamento de um deploy pedido ao Komodo: running, ok ou failed, com o motivo da falha."""
     if not re.fullmatch(r"[0-9a-f]{24}", update_id):
         raise HTTPException(status_code=400, detail="Deploy inválido.")
-    update = await _komodo_call("read", "GetUpdate", {"id": update_id})
+    update = await _komodo_call("read", "GetUpdate", {"id": DEPLOY_RETRIES.get(update_id, update_id)})
     if update.get("status") != "Complete":
         return {"state": "running", "error": ""}
+    if update_id not in DEPLOY_RETRIES and komodo_setup.interrupted_by_prune(update):
+        # Marca antes de pedir: outra aba consultando o mesmo deploy não pede de novo.
+        DEPLOY_RETRIES[update_id] = update_id
+        again = await _komodo_call("execute", "DeployStack", {"stack": update["target"]["id"]})
+        new_id = (again.get("_id") or {}).get("$oid")
+        if new_id:
+            DEPLOY_RETRIES[update_id] = new_id
+            return {"state": "running", "error": ""}
     _invalidate("containers")
     if update.get("success"):
         return {"state": "ok", "error": ""}
@@ -1119,6 +1132,39 @@ def app_usage(name: str):
         raise HTTPException(status_code=exc.status, detail=str(exc))
     except (docker.errors.DockerException, OSError) as exc:
         raise HTTPException(status_code=502, detail=f"Docker indisponível: {exc}")
+
+
+# ---------- Atalhos externos do Início ----------
+class ShortcutCreate(BaseModel):
+    name: str
+    url: str
+
+
+@app.get("/api/shortcuts")
+def list_shortcuts():
+    return {"shortcuts": shortcuts.read()}
+
+
+@app.post("/api/shortcuts")
+def create_shortcut(req: ShortcutCreate, request: Request):
+    actor = _require_admin(request)
+    try:
+        item = shortcuts.add(req.name, req.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("atalho", f"{item['name']} criado por {actor['username']}")
+    return item
+
+
+@app.delete("/api/shortcuts/{item_id}")
+def delete_shortcut(item_id: str, request: Request):
+    actor = _require_admin(request)
+    try:
+        name = shortcuts.remove(item_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Este atalho já foi removido.")
+    _log_activity("atalho", f"{name} removido por {actor['username']}")
+    return {"message": f"Atalho {name} removido."}
 
 
 # ---------- Variáveis de ambiente (infra/.env) ----------
@@ -1592,7 +1638,7 @@ def _current_alerts() -> list[str]:
         alerts.append(f"Temperatura em {metrics['temp_c']} °C")
     for c in _build_containers().get("containers", []):
         if c["status"] != "running":
-            alerts.append(f"Container {c['name']} está {c['status']}")
+            alerts.append(f"Container {c['name']} está {app_control.STATUS_LABELS.get(c['status'], c['status'])}")
     try:
         routes_data = asyncio.run(_build_routes())
         for r in routes_data.get("routes", []):
@@ -2481,8 +2527,11 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
         if GIT_REPO_URL.startswith("https://") and infra_apply.can_push(GIT_REPO_URL, GITHUB_TOKEN) is False:
             raise HTTPException(status_code=502, detail=f"{name} não foi removido. {infra_apply.TOKEN_WRITE_HELP}")
         try:
+            volumes = app_removal.app_volumes(name) if req.delete_data else set()
+            of_app = {"label": f"com.docker.compose.project={name}"}
+            had_containers = bool(docker.from_env().containers.list(all=True, filters=of_app))
             komodo_setup.remove_stack(name)
-            left = docker.from_env().containers.list(filters={"label": f"com.docker.compose.project={name}"})
+            left = docker.from_env().containers.list(filters=of_app)
         except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError, docker.errors.DockerException) as exc:
             raise HTTPException(status_code=502, detail=f"{name} não foi removido: {exc or type(exc).__name__}.")
         if left:
@@ -2497,12 +2546,19 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
     for key in ("containers", "routes", "komodo_stacks"):
         _invalidate(key)
     _log_activity("remover", f"{name} removido do Komodo e do Git")
-    if not req.delete_data and lost:
+    if not req.delete_data:
+        # O .env do Komodo pode ter senhas, então sai mesmo quando os dados ficam.
+        try:
+            kept = app_removal.clean_stack_dir(name)
+        except (RuntimeError, OSError, ValueError, docker.errors.DockerException) as exc:
+            return {"status": "partial", "message": f"{name} removido, mas o compose e as variáveis dele continuam no servidor: {exc}. Apague {app_removal.STACKS_ROOT}/stacks/{name}."}
+    if not req.delete_data and lost and had_containers:
         return {"status": "ok", "message": f"{name} removido. O que ele guardava em {', '.join(lost['folders'])} estava só no container e foi junto."}
     if not req.delete_data:
-        return {"status": "ok", "message": f"{name} removido. Os dados continuam em {app_removal.STACKS_ROOT}/{name}."}
+        where = f" Os dados continuam em {' e '.join(kept)}." if kept else ""
+        return {"status": "ok", "message": f"{name} removido.{where}"}
     try:
-        app_removal.delete_data(name)
+        app_removal.delete_data(name, volumes)
     except (RuntimeError, OSError, docker.errors.DockerException) as exc:
         return {"status": "partial", "message": f"{name} removido, mas os dados não foram apagados: {exc}. Apague {app_removal.STACKS_ROOT}/{name} no servidor."}
     _log_activity("remover", f"dados de {name} apagados")

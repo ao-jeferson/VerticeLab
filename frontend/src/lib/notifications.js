@@ -1,5 +1,6 @@
 // Notificações calculadas a partir de fontes reais: métricas do host, containers, rotas e log de atividade.
 import { derived } from 'svelte/store';
+import { statusLabel } from './apps.js';
 import { fullVolumes } from './host.js';
 import { system, containers, routes, activity } from './live.js';
 
@@ -15,7 +16,7 @@ export const notifications = derived(
       if (s.temp_c != null && s.temp_c > 80) items.push({ level: 'alerta', text: `Temperatura em ${s.temp_c} °C` });
     }
     for (const c of $containers.data?.containers ?? []) {
-      if (c.status !== 'running') items.push({ level: 'alerta', text: `Container ${c.name} está ${c.status}` });
+      if (c.status !== 'running') items.push({ level: 'alerta', text: `Container ${c.name} está ${statusLabel(c.status).toLowerCase()}` });
     }
     for (const r of $routes.data?.routes ?? []) {
       if (!r.ok) items.push({ level: 'alerta', text: `Serviço ${r.name} não responde` });

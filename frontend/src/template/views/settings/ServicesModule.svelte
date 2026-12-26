@@ -1,4 +1,5 @@
 <script>
+  import { statusLabel } from '../../../lib/apps.js';
   import { Eye, EyeOff, Container, Plus, Trash2 } from 'lucide-svelte';
   import { containers, routes } from '../../../lib/live.js';
   import { prefs, toggleHidden, setGroup, addWidget, removeWidget } from '../../../lib/prefs.js';
@@ -88,7 +89,7 @@
           <div class="item-row" class:hidden-item={$prefs.hidden.includes(item.key)}>
             <div class="item-main">
               <strong>{item.name}</strong>
-              <span class="muted">{item.kind} · {item.status}{item.sub ? ` · ${item.sub}` : ''}</span>
+              <span class="muted">{item.kind} · {statusLabel(item.status)}{item.sub ? ` · ${item.sub}` : ''}</span>
             </div>
             <div class="item-actions">
               <input class="vl-input small" placeholder="Grupo" bind:value={groupDraft[item.key]} on:keydown={(e) => e.key === 'Enter' && applyGroup(item)} />
