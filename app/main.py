@@ -24,6 +24,7 @@ from pydantic import BaseModel
 
 import admin_sync
 import app_data
+import app_options
 import app_control
 import app_removal
 import config_history
@@ -259,6 +260,8 @@ class PublishRequest(BaseModel):
     env_example: Optional[str] = None
     volumes: Optional[list[str]] = None  # pastas de dados no container; None usa as do catálogo
     accept_data_loss: bool = False
+    options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
+    accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
 
 
 class FileSaveRequest(BaseModel):
@@ -650,7 +653,7 @@ def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
         return r.text
 
 
-def _komodo_sync_and_deploy(app_id: str) -> tuple[list[str], str]:
+def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = None) -> tuple[list[str], str]:
     """Após o push: RunSync, se KOMODO_SYNC_NAME estiver definido; senão, registra o app como Stack.
     Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo."""
     warnings: list[str] = []
@@ -667,6 +670,7 @@ def _komodo_sync_and_deploy(app_id: str) -> tuple[list[str], str]:
                 app_id,
                 (app_dir / "docker-compose.yml").read_text(encoding="utf-8"),
                 env_file.read_text(encoding="utf-8") if env_file.exists() else "",
+                secrets,
             )
         except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError) as exc:
             return [str(exc) or type(exc).__name__], ""
@@ -1925,6 +1929,18 @@ def app_gitops(name: str):
     }
 
 
+@app.get("/api/apps/{name}/options")
+def app_install_options(name: str, request: Request):
+    """Opções do app já publicado, para a Loja abrir o formulário como ele está hoje."""
+    _require_session(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    _ensure_apps_repo()
+    current = app_options.read(path.read_text(encoding="utf-8"), name, _app_details(name).get("volumes", []), DOMAIN) if path.exists() else None
+    return {"published": current is not None, "current": current}
+
+
 @app.get("/api/apps/{name}/diff")
 def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40)):
     if not CONTAINER_NAME_RE.match(name) or not HASH_RE.match(commit):
@@ -2040,12 +2056,28 @@ def _validate_publish_request(req: PublishRequest) -> None:
         raise HTTPException(status_code=400, detail="Imagem Docker obrigatória")
     try:
         _data_folders(req)
+        app_options.check(req.options or app_options.Options())
+        if req.options and req.options.network == "host" and req.with_postgres:
+            raise ValueError("Na rede do servidor o app não alcança o Postgres incluído: use só um dos dois")
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
 def _data_folders(req: PublishRequest) -> list[str]:
-    return app_data.clean(req.volumes if req.volumes is not None else _app_details(req.app_id).get("volumes", DEFAULT_VOLUMES))
+    folders = app_data.clean(req.volumes if req.volumes is not None else _app_details(req.app_id).get("volumes", DEFAULT_VOLUMES))
+    # Pasta do servidor escolhida pela pessoa ocupa o lugar da pasta de dados.
+    chosen = {f.container.strip().rstrip("/") for f in req.options.host_folders} if req.options else set()
+    return [f for f in folders if f not in chosen]
+
+
+def _kept_mounts(req: PublishRequest) -> dict[str, str]:
+    """Montagens do compose publicado que continuam. Com as opções na tela, as pastas de fora do app vêm dela."""
+    current = _published_mounts(req.app_id)
+    if req.options is None:
+        return current
+    chosen = {f.container.strip().rstrip("/") for f in req.options.host_folders}
+    own = f"{app_data.STACKS_DIR}/{req.app_id}/"
+    return {path: host for path, host in current.items() if host.startswith(own) and path not in chosen}
 
 
 def _published_mounts(app_id: str) -> dict[str, str]:
@@ -2109,14 +2141,45 @@ def _compose_host_ports(compose: str) -> list[int]:
 
 
 
-def _app_host_port(req: PublishRequest) -> int:
-    """Porta do host para o app quando não há domínio: a do app, se livre, ou a próxima livre."""
-    used = RESERVED_HOST_PORTS | host_net.listening_ports()
+def _host_ports_in_use(app_id: str) -> tuple[set[int], list[int]]:
+    """Portas do servidor ocupadas por outros, e as que o próprio app já publica."""
+    others: set[int] = set()
+    own: list[int] = []
     for file in (REPO_DIR / APPS_DIR).glob("*/docker-compose.yml"):
         ports = _compose_host_ports(file.read_text(encoding="utf-8"))
-        if file.parent.name == req.app_id and ports:
-            return ports[0]  # App já publicado: mantém o endereço.
-        used.update(ports)
+        if file.parent.name == app_id:
+            own = ports
+        else:
+            others.update(ports)
+    return RESERVED_HOST_PORTS | others | (host_net.listening_ports() - set(own)), own
+
+
+def _check_host_ports(req: PublishRequest) -> None:
+    """Porta escolhida pela pessoa que já tem dono: avisa antes, em vez de falhar na instalação."""
+    opts = req.options
+    if req.custom_compose or not opts:
+        return
+    used, _ = _host_ports_in_use(req.app_id)
+    wanted = [p.host for p in opts.ports if p.protocol == "tcp"]
+    if opts.network == "host":
+        running = _container_exists(req.app_id)  # o próprio app já pode estar ouvindo nela
+        wanted += [] if running else [req.port]
+    elif opts.host_port and not DOMAIN:
+        wanted.append(opts.host_port)
+    taken = [str(p) for p in wanted if p in used]
+    if taken:
+        raise HTTPException(status_code=409, detail=f"A porta {', '.join(taken)} do servidor já está em uso. Escolha outra.")
+
+
+def _app_host_port(req: PublishRequest) -> int:
+    """Porta do host para o app quando não há domínio: a do app, se livre, ou a próxima livre."""
+    used, own = _host_ports_in_use(req.app_id)
+    extra = {p.host for p in req.options.ports} if req.options else set()
+    if req.options and req.options.host_port:
+        return req.options.host_port  # Conferida em _check_host_ports.
+    if own and own[0] not in extra:
+        return own[0]  # App já publicado: mantém o endereço.
+    used |= extra
     # Abaixo de 1024 ficam serviços do sistema: usa 8080 em diante.
     port = req.port if req.port >= 1024 else 8080
     while port in used:
@@ -2161,35 +2224,41 @@ def _build_app_compose(req: PublishRequest) -> str:
     )
     net_block = "networks:\n  proxy:\n    external: true\n  internal:\n    driver: bridge\n" if req.with_postgres else "networks:\n  proxy:\n    external: true\n"
     app_nets = "      - proxy\n      - internal" if req.with_postgres else "      - proxy"
-    if DOMAIN:
+    opts = req.options or app_options.Options()
+    on_host = opts.network == "host"
+    if on_host:
+        expose = ""  # O app abre as portas direto no servidor; o Traefik não o alcança por nome.
+    elif DOMAIN:
         expose = f"""    labels:
       - "traefik.enable=true"
       - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
 {_router_labels(req.app_id)}
       - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{mw_label}{rl_labels}
 """
+        if opts.ports:
+            expose += "    ports:\n" + app_options.port_lines(opts)
     else:
         # Sem domínio não há rota no Traefik: o app abre por http://IP:porta.
         expose = "" if req.custom_compose else f"""    ports:
       - "{_app_host_port(req)}:{req.port}"
-"""
-    folders = app_data.mounts(req.app_id, _data_folders(req), _published_mounts(req.app_id))
-    volumes = "".join(f"      - {host}:{path}\n" for path, host in folders.items())
+{app_options.port_lines(opts)}"""
+    network = "    network_mode: host\n" if on_host else f"    networks:\n{app_nets}\n"
+    folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req))
+    volumes = "".join(f"      - {host}:{path}\n" for path, host in folders.items()) + app_options.folder_lines(opts)
     volumes_block = f"    volumes:\n{volumes}" if volumes else ""
-    compose_content = req.custom_compose or f"""{net_block}
-services:
+    compose_content = req.custom_compose or f"""{"" if on_host else net_block + chr(10)}services:
   {req.app_id}:
     image: {req.image}
     container_name: {req.app_id}
-    restart: unless-stopped
-    networks:
-{app_nets}
-{volumes_block}{expose}{pg_service}"""
+    restart: {'"no"' if opts.restart == "no" else opts.restart}
+{network}{app_options.env_lines(opts)}{volumes_block}{app_options.extra_lines(opts)}{expose}{pg_service}"""
 
     return compose_content
 
 
 def _app_url(req: PublishRequest, compose: str) -> str:
+    if req.options and req.options.network == "host" and not req.custom_compose:
+        return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{req.port}"
     if DOMAIN:
         return f"https://{(req.subdomain or req.app_id).strip().lower()}.{DOMAIN}"
     ports = _compose_host_ports(compose)
@@ -2216,11 +2285,13 @@ def preview_publish(req: PublishRequest):
     """Gera o docker-compose.yml sem tocar no Git nem no Komodo: a tela mostra antes de confirmar."""
     _validate_publish_request(req)
     warning = None if req.custom_compose or not _container_exists(req.app_id) else _data_warning(req.app_id, _data_folders(req))
-    return {"compose": _build_app_compose(req), "data_warning": warning}
+    _check_host_ports(req)
+    compose = _build_app_compose(req)
+    return {"compose": compose, "data_warning": warning, "risks": app_options.risks(compose, req.app_id)}
 
 
 @app.post("/api/publish")
-def publish_app(req: PublishRequest):
+def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
     with _repo_lock:
         # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
@@ -2232,14 +2303,24 @@ def publish_app(req: PublishRequest):
                 detail=f"Os dados de {req.app_id} em {', '.join(warning['folders'])} estão só dentro do container e seriam apagados. "
                 "Copie os dados antes e confirme na tela de instalação.",
             )
+        _check_host_ports(req)
         compose_content = _build_app_compose(req)
+        risks = app_options.risks(compose_content, req.app_id)
+        if risks:
+            _require_admin(request)
+            if req.options and not req.accept_risks:
+                raise HTTPException(status_code=409, detail=f"Confirme o acesso ao servidor antes de publicar. {' '.join(risks)}")
+        secrets = app_options.secrets(req.options) if req.options else {}
+        if secrets and KOMODO_SYNC_NAME:
+            names = ", ".join(secrets)
+            raise HTTPException(status_code=409, detail=f"Este painel usa um Resource Sync do Komodo, que apagaria a senha. Cadastre {names} no Komodo e deixe o valor em branco aqui.")
         url = _app_url(req, compose_content)
 
         app_dir = REPO_DIR / APPS_DIR / req.app_id
         app_dir.mkdir(parents=True, exist_ok=True)
         (app_dir / "docker-compose.yml").write_text(compose_content, encoding="utf-8")
-        env_content = req.env_vars or req.env_example
-        if env_content:
+        env_content = app_options.env_example(req.options) if req.options else req.env_vars or req.env_example
+        if env_content is not None and (env_content or (app_dir / ".env.example").exists()):
             (app_dir / ".env.example").write_text(env_content, encoding="utf-8")
 
         _run_git(["add", f"{APPS_DIR}/{req.app_id}/"], cwd=REPO_DIR)
@@ -2250,7 +2331,7 @@ def publish_app(req: PublishRequest):
 
     folder_warning = "" if req.custom_compose else _prepare_app_folders(req.app_id, compose_content)
     with DEPLOYS.preparing(req.app_id):
-        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id)
+        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id, secrets)
 
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
