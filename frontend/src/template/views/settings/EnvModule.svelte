@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { KeyRound, Save, RotateCw, ArrowLeft, ArrowRight } from 'lucide-svelte';
+  import { KeyRound, Save, RotateCw, Undo2, Redo2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
 
@@ -13,6 +13,7 @@
   let target = '';
   let password = '';
   let history = { versions: [], can_back: false, can_forward: false };
+  // busy: chave em gravação, ou true nas outras ações.
   let busy = false, loading = true;
 
   async function load() {
@@ -29,7 +30,7 @@
   }
 
   async function save(item) {
-    busy = true;
+    busy = item.key;
     try {
       const r = await apiPost(`/api/env/${encodeURIComponent(item.key)}`, { value: drafts[item.key] ?? '' }, 'PUT');
       onInfo(r.message);
@@ -93,7 +94,7 @@
           <input id={`env-${item.key}`} class="vl-input" type="text" autocomplete="off" bind:value={drafts[item.key]} />
         {/if}
         <button class="vl-btn vl-btn-sm" disabled={busy} on:click={() => save(item)}>
-          <Save size={13} /> Salvar
+          {#if busy === item.key}<Loading inline />{:else}<Save size={14} />{/if} Salvar
         </button>
       </div>
     {/each}
@@ -103,8 +104,8 @@
     <h4>Histórico do infra/.env</h4>
     <p class="muted">Cada alteração gera uma versão. Voltar e avançar trocam a versão ativa; a versão ativa só vira o arquivo quando você recria o serviço.</p>
     <div class="apply-row">
-      <button class="vl-btn vl-btn-sm" disabled={busy || !history.can_back} on:click={() => move('back')}><ArrowLeft size={13} /> Voltar</button>
-      <button class="vl-btn vl-btn-sm" disabled={busy || !history.can_forward} on:click={() => move('forward')}><ArrowRight size={13} /> Avançar</button>
+      <button class="vl-btn vl-btn-sm" disabled={busy || !history.can_back} on:click={() => move('back')}><Undo2 size={14} /> Voltar</button>
+      <button class="vl-btn vl-btn-sm" disabled={busy || !history.can_forward} on:click={() => move('forward')}><Redo2 size={14} /> Avançar</button>
     </div>
     <ul class="versions">
       {#each history.versions as v (v.id)}
@@ -117,7 +118,7 @@
 
   <div class="apply">
     <h4><RotateCw size={14} /> Serviço</h4>
-    {#if busy}<p class="muted"><Loading inline text="Aplicando…" /></p>{/if}
+    {#if busy === true}<p class="muted"><Loading inline text="Aplicando…" /></p>{/if}
     <div class="apply-row">
       <select class="vl-input" bind:value={target} aria-label="Serviço">
         {#each containers as c}<option value={c.name}>{c.name}</option>{/each}

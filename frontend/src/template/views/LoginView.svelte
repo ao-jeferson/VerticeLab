@@ -1,5 +1,6 @@
 <script>
   import RecoverView from './RecoverView.svelte';
+  import BrandMark from '../../components/BrandMark.svelte';
   import { Lock, User, LogIn } from 'lucide-svelte';
   import { createEventDispatcher } from 'svelte';
   import { apiPost } from '../../lib/api.js';
@@ -44,11 +45,7 @@
 <div class="login-wrap">
   <div class="login-card vl-glass">
     <div class="login-brand">
-      <div class="brand-logo">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-          <path d="M4 5L12 19L20 5H15.5L12 11.5L8.5 5H4Z" fill="var(--vl-accent)" />
-        </svg>
-      </div>
+      <div class="brand-logo"><BrandMark size={26} /></div>
       <div>
         <h1>VerticeLab</h1>
         <p>Acesse o painel do seu homelab</p>
@@ -138,7 +135,8 @@
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: var(--vl-accent-soft);
+    background: var(--vl-accent);
+    color: var(--vl-on-accent);
     display: flex;
     align-items: center;
     justify-content: center;

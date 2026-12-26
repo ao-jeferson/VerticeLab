@@ -9,7 +9,7 @@
 <div class="stack">
   <div class="stack-row">
     <button class="stack-toggle" type="button" aria-expanded={open} on:click={() => (open = !open)}>
-      <span class="chevron" class:open><ChevronRight size={15} /></span>
+      <span class="chevron" class:open><ChevronRight size={16} /></span>
       <span class="stack-main">
         <strong>{stack.name}</strong>
         <span class="muted">Stack · {stack.running} de {stack.containers.length} containers em execução</span>

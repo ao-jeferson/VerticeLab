@@ -544,3 +544,7 @@ body {
   .vl-root .vl-input,
   .vl-root .vl-select { font-size: 16px; }
 }
+
+/* Ícones: o mesmo peso de linha em qualquer tamanho. */
+.lucide { flex: none; stroke-width: 1.6px; }
+.lucide * { vector-effect: non-scaling-stroke; }

@@ -22,10 +22,12 @@
   }
 
   async function save(channel, body) {
+    busy = `save:${channel}`;
     try {
       cfg = await apiPost(`/api/notifications/channels/${channel}`, body, 'PUT');
       onInfo(`Canal ${channel === 'telegram' ? 'Telegram' : 'MQTT'} salvo.`);
     } catch (e) { onError(e.message); }
+    finally { busy = ''; }
   }
 
   async function test(channel) {
@@ -39,6 +41,7 @@
 
   // Push: pede permissão no navegador, inscreve e manda a inscrição ao servidor.
   async function enablePush() {
+    busy = 'save:push';
     try {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') throw new Error('Permissão de notificações negada no navegador.');
@@ -50,6 +53,7 @@
       onInfo('Este navegador recebe notificações push.');
       await load();
     } catch (e) { onError(e.message); }
+    finally { busy = ''; }
   }
 
   onMount(load);
@@ -71,8 +75,8 @@
         <input class="vl-input" bind:value={tg.chat_id} placeholder="ex.: 123456789" />
       </label>
       <div class="actions">
-        <button class="vl-btn vl-btn-sm" on:click={() => save('telegram', tg)}><Save size={13} /> Salvar</button>
-        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('telegram')}>{#if busy === 'telegram'}<Loading inline text="Enviando…" />{:else}<Send size={13} /> Testar{/if}</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('telegram', tg)}>{#if busy === 'save:telegram'}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('telegram')}>{#if busy === 'telegram'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>
       </div>
     </section>
 
@@ -91,8 +95,8 @@
         <input class="vl-input" type="password" bind:value={mq.password} placeholder={cfg?.mqtt.has_password ? 'Já salva. Deixe em branco para manter.' : 'opcional'} autocomplete="new-password" />
       </label>
       <div class="actions">
-        <button class="vl-btn vl-btn-sm" on:click={() => save('mqtt', mq)}><Save size={13} /> Salvar</button>
-        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('mqtt')}>{#if busy === 'mqtt'}<Loading inline text="Enviando…" />{:else}<Send size={13} /> Testar{/if}</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('mqtt', mq)}>{#if busy === 'save:mqtt'}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('mqtt')}>{#if busy === 'mqtt'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>
       </div>
     </section>
 
@@ -101,8 +105,8 @@
       {#if pushSupported}
         <p class="muted">{cfg ? `${cfg.push.subscriptions} navegador(es) inscrito(s).` : ''}</p>
         <div class="actions">
-          <button class="vl-btn vl-btn-sm" on:click={enablePush}><Bell size={13} /> Ativar push neste navegador</button>
-          <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('push')}>{#if busy === 'push'}<Loading inline text="Enviando…" />{:else}<Send size={13} /> Testar{/if}</button>
+          <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={enablePush}>{#if busy === 'save:push'}<Loading inline />{:else}<Bell size={14} />{/if} Ativar push neste navegador</button>
+          <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('push')}>{#if busy === 'push'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>
         </div>
       {:else}
         <p class="muted">Este navegador não oferece push. Use HTTPS ou localhost.</p>

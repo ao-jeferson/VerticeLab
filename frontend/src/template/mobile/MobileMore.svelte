@@ -32,7 +32,7 @@
     </button>
   {/each}
   <button type="button" class="row" on:click={() => themeState.update((s) => ({ ...s, mode: dark ? 'light' : 'dark' }))}>
-    {#if dark}<Sun size={19} />{:else}<Moon size={19} />{/if}
+    {#if dark}<Sun size={18} />{:else}<Moon size={18} />{/if}
     <span class="label">{dark ? 'Usar tema claro' : 'Usar tema escuro'}</span>
   </button>
 </div>

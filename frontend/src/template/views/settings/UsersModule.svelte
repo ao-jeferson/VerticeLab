@@ -2,29 +2,34 @@
   import { Users, Plus, Trash2 } from 'lucide-svelte';
   import { apiPost } from '../../../lib/api.js';
   import { t } from '../../../lib/i18n.js';
+  import Loading from '../../../components/Loading.svelte';
   export let users = [];
   export let me = null;
   export let onChange = () => {};
   export let onError = () => {};
 
   const ROLE_LABEL = { admin: 'Administrador', user: 'Usuário' };
-  let newUser = '', newPass = '', newRole = 'user';
+  let newUser = '', newPass = '', newRole = 'user', busy = '';
 
   async function addUser() {
+    busy = 'add';
     try {
       const list = await apiPost('/api/users', { username: newUser.trim(), password: newPass, role: newRole });
       newUser = ''; newPass = ''; newRole = 'user';
       onChange(list);
     } catch (e) { onError(e.message); }
+    finally { busy = ''; }
   }
 
   async function removeUser(name) {
+    busy = `rm:${name}`;
     try {
       const r = await fetch(`/api/users/${encodeURIComponent(name)}`, { method: 'DELETE', credentials: 'same-origin' });
       const body = await r.json();
       if (!r.ok) throw new Error(body.detail || `HTTP ${r.status}`);
       onChange(body);
     } catch (e) { onError(e.message); }
+    finally { busy = ''; }
   }
 </script>
 
@@ -38,8 +43,8 @@
           <span class="muted"> · {$t('settings.users.role')}: {ROLE_LABEL[u.role] ?? u.role}</span>
         </div>
         {#if me && me.username !== u.username}
-          <button class="vl-btn vl-btn-ghost vl-btn-sm" on:click={() => removeUser(u.username)}>
-            <Trash2 size={13} /> {$t('settings.users.remove')}
+          <button class="vl-btn vl-btn-ghost vl-btn-sm" disabled={!!busy} on:click={() => removeUser(u.username)}>
+            {#if busy === `rm:${u.username}`}<Loading inline />{:else}<Trash2 size={14} />{/if} {$t('settings.users.remove')}
           </button>
         {/if}
       </div>
@@ -52,7 +57,7 @@
       <option value="user">Usuário</option>
       <option value="admin">Administrador</option>
     </select>
-    <button class="vl-btn vl-btn-primary" type="submit"><Plus size={14} /> {$t('settings.users.add')}</button>
+    <button class="vl-btn vl-btn-primary" type="submit" disabled={!!busy}>{#if busy === 'add'}<Loading inline />{:else}<Plus size={14} />{/if} {$t('settings.users.add')}</button>
   </form>
 </div>
 
