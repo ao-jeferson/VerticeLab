@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { APP, NTFY, TOKEN_TELEGRAM } from '../servidor/config.js';
+import { APP, NTFY, PAINEL, TOKEN_TELEGRAM } from '../servidor/config.js';
 import { noServidor } from '../servidor/docker.js';
 import { abrirAjustes, abrirInicio, avisos, irPara } from './apoio.js';
 
 test.afterAll(() => noServidor('docker', 'start', APP.id));
 
-const canal = (page, nome) => page.locator('section').filter({ has: page.getByRole('heading', { name: nome, level: 4 }) });
+const canal = (page, nome) => page.locator('section').filter({ has: page.getByRole('heading', { name: nome, level: 4 }) }).last();
 
 test('salva e testa os canais ntfy e Telegram, e mostra a falha', async ({ page }) => {
   await abrirAjustes(page, 'Notificações');
@@ -41,6 +41,8 @@ test('salva e testa os canais ntfy e Telegram, e mostra a falha', async ({ page 
 test('avisa quando um app para, registra o alerta e respeita o silêncio', async ({ page }) => {
   test.setTimeout(240_000);
   await abrirAjustes(page, 'Notificações');
+  const canalLigado = { enabled: true, server: NTFY, topic: 'verticelab-teste' };
+  expect((await page.request.put('/api/notifications/channels/ntfy', { headers: { Origin: PAINEL }, data: canalLigado })).ok()).toBe(true);
   await page.getByLabel(/^Esperar antes de avisar/).fill('0');
   await page.getByRole('button', { name: 'Salvar regras' }).click();
   await expect(page.getByText('Regras de alerta salvas.')).toBeVisible();

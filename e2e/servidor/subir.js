@@ -15,7 +15,7 @@ const REGISTRO = 'registry:2';
 const IMAGEM_APP = 'dullage/flatnotes:v5.5.4';
 const INFRA = '/opt/VerticeLab/infra';
 const HOSTS = ['git.e2e.test', 'api.open-meteo.com', 'geocoding-api.open-meteo.com', 'api.ipify.org', 'raw.githubusercontent.com',
-  'ntfy.e2e.test', 'api.telegram.org'];
+  'ntfy.e2e.test', 'api.telegram.org', 'registry-1.docker.io'];
 const COMANDOS_DO_HOST = ['hostnamectl', 'timedatectl', 'systemctl', 'systemd-run', 'journalctl', 'apt-get', 'apt-config'];
 
 const passo = (texto) => console.log(`[servidor de teste] ${texto}`);
@@ -128,7 +128,7 @@ async function subir() {
 
   noServidor('docker', 'network', 'create', 'proxy');
   // Com estes nomes na rede proxy, o painel chega aqui em vez de ir à internet.
-  noServidor('docker', 'run', '-d', '--name', 'e2e-externos', '--network', 'proxy', '-e', 'E2E_EXTERNOS=1',
+  noServidor('docker', 'run', '-d', '--name', 'e2e-externos', '--network', 'proxy', '--add-host', 'e2e-registro:host-gateway', '-e', 'E2E_EXTERNOS=1',
     ...HOSTS.flatMap((h) => ['--network-alias', h]), 'verticelab-e2e-simulado');
 
   simularHost();

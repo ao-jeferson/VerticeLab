@@ -3,10 +3,7 @@ import { abrirAjustes, abrirInicio, irPara } from './apoio.js';
 
 // Um pixel vermelho.
 const IMAGEM = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
-const cor = (page, nome) => page.evaluate((n) => {
-  const alvo = [...document.querySelectorAll('*')].find((e) => getComputedStyle(e).getPropertyValue(n));
-  return getComputedStyle(alvo).getPropertyValue(n).trim();
-}, nome);
+const corDoTexto = (page) => page.getByRole('heading', { level: 1 }).evaluate((e) => getComputedStyle(e).color);
 
 test('troca o tema, a cor e a imagem de fundo, e mantém ao recarregar', async ({ page }) => {
   await abrirInicio(page);
@@ -15,10 +12,10 @@ test('troca o tema, a cor e a imagem de fundo, e mantém ao recarregar', async (
   const escuro = page.getByRole('button', { name: /^Escuro/ });
   await claro.click();
   await expect(claro).toHaveClass(/selected/);
-  const textoClaro = await cor(page, '--vl-text');
+  const textoClaro = await corDoTexto(page);
   await escuro.click();
   await expect(escuro).toHaveClass(/selected/);
-  expect(await cor(page, '--vl-text')).not.toBe(textoClaro);
+  await expect.poll(() => corDoTexto(page)).not.toBe(textoClaro);
   await page.getByRole('button', { name: 'Violeta' }).click();
 
   await page.getByLabel('Escolher imagem de fundo').setInputFiles({ name: 'fundo.png', mimeType: 'image/png', buffer: IMAGEM });

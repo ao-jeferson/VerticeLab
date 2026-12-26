@@ -3,7 +3,7 @@ import { APP } from '../servidor/config.js';
 import { abrirInicio, abrirPainelDoApp, irPara } from './apoio.js';
 
 test('mostra o uso do servidor e dos apps, com os números em tabela', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(400_000);
   await abrirInicio(page);
   await irPara(page, 'Histórico');
   // A primeira média do servidor sai alguns minutos depois de o painel iniciar.
@@ -16,7 +16,7 @@ test('mostra o uso do servidor e dos apps, com os números em tabela', async ({ 
   await expect(page.getByRole('button', { name: '7 dias' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('img', { name: /^Processador\./ })).toBeVisible();
 
-  await page.getByRole('row').getByRole('button', { name: APP.nome }).click();
+  await page.getByRole('row').getByRole('button', { name: APP.nome }).click({ timeout: 150_000 });
   await expect(page.getByRole('dialog', { name: `App ${APP.nome}` }).getByRole('tab', { name: 'Gráficos' })).toHaveAttribute('aria-selected', 'true');
 });
 

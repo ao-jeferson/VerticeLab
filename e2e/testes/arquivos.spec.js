@@ -108,6 +108,8 @@ test('envia arquivos, pergunta antes de substituir e apaga a pasta', async ({ pa
   await enviar('primeiro');
   await expect(envio.getByText('Enviado', { exact: true })).toBeVisible();
   await envio.getByRole('button', { name: 'Fechar' }).last().click();
+  // Fechar uma janela volta uma entrada do histórico: outra, aberta no mesmo instante, fecharia junto.
+  await expect.poll(() => page.evaluate(() => history.state?.vlLayer ?? 0)).toBe(0);
   await enviar('segundo');
   await expect(envio.getByText('Já existe nesta pasta.')).toBeVisible();
   expect(ler('envios/dado.txt')).toBe('primeiro');

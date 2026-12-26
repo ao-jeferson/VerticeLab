@@ -21,6 +21,7 @@
     "test:operacao": "playwright test --project=operacao",
     "test:celular": "playwright test --project=celular",
     "test:backup": "playwright test --project=backup",
+    "test:atualizar": "playwright test --project=atualizar",
     "test:remover": "playwright test --project=remover",
     "test:senha": "playwright test --project=senha",
     "test:reset": "playwright test --project=reset",

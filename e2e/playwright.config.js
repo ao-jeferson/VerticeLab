@@ -6,7 +6,7 @@ const comSessao = { storageState: SESSAO };
 // Um servidor só, com estado: um fluxo por vez, nesta ordem. Todos partem do painel instalado e com um app,
 // então `--project=backup` roda só o assistente, a Loja e o backup. Os que desfazem algo ficam no fim.
 const COM_APP = ['app', 'terminal', 'atalhos', 'busca', 'widgets', 'versoes', 'arquivos', 'usuarios', 'alertas', 'historico',
-  'aparencia', 'ajustes', 'operacao', 'celular', 'backup', 'remover'];
+  'aparencia', 'ajustes', 'operacao', 'celular', 'backup', 'atualizar', 'remover'];
 const fluxo = (name, dependencies, use = {}) => ({ name, testMatch: `${name}.spec.js`, dependencies, use });
 
 export default defineConfig({

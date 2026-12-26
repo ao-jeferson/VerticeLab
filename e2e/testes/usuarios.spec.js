@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { NTFY } from '../servidor/config.js';
+import { NTFY, PAINEL } from '../servidor/config.js';
 import { abrirAjustes, abrirInicio, avisos, entrar, irPara } from './apoio.js';
 
 const USUARIO = 'convidado';
 const SENHA = 'senha-convidado-1';
+const origem = { headers: { Origin: PAINEL } };
 
 test('cria um usuário comum, que não vê nem altera o que é do administrador, e o remove', async ({ page, browser }) => {
   await abrirAjustes(page, 'Usuários');
@@ -30,7 +31,6 @@ test('cria um usuário comum, que não vê nem altera o que é do administrador,
 
   await test.step('a API também recusa', async () => {
     const api = contexto.request;
-    const origem = { headers: { Origin: new URL(dele.url()).origin } };
     for (const rota of ['/api/env', '/api/host/admin', '/api/files/roots', '/api/notifications/channels']) {
       expect((await api.get(rota)).status(), rota).toBe(403);
     }
@@ -49,7 +49,6 @@ test('cria um usuário comum, que não vê nem altera o que é do administrador,
 
 test('recupera a senha com o código enviado pelo ntfy', async ({ page, browser }) => {
   await abrirInicio(page);
-  const origem = { headers: { Origin: new URL(page.url()).origin } };
   const api = page.request;
   expect((await api.post('/api/users', { ...origem, data: { username: USUARIO, password: SENHA, role: 'user' } })).ok()).toBe(true);
   expect((await api.put('/api/notifications/channels/ntfy', { ...origem, data: { enabled: true, server: NTFY, topic: 'verticelab-teste' } })).ok()).toBe(true);
@@ -87,7 +86,6 @@ test('recupera a senha com o código enviado pelo ntfy', async ({ page, browser 
 test('encerra a sessão', async ({ browser, page }) => {
   // Em outro contexto, com outra sessão: a que os testes usam continua valendo.
   await abrirInicio(page);
-  const origem = { headers: { Origin: new URL(page.url()).origin } };
   await page.request.post('/api/users', { ...origem, data: { username: USUARIO, password: SENHA, role: 'user' } });
   const contexto = await browser.newContext({ storageState: undefined });
   const dele = await contexto.newPage();

@@ -1,7 +1,7 @@
 """Serviços de fora do VerticeLab, simulados para os testes de ponta a ponta. Nunca vai para produção.
 
 A mesma imagem faz os quatro papéis, escolhidos pelo ambiente que o docker-compose.yml já define:
-- externos (E2E_EXTERNOS): Git com HTTPS e token, Open-Meteo, ipify, ntfy, Telegram e o catálogo da Loja;
+- externos (E2E_EXTERNOS): Git com HTTPS e token, Open-Meteo, ipify, ntfy, Telegram, Docker Hub e o catálogo da Loja;
 - Komodo Core (KOMODO_DATABASE_ADDRESS): só as chamadas da API que o painel usa;
 - Komodo Periphery (PERIPHERY_PASSKEY): roda o docker compose de verdade, com o socket do Docker;
 - banco do Komodo (nenhum dos dois): só fica no ar, porque o Core simulado guarda tudo na memória.
@@ -52,7 +52,8 @@ class Base(BaseHTTPRequestHandler):
             self.send_header(nome, valor)
         self.send_header("Content-Length", str(len(corpo)))
         self.end_headers()
-        self.wfile.write(corpo)
+        if self.command != "HEAD":
+            self.wfile.write(corpo)
 
     def json(self, valor, codigo: int = 200) -> None:
         self.responder(codigo, json.dumps(valor).encode(), {"Content-Type": "application/json"})
@@ -68,7 +69,7 @@ class Base(BaseHTTPRequestHandler):
             print(f"{self.command} {self.path}: {erro.codigo} {erro}", flush=True)
             self.json({"error": str(erro)}, erro.codigo)
 
-    do_GET = do_POST = tratar
+    do_GET = do_HEAD = do_POST = tratar
 
     def log_message(self, *args) -> None:
         pass
@@ -98,6 +99,10 @@ class Externos(Base):
             self.responder(200, b"203.0.113.10")  # faixa reservada para documentação
         elif host == "ntfy.e2e.test":
             self.aviso("ntfy", json.loads(corpo)["message"])
+        elif host == "registry-1.docker.io":
+            # O registro de verdade que roda no servidor: é nele que o teste publica a versão nova do app.
+            r = httpx.request(self.command, f"http://e2e-registro:5000{self.path}", headers={"Accept": self.headers.get("Accept", "*/*")})
+            self.responder(r.status_code, r.content, {n: r.headers[n] for n in ("Content-Type", "Docker-Content-Digest", "Link") if n in r.headers})
         elif host == "api.telegram.org":
             if url.path != "/botbot-de-teste/sendMessage":
                 raise Resposta(401, "bot desconhecido")

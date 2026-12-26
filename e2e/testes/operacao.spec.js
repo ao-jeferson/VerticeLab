@@ -36,7 +36,7 @@ test('troca o nome e o fuso do servidor, e recusa os inválidos', async ({ page 
   await page.getByLabel('Fuso horário').fill('America/Recife');
   await salvar('Fuso horário').click();
   await expect(async () => expect(pedidos()).toContain('timedatectl set-timezone America/Recife')).toPass();
-  await expect(page.getByText('fuso horário: America/Recife')).toBeVisible();
+  await expect(page.getByText('fuso horário: America/Recife · aceito')).toBeVisible();
 });
 
 test('atualiza o sistema e reinicia o servidor só com a senha', async ({ page }) => {

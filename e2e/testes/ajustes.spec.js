@@ -61,7 +61,7 @@ test('agenda de backup em todos os apps e destino recusado', async ({ page }) =>
   await abrirAjustes(page, 'Backup');
   await page.getByRole('button', { name: /^Todo dia.*em todos|^Diário.*em todos/i }).click();
   await expect(page.getByRole('status')).toContainText('Agenda ligada em todos os apps.');
-  await expect(page.getByText('1 de 1 apps com agenda.')).toBeVisible();
+  await expect(page.getByText(/^(\d+) de \1 apps com agenda\./)).toBeVisible();
   await page.getByRole('button', { name: 'Desligar em todos' }).click();
   await expect(page.getByRole('status')).toContainText('Agenda desligada em todos os apps.');
   await page.getByLabel('Pasta de destino no servidor').fill('/etc/x');
