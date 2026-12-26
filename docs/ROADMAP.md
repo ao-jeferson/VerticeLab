@@ -24,10 +24,17 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 - [x] **Sensores, discos e SMART:** falta conferir sensores e SMART em um servidor físico.
 - [x] **Aparência e UI Kit:** contraste automático, papel de parede próprio e componentes para copiar. Conferido.
 - [x] **Painel inteiro no celular:** conferido no navegador; falta um aparelho real.
-- [x] **Abrir e controlar apps:** iniciar, parar, reiniciar, uso, logs e terminal no painel lateral. Falta conferir na VM.
-- [x] **Busca com Ctrl+K** e atalhos externos. Falta conferir na VM.
+- [x] **Abrir e controlar apps:** iniciar, parar, reiniciar, uso, logs e terminal no painel lateral. Conferido.
+- [x] **Busca com Ctrl+K** e atalhos externos. Conferido.
 - [x] **Opções de instalação na Loja:** com as avançadas separadas e o endereço do app como link. Falta conferir na VM.
 - [x] **Carregamento novo, favicon e ícones.** Falta conferir na VM e em um celular real.
+- [x] **Loja revisada:** formulário e YAML em abas, validação antes de publicar, imagens conferidas no registro e volta ao mesmo ponto da lista. Falta conferir com o Komodo real.
+- [x] **Gerenciador de arquivos:** navegar, editar, enviar, baixar, renomear e apagar, só para administradores. Conferida a edição; falta o envio.
+- [x] **Histórico e alertas:** atividades gravadas, limites ajustáveis, silêncio por app e canal ntfy. Falta conferir na VM.
+- [x] **Gráficos:** 24 horas e 7 dias, do servidor e por app. Falta conferir na VM.
+- [x] **Mesma senha no VerticeLab, no Komodo e no Kopia.** Falta conferir em um painel em uso.
+- [x] **Permissões:** toda rota exige login, e o usuário comum só acessa o que é liberado para ele. Conferido.
+- [x] **Layout revisto tela a tela.** Falta conferir na VM.
 - [x] **Grupos com rede compartilhada.** Conferido.
 - [x] **Canais Telegram, MQTT e Push:** falta testar o envio real.
 
@@ -35,31 +42,35 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 
 ## Próximas Versões
 
-### Em andamento
-- **Backup por app:** agenda, restauração e destino externo.
-- **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir.
-- **Gerenciador de arquivos:** navegar, editar e enviar arquivos.
-- **Histórico e alertas:** atividades gravadas, limites ajustáveis, silêncio por app e canal ntfy.
-- **Gráficos:** 24 horas e 7 dias, consumo por app e acesso por Tailscale.
-- **Loja:** detalhes e formulário melhores, YAML em aba própria com validação, volta ao mesmo ponto da lista e imagens do catálogo conferidas no registro.
-- **Visual:** revisão do layout tela por tela.
+### v4.0.0 — Versão estável (em andamento)
+- [ ] **Widgets na tela inicial:** tempo e bloco de notas.
+- [ ] **Backup por app:** agenda e restauração.
+- [ ] **Trocar a própria senha** pelo painel novo, e as funções que ainda só existem em `/legado`.
+- [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.
+- [ ] **Busca no celular:** falta o botão no topo.
+- [ ] **Testes sem falhas intermitentes.**
+- [ ] **Conferência final em uma VM:** instalação limpa, atualização e restauração de um backup.
+- [ ] **Domínio com HTTPS** testado, ou marcado como experimental.
+- [ ] **Lançamento:** changelog fechado, versão, tag e publicação no GitHub.
 
-### v2.8.2 — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
+### Também em andamento
+- **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir.
+- **Backup em destino externo.**
+- **Catálogo de apps em repositório próprio**, atualizado sozinho e só consumido pelo VerticeLab.
+
+### Depois da versão estável — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
 - [ ] **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
-- [ ] **Busca no celular:** falta o botão no topo.
 - [ ] **Comparar versões na tela:** a configuração e o compose já são versionados e dá para voltar; falta mostrar a diferença.
-- [ ] **Widgets:** avaliar widgets na tela inicial, como relógio e bloco de notas.
 
-### v2.9 — Rede & Segurança
+### Rede & Segurança
 - [ ] **Segundo fator (TOTP) e login único (SSO):** o Komodo aceita OIDC; o Kopia não.
+- [ ] **Tailscale:** instalar e conectar pelo painel, ainda a decidir.
 - [ ] **Middlewares do Traefik:** ligar e desligar limite de taxa e geoblock por rota no painel novo. Hoje só existem em `/legado`.
-- [ ] **Trocar a própria senha** pelo painel novo.
-- [ ] **Loja com domínio:** oferecer o Authelia só quando ele existir.
-- [ ] **Kopia:** senha fora da linha de comando, TLS até o Traefik e senha própria para o repositório de backup.
+- [ ] **Kopia:** TLS até o Traefik e senha própria para o repositório de backup.
 - [ ] **Tradução completa e permissões por papel.**
 
-### v3.0 — Produto Final (Multi-Nó)
+### Produto Final (Multi-Nó)
 - [ ] **Multi-Servidor:** gerenciar vários servidores a partir de um único VerticeLab (via Komodo Periphery).
 - [ ] **Templates Multi-Container:** apps completos (App + Postgres + Redis) com 1 clique na Loja GitOps.
 - [ ] **Activity Feed Unificado:** linha do tempo única de deploys, alertas, backups (Kopia) e atualizações (Renovate).
