@@ -41,3 +41,16 @@ test('busca nas atividades', async ({ page }) => {
   await atividades.getByLabel('Buscar nas atividades').fill('zzqqxx');
   await expect(atividades.getByText('Nada encontrado para essa busca.')).toBeVisible();
 });
+
+test('a lista de atividades troca o tamanho da página e lembra a escolha', async ({ page }) => {
+  await abrirInicio(page);
+  await irPara(page, 'Histórico');
+  const atividades = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Atividades' }) }).last();
+  await expect(atividades.getByRole('listitem').first()).toBeVisible();
+  await atividades.getByLabel('Mostrar').selectOption('10');
+  await expect(async () => expect(await atividades.getByRole('listitem').count()).toBeLessThanOrEqual(10)).toPass({ timeout: 15_000 });
+  await page.reload();
+  await irPara(page, 'Histórico');
+  const depois = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Atividades' }) }).last();
+  await expect(depois.getByLabel('Mostrar')).toHaveValue('10');
+});
