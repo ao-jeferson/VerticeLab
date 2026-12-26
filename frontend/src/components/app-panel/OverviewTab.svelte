@@ -40,7 +40,7 @@
   <ul>
     {#each app.containers as c (c.name)}
       <li>
-        <SelfhIcon slug={iconSlug(c.image)} alt="" size={20} />
+        <SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={20} />
         <div class="who"><strong>{c.name}</strong><small>{c.image}</small></div>
         <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{containerState(c) === 'stopped' ? statusLabel(c.status) : STATES[containerState(c)].label}</span>
         {#if c.url && c.status === 'running'}<a class="open" href={c.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${c.name}`} title={c.url}><ExternalLink size={16} /></a>{/if}

@@ -50,6 +50,11 @@ test('Início deixa de fora o próprio painel, os ocultos e o que não abre', ()
   assert.equal(appOfContainer(apps, 'redis').id, 'redis');
 });
 
+test('ícone vem do catálogo pela API e, sem ela, da imagem ou do nome', () => {
+  const [a, b, link] = buildApps([c('adguard', { icon: 'adguard-home' }), c('b', { image: 'x/b-img:1' })], [], '', [{ id: '1', name: 'NAS', url: 'http://10.0.0.9' }]);
+  assert.deepEqual([a.icon, b.icon, link.icon], ['adguard-home', 'b-img', 'nas']);
+});
+
 test('ícone sai da imagem, com registro, porta, versão ou digest', () => {
   assert.equal(iconSlug('registry.local:5000/jellyfin/jellyfin:10'), 'jellyfin');
   assert.equal(iconSlug('redis@sha256:abc'), 'redis');
