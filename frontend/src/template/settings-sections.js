@@ -17,7 +17,7 @@ export const SETTINGS_SECTIONS = [
     { title: 'Backup dos apps', words: 'kopia cópia restaurar agenda destino' },
     { title: 'Chave de recuperação', words: 'senha backup kopia' },
   ] },
-  { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
+  { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Endereços na Cloudflare', words: 'token api túnel dns domínio' }, { title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
   { id: 'administracao', icon: ShieldCheck, admin: true, items: [
     { title: 'Servidor', words: 'nome hostname fuso horário' },
     { title: 'Atualizações do sistema', words: 'apt pacotes update segurança automática' },

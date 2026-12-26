@@ -39,6 +39,7 @@ import compose_images
 import app_control
 import app_icons
 import catalog
+import cloudflare_api
 import app_removal
 import app_update
 import backup_api
@@ -63,9 +64,11 @@ import wallpapers
 import weather
 import auth as authn
 from version import COMMIT, VERSION
+import registry
 import setup_store as setupdb
 import shortcuts
 import terminal
+import version_notes
 from suggestions import pick_suggestions
 
 app = FastAPI(title="VerticeLab")
@@ -2870,7 +2873,7 @@ def publish_app(req: PublishRequest, request: Request):
             raise HTTPException(status_code=409, detail=f"Este painel usa um Resource Sync do Komodo, que apagaria a senha. Cadastre {names} no Komodo e deixe o valor em branco aqui.")
         url = _app_url(req, compose_content)
 
-        app_dir = REPO_DIR / APPS_DIR / req.app_id
+        app_dir, before = REPO_DIR / APPS_DIR / req.app_id, _published_compose(req.app_id)
         app_dir.mkdir(parents=True, exist_ok=True)
         (app_dir / "docker-compose.yml").write_text(compose_content, encoding="utf-8")
         env_content = app_options.env_example(req.options) if req.options else req.env_vars or req.env_example
@@ -2880,7 +2883,8 @@ def publish_app(req: PublishRequest, request: Request):
         _run_git(["add", f"{APPS_DIR}/{req.app_id}/"], cwd=REPO_DIR)
         # Sem mudança no Git, ainda pede o deploy: é como repetir uma publicação que o Komodo recusou.
         if _run_git(["status", "--porcelain"], cwd=REPO_DIR):
-            _commit_and_push(f"feat(app): publica {req.app_id} via VerticeLab")
+            _commit_and_push(_version_message(f"feat(app): publica {req.app_id} via VerticeLab", req.app_id, _require_session(request)["username"],
+                                              "Loja", before, compose_content))
     _log_activity("publicar", f"{req.app_id} enviado ao Git e ao Komodo")
 
     folder_warning = "" if req.custom_compose and not req.options else _prepare_app_folders(req.app_id, compose_content)
@@ -2915,11 +2919,12 @@ APP_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 def _app_versions(name: str) -> list[dict]:
     """Versões distintas do compose do app (só publicações), da mais nova para a mais antiga."""
     path = f"{APPS_DIR}/{name}/docker-compose.yml"
-    raw = _run_git(["log", "--format=%H%x1f%cI%x1f%s", "--", path], cwd=REPO_DIR)
+    raw = _run_git(["log", "--format=%H%x1f%cI%x1f%s%x1f%an%x1f%b%x1f.%x1e", "--", path], cwd=REPO_DIR)
     versions: list[dict] = []
     last_blob = None
-    for line in raw.splitlines():
-        sha, when, subject = line.split("\x1f", 2)
+    # O ponto fecha cada registro: o strip do _run_git apagaria um separador no fim.
+    for record in filter(None, (r.strip("\n") for r in raw.split("\x1e"))):
+        sha, when, subject, author, body, _ = record.split("\x1f")
         if " aplica versão " in subject:
             continue  # commits de aplicação repetem versões antigas: a navegação usa só as publicações
         try:
@@ -2929,8 +2934,57 @@ def _app_versions(name: str) -> list[dict]:
         if blob == last_blob:
             continue
         last_blob = blob
-        versions.append({"sha": sha, "at": when, "subject": subject, "blob": blob})
+        versions.append({"sha": sha, "at": when, "subject": subject, "blob": blob, "author": author, "body": body})
     return versions
+
+
+def _running_refs(name: str) -> dict[str, str]:
+    """{serviço: imagem com digest} do que está instalado agora. Vazio se não há nada ou o Docker não responde."""
+    try:
+        return app_backup.running_images(name, docker.from_env().api.containers(all=True))
+    except Exception:
+        return {}
+
+
+def _with_digests(images: dict[str, str]) -> dict[str, str]:
+    """Junta o digest que cada tag tem agora no registro. Sem resposta, fica só a tag."""
+    found = {}
+    with registry.Registry(timeout=6) as reg:
+        for service, ref in images.items():
+            try:
+                found[service] = ref if "@" in ref or "$" in ref else f"{ref}@{reg.digest(ref)}"
+            except Exception:
+                found[service] = ref
+    return found
+
+
+def _version_message(subject: str, name: str, actor: str, origin: str, before: str, after: str) -> str:
+    return version_notes.message(subject, actor, origin, _running_refs(name), _with_digests(version_notes.images(after)),
+                                 version_notes.changes(before, after) if before else [])
+
+
+def _published_compose(name: str) -> str:
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def _version_detail(name: str, version: dict, older: Optional[dict]) -> dict:
+    """Quem, de onde, imagens e o que mudou desde a versão anterior. O commit completa o que o arquivo não diz."""
+    def compose(v: dict) -> str:
+        return _run_git(["show", f"{v['sha']}:{APPS_DIR}/{name}/docker-compose.yml"], cwd=REPO_DIR)
+
+    notes, text = version_notes.parse(version["body"]), compose(version)
+    recorded = dict(item.partition(": ")[::2] for item in notes["entering"])
+    subject = version["subject"]
+    origin = notes["origin"] or ("Loja" if " publica " in subject else "Atualização" if " atualiza " in subject
+                                 else "Painel" if version["author"] == GIT_USER_NAME else "Git")
+    return {
+        "by": notes["by"] or version["author"], "origin": origin,
+        "images": [{"service": s, "image": ref, "digest": recorded.get(s, ref).partition("@")[2]}
+                   for s, ref in version_notes.images(text).items()],
+        "installed": notes["installed"],
+        "changes": version_notes.changes(compose(older), text) if older else [],
+    }
 
 
 def _app_position(name: str, versions: list[dict]) -> tuple[int, bool]:
@@ -2988,9 +3042,11 @@ def app_versions(name: str, request: Request):
         "versions": [
             {"sha": v["sha"], "at": v["at"], "subject": v["subject"], "current": exact and i == pos,
              "pinned": not exact and i == pos,  # no ar, mas com a imagem fixa: aplicar de novo volta à tag
-             "data_risk": _version_risk(name, v["sha"], in_use)}
+             "data_risk": _version_risk(name, v["sha"], in_use),
+             **_version_detail(name, v, versions[i + 1] if i + 1 < len(versions) else None)}
             for i, v in enumerate(versions)
         ],
+        "running": [{"service": s, "image": ref.partition("@")[0], "digest": ref.partition("@")[2]} for s, ref in _running_refs(name).items()],
         "can_back": pos + 1 < len(versions),
         "can_forward": pos > 0,
     }
@@ -3028,11 +3084,12 @@ def _apply_app_version(name: str, sha: str, actor: str, accept_data_loss: bool, 
             content = compose_images.replace(content, same)
         except (ValueError, yaml.YAMLError):
             pass  # Sem como fixar a imagem, vale a tag que está no Git.
+    before = _published_compose(name)
     (REPO_DIR / path).write_text(content + "\n", encoding="utf-8")
     _run_git(["add", path], cwd=REPO_DIR)
     if not _run_git(["status", "--porcelain", "--", path], cwd=REPO_DIR):
         return {"status": "unchanged", "message": f"{name} já está nessa versão."}
-    _commit_and_push(f"feat(app): {name} aplica versão {sha[:7]} ({actor})")
+    _commit_and_push(_version_message(f"feat(app): {name} aplica versão {sha[:7]} ({actor})", name, actor, "Troca de versão", before, content))
     _log_activity("app", f"{name} aplicou a versão {sha[:7]}")
     warnings, update_id = _komodo_sync_and_deploy(name)
     if warnings:
@@ -3192,7 +3249,7 @@ class _AppsGit:
                 path.write_text(changed, encoding="utf-8")
                 _run_git(["add", relative], cwd=REPO_DIR)
                 summary = ", ".join(f"{image_ref.parse(r)['name'].rsplit('/', 1)[-1]} {image_ref.parse(r)['tag']}" for r in new.values())
-                _commit_and_push(f"feat(app): {app} atualiza {summary} ({actor})")
+                _commit_and_push(_version_message(f"feat(app): {app} atualiza {summary} ({actor})", app, actor, "Atualização", pinned, changed))
             except HTTPException as exc:
                 raise app_update.UpdateError(str(exc.detail)) from exc
             except (ValueError, OSError, yaml.YAMLError) as exc:
@@ -3236,6 +3293,9 @@ class _AppsGit:
 
 
 app.include_router(update_api.router(_require_admin, _refuse_during_backup))
+app.include_router(cloudflare_api.router(
+    _require_admin, lambda: _db(setupdb.get_config), lambda values: _db(setupdb.set_config, values), lambda: DOMAIN, _log_activity,
+))
 
 
 @app.on_event("startup")
@@ -4050,7 +4110,7 @@ async def _check_address(name: str, host: str) -> dict:
             except Exception:
                 direct = False
             what = "leva a outro servidor, não a este" if reached == "other" else "não abre pela internet"
-            return answer("wrong", f"O app está instalado, mas {host} {what}. {app_address.fix_help(host, direct)}")
+            return {**answer("wrong", f"O app está instalado, mas {host} {what}. {app_address.fix_help(host, direct)}"), "host": host}
         if reached == "unknown":
             return answer("unknown", f"Não deu para confirmar daqui se {host} chega a este servidor. Abra o endereço para conferir.")
         try:

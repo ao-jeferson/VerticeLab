@@ -2,6 +2,7 @@
   // Testa se o endereço do app no domínio chega a este servidor. O container no ar não garante isso.
   import { onDestroy, onMount } from 'svelte';
   import { waitAddress } from '../lib/deploy.js';
+  import CloudflareAddress from './CloudflareAddress.svelte';
   import Loading from './Loading.svelte';
 
   export let name;
@@ -29,6 +30,7 @@
       {#if result.state !== 'wrong'}<a href={result.url || url} target="_blank" rel="noopener">{result.url || url}</a>{/if}
     </p>
     {#if result.state !== 'ok'}<button class="vl-btn vl-btn-sm" type="button" on:click={() => test()}>Testar de novo</button>{/if}
+    {#if result.host}<CloudflareAddress host={result.host} onCreated={() => test(90000)} />{/if}
   </div>
 {/if}
 

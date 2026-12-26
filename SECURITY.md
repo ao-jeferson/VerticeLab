@@ -132,3 +132,6 @@ As imagens de `infra/docker-compose.yml` não usam `latest`. cloudflared, Komodo
 Core/Periphery e Kopia estão fixados em versão exata. Traefik, Postgres e MongoDB
 seguem uma linha (`v3.6`, `16-alpine`, `7`) e recebem correções dentro dela.
 Atualize por pull request, com o Core e o Periphery do Komodo sempre juntos.
+
+### Token da API da Cloudflare
+É opcional e só serve para o painel criar o endereço dos apps. Fica no banco de configuração do servidor, sem criptografia, e a API do painel nunca o devolve. Use um token próprio, só com a permissão do túnel e com a zona do seu domínio. Para revogar, apague em Configurações > Variáveis e também na Cloudflare.
