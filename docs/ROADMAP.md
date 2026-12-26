@@ -43,6 +43,7 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 ## Próximas Versões
 
 ### v4.0.0 — Versão estável (em andamento)
+- [ ] **Widgets na tela inicial:** tempo e bloco de notas.
 - [ ] **Backup por app:** agenda e restauração.
 - [ ] **Trocar a própria senha** pelo painel novo, e as funções que ainda só existem em `/legado`.
 - [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.
@@ -61,7 +62,6 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
 - [ ] **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
 - [ ] **Comparar versões na tela:** a configuração e o compose já são versionados e dá para voltar; falta mostrar a diferença.
-- [ ] **Widgets:** avaliar widgets na tela inicial, como relógio e bloco de notas.
 
 ### Rede & Segurança
 - [ ] **Segundo fator (TOTP) e login único (SSO):** o Komodo aceita OIDC; o Kopia não.
