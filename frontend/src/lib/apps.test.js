@@ -61,3 +61,8 @@ test('filtro acha pelo container do conjunto e respeita o estado', () => {
   assert.deepEqual(filterApps(apps, ' SONÁRR ').map((a) => a.id), ['arr']);
   assert.deepEqual(filterApps(apps, '', 'stopped').map((a) => a.id), ['tv']);
 });
+
+test('atalho externo entra no Início sem estado de container', () => {
+  const [app] = homeApps(buildApps([], [], '', [{ id: 'a1', name: 'NAS', url: 'http://192.168.0.20:8080/ui' }]));
+  assert.deepEqual([app.key, app.host, app.state], ['x:a1', '192.168.0.20:8080', 'external']);
+});

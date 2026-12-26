@@ -1,4 +1,5 @@
 <script>
+  import { statusLabel } from '../lib/apps.js';
   // Linha única da stack do VerticeLab; abre para mostrar os containers que a formam.
   import { ChevronRight } from 'lucide-svelte';
   export let stack;
@@ -19,7 +20,7 @@
   {#if open}
     <ul>
       {#each stack.containers as c (c.name)}
-        <li><span>{c.name}</span><span class="muted">{c.status}</span></li>
+        <li><span>{c.name}</span><span class="muted">{statusLabel(c.status)}</span></li>
       {/each}
     </ul>
   {/if}

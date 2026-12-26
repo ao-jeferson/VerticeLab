@@ -47,7 +47,6 @@
   }
   onMount(() => {
     load(1);
-    if ($storeApp) { open($storeApp); storeApp.set(null); }
   });
   onDestroy(() => clearTimeout(timer));
 
@@ -79,6 +78,8 @@
       .catch((e) => { if (app === item) error = `Não foi possível ler a instalação atual deste app. ${e.message}`; })
       .finally(() => { if (app === item) reading = false; });
   }
+  // Escolhido no Início ou na busca, também com a Loja já aberta.
+  $: if ($storeApp) { open($storeApp); storeApp.set(null); }
   function close() {
     app = null;
     form = null;

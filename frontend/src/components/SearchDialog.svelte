@@ -1,0 +1,163 @@
+<script>
+  // Busca geral, aberta por Ctrl+K ou pelo topo: apps, ações, telas, ajustes e apps da Loja.
+  import { onDestroy, onMount } from 'svelte';
+  import { AppWindow, Link2, HardDrive, Play, RotateCw, ScrollText, Search, SlidersHorizontal, Square, SquareTerminal, SunMoon, Thermometer } from 'lucide-svelte';
+  import SelfhIcon from '../template/components/SelfhIcon.svelte';
+  import { NAV_ITEMS } from '../template/nav.js';
+  import { SETTINGS_SECTIONS } from '../template/settings-sections.js';
+  import { activeRoute, appPanel, hostDetail, openAppPanel, settingsSection, shortcutForm, storeApp, themeState } from '../template/store.js';
+  import { api } from '../lib/api.js';
+  import { iconSlug, STATES } from '../lib/apps.js';
+  import { ACTION_LABELS } from '../lib/app-actions.js';
+  import { t } from '../lib/i18n.js';
+  import { installedApps, me } from '../lib/live.js';
+  import { closeOnBack } from '../lib/layers.js';
+  import { search } from '../lib/search.js';
+  import { catalogQuery } from '../lib/store-install.js';
+  export let onClose = () => {};
+
+  let el;
+  let query = '';
+  let picked = 0;
+  let store = [];
+  let timer;
+  let turn = 0;
+  let layer;
+  onMount(() => {
+    el.showModal();
+    layer = closeOnBack(() => el.close());
+    return layer.release;
+  });
+  onDestroy(() => { turn = -1; clearTimeout(timer); });
+
+  $: isAdmin = $me.data?.role === 'admin';
+
+  // Rola até o bloco da tela de Configurações, que pode ainda estar carregando.
+  function reveal(title, tries = 20) {
+    const heading = [...document.querySelectorAll('.section-body h3')].find((h) => h.textContent.trim() === title);
+    if (heading) heading.scrollIntoView({ block: 'center' });
+    else if (tries) setTimeout(() => reveal(title, tries - 1), 150);
+  }
+
+  const go = (route) => () => activeRoute.set(route);
+  const goSettings = (section, title) => () => {
+    settingsSection.set(section);
+    activeRoute.set('configuracoes');
+    if (title) reveal(title);
+  };
+
+  function appItems(app) {
+    const base = { slug: iconSlug(app.image || app.name), words: app.containers.map((c) => c.name).join(' ') };
+    const items = [];
+    const canOpen = app.url && app.state !== 'stopped';
+    if (canOpen) items.push({ ...base, id: `open:${app.key}`, group: 'App', label: app.name, hint: app.host, run: () => window.open(app.url, '_blank', 'noreferrer') });
+    items.push({ ...base, id: `panel:${app.key}`, group: canOpen ? 'Detalhes' : 'App', label: canOpen ? `Detalhes de ${app.name}` : app.name, hint: STATES[app.state].label, icon: canOpen ? SlidersHorizontal : null, run: () => openAppPanel(app) });
+    if (!app.containers.length) return items;
+    items.push({ id: `logs:${app.key}`, group: 'Ação', label: `Logs de ${app.name}`, icon: ScrollText, run: () => openAppPanel(app, 'logs') });
+    if (isAdmin && !app.platform) {
+      const icons = { start: Play, restart: RotateCw, stop: Square };
+      for (const action of app.state === 'stopped' ? ['start'] : ['restart', 'stop']) {
+        items.push({ id: `${action}:${app.key}`, group: 'Ação', label: `${ACTION_LABELS[action][0]} ${app.name}`, icon: icons[action], run: () => openAppPanel(app, 'geral', action) });
+      }
+      if (app.state !== 'stopped') items.push({ id: `term:${app.key}`, group: 'Ação', label: `Terminal de ${app.name}`, icon: SquareTerminal, run: () => openAppPanel(app, 'terminal') });
+    }
+    return items;
+  }
+
+  $: screens = NAV_ITEMS.map((n) => ({ id: `nav:${n.id}`, group: 'Tela', label: $t(n.labelKey), icon: n.icon, start: true, run: go(n.id) }));
+  $: settings = SETTINGS_SECTIONS.filter((s) => isAdmin || !s.admin).flatMap((s) => {
+    const name = $t(`settings.section.${s.id}`);
+    return [
+      { id: `set:${s.id}`, group: 'Ajuste', label: name, hint: $t('settings.title'), icon: s.icon, run: goSettings(s.id) },
+      ...s.items.map((i) => ({ id: `set:${s.id}:${i.title}`, group: 'Ajuste', label: i.title, hint: name, words: i.words, icon: s.icon, run: goSettings(s.id, i.title) })),
+    ];
+  });
+  $: actions = [
+    ...(isAdmin ? [{ id: 'act:shortcut', group: 'Ação', label: 'Criar atalho externo', words: 'link novo adicionar', icon: Link2, start: true, run: () => shortcutForm.set(true) }] : []),
+    { id: 'act:theme', group: 'Ação', label: 'Alternar tema claro e escuro', icon: SunMoon, start: true, run: () => themeState.update((s) => ({ ...s, mode: s.mode === 'dark' ? 'light' : 'dark' })) },
+    { id: 'act:sensors', group: 'Ação', label: 'Ver sensores de temperatura', icon: Thermometer, run: () => hostDetail.set('sensors') },
+    { id: 'act:storage', group: 'Ação', label: 'Ver discos e SMART', words: 'armazenamento', icon: HardDrive, run: () => hostDetail.set('storage') },
+  ];
+  $: local = [...($installedApps.data ?? []).flatMap(appItems), ...screens, ...settings, ...actions];
+  $: found = search(local, query);
+  $: results = [...found, ...store];
+  $: if (picked >= results.length) picked = Math.max(results.length - 1, 0);
+
+  // Loja: consulta o catálogo depois de uma pausa na digitação.
+  function onInput() {
+    picked = 0;
+    clearTimeout(timer);
+    const mine = ++turn;
+    const q = query.trim();
+    if (q.length < 2) { store = []; return; }
+    timer = setTimeout(async () => {
+      const data = await api(catalogQuery({ q, category: '', page: 1 })).catch(() => null);
+      if (mine !== turn) return;
+      store = (data?.apps ?? []).slice(0, 5).map((a) => ({
+        id: `store:${a.id}`, group: 'Loja', label: `Instalar ${a.name}`, hint: a.description, slug: a.id,
+        run: () => { storeApp.set(a); activeRoute.set('loja'); },
+      }));
+    }, 250);
+  }
+
+  function choose(item) {
+    if (!item) return;
+    // Uma janela por vez: a escolha substitui o que estava aberto por baixo.
+    layer.leave();
+    el.close();
+    appPanel.set(null);
+    hostDetail.set(null);
+    item.run();
+  }
+
+  function onKey(e) {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step && results.length) {
+      e.preventDefault();
+      picked = (picked + step + results.length) % results.length;
+      requestAnimationFrame(() => el?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }));
+    } else if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      choose(results[picked]);
+    }
+  }
+</script>
+
+<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
+<dialog bind:this={el} aria-label="Busca" on:close={onClose} on:click={(e) => e.target === el && el.close()}>
+  <div class="field">
+    <Search size={17} />
+    <!-- svelte-ignore a11y-autofocus -->
+    <input autofocus type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-activedescendant={results.length ? `search-${picked}` : undefined} aria-label="Buscar" placeholder="Buscar apps, ações e ajustes" autocomplete="off" autocapitalize="none" spellcheck="false" bind:value={query} on:input={onInput} on:keydown={onKey} />
+    <button type="button" on:click={() => el.close()}>Esc</button>
+  </div>
+  <ul id="search-results" role="listbox" aria-label="Resultados">
+    {#each results as item, i (item.id)}
+      <!-- svelte-ignore a11y-click-events-have-key-events -->
+      <li id="search-{i}" role="option" aria-selected={i === picked} on:mousemove={() => (picked = i)} on:click={() => choose(item)}>
+        <span class="glyph">{#if item.icon}<svelte:component this={item.icon} size={17} />{:else if item.slug}<SelfhIcon slug={item.slug} alt="" size={20} />{:else}<AppWindow size={17} />{/if}</span>
+        <span class="label"><span>{item.label}</span>{#if item.hint}<small>{item.hint}</small>{/if}</span>
+        <span class="group">{item.group}</span>
+      </li>
+    {/each}
+  </ul>
+  {#if !results.length}<p role="status">Nada encontrado para “{query.trim()}”.</p>{/if}
+</dialog>
+
+<style>
+  dialog { width: min(620px, calc(100vw - 24px)); max-height: min(70vh, 620px); margin: 12vh auto auto; padding: 0; border: 1px solid var(--vl-border-strong); border-radius: 16px; background: var(--vl-surface-solid); color: var(--vl-text); box-shadow: var(--vl-shadow); overflow: hidden; }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+  @media (max-width: 600px) { dialog { margin-top: 12px; max-height: calc(100dvh - 24px); } }
+  .field { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--vl-border); color: var(--vl-text-muted); }
+  input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--vl-text); font: inherit; font-size: 16px; }
+  .field button { padding: 3px 8px; border: 1px solid var(--vl-border); border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 11.5px; cursor: pointer; }
+  ul { flex: 1; min-height: 0; margin: 0; padding: 8px; list-style: none; overflow-y: auto; }
+  li { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+  li[aria-selected='true'] { background: var(--vl-accent-soft); }
+  .glyph { flex: none; display: grid; place-items: center; width: 24px; }
+  .label { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
+  .label > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  small, .group { font-size: 12px; color: var(--vl-text-muted); }
+  p { margin: 0; padding: 18px; font-size: 13.5px; color: var(--vl-text-muted); }
+</style>
