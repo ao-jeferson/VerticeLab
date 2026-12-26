@@ -103,25 +103,26 @@ Os segredos ficam em `infra/.env`, com permissão `600`. Esse arquivo é a fonte
 | Chave | Uso |
 |---|---|
 | `VERTICELAB_PG_PASSWORD` | Banco Postgres do painel |
-| `KOMODO_PASSKEY`, `KOMODO_INIT_ADMIN_PASSWORD` | Komodo (login inicial do admin) |
-| `KOPIA_PASSWORD` | Login do servidor Kopia |
+| `KOMODO_PASSKEY`, `KOMODO_INIT_ADMIN_PASSWORD` | Komodo (só a primeira subida, antes da sincronização) |
 | `KOMODO_API_KEY`, `KOMODO_API_SECRET` | API key criada pelo VerticeLab no Komodo |
 
-**Trocar a senha do VerticeLab** (`POST /api/auth/password`, com os campos `current` e `new`) atualiza automaticamente:
-- a senha do admin no Komodo, e cria a API key do VerticeLab na primeira vez;
-- a senha do Kopia, recriando o container com a senha nova;
-- as chaves correspondentes no `infra/.env`.
+**Uma senha para os três painéis.** O Komodo e o Kopia usam a senha do administrador principal do VerticeLab, que é o criado no assistente, com o usuário `admin` em cada um. A senha é aplicada quando você a digita no VerticeLab:
+- ao entrar no painel, inclusive no primeiro login depois do assistente;
+- ao trocar a senha (`POST /api/auth/password` ou o painel antigo, em `/legado`);
+- ao recuperar a senha com o código.
 
-Se alguma dependência não sincronizar, a resposta traz o aviso com o motivo. A troca no VerticeLab não é desfeita.
+Se um dos dois estiver fora do ar, o aviso aparece nos registros e o próximo login tenta de novo. Uma senha trocada direto no Komodo volta a ser a do VerticeLab no próximo login. As outras contas do VerticeLab não alteram o Komodo nem o Kopia.
 
-> Nesta versão não há tela de troca de senha depois do assistente. A troca pela tela só existe no passo 1, e nesse momento Komodo e Kopia ainda não estão instalados: por isso nada é sincronizado. Komodo e Kopia então usam as senhas geradas no `infra/.env`, e a senha do painel só passa a valer para eles numa troca feita pela API.
+A senha não é gravada em texto. O Kopia lê usuário e hash (bcrypt) de `infra/kopia/htpasswd`, que o painel cria. Quando a senha muda, o container do Kopia é recriado.
+
+> Ao atualizar uma instalação anterior, basta sair e entrar de novo no painel com o administrador principal.
 
 ## Solução de problemas
 
 - **Painel não abre na porta 8000:** confira `docker ps` e `docker logs verticelab-ui`.
 - **Erro "Infra não encontrada: rode o install.sh" ao concluir:** o `infra/.env` ou o `docker-compose.yml` não estão no caminho esperado. Rode `sudo bash install.sh` de novo.
 - **Erro "Falha ao subir as dependências" ao concluir:** veja `docker logs verticelab-ui`, que mostra a saída do `docker compose`. Falta de acesso à internet para baixar imagens é uma causa comum.
-- **Komodo não aceita a senha do admin:** o banco do Komodo guarda a senha da primeira inicialização. Se o `infra/.env` for regenerado depois disso, as senhas divergem. A senha correta é a de `KOMODO_INIT_ADMIN_PASSWORD` no `infra/.env` usado na primeira subida; se ela foi perdida, é preciso apagar o diretório de dados do Komodo (`/srv/stacks/komodo/mongo`), o que zera a configuração dele.
+- **Komodo ou Kopia não aceita a senha do VerticeLab:** saia e entre de novo no painel com o administrador principal e procure por `[senha]` em `docker logs verticelab-ui`. Se nem a API key nem as senhas conhecidas entrarem no Komodo, troque a senha do `admin` nele.
 
 ## Documentação
 - [Arquitetura](docs/ARQUITETURA.md)

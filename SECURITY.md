@@ -84,6 +84,9 @@ O que isso implica:
 - O trecho entre o Traefik e o Kopia é HTTP na rede Docker `proxy`. Os apps
   ligados a essa rede alcançam o Kopia direto, sem passar pela autenticação da
   borda; ali a única barreira é a senha do Kopia.
+- O Komodo e o Kopia usam a senha do administrador principal do VerticeLab. Quem
+  descobre uma entra nos três, então use uma senha longa. O Kopia guarda só o hash,
+  em `infra/kopia/htpasswd`; ela não vai para o `.env` nem para a linha de comando.
 - No modo só por IP (sem domínio), o painel (8000), o Komodo (9120) e os apps
   publicados usam HTTP puro, e os apps ficam sem a tela de login do Authelia. Use na
   rede local ou por VPN e não libere essas portas no roteador. O Docker publica portas
