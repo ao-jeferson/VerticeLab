@@ -134,6 +134,13 @@ class SyncTest(unittest.TestCase):
         self.compose.assert_called_once()
         self.assertTrue(self.kopia_accepts("nova"))
 
+    def test_komodo_down_has_readable_warning(self):
+        self.komodo = mock.Mock(side_effect=httpx.ConnectError("[Errno -2] Name or service not known"))
+        warnings = admin_sync.sync_admin_password("nova")
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("não respondeu", warnings[0])
+        self.assertTrue(self.kopia_accepts("nova"))
+
     def test_password_over_72_bytes(self):
         long = "a" * 100
         self.assertEqual(admin_sync.sync_admin_password(long), [])

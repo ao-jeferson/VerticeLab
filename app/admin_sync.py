@@ -233,6 +233,8 @@ def sync_admin_password(password: str, previous: str = "") -> list[str]:
     try:
         if installed(KOMODO_CONTAINER):
             _sync_komodo(password, previous)
+    except httpx.TransportError:
+        warnings.append("Komodo não sincronizado: ele não respondeu. O próximo login no painel tenta de novo.")
     except (KomodoError, httpx.HTTPError, docker.errors.DockerException, OSError, RuntimeError) as exc:
         warnings.append(f"Komodo não sincronizado: {exc}.")
     try:
