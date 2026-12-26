@@ -318,11 +318,11 @@
   pre { margin: 0; padding: 12px; border-radius: 10px; overflow: auto; max-height: 420px; border: 1px solid var(--vl-border); background: var(--vl-inset); }
 
   .st-note, .st-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
-  .st-note, .st-warn { background: var(--vl-amber-soft); border: 1px solid var(--vl-amber); }
+  .st-note, .st-warn { background: linear-gradient(var(--vl-amber-soft), var(--vl-amber-soft)), var(--vl-surface); border: 1px solid var(--vl-amber); }
   .st-address { display: block; margin-top: 4px; }
   .st-address a { color: var(--vl-accent-text); text-decoration: underline; font-weight: 600; }
-  .st-ok { background: var(--vl-green-soft); border: 1px solid var(--vl-green); }
-  .st-err { background: var(--vl-red-soft); border: 1px solid var(--vl-red); }
+  .st-ok { background: linear-gradient(var(--vl-green-soft), var(--vl-green-soft)), var(--vl-surface); border: 1px solid var(--vl-green); }
+  .st-err { background: linear-gradient(var(--vl-red-soft), var(--vl-red-soft)), var(--vl-surface); border: 1px solid var(--vl-red); }
 
   /* 16 px evita o zoom automático do iOS ao focar um campo. */
   @media (max-width: 768px) {

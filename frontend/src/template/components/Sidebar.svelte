@@ -230,6 +230,11 @@
   }
 
   .user-card {
+    width: 100%;
+    border: 1px solid var(--vl-border);
+    color: var(--vl-text);
+    text-align: left;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -251,11 +256,19 @@
     justify-content: center;
   }
 
+  .user-card:hover {
+    border-color: var(--vl-border-strong);
+  }
+
   .user-info {
     flex: 1;
+    min-width: 0;
   }
 
   .user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 12.5px;
     font-weight: 600;
   }

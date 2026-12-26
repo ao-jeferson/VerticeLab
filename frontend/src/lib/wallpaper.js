@@ -2,13 +2,13 @@
 const SIZE = 48;
 const cache = new Map();
 
-/** Extremos de luminância dos pixels, ignorando 1% de cada ponta (reflexos isolados). */
+/** Extremos de luminância dos pixels, ignorando 0,2% de cada ponta (reflexos isolados). */
 export function extremesOf(data) {
   const pixels = [];
   for (let i = 0; i < data.length; i += 4) pixels.push([data[i], data[i + 1], data[i + 2]]);
   const light = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
   pixels.sort((a, b) => light(b) - light(a));
-  const cut = Math.floor(pixels.length / 100);
+  const cut = Math.floor(pixels.length / 500);
   return [pixels[cut], pixels[pixels.length - 1 - cut]];
 }
 

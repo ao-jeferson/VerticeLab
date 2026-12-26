@@ -181,7 +181,7 @@
     padding: 12px 16px;
     border-radius: 12px;
     border-color: rgba(239, 68, 68, 0.35);
-    background: rgba(239, 68, 68, 0.08);
+    background: linear-gradient(var(--vl-red-soft), var(--vl-red-soft)), var(--vl-surface);
     gap: 12px;
     flex-wrap: wrap;
   }
