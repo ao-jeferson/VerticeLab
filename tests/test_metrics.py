@@ -69,5 +69,46 @@ class RecorderTest(unittest.TestCase):
         self.assertEqual(metrics.physical(["wg0"]), {"wg0"})
 
 
+def stats(cpu, system, memory, rx=None):
+    s = {"cpu_stats": {"cpu_usage": {"total_usage": cpu}, "system_cpu_usage": system}, "memory_stats": {"usage": memory}}
+    return s if rx is None else {**s, "networks": {"eth0": {"rx_bytes": rx, "tx_bytes": 0}}}
+
+
+class AppSamplerTest(unittest.TestCase):
+    def test_uso_entre_duas_leituras(self):
+        values = metrics.rates((0, stats(100, 1000, 5, 1000)), (10, stats(150, 1200, 7, 6000)))
+        self.assertEqual(values, {"cpu": 25.0, "memory": 7, "rx": 500, "tx": 0})
+
+    def test_container_reiniciado_nao_gera_numero_negativo(self):
+        values = metrics.rates((0, stats(900, 1000, 5, 9000)), (10, stats(10, 1200, 7, 100)))
+        self.assertEqual((values["cpu"], values["rx"]), (0.0, 0))
+
+    def test_rede_do_host_fica_sem_medida(self):
+        self.assertNotIn("rx", metrics.rates((0, stats(1, 10, 5)), (10, stats(2, 20, 5))))
+
+    def test_soma_os_containers_do_app(self):
+        added = []
+
+        class Client:
+            api = None
+
+        client, turn = Client(), {"n": 0}
+        client.api = type("Api", (), {
+            "containers": lambda _: [
+                {"Id": "a", "Names": ["/sonarr"], "Labels": {"com.docker.compose.project": "arr"}},
+                {"Id": "b", "Names": ["/radarr"], "Labels": {"com.docker.compose.project": "arr"}},
+                {"Id": "c", "Names": ["/verticelab-ui"], "Labels": {"com.docker.compose.project": "verticelab"}},
+                {"Id": "d", "Names": ["/aux"], "Labels": {metrics.HELPER_LABEL: "1"}},
+            ],
+            "stats": lambda _, cid, **k: stats(10 * turn["n"], 100 * turn["n"], 50, 0),
+        })()
+        sampler = metrics.AppSampler(type("Rec", (), {"add": lambda _, *a: added.append(a)})())
+        for n in (1, 2):
+            turn["n"] = n
+            sampler.sample(client, NOW + 60 * n)
+        self.assertEqual([(a[0], a[1]["cpu"], a[1]["memory"], a[2]) for a in added],
+                         [("arr", 20.0, 100, 60), ("verticelab-ui", 10.0, 50, 60)])
+
+
 if __name__ == "__main__":
     unittest.main()

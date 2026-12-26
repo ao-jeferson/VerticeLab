@@ -538,6 +538,31 @@ async def start_metrics_flush():
     asyncio.create_task(_watch())
 
 
+@app.on_event("startup")
+async def start_app_sampler():
+    sampler = metrics.AppSampler(RECORDER)
+
+    def _sample() -> None:
+        client = docker.from_env()
+        try:
+            sampler.sample(client, time.time())
+        finally:
+            client.close()
+
+    async def _watch():
+        failure = ""
+        while True:
+            try:
+                await asyncio.to_thread(_sample)
+                failure = ""
+            except Exception as exc:
+                if str(exc) != failure:
+                    failure = str(exc)
+                    print(f"[metricas] uso dos apps não lido: {type(exc).__name__}: {exc}", flush=True)
+            await asyncio.sleep(metrics.APP_SAMPLE_EVERY)
+    asyncio.create_task(_watch())
+
+
 @app.on_event("shutdown")
 def flush_metrics_on_exit():
     _flush_metrics()
@@ -653,6 +678,18 @@ def get_system_metrics():
 @app.get("/api/metrics")
 def get_metrics(period: Literal["24h", "7d"] = "24h"):
     return RECORDER.series(metrics.HOST, period)
+
+
+@app.get("/api/metrics/apps")
+def get_apps_metrics(period: Literal["24h", "7d"] = "24h"):
+    return {"apps": [{"app": name, **values} for name, values in RECORDER.apps(period).items()]}
+
+
+@app.get("/api/metrics/apps/{name}")
+def get_app_metrics(name: str, period: Literal["24h", "7d"] = "24h"):
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    return RECORDER.series(name, period)
 
 
 @app.get("/api/system/sensors")

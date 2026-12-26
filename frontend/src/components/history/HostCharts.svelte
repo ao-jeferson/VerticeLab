@@ -2,6 +2,7 @@
   // Processador, memória, temperatura e rede do servidor no período escolhido.
   import { onDestroy } from 'svelte';
   import { api } from '../../lib/api.js';
+  import { celsius, percent, periodic, rate, stats } from '../../lib/metrics.js';
   import { formatBytes } from '../../lib/format.js';
   import Loading from '../Loading.svelte';
   import Stats from './Stats.svelte';
@@ -9,31 +10,10 @@
 
   export let period;
 
-  let data = null;
-  let loaded = '';
-  let error = '';
-  let timer;
-  let alive = true;
-  onDestroy(() => { alive = false; clearTimeout(timer); });
-
-  async function load(wanted) {
-    clearTimeout(timer);
-    try {
-      const next = await api(`/api/metrics?period=${wanted}`);
-      if (!alive || wanted !== period) return;
-      data = next; loaded = wanted; error = '';
-    } catch (e) {
-      if (wanted === period) error = `Não foi possível ler as métricas: ${e.message}`;
-    }
-    if (alive && wanted === period) timer = setTimeout(() => load(wanted), 60000);
-  }
-  $: load(period);
-
-  const number = (v, digits = 1) => v.toLocaleString('pt-BR', { maximumFractionDigits: digits });
-  const percent = (v) => `${number(v)}%`;
-  const celsius = (v) => `${number(v)} °C`;
-  const rate = (v) => `${formatBytes(v)}/s`;
-  const stats = (s, format) => [['Mínimo', format(s.min)], ['Média', format(s.avg)], ['Pico', format(s.max)]];
+  const metrics = periodic((wanted) => api(`/api/metrics?period=${wanted}`));
+  onDestroy(metrics.stop);
+  $: metrics.load(period);
+  $: ({ data, loaded, error } = $metrics);
 
   $: s = data?.series ?? {};
   $: frame = data && { start: data.start, end: data.end, step: data.step };
