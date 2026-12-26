@@ -7,6 +7,7 @@ controla o que roda no host.
 """
 
 import json
+import socket
 import threading
 import uuid
 from collections.abc import Iterator
@@ -111,12 +112,23 @@ def exchange(
     )
     expired = threading.Event()
 
+    sock = None
+
+    def discard() -> None:
+        # Encerra a conexão antes: com dados ainda por ler, o Docker espera por ela para
+        # remover o container e, enquanto isso, trava toda consulta a containers.
+        if sock is not None:
+            try:
+                sock._sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass  # O outro lado já encerrou.
+        container.remove(force=True)
+
     def expire() -> None:
         expired.set()
-        container.remove(force=True)  # Fecha a conexão e destrava a leitura.
+        discard()
 
     timer = threading.Timer(timeout, expire)
-    sock = None
     try:
         sock = client.api.attach_socket(container.id, params={"stdin": 1, "stdout": 1, "stderr": 1, "stream": 1})
         container.start()
@@ -155,10 +167,10 @@ def exchange(
         yield Reply(json.loads(line), content())
     finally:
         timer.cancel()
+        if not expired.is_set():
+            discard()
         if sock is not None:
             sock.close()
-        if not expired.is_set():
-            container.remove(force=True)
         client.close()
 
 

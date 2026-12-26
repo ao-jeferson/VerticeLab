@@ -8,8 +8,10 @@ simbólico em qualquer ponto é recusado, mesmo que apareça durante a operaçã
 import errno
 import json
 import os
+import shutil
 import stat
 import sys
+import uuid
 
 MOUNT = "/files"
 MAX_ENTRIES = 2000
@@ -27,6 +29,7 @@ ERRNO_CODES = {
     errno.ENOSPC: "no_space",
     errno.EDQUOT: "no_space",
     errno.ENAMETOOLONG: "bad_name",
+    errno.EBUSY: "mounted",
 }
 
 
@@ -144,20 +147,124 @@ def create(req: dict, body) -> tuple:
     return {}, None
 
 
-ACTIONS = {"list": list_dir, "read": read, "write": write, "create": create}
+def download(req: dict, body) -> tuple:
+    fd = open_file(req["parts"], os.O_RDONLY)
+    size = os.fstat(fd).st_size
+
+    def chunks():
+        left = size
+        while left and (chunk := os.read(fd, min(CHUNK, left))):
+            left -= len(chunk)
+            yield chunk
+
+    return {"size": size}, chunks()
+
+
+def upload(req: dict, body) -> tuple:
+    """Recebe em um arquivo temporário e só troca o nome no fim: um envio interrompido não deixa metade no lugar."""
+    parent, name = open_dir(req["parts"][:-1]), req["parts"][-1]
+    owner, mode = os.fstat(parent), 0o644
+    try:
+        current = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        pass
+    else:
+        if not req["overwrite"]:
+            raise Refused("exists")
+        if not stat.S_ISREG(current.st_mode):
+            raise Refused("not_file")
+        owner, mode = current, stat.S_IMODE(current.st_mode)
+    temp = f".verticelab-{uuid.uuid4().hex}.tmp"
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=parent)
+    try:
+        left = req["size"]
+        while left:
+            chunk = body.read(min(CHUNK, left))
+            if not chunk:
+                raise Refused("incomplete")
+            write_all(fd, chunk)
+            left -= len(chunk)
+        os.fchown(fd, owner.st_uid, owner.st_gid)
+        os.fchmod(fd, mode)
+        os.fsync(fd)
+        if req["overwrite"]:
+            os.rename(temp, name, src_dir_fd=parent, dst_dir_fd=parent)
+        else:
+            move_new(parent, temp, name)
+    except BaseException:
+        os.unlink(temp, dir_fd=parent)
+        raise
+    return {}, None
+
+
+def move_new(parent: int, source: str, target: str) -> None:
+    """Troca o nome sem substituir nada. O rename comum apagaria um arquivo que já tivesse o nome novo."""
+    try:
+        os.stat(target, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        os.rename(source, target, src_dir_fd=parent, dst_dir_fd=parent)
+    else:
+        raise Refused("exists")
+
+
+def rename(req: dict, body) -> tuple:
+    move_new(open_dir(req["parts"][:-1]), req["parts"][-1], req["name"])
+    return {}, None
+
+
+def mounted_inside(path: str) -> bool:
+    with open("/proc/self/mountinfo", "rb") as table:
+        points = [os.fsdecode(line.split()[4].decode("unicode_escape").encode("latin-1")) for line in table]
+    return any(p == path or p.startswith(path + "/") for p in points)
+
+
+def delete(req: dict, body) -> tuple:
+    parent, name = open_dir(req["parts"][:-1]), req["parts"][-1]
+    # Um link é apagado como link: o destino dele não é tocado.
+    if not stat.S_ISDIR(os.stat(name, dir_fd=parent, follow_symlinks=False).st_mode):
+        os.unlink(name, dir_fd=parent)
+        return {}, None
+    if mounted_inside("/".join([MOUNT, *req["parts"]])):
+        raise Refused("mounted")
+    shutil.rmtree(name, dir_fd=parent)
+    return {}, None
+
+
+ACTIONS = {
+    "list": list_dir, "read": read, "write": write, "create": create,
+    "download": download, "upload": upload, "rename": rename, "delete": delete,
+}
+
+
+class Body:
+    """O conteúdo enviado depois do pedido, com a conta do que falta ler."""
+
+    def __init__(self, source, size: int):
+        self.source, self.left = source, size
+
+    def read(self, size: int) -> bytes:
+        data = self.source.read(min(size, self.left))
+        self.left -= len(data)
+        return data
+
+    def discard(self) -> None:
+        # Quem envia só lê a resposta depois de mandar tudo: sair antes travaria os dois.
+        while self.left and self.read(CHUNK):
+            pass
 
 
 def main() -> None:
     os.umask(0o022)
     source, out = sys.stdin.buffer, sys.stdout.buffer
     req = json.loads(source.readline())
-    content = None
+    body, content = Body(source, req.get("size", 0)), None
     try:
-        reply, content = ACTIONS[req["op"]](req, source)
+        reply, content = ACTIONS[req["op"]](req, body)
     except Refused as exc:
         reply = {"error": str(exc)}
     except OSError as exc:
         reply = {"error": ERRNO_CODES.get(exc.errno, "failed"), "detail": exc.strerror}
+    body.discard()
     out.write(json.dumps(reply).encode() + b"\n")
     for chunk in content or ():
         out.write(chunk)

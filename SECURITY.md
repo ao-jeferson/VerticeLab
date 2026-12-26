@@ -46,7 +46,8 @@ auxiliar privilegiado, que entra no sistema do host como root, roda um comando f
 
 ## Arquivos do servidor
 
-A tela Arquivos lista, lê e grava arquivos do host. Só administradores usam.
+A tela Arquivos lista, lê, grava, envia, baixa, renomeia e apaga arquivos do host. Só
+administradores usam.
 
 - **O que alcança:** `/srv/stacks`, onde ficam os dados dos apps. Um administrador pode
   liberar outras pastas, com a senha, dentro de `/srv`, `/opt`, `/mnt` e `/media`, porque os
@@ -60,7 +61,13 @@ A tela Arquivos lista, lê e grava arquivos do host. Só administradores usam.
 - O painel não monta essas pastas. Cada operação cria um container auxiliar sem rede, com
   acesso somente leitura para ler, que roda um programa fixo e é removido.
 - O editor abre até 1 MB e avisa antes de gravar por cima de uma mudança feita por fora.
-- O que é criado, alterado ou recusado fica em `host-audit.jsonl`, sem o conteúdo.
+- O envio aceita até 1 GB por arquivo, só substitui depois de confirmação e não deixa metade
+  de um arquivo se for interrompido. Atrás do Cloudflare vale também o limite de envio dele.
+- Apagar não tem volta e pede confirmação; em pastas, o nome digitado. Pastas com um disco
+  montado, uma pasta liberada ou dados da plataforma dentro são recusadas.
+- Um arquivo do servidor nunca é aberto como página do painel: baixa como anexo, e a prévia
+  só mostra JPG, PNG, GIF e WebP, conferidos pelo conteúdo.
+- O que é criado, alterado, baixado, apagado ou recusado fica em `host-audit.jsonl`, sem o conteúdo.
 
 ## Recomendações mínimas
 
