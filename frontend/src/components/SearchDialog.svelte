@@ -3,7 +3,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { AppWindow, Link2, HardDrive, Play, RotateCw, ScrollText, Search, SlidersHorizontal, Square, SquareTerminal, SunMoon, Thermometer } from 'lucide-svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
-  import { NAV_ITEMS } from '../template/nav.js';
+  import { navFor } from '../template/nav.js';
   import { SETTINGS_SECTIONS } from '../template/settings-sections.js';
   import { activeRoute, appPanel, hostDetail, openAppPanel, settingsSection, shortcutForm, storeApp, themeState } from '../template/store.js';
   import { api } from '../lib/api.js';
@@ -52,9 +52,9 @@
     const canOpen = app.url && app.state !== 'stopped';
     if (canOpen) items.push({ ...base, id: `open:${app.key}`, group: 'App', label: app.name, hint: app.host, run: () => window.open(app.url, '_blank', 'noreferrer') });
     items.push({ ...base, id: `panel:${app.key}`, group: canOpen ? 'Detalhes' : 'App', label: canOpen ? `Detalhes de ${app.name}` : app.name, hint: STATES[app.state].label, icon: canOpen ? SlidersHorizontal : null, run: () => openAppPanel(app) });
-    if (!app.containers.length) return items;
+    if (!isAdmin || !app.containers.length) return items;
     items.push({ id: `logs:${app.key}`, group: 'Ação', label: `Logs de ${app.name}`, icon: ScrollText, run: () => openAppPanel(app, 'logs') });
-    if (isAdmin && !app.platform) {
+    if (!app.platform) {
       const icons = { start: Play, restart: RotateCw, stop: Square };
       for (const action of app.state === 'stopped' ? ['start'] : ['restart', 'stop']) {
         items.push({ id: `${action}:${app.key}`, group: 'Ação', label: `${ACTION_LABELS[action][0]} ${app.name}`, icon: icons[action], run: () => openAppPanel(app, 'geral', action) });
@@ -64,7 +64,7 @@
     return items;
   }
 
-  $: screens = NAV_ITEMS.map((n) => ({ id: `nav:${n.id}`, group: 'Tela', label: $t(n.labelKey), icon: n.icon, start: true, run: go(n.id) }));
+  $: screens = navFor($me.data?.role).map((n) => ({ id: `nav:${n.id}`, group: 'Tela', label: $t(n.labelKey), icon: n.icon, start: true, run: go(n.id) }));
   $: settings = SETTINGS_SECTIONS.filter((s) => isAdmin || !s.admin).flatMap((s) => {
     const name = $t(`settings.section.${s.id}`);
     return [
@@ -89,7 +89,7 @@
     clearTimeout(timer);
     const mine = ++turn;
     const q = query.trim();
-    if (q.length < 2) { store = []; return; }
+    if (!isAdmin || q.length < 2) { store = []; return; }
     timer = setTimeout(async () => {
       const data = await api(catalogQuery({ q, category: '', page: 1 })).catch(() => null);
       if (mine !== turn) return;

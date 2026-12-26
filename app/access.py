@@ -21,6 +21,7 @@ USER_ROUTES = {
         "/api/apps", "/api/apps/{}/usage", "/api/apps/{}/gitops", "/api/apps/{}/versions",
         "/api/catalog", "/api/catalog/{}",
         "/api/backups", "/api/history", "/api/activity",
+        "/api/alerts", "/api/alerts/history",
         "/api/wallpapers", "/api/wallpapers/{}",
         "/api/notifications/push/key",
     ),
