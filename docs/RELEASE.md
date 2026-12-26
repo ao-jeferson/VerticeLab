@@ -24,7 +24,7 @@ Marque só o que foi visto funcionando na candidata, com o Komodo real. Última 
 - [x] Atualização de um commit anterior da `main`, com apps, contas e configuração preservados.
 - [x] Loja: variável do tipo Senha chega ao container e não vai para o Git; publicar de novo com ela em branco mantém o valor.
 - [x] Loja: pasta só de leitura, YAML com erro, imagem inexistente e aviso de pouco disco.
-- [ ] Loja: ícones, compose do catálogo e instalação de um app encontrado automaticamente.
+- [x] Loja: ícones, compose do catálogo e instalação de um app encontrado automaticamente, no commit 3b496eb.
 - [x] Alist, aMuTorrent, Homepage e Vikunja instalam. Eles falhavam antes das correções.
 - [x] Aria2 instala pela Loja e baixa arquivos, no commit a6ece19.
 - [ ] Calibre abre pelo link do painel, em HTTPS, só com o IP.
