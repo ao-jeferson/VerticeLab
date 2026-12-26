@@ -9,7 +9,10 @@ import fnmatch
 import io
 import json
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
+from typing import BinaryIO
 
 import docker
 
@@ -21,6 +24,9 @@ DEFAULT_ROOTS = ["/srv/stacks"]
 BASES = ("/srv", "/opt", "/mnt", "/media")
 MAX_ROOTS = 20
 EDIT_LIMIT = 1024 * 1024
+PREVIEW_LIMIT = 20 * 1024 * 1024
+UPLOAD_LIMIT = 1024 * 1024 * 1024
+IMAGE_TYPES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png", b"GIF87a": "image/gif", b"GIF89a": "image/gif"}
 
 # Dados e segredos da própria plataforma: editar aqui quebra o painel, o Komodo ou os backups.
 PROTECTED_DIRS = ["/srv/backups", "/srv/stacks/komodo", "/srv/stacks/kopia", "/opt/containerd"]
@@ -42,6 +48,8 @@ ERRORS = {
     "no_space": (507, "Não há espaço no disco. O arquivo não foi alterado."),
     "bad_name": (400, "Nome longo demais."),
     "too_big": (413, f"O editor abre arquivos de até {EDIT_LIMIT // 1024 // 1024} MB."),
+    "incomplete": (400, "O envio foi interrompido. Nada foi gravado."),
+    "mounted": (409, "Há um disco ou uma pasta montada neste item. Desmonte no servidor antes."),
     "binary": (415, "Este arquivo não é de texto."),
 }
 
@@ -144,11 +152,12 @@ def _open(path: PurePosixPath, request: dict, *, write: bool = False, body=None,
     )
 
 
-def _call(path: PurePosixPath, request: dict, **options) -> tuple[dict, bytes]:
+@contextmanager
+def _session(path: PurePosixPath, request: dict, **options):
     try:
         with _open(path, request, **options) as reply:
             _check(reply.header)
-            return reply.header, b"".join(reply.body)
+            yield reply
     except TimeoutError:
         raise FilesError("timeout", 504, "O servidor não respondeu a tempo. Um disco de rede pode estar fora do ar.")
     except (docker.errors.DockerException, RuntimeError, OSError) as exc:
@@ -156,6 +165,11 @@ def _call(path: PurePosixPath, request: dict, **options) -> tuple[dict, bytes]:
             raise FilesError("not_found")
         print(f"[arquivos] auxiliar falhou: {type(exc).__name__}: {exc}", flush=True)
         raise FilesError("failed")
+
+
+def _call(path: PurePosixPath, request: dict, **options) -> tuple[dict, bytes]:
+    with _session(path, request, **options) as reply:
+        return reply.header, b"".join(reply.body)
 
 
 def _check(header: dict) -> None:
@@ -201,3 +215,60 @@ def create(path: str, kind: str) -> str:
     target = allowed(path, inside=True)
     _call(target, {"op": "create", "kind": kind}, write=True)
     return str(target)
+
+
+def image(path: str) -> tuple[bytes, str]:
+    """Imagem e tipo, este pelo conteúdo. SVG abre como texto, porque pode conter script."""
+    target = allowed(path, inside=True)
+    try:
+        _, data = _call(target, {"op": "read", "limit": PREVIEW_LIMIT})
+    except FilesError as exc:
+        if exc.code == "too_big":
+            raise FilesError("too_big", 413, f"A prévia abre imagens de até {PREVIEW_LIMIT // 1024 // 1024} MB.")
+        raise
+    kind = next((t for magic, t in IMAGE_TYPES.items() if data.startswith(magic)), None)
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        kind = "image/webp"
+    if not kind:
+        raise FilesError("not_image", 415, "Este arquivo não é uma imagem JPG, PNG, GIF ou WebP.")
+    return data, kind
+
+
+def download(path: str) -> tuple[int, Iterator[bytes]]:
+    """Tamanho e conteúdo. O erro de abertura aparece aqui, antes de a resposta começar."""
+    target = allowed(path, inside=True)
+
+    def stream():
+        with _session(target, {"op": "download"}, timeout=3600) as reply:
+            yield reply.header["size"]
+            yield from reply.body
+
+    content = stream()
+    return next(content), content
+
+
+def upload(path: str, data: BinaryIO, size: int, overwrite: bool) -> None:
+    target = allowed(path, inside=True)
+    request = {"op": "upload", "size": size, "overwrite": overwrite}
+    _call(target, request, write=True, body=data, timeout=60 + size / 1_000_000)
+
+
+def _movable(path: str) -> PurePosixPath:
+    target = allowed(path, inside=True)
+    keep = [*_protected_dirs(), *(PurePosixPath(r) for r in roots())]
+    if any(d.is_relative_to(target) for d in keep):
+        raise FilesError("protected", 403, "Esta pasta contém uma pasta liberada ou dados da plataforma.")
+    return target
+
+
+def rename(path: str, name: str) -> str:
+    target = _movable(path)
+    renamed = allowed(f"{target.parent}/{name}", inside=True)
+    if renamed.parent != target.parent:
+        raise FilesError("bad_name", message="O nome não pode ter barra.")
+    _call(target, {"op": "rename", "name": renamed.name}, write=True)
+    return str(renamed)
+
+
+def delete(path: str) -> None:
+    _call(_movable(path), {"op": "delete"}, write=True, timeout=300)

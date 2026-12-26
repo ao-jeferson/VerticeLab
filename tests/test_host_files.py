@@ -64,6 +64,27 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(host_files.roots(), ["/opt/homelab/apps", "/srv/stacks"])
 
 
+    def test_folders_that_cannot_move(self):
+        host_files.ROOTS_FILE.write_text('["/opt", "/srv/stacks", "/srv/stacks/arr/config"]')
+        with mock.patch.object(host_files, "_call") as call:
+            self.refused("outside", host_files.delete, "/srv/stacks")
+            self.refused("protected", host_files.delete, "/srv/stacks/arr")  # contém uma pasta liberada
+            self.refused("protected", host_files.delete, "/opt/verticelab")
+            for name in ("../x", "a/b"):
+                with self.assertRaises(FilesError):
+                    host_files.rename("/srv/stacks/a", name)
+            self.refused("protected", host_files.rename, "/srv/stacks/a", ".env")
+            call.assert_not_called()
+            self.assertEqual(host_files.rename("/srv/stacks/a", "b"), "/srv/stacks/b")
+
+    def test_image_type_comes_from_content(self):
+        with mock.patch.object(host_files, "_call") as call:
+            call.return_value = ({}, b"\x89PNG\r\n\x1a\nxx")
+            self.assertEqual(host_files.image("/srv/stacks/a.jpg")[1], "image/png")
+            call.return_value = ({}, b"<html><script>")
+            self.refused("not_image", host_files.image, "/srv/stacks/a.png")
+
+
 class AgentTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -123,6 +144,46 @@ class AgentTest(unittest.TestCase):
         (self.root / "grande").write_bytes(b"x" * 101)
         self.assertEqual(self.call("read", "fifo")[0]["error"], "not_file")
         self.assertEqual(self.call("read", "grande")[0]["error"], "too_big")
+
+    def test_upload(self):
+        self.assertEqual(self.call("upload", "app/novo.bin", b"\0abc", size=4, overwrite=False)[0], {})
+        self.assertEqual((self.root / "app/novo.bin").read_bytes(), b"\0abc")
+        self.assertEqual(self.call("upload", "app/novo.bin", b"x", size=1, overwrite=False)[0]["error"], "exists")
+        self.assertEqual(self.call("upload", "app/link", b"x", size=1, overwrite=True)[0]["error"], "not_file")
+        (self.root / "app/a.yml").chmod(0o640)
+        self.assertEqual(self.call("upload", "app/a.yml", b"dois", size=4, overwrite=True)[0], {})
+        self.assertEqual((self.root / "app/a.yml").stat().st_mode & 0o777, 0o640)
+
+    def test_interrupted_upload_leaves_nothing(self):
+        before = sorted(os.listdir(self.root / "app"))
+        self.assertEqual(self.call("upload", "app/a.yml", b"xx", size=9, overwrite=True)[0]["error"], "incomplete")
+        self.assertEqual((self.root / "app/a.yml").read_text(), "um\n")
+        self.assertEqual(sorted(os.listdir(self.root / "app")), before)
+
+    def test_download(self):
+        self.assertEqual(self.call("download", "app/a.yml"), ({"size": 3}, b"um\n"))
+        self.assertEqual(self.call("download", "app/link")[0]["error"], "link")
+
+    def test_rename_never_replaces(self):
+        (self.root / "app/b.yml").write_text("b")
+        self.assertEqual(self.call("rename", "app/a.yml", name="b.yml")[0]["error"], "exists")
+        self.assertEqual(self.call("rename", "app/a.yml", name="c.yml")[0], {})
+        self.assertEqual((self.root / "app/c.yml").read_text(), "um\n")
+
+    def test_delete_does_not_follow_links(self):
+        self.assertEqual(self.call("delete", "app/link")[0], {})
+        (self.root / "app/fora").symlink_to(self.top / "alvo")
+        (self.top / "alvo").mkdir()
+        (self.top / "alvo/x").write_text("x")
+        self.assertEqual(self.call("delete", "app")[0], {})
+        self.assertFalse((self.root / "app").exists())
+        self.assertTrue((self.top / "alvo/x").exists())
+        self.assertTrue((self.top / "segredo").exists())
+
+    def test_delete_refuses_mounted_folder(self):
+        with mock.patch.object(files_agent, "mounted_inside", return_value=True):
+            self.assertEqual(self.call("delete", "app")[0]["error"], "mounted")
+        self.assertTrue((self.root / "app/a.yml").exists())
 
     def test_create_never_replaces(self):
         self.assertEqual(self.call("create", "app/a.yml", kind="file")[0]["error"], "exists")

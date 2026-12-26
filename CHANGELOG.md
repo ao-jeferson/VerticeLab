@@ -53,7 +53,7 @@
 - **Terminal do container:** aba do painel lateral, só para administradores e com a senha a cada abertura. Quem abriu e quando fica registrado em Administração. Substitui o `TERMINAL_TOKEN`.
 - **Painel inteiro no celular:** a aba Mais abre Configurações, Operação, Apps & GitOps, Aparência e UI Kit. Alertas tem tela própria, aberta também pelo sino. A aba Apps abre e controla cada app, e o botão voltar do celular volta de tela.
 
-- **Arquivos do servidor:** administradores navegam pelas pastas dos apps, editam arquivos de texto e criam arquivos e pastas. Dá para liberar outras pastas além de `/srv/stacks`. Segredos e links simbólicos não abrem. Limites em `SECURITY.md`.
+- **Arquivos do servidor:** administradores navegam pelas pastas dos apps, editam arquivos de texto, veem imagens e criam, enviam, baixam, renomeiam e apagam arquivos. Dá para liberar outras pastas além de `/srv/stacks`. Segredos e links simbólicos não abrem. Limites em `SECURITY.md`.
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
