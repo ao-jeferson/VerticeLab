@@ -84,10 +84,7 @@ async fn main() {
     if let Err(e) = auth.ensure_store() {
         eprintln!("aviso: não foi possível criar o usuário padrão: {e}");
     }
-    let catalog = Catalog::load(
-        &PathBuf::from(env_or("CATALOG_INDEX", "data/selfhst-index.json")),
-        &PathBuf::from(env_or("APP_DETAILS_FILE", "data/app-details.json")),
-    );
+    let catalog = Catalog::load(&PathBuf::from(env_or("CATALOG_FILE", "data/catalogo.json")));
     let state = AppState {
         sampler: Arc::new(Mutex::new(system::Sampler::new())),
         auth,

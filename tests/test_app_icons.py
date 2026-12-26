@@ -1,5 +1,4 @@
 """Ícones dos apps, com o catálogo do repositório: python3 -m unittest discover tests"""
-import json
 import sys
 import unittest
 from pathlib import Path
@@ -7,9 +6,11 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent / "app"
 sys.path.insert(0, str(APP))
 import app_icons  # noqa: E402
+import catalog  # noqa: E402
 
-DETAILS = json.loads((APP / "data/app-details.json").read_text(encoding="utf-8"))
-IDS = {item[1] for item in json.loads((APP / "data/selfhst-index.json").read_text(encoding="utf-8"))}
+APPS = catalog.parse(catalog.BUNDLED.read_bytes())
+DETAILS = {k: a for k, a in APPS.items() if a["origin"] == "curado"}
+IDS = set(APPS)
 KNOWN = app_icons.by_image(DETAILS)
 
 

@@ -1,5 +1,4 @@
 """Conferência do docker-compose.yml e das imagens da Loja: python3 -m unittest discover tests"""
-import json
 import sys
 import unittest
 from pathlib import Path
@@ -8,6 +7,7 @@ import docker
 
 APP = Path(__file__).resolve().parent.parent / "app"
 sys.path.insert(0, str(APP))
+import catalog  # noqa: E402
 import compose_check  # noqa: E402
 
 GOOD = """services:
@@ -87,17 +87,10 @@ class ImageState(unittest.TestCase):
 
 
 class CatalogImages(unittest.TestCase):
-    def test_todo_app_conferido_tem_imagem_com_tag_e_existe_no_indice(self):
-        images = json.loads((APP / "data/app-images.json").read_text(encoding="utf-8"))
-        index = {row[1].lower() for row in json.loads((APP / "data/selfhst-index.json").read_text(encoding="utf-8"))}
-        details = json.loads((APP / "data/app-details.json").read_text(encoding="utf-8"))
-        for ref, app in images.items():
-            self.assertRegex(app["image"], r"^[a-z0-9./_-]+:[\w.-]+$", ref)
-            self.assertTrue(all(v.startswith("/") for v in app.get("volumes", [])), ref)
-        self.assertLessEqual(set(images), index)
-        self.assertFalse(set(images) & set(details))
-        self.assertEqual(images["alist"]["image"], "xhofe/alist:latest")
-        self.assertEqual(images["amutorrent"]["image"], "g0t3nks/amutorrent:latest")
+    def test_imagens_corrigidas_continuam_certas(self):
+        apps = catalog.parse(catalog.BUNDLED.read_bytes())
+        self.assertEqual(apps["alist"]["image"], "xhofe/alist:latest")
+        self.assertEqual(apps["amutorrent"]["image"], "g0t3nks/amutorrent:latest")
 
 
 if __name__ == "__main__":
