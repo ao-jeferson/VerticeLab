@@ -103,6 +103,7 @@ Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a can
 - **Remover app:** em Apps & GitOps, para o app e o tira do Komodo e do Git, com confirmação. Os dados ficam no servidor, a menos que a pessoa marque para apagar e digite o nome do app.
 
 ### Correções
+- **Aviso de app preso a uma imagem:** ao restaurar com a versão antiga, a tela avisa que o app deixa de receber versões novas e diz como voltar. O aviso continua na aba Backup enquanto durar.
 - **Backup com aviso conta como backup:** o Início dizia "Nenhum app com backup" quando o app também grava algum arquivo dentro do container. As pastas estavam copiadas. O aviso continua, com o nome do app.
 - **Restauração interrompida:** se o painel reinicia no meio, a aba Backup diz se os dados de antes foram devolvidos. Antes, mostrava a restauração anterior como se fosse a última.
 - **aria2 e Calibre na Loja:** o aria2 ganhou uma imagem com página e login. O Calibre abria em uma porta que a imagem não usa mais, e agora pede login.

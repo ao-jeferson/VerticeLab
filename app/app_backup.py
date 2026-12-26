@@ -264,6 +264,7 @@ def detail(name: str) -> dict:
         "location": location,
         "version": _version(app),
         "images": running_images(app, containers),
+        "pinned": app_folders.pinned(app, containers),
         "restored": state["apps"].get(app, {}).get("restored"),
         "same_disk": bool(disks) and any(disks & _disks_of(f["path"]) for f in folders if f["included"]),
         **_app_view(app, state),

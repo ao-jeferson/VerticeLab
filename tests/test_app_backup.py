@@ -38,6 +38,11 @@ class FoldersTest(unittest.TestCase):
         self.assertEqual([f["path"] for f in found], ["/opt/homelab/arr", f"/var/lib/docker/volumes/{'a' * 64}/_data"])
         self.assertTrue(found[1]["anonymous"])
 
+    def test_says_which_services_are_pinned_to_an_image(self):
+        web, db, other = container("web", "x"), container("db", "x"), container("y", "y")
+        web["Image"], db["Image"], other["Image"] = "a/b:latest@sha256:" + "1" * 64, "postgres:16", "c@sha256:" + "2" * 64
+        self.assertEqual(app_folders.pinned("x", [web, db, other]), ["web"])
+
     def test_shared_folder_says_with_whom(self):
         apps = [container("a", "a", [("/dados/fotos", "/f", True)]), container("b", "b", [("/dados/fotos/2026", "/f", False)]),
                 container("verticelab-kopia", "verticelab", [("/dados/fotos", "/f", False)])]
