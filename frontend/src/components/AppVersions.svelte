@@ -91,6 +91,7 @@
     <div class="confirm" role="group" aria-label="Confirmar troca de versão">
       {#if pending.current}
         <p>Reaplicar <strong>{name}</strong> como está no Git? O app pode ficar fora do ar por alguns segundos.</p>
+      {:else if pending.pinned}<p>Voltar a atualizar <strong>{name}</strong>? A imagem exata sai do arquivo e o app volta a seguir a tag, com a versão mais nova dela. Essa versão pode alterar os dados: faça um backup antes.</p>
       {:else}<p>Aplicar a versão <code>{pending.sha.slice(0, 7)}</code> de {formatWhen(pending.at)} em <strong>{name}</strong>? Isso cria um commit novo no Git e pede o deploy ao Komodo.</p>{/if}
       {#if pending.data_risk}
         <div class="risk" role="alert">
@@ -134,8 +135,9 @@
             </div>
           {:else}
             <div class="nav">
+              {#if v.pinned}<span class="vl-badge vl-badge-amber">imagem fixa</span>{/if}
               {#if isAdmin}<button class="vl-btn vl-btn-sm" aria-expanded={shown === v.sha} aria-label={`Comparar a versão ${v.sha.slice(0, 7)} com a atual`} on:click={() => (shown = shown === v.sha ? '' : v.sha)}>Comparar</button>{/if}
-              <button class="vl-btn vl-btn-sm" disabled={locked} aria-label={`Aplicar a versão ${v.sha.slice(0, 7)}`} on:click={() => ask(v)}>Aplicar</button>
+              <button class="vl-btn vl-btn-sm" disabled={locked} aria-label={v.pinned ? undefined : `Aplicar a versão ${v.sha.slice(0, 7)}`} on:click={() => ask(v)}>{v.pinned ? 'Voltar a atualizar' : 'Aplicar'}</button>
             </div>
           {/if}
           {#if shown === v.sha}
@@ -154,7 +156,7 @@
   .versions { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
-  .nav { display: flex; align-items: center; gap: 8px; }
+  .nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .muted { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
   .msg { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
   .msg.ok { color: var(--vl-green); }

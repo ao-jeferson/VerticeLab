@@ -62,6 +62,9 @@ def _app(raw: dict) -> dict:
     app |= {"image": image, "version": _text(raw.get("version"), 60)}
     if type(port) is int and 1 <= port <= 65535:
         app["port"] = port
+    secure = raw.get("https_port")
+    if type(secure) is int and 1 <= secure <= 65535:
+        app["https_port"] = secure
     if isinstance(raw.get("volumes"), list):
         app["volumes"] = app_data.clean([str(v) for v in raw["volumes"]])
     if USER_RE.fullmatch(str(raw.get("user") or "")):

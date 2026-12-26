@@ -1001,10 +1001,17 @@ def _extract_container_url(c) -> str:
             # Sem domínio o rótulo fica como "komodo.": vale a porta publicada.
             if m and not m.group(1).endswith("."):
                 return f"https://{m.group(1)}"
-    port = app_control.published_port(c.attrs)
+    scheme, port = _direct_port(c)
     # Sem LAN_IP não dá para montar um link que funcione fora do host.
     lan_ip = admin_sync.read_setting("LAN_IP")
-    return f"http://{lan_ip}:{port}" if port and lan_ip else ""
+    return f"{scheme}://{lan_ip}:{port}" if port and lan_ip else ""
+
+
+def _direct_port(c) -> tuple[str, Optional[int]]:
+    """Porta para abrir por IP. Há apps que por IP só funcionam na porta HTTPS deles, com certificado próprio."""
+    secure = _app_details(c.name).get("https_port")
+    port = app_control.published_port(c.attrs, secure) if secure else None
+    return ("https", port) if port else ("http", app_control.published_port(c.attrs))
 
 
 def _build_containers():
@@ -1021,7 +1028,7 @@ def _build_containers():
                     "project": c.labels.get("com.docker.compose.project", "avulso"),
                     "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
                     "url": _extract_container_url(c),
-                    "port": app_control.published_port(c.attrs),
+                    "port": _direct_port(c)[1],
                     "health": app_control.health(c.attrs),
                     "icon": app_icons.icon_id(c.name, c.attrs["Config"]["Image"], icon_ids, icon_images),
                     "finished": app_control.finished(c.attrs, c.status),
@@ -2607,6 +2614,12 @@ def _app_host_port(req: PublishRequest) -> int:
     return port
 
 
+def _direct_container_port(req: PublishRequest) -> int:
+    """Porta do container para abrir por IP: a HTTPS do app, quando o catálogo diz que ele precisa dela."""
+    app = _app_details(req.app_id)
+    return app["https_port"] if app.get("https_port") and req.port == app.get("port") else req.port
+
+
 def _build_app_compose(req: PublishRequest) -> str:
     sub = (req.subdomain or req.app_id).strip().lower()
     middlewares = []
@@ -2657,7 +2670,7 @@ def _build_app_compose(req: PublishRequest) -> str:
     else:
         # Sem domínio não há rota no Traefik: o app abre por http://IP:porta.
         expose = "" if req.custom_compose else f"""    ports:
-      - "{_app_host_port(req)}:{req.port}"
+      - "{_app_host_port(req)}:{_direct_container_port(req)}"
 {app_options.port_lines(opts)}"""
     network = "    network_mode: host\n" if on_host else f"    networks:\n{app_nets}\n"
     folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req))
@@ -2692,7 +2705,11 @@ def _app_url(req: PublishRequest, compose: str) -> str:
     if DOMAIN:
         return f"https://{(req.subdomain or req.app_id).strip().lower()}.{DOMAIN}"
     ports = _compose_host_ports(compose)
-    return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{ports[0]}" if ports else ""
+    if not ports:
+        return ""
+    current = app_options.read(compose, req.app_id, []) or {}
+    scheme = "https" if current.get("port") and current["port"] == _app_details(req.app_id).get("https_port") else "http"
+    return f"{scheme}://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{ports[0]}"
 
 
 def _prepare_app_folders(app_id: str, compose: str) -> str:
@@ -2862,10 +2879,19 @@ def _app_versions(name: str) -> list[dict]:
     return versions
 
 
-def _app_position(name: str, versions: list[dict]) -> int:
-    """Índice da versão que está no HEAD (a que está em produção no Git)."""
-    head = _run_git(["rev-parse", f"HEAD:{APPS_DIR}/{name}/docker-compose.yml"], cwd=REPO_DIR)
-    return next((i for i, v in enumerate(versions) if v["blob"] == head), 0)
+def _app_position(name: str, versions: list[dict]) -> tuple[int, bool]:
+    """(índice da versão que está no HEAD, se o compose é igual ao dela).
+
+    Restaurar um backup com a versão fixa a imagem daquela data: o compose não é igual ao de nenhuma versão,
+    e o commit diz de qual ele veio."""
+    path = f"{APPS_DIR}/{name}/docker-compose.yml"
+    head = _run_git(["rev-parse", f"HEAD:{path}"], cwd=REPO_DIR)
+    for i, version in enumerate(versions):
+        if version["blob"] == head:
+            return i, True
+    applied = re.search(r" aplica versão ([0-9a-f]{7})", _run_git(["log", "-1", "--format=%s", "--", path], cwd=REPO_DIR))
+    base = next((i for i, v in enumerate(versions) if applied and v["sha"].startswith(applied[1])), 0)
+    return base, False
 
 
 def _version_risk(name: str, sha: str, in_use: bool) -> Optional[dict]:
@@ -2893,11 +2919,12 @@ def app_versions(name: str, request: Request):
     versions = _app_versions(name)
     if not versions:
         raise HTTPException(status_code=404, detail="App sem histórico no Git.")
-    pos = _app_position(name, versions)
+    pos, exact = _app_position(name, versions)
     in_use = _container_exists(name)
     return {
         "versions": [
-            {"sha": v["sha"], "at": v["at"], "subject": v["subject"], "current": i == pos,
+            {"sha": v["sha"], "at": v["at"], "subject": v["subject"], "current": exact and i == pos,
+             "pinned": not exact and i == pos,  # no ar, mas com a imagem fixa: aplicar de novo volta à tag
              "data_risk": _version_risk(name, v["sha"], in_use)}
             for i, v in enumerate(versions)
         ],
@@ -2993,7 +3020,7 @@ def app_history_move(name: str, direction: str, request: Request, req: ApplyVers
     with DEPLOYS.preparing(name), _repo_lock:
         _sync_apps_repo()
         versions = _app_versions(name)
-        pos = _app_position(name, versions)
+        pos, _ = _app_position(name, versions)
         target = pos + 1 if direction == "back" else pos - 1
         if target < 0 or target >= len(versions):
             raise HTTPException(status_code=409, detail="Não há versão para este lado.")
@@ -3023,7 +3050,7 @@ def _git_version(app: str) -> str:
             if not (REPO_DIR / APPS_DIR / app / "docker-compose.yml").exists():
                 return ""
             versions = _app_versions(app)
-            return versions[_app_position(app, versions)]["sha"] if versions else ""
+            return versions[_app_position(app, versions)[0]]["sha"] if versions else ""
     except (HTTPException, OSError):
         return ""
 

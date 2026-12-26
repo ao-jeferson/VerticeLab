@@ -25,8 +25,10 @@ Marque só o que foi visto funcionando na candidata, com o Komodo real. Última 
 - [x] Loja: pasta só de leitura, YAML com erro, imagem inexistente e aviso de pouco disco.
 - [ ] Loja: ícones, compose do catálogo e instalação de um app encontrado automaticamente.
 - [x] Alist, aMuTorrent, Homepage e Vikunja instalam. Eles falhavam antes das correções.
-- [ ] Aria2 e Calibre, corrigidos depois da conferência na VM, instalam e abrem.
-- [ ] Restauração interrompida e backup com aviso aparecem certos na tela. A aba Backup avisa quando a restauração prende o app a uma imagem.
+- [x] Aria2 instala pela Loja e baixa arquivos, no commit a6ece19.
+- [ ] Calibre abre pelo link do painel, em HTTPS, só com o IP.
+- [x] Restauração interrompida e backup com aviso ficam registrados certos, no commit a6ece19.
+- [ ] Depois de restaurar com a versão, o app aparece com “imagem fixa” em Apps & GitOps, e “Voltar a atualizar” solta a imagem.
 - [x] Restaurar com e sem a versão do dia do backup, no commit 196de33.
 - [ ] Trocar a versão de um app com dados em risco pede confirmação e mostra "atualizando" durante o deploy.
 - [x] Comparar versões e Reaplicar.
