@@ -13,7 +13,7 @@
     Clock,
   } from 'lucide-svelte';
   import { themeState, activeRoute, hostDetail, searchOpen } from '../store.js';
-  import { system } from '../../lib/live.js';
+  import { isAdmin, system } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
   import { notifications } from '../../lib/notifications.js';
   import NotificationsPanel from './NotificationsPanel.svelte';
@@ -84,10 +84,10 @@
       {#if $notifications.length}<span class="bell-dot"></span>{/if}
     </button>
 
-    <button class="vl-btn vl-btn-primary" on:click={() => activeRoute.set('loja')} title="Instalar um app da Loja">
+    {#if $isAdmin}<button class="vl-btn vl-btn-primary" on:click={() => activeRoute.set('loja')} title="Instalar um app da Loja">
       <Plus size={15} />
       <span>Adicionar</span>
-    </button>
+    </button>{/if}
   </div>
 </header>
 <!-- Fora da barra: o desfoque dela prenderia o painel e o fundo de clique dentro da barra. -->

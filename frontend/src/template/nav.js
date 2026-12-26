@@ -5,7 +5,7 @@ import { Activity, Component, FolderOpen, History, Home, LayoutGrid, Palette, Se
 export const NAV_ITEMS = [
   { id: 'inicio', labelKey: 'nav.home', icon: Home },
   { id: 'gitops', labelKey: 'nav.gitops', icon: LayoutGrid, countKey: 'containers' },
-  { id: 'loja', labelKey: 'nav.store', icon: ShoppingBag },
+  { id: 'loja', labelKey: 'nav.store', icon: ShoppingBag, admin: true },
   { id: 'arquivos', labelKey: 'nav.files', icon: FolderOpen, admin: true },
   { id: 'operacao', labelKey: 'nav.ops', icon: Activity },
   { id: 'historico', labelKey: 'nav.history', icon: History },

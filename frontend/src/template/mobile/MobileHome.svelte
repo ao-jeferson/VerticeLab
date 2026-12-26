@@ -2,7 +2,7 @@
   // Início do celular: host, alertas e um atalho por app. Tudo vem das APIs, sem valor de exemplo.
   import { AlertTriangle, ArrowRight, Clock, Cpu, DatabaseBackup, HardDrive, Server, MemoryStick, Thermometer } from 'lucide-svelte';
   import { activeRoute, hostDetail, openAppPanel, storeApp } from '../store.js';
-  import { backups, installedApps, me, routes, system } from '../../lib/live.js';
+  import { backups, installedApps, isAdmin, me, routes, system } from '../../lib/live.js';
   import { homeApps, iconSlug, STATES } from '../../lib/apps.js';
   import { formatUptime } from '../../lib/host.js';
   import { notifications } from '../../lib/notifications.js';
@@ -92,7 +92,7 @@
 
 <HomeWidgets />
 
-<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />
+{#if $isAdmin}<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />{/if}
 
 <div class="summary">
   <div class="card vl-glass">
