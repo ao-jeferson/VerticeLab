@@ -1,6 +1,30 @@
 # Changelog
 
-## Não lançado
+## v4.0.0 — em conferência
+
+Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a candidata que está sendo conferida. A data entra aqui no lançamento.
+
+### Resumo
+- **Instala só com o IP do servidor.** O domínio virou opcional, e um assistente prepara tudo no primeiro acesso.
+- **Painel refeito**, no computador e no celular, com busca, widgets, temas e papel de parede próprio.
+- **Loja com opções de instalação**, conferência antes de publicar e dados de cada app em pastas do servidor.
+- **Apps pelo painel:** abrir, parar, reiniciar, ver logs, usar o terminal, trocar de versão, fazer backup, restaurar e remover.
+- **Servidor pelo painel:** discos, sensores, atualizações, serviços, arquivos, histórico, gráficos e alertas.
+- **API fechada por padrão:** só administradores alteram o servidor e os apps.
+
+### Antes de atualizar
+- **Quem já usa a `main`:** siga o [guia de atualização](docs/GUIA_PRODUCAO.md#7-atualizar-o-verticelab). Há um passo para quem tem o Kopia com repositório conectado e outro para quem usa domínio.
+- **Quem está na v3.5.0 ou anterior:** o `install.sh` não converte a instalação antiga. Ele para antes de mexer nos containers, por faltar `VERTICELAB_PG_PASSWORD` no `infra/.env`. Faça uma instalação nova.
+- **Repositório GitOps:** a pasta `stacks/` passou a se chamar `App/`. Os comandos estão em "Migração do repositório GitOps", mais abaixo.
+- **Contas comuns** deixam de instalar apps, fazer deploy, ver logs e mudar a configuração.
+
+### Limitações conhecidas
+- **Domínio com HTTPS é experimental:** nem o Cloudflare Tunnel nem o Let's Encrypt foram testados com um domínio real. O mesmo vale para a aba Acesso.
+- **Dashboard do Traefik:** com domínio, `traefik.<domínio>` abre sem login. Proteja o endereço com o Cloudflare Access. No acesso direto, sem Cloudflare na frente, ele fica visível para a internet.
+- **Kopia sem domínio:** a interface dele não abre pelo IP. O backup por app funciona pelo painel.
+- **Backup no mesmo servidor:** o destino padrão é `/srv/backups`, que não protege contra a perda do disco.
+- **Sensores e SMART** ainda não foram conferidos em um servidor físico.
+- **Apps encontrados automaticamente** na Loja não foram instalados para teste. A Loja avisa.
 
 ### Novidades
 - **Widgets no Início:** previsão do tempo da cidade escolhida e bloco de notas que salva sozinho, no computador e no celular. Organizar adiciona, ordena e remove. Os widgets passam a ser da conta, e os que estavam no navegador são levados para ela. Se a mesma nota mudar em dois aparelhos, o painel pergunta qual manter. A previsão vem do Open-Meteo, gratuito para uso não comercial: o servidor envia a ele só a cidade.

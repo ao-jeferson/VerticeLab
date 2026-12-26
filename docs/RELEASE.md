@@ -3,7 +3,49 @@
 Para cada PR mergeado na `main`:
 
 1. **README:** verificar se a mudança altera instalação, configuração, telas ou comandos. Se sim, atualizar `README.md` e `README.pt-BR.md` no mesmo PR, ou abrir um PR de documentação logo em seguida.
-2. **CHANGELOG:** adicionar uma linha em `[Unreleased]`, na seção certa (Adicionado, Alterado, Corrigido, Removido).
-3. **Release:** quando o usuário pedir uma versão, atualizar `VERSION` em `app/version.py`, mover `[Unreleased]` para `[X.Y.Z] - AAAA-MM-DD`, criar a tag `vX.Y.Z` e publicar com `gh release create vX.Y.Z --notes-file <trecho do CHANGELOG>`.
+2. **CHANGELOG:** adicionar uma linha na versão em aberto, no topo do arquivo, na seção certa (Novidades, Correções, Alterações).
+
+Para lançar uma versão:
+
+1. **Candidata:** pôr `X.Y.Z-rc.N` em `VERSION`, no `app/version.py`. No topo do CHANGELOG, escrever o resumo, o que fazer antes de atualizar e as limitações.
+2. **Conferência:** instalar a candidata em uma VM e seguir a lista da versão. Cada correção que mudar o que já foi conferido pede uma nova candidata.
+3. **Lançamento:** com a conferência aprovada pelo Jeferson, trocar para `X.Y.Z`, pôr a data no título do CHANGELOG, atualizar `app/data/catalogo.json`, criar a tag anotada `vX.Y.Z` e publicar a release com o trecho do CHANGELOG.
+4. **Depois:** abrir uma seção "Não lançado" no topo do CHANGELOG.
 
 Versionamento: mudança incompatível em configuração ou dados = MAJOR; funcionalidade nova = MINOR; correção = PATCH.
+
+## Conferência da 4.0.0
+
+Marque só o que foi visto funcionando na candidata, com o Komodo real.
+
+### Na VM, só com o IP
+- [ ] Instalação limpa pelo `install.sh`, incluindo a instalação do Docker, e assistente até o login.
+- [ ] Atualização de um commit anterior da `main`, com apps, contas e configuração preservados.
+- [ ] Loja: variável do tipo Senha chega ao container e não vai para o Git; publicar de novo com ela em branco mantém o valor.
+- [ ] Loja: pasta só de leitura, YAML com erro, imagem inexistente e aviso de pouco disco.
+- [ ] Loja: ícones, compose do catálogo e instalação de um app encontrado automaticamente.
+- [ ] Alist, aMuTorrent, Aria2, Calibre, Homepage e Vikunja instalam. Eles falhavam antes das correções.
+- [ ] Trocar a versão de um app com dados em risco pede confirmação e mostra "atualizando" durante o deploy.
+- [ ] Comparar versões e Reaplicar.
+- [ ] Remover um app com e sem apagar os dados, sem sobras em `/srv/stacks/stacks`.
+- [ ] Backup, restauração, restauração com troca de versão, agenda e painel reiniciado no meio da restauração.
+- [ ] Trocar a senha no painel e entrar com ela no Komodo e no Kopia.
+- [ ] Histórico, gráficos e regras de alerta continuam depois de reiniciar o painel. Um app parado gera aviso; um silenciado, não.
+- [ ] Arquivos: enviar e baixar.
+- [ ] Widgets: previsão real do tempo, e o bloco de notas continua depois de reiniciar o painel.
+- [ ] Usuário comum não altera apps nem servidor.
+
+### Com um domínio de teste
+- [ ] **Túnel da Cloudflare:** painel, Komodo, Kopia e um app abrem por HTTPS.
+- [ ] **Acesso direto:** certificado do Let's Encrypt emitido, `http://` vai para `https://`, e o acesso por IP continua sem redirecionar.
+- [ ] Um app publicado pela Loja responde em `<app>.<domínio>`, com o aviso de que não há tela de login.
+- [ ] Aba Acesso: o limite de pedidos e o bloqueio por país valem, nos dois modos, sem tirar o app do ar.
+- [ ] `traefik.<domínio>` está protegido.
+
+Sem esse teste, a 4.0.0 pode sair com o domínio marcado como experimental.
+
+### Em aparelhos reais (não impede o lançamento)
+- [ ] Sensores e SMART em um servidor físico.
+- [ ] Instalar atualizações, reiniciar e desligar pelo painel.
+- [ ] Painel em um iPhone e em um Android.
+- [ ] Envio por Telegram, MQTT, Push e ntfy.

@@ -14,7 +14,7 @@
 
 ## Entregue na main, ainda sem versão lançada (25/12/2026)
 
-O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" quer dizer testado em uma VM Debian com o Komodo real.
+O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dizer testado em uma VM Debian com o Komodo real.
 
 - [x] **Assistente só com IP:** domínio opcional, endereços para salvar, serviços verificados e Komodo pronto ao concluir. Conferido.
 - [x] **Loja no painel novo:** sugestões, descrições, cerca de 140 apps com imagem e porta verificadas, e dados nas pastas certas. Conferido.
@@ -52,7 +52,7 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 - [x] **Testes sem falhas intermitentes.**
 - [ ] **Conferência final em uma VM:** instalação limpa, atualização e restauração de um backup.
 - [ ] **Domínio com HTTPS** testado, ou marcado como experimental.
-- [ ] **Lançamento:** changelog fechado, versão, tag e publicação no GitHub.
+- [ ] **Lançamento:** o changelog e a candidata `4.0.0-rc.1` estão prontos. Faltam a data, a tag e a publicação no GitHub, depois da [conferência](RELEASE.md#conferência-da-400).
 
 ### Também em andamento
 - **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir.

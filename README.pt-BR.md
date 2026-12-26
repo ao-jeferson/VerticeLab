@@ -117,6 +117,10 @@ A senha não é gravada em texto. O Kopia lê usuário e hash (bcrypt) de `infra
 
 > Ao atualizar uma instalação anterior, saia e entre de novo no painel com o administrador principal. Se já usa o Kopia com um repositório conectado, siga antes [estes passos](docs/GUIA_PRODUCAO.md#kopia-instalações-anteriores).
 
+## Atualização
+
+Veja [Atualizar o VerticeLab](docs/GUIA_PRODUCAO.md#7-atualizar-o-verticelab), no guia de produção.
+
 ## Solução de problemas
 
 - **Painel não abre na porta 8000:** confira `docker ps` e `docker logs verticelab-ui`.
