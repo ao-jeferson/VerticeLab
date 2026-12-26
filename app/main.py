@@ -31,6 +31,7 @@ import alerts
 import app_data
 import app_options
 import app_control
+import app_icons
 import app_removal
 import config_history
 from deploys import DeployTracker
@@ -118,14 +119,18 @@ def _categorize_app(ref: str, name: str, raw_tags: list[str]) -> str:
 _APP_DETAILS: Optional[dict] = None
 
 
-def _app_details(ref: str) -> dict:
+def _all_app_details() -> dict:
     global _APP_DETAILS
     if _APP_DETAILS is None:
         try:
             _APP_DETAILS = json.loads(APP_DETAILS_FILE.read_text(encoding="utf-8")) if APP_DETAILS_FILE.exists() else {}
         except Exception:
             _APP_DETAILS = {}
-    return _APP_DETAILS.get(ref, {})
+    return _APP_DETAILS
+
+
+def _app_details(ref: str) -> dict:
+    return _all_app_details().get(ref, {})
 
 
 def _load_catalog(force_rebuild: bool = False) -> list[dict]:
@@ -984,6 +989,7 @@ def _build_containers():
     try:
         client = docker.from_env()
         containers = client.containers.list(all=True)
+        icon_ids, icon_images = {a["id"] for a in CATALOG_CACHE}, app_icons.by_image(_all_app_details())
         return {
             "containers": [
                 {
@@ -995,6 +1001,7 @@ def _build_containers():
                     "url": _extract_container_url(c),
                     "port": app_control.published_port(c.attrs),
                     "health": app_control.health(c.attrs),
+                    "icon": app_icons.icon_id(c.name, c.image.tags[0] if c.image.tags else "", icon_ids, icon_images),
                     "finished": app_control.finished(c.attrs, c.status),
                 }
                 for c in containers
