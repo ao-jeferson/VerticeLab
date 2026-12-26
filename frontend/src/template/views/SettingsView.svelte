@@ -10,13 +10,13 @@
   import EnvModule from './settings/EnvModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
-  import { Settings, Users, Layers, Bell, KeyRound, ShieldCheck } from 'lucide-svelte';
+  import { SlidersHorizontal, Users, Container, Bell, KeyRound, ShieldCheck } from 'lucide-svelte';
   import { settingsSection } from '../store.js';
 
   const SECTIONS = [
-    { id: 'geral', icon: Settings },
+    { id: 'geral', icon: SlidersHorizontal },
     { id: 'usuarios', icon: Users },
-    { id: 'servicos', icon: Layers },
+    { id: 'servicos', icon: Container },
     { id: 'notificacoes', icon: Bell },
     { id: 'variaveis', icon: KeyRound, admin: true },
     { id: 'administracao', icon: ShieldCheck, admin: true },

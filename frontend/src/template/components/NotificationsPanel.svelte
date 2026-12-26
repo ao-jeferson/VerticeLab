@@ -13,8 +13,8 @@
   <div class="notif-backdrop" role="presentation" on:click={onClose}></div>
   <section class="notif-panel vl-overlay" aria-label="Notificações">
     <header class="notif-head">
-      <strong><Bell size={15} /> Notificações</strong>
-      <button class="vl-icon-btn" on:click={onClose} aria-label="Fechar notificações"><X size={15} /></button>
+      <strong><Bell size={16} /> Notificações</strong>
+      <button class="vl-icon-btn" on:click={onClose} aria-label="Fechar notificações"><X size={16} /></button>
     </header>
     {#if $notifications.length === 0}
       <p class="notif-empty">Nenhuma notificação. Tudo funcionando.</p>

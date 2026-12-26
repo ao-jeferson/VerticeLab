@@ -1,4 +1,5 @@
 <script>
+  import Loading from '../../components/Loading.svelte';
   // Tela genérica de formulário: valida, bloqueia o botão durante o envio e mostra o resultado.
   export let onSave = () => new Promise((resolve) => setTimeout(resolve, 700));
 
@@ -39,7 +40,7 @@
   </label>
   <label class="vl-switch"><input type="checkbox" bind:checked={restart} /> Reiniciar sozinho se parar</label>
   {#if result}<div class="vl-alert" class:vl-alert-green={result.ok} class:vl-alert-red={!result.ok} role="status">{result.text}</div>{/if}
-  <div class="actions"><button class="vl-btn vl-btn-primary" disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button></div>
+  <div class="actions"><button class="vl-btn vl-btn-primary" disabled={saving}>{#if saving}<Loading inline text="Salvando…" />{:else}Salvar{/if}</button></div>
 </form>
 
 <style>

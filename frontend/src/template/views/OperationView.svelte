@@ -1,5 +1,5 @@
 <script>
-  import { AlertTriangle, Server, Thermometer, Activity, Box } from 'lucide-svelte';
+  import { AlertTriangle, Server, Thermometer, Container, Rocket } from 'lucide-svelte';
   import { system, containers, routes, history, installedApps } from '../../lib/live.js';
   import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { hostDetail, openAppPanel } from '../store.js';
@@ -113,7 +113,7 @@
   <div class="ops-bottom">
     <div class="panel vl-glass">
       <div class="panel-head">
-        <h3><Activity size={16} /> Containers</h3>
+        <h3><Container size={16} /> Containers</h3>
         <span>{list.length} no total · {list.length - stopped.length} em execução</span>
       </div>
       <div class="deploy-list">
@@ -142,7 +142,7 @@
 
     <div class="panel vl-glass">
       <div class="panel-head">
-        <h3><Box size={16} /> Implantações recentes</h3>
+        <h3><Rocket size={16} /> Implantações recentes</h3>
         <span>Commits do repositório GitOps</span>
       </div>
       <div class="deploy-list">

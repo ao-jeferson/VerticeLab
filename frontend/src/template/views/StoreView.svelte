@@ -192,7 +192,7 @@
       <div class="st-panel vl-glass">
         <div class="st-row">
           <h2>docker-compose.yml</h2>
-          <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={13} /> {copied ? 'Copiado' : 'Copiar'}</button>
+          <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={14} /> {copied ? 'Copiado' : 'Copiar'}</button>
         </div>
         <pre class="st-code">{compose}</pre>
         {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
@@ -226,7 +226,7 @@
     </div>
 
     <label class="st-search">
-      <Search size={15} />
+      <Search size={16} />
       <input class="vl-input" type="search" placeholder="Buscar na Loja…" aria-label="Buscar na Loja" bind:value={q} on:input={onSearch} />
     </label>
 

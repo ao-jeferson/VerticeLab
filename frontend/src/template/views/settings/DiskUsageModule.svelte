@@ -47,7 +47,7 @@
       <span class="bar"><span class="fill" class:warn={p.percent > 85} style="width: {p.percent}%"></span></span>
     </div>
   {:else}
-    <p class="muted">{$system.loading || $system.data?.disks_loading ? 'Lendo as partições…' : 'Nenhuma partição encontrada.'}</p>
+    <p class="muted">{#if $system.loading || $system.data?.disks_loading}<Loading inline text="Lendo as partições…" />{:else}Nenhuma partição encontrada.{/if}</p>
   {/each}
 
   <h4>Dados de cada app</h4>
