@@ -20,6 +20,8 @@ Primeira versão estável do painel novo.
 
 ### Limitações conhecidas
 - **Domínio com HTTPS é experimental:** nem o Cloudflare Tunnel nem o Let's Encrypt foram testados com um domínio real. O mesmo vale para a aba Acesso.
+- **Instalação do zero:** não foi repetida em uma VM com a versão final. A atualização de uma instalação existente foi.
+- **Calibre sem domínio:** abre em HTTPS com certificado próprio. A tela do programa depois do login ainda não foi conferida.
 - **Kopia sem domínio:** a interface dele não abre pelo IP. O backup por app funciona pelo painel.
 - **Backup no mesmo servidor:** o destino padrão é `/srv/backups`, que não protege contra a perda do disco.
 - **Sensores e SMART** ainda não foram conferidos em um servidor físico.
