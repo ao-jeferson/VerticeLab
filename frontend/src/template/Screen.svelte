@@ -4,6 +4,7 @@
   import HomeView from './views/HomeView.svelte';
   import GitOpsView from './views/GitOpsView.svelte';
   import StoreView from './views/StoreView.svelte';
+  import FilesView from './views/FilesView.svelte';
   import OperationView from './views/OperationView.svelte';
   import HistoryView from './views/HistoryView.svelte';
   import AppearanceView from './views/AppearanceView.svelte';
@@ -21,6 +22,8 @@
   <GitOpsView />
 {:else if $activeRoute === 'loja'}
   <StoreView onOpenApps={openGitops} />
+{:else if $activeRoute === 'arquivos'}
+  <FilesView />
 {:else if $activeRoute === 'operacao'}
   <OperationView />
 {:else if $activeRoute === 'historico'}

@@ -12,7 +12,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 from urllib.parse import urlparse
 
 import docker
@@ -34,6 +34,7 @@ import disk_usage
 import history
 import host_admin
 import host_disks
+import host_files
 import host_helper
 import host_info
 import host_net
@@ -264,11 +265,6 @@ class PublishRequest(BaseModel):
     accept_data_loss: bool = False
     options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
     accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
-
-
-class FileSaveRequest(BaseModel):
-    path: str
-    content: str
 
 
 HISTORY = history.History(history.DB_FILE)
@@ -876,21 +872,6 @@ def inspect_container(name: str):
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.get("/api/files")
-def list_files(path: str = Query("", description="Subcaminho dentro de /srv/stacks")):
-    base = Path("/srv/stacks") if Path("/srv/stacks").exists() else Path("/app")
-    target = (base / path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())) or not target.exists():
-        raise HTTPException(status_code=404, detail="Caminho inválido")
-    if target.is_file():
-        return {"type": "file", "name": target.name, "content": target.read_text(errors="replace")[:20000]}
-    entries = [
-        {"name": p.name, "is_dir": p.is_dir(), "size": p.stat().st_size if p.is_file() else 0}
-        for p in sorted(target.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower()))
-    ]
-    return {"type": "dir", "path": str(target.relative_to(base.resolve())), "entries": entries}
-
-
 def _installed_container_names() -> set[str]:
     try:
         client = docker.from_env()
@@ -1305,20 +1286,6 @@ def env_recreate(req: EnvRecreate, request: Request):
     return {"status": "ok", "message": f"{service} recriado com as variáveis atuais."}
 
 
-@app.post("/api/files/save")
-def save_file(req: FileSaveRequest):
-    base = Path("/srv/stacks") if Path("/srv/stacks").exists() else Path("/app")
-    target = (base / req.path.lstrip("/")).resolve()
-    if not str(target).startswith(str(base.resolve())) or not target.exists() or not target.is_file():
-        raise HTTPException(status_code=404, detail="Arquivo inválido")
-    try:
-        target.write_text(req.content, encoding="utf-8")
-        _log_activity("file", f"Editado {req.path}")
-        return {"status": "ok", "message": f"Arquivo {target.name} salvo."}
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
-
-
 @app.get("/api/activity")
 def get_activity(request: Request, limit: int = Query(30, ge=1, le=100), before: Optional[int] = None,
                  search: str = Query("", max_length=80)):
@@ -1501,6 +1468,77 @@ def host_power(req: PowerRequest, request: Request):
     actor = _confirm_admin(request, req.password)
     done = "O servidor vai reiniciar em alguns segundos." if req.action == "restart" else "O servidor vai desligar em alguns segundos."
     return _host_action(done, host_admin.power, actor["username"], req.action)
+
+
+# --- Arquivos do servidor (só administradores, ver host_files.py) ---
+
+class FileRoots(HostConfirm):
+    roots: list[str]
+
+
+class FileContent(BaseModel):
+    path: str
+    content: str
+    version: Optional[str] = None  # None grava por cima, depois de a pessoa confirmar
+
+
+class FileCreate(BaseModel):
+    path: str
+    kind: Literal["file", "dir"]
+
+
+@app.exception_handler(host_files.FilesError)
+def files_error(request: Request, exc: host_files.FilesError):
+    return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=exc.status)
+
+
+def _file_change(actor: dict, action: str, fn, *args):
+    """Registra na auditoria o que mudou no servidor e o que falhou."""
+    try:
+        result = fn(*args)
+    except host_files.FilesError as exc:
+        host_admin.record(actor["username"], action, f"falhou: {exc}")
+        raise
+    host_admin.record(actor["username"], action, "aceito")
+    return result
+
+
+@app.get("/api/files/roots")
+def files_roots(request: Request):
+    _require_admin(request)
+    return {"roots": host_files.roots(), "bases": host_files.BASES}
+
+
+@app.put("/api/files/roots")
+def files_set_roots(req: FileRoots, request: Request):
+    actor = _confirm_admin(request, req.password)
+    action = f"liberar pastas em Arquivos: {', '.join(req.roots) or 'nenhuma'}"
+    return {"roots": _file_change(actor, action, host_files.set_roots, req.roots)}
+
+
+@app.get("/api/files")
+def files_list(path: str, request: Request):
+    _require_admin(request)
+    return host_files.list_dir(path)
+
+
+@app.get("/api/files/content")
+def files_read(path: str, request: Request):
+    _require_admin(request)
+    return host_files.read_text(path)
+
+
+@app.put("/api/files/content")
+def files_write(req: FileContent, request: Request):
+    actor = _require_admin(request)
+    return _file_change(actor, f"editar arquivo {req.path}", host_files.write_text, req.path, req.content, req.version)
+
+
+@app.post("/api/files/create")
+def files_create(req: FileCreate, request: Request):
+    actor = _require_admin(request)
+    action = f"criar {'pasta' if req.kind == 'dir' else 'arquivo'} {req.path}"
+    return {"path": _file_change(actor, action, host_files.create, req.path, req.kind)}
 
 
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
@@ -3294,6 +3332,7 @@ def setup_reset(req: SetupResetRequest, request: Request):
     authn.reset_store()
     wallpapers.remove_all()
     HISTORY.clear()
+    host_files.reset_roots()
     _log_activity("setup", "voltou ao estado inicial")
     return _setup_status()
 
