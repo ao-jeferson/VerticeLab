@@ -80,3 +80,21 @@ test('avisa quando um app para, registra o alerta e respeita o silêncio', async
     await expect(alertas.getByRole('listitem').filter({ hasText: APP.id }).first()).toContainText('avisado');
   });
 });
+
+test('exclui um alerta do histórico e lembra o tamanho da lista', async ({ page }) => {
+  await abrirInicio(page);
+  await irPara(page, 'Histórico');
+  const alertas = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Alertas', level: 2 }) }).last();
+  const itens = alertas.getByRole('listitem').filter({ hasText: APP.id });
+  await expect(itens.first()).toBeVisible();
+  const antes = await itens.count();
+
+  await itens.first().getByRole('button', { name: /^Excluir / }).click();
+  await expect(async () => expect(await itens.count()).toBe(antes - 1)).toPass({ timeout: 15_000 });
+
+  await alertas.getByLabel('Mostrar').selectOption('20');
+  await page.reload();
+  await irPara(page, 'Histórico');
+  const lista = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Alertas', level: 2 }) }).last();
+  await expect(lista.getByLabel('Mostrar')).toHaveValue('20');
+});
