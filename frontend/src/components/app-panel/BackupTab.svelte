@@ -4,7 +4,7 @@
   import { DatabaseBackup } from 'lucide-svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { appBackups, containers } from '../../lib/live.js';
-  import { backupState, formatSize, FREQUENCIES, othersPaused, reasonLabel } from '../../lib/backup.js';
+  import { backupState, formatSize, FREQUENCIES, isOtherVersion, othersPaused, reasonLabel } from '../../lib/backup.js';
   import { formatWhen } from '../../lib/versions.js';
   import Loading from '../Loading.svelte';
   import PasswordDialog from '../PasswordDialog.svelte';
@@ -69,7 +69,7 @@
     busy = false;
   }
 
-  const otherVersion = (s) => Boolean(s.info.version && data.version && s.info.version !== data.version);
+  const otherVersion = (s) => isOtherVersion(s.info, data);
   function ask(s) { restoring = s; withVersion = otherVersion(s); restoreError = ''; }
 
   const place = (f) => f.kind === 'volume' ? (f.anonymous ? 'Volume sem nome' : `Volume ${f.source}`) : f.path;

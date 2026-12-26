@@ -24,6 +24,7 @@ import docker
 import app_folders
 import host_disks
 import host_helper
+import image_ref
 import kopia
 from disk_usage import SHARED_ROOTS, SYSTEM_PREFIXES
 
@@ -262,6 +263,7 @@ def detail(name: str) -> dict:
         "error": error,
         "location": location,
         "version": _version(app),
+        "images": running_images(app, containers),
         "restored": state["apps"].get(app, {}).get("restored"),
         "same_disk": bool(disks) and any(disks & _disks_of(f["path"]) for f in folders if f["included"]),
         **_app_view(app, state),
@@ -481,8 +483,25 @@ def wait_up(app: str, idle: set[str], seconds: float = UP_TIMEOUT) -> str:
 _version: Callable[[str], str] = lambda app: ""
 
 
-def _images(app: str, containers: list[dict]) -> dict[str, str]:
-    return {app_folders.service_of(c): c.get("Image", "") for c in app_folders.by_app(containers).get(app, [])}
+def running_images(app: str, containers: list[dict]) -> dict[str, str]:
+    """Imagem exata de cada serviço. Com o digest, dá para voltar a ela mesmo que a tag, como latest, já aponte para outra."""
+    client = docker.from_env()
+    found = {}
+    for c in app_folders.by_app(containers).get(app, []):
+        attrs = client.api.inspect_container(c["Id"])
+        ref = attrs["Config"]["Image"]
+        try:
+            known = client.api.inspect_image(attrs["Image"]).get("RepoDigests") or []
+        except docker.errors.ImageNotFound:
+            known = []
+        digests = {d.partition("@")[2] for d in known if image_ref.same_image(d, ref)}
+        image = image_ref.parse(ref)
+        if not digests and attrs.get("ImageManifestDescriptor"):
+            # Docker com containerd: a imagem perde o nome quando a tag passa para outra, mas o id é o digest.
+            digests = {attrs["Image"]}
+        digest = image["digest"] if image["digest"] in digests or not digests else sorted(digests)[0]
+        found[app_folders.service_of(c)] = f"{image['name']}:{image['tag']}@{digest}" if digest else ref
+    return found
 
 
 def _describe(app: str, folders: list[dict], containers: list[dict]) -> str:
@@ -490,7 +509,7 @@ def _describe(app: str, folders: list[dict], containers: list[dict]) -> str:
     return json.dumps({
         "folders": [{k: f[k] for k in keep} for f in folders],
         "version": _version(app),
-        "images": _images(app, containers),
+        "images": running_images(app, containers),
     }, ensure_ascii=False)
 
 
