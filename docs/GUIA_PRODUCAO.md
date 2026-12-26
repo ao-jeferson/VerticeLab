@@ -70,3 +70,21 @@ Na aba **Acesso** do painel lateral do app, só para administradores e apps com 
 - **Pelo túnel:** o país e o IP do visitante vêm da Cloudflare. Mantenha ligado o cabeçalho de localização (*IP Geolocation*).
 - **Acesso direto:** o IP de cada visitante é consultado no GeoJS, um serviço externo. Se ele não responder, o acesso é recusado.
 - Quem já tinha ligado o bloqueio no `/legado` deve salvar de novo na aba **Acesso**, para incluir a opção que faltava.
+
+## 7. Atualizar o VerticeLab
+Vale para instalações feitas pelo assistente. A versão em uso aparece na tela de login.
+
+1. Se o Kopia tem um repositório conectado e a instalação é anterior à senha única, leia antes [Kopia: instalações anteriores](#kopia-instalações-anteriores).
+2. Na pasta do VerticeLab:
+
+   ```bash
+   sudo cp -p infra/.env ~/verticelab-env.bak
+   git pull
+   sudo bash install.sh
+   ```
+
+   O script recria o painel. Contas, configuração, apps e os dados em `/srv` são mantidos.
+3. Com domínio, reinicie o Traefik: `docker restart verticelab-traefik`.
+4. Saia e entre de novo com o administrador principal.
+
+**Da v3.5.0 ou anterior:** não há conversão automática. Aquela versão não tinha o assistente nem o banco do painel, e usava o Komodo em `latest`, que pode ser mais novo que o 1.19.5 fixado aqui e ter dados que ele não lê. Faça uma instalação nova, de preferência em outra máquina, e copie os dados dos apps de `/srv/stacks`.

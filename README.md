@@ -119,6 +119,10 @@ The password is not stored in plain text. Kopia reads the username and a bcrypt 
 
 > When you upgrade an earlier installation, log out and back in with the main administrator. If Kopia already has a connected repository, follow [these steps](docs/GUIA_PRODUCAO.md#kopia-instalações-anteriores) first (in Portuguese).
 
+## Updating
+
+See [Atualizar o VerticeLab](docs/GUIA_PRODUCAO.md#7-atualizar-o-verticelab) in the production guide (in Portuguese). Installations from v3.5.0 or earlier are not converted: do a clean install.
+
 ## Troubleshooting
 
 - **The panel does not open on port 8000:** check `docker ps` and `docker logs verticelab-ui`.
