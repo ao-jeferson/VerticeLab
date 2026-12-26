@@ -45,7 +45,7 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 ### v4.0.0 — Versão estável (em andamento)
 - [ ] **Backup por app:** agenda e restauração.
 - [ ] **Trocar a própria senha** pelo painel novo, e as funções que ainda só existem em `/legado`.
-- [ ] **Loja com domínio:** oferecer o Authelia só quando ele existir.
+- [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.
 - [ ] **Busca no celular:** falta o botão no topo.
 - [ ] **Testes sem falhas intermitentes.**
 - [ ] **Conferência final em uma VM:** instalação limpa, atualização e restauração de um backup.

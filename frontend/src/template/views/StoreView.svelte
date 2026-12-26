@@ -97,7 +97,9 @@
   $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
   $: byIp = list?.domain === '';
-  $: if (byIp && form && form.auth_mode !== 'public') form.auth_mode = 'public';
+  // Com domínio e sem o Authelia ligado, a rota com login não abriria: só resta o acesso sem login, com confirmação.
+  $: noAuthelia = !byIp && list?.authelia === false;
+  $: if ((byIp || noAuthelia) && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   $: host = form ? `${form.subdomain.trim().toLowerCase() || app.id}.${list?.domain ?? 'seu domínio'}` : '';
 
   function open(item) {
@@ -141,7 +143,7 @@
       dataWarning = r.data_warning;
       risks = r.risks ?? [];
       check = { errors: r.errors ?? [], warnings: r.warnings ?? [], images: r.images ?? [] };
-      form.accept_risks = form.accept_image = form.accept_data_loss = false;
+      form.accept_public = form.accept_risks = form.accept_image = form.accept_data_loss = false;
       previewed = key;
       tab = 'yaml';
     } catch (e) {
@@ -265,7 +267,7 @@
           <label>Subdomínio<input class="vl-input" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" /></label>
           <label>Acesso
             <select class="vl-select" bind:value={form.auth_mode}>
-              <option value="auth">Com login (Authelia)</option>
+              {#if !noAuthelia}<option value="auth">Com login (Authelia)</option>{/if}
               <option value="public">Público, sem login</option>
             </select>
           </label>
@@ -276,9 +278,12 @@
             Sem domínio, o app abre pelo IP do servidor em uma porta livre ou na que você escolher, sem tela de login na frente. O endereço aparece ao publicar.
           {:else}
           Endereço: <code>{host}</code>.
-          {form.auth_mode === 'auth' ? 'O VerticeLab não instala o Authelia: sem ele no Traefik, a rota não abre.' : 'Qualquer pessoa com o endereço chega à tela do app.'}
+{form.auth_mode === 'auth' ? 'Quem abrir passa antes pela tela de login do Authelia.' : 'Qualquer pessoa com o endereço chega à tela do app.'}
           {/if}
         </p>
+        {#if noAuthelia}
+          <div class="st-note">O Authelia não está ligado neste servidor, então o painel não pode pôr uma tela de login na frente. O app fica protegido só pelo login dele, se tiver um.</div>
+        {/if}
         {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar requisições (rate limit)</label>{/if}
         <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} /> Incluir Postgres 16</label>
         {#if form.with_postgres}
@@ -332,6 +337,9 @@
             <DataWarning name={app.id} warning={dataWarning} />
             <label class="st-check"><input type="checkbox" bind:checked={form.accept_data_loss} /> Já copiei os dados, ou não preciso deles</label>
           {/if}
+          {#if noAuthelia}
+            <label class="st-check"><input type="checkbox" bind:checked={form.accept_public} /> Entendi que qualquer pessoa com o endereço chega à tela do app</label>
+          {/if}
           {#if missingImages.length}
             <label class="st-check"><input type="checkbox" bind:checked={form.accept_image} /> É uma imagem privada e o servidor já tem acesso a ela</label>
           {/if}
@@ -344,7 +352,7 @@
           {/if}
           <p class="st-muted">Publicar grava este arquivo no repositório Git e pede o deploy ao Komodo.</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks) || (missingImages.length > 0 && !form.accept_image)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks) || (missingImages.length > 0 && !form.accept_image) || (noAuthelia && !form.accept_public)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
           </div>
         {:else}
           <p class="st-muted">{check?.errors.length && payloadKey === previewed ? 'Corrija o arquivo e valide de novo para publicar.' : 'O arquivo mudou. Valide antes de publicar.'}</p>
