@@ -28,7 +28,7 @@ Marque só o que foi visto funcionando na candidata, com o Komodo real. Última 
 - [x] Aria2 instala pela Loja e baixa arquivos, no commit a6ece19.
 - [ ] Calibre abre pelo link do painel, em HTTPS, só com o IP.
 - [x] Restauração interrompida e backup com aviso ficam registrados certos, no commit a6ece19.
-- [ ] Depois de restaurar com a versão, o app aparece com “imagem fixa” em Apps & GitOps, e “Voltar a atualizar” solta a imagem.
+- [x] Depois de restaurar com a versão, o app aparece com “imagem fixa” em Apps & GitOps, e “Voltar a atualizar” solta a imagem, no commit 78907cc.
 - [x] Restaurar com e sem a versão do dia do backup, no commit 196de33.
 - [ ] Trocar a versão de um app com dados em risco pede confirmação e mostra "atualizando" durante o deploy.
 - [ ] Parar um app que tem verificação de saúde, como o Vaultwarden: ele aparece como parado, e Iniciar funciona.
