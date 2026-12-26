@@ -1,8 +1,8 @@
 # Changelog
 
-## v4.0.0 — em conferência
+## v4.0.0 — 26/12/2026
 
-Primeira versão estável do painel novo. O número atual é `4.0.0-rc.1`: a candidata que está sendo conferida. A data entra aqui no lançamento.
+Primeira versão estável do painel novo.
 
 ### Resumo
 - **Instala só com o IP do servidor.** O domínio virou opcional, e um assistente prepara tudo no primeiro acesso.
