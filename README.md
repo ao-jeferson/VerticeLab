@@ -65,7 +65,7 @@ Choose the user and password of the panel administrator. The password needs at l
 ### 2. Access
 The domain is optional:
 - **Blank:** access is through the server's IP. The panel opens on port `8000`, Komodo on `9120`, and each published app gets its own port. Kopia runs but is not reachable by IP (see [SECURITY.md](SECURITY.md)). Traffic is plain HTTP, so use it on your local network or over a VPN.
-- **Domain with Cloudflare Tunnel:** enter the tunnel token. Without it, `cloudflared` does not start and only the panel opens, on the local network.
+- **Domain with Cloudflare Tunnel:** paste the tunnel token, or the whole Docker command shown by Cloudflare. The server connects as soon as you save, and the wizard shows the connection state. On Cloudflare, publish `vertice`, `komodo` and `kopia` on your domain with the service `http://verticelab-traefik:80`. Without the token, `cloudflared` does not start and only the panel opens, on the local network.
 - **Domain with direct access:** ports `80` and `443` must reach the server. HTTPS is automatic.
 
 ![Access step](docs/img/assistente-3-dominio.png)
@@ -91,7 +91,7 @@ Review the summary and click **Concluir configuração** (Finish setup). When yo
 
 This step also shows the local and public addresses, to copy or download as `.txt`. Save them before you finish.
 
-While it works, the button stays disabled and the screen lists the state of each service. The wizard waits for every service to respond, creates the VerticeLab API key in Komodo, registers this host as a Komodo server, and then opens the login. If a service does not come up, the wizard names it and lets you try again.
+While it works, the button stays disabled and the screen lists the state of each service. The wizard waits for every service to respond, creates the VerticeLab API key in Komodo, registers this host as a Komodo server, and then opens the login. With a domain, it opens `https://vertice.yourdomain.com` once that address responds; access by IP keeps working on the local network. To fix an earlier step, use **Voltar** (Back) or click its name. If a service does not come up, the wizard names it and lets you try again.
 
 If you leave halfway, sign in with the administrator from step 1 to continue. Lost the password before finishing? Start over from the server:
 

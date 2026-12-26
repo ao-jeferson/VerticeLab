@@ -211,18 +211,22 @@ def is_first_run() -> bool:
         return bool(user.get("must_change_password"))
 
 
-def create_first_admin(username: str, password: str) -> None:
-    """Troca o usuário padrão pelo administrador escolhido no assistente.
-
-    Só funciona uma vez, enquanto is_first_run() for verdadeiro. Levanta PermissionError
-    se a conta já existe e ValueError com mensagem para o usuário se os dados não forem válidos.
-    """
+def _check_new_account(username: str, password: str) -> None:
     if not USERNAME_RE.match(username):
         raise ValueError("Usuário: de 3 a 32 caracteres, letras, números, ponto, traço ou underline.")
     if len(password) < MIN_PASSWORD_LEN:
         raise ValueError(f"A senha precisa ter pelo menos {MIN_PASSWORD_LEN} caracteres.")
     if password.lower() == username.lower():
         raise ValueError("A senha não pode ser igual ao usuário.")
+
+
+def create_first_admin(username: str, password: str) -> None:
+    """Troca o usuário padrão pelo administrador escolhido no assistente.
+
+    Só funciona uma vez, enquanto is_first_run() for verdadeiro. Levanta PermissionError
+    se a conta já existe e ValueError com mensagem para o usuário se os dados não forem válidos.
+    """
+    _check_new_account(username, password)
     with _lock:
         store = _read_store()
         if not (store["users"].get(DEFAULT_USER) or {}).get("must_change_password"):
@@ -238,6 +242,23 @@ def create_first_admin(username: str, password: str) -> None:
         _write_store(store)
         # Derruba as sessões do usuário padrão.
         for key in [k for k, (u, _) in _sessions.items() if u == DEFAULT_USER]:
+            _sessions.pop(key, None)
+        _save_sessions()
+
+
+def replace_first_admin(current_username: str, current: str, username: str, password: str) -> None:
+    """Corrige o administrador ainda dentro do assistente. Pede a senha atual e derruba as sessões dele."""
+    _check_new_account(username, password)
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(current_username)
+        if not user or len(store["users"]) != 1:
+            raise PermissionError("Administrador já criado.")
+        if not verify_password(current, user["password"]):
+            raise ValueError("Senha atual incorreta.")
+        store["users"] = {username: {**user, "password": hash_password(password)}}
+        _write_store(store)
+        for key in [k for k, (u, _) in _sessions.items() if u == current_username]:
             _sessions.pop(key, None)
         _save_sessions()
 

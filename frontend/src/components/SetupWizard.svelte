@@ -3,9 +3,10 @@
   // Assistente de primeiro uso: uma etapa por vez. Cada etapa grava na API
   // (/api/auth/password e /api/setup/*). Ao concluir, o backend sobe Traefik,
   // Cloudflare, Komodo e Kopia com o domínio e o token salvos aqui.
-  import { createEventDispatcher } from 'svelte';
+  import { createEventDispatcher, onDestroy } from 'svelte';
   import { api, apiPost } from '../lib/api.js';
   import { t } from '../lib/i18n.js';
+  import { tunnelView } from '../lib/tunnel.js';
   import VersionTag from './VersionTag.svelte';
   import BrandMark from './BrandMark.svelte';
   import Loading from './Loading.svelte';
@@ -31,7 +32,9 @@
   const saved = status?.saved || {};
   let steps = status?.steps || {};
   let step = status?.needs_account ? 0 : !steps.domain ? 1 : !steps.repo ? 2 : !steps.github_token ? 3 : 4;
-  let adminUser = '', next = '', confirm = '';
+  let reached = step; // etapa mais avançada: dali para trás, tudo pode ser aberto de novo
+  let hasAccount = !status?.needs_account;
+  let adminUser = saved.username || '', current = '', next = '', repeat = '';
   let domain = saved.domain || '', tunnelToken = '', exposure = saved.exposure === 'direct' ? 'direct' : 'tunnel', acmeEmail = saved.acme_email || '';
   let hasTunnelToken = !!saved.tunnel_token;
   let repoUrl = saved.repo_url || '', branch = saved.branch || 'main', gitEmail = saved.git_user_email || '';
@@ -44,10 +47,58 @@
     err = e.message || 'Algo deu errado. Tente de novo.';
   }
 
+  // Últimos valores gravados: sair de uma etapa sem salvar descarta o que foi digitado nela.
+  let kept;
+  const keep = () => (kept = { adminUser, domain, exposure, acmeEmail, repoUrl, branch, gitEmail });
+  keep();
+
   function goTo(i) {
-    if (busy || i >= step || i === 0) return;
+    if (busy || i === step || i > reached) return;
+    ({ adminUser, domain, exposure, acmeEmail, repoUrl, branch, gitEmail } = kept);
+    current = next = repeat = tunnelToken = token = '';
     err = '';
+    linking = false;
     step = i;
+  }
+
+  function advance(i) {
+    keep();
+    reached = Math.max(reached, i);
+    step = i;
+  }
+
+  // Túnel da Cloudflare: ligado ao salvar o token, porque a tela dela só segue depois da conexão.
+  let linking = false, tunnel = '', tunnelSince = 0, now = Date.now(), tunnelTimer;
+  $: view = tunnelView(tunnel, now - tunnelSince);
+  $: watchTunnel(hasTunnelToken && !finishing && !finished && (linking || step === 1 || step === 4));
+  onDestroy(() => clearInterval(tunnelTimer));
+
+  function watchTunnel(on) {
+    if (on === Boolean(tunnelTimer)) return;
+    clearInterval(tunnelTimer);
+    tunnelTimer = on ? setInterval(readTunnel, 2000) : null;
+    if (on) readTunnel();
+  }
+
+  let connecting = false;
+  async function readTunnel() {
+    now = Date.now();
+    if (connecting) return;
+    const s = await api('/api/setup/tunnel').catch(() => null);
+    if (s && !connecting) tunnel = s.state;
+  }
+
+  async function connectTunnel() {
+    err = '';
+    busy = linking = connecting = true;
+    tunnel = '';
+    tunnelSince = now = Date.now();
+    try {
+      tunnel = (await apiPost('/api/setup/tunnel', {})).state;
+      // Conta a partir daqui: baixar o conector na primeira vez pode demorar.
+      tunnelSince = now = Date.now();
+    } catch (e) { linking = false; fail(e); }
+    finally { busy = connecting = false; }
   }
 
   // O painel é recriado ao concluir: espera o processo novo responder antes de abrir o login.
@@ -63,13 +114,14 @@
 
   async function saveAccount() {
     err = '';
-    if (next !== confirm) { err = 'As senhas não conferem.'; return; }
+    if (next !== repeat) { err = 'As senhas não conferem.'; return; }
     busy = true;
     try {
       // Cria o administrador e já abre a sessão: as próximas etapas usam o cookie.
-      await apiPost('/api/setup/account', { username: adminUser.trim(), password: next });
-      next = confirm = '';
-      step = 1;
+      await apiPost('/api/setup/account', { username: adminUser.trim(), password: next, current });
+      current = next = repeat = '';
+      hasAccount = true;
+      advance(1);
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
@@ -82,11 +134,15 @@
     busy = true;
     try {
       await apiPost('/api/setup/domain', { domain: d, exposure: d ? exposure : 'local', cloudflare_tunnel_token: tunnelToken.trim(), acme_email: acmeEmail.trim() });
-      if (tunnelToken.trim()) hasTunnelToken = true;
-      if (!d || exposure === 'direct') hasTunnelToken = false;
+      const useTunnel = Boolean(d) && exposure === 'tunnel';
+      const changed = Boolean(tunnelToken.trim());
+      hasTunnelToken = useTunnel && (changed || hasTunnelToken);
       tunnelToken = '';
       steps = { ...steps, domain: true };
-      step = 2;
+      // A última etapa mostra os endereços: precisam ser os da configuração nova.
+      access = null;
+      if (hasTunnelToken && (changed || tunnel !== 'connected')) { keep(); await connectTunnel(); }
+      else advance(2);
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
@@ -97,9 +153,9 @@
     if (!/^https:\/\/\S+$/.test(url)) { err = 'Informe a URL HTTPS do repositório, como https://github.com/usuario/repo.git.'; return; }
     busy = true;
     try {
-      await apiPost('/api/setup/config', { repo_url: url, branch: branch.trim() || 'main', git_user_email: gitEmail.trim() });
-      steps = { ...steps, repo: true };
-      step = 3;
+      const r = await apiPost('/api/setup/config', { repo_url: url, branch: branch.trim() || 'main', git_user_email: gitEmail.trim(), forget_token: true });
+      steps = r.steps;
+      advance(3);
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
@@ -116,7 +172,7 @@
       steps = r.steps;
       warning = r.warning || '';
       token = '';
-      step = 4;
+      advance(4);
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
@@ -158,6 +214,39 @@
     }
   }
 
+  // Com domínio, o painel abre por ele assim que o endereço responder.
+  let panelUrl = '', panelOpen = false, panelTimer;
+  onDestroy(() => clearInterval(panelTimer));
+
+  async function readPanel() {
+    const s = await api('/api/setup/public-address').catch(() => null);
+    if (!s) return;
+    panelUrl = s.url;
+    panelOpen = s.open;
+  }
+
+  async function openDomain() {
+    if (!kept.domain.trim()) return;
+    progress = { phase: 'Conferindo o endereço do painel no domínio', services: [] };
+    const deadline = Date.now() + 25000;
+    do {
+      await readPanel();
+      if (panelOpen) return;
+      await new Promise((r) => setTimeout(r, 2000));
+    } while (Date.now() < deadline);
+    panelTimer = setInterval(async () => {
+      await readPanel();
+      if (panelOpen) clearInterval(panelTimer);
+    }, 6000);
+  }
+
+  // A sessão do assistente é encerrada: no domínio, a primeira tela é o login.
+  async function enter() {
+    if (!panelOpen) { dispatch('done'); return; }
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => null);
+    location.replace(panelUrl);
+  }
+
   async function finish() {
     if (busy) return;
     err = '';
@@ -171,7 +260,14 @@
       if (!r.restarting) notes = [...notes, 'O painel não pôde ser reiniciado. Rode o install.sh de novo no servidor.'];
       else {
         progress = { ...progress, phase: 'Reiniciando o painel' };
-        try { await waitRestart(r.boot_id); } catch (e) { notes = [...notes, e.message]; }
+        try {
+          await waitRestart(r.boot_id);
+          await openDomain();
+        } catch (e) { notes = [...notes, e.message]; }
+      }
+      if (panelUrl) {
+        if (panelOpen && !notes.length) { await enter(); return; }
+        if (!panelOpen) notes = [...notes, `${panelUrl} ainda não abre. ${exposure === 'tunnel' ? 'Publique esse endereço no túnel, na Cloudflare, com o serviço http://verticelab-traefik:80.' : 'Confira se o DNS aponta para este servidor e se as portas 80 e 443 chegam a ele. O certificado pode levar alguns minutos.'} Até lá, entre pelo IP.`];
       }
       // Sem nada a avisar, vai direto para o login.
       if (notes.length) finished = true;
@@ -196,9 +292,9 @@
   <h1 class="wiz-title">{finished ? 'Instalação concluída' : STEPS[step]}</h1>
   <ol class="wiz-steps" aria-label="Etapas do assistente">
     {#each STEPS as label, i}
-      <li class:done={i < step} class:active={i === step}>
+      <li class:done={i !== step && i <= reached} class:active={i === step} aria-current={i === step ? 'step' : undefined}>
         <span class="wiz-dot"></span>
-        {#if i > 0 && i < step}
+        {#if i !== step && i <= reached && !finished}
           <button class="wiz-back" type="button" on:click={() => goTo(i)} disabled={busy}>{label}</button>
         {:else}{label}{/if}
       </li>
@@ -207,13 +303,36 @@
 
   {#if step === 0}
     <form class="wiz-form" on:submit|preventDefault={saveAccount}>
-      <p class="muted">Crie o administrador do painel. Esta conta entra no VerticeLab depois da configuração. A mesma senha vale no Komodo e no Kopia, com o usuário <strong>admin</strong>.</p>
+      {#if hasAccount}<p class="muted">O administrador já existe. Para trocar o usuário ou a senha, informe também a senha atual.</p>{:else}
+      <p class="muted">Crie o administrador do painel. Esta conta entra no VerticeLab depois da configuração. A mesma senha vale no Komodo e no Kopia, com o usuário <strong>admin</strong>.</p>{/if}
       <label class="field">Usuário <input class="vl-input" bind:value={adminUser} autocomplete="username" required /></label>
-      <label class="field">Senha <input class="vl-input" type="password" bind:value={next} autocomplete="new-password" required /></label>
-      <label class="field">Confirmar senha <input class="vl-input" type="password" bind:value={confirm} autocomplete="new-password" required /></label>
+      {#if hasAccount}<label class="field">Senha atual <input class="vl-input" type="password" bind:value={current} autocomplete="current-password" required /></label>{/if}
+      <label class="field">{hasAccount ? 'Senha nova' : 'Senha'} <input class="vl-input" type="password" bind:value={next} autocomplete="new-password" required /></label>
+      <label class="field">Confirmar senha <input class="vl-input" type="password" bind:value={repeat} autocomplete="new-password" required /></label>
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Criando…" />{:else}Criar administrador{/if}</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}{hasAccount ? 'Salvar administrador' : 'Criar administrador'}{/if}</button>
+      {#if hasAccount}<button class="vl-btn wiz-prev" type="button" on:click={() => goTo(1)} disabled={busy}>Manter como está</button>{/if}
     </form>
+
+  {:else if step === 1 && linking}
+    <div class="wiz-form">
+      <div class="tunnel {view.tone}" role="status">
+        <h2>Cloudflare Tunnel</h2>
+        {#if busy}<Loading text="Baixando e ligando o conector…" />
+        {:else if view.tone === 'wait'}<Loading text={view.text} />
+        {:else}<p><span class="wiz-dot"></span>{view.text}</p>{/if}
+        {#if view.tone === 'ok'}
+          <p class="muted">Volte à página do túnel na Cloudflare e clique em Continue. Depois, publique lá <strong>vertice.{domain.trim()}</strong>, <strong>komodo.{domain.trim()}</strong> e <strong>kopia.{domain.trim()}</strong>, todos com o serviço <code>http://verticelab-traefik:80</code>. Eles abrem quando este assistente for concluído.</p>
+        {:else}
+          <p class="muted">Deixe a página do túnel aberta na Cloudflare. Ela avisa quando este servidor conectar.</p>
+        {/if}
+      </div>
+      {#if !busy}
+        {#if view.tone === 'error' || view.tone === 'warn'}<button class="vl-btn" type="button" on:click={connectTunnel}>Tentar de novo</button>{/if}
+        <button class="vl-btn vl-btn-lg wiz-submit" class:vl-btn-primary={view.tone === 'ok'} type="button" on:click={() => { linking = false; advance(2); }}>{view.tone === 'ok' ? 'Continuar' : 'Continuar sem esperar'}</button>
+        <button class="vl-btn wiz-prev" type="button" on:click={() => (linking = false)}>Alterar</button>
+      {/if}
+    </div>
 
   {:else if step === 1}
     <form class="wiz-form" on:submit|preventDefault={saveDomain}>
@@ -231,15 +350,17 @@
       </fieldset>
       {#if exposure === 'tunnel'}
         <label class="field">Token do túnel Cloudflare <input class="vl-input" type="password" bind:value={tunnelToken} autocomplete="off" placeholder="opcional" /></label>
-        {#if hasTunnelToken}<p class="muted">Já existe um token salvo. Deixe em branco para manter.</p>{/if}
-        <p class="muted">Sem o token do túnel, só o painel abre, e apenas na rede local, pela porta 8000. Ele é criado no painel Zero Trust da Cloudflare, em Networks → Tunnels.</p>
+        {#if hasTunnelToken}<p class="muted">Já existe um token salvo{tunnel === 'connected' ? ', e o túnel está conectado' : ''}. Deixe em branco para manter.</p>{/if}
+        <p class="muted">Na Cloudflare, abra Networking → Tunnels, crie um túnel e escolha Docker. Copie o comando que aparece e cole aqui inteiro: o token é tirado dele. Ao salvar, este servidor conecta e a página da Cloudflare segue adiante.</p>
+        <p class="muted">Sem o token, só o painel abre, e apenas na rede local, pela porta 8000.</p>
       {:else}
         <label class="field">E-mail para o certificado <input class="vl-input" type="email" bind:value={acmeEmail} autocomplete="email" placeholder="opcional" /></label>
         <p class="muted">O DNS do domínio precisa apontar para este servidor, e as portas 80 e 443 do roteador precisam chegar aqui. Os certificados são emitidos pelo Let's Encrypt.</p>
       {/if}
       {/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}{domain.trim() ? 'Salvar domínio' : 'Continuar sem domínio, só com o IP'}{/if}</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}{!domain.trim() ? 'Continuar sem domínio, só com o IP' : exposure === 'tunnel' && (tunnelToken.trim() || (hasTunnelToken && tunnel !== 'connected')) ? 'Salvar e conectar' : 'Salvar domínio'}{/if}</button>
+      <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(0)} disabled={busy}>Voltar</button>
     </form>
 
   {:else if step === 2}
@@ -250,6 +371,7 @@
       <label class="field">E-mail para os commits <input class="vl-input" type="email" bind:value={gitEmail} placeholder="opcional" /></label>
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
       <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}Salvar repositório{/if}</button>
+      <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(1)} disabled={busy}>Voltar</button>
     </form>
 
   {:else if step === 3}
@@ -265,6 +387,7 @@
       {#if steps.github_token}<p class="muted">Já existe um token salvo. Deixe em branco para manter.</p>{/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
       <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Conferindo o repositório…" />{:else}{token.trim() ? 'Salvar token' : steps.github_token ? 'Manter token salvo' : 'Continuar sem token'}{/if}</button>
+      <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(2)} disabled={busy}>Voltar</button>
     </form>
 
   {:else}
@@ -285,6 +408,8 @@
       <p class="muted">Guarde os endereços abaixo. Ao concluir, os serviços sobem, o painel confere cada um e abre o login.</p>
       <ul class="wiz-list">
         <li>Domínio: {domain.trim().toLowerCase() || 'sem domínio, acesso pelo IP'}</li>
+        {#if hasTunnelToken}<li>Cloudflare Tunnel: {tunnel === 'connected' ? 'conectado' : tunnel ? 'sem conexão com a Cloudflare agora' : 'verificando'}</li>
+        {:else if domain.trim() && exposure === 'tunnel'}<li>Cloudflare Tunnel: sem token</li>{/if}
         <li>Repositório: {repoUrl.trim() || 'salvo'} ({branch.trim() || 'main'})</li>
         <li>Token do GitHub: {steps.github_token ? 'salvo' : 'não configurado'}</li>
       </ul>
@@ -304,12 +429,14 @@
         </div>
       {/if}
       {#if warning && !finished}<p class="wiz-warning" role="status">{warning}</p>{/if}
+      {#if finished && panelOpen}<p class="tunnel ok" role="status"><span><span class="wiz-dot"></span>{panelUrl} já abre o painel.</span></p>{/if}
       {#each notes as note}<p class="wiz-warning" role="status">{note}</p>{/each}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
       {#if finished}
-        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={() => dispatch('done')}>Ir para o login</button>
+        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={enter}>{panelOpen ? `Abrir ${panelUrl.replace('https://', '')}` : 'Entrar pelo IP'}</button>
       {:else}
         <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={finish} disabled={busy}>{#if busy}<Loading inline text="Configurando…" />{:else}{err ? 'Tentar de novo' : 'Concluir configuração'}{/if}</button>
+        {#if !busy}<button class="vl-btn wiz-prev" type="button" on:click={() => goTo(3)}>Voltar</button>{/if}
       {/if}
     </div>
   {/if}
@@ -448,6 +575,14 @@
     cursor: pointer;
   }
   .wiz-back:hover { color: var(--vl-text); text-decoration: underline; }
+  .wiz-prev { width: 100%; }
+  .tunnel { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+  .tunnel h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .tunnel p { margin: 0; overflow-wrap: anywhere; }
+  .tunnel .wiz-dot { display: inline-block; margin-right: 8px; }
+  .tunnel.ok .wiz-dot { background: var(--vl-green); border-color: var(--vl-green); }
+  .tunnel.warn .wiz-dot { background: var(--vl-amber); border-color: var(--vl-amber); }
+  .tunnel.error .wiz-dot { background: var(--vl-red); border-color: var(--vl-red); }
   .wiz-submit {
     width: 100%;
     margin-top: 4px;

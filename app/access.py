@@ -10,7 +10,7 @@ PUBLIC_PATHS = {
     "/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout",
     # Assistente de primeiro uso: sem login antes da conta do administrador ser criada.
     "/api/setup/status", "/api/setup/account",
-    "/api/setup/reset",
+    "/api/setup/reset", "/api/setup/public-address",
     "/api/auth/recover/request", "/api/auth/recover/confirm",
 }
 

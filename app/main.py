@@ -3630,6 +3630,7 @@ class SetupConfigRequest(BaseModel):
     branch: str = "main"
     git_user_email: str = ""
     github_token: str = ""
+    forget_token: bool = False  # descarta o token salvo se ele for de outro servidor
     check: bool = False  # consulta o repositório com o token (última etapa antes de concluir)
 
 
@@ -3717,6 +3718,7 @@ def _setup_status() -> dict:
 class SetupAccountRequest(BaseModel):
     username: str
     password: str
+    current: str = ""  # senha atual, para corrigir a conta ao voltar à primeira etapa
 
 
 @app.get("/api/setup/status")
@@ -3732,19 +3734,28 @@ def setup_status(request: Request):
             key: cfg.get(key, "")
             for key in ("domain", "exposure", "acme_email", "repo_url", "branch", "git_user_email")
         }
+        status["saved"]["username"] = _require_session(request)["username"]
         status["saved"]["tunnel_token"] = bool(cfg.get("cloudflare_tunnel_token"))
     return status
 
 
 @app.post("/api/setup/account")
-def setup_create_account(req: SetupAccountRequest, response: Response, tasks: BackgroundTasks):
-    """Primeira etapa do assistente: cria o administrador. Recusa depois que ele existir."""
+def setup_create_account(req: SetupAccountRequest, request: Request, response: Response, tasks: BackgroundTasks):
+    """Primeira etapa do assistente: cria o administrador. Depois, só ele mesmo a corrige, até concluir."""
     cfg = _db(setupdb.get_config)
-    if cfg.get("completed") == "1":
+    if cfg.get("completed") == "1" or admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY):
         raise HTTPException(status_code=409, detail="Configuração já concluída. Entre no painel.")
     username = req.username.strip()
+    previous = ""
     try:
-        authn.create_first_admin(username, req.password)
+        if authn.is_first_run():
+            authn.create_first_admin(username, req.password)
+        else:
+            actor = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
+            if not actor or not _is_admin(request):
+                raise PermissionError
+            authn.replace_first_admin(actor["username"], req.current, username, req.password)
+            previous = req.current
     except PermissionError:
         raise HTTPException(status_code=409, detail="Administrador já criado. Entre no painel.")
     except ValueError as exc:
@@ -3753,8 +3764,8 @@ def setup_create_account(req: SetupAccountRequest, response: Response, tasks: Ba
     response.set_cookie(
         authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
     )
-    _log_activity("auth", f"administrador criado no assistente: {username}")
-    tasks.add_task(_sync_panels, username, req.password)
+    _log_activity("auth", f"administrador {'alterado' if previous else 'criado'} no assistente: {username}")
+    tasks.add_task(_sync_panels, username, req.password, previous)
     return {"username": username, "must_change_password": False}
 
 
@@ -3777,6 +3788,10 @@ def setup_save_config(req: SetupConfigRequest, request: Request):
             raise HTTPException(status_code=400, detail="Token do GitHub inválido: há espaços ou caracteres que não fazem parte dele.")
         values["github_token"] = token
     saved = _db(setupdb.get_config)
+    if req.forget_token and not token and not infra_apply.same_host(repo, saved.get("repo_url", "")):
+        # Voltou no assistente e trocou de servidor Git: a etapa seguinte pede o token novo.
+        saved = {**saved, "github_token": ""}
+        values["github_token"] = ""
     if not token and saved.get("github_token") and not infra_apply.same_host(repo, saved.get("repo_url", "")):
         raise HTTPException(status_code=400, detail="O token salvo é de outro servidor. Informe o token deste repositório.")
     warning = ""
@@ -3809,6 +3824,7 @@ def setup_save_domain(req: SetupDomainRequest, request: Request):
     domain = req.domain.strip().lower()
     if not domain:
         _db(setupdb.set_config, {"domain": "", "exposure": "local", "cloudflare_tunnel_token": "", "acme_email": ""})
+        _stop_setup_tunnel()
         _log_activity("setup", "acesso só pelo IP, sem domínio")
         return _setup_status()
     if not DOMAIN_RE.match(domain):
@@ -3832,8 +3848,55 @@ def setup_save_domain(req: SetupDomainRequest, request: Request):
             raise HTTPException(status_code=400, detail="E-mail do certificado inválido.")
         values["acme_email"] = email
     _db(setupdb.set_config, values)
+    if exposure == "direct":
+        _stop_setup_tunnel()
     _log_activity("setup", "domínio salvo")
     return _setup_status()
+
+
+def _stop_setup_tunnel() -> None:
+    """Desliga o túnel que o assistente já tinha ligado. Depois de concluir, ele não é mais do assistente."""
+    if admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY):
+        return
+    try:
+        infra_apply.stop_tunnel()
+    except (OSError, docker.errors.DockerException) as exc:
+        # A conclusão tenta de novo: remove o que a configuração salva não usa.
+        print(f"[setup] túnel não desligado: {type(exc).__name__}", flush=True)
+
+
+@app.post("/api/setup/tunnel")
+def setup_start_tunnel(request: Request):
+    """Liga o túnel com o token salvo. A Cloudflare só segue na tela dela depois desta conexão."""
+    _require_admin(request)
+    if admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY):
+        raise HTTPException(status_code=409, detail="Configuração já concluída.")
+    cfg = _db(setupdb.get_config)
+    if cfg.get("exposure") != "tunnel" or not cfg.get("cloudflare_tunnel_token"):
+        raise HTTPException(status_code=400, detail="Informe o token do túnel antes de conectar.")
+    if not _setup_lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Já há uma operação em andamento. Aguarde alguns instantes.")
+    try:
+        infra_apply.start_tunnel(cfg["cloudflare_tunnel_token"])
+        state = infra_apply.tunnel_state()
+    except (OSError, RuntimeError, subprocess.TimeoutExpired, docker.errors.DockerException) as exc:
+        detail = exc if isinstance(exc, RuntimeError) else type(exc).__name__
+        print(f"[setup] túnel não ligado: {detail}", flush=True)
+        raise HTTPException(status_code=500, detail="O token foi salvo, mas o servidor não conseguiu ligar o túnel. Veja os logs do verticelab-ui.")
+    finally:
+        _setup_lock.release()
+    _log_activity("setup", "túnel da Cloudflare ligado")
+    return {"state": state}
+
+
+@app.get("/api/setup/tunnel")
+def setup_tunnel(request: Request):
+    """Estado da conexão com a Cloudflare. O token não é devolvido."""
+    _require_admin(request)
+    try:
+        return {"state": infra_apply.tunnel_state()}
+    except docker.errors.DockerException:
+        raise HTTPException(status_code=503, detail="O Docker não respondeu.")
 
 
 @app.get("/api/setup/access")
@@ -3873,6 +3936,32 @@ async def setup_access(request: Request):
     return {"lan_ip": lan, "wan_ip": wan, "local": local, "public": public, "public_note": note}
 
 
+async def _panel_opens(url: str) -> bool:
+    """O endereço público chega a este mesmo painel? Compara o identificador desta execução."""
+    try:
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            r = await client.get(f"{url}/api/setup/status")
+        if r.is_redirect:
+            # O Cloudflare Access na frente pede o login dele antes: o endereço também funciona.
+            return (urlparse(r.headers.get("location", "")).hostname or "").endswith(".cloudflareaccess.com")
+        return r.status_code == 200 and r.json().get("boot_id") == BOOT_ID
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return False
+
+
+@app.get("/api/setup/public-address")
+async def setup_public_address():
+    """Endereço do painel no domínio e se ele já abre. Sem login: a tela de entrada pelo IP também usa."""
+    if not DOMAIN or not admin_sync.read_setting(admin_sync.INSTALLED_AT_KEY):
+        return {"url": "", "open": False}
+    url = f"https://vertice.{DOMAIN}"
+
+    async def check():
+        return {"url": url, "open": await _panel_opens(url)}
+
+    return await _cached_async(f"public_address:{url}", 5, check)
+
+
 def _setup_services(cfg: dict) -> list[str]:
     """Serviços que a configuração usa.
 
@@ -3905,8 +3994,8 @@ def setup_progress(request: Request):
     return {"phase": _setup_phase, "services": services}
 
 
-def _setup_deps(cfg: dict) -> None:
-    """Grava o infra/.env e sobe Traefik, Cloudflare, Komodo e Kopia com o docker compose do host."""
+def _setup_deps(cfg: dict) -> list[str]:
+    """Grava o infra/.env e sobe Traefik, Cloudflare, Komodo e Kopia com o docker compose do host. Devolve avisos."""
     try:
         infra_apply.infra_dir()
         infra_apply.write_env(cfg)
@@ -3927,11 +4016,22 @@ def _setup_deps(cfg: dict) -> None:
         tail = (result.stderr or result.stdout or "").strip()[-600:]
         print(f"[setup] docker compose saiu com {result.returncode}: {tail}", flush=True)
         raise HTTPException(status_code=500, detail="Falha ao subir as dependências. Veja os logs do verticelab-ui.")
-    if "cloudflared" in services and infra_apply.cloudflared_rejected():
-        raise HTTPException(
-            status_code=400,
-            detail="A Cloudflare recusou o token do túnel. Volte à etapa Acesso e informe outro token ou use o acesso direto.",
-        )
+    warnings = []
+    if "cloudflared" in services:
+        _set_phase("Conectando à Cloudflare")
+        tunnel = infra_apply.wait_tunnel()
+        if tunnel == "rejected":
+            raise HTTPException(
+                status_code=400,
+                detail="A Cloudflare recusou o token do túnel. Volte à etapa Acesso e informe outro token ou use o acesso direto.",
+            )
+        if tunnel != "connected":
+            # O resto não depende do túnel, e o cloudflared continua tentando sozinho.
+            services.remove("cloudflared")
+            warnings.append(
+                "O túnel ainda não conectou à Cloudflare, e o domínio não abre até lá. O servidor continua tentando. "
+                "Confira se a rede dele libera a saída pela porta 7844, em UDP e TCP."
+            )
     _set_phase("Verificando se os serviços respondem")
     pending = infra_apply.wait_services(services)
     if pending:
@@ -3939,6 +4039,7 @@ def _setup_deps(cfg: dict) -> None:
         logs = " ou ".join(f"docker logs verticelab-{s['name']}" for s in pending[:2])
         raise HTTPException(status_code=500, detail=f"Não ficou pronto: {names}. Tente de novo. Se continuar, veja no servidor: {logs}.")
     _log_activity("setup", "dependências do Traefik/Cloudflare/Komodo/Kopia no ar")
+    return warnings
 
 
 @app.post("/api/setup/complete")
@@ -3959,8 +4060,7 @@ def _finish_setup(actor: dict) -> dict:
         raise HTTPException(status_code=400, detail="Configure o repositório antes de concluir.")
     if not cfg.get("exposure"):
         raise HTTPException(status_code=400, detail="Escolha a forma de acesso antes de concluir.")
-    _setup_deps(cfg)
-    warnings = []
+    warnings = _setup_deps(cfg)
     _set_phase("Preparando o Komodo")
     try:
         komodo_setup.ensure_ready()
@@ -3996,6 +4096,7 @@ def setup_reset(req: SetupResetRequest, request: Request):
     if req.confirm != "RESETAR":
         raise HTTPException(status_code=400, detail="Digite RESETAR para confirmar.")
     _db(setupdb.reset)
+    _stop_setup_tunnel()
     admin_sync.write_setting(admin_sync.INSTALLED_AT_KEY, "")
     infra_apply.clear_env()
     _load_platform_config()

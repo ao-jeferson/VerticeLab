@@ -29,6 +29,20 @@ test('primeira instalação, só com o IP, até entrar no painel', async ({ page
     await page.getByRole('button', { name: 'Salvar repositório' }).click();
   });
 
+  await test.step('volta às etapas anteriores e não perde o que foi salvo', async () => {
+    await expect(page.getByRole('heading', { name: 'Token' })).toBeVisible();
+    await page.getByRole('button', { name: 'Voltar' }).click();
+    await expect(page.getByLabel('URL do repositório')).toHaveValue(REPOSITORIO);
+    await page.getByLabel('Branch').fill('descartada');
+    await page.getByRole('button', { name: 'Administrador', exact: true }).click();
+    await expect(page.getByLabel('Usuário')).toHaveValue(ADMIN.usuario);
+    await page.getByRole('button', { name: 'Manter como está' }).click();
+    await expect(page.getByRole('heading', { name: 'Acesso' })).toBeVisible();
+    await page.getByRole('button', { name: 'Repositório', exact: true }).click();
+    await expect(page.getByLabel('Branch')).toHaveValue('main');
+    await page.getByRole('button', { name: 'Salvar repositório' }).click();
+  });
+
   await test.step('recusa um token que não grava e aceita o que grava', async () => {
     await expect(page.getByRole('heading', { name: 'Token' })).toBeVisible();
     await page.getByLabel('Token').fill(TOKEN_SO_LEITURA);
