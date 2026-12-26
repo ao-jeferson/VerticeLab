@@ -1,7 +1,7 @@
 <script>
   import { GitPullRequest, FolderGit2, AlertTriangle, SlidersHorizontal } from 'lucide-svelte';
   import { readable } from 'svelte/store';
-  import { apps, appGitops, containers, installedApps } from '../../lib/live.js';
+  import { apps, appGitops, containers, installedApps, isAdmin } from '../../lib/live.js';
   import { PLATFORM_PROJECT, appChoices, splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
   import { gitopsApp } from '../store.js';
@@ -124,6 +124,7 @@
               {#each drift.items as it}
                 {it.field}: Git <b>{statusLabel(it.git)}</b> ≠ execução <b>{statusLabel(it.running)}</b>.
               {/each}
+              {#if $isAdmin}Para voltar ao que está no Git, use Reaplicar na versão atual.{/if}
             </div>
           </div>
         </div>
