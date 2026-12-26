@@ -45,12 +45,12 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 
 ### v4.0.0 — Versão estável (em andamento)
 - [x] **Widgets na tela inicial:** tempo e bloco de notas.
-- [x] **Backup por app:** agenda e restauração. Testado com o Kopia real; falta conferir na VM.
+- [x] **Backup por app:** agenda e restauração. Conferido na VM, com o Komodo e o Kopia reais.
 - [x] **Trocar a própria senha** pelo painel novo, e as funções que ainda só existem em `/legado`.
 - [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.
 - [x] **Busca no celular:** botão no topo.
 - [x] **Testes sem falhas intermitentes.**
-- [ ] **Conferência final em uma VM:** instalação limpa, atualização e restauração de um backup.
+- [ ] **Conferência final em uma VM:** atualização, backup e restauração passaram. Faltam a instalação limpa pelo `install.sh`, o catálogo novo e as correções dos PRs 83 e 84.
 - [ ] **Domínio com HTTPS** testado, ou marcado como experimental.
 - [ ] **Lançamento:** o changelog e a candidata `4.0.0-rc.1` estão prontos. Faltam a data, a tag e a publicação no GitHub, depois da [conferência](RELEASE.md#conferência-da-400).
 
