@@ -15,6 +15,16 @@ export function resultTone(result) {
   return result.status === 'committed' ? 'warn' : 'ok';
 }
 
+// Linhas de um diff do Git, sem os cabeçalhos do arquivo.
+export function diffLines(diff) {
+  const body = diff.search(/^@@ /m);
+  if (body < 0) return [];
+  return diff.slice(body).split('\n').filter((l) => !l.startsWith('\\')).map((l) => (
+    l.startsWith('@@') ? { kind: 'gap', text: '⋯' }
+      : { kind: { '+': 'add', '-': 'del' }[l[0]] ?? 'same', text: l }
+  ));
+}
+
 export function historyError(e) {
   if (e.status === 404) return 'Este app ainda não tem versões no repositório GitOps.';
   if (e.status === 409) return 'O repositório GitOps ainda não foi configurado ou sincronizado.';

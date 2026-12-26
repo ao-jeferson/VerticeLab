@@ -5,7 +5,7 @@ import { Bell, Container, DatabaseBackup, KeyRound, ShieldCheck, SlidersHorizont
 export const SETTINGS_SECTIONS = [
   { id: 'geral', icon: SlidersHorizontal, items: [
     { title: 'Idioma', words: 'língua language inglês português' },
-    { title: 'Sessão', words: 'sair logout senha conta' },
+    { title: 'Sessão', words: 'sair logout trocar senha conta' },
   ] },
   { id: 'usuarios', icon: Users, admin: true, items: [] },
   { id: 'servicos', icon: Container, items: [{ title: 'Containers e serviços', words: 'ocultar esconder grupo widget rede' }] },

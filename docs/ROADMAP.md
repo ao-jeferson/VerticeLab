@@ -45,10 +45,10 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 ### v4.0.0 — Versão estável (em andamento)
 - [x] **Widgets na tela inicial:** tempo e bloco de notas.
 - [ ] **Backup por app:** agenda e restauração.
-- [ ] **Trocar a própria senha** pelo painel novo, e as funções que ainda só existem em `/legado`.
+- [x] **Trocar a própria senha** pelo painel novo, e as funções que ainda só existem em `/legado`.
 - [x] **Loja com domínio:** oferecer o Authelia só quando ele existir.
-- [ ] **Busca no celular:** falta o botão no topo.
-- [ ] **Testes sem falhas intermitentes.**
+- [x] **Busca no celular:** botão no topo.
+- [x] **Testes sem falhas intermitentes.**
 - [ ] **Conferência final em uma VM:** instalação limpa, atualização e restauração de um backup.
 - [ ] **Domínio com HTTPS** testado, ou marcado como experimental.
 - [ ] **Lançamento:** changelog fechado, versão, tag e publicação no GitHub.
@@ -61,12 +61,11 @@ O detalhe de cada item está em "Não lançado", no `CHANGELOG.md`. "Conferido" 
 ### Depois da versão estável — Atualização, Gerenciamento & Imutabilidade (pedido em 25/12/2026)
 - [ ] **Rotina de atualização do VerticeLab:** checar nova versão, mostrar o que muda, fazer backup do estado, recriar a UI, checar a saúde e permitir voltar à versão anterior.
 - [ ] **Configuração em dois modos:** formulário e YAML do compose, com validação antes de aplicar.
-- [ ] **Comparar versões na tela:** a configuração e o compose já são versionados e dá para voltar; falta mostrar a diferença.
+- [ ] **Comparar versões da configuração:** nos apps, a diferença já aparece antes de aplicar; falta fazer o mesmo com as variáveis.
 
 ### Rede & Segurança
 - [ ] **Segundo fator (TOTP) e login único (SSO):** o Komodo aceita OIDC; o Kopia não.
 - [ ] **Tailscale:** instalar e conectar pelo painel, ainda a decidir.
-- [ ] **Middlewares do Traefik:** ligar e desligar limite de taxa e geoblock por rota no painel novo. Hoje só existem em `/legado`.
 - [ ] **Kopia:** TLS até o Traefik e senha própria para o repositório de backup.
 - [ ] **Tradução completa e permissões por papel.**
 
