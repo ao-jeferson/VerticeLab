@@ -6,11 +6,18 @@ uma semana de um servidor com 50 apps cabe em poucos MB (ver history.py).
 
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+
+import docker
+
+import app_control
+from host_helper import LABEL as HELPER_LABEL
 
 HOST = ""  # escopo do servidor; os demais são nomes de apps
 HOST_BUCKET = 300
 APP_BUCKET = 900
 FLUSH_EVERY = 300
+APP_SAMPLE_EVERY = 60
 # Período -> (duração, passo dos pontos do servidor, passo dos pontos dos apps)
 RANGES = {"24h": (86400, HOST_BUCKET, APP_BUCKET), "7d": (7 * 86400, 3600, 3600)}
 
@@ -84,3 +91,60 @@ class Recorder:
 def _summary(row) -> dict:
     return {"min": round(row["lo"], 2), "avg": round(row["total"] / row["secs"], 2),
             "max": round(row["hi"], 2), "total": round(row["total"])}
+
+
+class AppSampler:
+    """Uso de cada app entre duas leituras do Docker. Uma leitura simples por container, sem esperar 1 s cada."""
+
+    def __init__(self, recorder: Recorder):
+        self._recorder = recorder
+        self._before: dict[str, tuple[float, dict]] = {}
+        self._last = 0.0
+
+    def sample(self, client, now: float) -> None:
+        containers = [c for c in client.api.containers() if HELPER_LABEL not in (c.get("Labels") or {})]
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            readings = list(pool.map(lambda c: self._read(client, c["Id"]), containers))
+        apps: dict[str, dict[str, float]] = {}
+        seen = {}
+        for c, reading in zip(containers, readings):
+            if reading is None:
+                continue
+            seen[c["Id"]] = reading
+            before = self._before.get(c["Id"])
+            if before:
+                total = apps.setdefault(app_id(c), {})
+                for metric, value in rates(before, reading).items():
+                    total[metric] = total.get(metric, 0) + value
+        if self._before:
+            elapsed = now - self._last
+            # Relógio acertado ou servidor suspenso: o intervalo não diz nada sobre o uso.
+            if 0 < elapsed < 5 * APP_SAMPLE_EVERY:
+                for app, values in apps.items():
+                    self._recorder.add(app, values, elapsed, now)
+        self._before, self._last = seen, now
+
+    @staticmethod
+    def _read(client, container_id: str) -> tuple[float, dict] | None:
+        try:
+            return time.monotonic(), client.api.stats(container_id, stream=False, one_shot=True)
+        except (docker.errors.DockerException, OSError):
+            return None  # Parou entre a lista e a leitura.
+
+
+def app_id(container: dict) -> str:
+    """O mesmo id que o painel usa: projeto do Compose ou nome. Cada serviço da plataforma conta sozinho."""
+    project = (container.get("Labels") or {}).get(app_control.PROJECT_LABEL)
+    return project if project and project != app_control.PLATFORM_PROJECT else container["Names"][0].lstrip("/")
+
+
+def rates(before: tuple[float, dict], after: tuple[float, dict]) -> dict[str, float]:
+    """CPU em % do servidor, memória em bytes e rede em bytes por segundo."""
+    usage = app_control.usage_from_stats({**after[1], "precpu_stats": before[1].get("cpu_stats")})
+    values = {"cpu": usage["cpu_percent"], "memory": usage["memory_bytes"]}
+    # Na rede do host não há contador próprio: melhor não mostrar do que mostrar zero.
+    if after[1].get("networks"):
+        old, seconds = app_control.usage_from_stats(before[1]), max(after[0] - before[0], 0.001)
+        for metric, key in (("rx", "rx_bytes"), ("tx", "tx_bytes")):
+            values[metric] = max(usage[key] - old[key], 0) / seconds
+    return values

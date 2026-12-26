@@ -1,0 +1,97 @@
+<script>
+  // Comparação dos apps no período. O cabeçalho ordena, e a linha abre os gráficos do app.
+  import { onDestroy } from 'svelte';
+  import { ArrowDown, LayoutGrid } from 'lucide-svelte';
+  import { api } from '../../lib/api.js';
+  import { formatBytes } from '../../lib/format.js';
+  import { installedApps } from '../../lib/live.js';
+  import { percent, periodic } from '../../lib/metrics.js';
+  import { openAppPanel } from '../../template/store.js';
+  import Loading from '../Loading.svelte';
+
+  export let period;
+
+  const SHOWN = 10;
+  const COLUMNS = [
+    { id: 'cpu', label: 'Processador', value: (a) => a.cpu?.avg, main: (a) => percent(a.cpu.avg), more: (a) => `pico ${percent(a.cpu.max)}` },
+    { id: 'memory', label: 'Memória', value: (a) => a.memory?.avg, main: (a) => formatBytes(a.memory.avg), more: (a) => `pico ${formatBytes(a.memory.max)}` },
+    { id: 'net', label: 'Tráfego', value: (a) => (a.rx ? a.rx.total + a.tx.total : undefined), main: (a) => formatBytes(a.rx.total + a.tx.total), more: (a) => `↓ ${formatBytes(a.rx.total)} ↑ ${formatBytes(a.tx.total)}` },
+  ];
+  let sort = 'memory';
+  let all = false;
+
+  const metrics = periodic((wanted) => api(`/api/metrics/apps?period=${wanted}`));
+  onDestroy(metrics.stop);
+  $: metrics.load(period);
+  $: ({ data, loaded, error } = $metrics);
+  $: column = COLUMNS.find((c) => c.id === sort);
+  $: rows = [...(data?.apps ?? [])].sort((a, b) => (column.value(b) ?? -1) - (column.value(a) ?? -1));
+  $: top = Math.max(1e-9, ...rows.map((r) => column.value(r) ?? 0));
+  $: installed = $installedApps.data ?? [];
+  $: find = (id) => installed.find((a) => a.id === id && a.containers.length);
+</script>
+
+<section class="card vl-glass" class:stale={data && loaded !== period}>
+  <div>
+    <h2><LayoutGrid size={16} /> Consumo por app</h2>
+    <p>Médias do período. O processador é a parte do servidor inteiro.</p>
+  </div>
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {#if rows.length}
+    <table>
+      <thead>
+        <tr>
+          <th>App</th>
+          {#each COLUMNS as c (c.id)}
+            <th aria-sort={sort === c.id ? 'descending' : 'none'}><button type="button" class:active={sort === c.id} on:click={() => (sort = c.id)}>{c.label}{#if sort === c.id}<ArrowDown size={12} />{/if}</button></th>
+          {/each}
+        </tr>
+      </thead>
+      <tbody>
+        {#each all ? rows : rows.slice(0, SHOWN) as r (r.app)}
+          {@const app = find(r.app)}
+          <tr>
+            <td class="name">
+              {#if app}<button type="button" on:click={() => openAppPanel(app, 'graficos')}>{app.name}</button>{:else}{r.app}<small>removido</small>{/if}
+              <span class="bar"><span style="width: {(100 * (column.value(r) ?? 0)) / top}%"></span></span>
+            </td>
+            {#each COLUMNS as c (c.id)}
+              <td>{#if c.value(r) === undefined}<span title="O Docker não separa o tráfego deste app">—</span>{:else}{c.main(r)}<small>{c.more(r)}</small>{/if}</td>
+            {/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    {#if rows.length > SHOWN}<button type="button" class="vl-btn vl-btn-sm more" on:click={() => (all = !all)}>{all ? 'Mostrar menos' : `Mostrar todos (${rows.length})`}</button>{/if}
+  {:else if data}
+    <p>As primeiras leituras aparecem em cerca de 2 minutos.</p>
+  {:else if !error}
+    <Loading text="Lendo o consumo…" />
+  {/if}
+</section>
+
+<style>
+  .card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px; border-radius: var(--vl-radius-lg); }
+  .stale { opacity: 0.55; }
+  h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+  p { margin: 0; font-size: 12.5px; color: var(--vl-text-muted); }
+  .error { color: var(--vl-red); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; text-align: right; vertical-align: top; }
+  th:first-child, td:first-child { padding-left: 0; text-align: left; }
+  th { font-size: 12px; font-weight: 500; color: var(--vl-text-muted); }
+  tbody tr { border-top: 1px solid var(--vl-border); }
+  th button, .name button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  th button { display: inline-flex; align-items: center; gap: 4px; }
+  th button.active { color: var(--vl-text); font-weight: 600; }
+  .name { width: 34%; overflow-wrap: anywhere; }
+  .name button { font-weight: 600; text-align: left; }
+  .name button:hover, th button:hover { text-decoration: underline; }
+  td:not(.name) { white-space: nowrap; }
+  small { display: block; font-size: 11.5px; color: var(--vl-text-muted); }
+  .bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--vl-border); }
+  .bar span { display: block; height: 100%; border-radius: 2px; background: var(--vl-blue); }
+  /* No celular o pico e a divisão do tráfego ficam nos gráficos do app. */
+  :global(.mobile-shell) td:not(.name) small { display: none; }
+  .more { align-self: center; }
+</style>

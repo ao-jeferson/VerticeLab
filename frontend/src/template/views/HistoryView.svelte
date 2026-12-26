@@ -1,4 +1,5 @@
 <script>
+  import AppsUsage from '../../components/history/AppsUsage.svelte';
   import ActivityLog from '../../components/history/ActivityLog.svelte';
   import AlertLog from '../../components/history/AlertLog.svelte';
   import HostCharts from '../../components/history/HostCharts.svelte';
@@ -17,6 +18,7 @@
     <RangeToggle bind:value={period} />
   </div>
   <HostCharts {period} />
+  <AppsUsage {period} />
   <AlertLog />
   <ActivityLog />
 </section>
