@@ -1,6 +1,6 @@
 <script>
   import { Cpu, MemoryStick, Container, Clock, RefreshCw, Plus, Thermometer, ArrowRight, DatabaseBackup, HardDrive } from 'lucide-svelte';
-  import { system, containers, routes, backups, installedApps } from '../../lib/live.js';
+  import { system, containers, routes, backups, installedApps, isAdmin } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
   import { homeApps } from '../../lib/apps.js';
   import { formatUptime, fullVolumes } from '../../lib/host.js';
@@ -76,15 +76,15 @@
   {/if}
   {#if $routes.data?.error}<p class="muted">Traefik indisponível, então os apps com domínio podem não aparecer: {$routes.data.error}</p>{/if}
 
-  <AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />
+  {#if $isAdmin}<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />{/if}
 
   <div class="bottom-grid">
-    <div class="bottom-card vl-glass install-card">
+    {#if $isAdmin}<div class="bottom-card vl-glass install-card">
       <div class="install-icon"><Plus size={22} /></div>
       <div class="install-title">Instalar app</div>
       <div class="install-sub">Procurar um app no catálogo</div>
       <button class="link-accent link-btn" type="button" on:click={() => activeRoute.set('loja')}>Abrir a Loja <ArrowRight size={14} /></button>
-    </div>
+    </div>{/if}
 
     <div class="bottom-card vl-glass">
       <div class="card-head">

@@ -22,10 +22,11 @@
 
   async function load() {
     try {
+      me = await api('/api/auth/me');
+      if (me.role !== 'admin') return;
       const data = await api('/api/users');
       users = data.users;
       languages = data.languages;
-      me = await api('/api/auth/me');
     } catch (e) {
       err = e.message;
     }
@@ -73,7 +74,7 @@
         <ServicesModule />
       {:else if current === 'notificacoes'}
         <NotificationsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
-        <AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+        {#if me?.role === 'admin'}<AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />{/if}
       {:else if current === 'variaveis'}
         <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'administracao'}

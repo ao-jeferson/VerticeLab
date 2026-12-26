@@ -26,6 +26,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import access
 import admin_sync
 import alerts
 import app_data
@@ -299,6 +300,8 @@ class PublishRequest(BaseModel):
 
 HISTORY = history.History(history.DB_FILE)
 HOST_ACTIVITY = "servidor"  # só administradores veem, como o registro em Administração
+# Também escondidos de usuário comum: trazem nomes de contas, IPs e o que foi digitado no login.
+ADMIN_ACTIVITY = (HOST_ACTIVITY, "auth", "autenticação", "usuários", "setup", "configuração", "terminal", "notificações")
 
 
 def _log_activity(action: str, detail: str):
@@ -374,8 +377,16 @@ def get_admin_config():
 @app.post("/api/admin/config")
 def update_admin_config(cfg: AdminConfigUpdate):
     global DOMAIN, GIT_REPO_URL
+    repo = cfg.git_repo_url.strip()
+    if repo == "Não configurado":
+        repo = ""  # Texto que a leitura devolve quando não há repositório.
+    if repo and repo != GIT_REPO_URL:
+        if not infra_apply.REPO_URL_RE.match(repo):
+            raise HTTPException(status_code=400, detail="Informe a URL HTTPS do repositório.")
+        if GITHUB_TOKEN and not infra_apply.same_host(repo, GIT_REPO_URL):
+            raise HTTPException(status_code=400, detail="O token salvo é de outro servidor. Troque o repositório pelo assistente, com um token novo.")
     DOMAIN = cfg.domain.strip()
-    GIT_REPO_URL = cfg.git_repo_url.strip()
+    GIT_REPO_URL = repo
     os.environ["DNS_TYPE"] = cfg.dns_type.strip()
     os.environ["DNS_API_URL"] = cfg.dns_api_url.strip()
     os.environ["WEBHOOK_URL"] = cfg.webhook_url.strip()
@@ -1322,7 +1333,7 @@ def env_recreate(req: EnvRecreate, request: Request):
 @app.get("/api/activity")
 def get_activity(request: Request, limit: int = Query(30, ge=1, le=100), before: Optional[int] = None,
                  search: str = Query("", max_length=80)):
-    hide = () if _is_admin(request) else (HOST_ACTIVITY,)
+    hide = () if _is_admin(request) else ADMIN_ACTIVITY
     return {"activity": HISTORY.activity(limit, before, search.strip(), hide=hide)}
 
 
@@ -2212,7 +2223,7 @@ def app_gitops(name: str):
                     drift["items"].append({"field": "estado", "git": "running", "running": running["status"]})
                 drift["state"] = "drift" if drift["items"] else "ok"
 
-    activity = HISTORY.activity(10, search=name, hide=(HOST_ACTIVITY,))
+    activity = HISTORY.activity(10, search=name, hide=ADMIN_ACTIVITY)
     last_deploy = next(iter(HISTORY.activity(1, search=f"publicar {name} ", action="publicar")), None)
 
     volumes = _app_details(name).get("volumes")
@@ -3173,14 +3184,7 @@ def legacy_index():
 
 
 # ---------- autenticação: login, sessão e troca de senha ----------
-# Todas as rotas /api exigem sessão, exceto as listadas aqui.
-AUTH_PUBLIC_PATHS = {
-    "/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout",
-    # Assistente de primeiro uso: sem login antes da conta do administrador ser criada.
-    "/api/setup/status", "/api/setup/account",
-    "/api/setup/reset",
-    "/api/auth/recover/request", "/api/auth/recover/confirm",
-}
+# Todas as rotas /api exigem sessão, exceto access.PUBLIC_PATHS. As demais regras por papel estão em access.py.
 # Com senha pendente de troca, só estas rotas funcionam.
 # Enquanto a senha padrão não foi trocada, o assistente precisa ler o estado do setup
 # para abrir a etapa de senha (leitura apenas, sem dados sensíveis).
@@ -3189,14 +3193,20 @@ AUTH_PASSWORD_CHANGE_PATHS = {"/api/auth/password", "/api/auth/me", "/api/auth/l
 
 @app.middleware("http")
 async def require_session(request: Request, call_next):
-    path = request.url.path
-    if not path.startswith("/api/") or path in AUTH_PUBLIC_PATHS:
+    # O caminho vem do scope, o mesmo que escolhe a rota. request.url é montado com o cabeçalho Host,
+    # que o cliente controla: "Host: x/y?" fazia qualquer rota parecer pública.
+    path = request.scope["path"]
+    if not path.startswith("/api/") or path in access.PUBLIC_PATHS:
         return await call_next(request)
     user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
     if not user:
         return JSONResponse({"detail": "Não autenticado."}, status_code=401)
     if user["must_change_password"] and path not in AUTH_PASSWORD_CHANGE_PATHS:
         return JSONResponse({"detail": "password_change_required"}, status_code=403)
+    record = authn.get_user(user["username"])
+    admin = bool(record) and authn.user_role(record) == "admin"
+    if not admin and not access.user_allowed(request.method, path):
+        return JSONResponse({"detail": "Só administradores podem fazer isto."}, status_code=403)
     return await call_next(request)
 
 
@@ -3378,7 +3388,7 @@ def setup_status(request: Request):
     status["needs_account"] = authn.is_first_run()
     status["boot_id"] = BOOT_ID
     status["authenticated"] = bool(authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE)))
-    if status["authenticated"] and status["db_ok"] and not status["complete"]:
+    if status["authenticated"] and _is_admin(request) and status["db_ok"] and not status["complete"]:
         # Para retomar de onde parou. Os tokens nunca são devolvidos, só se existem.
         cfg = _db(setupdb.get_config)
         status["saved"] = {
@@ -3413,7 +3423,7 @@ def setup_create_account(req: SetupAccountRequest, response: Response, tasks: Ba
 
 @app.post("/api/setup/config")
 def setup_save_config(req: SetupConfigRequest, request: Request):
-    _require_session(request)
+    _require_admin(request)
     repo = req.repo_url.strip()
     if not infra_apply.REPO_URL_RE.match(repo):
         raise HTTPException(status_code=400, detail="Informe a URL HTTPS do repositório.")
@@ -3429,10 +3439,13 @@ def setup_save_config(req: SetupConfigRequest, request: Request):
         if not infra_apply.TOKEN_RE.match(token):
             raise HTTPException(status_code=400, detail="Token do GitHub inválido: há espaços ou caracteres que não fazem parte dele.")
         values["github_token"] = token
+    saved = _db(setupdb.get_config)
+    if not token and saved.get("github_token") and not infra_apply.same_host(repo, saved.get("repo_url", "")):
+        raise HTTPException(status_code=400, detail="O token salvo é de outro servidor. Informe o token deste repositório.")
     warning = ""
     if req.check:
         try:
-            warning = infra_apply.check_repo(repo, branch, token or _db(setupdb.get_config).get("github_token", ""))
+            warning = infra_apply.check_repo(repo, branch, token or saved.get("github_token", ""))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
     _db(setupdb.set_config, values)
@@ -3455,7 +3468,7 @@ DEPS_SERVICES = ["traefik", "cloudflared", "komodo-mongo", "komodo-core", "komod
 
 @app.post("/api/setup/domain")
 def setup_save_domain(req: SetupDomainRequest, request: Request):
-    _require_session(request)
+    _require_admin(request)
     domain = req.domain.strip().lower()
     if not domain:
         _db(setupdb.set_config, {"domain": "", "exposure": "local", "cloudflare_tunnel_token": "", "acme_email": ""})
@@ -3593,7 +3606,7 @@ def _setup_deps(cfg: dict) -> None:
 
 @app.post("/api/setup/complete")
 def setup_complete(request: Request):
-    actor = _require_session(request)
+    actor = _require_admin(request)
     if not _setup_lock.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="A configuração já está sendo concluída. Aguarde alguns instantes.")
     try:

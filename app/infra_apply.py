@@ -14,6 +14,7 @@ import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import docker
 import httpx
@@ -28,6 +29,13 @@ HELPER_CONTAINER = "verticelab-recreate"
 REPO_URL_RE = re.compile(r"^https://[^\s$'\"\\`#]+$")
 EMAIL_RE = re.compile(r"^[^@\s$'\"\\`#=]+@[^@\s$'\"\\`#=]+\.[^@\s$'\"\\`#=]+$")
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_.\-+/=~:]+$")
+
+
+def same_host(url: str, other: str) -> bool:
+    """O token do Git só vale para o servidor em que foi salvo."""
+    a, b = urlsplit(url), urlsplit(other)
+    return bool(a.netloc) and (a.scheme, a.netloc.lower()) == (b.scheme, b.netloc.lower())
+
 
 # Variáveis do infra/.env que pertencem ao assistente (o reset esvazia todas).
 WIZARD_KEYS = (

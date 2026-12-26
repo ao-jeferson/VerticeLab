@@ -1,0 +1,42 @@
+"""Quem pode chamar cada rota da API.
+
+Regra: administrador pode tudo; usuário comum, só o que está em USER_ROUTES. Uma rota nova nasce
+fechada para ele. Para abrir, acrescente aqui e confira que a resposta não traz segredo.
+As rotas sem login ficam em PUBLIC_PATHS.
+"""
+import re
+
+PUBLIC_PATHS = {
+    "/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout",
+    # Assistente de primeiro uso: sem login antes da conta do administrador ser criada.
+    "/api/setup/status", "/api/setup/account",
+    "/api/setup/reset",
+    "/api/auth/recover/request", "/api/auth/recover/confirm",
+}
+
+USER_ROUTES = {
+    "GET": (
+        "/api/system", "/api/system/sensors", "/api/disks/smart",
+        "/api/containers", "/api/routes", "/api/shortcuts", "/api/groups",
+        "/api/apps", "/api/apps/{}/usage", "/api/apps/{}/gitops", "/api/apps/{}/versions",
+        "/api/catalog", "/api/catalog/{}",
+        "/api/backups", "/api/history", "/api/activity",
+        "/api/alerts", "/api/alerts/history",
+        "/api/wallpapers", "/api/wallpapers/{}",
+        "/api/notifications/push/key",
+    ),
+    # Só o que é da própria conta: senha, idioma, papel de parede e o push deste navegador.
+    "POST": ("/api/auth/password", "/api/auth/language", "/api/wallpapers", "/api/notifications/push/subscribe"),
+    "DELETE": ("/api/wallpapers/{}",),
+}
+
+_ALLOWED = {
+    method: re.compile("|".join(re.escape(p).replace(r"\{\}", "[^/]+") for p in paths))
+    for method, paths in USER_ROUTES.items()
+}
+
+
+def user_allowed(method: str, path: str) -> bool:
+    """path é o do scope da requisição, o mesmo que escolhe a rota."""
+    rule = _ALLOWED.get(method)
+    return bool(rule and rule.fullmatch(path))
