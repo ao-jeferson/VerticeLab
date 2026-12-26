@@ -62,3 +62,11 @@ docker run --rm -it -v /srv/stacks/kopia/config:/app/config -v /srv/backups:/app
   repository connect from-config --file=/app/config/copia.config --override-hostname="$NOME" --persist-credentials
 docker restart verticelab-kopia
 ```
+
+## 6. Limite de pedidos e bloqueio por país
+Na aba **Acesso** do painel lateral do app, só para administradores e apps com domínio.
+
+- **Instalações anteriores:** depois de atualizar, reinicie o Traefik uma vez, com `docker restart verticelab-traefik`. Ele só lê o `traefik.yml` ao iniciar, e o bloqueio por país pelo túnel depende da versão nova.
+- **Pelo túnel:** o país e o IP do visitante vêm da Cloudflare. Mantenha ligado o cabeçalho de localização (*IP Geolocation*).
+- **Acesso direto:** o IP de cada visitante é consultado no GeoJS, um serviço externo. Se ele não responder, o acesso é recusado.
+- Quem já tinha ligado o bloqueio no `/legado` deve salvar de novo na aba **Acesso**, para incluir a opção que faltava.

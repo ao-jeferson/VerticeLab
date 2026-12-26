@@ -1,5 +1,6 @@
 <script>
   import { LogOut, UserCircle } from 'lucide-svelte';
+  import PasswordForm from './PasswordForm.svelte';
   export let me = null;
   export let onError = () => {};
 
@@ -18,6 +19,7 @@
   {:else}
     <p class="muted">Sem sessão.</p>
   {/if}
+  {#if me}<PasswordForm {me} />{/if}
   <button class="vl-btn" on:click={logout}><LogOut size={14} /> Encerrar sessão</button>
 </div>
 

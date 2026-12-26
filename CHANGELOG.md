@@ -58,6 +58,10 @@
 - **Controle dos apps:** no painel lateral, administradores iniciam, param e reiniciam o app inteiro ou um container. Mostra também CPU, memória, rede e os logs, com filtro e ao vivo.
 - **Voltar do navegador:** fecha o painel do app, a busca ou a janela aberta, em vez de trocar a tela atrás.
 - **Busca (Ctrl+K):** acha apps, ações, telas, cada bloco das Configurações e apps da Loja, sem diferenciar acentos. O botão Adicionar abre a Loja.
+- **Busca no celular:** botão no topo, com a mesma busca do computador.
+- **Trocar a própria senha:** em Configurações → Geral, sem sair da sessão.
+- **Acesso ao app:** em apps com domínio, uma aba do painel lateral limita os pedidos por visitante e aceita só os países escolhidos. Um commit e um deploy por mudança.
+- **Comparar versões de um app:** mostra o que muda no `docker-compose.yml` antes de aplicar.
 - **Atalhos externos:** administradores criam cartões no Início para endereços fora do servidor.
 - **Terminal do container:** aba do painel lateral, só para administradores e com a senha a cada abertura. Quem abriu e quando fica registrado em Administração. Substitui o `TERMINAL_TOKEN`.
 - **Painel inteiro no celular:** a aba Mais abre Configurações, Operação, Apps & GitOps, Aparência e UI Kit. Alertas tem tela própria, aberta também pelo sino. A aba Apps abre e controla cada app, e o botão voltar do celular volta de tela.
@@ -75,6 +79,9 @@
 - **Disco cheio:** o painel volta a abrir mesmo sem espaço, o aviso de disco cheio sai e a limpeza do Docker funciona. Antes, o painel não iniciava e o aviso se perdia. Sem conseguir gravar o histórico ao iniciar, ele guarda na memória até reiniciar.
 - **Lista de apps mais rápida:** o painel não consulta mais a imagem de cada container. Com 60 apps, a leitura caiu de cerca de 6 s para menos de 1 s.
 - **Consumo por app** não mostra mais "removido" enquanto a lista de apps carrega.
+- **Bloqueio por país:** ligar o bloqueio tirava o app do ar, porque faltava uma opção obrigatória do plugin. Pelo túnel, o bloqueio também não valia para ninguém e o limite de pedidos era um só para todos os visitantes.
+- **Discos:** um pedido de releitura feito durante outra leitura não se perde mais.
+- **`/legado`:** um erro do catálogo mostra o motivo em vez de travar a lista.
 - **Ícones dos apps instalados:** vêm do catálogo da Loja. AdGuard Home, changedetection, draw.io e Komodo mostravam uma caixa genérica.
 - **Acesso sem login corrigido:** um cabeçalho `Host` adulterado fazia a API responder sem sessão. Quem expõe o painel deve atualizar.
 - **Rotas fechadas por padrão:** usuário comum só chama as leituras de uma lista (`app/access.py`) e o que é da própria conta. Instalar apps, deploy, backup, logs, contas e configuração passam a exigir administrador, também em `/legado`.
