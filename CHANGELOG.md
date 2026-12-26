@@ -60,6 +60,7 @@
 - **Painel inteiro no celular:** a aba Mais abre Configurações, Operação, Apps & GitOps, Aparência e UI Kit. Alertas tem tela própria, aberta também pelo sino. A aba Apps abre e controla cada app, e o botão voltar do celular volta de tela.
 
 - **Histórico:** tela nova com as atividades do painel, com busca. Elas sobrevivem a reinícios e ficam guardadas por 90 dias. Ações no servidor só aparecem para administradores.
+- **Gráficos do servidor:** o Histórico mostra processador, memória, temperatura e rede em 24 horas e 7 dias, com mínimo, média e pico. As leituras ficam guardadas por 8 dias e ocupam poucos megabytes.
 - **Alertas ajustáveis:** em Configurações → Notificações, administradores mudam os limites de disco, memória e temperatura, o tempo de espera, o horário de silêncio e os apps silenciados. Um app que cai e volta gera um aviso só, e reiniciar o painel não repete avisos. O histórico mostra quando cada alerta começou e quanto durou.
 - **ntfy:** novo canal de aviso, com servidor próprio ou o ntfy.sh.
 - **Saúde dos discos:** o painel grava as mudanças do SMART e avisa quando um disco passa a prever falha ou acumula setores ruins, mesmo que o veredito volte ao normal depois.
