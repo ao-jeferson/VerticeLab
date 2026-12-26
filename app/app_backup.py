@@ -141,6 +141,10 @@ def connect_existing(password: str) -> None:
     _update(lambda s: s["settings"].update(password=password))
 
 
+def settings() -> dict:
+    return _load()["settings"]
+
+
 def recovery_key() -> str:
     return _load()["settings"]["password"]
 
@@ -366,7 +370,7 @@ def enqueue(app: str, kind: str, run: Callable[[], None]) -> None:
         _wake.notify()
 
 
-def _phase(text: str) -> None:
+def phase(text: str) -> None:
     with _wake:
         if _job:
             _job["phase"] = text
@@ -436,12 +440,18 @@ def _start(ids: list[str]) -> list[str]:
     return problems
 
 
+STATUS_TEXT = {
+    "restarting": "fecha logo depois de abrir", "exited": "parou", "dead": "parou com falha", "created": "não iniciou",
+    "starting": "não terminou de iniciar", "unhealthy": "está no ar, mas acusa falha",
+}
+
+
 def idle_names(app: str, containers: list[dict]) -> set[str]:
     """Containers do app que já estavam parados: não se espera que voltem."""
     return {c["Names"][0].lstrip("/") for c in app_folders.by_app(containers).get(app, []) if c.get("State") != "running"}
 
 
-def wait_up(app: str, idle: set[str], seconds: float = UP_TIMEOUT) -> str:
+def wait_up(app: str, idle: set[str], seconds: float = UP_TIMEOUT, stable: float = STABLE_FOR) -> str:
     """Espera os containers do app ficarem de pé e estáveis. Devolve o problema, ou vazio."""
     client = docker.from_env()
     deadline = time.monotonic() + seconds
@@ -465,14 +475,15 @@ def wait_up(app: str, idle: set[str], seconds: float = UP_TIMEOUT) -> str:
                 continue  # Tarefa de preparação, que roda e termina.
             health = (st.get("Health") or {}).get("Status")
             if st["Status"] != "running" or health in ("starting", "unhealthy"):
-                problem = f"{name} está {health if st['Status'] == 'running' else st['Status']}"
+                now = health if st["Status"] == "running" else st["Status"]
+                problem = f"{name} {STATUS_TEXT.get(now, f'está {now}')}"
         if not snapshot and not problem:
             problem = "nenhum container"
         if problem or snapshot != seen:
             good_since, seen = None, snapshot
         if not problem:
             good_since = good_since or time.monotonic()
-            if time.monotonic() - good_since >= STABLE_FOR:
+            if time.monotonic() - good_since >= stable:
                 return ""
         time.sleep(2)
     return problem or "o container reinicia sem parar"
@@ -547,13 +558,13 @@ def run_backup(app: str, reason: str) -> dict:
     # Com aviso, a cópia das pastas também foi feita e conferida: ela existe e pode ser restaurada.
     _update_app(app, last=result, last_ok=result)
     _log("backup", f"backup de {app} concluído" + (f", com aviso: {warning}" if warning else ""))
-    return made
+    return {**made, "warning": warning}
 
 
 def _backup(app: str, reason: str) -> tuple[dict, str]:
     if _deploying(app):
         raise BackupError("há um deploy em andamento neste app")
-    _phase("conferindo as pastas")
+    phase("conferindo as pastas")
     client = docker.from_env()
     containers = _containers()
     if app not in app_folders.by_app(containers):
@@ -574,14 +585,14 @@ def _backup(app: str, reason: str) -> tuple[dict, str]:
 
     early = None
     if total >= WARM_FROM:
-        _phase("copiando com o app no ar")
+        phase("copiando com o app no ar")
         try:
             early = repo.snapshot(app, folders, {"etapa": "previa"}, "")
         except kopia.KopiaError as exc:
             if "sem espaço" in str(exc):
                 raise
             # Arquivos que mudam durante a leitura dão erro aqui. A cópia que vale é a próxima.
-    _phase("copiando com o app parado")
+    phase("copiando com o app parado")
     try:
         ids = _stop(app, [f["path"] for f in folders], containers)
         made = _copy(repo, app, folders, containers, reason)
@@ -593,7 +604,7 @@ def _backup(app: str, reason: str) -> tuple[dict, str]:
     if problems:
         return made, f"a cópia foi feita, mas o app não voltou: {problems[0]}"
     if ids:
-        _phase("esperando o app voltar")
+        phase("esperando o app voltar")
         problem = wait_up(app, idle_names(app, containers))
         if problem:
             return made, f"a cópia foi feita, mas o app não voltou ao normal: {problem}"
@@ -654,7 +665,7 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
     targets = [t for _, t in pairs]
 
     # Tudo que pode dar errado sem tocar nos dados vem antes de parar o app.
-    _phase("conferindo o backup inteiro")
+    phase("conferindo o backup inteiro")
     repo.verify(chosen["id"], 100)
     probe = _probe(targets, 1800)
     current = [v["size"] for v in probe.values()]
@@ -664,16 +675,16 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
         raise BackupError("os dados do backup não cabem no disco do app. Nada foi alterado")
 
     try:
-        _phase("guardando o estado atual")
+        phase("guardando o estado atual")
         ids = _stop(app, [t["path"] for t in targets], containers)
         safety = _copy(repo, app, targets, containers, "antes de restaurar")
         undo = {"root": safety["root"], "folders": [{k: t[k] for k in ("key", "kind", "source")} for t in targets]}
         _update(lambda s: s["journal"].update(undo=undo))
-        _phase("restaurando os dados")
+        phase("restaurando os dados")
         try:
             repo.restore(chosen["root"], pairs)
         except Exception as exc:
-            _phase("desfazendo a restauração")
+            phase("desfazendo a restauração")
             try:
                 repo.restore(safety["root"], [(t, t) for t in targets])
             except Exception as again:
@@ -691,11 +702,36 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
         return f"os dados voltaram, mas o app não subiu: {problems[0]}"
     if not ids:
         return warning  # O app já estava parado.
-    _phase("esperando o app voltar")
+    phase("esperando o app voltar")
     problem = wait_up(app, idle_names(app, containers))
     if problem:
         return f"os dados voltaram, mas o app não ficou de pé: {problem}. O estado anterior está no backup marcado como antes de restaurar"
     return warning
+
+
+def put_back(app: str, chosen: dict, redeploy: Callable[[], str]) -> str:
+    """Desfaz uma atualização: devolve os dados do backup e põe no ar a versão de antes.
+
+    O que a versão nova gravou é descartado, por isso não se guarda uma cópia antes. Se a devolução
+    falhar no meio, recover tenta de novo a partir do mesmo backup. redeploy devolve um problema ou vazio.
+    """
+    folders = chosen["info"]["folders"]
+    repo = _repository(_load())
+    repo.connect()
+    containers = _containers()
+    mine = {c["Id"] for c in app_folders.by_app(containers).get(app, [])}
+    try:
+        _stop(app, [f["path"] for f in folders], containers)
+        _update(lambda s: s["journal"].update(undo={"root": chosen["root"], "folders": folders}))
+        repo.restore(chosen["root"], [(f, f) for f in folders])
+        _update(lambda s: s["journal"].update(undo=None))
+        problem = redeploy()
+        if problem:
+            # Religar os containers da versão nova alteraria os dados que acabaram de voltar.
+            _update(lambda s: s["journal"].update(stopped=[i for i in s["journal"]["stopped"] if i not in mine]))
+    finally:
+        problems = _resume()
+    return problem or (problems[0] if problems else "")
 
 
 def recover() -> None:

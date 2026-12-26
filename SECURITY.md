@@ -91,6 +91,14 @@ administradores usam.
   contra a perda dele. O painel avisa quando é esse o caso.
 - O Kopia não guarda ACLs nem atributos estendidos. Dono, grupo, permissões e datas voltam.
 
+## Atualização dos apps
+
+- O painel consulta os registros das imagens em uso (Docker Hub, ghcr.io e outros), sem login
+  e só para leitura. O registro fica sabendo quais imagens o servidor usa.
+- A versão nova vai para o Git com o digest da imagem, então o commit diz exatamente o que roda.
+- O painel confere se o app abre, não se a imagem é confiável. O automático vem desligado:
+  quem liga aceita o que o autor do app publicar.
+
 ## Kopia sem TLS próprio
 
 `--insecure` desliga o TLS do servidor Kopia, não a senha: sem usuário e senha

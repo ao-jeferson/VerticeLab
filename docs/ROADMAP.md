@@ -56,7 +56,7 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 - [ ] **Versão estável:** terminar a [conferência](RELEASE.md#conferência-da-400) e os testes automáticos dos fluxos. Se algo no código mudar até lá, ela sai como 4.0.1.
 
 ### Também em andamento
-- **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir.
+- **Atualização dos apps:** aviso de versão nova, backup antes e volta automática se o app não subir. Está na `main` depois do pré-lançamento. Falta conferir com o Komodo real.
 - **Testes automáticos dos fluxos** com Playwright.
 - **Arquivos docker-compose** anexados às releases.
 
