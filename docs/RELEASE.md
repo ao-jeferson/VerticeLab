@@ -31,6 +31,7 @@ Marque só o que foi visto funcionando na candidata, com o Komodo real. Última 
 - [ ] Depois de restaurar com a versão, o app aparece com “imagem fixa” em Apps & GitOps, e “Voltar a atualizar” solta a imagem.
 - [x] Restaurar com e sem a versão do dia do backup, no commit 196de33.
 - [ ] Trocar a versão de um app com dados em risco pede confirmação e mostra "atualizando" durante o deploy.
+- [ ] Parar um app que tem verificação de saúde, como o Vaultwarden: ele aparece como parado, e Iniciar funciona.
 - [x] Comparar versões e Reaplicar.
 - [x] Remover um app com e sem apagar os dados, sem sobras em `/srv/stacks/stacks`.
 - [x] Backup, restauração, restauração com troca de versão, agenda e painel reiniciado no meio da restauração.
