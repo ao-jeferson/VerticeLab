@@ -1,0 +1,45 @@
+# Roda os testes em cada PR e em cada envio para a main. Não usa token nem servidor real.
+name: Testes
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  python:
+    name: Testes do backend (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - run: pip install -r app/requirements.txt
+      - run: python -m unittest discover tests
+
+  frontend:
+    name: Testes e build do painel (frontend)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Conferir que frontend/dist está atualizado
+        run: |
+          if ! git diff --quiet -- dist; then
+            echo "frontend/dist não bate com o código. Rode npm run build e envie o resultado."
+            git diff --stat -- dist
+            exit 1
+          fi
