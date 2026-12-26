@@ -17,6 +17,7 @@ ACTIVITY_DAYS = 90
 ACTIVITY_MAX = 5000
 ALERT_DAYS = 90
 ALERT_MAX = 2000
+SAMPLE_DAYS = 8  # os gráficos mostram 7
 SMART_DAYS = 730  # muda raramente, e o que importa é a tendência de anos
 
 _SCHEMA = """
@@ -44,6 +45,16 @@ CREATE TABLE IF NOT EXISTS smart_log (
     text TEXT NOT NULL,
     worse INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS series (id INTEGER PRIMARY KEY, scope TEXT NOT NULL, metric TEXT NOT NULL, UNIQUE (scope, metric));
+CREATE TABLE IF NOT EXISTS samples (
+    series INTEGER NOT NULL,
+    ts INTEGER NOT NULL,
+    secs REAL NOT NULL,
+    lo REAL NOT NULL,
+    total REAL NOT NULL,
+    hi REAL NOT NULL,
+    PRIMARY KEY (series, ts)
+) WITHOUT ROWID;
 """
 
 
@@ -152,6 +163,35 @@ class History:
     def smart_log(self) -> list[dict]:
         return [dict(r) for r in self._run("SELECT * FROM smart_log ORDER BY ts DESC, rowid DESC LIMIT 200")]
 
+    # ---------- métricas (regras em metrics.py) ----------
+
+    def add_samples(self, rows: list[tuple]) -> None:
+        """rows: (escopo, métrica, instante, segundos, mínimo, soma, pico). Bloco já gravado é somado."""
+        with self._lock:
+            self._db.execute("BEGIN")
+            try:
+                self._db.executemany("INSERT OR IGNORE INTO series (scope, metric) VALUES (?, ?)", {r[:2] for r in rows})
+                self._db.executemany(
+                    "INSERT INTO samples SELECT id, ?3, ?4, ?5, ?6, ?7 FROM series WHERE scope = ?1 AND metric = ?2 "
+                    "ON CONFLICT (series, ts) DO UPDATE SET secs = secs + excluded.secs, lo = min(lo, excluded.lo), "
+                    "total = total + excluded.total, hi = max(hi, excluded.hi)", rows)
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+
+    def samples(self, scope: str, start: int, step: int) -> list[sqlite3.Row]:
+        return self._run(
+            "SELECT metric, ts / ?3 * ?3 AS t, sum(secs) AS secs, min(lo) AS lo, sum(total) AS total, max(hi) AS hi "
+            "FROM samples JOIN series ON series.id = samples.series "
+            "WHERE scope = ?1 AND ts >= ?2 GROUP BY metric, t ORDER BY metric, t", (scope, start, step))
+
+    def sample_totals(self, start: int, scope: str | None = None) -> list[sqlite3.Row]:
+        return self._run(
+            "SELECT scope, metric, sum(secs) AS secs, min(lo) AS lo, sum(total) AS total, max(hi) AS hi "
+            "FROM samples JOIN series ON series.id = samples.series "
+            "WHERE ts >= ?1 AND (?2 IS NULL OR scope = ?2) GROUP BY series.id", (start, scope))
+
     # ---------- limpeza ----------
 
     def prune(self, now: float | None = None) -> None:
@@ -160,9 +200,11 @@ class History:
                   (now - ACTIVITY_DAYS * DAY, ACTIVITY_MAX))
         self._run("DELETE FROM alerts WHERE ended IS NOT NULL AND (started < ? OR id <= (SELECT max(id) FROM alerts) - ?)",
                   (now - ALERT_DAYS * DAY, ALERT_MAX))
+        self._run("DELETE FROM samples WHERE ts < ?", (now - SAMPLE_DAYS * DAY,))
+        self._run("DELETE FROM series WHERE NOT EXISTS (SELECT 1 FROM samples WHERE series = series.id)")
         self._run("DELETE FROM smart_log WHERE ts < ?", (now - SMART_DAYS * DAY,))
         self._run("PRAGMA incremental_vacuum")
 
     def clear(self) -> None:
-        for table in ("activity", "alerts", "smart_last", "smart_log"):
+        for table in ("activity", "alerts", "smart_last", "smart_log", "samples", "series"):
             self._run(f"DELETE FROM {table}")

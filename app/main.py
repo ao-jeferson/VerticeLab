@@ -41,6 +41,7 @@ import host_info
 import host_net
 import infra_apply
 import komodo_setup
+import metrics
 import notify
 import wallpapers
 import auth as authn
@@ -448,6 +449,55 @@ def _read_cpu_times() -> tuple[int, int]:
     return idle, sum(values)
 
 
+def _read_memory() -> tuple[int, int]:
+    """(em uso, total) em KB."""
+    total = available = 0
+    meminfo = HOST_PROC / "meminfo"
+    if meminfo.exists():
+        for line in meminfo.read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                total = int(line.split()[1])
+            elif line.startswith("MemAvailable:"):
+                available = int(line.split()[1])
+    return total - available, total
+
+
+RECORDER = metrics.Recorder(HISTORY)
+
+
+def _record_host(seconds: float, now: float, ifaces: list[dict]) -> None:
+    used, total = _read_memory()
+    counted = metrics.physical(i["name"] for i in ifaces)
+    RECORDER.add(metrics.HOST, {
+        "cpu": METRICS["cpu_percent"],
+        "memory": 100 * used / total if total else None,
+        "temp": METRICS["cpu_temp_c"],
+        "rx": sum(i["rx_bps"] for i in ifaces if i["name"] in counted),
+        "tx": sum(i["tx_bps"] for i in ifaces if i["name"] in counted),
+    }, seconds, now)
+
+
+def _flush_metrics() -> None:
+    try:
+        RECORDER.flush()
+    except sqlite3.Error as exc:
+        print(f"[historico] não gravou as métricas: {exc}", flush=True)
+
+
+@app.on_event("startup")
+async def start_metrics_flush():
+    async def _watch():
+        while True:
+            await asyncio.sleep(metrics.FLUSH_EVERY)
+            await asyncio.to_thread(_flush_metrics)
+    asyncio.create_task(_watch())
+
+
+@app.on_event("shutdown")
+def flush_metrics_on_exit():
+    _flush_metrics()
+
+
 async def _metrics_loop() -> None:
     prev_net: Optional[dict] = None
     prev_cpu: Optional[tuple[int, int]] = None
@@ -488,6 +538,9 @@ async def _metrics_loop() -> None:
                     total_d = cpu[1] - prev_cpu[1]
                     if total_d > 0:
                         METRICS["cpu_percent"] = round(100.0 * (1 - idle_d / total_d), 1)
+                # Relógio acertado ou servidor suspenso: o intervalo não diz nada sobre o uso.
+                if now - prev_time < 60:
+                    _record_host(dt, now, ifaces)
             prev_net, prev_cpu, prev_time = counters, cpu, now
             METRICS["sampled_at"] = round(now)
         except Exception:
@@ -520,15 +573,8 @@ def get_system_metrics():
                 cpu_model = line.split(":", 1)[1].strip()
                 break
 
-    mem_total_kb, mem_avail_kb = 0, 0
-    meminfo = HOST_PROC / "meminfo"
-    if meminfo.exists():
-        for line in meminfo.read_text().splitlines():
-            if line.startswith("MemTotal:"):
-                mem_total_kb = int(line.split()[1])
-            elif line.startswith("MemAvailable:"):
-                mem_avail_kb = int(line.split()[1])
-    mem_used_gb = round((mem_total_kb - mem_avail_kb) / 1024 / 1024, 1)
+    mem_used_kb, mem_total_kb = _read_memory()
+    mem_used_gb = round(mem_used_kb / 1024 / 1024, 1)
     mem_total_gb = round(mem_total_kb / 1024 / 1024, 1)
 
     storage = host_disks.storage()
@@ -557,6 +603,11 @@ def get_system_metrics():
         "disks_loading": storage["loading"],
         "disks_error": storage["error"],
     }
+
+
+@app.get("/api/metrics")
+def get_metrics(period: Literal["24h", "7d"] = "24h"):
+    return RECORDER.series(metrics.HOST, period)
 
 
 @app.get("/api/system/sensors")
