@@ -11,9 +11,12 @@
   import PageSize from '../../components/PageSize.svelte';
   import InstallAdvanced from '../../components/InstallAdvanced.svelte';
   import InstallRows from '../../components/InstallRows.svelte';
+  import AddressCheck from '../../components/AddressCheck.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
+  import RemoveApp from '../../components/RemoveApp.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
   import ComposeCheck from '../../components/ComposeCheck.svelte';
+  import { apps, containers } from '../../lib/live.js';
   import { storeApp, storePlace } from '../store.js';
 
   // Leva à tela do app publicado (cada layout tem a sua navegação).
@@ -89,6 +92,7 @@
 
   // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
   let app = null, detail = null, form = null;
+  let unsaved = null, removed = '', installed = false;
   let dataWarning = null, risks = [], check = null, reading = false, published = false;
   let tab = 'form', yaml = '', formEl, editor;
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
@@ -103,13 +107,15 @@
   // O Authelia é opcional: só vira uma escolha quando está ligado neste servidor.
   $: noAuthelia = !byIp && list?.authelia === false;
   $: if ((byIp || noAuthelia) && form && form.auth_mode !== 'public') form.auth_mode = 'public';
+  // Com domínio, o container no ar não basta: o endereço pode levar a outro servidor.
+  $: checksAddress = installed && !byIp && !!result?.url?.startsWith('https://');
   $: host = form ? `${form.subdomain.trim().toLowerCase() || app.id}.${list?.domain ?? 'seu domínio'}` : '';
 
   function open(item) {
     if (!app && root) anchor = savePlace(item.id);
     app = item;
     form = installDefaults(item);
-    tab = 'form'; yaml = ''; check = null; published = false;
+    tab = 'form'; yaml = ''; check = null; published = false; removed = ''; installed = false; readUnsaved(item);
     detail = null; dataWarning = null; risks = []; reading = true; compose = ''; previewed = ''; busy = ''; error = ''; result = null; copied = false;
     window.scrollTo({ top: 0 });
     api(`/api/catalog/${encodeURIComponent(item.id)}`)
@@ -128,6 +134,21 @@
     form = null;
     restorePlace();
     load(page); // atualiza o selo Instalado, na mesma página
+  }
+
+  // Pastas com dados só dentro do container: a desinstalação avisa antes.
+  async function readUnsaved(item) {
+    unsaved = null;
+    const d = await api(`/api/apps/${encodeURIComponent(item.id)}/gitops`).catch(() => null);
+    if (app === item) unsaved = d?.data_warning?.folders ?? null;
+  }
+  // Desinstalado: a página volta a oferecer uma instalação nova.
+  function onRemoved(r) {
+    app.installed = false;
+    open(app);
+    removed = r.message;
+    apps.refresh();
+    containers.refresh();
   }
 
   // Gera o arquivo pelo formulário, ou confere o que foi editado à mão, e mostra na aba YAML.
@@ -202,8 +223,10 @@
         const done = deployResult(r, deploy, app.name);
         // Na falha o formulário continua aberto, para corrigir e publicar de novo.
         if (done.failed) error = done.message;
-        else result = done;
+        else { result = done; installed = deploy.state === 'ok'; }
       } else result = r;
+      published = true; // já está no Git, mesmo se a instalação falhou
+      readUnsaved(item);
     } catch (e) {
       if (app === item) error = e.message;
     } finally {
@@ -259,9 +282,14 @@
         <p class="st-note"><strong>Este app precisa de {detail.needs.join(' e ')} para funcionar.</strong> {detail.needs.includes('PostgreSQL') ? 'O formulário pode incluir um banco Postgres. ' : ''}Informe nas variáveis o endereço e a senha, com os nomes que a documentação do app pede.</p>
       {/if}
       {#if app.installed}
-        <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, e as escolhas abaixo já vêm dele. Outros ajustes feitos à mão no arquivo e o geoblock são perdidos.</p>
+        <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, e as escolhas abaixo já vêm dele. Outros ajustes feitos à mão no arquivo e o geoblock são perdidos.{#if !published && !reading} Para desinstalar pelo painel, o app precisa ter sido publicado por ele.{/if}</p>
       {/if}
     </div>
+
+    {#if removed}<p class="st-msg st-ok" role="status">{removed}</p>{/if}
+    {#if published && !reading}
+      {#key app.id}<RemoveApp name={app.id} verb="Desinstalar" {unsaved} {onRemoved} busyElsewhere={!!busy} />{/key}
+    {/if}
 
     <!-- svelte-ignore a11y-interactive-supports-focus -->
     <div class="vl-tabs" role="tablist" aria-label="Configuração da instalação" on:keydown={moveTab}>
@@ -363,8 +391,9 @@
         {#if result}
           <p class="st-msg {publishTone(result) === 'warn' ? 'st-warn' : 'st-ok'}" role="status">
             {result.message}
-            {#if result.url}<span class="st-address">Endereço: <a href={result.url} target="_blank" rel="noopener">{result.url}</a></span>{/if}
+            {#if result.url && !checksAddress}<span class="st-address">Endereço: <a href={result.url} target="_blank" rel="noopener">{result.url}</a></span>{/if}
           </p>
+          {#if checksAddress}<AddressCheck name={app.id} url={result.url} patience={30000} />{/if}
           <div class="st-actions">
             <button class="vl-btn vl-btn-primary" type="button" on:click={() => onOpenApps(app.id)}>Ver em Apps</button>
             <button class="vl-btn" type="button" on:click={close}>Voltar à Loja</button>

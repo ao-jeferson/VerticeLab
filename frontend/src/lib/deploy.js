@@ -31,3 +31,18 @@ export function deployResult(published, deploy, name) {
   const message = `${name} foi para o Git, mas ainda não há confirmação da instalação. Veja o andamento no Komodo.`;
   return { ...published, komodo_warnings: [message], message };
 }
+
+// Testa o endereço do app no domínio, insistindo por `limit` ms enquanto ele não abre.
+export async function waitAddress(name, keepGoing = () => true, { fetcher = api, interval = 4000, limit = 0 } = {}) {
+  const deadline = Date.now() + limit;
+  for (;;) {
+    let r;
+    try {
+      r = await fetcher(`/api/apps/${encodeURIComponent(name)}/address`);
+    } catch (e) {
+      r = { state: 'unknown', url: '', message: `Não foi possível testar o endereço. ${e.message}` };
+    }
+    if (r.state === 'ok' || r.state === 'none' || !keepGoing() || Date.now() + interval > deadline) return r;
+    await new Promise((done) => setTimeout(done, interval));
+  }
+}

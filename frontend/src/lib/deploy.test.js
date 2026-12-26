@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { waitDeploy, deployResult } from './deploy.js';
+import { waitAddress, waitDeploy, deployResult } from './deploy.js';
 import { publishTone } from './store-install.js';
 
 const queue = (...items) => async () => {
@@ -31,4 +31,10 @@ test('o endereço fica fora da mensagem, para virar link sem o ponto final', () 
   const r = deployResult({ url: 'http://192.168.1.5:8081' }, { state: 'ok' }, 'draw.io');
   assert.equal(r.message, 'draw.io instalado.');
   assert.equal(r.url, 'http://192.168.1.5:8081');
+});
+
+test('insiste no endereço até ele abrir, e devolve o motivo se o prazo acabar', async () => {
+  const wrong = { state: 'wrong', message: 'leva a outro servidor' };
+  assert.equal((await waitAddress('x', undefined, fast(queue(wrong, new Error('rede'), { state: 'ok' })))).state, 'ok');
+  assert.deepEqual(await waitAddress('x', undefined, { fetcher: queue(wrong), limit: 0 }), wrong);
 });

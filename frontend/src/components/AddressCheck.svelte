@@ -1,0 +1,41 @@
+<script>
+  // Testa se o endereço do app no domínio chega a este servidor. O container no ar não garante isso.
+  import { onDestroy, onMount } from 'svelte';
+  import { waitAddress } from '../lib/deploy.js';
+  import Loading from './Loading.svelte';
+
+  export let name;
+  export let url = '';
+  export let patience = 0; // logo após instalar, a rota e o app levam alguns segundos para responder
+
+  let result = null, busy = false, alive = true;
+  onDestroy(() => (alive = false));
+  onMount(() => test(patience));
+
+  async function test(limit = 0) {
+    busy = true;
+    const r = await waitAddress(name, () => alive, { limit });
+    if (alive) { result = r; busy = false; }
+  }
+</script>
+
+{#if busy}
+  <p class="muted"><Loading inline text="Testando o endereço…" /></p>
+{:else if result && result.state !== 'none'}
+  <div class="box {result.state === 'ok' ? 'ok' : 'warn'}" role={result.state === 'wrong' ? 'alert' : 'status'}>
+    <p>
+      {#if result.state === 'ok'}O endereço abre neste servidor:{:else}{result.message}{/if}
+      <a href={result.url || url} target="_blank" rel="noopener">{result.url || url}</a>
+    </p>
+    {#if result.state !== 'ok'}<button class="vl-btn vl-btn-sm" type="button" on:click={() => test()}>Testar de novo</button>{/if}
+  </div>
+{/if}
+
+<style>
+  p { margin: 0; overflow-wrap: anywhere; }
+  .muted { font-size: 13px; color: var(--vl-text-muted); }
+  .box { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+  .ok { background: linear-gradient(var(--vl-green-soft), var(--vl-green-soft)), var(--vl-surface); border: 1px solid var(--vl-green); }
+  .warn { background: linear-gradient(var(--vl-amber-soft), var(--vl-amber-soft)), var(--vl-surface); border: 1px solid var(--vl-amber); }
+  a { color: var(--vl-accent-text); text-decoration: underline; font-weight: 600; }
+</style>

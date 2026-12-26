@@ -228,6 +228,13 @@ def risks(compose: str, app_id: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def labels_of(service: dict) -> dict[str, str]:
+    raw = service.get("labels") or []
+    if isinstance(raw, dict):
+        return {str(k): str(v) for k, v in raw.items()}
+    return dict(str(label).partition("=")[::2] for label in raw)
+
+
 def _plain(value) -> str:
     text = "" if value is None else str(value).lower() if isinstance(value, bool) else str(value)
     return text.replace("$$", "$")
@@ -262,10 +269,7 @@ def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optio
     service = found.get(app_id)
     if service is None:
         return None
-    raw_labels = service.get("labels") or []
-    labels = {str(k): str(v) for k, v in raw_labels.items()} if isinstance(raw_labels, dict) else dict(
-        str(label).partition("=")[::2] for label in raw_labels
-    )
+    labels = labels_of(service)
     rule = re.search(r"Host\(`([^`]+)`\)", labels.get(f"traefik.http.routers.{app_id}.rule", ""))
     routed = labels.get(f"traefik.http.services.{app_id}.loadbalancer.server.port", "")
     middlewares = labels.get(f"traefik.http.routers.{app_id}.middlewares", "")

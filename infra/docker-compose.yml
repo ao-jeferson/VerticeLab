@@ -198,6 +198,14 @@ services:
       - "traefik.http.routers.vertice.entrypoints=${TRAEFIK_ENTRYPOINT:-web}"
       - "traefik.http.routers.vertice.tls=${TRAEFIK_TLS:-false}"
       - "traefik.http.routers.vertice.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}"
+      - "traefik.http.routers.vertice.service=vertice"
+      # Em qualquer domínio, este caminho chega ao painel: é como ele confere se o endereço de um
+      # app leva a este servidor (ver app/app_address.py). Só devolve um identificador aleatório.
+      - "traefik.http.routers.vertice-endereco.rule=Path(`/.well-known/verticelab`)"
+      - "traefik.http.routers.vertice-endereco.priority=100000"
+      - "traefik.http.routers.vertice-endereco.entrypoints=${TRAEFIK_ENTRYPOINT:-web}"
+      - "traefik.http.routers.vertice-endereco.tls=${TRAEFIK_TLS:-false}"
+      - "traefik.http.routers.vertice-endereco.service=vertice"
       - "traefik.http.services.vertice.loadbalancer.server.port=8000"
 
 volumes:
