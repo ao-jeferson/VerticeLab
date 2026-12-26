@@ -7,6 +7,7 @@
   import UsersModule from './settings/UsersModule.svelte';
   import ServicesModule from './settings/ServicesModule.svelte';
   import NotificationsModule from './settings/NotificationsModule.svelte';
+  import AlertRulesModule from './settings/AlertRulesModule.svelte';
   import EnvModule from './settings/EnvModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
@@ -72,6 +73,7 @@
         <ServicesModule />
       {:else if current === 'notificacoes'}
         <NotificationsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+        <AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'variaveis'}
         <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'administracao'}

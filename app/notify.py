@@ -1,4 +1,4 @@
-"""Canais de notificação: Telegram, MQTT e Push (Web Push).
+"""Canais de notificação: ntfy, Telegram, MQTT e Push (Web Push).
 
 Config em <dados>/notifications.json, permissão 600. Segredos nunca voltam para a tela:
 a API devolve só se já existem. Cada envio com falha entra no log de atividade.
@@ -6,6 +6,7 @@ a API devolve só se já existem. Cada envio com falha entra no log de atividade
 import base64
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -18,11 +19,14 @@ CONFIG_FILE = DATA_DIR / "notifications.json"
 VAPID_CLAIMS = {"sub": "mailto:admin@verticelab.local"}
 _lock = threading.Lock()
 
-CHANNELS = ("telegram", "mqtt", "push")
+CHANNELS = ("ntfy", "telegram", "mqtt", "push")
+SECRETS = ("bot_token", "password", "token")
+NTFY_TOPIC_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 def _default() -> dict:
     return {
+        "ntfy": {"enabled": False, "server": "https://ntfy.sh", "topic": "", "token": ""},
         "telegram": {"enabled": False, "bot_token": "", "chat_id": ""},
         "mqtt": {"enabled": False, "host": "", "port": 1883, "topic": "verticelab/alerts", "username": "", "password": ""},
         "push": {"enabled": False, "vapid_private": "", "vapid_public": "", "subscriptions": []},
@@ -51,8 +55,9 @@ def _write(cfg: dict) -> None:
 def public_view() -> dict:
     """Configuração sem segredos: só indica se cada segredo está preenchido."""
     cfg = _read()
-    tg, mq, pu = cfg["telegram"], cfg["mqtt"], cfg["push"]
+    nt, tg, mq, pu = cfg["ntfy"], cfg["telegram"], cfg["mqtt"], cfg["push"]
     return {
+        "ntfy": {"enabled": nt["enabled"], "server": nt["server"], "topic": nt["topic"], "has_token": bool(nt["token"])},
         "telegram": {"enabled": tg["enabled"], "chat_id": tg["chat_id"], "has_token": bool(tg["bot_token"])},
         "mqtt": {"enabled": mq["enabled"], "host": mq["host"], "port": mq["port"], "topic": mq["topic"],
                  "username": mq["username"], "has_password": bool(mq["password"])},
@@ -64,16 +69,28 @@ def public_view() -> dict:
 def update_channel(name: str, values: dict) -> None:
     if name not in CHANNELS:
         raise ValueError("Canal desconhecido.")
+    if name == "ntfy":
+        _check_ntfy(values)
     with _lock:
         cfg = _read()
         target = cfg[name]
+        if name == "ntfy" and values.get("server") and values["server"].strip() != target["server"]:
+            target["token"] = ""  # O token salvo é do servidor antigo: não vai para o novo.
         for key, value in values.items():
             if key in ("subscriptions", "vapid_private", "vapid_public") and name == "push":
                 continue  # push só muda por inscrição e pela chave gerada
-            if value is None or (isinstance(value, str) and value.strip() == "" and key in ("bot_token", "password")):
+            if value is None or (isinstance(value, str) and value.strip() == "" and key in SECRETS):
                 continue  # campo de segredo vazio: mantém o valor salvo
             target[key] = value.strip() if isinstance(value, str) else value
         _write(cfg)
+
+
+def _check_ntfy(values: dict) -> None:
+    server, topic = values.get("server"), values.get("topic")
+    if server is not None and not re.match(r"^https?://[^\s/?#@]+$", server.strip().rstrip("/")):
+        raise ValueError("Servidor do ntfy: use um endereço como https://ntfy.sh, sem o tópico.")
+    if topic and not NTFY_TOPIC_RE.match(topic.strip()):
+        raise ValueError("Tópico do ntfy: até 64 letras, números, traço ou underline.")
 
 
 def ensure_vapid() -> dict:
@@ -105,6 +122,20 @@ def add_push_subscription(sub: dict) -> None:
         subs.append(sub)
         cfg["push"]["subscriptions"] = subs
         _write(cfg)
+
+
+def _send_ntfy(cfg: dict, text: str) -> None:
+    if not cfg["topic"]:
+        raise ValueError("ntfy sem tópico.")
+    r = httpx.post(
+        cfg["server"].rstrip("/"),
+        json={"topic": cfg["topic"], "title": "VerticeLab", "message": text, "tags": ["warning"]},
+        headers={"Authorization": f"Bearer {cfg['token']}"} if cfg["token"] else {},
+        timeout=10,
+    )
+    if r.status_code != 200:
+        reason = {401: "token recusado", 403: "sem permissão para o tópico", 429: "limite de envios atingido"}.get(r.status_code)
+        raise RuntimeError(f"ntfy respondeu HTTP {r.status_code}" + (f" ({reason})" if reason else ""))
 
 
 def _send_telegram(cfg: dict, text: str) -> None:
@@ -150,6 +181,7 @@ def _send_push(cfg: dict, text: str) -> None:
 
 
 SENDERS: dict[str, Callable[[dict, str], None]] = {
+    "ntfy": _send_ntfy,
     "telegram": _send_telegram,
     "mqtt": _send_mqtt,
     "push": _send_push,
@@ -178,6 +210,14 @@ def send_test(channel: str) -> None:
     SENDERS[channel](cfg, "Teste de notificação do VerticeLab.")
 
 
-def dispatch_all(text: str, on_error: Optional[Callable[[str, str], None]] = None) -> None:
-    for name in CHANNELS:
-        send(name, text, on_error)
+def dispatch_all(text: str, on_error: Optional[Callable[[str, str], None]] = None) -> bool:
+    """Envia por todos os canais ligados. False só quando havia canal ligado e nenhum conseguiu."""
+    failed = []
+
+    def failure(channel: str, error: str) -> None:
+        failed.append(channel)
+        if on_error:
+            on_error(channel, error)
+
+    sent = [send(name, text, failure) for name in CHANNELS]
+    return any(sent) or not failed

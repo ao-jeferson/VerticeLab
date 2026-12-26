@@ -1,7 +1,7 @@
 <script>
   import { AlertTriangle, Server, Thermometer, Container, Rocket } from 'lucide-svelte';
-  import { system, containers, routes, history, installedApps } from '../../lib/live.js';
-  import { formatUptime, fullVolumes } from '../../lib/host.js';
+  import { alerts as alertStore, system, containers, history, installedApps } from '../../lib/live.js';
+  import { formatUptime } from '../../lib/host.js';
   import { hostDetail, openAppPanel } from '../store.js';
   import { appOfContainer, statusLabel } from '../../lib/apps.js';
   import { splitPlatform } from '../../lib/stacks.js';
@@ -9,22 +9,14 @@
   import PlatformStack from '../../components/PlatformStack.svelte';
   import Loading from '../../components/Loading.svelte';
 
-  // Tudo vem de APIs reais: /api/system, /api/containers, /api/routes e /api/history.
+  // Tudo vem de APIs reais: /api/system, /api/containers, /api/alerts e /api/history.
   $: s = $system.data;
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
   $: diskPercent = s?.disks?.[0]?.percent ?? 0;
   $: list = $containers.data?.containers ?? [];
   $: platform = splitPlatform(list);
   $: stopped = list.filter((c) => c.status !== 'running');
-  $: downRoutes = ($routes.data?.routes ?? []).filter((r) => !r.ok);
-
-  $: alerts = [
-    ...fullVolumes(s?.disks, 85).map((v) => `Disco ${v.device} (${v.mount}) ${v.percent}%`),
-    ...(memPercent > 90 ? [`Memória ${memPercent}%`] : []),
-    ...(s && s.temp_c != null && s.temp_c > 80 ? [`Temperatura ${s.temp_c}°C`] : []),
-    ...stopped.map((c) => `Container parado: ${c.name}`),
-    ...downRoutes.map((r) => `Rota fora do ar: ${r.name}`),
-  ];
+  $: alerts = $alertStore.data?.alerts ?? [];
   function openContainer(name) {
     const app = appOfContainer($installedApps.data ?? [], name);
     if (app) openAppPanel(app);
@@ -38,13 +30,13 @@
       <div class="alert-left">
         <AlertTriangle size={18} color="var(--vl-red)" />
         <div>
-          <strong>{alerts.length} alerta(s) ativo(s)</strong>
-          <span>Calculados a partir das métricas e dos containers.</span>
+          <strong>{alerts.length === 1 ? '1 alerta ativo' : `${alerts.length} alertas ativos`}</strong>
+          <span>Limites e silêncio em Configurações → Notificações.</span>
         </div>
       </div>
       <div class="alert-chips">
         {#each alerts as a}
-          <span class="vl-badge vl-badge-red">{a}</span>
+          <span class="vl-badge vl-badge-red">{a.text}</span>
         {/each}
       </div>
     </div>

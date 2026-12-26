@@ -9,7 +9,10 @@ export const SETTINGS_SECTIONS = [
   ] },
   { id: 'usuarios', icon: Users, items: [] },
   { id: 'servicos', icon: Container, items: [{ title: 'Containers e serviços', words: 'ocultar esconder grupo widget rede' }] },
-  { id: 'notificacoes', icon: Bell, items: [{ title: 'Canais de notificação', words: 'telegram mqtt push alerta aviso' }] },
+  { id: 'notificacoes', icon: Bell, items: [
+    { title: 'Canais de notificação', words: 'ntfy telegram mqtt push alerta aviso' },
+    { title: 'Quando avisar', words: 'limite disco memória temperatura silêncio silenciar alerta espera' },
+  ] },
   { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
   { id: 'administracao', icon: ShieldCheck, admin: true, items: [
     { title: 'Servidor', words: 'nome hostname fuso horário' },
