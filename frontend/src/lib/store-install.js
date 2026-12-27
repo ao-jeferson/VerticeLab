@@ -52,7 +52,7 @@ export function installDefaults(app) {
   return {
     image: app.image || '',
     port: app.port || 8080,
-    subdomain: app.id,
+    subdomain: '', // vazio: o formulário mostra a rota padrão e a publicação usa o id do app
     auth_mode: 'auth', // a API só aceita 'auth' ou 'public'
     rate_limit: false,
     with_postgres: false,
@@ -82,6 +82,14 @@ export function installFromPublished(app, current) {
   };
 }
 
+// Nome do endereço sem o domínio: quem cola "jellyfin.dominio" não fica com "jellyfin.dominio.dominio".
+export function routeName(text, domain = '') {
+  let name = (text ?? '').trim().toLowerCase();
+  const suffix = domain ? `.${domain.trim().toLowerCase()}` : '';
+  if (suffix && name.endsWith(suffix)) name = name.slice(0, -suffix.length);
+  return name;
+}
+
 const number = (v) => (v === '' || v == null ? null : Number(v));
 
 // Linhas deixadas em branco não vão para a API.
@@ -99,12 +107,13 @@ function cleanOptions(o) {
 
 // Corpo de POST /api/publish e /api/publish/preview (PublishRequest em app/main.py).
 // `yaml`: compose editado à mão, que substitui o gerado pelo formulário.
-export function installPayload(app, form, yaml = null) {
+// `domain`: domínio do servidor, para tirar o sufixo se o nome vier com ele.
+export function installPayload(app, form, yaml = null, domain = '') {
   return {
     app_id: app.id,
     image: form.image.trim(),
     port: Number(form.port),
-    subdomain: form.subdomain.trim().toLowerCase() || app.id,
+    subdomain: routeName(form.subdomain, domain) || app.id,
     auth_mode: form.auth_mode,
     rate_limit: form.rate_limit,
     with_postgres: form.with_postgres,

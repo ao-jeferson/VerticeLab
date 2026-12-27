@@ -5,7 +5,7 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
-  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, withDatabase, withValues } from '../../lib/store-install.js';
+  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, withDatabase, withValues } from '../../lib/store-install.js';
   import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
   import PageSize from '../../components/PageSize.svelte';
@@ -93,13 +93,13 @@
   // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
   let app = null, detail = null, form = null;
   let unsaved = null, removed = '', installed = false;
-  let dataWarning = null, risks = [], check = null, reading = false, published = false, customName = false;
+  let dataWarning = null, risks = [], check = null, reading = false, published = false;
   let tab = 'form', yaml = '', formEl, editor;
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
   // Editado à mão: o arquivo da aba YAML vale no lugar do que o formulário geraria.
   $: edited = !!compose && yaml !== compose;
   // As confirmações não mudam o compose: ficam fora da comparação com a revisão.
-  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null)) : '';
+  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null, list?.domain ?? '')) : '';
   $: ready = !!compose && payloadKey === previewed && !check?.errors.length;
   $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
@@ -109,7 +109,7 @@
   $: if ((byIp || noAuthelia) && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   // Com domínio, o container no ar não basta: o endereço pode levar a outro servidor.
   $: checksAddress = installed && !byIp && !!result?.url?.startsWith('https://');
-  $: host = form ? `${form.subdomain.trim().toLowerCase() || app.id}.${list?.domain ?? 'seu domínio'}` : '';
+  $: host = form ? `${routeName(form.subdomain, list?.domain ?? '') || app.id}.${list?.domain ?? 'seu domínio'}` : '';
 
   function open(item) {
     if (!app && root) anchor = savePlace(item.id);
@@ -123,7 +123,7 @@
       .catch(() => { if (app === item) detail = {}; });
     // Publicado antes: abre com as escolhas que estão no Git, para não perder nenhuma ao publicar de novo.
     api(`/api/apps/${encodeURIComponent(item.id)}/options`)
-      .then((r) => { if (app === item && r.current) { form = installFromPublished(item, r.current); published = true; customName = !!r.current.subdomain && r.current.subdomain !== item.id; } })
+      .then((r) => { if (app === item && r.current) { form = installFromPublished(item, r.current); published = true; } })
       .catch((e) => { if (app === item) error = `Não foi possível ler a instalação atual deste app. ${e.message}`; })
       .finally(() => { if (app === item) reading = false; });
   }
@@ -311,9 +311,8 @@
           {#if !byIp}
           <fieldset class="st-name">
             <legend>Endereço</legend>
-            <label><input type="radio" name="nome-rota" checked={!customName} on:change={() => { customName = false; form.subdomain = app.id; }} /> Nome padrão: {app.id}.{list?.domain ?? 'seu domínio'}</label>
-            <label><input type="radio" name="nome-rota" checked={customName} on:change={() => (customName = true)} /> Outro nome</label>
-            {#if customName}<input class="vl-input" aria-label="Outro nome do endereço" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" />{/if}
+            <label>Nome<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? 'seu domínio'}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
+            <small class="st-muted">Vazio usa a rota padrão. Só o nome: o domínio {list?.domain ?? 'do servidor'} já é colocado sozinho.</small>
           </fieldset>
           {#if !noAuthelia}
           <label>Acesso
