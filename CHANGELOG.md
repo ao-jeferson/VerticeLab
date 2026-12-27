@@ -4,7 +4,9 @@
 
 ### Novidades
 - **Porcentagem no download da imagem** (PR #131): a barra de uma atualização de app mostra o avanço das camadas baixadas.
-- **Início arrastável para apps** (PR #129): os cards de apps da Início podem ser reordenados arrastando. A ordem vale só para a conta de quem arrasta.
+- **Início arrastável para apps** (PR #129): os cards de apps do Início podem ser reordenados arrastando, ou pelas setas.
+- **Grupos no Início** (PR #137): em Organizar apps, crie grupos com nome, arraste cards entre grupos, reordene e apague grupos. Apagar um grupo não apaga os apps.
+- **Layout salvo na conta** (PR #137): a ordem e os grupos do Início ficam no servidor, por conta, e valem em todos os aparelhos. A ordem que estava só no navegador passa para a conta na primeira vez.
 
 ## v4.3.0 — 27/12/2026
 
