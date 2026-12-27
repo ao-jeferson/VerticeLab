@@ -175,6 +175,8 @@ services:
     environment:
       # Mesmo caminho do host: o backend roda docker compose com este arquivo.
       VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
+      # 1 quando a instalação é um clone do Git (gravado pelo install.sh).
+      VERTICELAB_CLONE: ${VERTICELAB_CLONE:-}
       DOMAIN: ${DOMAIN:-}
       VERTICELAB_DATABASE_URL: postgresql://verticelab:${VERTICELAB_PG_PASSWORD}@verticelab-postgres:5432/verticelab
       GIT_REPO_URL: ${GIT_REPO_URL}

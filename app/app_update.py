@@ -317,11 +317,23 @@ def _check_space(download: int) -> None:
 def _pull(client, ref: str) -> None:
     image = image_ref.parse(ref)
     problem = ""
+    layers: dict[str, tuple[int, int]] = {}  # Camada: (bytes baixados, tamanho total), só as que informam tamanho.
+    shown = None
     try:
         for line in client.api.pull(image["name"], tag=image["digest"], stream=True, decode=True):
             problem = line.get("error") or problem
+            detail = line.get("progressDetail") or {}
+            if line.get("id") and detail.get("total"):
+                layers[line["id"]] = (detail.get("current") or 0, detail["total"])
+                done = sum(min(c, t) for c, t in layers.values())
+                percent = min(99, int(100 * done / sum(t for _, t in layers.values())))  # 100 só quando o pull acabar.
+                if percent != shown:
+                    shown = percent
+                    app_backup.progress(percent)
     except docker.errors.DockerException as exc:
         problem = str(getattr(exc, "explanation", "") or exc)
+    finally:
+        app_backup.progress(None)
     if problem:
         raise UpdateError(f"não foi possível baixar {image['name']}:{image['tag']}: {problem[:200]}")
 
