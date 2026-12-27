@@ -1,6 +1,6 @@
 // Seções de Configurações. A tela e a busca (Ctrl+K) leem esta lista.
 // items: blocos de cada seção que a busca também encontra. title é o título do bloco na tela; words, outras palavras.
-import { Bell, Container, DatabaseBackup, KeyRound, ShieldCheck, SlidersHorizontal, Users } from 'lucide-svelte';
+import { Bell, Container, DatabaseBackup, KeyRound, LayoutGrid, ShieldCheck, SlidersHorizontal, Users } from 'lucide-svelte';
 
 export const SETTINGS_SECTIONS = [
   { id: 'geral', icon: SlidersHorizontal, items: [
@@ -9,6 +9,7 @@ export const SETTINGS_SECTIONS = [
   ] },
   { id: 'usuarios', icon: Users, admin: true, items: [] },
   { id: 'servicos', icon: Container, items: [{ title: 'Containers e serviços', words: 'ocultar esconder grupo widget rede' }] },
+  { id: 'widgets', icon: LayoutGrid, items: [{ title: 'Widgets do Início', words: 'tempo previsão notas bloco status container serviço adicionar remover ordem' }] },
   { id: 'notificacoes', icon: Bell, items: [
     { title: 'Canais de notificação', words: 'ntfy telegram mqtt push alerta aviso' },
     { title: 'Quando avisar', words: 'limite disco memória temperatura silêncio silenciar alerta espera' },
