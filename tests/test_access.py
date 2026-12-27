@@ -59,6 +59,7 @@ class AccessTest(unittest.TestCase):
             ("DELETE", "/api/wallpapers/{key}"), ("POST", "/api/notifications/push/subscribe"),
             ("POST", "/api/widgets"), ("PUT", "/api/widgets/order"), ("PUT", "/api/widgets/{widget_id}/place"),
             ("PUT", "/api/widgets/{widget_id}/note"), ("DELETE", "/api/widgets/{widget_id}"),
+            ("PUT", "/api/home-layout"),
         })
 
     def test_lista_so_tem_rotas_que_existem(self):
