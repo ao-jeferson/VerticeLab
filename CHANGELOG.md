@@ -5,6 +5,39 @@
 ### Novidades
 - **Traefik com a senha do administrador:** o Traefik leva o mesmo arquivo de usuário e senha do Kopia (hash, sem senha em texto). O dashboard segue desligado e sem rota pública.
 
+## v4.2.0 — 27/12/2026
+
+Funções novas desde a 4.1.0: a Cloudflare cria o endereço do app sozinha depois de publicar, e o painel confere o acesso de apps que pedem login. Também tem ajustes de segurança e de login do Komodo e do Traefik.
+
+### Resumo
+- **Endereço na Cloudflare automático:** depois de publicar um app com domínio, o painel grava a rota no túnel e o DNS sem clique extra, se não precisar trocar nada atual. Se o DNS ou a rota apontam para outro lugar, pede confirmação, como antes.
+- **Apps com login contam como ativos:** um app que responde 401 ou 403 (pede senha) não aparece mais como "Não responde". Kopia é o caso típico.
+- **Komodo com o usuário do assistente:** o administrador principal do Komodo passa a ser o usuário digitado no assistente, com a mesma senha.
+- **Traefik com a senha do administrador:** o middleware de autenticação usa o mesmo hash do Kopia. O dashboard continua desligado e sem rota pública.
+- **Documentação:** diagrama do fluxo de uma mudança (Loja, Git, Komodo, Traefik/Kopia) e comparação com projetos parecidos, nos dois READMEs.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores. Não precisa de passo manual.
+- **Komodo:** na primeira sincronização depois da atualização, o administrador do Komodo pode trocar de nome (o usuário do assistente). Quem já estava sincronizado não é renomeado de novo. A senha continua a mesma.
+- **Traefik:** o dashboard segue desligado. Nada muda para os apps.
+
+### Limitações conhecidas
+- **Endereço automático na Cloudflare** foi testado com API simulada, não com um domínio real.
+- **Repositório GitOps privado:** o teste de leitura, gravação e clone com token passou com servidor local, não com o GitHub.
+- **Domínio com HTTPS segue experimental** como na 4.0.0 e na 4.1.0.
+
+### Novidades
+- **Endereço na Cloudflare sozinho:** depois de publicar um app com domínio, o painel cria o endereço no túnel e no DNS, se não precisar trocar nada atual. Na Loja, o formulário pergunta se usa o nome padrão ou outro.
+- **Repositório GitOps privado:** o painel lê, grava e clona com token, e recusa acesso sem token ou com token errado.
+
+### Correções
+- **App com login aparecia como "Não responde":** 401 e 403 passam a contar como resposta. 0, 404 e 5xx continuam como falha.
+- **Komodo entrava com o administrador de instalação:** agora entra com o usuário do assistente.
+- **Traefik sem senha no middleware:** o middleware de autenticação usa o hash do administrador, sem senha em texto no `.env`.
+
+### Documentação
+- **Fluxo de uma mudança:** diagrama Loja, Git, Komodo e Traefik/Kopia, e comparação curta com Komodo sozinho, painéis de homelab e painéis Docker.
+
 ## v4.1.0 — 27/12/2026
 
 Primeira versão de produção com as funções novas da 4.0.0 em diante: atualização do próprio VerticeLab, atualização dos apps com backup e volta automática, notas de versão e endereço dos apps pela Cloudflare.
