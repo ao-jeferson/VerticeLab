@@ -58,3 +58,27 @@ export function sendFile(path, file, overwrite, onProgress) {
   });
   return { done, cancel: () => xhr.abort() };
 }
+
+// Busca na pasta aberta: nome sem diferença de maiúsculas nem de acentos.
+const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+export function filterEntries(entries, query) {
+  const term = plain(query.trim());
+  return term ? entries.filter((e) => plain(e.name).includes(term)) : entries;
+}
+
+// Pastas sempre primeiro. Depois, pelo critério escolhido: nome (A a Z), tamanho (maior primeiro) ou data (mais recente primeiro).
+export const SORTS = [
+  { key: 'name', label: 'Nome' },
+  { key: 'size', label: 'Tamanho' },
+  { key: 'date', label: 'Data' },
+];
+export function sortEntries(entries, key) {
+  const byName = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base', numeric: true });
+  const by = {
+    name: byName,
+    size: (a, b) => (b.size ?? 0) - (a.size ?? 0) || byName(a, b),
+    date: (a, b) => (b.mtime ?? 0) - (a.mtime ?? 0) || byName(a, b),
+  }[key] ?? byName;
+  const folderFirst = (a, b) => (a.kind === 'dir' ? 0 : 1) - (b.kind === 'dir' ? 0 : 1);
+  return [...entries].sort((a, b) => folderFirst(a, b) || by(a, b));
+}
