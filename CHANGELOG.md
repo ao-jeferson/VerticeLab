@@ -3,7 +3,7 @@
 ## Não lançado
 
 ### Novidades
-- Nada ainda.
+- **Traefik com a senha do administrador:** o Traefik leva o mesmo arquivo de usuário e senha do Kopia (hash, sem senha em texto). O dashboard segue desligado e sem rota pública.
 
 ## v4.1.0 — 27/12/2026
 
