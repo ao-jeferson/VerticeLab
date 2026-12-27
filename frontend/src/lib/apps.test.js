@@ -82,3 +82,27 @@ test('versão nova marca o app e tem filtro próprio', () => {
   assert.deepEqual(filterApps(apps, '', 'update').map((a) => a.name), ['wiki']);
   assert.equal(shortImage('x/wiki:1@sha256:abc'), 'x/wiki:1');
 });
+
+test('sortByOrder põe os apps da ordem salva primeiro e mantém o resto na ordem original', async () => {
+  const { sortByOrder } = await import('./apps.js');
+  const apps = [{ key: 'a' }, { key: 'b' }, { key: 'c' }];
+  assert.deepEqual(sortByOrder(apps, ['c', 'a']).map((x) => x.key), ['c', 'a', 'b']);
+  assert.deepEqual(sortByOrder(apps, []).map((x) => x.key), ['a', 'b', 'c']);
+});
+
+test('moveInOrder troca com o vizinho visível e respeita os apps filtrados', async () => {
+  const { moveInOrder } = await import('./apps.js');
+  const all = [{ key: 'a' }, { key: 'x' }, { key: 'b' }];
+  const shown = [{ key: 'a' }, { key: 'b' }];
+  assert.deepEqual(moveInOrder(all, shown, 'a', 1), ['b', 'x', 'a']);
+  assert.equal(moveInOrder(all, shown, 'a', -1), null);
+  assert.equal(moveInOrder(all, shown, 'z', 1), null);
+});
+
+test('moveBefore leva o app arrastado para o lugar do alvo', async () => {
+  const { moveBefore } = await import('./apps.js');
+  const all = [{ key: 'a' }, { key: 'b' }, { key: 'c' }];
+  assert.deepEqual(moveBefore(all, 'c', 'a'), ['c', 'a', 'b']);
+  assert.deepEqual(moveBefore(all, 'a', 'c'), ['b', 'a', 'c']);
+  assert.equal(moveBefore(all, 'a', 'a'), null);
+});

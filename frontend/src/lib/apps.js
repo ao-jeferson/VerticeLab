@@ -131,3 +131,35 @@ export function filterApps(apps, query, state = 'todos') {
   return apps.filter((a) => (state === 'todos' || (state === 'update' ? a.update : a.state === state))
     && (!q || plain([a.name, a.host, ...a.containers.map((c) => c.name)].join(' ')).includes(q)));
 }
+
+// Ordem escolhida pela pessoa: `order` é a lista de keys. Apps fora dela seguem a ordem original, no fim.
+export function sortByOrder(apps, order = []) {
+  const rank = (a) => (order.includes(a.key) ? order.indexOf(a.key) : order.length);
+  return apps
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i)
+    .map(({ a }) => a);
+}
+
+// Nova ordem de `all` com o app `key` trocado pelo vizinho `step` dentro de `shown` (a lista filtrada).
+// Devolve null quando não há vizinho. Assim o filtro não muda o que a pessoa escolheu para os apps escondidos.
+export function moveInOrder(all, shown, key, step) {
+  const i = shown.findIndex((a) => a.key === key);
+  const j = i + step;
+  if (i < 0 || j < 0 || j >= shown.length) return null;
+  const keys = all.map((a) => a.key);
+  const ia = keys.indexOf(shown[i].key);
+  const ib = keys.indexOf(shown[j].key);
+  [keys[ia], keys[ib]] = [keys[ib], keys[ia]];
+  return keys;
+}
+
+// Nova ordem de `all` com `dragKey` posto no lugar de `targetKey` (arrastar e soltar).
+export function moveBefore(all, dragKey, targetKey) {
+  if (dragKey === targetKey) return null;
+  const keys = all.map((a) => a.key).filter((k) => k !== dragKey);
+  const at = keys.indexOf(targetKey);
+  if (at < 0) return null;
+  keys.splice(at, 0, dragKey);
+  return keys;
+}
