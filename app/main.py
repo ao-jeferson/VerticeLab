@@ -34,6 +34,7 @@ import app_backup
 import app_data
 import app_options
 import app_protection
+import app_route
 import compose_check
 import compose_images
 import app_control
@@ -3513,6 +3514,68 @@ def set_app_protection(app_id: str, req: ProtectionRequest, request: Request):
         return app_protection.set_middleware(labels, app_id, "geoblock", app_protection.geo_config(codes, direct) if codes else None)
 
     return _patch_app(app_id, change, "Proteção de acesso alterada", f"feat(traefik): proteção de {app_id} ({actor['username']})", deploy=True)
+
+
+class RouteRequest(BaseModel):
+    subdomain: str = ""
+    accept_data_loss: bool = False
+
+
+def _other_app_services(app_id: str) -> list[dict]:
+    """Serviços dos outros apps do repositório: para não repetir um endereço já em uso."""
+    services = []
+    for file in (REPO_DIR / APPS_DIR).glob("*/docker-compose.yml"):
+        if file.parent.name == app_id:
+            continue
+        try:
+            doc = yaml.safe_load(file.read_text(encoding="utf-8"))
+        except yaml.YAMLError:
+            continue
+        if isinstance(doc, dict):
+            services += [s for s in (doc.get("services") or {}).values() if isinstance(s, dict)]
+    return services
+
+
+@app.get("/api/apps/{app_id}/route")
+def app_route_state(app_id: str, request: Request):
+    """Endereço atual do app no domínio, para a tela de detalhe. available: false sem rota com domínio."""
+    _require_admin(request)
+    _app_repo_ready(app_id)
+    path = REPO_DIR / APPS_DIR / app_id / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
+    service = app_protection.routed_service(yaml.safe_load(path.read_text(encoding="utf-8")) or {}, app_id)
+    host = app_address.host_of(app_options.labels_of(service)) if service and DOMAIN else ""
+    risk = _version_risk(app_id, "HEAD", _container_exists(app_id))
+    if not host:
+        return {"available": False, "domain": DOMAIN, "host": "", "subdomain": "", "data_risk": risk}
+    return {"available": True, "domain": DOMAIN, "host": host, "subdomain": host.removesuffix(f".{DOMAIN}"), "data_risk": risk}
+
+
+@app.post("/api/apps/{app_id}/route")
+def set_app_route(app_id: str, req: RouteRequest, request: Request):
+    """Troca o endereço do app no domínio: um commit e um deploy, como a proteção de acesso."""
+    actor = _require_admin(request)
+    if not DOMAIN:
+        raise HTTPException(status_code=409, detail="Este servidor não tem domínio. O app abre pelo IP e pela porta.")
+    try:
+        host = f"{app_route.subdomain(req.subdomain)}.{DOMAIN}"
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _app_repo_ready(app_id)
+    if not (REPO_DIR / APPS_DIR / app_id / "docker-compose.yml").exists():
+        raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
+    problem = app_route.conflict(_other_app_services(app_id), host)
+    if problem:
+        raise HTTPException(status_code=409, detail=problem)
+    _check_data_risk(app_id, "HEAD", req.accept_data_loss)  # O deploy recria o container.
+    return _patch_app(
+        app_id,
+        lambda labels, direct: app_route.with_host(labels, app_id, host),
+        f"Endereço de {app_id} alterado para {host}",
+        f"feat(traefik): endereço de {app_id} via VerticeLab ({actor['username']})",
+        deploy=True,
+    )
 
 
 @app.post("/api/apps/{app_id}/ratelimit")
