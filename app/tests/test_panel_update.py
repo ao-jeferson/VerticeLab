@@ -63,6 +63,33 @@ class VersaoTest(unittest.TestCase):
             self.assertEqual(ctx.exception.status, 409)
 
 
+class SaudeTest(unittest.TestCase):
+    """Espera pelo painel novo: para logo se o container caiu, sem esperar o prazo inteiro."""
+
+    def test_desiste_logo_se_o_container_caiu(self):
+        with mock.patch.object(panel_updater, "_estado_do_ui", return_value="exited"), \
+                mock.patch.object(panel_updater, "urllib") as urllib_mock, \
+                mock.patch.object(panel_updater.time, "sleep") as sleep_mock:
+            urllib_mock.request.urlopen.side_effect = OSError("sem resposta")
+            self.assertFalse(panel_updater._saudavel("4.0.1"))
+            sleep_mock.assert_not_called()
+
+    def test_aceita_quando_responde_com_a_versao(self):
+        resposta = mock.MagicMock()
+        resposta.__enter__.return_value.read.return_value = b'{"version": "4.0.1"}'
+        with mock.patch.object(panel_updater, "_estado_do_ui", return_value="running"), \
+                mock.patch.object(panel_updater.urllib.request, "urlopen", return_value=resposta), \
+                mock.patch.object(panel_updater.json, "load", return_value={"version": "4.0.1"}):
+            self.assertTrue(panel_updater._saudavel("4.0.1"))
+
+    def test_espera_enquanto_esta_rodando_sem_responder(self):
+        with mock.patch.object(panel_updater, "HEALTH_SECONDS", 0), \
+                mock.patch.object(panel_updater, "_estado_do_ui", return_value="running"), \
+                mock.patch.object(panel_updater, "urllib") as urllib_mock:
+            urllib_mock.request.urlopen.side_effect = OSError("ainda subindo")
+            self.assertFalse(panel_updater._saudavel("4.0.1"))
+
+
 class GitTest(unittest.TestCase):
     """Usa um clone de verdade: avanço por tag, recusa de alterações e volta."""
 

@@ -38,6 +38,7 @@ IMAGE = "verticelab-verticelab-ui"
 PREVIOUS = f"{IMAGE}:anterior"
 KEEP_BACKUPS = 3
 HEALTH_SECONDS = 180
+CAIU = ("exited", "dead", "restarting")
 GIT = ["git", "-c", "safe.directory=*", "-C", str(REPO)]
 
 
@@ -113,9 +114,19 @@ def _versao(tag: str) -> str:
     return tag.lstrip("v")
 
 
+def _estado_do_ui() -> str:
+    """Estado do container do painel (running, exited, restarting...). Vazio se não achar."""
+    res = _run(["docker", "inspect", "-f", "{{.State.Status}}", UI])
+    return res.stdout.strip() if res.returncode == 0 else ""
+
+
 def _saudavel(versao: str) -> bool:
+    """Espera o painel responder com a versão. Desiste logo se o container parar ou ficar reiniciando,
+    em vez de esperar o prazo inteiro antes de voltar."""
     fim = time.time() + HEALTH_SECONDS
     while time.time() < fim:
+        if _estado_do_ui() in CAIU:
+            return False
         try:
             with urllib.request.urlopen(f"http://{UI}:8000/api/health", timeout=5) as resposta:
                 if json.load(resposta).get("version") == versao:
