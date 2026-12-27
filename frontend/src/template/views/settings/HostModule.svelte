@@ -7,6 +7,7 @@
   import SystemServicesModule from './SystemServicesModule.svelte';
   import DiskUsageModule from './DiskUsageModule.svelte';
   import DockerSpaceModule from './DockerSpaceModule.svelte';
+  import ReleaseNotesModule from './ReleaseNotesModule.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -227,6 +228,8 @@
       {/if}
     </div>
   {/if}
+
+  <ReleaseNotesModule />
 
   {#if asking}
     <PasswordDialog {...CONFIRM[asking]} busy={!!busy} error={dialogError} onConfirm={confirm} onCancel={() => (asking = '')} />

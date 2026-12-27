@@ -58,6 +58,7 @@ import host_net
 import image_ref
 import infra_apply
 import panel_update
+import release_notes
 import komodo_setup
 import metrics
 import notify
@@ -1545,6 +1546,12 @@ def panel_update_install(req: PanelInstall, request: Request):
     except panel_update.UpdateError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc))
     return {"status": "ok", "message": "Atualização do VerticeLab iniciada. O painel pode ficar fora do ar por alguns minutos."}
+
+
+@app.get("/api/host/release-notes")
+def release_notes_view(request: Request):
+    _require_session(request)
+    return release_notes.view()
 
 
 @app.post("/api/host/power")
