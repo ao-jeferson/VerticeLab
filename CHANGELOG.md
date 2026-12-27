@@ -4,6 +4,7 @@
 
 ### Novidades
 - **Traefik com a senha do administrador:** o Traefik leva o mesmo arquivo de usuário e senha do Kopia (hash, sem senha em texto). O dashboard segue desligado e sem rota pública.
+- **Início arrastável para apps** (PR #129): os cards de apps da Início podem ser reordenados arrastando. A ordem vale só para a conta de quem arrasta.
 
 ## v4.3.0 — 27/12/2026
 
