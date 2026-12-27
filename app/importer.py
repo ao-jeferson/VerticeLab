@@ -5,8 +5,8 @@ Cada container vira um pedido igual ao da Loja (PublishRequest), com:
 - senhas e chaves em opções secretas: vão para o Komodo, nunca para o Git;
 - pastas de dados em /srv/stacks/<app>/<pasta>: o roteiro de cópia traz os dados antes do primeiro deploy.
 
-Nada aqui publica nem copia dados. Quem publica é o caminho normal (/api/publish), e a cópia é um
-roteiro (copy_script) que a pessoa roda, no momento de cortar a origem.
+A cópia dos dados roda pelo painel (run_transfer), num helper do Docker, antes de publicar o app.
+Quem publica é o caminho normal (/api/publish). Sem dados, nada é copiado.
 """
 import json
 import math
@@ -269,35 +269,91 @@ def public_view(result: dict) -> dict:
     return view
 
 
-def copy_script(entry: dict, origin_var: str = "ORIGEM") -> str:
-    """Roteiro de cópia dos dados de um app, para rodar aqui antes de publicar.
+TRANSFER_IMAGE = "alpine:3.20"
+RUN_DIR = "/run/import"  # dentro do helper: chave, script e tudo que some depois da cópia
 
-    Não para a origem: a linha de parada vem comentada, para ser descomentada no corte.
+
+def transfer_script(entry: dict, source: str, port: int, stop_source: bool) -> str:
+    """Script que copia os dados de um app da máquina antiga para /dest, dentro do helper.
+
+    stop_source: para o container na origem antes de copiar (corte). Desligado, a origem não é tocada.
     """
+    ssh = (f"ssh -p {port} -i {RUN_DIR}/key -o BatchMode=yes -o ConnectTimeout=10 "
+           f"-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile={RUN_DIR}/known_hosts")
+    prefix = f"{STACKS_DIR}/{entry['app_id']}/"
     lines = [
-        "#!/usr/bin/env bash",
-        "# Copia os dados de um app da máquina antiga para o VerticeLab.",
-        "# Rode antes de publicar o app. Não para nada sozinho.",
-        "set -euo pipefail",
-        f'{origin_var}="${{{origin_var}:?defina {origin_var}, por exemplo usuario@servidor-antigo}}"',
-        f"# Corte: pare o container na origem antes da última cópia para dados consistentes",
-        f"# ssh \"${origin_var}\" docker stop {shlex.quote(entry['source'])}",
+        "set -eu",
+        "apk add --no-cache openssh-client rsync tar >/dev/null",
+        f"chmod 600 {RUN_DIR}/key",
+        f"SSH={shlex.quote(ssh)}",
     ]
+    if stop_source:
+        lines.append(f"$SSH {shlex.quote(source)} {shlex.quote('docker stop ' + entry['source'])}")
     for item in entry["data"]:
-        target = shlex.quote(item["to"])
-        lines.append(f"sudo mkdir -p {target}")
+        rel = item["to"][len(prefix):] if item["to"].startswith(prefix) else item["to"].rsplit("/", 1)[-1]
+        dest = f"/dest/{rel}"
+        lines.append(f"mkdir -p {shlex.quote(dest)}")
         if item["kind"] == "bind":
-            lines.append(f'rsync -a --numeric-ids -e ssh "${origin_var}:{shlex.quote(item["from"])}/" {target}/')
+            origin = f"{source}:{item['from']}/"
+            lines.append(f"rsync -a --numeric-ids -e {shlex.quote(ssh)} {shlex.quote(origin)} {shlex.quote(dest + '/')}")
         else:
-            src = f"{shlex.quote(item['container'])}:{shlex.quote(item['dest'])}/."
-            lines.append(f'ssh "${origin_var}" docker cp {src} - | sudo tar -x -C {target}')
+            remote = f"docker cp {entry['source']}:{item['dest']}/. -"
+            lines.append(f"$SSH {shlex.quote(source)} {shlex.quote(remote)} | tar -x -C {shlex.quote(dest)}")
     return "\n".join(lines) + "\n"
+
+
+def run_transfer(client, entry: dict, source: str, port: int, key_text: str, stop_source: bool = False) -> str:
+    """Copia os dados do app pelo helper do Docker, com a chave só dentro dele. Levanta ValueError se falhar."""
+    import io
+    import tarfile
+
+    if not entry["data"]:
+        return ""
+    script = transfer_script(entry, source, port, stop_source)
+    try:
+        client.images.get(TRANSFER_IMAGE)
+    except Exception:
+        try:
+            client.images.pull(TRANSFER_IMAGE)
+        except Exception:
+            raise ValueError(f"Não deu para baixar a imagem {TRANSFER_IMAGE} para copiar os dados") from None
+    mounts = {f"{STACKS_DIR}/{entry['app_id']}": {"bind": "/dest", "mode": "rw"}}
+    container = client.containers.create(TRANSFER_IMAGE, command=["sleep", "3600"], volumes=mounts,
+                                         network_mode="bridge")
+    try:
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w") as tar:
+            folder = tarfile.TarInfo("run/import")
+            folder.type, folder.mode = tarfile.DIRTYPE, 0o700
+            tar.addfile(folder)
+            for name, data, mode in (("key", key_text.encode(), 0o600),
+                                     ("run.sh", script.encode(), 0o700),
+                                     ("known_hosts", b"", 0o600)):
+                info = tarfile.TarInfo(f"run/import/{name}")
+                info.size, info.mode = len(data), mode
+                tar.addfile(info, io.BytesIO(data))
+        container.start()
+        container.put_archive("/", buf.getvalue())
+        code, out = container.exec_run(["sh", f"{RUN_DIR}/run.sh"])
+        if code != 0:
+            tail = (out or b"").decode("utf-8", "replace").strip().splitlines()[-3:]
+            raise ValueError("A cópia dos dados falhou: " + " | ".join(tail))
+        return "copiado"
+    finally:
+        try:
+            container.remove(force=True)
+        except Exception:
+            pass
+
 
 
 HOST_RE = re.compile(r"[A-Za-z0-9]([A-Za-z0-9.-]{0,252}[A-Za-z0-9])?")
 USER_RE = re.compile(r"[a-z_][a-z0-9_-]{0,31}")
 # Só leitura: lista os containers e mostra o docker inspect. Não para, não cria e não apaga nada.
 REMOTE_INSPECT = 'ids=$(docker ps -aq); [ -n "$ids" ] && docker inspect $ids'
+
+
+KNOWN_HOSTS = "/app/data/import_known_hosts"
 
 
 def ssh_command(host: str, user: str, port: int, key: str) -> list[str]:
@@ -309,7 +365,8 @@ def ssh_command(host: str, user: str, port: int, key: str) -> list[str]:
     if not 1 <= port <= 65535:
         raise ValueError("Porta SSH inválida")
     return [
-        "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=yes",
+        "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=accept-new",
+        "-o", f"UserKnownHostsFile={KNOWN_HOSTS}",
         "-p", str(port), "-i", key, f"{user.strip()}@{host.strip()}", REMOTE_INSPECT,
     ]
 
@@ -337,9 +394,10 @@ if __name__ == "__main__":  # python3 importer.py plan saida-do-docker-inspect.j
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_plan = sub.add_parser("plan", help="mostra o plano, sem senhas")
     p_plan.add_argument("arquivo")
-    p_copy = sub.add_parser("copy", help="gera o roteiro de cópia de um app")
+    p_copy = sub.add_parser("copy", help="mostra o roteiro de cópia de um app")
     p_copy.add_argument("arquivo")
     p_copy.add_argument("app_id")
+    p_copy.add_argument("origem", help="usuario@servidor-antigo")
     args = parser.parse_args()
     with open(args.arquivo, encoding="utf-8") as fh:
         found = plan(parse(fh.read()))
@@ -350,4 +408,4 @@ if __name__ == "__main__":  # python3 importer.py plan saida-do-docker-inspect.j
         entry = next((e for e in found["apps"] if e["app_id"] == args.app_id), None)
         if entry is None:
             sys.exit(f"App {args.app_id} não está no arquivo")
-        sys.stdout.write(copy_script(entry))
+        sys.stdout.write(transfer_script(entry, args.origem, 22, False))

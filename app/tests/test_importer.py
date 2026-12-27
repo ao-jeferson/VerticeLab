@@ -125,16 +125,45 @@ class PlanTest(unittest.TestCase):
         self.assertTrue(any("Docker" in w for w in entry["warnings"]))
 
 
-class CopyScriptTest(unittest.TestCase):
-    def test_script_copies_bind_and_volume_and_keeps_stop_commented(self):
+class TransferScriptTest(unittest.TestCase):
+    def test_script_copies_bind_and_volume_inside_helper(self):
         entry = importer.plan([container("exemplo-app")])["apps"][0]
-        script = importer.copy_script(entry)
-        self.assertIn('ORIGEM="${ORIGEM:?', script)
+        script = importer.transfer_script(entry, "usuario@antigo", 22, False)
         self.assertIn("rsync -a --numeric-ids", script)
         self.assertIn("/mnt/antigo/exemplo/", script)
+        self.assertIn("/dest/config", script)
         self.assertIn("docker cp exemplo-app:/var/cache/app/. -", script)
-        stop = [line for line in script.splitlines() if "docker stop" in line]
-        self.assertTrue(stop and all(line.startswith("#") for line in stop))
+        self.assertIn("/run/import/key", script)
+        self.assertNotIn("docker stop", script)  # sem corte, a origem não é parada
+
+    def test_stop_only_when_asked(self):
+        entry = importer.plan([container("exemplo-app")])["apps"][0]
+        script = importer.transfer_script(entry, "usuario@antigo", 22, True)
+        self.assertIn("docker stop exemplo-app", script)
+
+    def test_run_transfer_fails_with_reason_when_helper_fails(self):
+        import types
+        from unittest import mock
+        entry = importer.plan([container("exemplo-app")])["apps"][0]
+        client = mock.MagicMock()
+        cont = client.containers.create.return_value
+        cont.exec_run.return_value = (2, b"rsync: connection refused\n")
+        with self.assertRaises(ValueError) as ctx:
+            importer.run_transfer(client, entry, "usuario@antigo", 22, "KEY", False)
+        self.assertIn("connection refused", str(ctx.exception))
+        cont.remove.assert_called_once()
+        # a chave vai só para o helper, por put_archive
+        self.assertTrue(cont.put_archive.called)
+
+    def test_run_transfer_ok_and_skips_apps_without_data(self):
+        from unittest import mock
+        entry = importer.plan([container("exemplo-app")])["apps"][0]
+        client = mock.MagicMock()
+        client.containers.create.return_value.exec_run.return_value = (0, b"")
+        self.assertEqual(importer.run_transfer(client, entry, "usuario@antigo", 22, "KEY"), "copiado")
+        bare = importer.plan([container("exemplo-app", mounts=[])])["apps"][0]
+        self.assertEqual(importer.run_transfer(mock.MagicMock(), bare, "usuario@antigo", 22, "KEY"), "")
+
 
 
 class SshTest(unittest.TestCase):

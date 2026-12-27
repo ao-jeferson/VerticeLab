@@ -17,6 +17,7 @@
   let plan = null;
   let selected = [];
   let acceptRisks = false;
+  let stopSource = false;
   let busy = '';
   let results = null;
 
@@ -47,7 +48,7 @@
 
   function body() {
     return mode === 'ssh'
-      ? { host, user, port: Number(port), apps: selected, accept_risks: acceptRisks }
+      ? { host, user, port: Number(port), apps: selected, accept_risks: acceptRisks, parar_origem: stopSource }
       : { inspect: pasted, apps: selected, accept_risks: acceptRisks };
   }
 
@@ -135,7 +136,8 @@
       {/each}
     </ul>
     <label class="field check"><input type="checkbox" bind:checked={acceptRisks} /> Confirmo o acesso que os apps escolhidos ganham no servidor</label>
-    <p class="warn">O painel ainda não copia os dados sozinho: copie os dados de cada app antes de publicar. Publicar sem copiar deixa o app com dados vazios.</p>
+    <p class="muted">Os dados de cada app são copiados pelo painel antes de publicar. Sem o corte abaixo, o container antigo continua rodando.</p>
+    {#if mode === 'ssh'}<label class="field check"><input type="checkbox" bind:checked={stopSource} /> Parar o container na máquina antiga antes de copiar (corte)</label>{/if}
     <button class="vl-btn" disabled={busy === 'apply' || !selected.length} on:click={apply}>
       {#if busy === 'apply'}<Loading inline />{/if} Publicar {selected.length} app(s)
     </button>
