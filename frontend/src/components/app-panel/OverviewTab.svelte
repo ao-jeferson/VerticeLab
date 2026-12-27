@@ -6,6 +6,7 @@
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import DataWarning from '../DataWarning.svelte';
   import AddressCheck from '../AddressCheck.svelte';
+  import RouteForm from './RouteForm.svelte';
   import RemoveApp from '../RemoveApp.svelte';
   import RemoveShortcut from './RemoveShortcut.svelte';
   import AppUsage from './AppUsage.svelte';
@@ -37,6 +38,7 @@
 </dl>
 
 {#if isAdmin && inGit && running && app.url?.startsWith('https://')}{#key app.id}<AddressCheck name={app.id} url={app.url} />{/key}{/if}
+{#if isAdmin && inGit && app.url?.startsWith('https://')}<RouteForm {app} />{/if}
 
 {#if app.containers.length}
   <h3>Containers</h3>
