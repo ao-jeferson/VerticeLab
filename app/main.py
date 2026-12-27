@@ -2314,6 +2314,7 @@ class ImportRequest(BaseModel):
     inspect: str = Field(max_length=5_000_000)  # saída do docker inspect da máquina antiga
     apps: list[str] = []  # só para publicar: os app_id escolhidos na tela
     accept_risks: bool = False
+    parar_origem: bool = False  # para o container antigo antes de copiar (o corte)
 
 
 def _import_plan(text: str) -> dict:
@@ -2336,6 +2337,7 @@ class ImportSsh(BaseModel):
     port: int = Field(default=22, ge=1, le=65535)
     apps: list[str] = []
     accept_risks: bool = False
+    parar_origem: bool = False  # para o container antigo antes de copiar (o corte)
 
 
 IMPORT_KEY = Path(os.getenv("IMPORT_SSH_KEY", "/app/data/import_key"))
@@ -2401,8 +2403,19 @@ def import_ssh_apply(req: ImportSsh, request: Request):
     chosen = [e for e in result["apps"] if e["status"] == "pronto" and e["app_id"] in set(req.apps)]
     if not chosen:
         raise HTTPException(status_code=400, detail="Nenhum app pronto para importar foi escolhido")
+    source = f"{req.user.strip()}@{req.host.strip()}"
+    key_text = IMPORT_KEY.read_text(encoding="utf-8")
     published, failed = [], []
     for entry in chosen:
+        # Primeiro os dados, depois o app: o deploy só sobe com as pastas já preenchidas.
+        try:
+            importer.run_transfer(docker.from_env(), entry, source, req.port, key_text, req.parar_origem)
+        except ValueError as exc:
+            failed.append({"app": entry["app_id"], "motivo": str(exc)})
+            continue
+        except Exception as exc:
+            failed.append({"app": entry["app_id"], "motivo": f"Não deu para copiar os dados: {exc}"})
+            continue
         try:
             publish_app(PublishRequest(**entry["publish"], accept_risks=req.accept_risks), request)
             published.append(entry["app_id"])
@@ -2423,6 +2436,9 @@ def import_apply(req: ImportRequest, request: Request):
         raise HTTPException(status_code=400, detail="Nenhum app pronto para importar foi escolhido")
     published, failed = [], []
     for entry in chosen:
+        if entry["data"]:
+            failed.append({"app": entry["app_id"], "motivo": "Tem pastas de dados: importe por SSH, para copiar os dados antes de publicar."})
+            continue
         try:
             publish_app(PublishRequest(**entry["publish"], accept_risks=req.accept_risks), request)
             published.append(entry["app_id"])

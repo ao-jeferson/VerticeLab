@@ -12,7 +12,7 @@ RUN npm run build
 # ---- estágio 2: backend FastAPI + front compilado + legado ----
 FROM python:3.12-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends git smartmontools && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends git smartmontools openssh-client && rm -rf /var/lib/apt/lists/*
 
 # Cliente Docker e plugin compose, para o assistente subir as dependências
 # (usa o socket montado em verticelab-ui). Binários das imagens oficiais.
