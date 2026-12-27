@@ -2,18 +2,14 @@
 
 ## Não lançado
 
-### Novidades
-- **Traefik com a senha do administrador:** o Traefik leva o mesmo arquivo de usuário e senha do Kopia (hash, sem senha em texto). O dashboard segue desligado e sem rota pública.
-- **Início arrastável para apps** (PR #129): os cards de apps da Início podem ser reordenados arrastando. A ordem vale só para a conta de quem arrasta.
-
 ## v4.3.0 — 27/12/2026
 
-Funções novas desde a 4.2.0: importação de containers de outro servidor, notificações com tipos e não lidas, barra de andamento nos processos longos, atalhos na Operação e a seção Widgets em Configurações.
+Funções novas desde a 4.2.0: importação de containers de outro servidor, notificações com tipos e não lidas, barra de andamento nos processos longos, atalhos na Operação, a seção Widgets em Configurações, a Início arrastável e o Traefik com a senha do administrador.
 
 ### Resumo
 - **Importar de outro servidor:** em Configurações > Avançadas, o painel lê os containers de outra máquina por SSH (só leitura) ou pela saída colada de `docker inspect`, mostra um plano sem senhas e publica os apps escolhidos. Senhas vão para o Komodo; dados ficam em `/srv/stacks/<app>`.
 - **Notificações:** cada item tem tipo, ícone e cor. O sino mostra a quantidade de não lidas.
-- **Barra de andamento:** teste SMART, backup, restauração e atualização de app mostram o progresso.
+- **Barra de andamento:** teste SMART mostra a porcentagem do disco; o download da imagem numa atualização mostra a porcentagem; backup e restauração mostram só a etapa.
 - **Atalhos na Operação:** cada container tem Detalhes, Configurações e Logs (Logs só para administrador).
 - **Widgets em Configurações:** seção para subir, descer, remover e adicionar widgets do Início.
 
@@ -24,13 +20,14 @@ Funções novas desde a 4.2.0: importação de containers de outro servidor, not
 
 ### Limitações conhecidas
 - **Importação não testada em servidor real:** a cópia de dados por SSH foi testada com testes automáticos, não com outra máquina.
-- **Barra de andamento:** backup, restauração e atualização mostram só a etapa, sem porcentagem, porque o servidor não informa número.
+- **Barra de andamento:** backup, restauração e limpeza do Docker mostram só a etapa, sem porcentagem: o Kopia e o Docker não informam número que o painel consiga ler com segurança.
 - **Domínio com HTTPS segue experimental**, como nas versões anteriores.
 
 ### Novidades
 - **Importar containers de outro servidor** (PR #120): leitura por SSH ou `docker inspect`, plano sem senhas e publicação pelo mesmo caminho da Loja.
 - **Notificações com tipos** (PR #124): ícones e cores por tipo, detalhes do item, contador de não lidas.
-- **Barra de andamento** (PR #126): componente de progresso, usado no teste SMART, backup, restauração e atualização.
+- **Barra de andamento** (PR #126 e PR #131): componente de progresso, usado no teste SMART, no download da imagem e nas etapas de backup, restauração e atualização.
+- **Início arrastável para apps** (PR #129): os cards de apps da Início podem ser reordenados arrastando. A ordem vale só para a conta de quem arrasta.
 - **Atalhos na Operação** (PR #125): Detalhes, Configurações e Logs em cada container.
 - **Seção Widgets em Configurações** (PR #127): escolher e ordenar os widgets do Início.
 
