@@ -3,6 +3,31 @@
 ## Não lançado
 
 ### Novidades
+- Nada ainda.
+
+## v4.1.0 — 27/12/2026
+
+Primeira versão de produção com as funções novas da 4.0.0 em diante: atualização do próprio VerticeLab, atualização dos apps com backup e volta automática, notas de versão e endereço dos apps pela Cloudflare.
+
+### Resumo
+- **Atualização pelas releases:** o painel avisa uma vez por semana quando sai versão nova e instala com a senha de administrador, com cópia do banco e dos dados antes.
+- **Atualização dos apps:** avisa, faz backup e volta sozinha se o app não abrir depois de trocar a versão.
+- **Loja mais segura:** só mostra apps com imagem confirmada e compose pronto, e confere as variáveis antes de publicar.
+- **Notas de versão** em Configurações > Servidor.
+
+### Antes de atualizar
+- **Instalação feita por `git clone`:** a atualização pelo painel exige o clone (o `git pull` do guia). Instalação a partir da pasta do zip segue pelo terminal: `git pull` e `sudo bash install.sh`.
+- **Primeira vez com esta tela:** a passagem para a 4.1.0 é pelo terminal. Depois disso, as próximas atualizações podem ser feitas pelo painel.
+- **Quem está na v3.5.0 ou anterior:** faça uma instalação nova, como na 4.0.0.
+
+### Limitações conhecidas
+- **Atualização pelo painel não testada com Docker real na VM:** foi testada com Docker local (4.0.0 para 4.0.1 e volta automática de 4.0.1 para 4.0.2 quebrada). A VM ainda não passou por ela.
+- **Domínio com HTTPS é experimental:** nem o Cloudflare Tunnel nem o Let's Encrypt foram testados com domínio real.
+- **Instalação do zero** não foi repetida com esta versão.
+- **Sensores e SMART** ainda não foram conferidos em um servidor físico.
+- **Backup no mesmo servidor:** o destino padrão é `/srv/backups`, que não protege contra a perda do disco.
+
+### Novidades
 - **Explorador de arquivos:** na tela Arquivos, a pasta aberta tem busca por nome (sem diferença de maiúsculas e acentos) e ordenação por nome, tamanho ou data. Pastas ficam sempre primeiro. Nada muda no servidor: as regras de acesso continuam em `app/host_files.py`.
 - **Notas de versão:** em Configurações > Servidor, a seção Notas de versão mostra a versão em uso, as anteriores e a próxima, lidas do CHANGELOG e das releases do GitHub. A versão em uso fica aberta.
 - **Atualização do VerticeLab pelas releases:** em Configurações > Servidor, o painel mostra a versão nova, lida do GitHub, e confere uma vez por semana. Atualizar pede a senha de administrador. Antes, o banco e os dados do painel são copiados; se a versão nova não responder, o painel volta sozinho à anterior. Os apps não são recriados. Exige instalação feita por `git clone` (o `git pull` do guia).
