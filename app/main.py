@@ -2685,10 +2685,15 @@ def _app_host_port(req: PublishRequest) -> int:
     return port
 
 
+def _https_container_port(req: PublishRequest) -> Optional[int]:
+    """Porta HTTPS do container, quando o catálogo diz que o app só abre nela (certificado próprio)."""
+    app = _app_details(req.app_id)
+    return app["https_port"] if app.get("https_port") and req.port == app.get("port") else None
+
+
 def _direct_container_port(req: PublishRequest) -> int:
     """Porta do container para abrir por IP: a HTTPS do app, quando o catálogo diz que ele precisa dela."""
-    app = _app_details(req.app_id)
-    return app["https_port"] if app.get("https_port") and req.port == app.get("port") else req.port
+    return _https_container_port(req) or req.port
 
 
 def _build_app_compose(req: PublishRequest) -> str:
@@ -2730,11 +2735,20 @@ def _build_app_compose(req: PublishRequest) -> str:
     if on_host:
         expose = ""  # O app abre as portas direto no servidor; o Traefik não o alcança por nome.
     elif DOMAIN:
+        # App que só abre em HTTPS na porta dele (ex.: Calibre): o Traefik fala HTTPS com ele,
+        # aceitando o certificado próprio do app, que não é de uma autoridade pública.
+        secure = _https_container_port(req)
+        tls_labels = (
+            f'\n      - "traefik.http.services.{req.app_id}.loadbalancer.server.scheme=https"'
+            f'\n      - "traefik.http.serversTransports.{req.app_id}-tls.insecureSkipVerify=true"'
+            f'\n      - "traefik.http.services.{req.app_id}.loadbalancer.serversTransport={req.app_id}-tls@docker"'
+            if secure else ""
+        )
         expose = f"""    labels:
       - "traefik.enable=true"
       - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
 {router}
-      - "traefik.http.services.{req.app_id}.loadbalancer.server.port={req.port}"{mw_label}{rl_labels}
+      - "traefik.http.services.{req.app_id}.loadbalancer.server.port={secure or req.port}"{tls_labels}{mw_label}{rl_labels}
 """
         if opts.ports:
             expose += "    ports:\n" + app_options.port_lines(opts)
