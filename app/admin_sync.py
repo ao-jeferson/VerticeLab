@@ -3,7 +3,9 @@
 O VerticeLab só conhece a senha em texto quando ela é digitada: ao criar a conta, ao trocar,
 ao recuperar e a cada login. Nesses momentos sync_admin_password confere os dois painéis e
 corrige o que estiver diferente, então uma falha se resolve no login seguinte.
-- Komodo: UpdateUserPassword, com a API key do VerticeLab ou com uma senha que ainda entre.
+- Komodo: o usuário passa a ser o administrador principal (o digitado no assistente), com a mesma
+  senha. Quem entrou antes com `admin` é renomeado. Acesso pela API key do VerticeLab ou por uma
+  senha que ainda entre.
 - Kopia: lê usuário e hash bcrypt de infra/kopia/htpasswd; ao mudar, o container é recriado.
 
 A senha nunca é gravada em texto. Falhas viram avisos devolvidos a quem chamou.
@@ -20,7 +22,8 @@ import docker
 import httpx
 
 KOMODO_API_URL = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120").rstrip("/")
-KOMODO_ADMIN_USER = os.getenv("KOMODO_INIT_ADMIN_USERNAME", "admin")
+# Usuário que o Komodo cria na instalação. Vira o administrador principal do VerticeLab na primeira sincronização.
+KOMODO_INIT_USER = os.getenv("KOMODO_INIT_ADMIN_USERNAME", "admin")
 KOMODO_API_KEY_NAME = "verticelab"
 KOMODO_CONTAINER = os.getenv("VERTICELAB_KOMODO_CONTAINER", "verticelab-komodo-core")
 KOPIA_CONTAINER = os.getenv("VERTICELAB_KOPIA_CONTAINER", "verticelab-kopia")
@@ -86,10 +89,10 @@ def stored_komodo_credentials() -> tuple[str, str]:
     return values.get("KOMODO_API_KEY", ""), values.get("KOMODO_API_SECRET", "")
 
 
-def _komodo_login(client: httpx.Client, password: str) -> str:
+def _komodo_login(client: httpx.Client, username: str, password: str) -> str:
     r = client.post(
         f"{KOMODO_API_URL}/auth/LoginLocalUser",
-        json={"username": KOMODO_ADMIN_USER, "password": password},
+        json={"username": username, "password": password},
     )
     if r.status_code != 200:
         raise KomodoError(f"login recusado (HTTP {r.status_code})")
@@ -126,8 +129,13 @@ def create_komodo_key(client: httpx.Client, jwt: str) -> tuple[str, str]:
     return key, secret
 
 
-def _komodo_admin_headers(client: httpx.Client, passwords: list[str]) -> dict:
-    """Acesso como o admin do Komodo: pela API key do VerticeLab ou por uma senha que ainda entre."""
+def _komodo_admin_session(client: httpx.Client, username: str, passwords: list[str]) -> tuple[dict, str]:
+    """Acesso como o admin do Komodo e o nome que ele tem hoje.
+
+    Pela API key do VerticeLab, se ela for de um dos nomes conhecidos (o digitado ou o de instalação);
+    senão, por uma senha que ainda entre.
+    """
+    known = list(dict.fromkeys([username, KOMODO_INIT_USER]))
     key, secret = stored_komodo_credentials()
     if key and secret:
         headers = {"X-API-KEY": key, "X-API-SECRET": secret}
@@ -135,25 +143,28 @@ def _komodo_admin_headers(client: httpx.Client, passwords: list[str]) -> dict:
             user = _komodo_typed(client, headers, "auth", "GetUser", {})
         except KomodoError:
             user = {}
-        # UpdateUserPassword troca a senha do dono da chave: ele precisa ser o admin.
-        if user.get("username") == KOMODO_ADMIN_USER:
-            return headers
-    for password in filter(None, passwords):
-        try:
-            return _jwt_headers(_komodo_login(client, password))
-        except KomodoError:
-            continue
+        # UpdateUserPassword e UpdateUserUsername mexem no dono da chave: ele precisa ser o admin.
+        if user.get("username") in known:
+            return headers, user["username"]
+    for name in known:
+        for password in filter(None, passwords):
+            try:
+                return _jwt_headers(_komodo_login(client, name, password)), name
+            except KomodoError:
+                continue
     raise KomodoError("nem a API key nem as senhas conhecidas entraram; ajuste a senha do admin no próprio Komodo")
 
 
-def _sync_komodo(password: str, previous: str) -> None:
+def _sync_komodo(username: str, password: str, previous: str) -> None:
     with httpx.Client(timeout=15.0) as client:
         try:
-            jwt = _komodo_login(client, password)
+            jwt = _komodo_login(client, username, password)
         except KomodoError:
-            headers = _komodo_admin_headers(client, [previous, read_setting("KOMODO_INIT_ADMIN_PASSWORD")])
+            headers, current = _komodo_admin_session(client, username, [previous, read_setting("KOMODO_INIT_ADMIN_PASSWORD")])
+            if current != username:
+                _komodo_typed(client, headers, "write", "UpdateUserUsername", {"username": username})
             _komodo_typed(client, headers, "write", "UpdateUserPassword", {"password": password})
-            jwt = _komodo_login(client, password)
+            jwt = _komodo_login(client, username, password)
         if not all(stored_komodo_credentials()):
             create_komodo_key(client, jwt)
 
@@ -234,7 +245,7 @@ def _sync_kopia(password: str, container) -> None:
         write_setting("KOPIA_PASSWORD", "")
 
 
-def sync_admin_password(password: str, previous: str = "") -> list[str]:
+def sync_admin_password(username: str, password: str, previous: str = "") -> list[str]:
     """Leva a senha do VerticeLab ao Komodo e ao Kopia. Devolve avisos do que não foi sincronizado.
 
     O que ainda não foi instalado não gera aviso: o login seguinte à instalação sincroniza.
@@ -253,7 +264,7 @@ def sync_admin_password(password: str, previous: str = "") -> list[str]:
     warnings: list[str] = []
     try:
         if installed(KOMODO_CONTAINER):
-            _sync_komodo(password, previous)
+            _sync_komodo(username, password, previous)
     except httpx.TransportError:
         warnings.append("Komodo não sincronizado: ele não respondeu. O próximo login no painel tenta de novo.")
     except (KomodoError, httpx.HTTPError, docker.errors.DockerException, OSError, RuntimeError) as exc:

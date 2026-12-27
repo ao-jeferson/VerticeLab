@@ -3765,7 +3765,7 @@ def _sync_panels(username: str, password: str, previous: str = "") -> list[str]:
         user = authn.check_credentials(username, password)
         if not user or user["must_change_password"] or not authn.is_main_admin(username):
             return []
-        warnings = admin_sync.sync_admin_password(password, previous)
+        warnings = admin_sync.sync_admin_password(username, password, previous)
     for warning in warnings:
         _log_activity("auth", warning)
         print(f"[senha] {warning}", flush=True)
