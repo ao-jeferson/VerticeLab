@@ -105,6 +105,33 @@ class CloudflareTest(unittest.TestCase):
             self.assertEqual(api.post("/api/cloudflare/address", json={"host": HOST, "code": plan["code"]}).status_code, 200)
         self.assertEqual(len(fake.records), 1)
 
+    def test_automatico_cria_sem_trocar_e_pede_confirmacao_quando_troca(self):
+        cfg = {"cloudflare_tunnel_token": TUNNEL, "exposure": "tunnel", "cloudflare_api_token": "t" * 40}
+        app = FastAPI()
+        app.include_router(cloudflare_api.router(lambda r: {"username": "dona"}, lambda: cfg, cfg.update, lambda: "exemplo.com", lambda *a: None))
+        api = TestClient(app)
+        # Caso 1: endereço novo, nada a trocar: cria sozinho.
+        fake = Fake([END])
+        real = lambda token: httpx.Client(transport=httpx.MockTransport(fake), headers={"Authorization": f"Bearer {token}"})  # noqa: E731
+        with mock.patch.object(cloudflare, "connect", real):
+            done = api.post("/api/cloudflare/address/auto", json={"host": HOST}).json()
+            self.assertEqual(done["status"], "created")
+            self.assertEqual(len(fake.records), 1)
+            # Segunda vez: já está certo, nada a fazer.
+            self.assertEqual(api.post("/api/cloudflare/address/auto", json={"host": HOST}).json()["status"], "ok")
+        # Caso 2: o DNS aponta para outro túnel: não grava, pede confirmação.
+        other = [{"id": "r1", "type": "CNAME", "name": HOST, "content": "outro.cfargotunnel.com", "proxied": True}]
+        fake = Fake([END], other)
+        real = lambda token: httpx.Client(transport=httpx.MockTransport(fake), headers={"Authorization": f"Bearer {token}"})  # noqa: E731
+        with mock.patch.object(cloudflare, "connect", real):
+            done = api.post("/api/cloudflare/address/auto", json={"host": HOST}).json()
+            self.assertEqual(done["status"], "confirm")
+            self.assertIn("outro túnel", done["replaces"][0])
+            self.assertEqual(fake.writes, [])
+        # Caso 3: sem token da API, o automático recusa (a tela mostra o formulário).
+        cfg.pop("cloudflare_api_token")
+        self.assertEqual(api.post("/api/cloudflare/address/auto", json={"host": HOST}).status_code, 409)
+
 
 if __name__ == "__main__":
     unittest.main()
