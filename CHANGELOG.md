@@ -3,6 +3,7 @@
 ## Não lançado
 
 ### Novidades
+- **Explorador de arquivos:** na tela Arquivos, a pasta aberta tem busca por nome (sem diferença de maiúsculas e acentos) e ordenação por nome, tamanho ou data. Pastas ficam sempre primeiro. Nada muda no servidor: as regras de acesso continuam em `app/host_files.py`.
 - **Notas de versão:** em Configurações > Servidor, a seção Notas de versão mostra a versão em uso, as anteriores e a próxima, lidas do CHANGELOG e das releases do GitHub. A versão em uso fica aberta.
 - **Atualização do VerticeLab pelas releases:** em Configurações > Servidor, o painel mostra a versão nova, lida do GitHub, e confere uma vez por semana. Atualizar pede a senha de administrador. Antes, o banco e os dados do painel são copiados; se a versão nova não responder, o painel volta sozinho à anterior. Os apps não são recriados. Exige instalação feita por `git clone` (o `git pull` do guia).
 - **Loja só com apps verificados:** app sem imagem confirmada no registro ou sem compose pronto não aparece mais. São 650, de 2.271 listados no selfh.st.

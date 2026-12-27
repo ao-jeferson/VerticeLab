@@ -1,9 +1,9 @@
 <script>
   // Arquivos do servidor, dentro das pastas liberadas. Só administradores; as regras ficam em app/host_files.py.
   import { onMount } from 'svelte';
-  import { ChevronRight, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, MoreVertical, RotateCw, Upload } from 'lucide-svelte';
+  import { ChevronRight, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, MoreVertical, RotateCw, Search, Upload } from 'lucide-svelte';
   import { api } from '../../lib/api.js';
-  import { breadcrumbs, isImage, joinPath, rootOf } from '../../lib/files.js';
+  import { breadcrumbs, filterEntries, isImage, joinPath, rootOf, SORTS, sortEntries } from '../../lib/files.js';
   import { formatBytes } from '../../lib/format.js';
   import { fileDraft, filesPath } from '../store.js';
   import Loading from '../../components/Loading.svelte';
@@ -20,6 +20,7 @@
   let selected = null; // item com as ações abertas
   let uploading = null, uploadLimit = 0, picker, dragging = false;
   let request = 0;
+  let query = '', sort = 'name'; // busca e ordem só valem para a pasta aberta
 
   async function open(path) {
     const mine = ++request;
@@ -94,6 +95,7 @@
 
   onMount(start);
 
+  $: shown = dir ? sortEntries(filterEntries(dir.entries, query), sort) : [];
   $: root = dir && rootOf(dir.path, roots);
   $: crumbs = root ? breadcrumbs(dir.path, root) : [];
 </script>
@@ -142,8 +144,21 @@
     {#if loading && !dir}
       <Loading text="Lendo a pasta…" />
     {:else if dir}
+      {#if dir.entries.length > 1}
+        <div class="tools">
+          <label class="search"><span class="vl-sr-only">Buscar nesta pasta</span>
+            <Search size={14} aria-hidden="true" />
+            <input class="vl-input" type="search" placeholder="Buscar nesta pasta" autocomplete="off" spellcheck="false" bind:value={query} />
+          </label>
+          <label class="sort"><span>Ordenar por</span>
+            <select class="vl-input" bind:value={sort}>
+              {#each SORTS as s (s.key)}<option value={s.key}>{s.label}</option>{/each}
+            </select>
+          </label>
+        </div>
+      {/if}
       <ul class="entries" class:loading aria-busy={loading}>
-        {#each dir.entries as e (e.kind + e.name)}
+        {#each shown as e (e.kind + e.name)}
           <li class:managed={manageable(e)}>
             <button type="button" class="entry" disabled={loading || locked(e)} title={locked(e) ? reason(e) : undefined} on:click={() => openEntry(e)}>
               <span class="icon" class:folder={e.kind === 'dir'}>
@@ -157,7 +172,8 @@
           </li>
         {/each}
       </ul>
-      {#if !dir.entries.length}<div class="vl-empty"><Folder size={22} /><p>Pasta vazia.</p></div>{/if}
+      {#if !dir.entries.length}<div class="vl-empty"><Folder size={22} /><p>Pasta vazia.</p></div>
+      {:else if !shown.length}<p class="muted">Nenhum item com “{query}” nesta pasta.</p>{/if}
       {#if dir.truncated}<p class="muted">A pasta tem itens demais. Mostrando {dir.entries.length} deles.</p>{/if}
     {:else if !roots.length && !error}
       <div class="vl-empty"><FolderCog size={22} /><p>Nenhuma pasta liberada. Escolha em Pastas liberadas.</p></div>
@@ -182,6 +198,10 @@
   p { margin: 0; }
   .page-head p, .muted { font-size: 13px; color: var(--vl-text-muted); }
   .roots, .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .search { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; color: var(--vl-text-muted); }
+  .search input { flex: 1; min-width: 0; }
+  .sort { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vl-text-muted); }
   .roots .active { border-color: var(--vl-accent); color: var(--vl-accent-text); }
   .panel { padding: 16px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
