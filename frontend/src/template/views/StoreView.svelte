@@ -93,7 +93,7 @@
   // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
   let app = null, detail = null, form = null;
   let unsaved = null, removed = '', installed = false;
-  let dataWarning = null, risks = [], check = null, reading = false, published = false;
+  let dataWarning = null, risks = [], check = null, reading = false, published = false, customName = false;
   let tab = 'form', yaml = '', formEl, editor;
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
   // Editado à mão: o arquivo da aba YAML vale no lugar do que o formulário geraria.
@@ -123,7 +123,7 @@
       .catch(() => { if (app === item) detail = {}; });
     // Publicado antes: abre com as escolhas que estão no Git, para não perder nenhuma ao publicar de novo.
     api(`/api/apps/${encodeURIComponent(item.id)}/options`)
-      .then((r) => { if (app === item && r.current) { form = installFromPublished(item, r.current); published = true; } })
+      .then((r) => { if (app === item && r.current) { form = installFromPublished(item, r.current); published = true; customName = !!r.current.subdomain && r.current.subdomain !== item.id; } })
       .catch((e) => { if (app === item) error = `Não foi possível ler a instalação atual deste app. ${e.message}`; })
       .finally(() => { if (app === item) reading = false; });
   }
@@ -309,7 +309,12 @@
           <label>Porta no servidor<input class="vl-input" type="number" min="1" max="65535" placeholder="Automática" bind:value={form.options.host_port} /></label>
           {/if}
           {#if !byIp}
-          <label>Subdomínio<input class="vl-input" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" /></label>
+          <fieldset class="st-name">
+            <legend>Endereço</legend>
+            <label><input type="radio" name="nome-rota" checked={!customName} on:change={() => { customName = false; form.subdomain = app.id; }} /> Nome padrão: {app.id}.{list?.domain ?? 'seu domínio'}</label>
+            <label><input type="radio" name="nome-rota" checked={customName} on:change={() => (customName = true)} /> Outro nome</label>
+            {#if customName}<input class="vl-input" aria-label="Outro nome do endereço" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" />{/if}
+          </fieldset>
           {#if !noAuthelia}
           <label>Acesso
             <select class="vl-select" bind:value={form.auth_mode}>
@@ -391,7 +396,7 @@
             {result.message}
             {#if result.url && !checksAddress}<span class="st-address">Endereço: <a href={result.url} target="_blank" rel="noopener">{result.url}</a></span>{/if}
           </p>
-          {#if checksAddress}<AddressCheck name={app.id} url={result.url} patience={30000} />{/if}
+          {#if checksAddress}<AddressCheck name={app.id} url={result.url} auto patience={30000} />{/if}
           <div class="st-actions">
             <button class="vl-btn vl-btn-primary" type="button" on:click={() => onOpenApps(app.id)}>Ver em Apps</button>
             <button class="vl-btn" type="button" on:click={close}>Voltar à Loja</button>

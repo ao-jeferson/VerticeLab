@@ -1069,8 +1069,7 @@ async def _check_route_health(url: str) -> dict:
     try:
         async with httpx.AsyncClient(timeout=2.0, follow_redirects=True) as client:
             r = await client.get(url)
-            ok = r.status_code < 400
-            res = {"ok": ok, "code": r.status_code}
+            res = {"ok": app_route.responds(r.status_code), "code": r.status_code}
     except Exception:
         res = {"ok": False, "code": 0}
     ROUTES_HEALTH_CACHE[url] = (now, res)
@@ -3905,7 +3904,7 @@ def _sync_panels(username: str, password: str, previous: str = "") -> list[str]:
         user = authn.check_credentials(username, password)
         if not user or user["must_change_password"] or not authn.is_main_admin(username):
             return []
-        warnings = admin_sync.sync_admin_password(password, previous)
+        warnings = admin_sync.sync_admin_password(username, password, previous)
     for warning in warnings:
         _log_activity("auth", warning)
         print(f"[senha] {warning}", flush=True)

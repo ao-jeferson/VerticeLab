@@ -1,6 +1,8 @@
 <script>
   import Modal from './Modal.svelte';
+  import { onDestroy } from 'svelte';
   import Loading from './Loading.svelte';
+  import Progress from './Progress.svelte';
   import { system, smart, me } from '../lib/live.js';
   import { apiPost } from '../lib/api.js';
   import { formatWhen } from '../lib/versions.js';
@@ -15,6 +17,13 @@
   $: smartFailed = $smart.error || $smart.data?.message;
   $: smartOf = (name) => $smart.data?.disks?.find((x) => x.name === name) ?? (smartFailed ? { state: 'error' } : null);
 
+  // Enquanto algum teste roda, a leitura do SMART volta a cada 3 s, para a barra andar (o painel lê a cada 15 s).
+  $: anyTestRunning = ($smart.data?.disks ?? []).some((x) => x.test?.running);
+  let fastTimer = null;
+  $: if (anyTestRunning && !fastTimer) fastTimer = setInterval(() => smart.refresh(), 3000);
+  $: if (!anyTestRunning && fastTimer) { clearInterval(fastTimer); fastTimer = null; }
+  onDestroy(() => { if (fastTimer) clearInterval(fastTimer); });
+
   // Início do teste por disco: { busy } ou { text, failed }.
   let asked = {};
   async function startTest(name, kind) {
@@ -22,6 +31,7 @@
     try {
       await apiPost(`/api/disks/${encodeURIComponent(name)}/smart-test`, { kind });
       asked = { ...asked, [name]: { text: `${TEST_LABELS[kind]} iniciado. O disco segue em uso, e o resultado aparece aqui.` } };
+      smart.refresh();
     } catch (e) {
       asked = { ...asked, [name]: { text: e.message, failed: true } };
     }
@@ -87,7 +97,8 @@
       {/if}
 
       {#if x?.test?.running}
-        <p class="note"><Loading inline text={`Teste SMART em andamento${x.test.progress != null ? `: ${x.test.progress}%` : '…'}`} /></p>
+        <p class="note">Teste SMART em andamento. O disco segue em uso.</p>
+        <Progress value={x.test.progress} label={`Teste SMART em ${d.device}`} />
       {:else if x?.test?.available}
         <p class="note">
           {#if x.test.last}Último teste, com {x.test.last.hours} h de uso: {x.test.last.passed ? 'concluído sem erros' : x.test.last.detail || 'não concluído'}.{:else}Nenhum teste SMART registrado.{/if}
