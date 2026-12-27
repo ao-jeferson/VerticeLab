@@ -2,11 +2,35 @@
 
 ## Não lançado
 
+## v4.4.0-rc.1 — candidata (27/12/2026)
+
+Candidata para conferência. Ainda não é a versão estável: a 4.4.0 final sai depois da conferência na VM e da aprovação do Jeferson.
+
+### Resumo
+- **Início com grupos:** em Organizar apps, crie grupos com nome e arraste os cards entre eles. O layout do Início fica salvo na conta e vale em todos os aparelhos.
+- **Início arrastável:** os cards de apps podem ser reordenados por arrasto ou pelas setas, também pelo teclado.
+- **Download de imagem com porcentagem:** a atualização de um app mostra o avanço das camadas baixadas.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores. Não precisa de passo manual.
+- **Layout do Início:** a ordem que estava só no navegador passa para a conta na primeira vez que ela abrir o Início. Nada se perde.
+
+### Limitações conhecidas
+- **Não conferida na VM:** esta candidata não foi testada numa instalação de VM. Ela foi verificada com testes automáticos (backend e painel) e com o navegador, com API simulada.
+- **Arrastar no celular:** arrastar com o dedo não funciona; use as setas.
+- **Renomear grupo:** ainda não tem tela; apagar e criar de novo resolve.
+- **Domínio com HTTPS segue experimental**, como nas versões anteriores.
+
 ### Novidades
 - **Porcentagem no download da imagem** (PR #131): a barra de uma atualização de app mostra o avanço das camadas baixadas.
 - **Início arrastável para apps** (PR #129): os cards de apps do Início podem ser reordenados arrastando, ou pelas setas.
 - **Grupos no Início** (PR #137): em Organizar apps, crie grupos com nome, arraste cards entre grupos, reordene e apague grupos. Apagar um grupo não apaga os apps.
 - **Layout salvo na conta** (PR #137): a ordem e os grupos do Início ficam no servidor, por conta, e valem em todos os aparelhos. A ordem que estava só no navegador passa para a conta na primeira vez.
+
+### Correções
+- **Notificações:** o contador do sino volta a zerar com o painel aberto (PR #134).
+- **Atualização:** a detecção de clone e a última release estão corretas na tela de atualização (PR #135).
+- **Loja:** o placeholder do nome do endereço mostra a rota padrão (PR #136).
 
 ## v4.3.0 — 27/12/2026
 
