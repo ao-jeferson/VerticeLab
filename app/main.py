@@ -49,6 +49,7 @@ from deploys import DeployTracker
 import disk_usage
 import history
 import home_widgets
+import importer
 import host_admin
 import host_disks
 import host_files
@@ -2307,6 +2308,93 @@ def auth_recover_confirm(req: RecoverConfirm, tasks: BackgroundTasks):
     _log_activity("autenticação", f"senha redefinida para {req.username.strip()}")
     tasks.add_task(_sync_panels, req.username.strip(), req.new_password)
     return {"status": "ok"}
+
+
+class ImportRequest(BaseModel):
+    inspect: str = Field(max_length=5_000_000)  # saída do docker inspect da máquina antiga
+    apps: list[str] = []  # só para publicar: os app_id escolhidos na tela
+    accept_risks: bool = False
+
+
+def _import_plan(text: str) -> dict:
+    try:
+        return importer.plan(importer.parse(text))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/import/preview")
+def import_preview(req: ImportRequest, request: Request):
+    """Só lê: mostra o que seria importado, sem senhas. Não publica nem copia nada."""
+    _require_admin(request)
+    return importer.public_view(_import_plan(req.inspect))
+
+
+class ImportSsh(BaseModel):
+    host: str = Field(max_length=253)
+    user: str = Field(max_length=32)
+    port: int = Field(default=22, ge=1, le=65535)
+    apps: list[str] = []
+    accept_risks: bool = False
+
+
+IMPORT_KEY = Path(os.getenv("IMPORT_SSH_KEY", "/app/data/import_key"))
+
+
+def _import_ssh_plan(req: ImportSsh) -> dict:
+    if not IMPORT_KEY.is_file():
+        raise HTTPException(status_code=400, detail="Sem chave SSH para importar: cadastre a chave em Configurações > Avançadas")
+    try:
+        containers = importer.read_ssh(req.host, req.user, req.port, str(IMPORT_KEY))
+        return importer.plan(containers)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/import/ssh/preview")
+def import_ssh_preview(req: ImportSsh, request: Request):
+    """Lê a máquina antiga por SSH (só leitura) e mostra o plano, sem senhas."""
+    _require_admin(request)
+    return importer.public_view(_import_ssh_plan(req))
+
+
+@app.post("/api/import/ssh/apply")
+def import_ssh_apply(req: ImportSsh, request: Request):
+    """Publica os apps escolhidos, como /api/import/apply. Copie os dados antes com o roteiro."""
+    _require_admin(request)
+    result = _import_ssh_plan(req)
+    chosen = [e for e in result["apps"] if e["status"] == "pronto" and e["app_id"] in set(req.apps)]
+    if not chosen:
+        raise HTTPException(status_code=400, detail="Nenhum app pronto para importar foi escolhido")
+    published, failed = [], []
+    for entry in chosen:
+        try:
+            publish_app(PublishRequest(**entry["publish"], accept_risks=req.accept_risks), request)
+            published.append(entry["app_id"])
+        except HTTPException as exc:
+            failed.append({"app": entry["app_id"], "motivo": exc.detail})
+    _log_activity("importar", f"{len(published)} app(s) importados por SSH de outro servidor")
+    return {"publicados": published, "falhas": failed}
+
+
+@app.post("/api/import/apply")
+def import_apply(req: ImportRequest, request: Request):
+    """Publica os apps escolhidos pelo mesmo caminho da Loja. Os dados devem estar copiados antes (copy_script)."""
+    _require_admin(request)
+    result = _import_plan(req.inspect)
+    wanted = set(req.apps)
+    chosen = [e for e in result["apps"] if e["status"] == "pronto" and e["app_id"] in wanted]
+    if not chosen:
+        raise HTTPException(status_code=400, detail="Nenhum app pronto para importar foi escolhido")
+    published, failed = [], []
+    for entry in chosen:
+        try:
+            publish_app(PublishRequest(**entry["publish"], accept_risks=req.accept_risks), request)
+            published.append(entry["app_id"])
+        except HTTPException as exc:
+            failed.append({"app": entry["app_id"], "motivo": exc.detail})
+    _log_activity("importar", f"{len(published)} app(s) importados de outro servidor")
+    return {"publicados": published, "falhas": failed}
 
 
 @app.get("/api/apps")
