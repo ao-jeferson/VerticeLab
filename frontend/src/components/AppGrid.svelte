@@ -1,35 +1,69 @@
 <script>
-  // Grade de apps com filtro por nome e por estado, e modo compacto para quem tem muitos.
-  import { ArrowDown, ArrowUp, GripVertical, LayoutGrid, Link2, List } from 'lucide-svelte';
+  // Grade de apps com filtro por nome e estado, modo compacto e grupos (containers com nome).
+  // Organizar: arrastar cards entre grupos e reordenar grupos; setas e campo Grupo servem ao teclado.
+  import { onMount } from 'svelte';
+  import { ArrowDown, ArrowUp, FolderPlus, GripVertical, LayoutGrid, Link2, List, Trash2 } from 'lucide-svelte';
   import AppCard from './AppCard.svelte';
-  import { prefs, setAppOrder } from '../lib/prefs.js';
+  import { prefs } from '../lib/prefs.js';
   import { me } from '../lib/live.js';
   import { shortcutForm } from '../template/store.js';
-  import { filterApps, moveBefore, moveInOrder, sortByOrder } from '../lib/apps.js';
+  import { filterApps } from '../lib/apps.js';
+  import { addGroup, groupOf, moveGroup, nudgeGroup, nudgeInSection, placeApp, removeGroup, sectionsFor } from '../lib/layout.js';
+  import { homeLayout, layoutError, changeLayout, loadLayout } from '../lib/home-layout.js';
   export let apps;
 
   const FILTERS = [['todos', 'Todos'], ['running', 'Rodando'], ['stopped', 'Parados'], ['unresponsive', 'Não respondem'], ['update', 'Versão nova'], ['external', 'Atalhos']];
   let query = '';
   let state = 'todos';
+  let organizing = false;
+  let dragKey = null;
+  let dragGroup = null;
+  let newName = '';
+
+  onMount(loadLayout);
 
   $: compact = $prefs.compactApps;
   $: count = (id) => filterApps(apps, '', id).length;
   // Filtro que ficou vazio some da tela: volta para todos em vez de prender a lista vazia.
   $: if (state !== 'todos' && !count(state)) state = 'todos';
-  // A ordem escolhida vale para todos os apps; o filtro só esconde, sem mudar a ordem.
-  let organizing = false;
-  let dragKey = null;
-  $: all = sortByOrder(apps, $prefs.appOrder);
-  $: shown = filterApps(all, query, state);
+  $: allowed = new Set(filterApps(apps, query, state).map((a) => a.key));
+  $: sections = sectionsFor(apps, $homeLayout).map((s) => ({ ...s, shown: s.apps.filter((a) => allowed.has(a.key)) }));
+  // Fora de Organizar, grupo sem app visível some; em Organizar, aparece para receber arrasto.
+  $: visible = organizing ? sections : sections.filter((s) => s.shown.length);
 
-  function reorder(keys) {
-    if (keys) setAppOrder(keys);
+  const keysOf = (s) => s.shown.map((a) => a.key);
+  const place = (key, groupId, beforeKey) => key && changeLayout(placeApp($homeLayout, key, groupId, beforeKey));
+  const newId = () => Math.random().toString(36).slice(2, 10).padEnd(6, '0');
+
+  function createGroup() {
+    const name = newName.trim();
+    if (!name) return;
+    changeLayout(addGroup($homeLayout, name, newId()));
+    newName = '';
   }
-  const nudge = (key, step) => reorder(moveInOrder(all, shown, key, step));
-  function drop(targetKey) {
-    if (dragKey) reorder(moveBefore(all, dragKey, targetKey));
+
+  function dropOnCard(s, targetKey) {
+    place(dragKey, s.id, targetKey);
     dragKey = null;
   }
+
+  function dropOnSection(s) {
+    if (dragGroup) return;
+    place(dragKey, s.id, null);
+    dragKey = null;
+  }
+
+  function dropOnHeader(s) {
+    if (dragGroup) {
+      if (s.id && dragGroup !== s.id) changeLayout(moveGroup($homeLayout, dragGroup, s.id));
+      dragGroup = null;
+    } else {
+      place(dragKey, s.id, null);
+      dragKey = null;
+    }
+  }
+
+  const groupIndex = (id) => $homeLayout.groups.findIndex((g) => g.id === id);
 </script>
 
 <div class="tools">
@@ -41,28 +75,70 @@
       {/if}
     {/each}
   </div>
-  <button type="button" class="vl-btn vl-btn-sm" aria-pressed={organizing} on:click={() => (organizing = !organizing)}><GripVertical size={14} /> {organizing ? 'Pronto' : 'Organizar'}</button>
+  <button type="button" class="vl-btn vl-btn-sm" aria-pressed={organizing} on:click={() => (organizing = !organizing)}><GripVertical size={14} /> {organizing ? 'Pronto' : 'Organizar apps'}</button>
   {#if $me.data?.role === 'admin'}<button type="button" class="vl-btn vl-btn-sm" on:click={() => shortcutForm.set(true)}><Link2 size={14} /> Novo atalho</button>{/if}
   <button type="button" class="vl-btn vl-btn-sm" aria-pressed={!!compact} on:click={() => prefs.update((p) => ({ ...p, compactApps: !p.compactApps }))}>
     {#if compact}<LayoutGrid size={14} /> Cartões{:else}<List size={14} /> Compacto{/if}
   </button>
 </div>
 
-<div class="grid" class:compact>
-  {#each shown as app, i (app.key)}
-    {#if organizing}
-      <div class="slot" class:dragging={dragKey === app.key} draggable="true" role="group" aria-label={`Card de ${app.name}`}
-        on:dragstart={() => (dragKey = app.key)} on:dragend={() => (dragKey = null)}
-        on:dragover|preventDefault on:drop|preventDefault={() => drop(app.key)}>
-        <AppCard {app} {compact} />
-        <div class="move">
-          <button type="button" class="vl-icon-btn" aria-label={`Subir ${app.name}`} disabled={i === 0} on:click={() => nudge(app.key, -1)}><ArrowUp size={16} /></button>
-          <button type="button" class="vl-icon-btn" aria-label={`Descer ${app.name}`} disabled={i === shown.length - 1} on:click={() => nudge(app.key, 1)}><ArrowDown size={16} /></button>
+{#if organizing}
+  <div class="group-tools">
+    <form class="new-group" on:submit|preventDefault={createGroup}>
+      <input class="vl-input" type="text" maxlength="40" placeholder="Nome do grupo" aria-label="Nome do novo grupo" bind:value={newName} />
+      <button type="submit" class="vl-btn vl-btn-sm" disabled={!newName.trim()}><FolderPlus size={14} /> Criar grupo</button>
+    </form>
+    <p>Arraste um card para outro lugar ou para um grupo. Quem usa teclado pode usar as setas e o campo Grupo. A ordem fica salva na sua conta.</p>
+  </div>
+{/if}
+{#if $layoutError}<p class="error" role="alert">{$layoutError}</p>{/if}
+
+<div class="sections">
+  {#each visible as s (s.id ?? 'sem-grupo')}
+    <section class="section" class:dragging={dragGroup === s.id} aria-label={s.name ?? 'Sem grupo'}
+      on:dragover|preventDefault on:drop|preventDefault={() => dropOnSection(s)}>
+      {#if s.id || organizing}
+        <div class="section-head" role="group" aria-label={s.name ?? 'Sem grupo'} draggable={organizing && !!s.id}
+          on:dragstart={() => (dragGroup = s.id)} on:dragend={() => (dragGroup = null)}
+          on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnHeader(s)}>
+          <h3>{s.name ?? 'Sem grupo'}</h3>
+          {#if organizing && s.id}
+            <div class="group-actions">
+              <button type="button" class="vl-icon-btn" aria-label={`Subir grupo ${s.name}`} disabled={groupIndex(s.id) === 0} on:click={() => changeLayout(nudgeGroup($homeLayout, s.id, -1))}><ArrowUp size={16} /></button>
+              <button type="button" class="vl-icon-btn" aria-label={`Descer grupo ${s.name}`} disabled={groupIndex(s.id) === $homeLayout.groups.length - 1} on:click={() => changeLayout(nudgeGroup($homeLayout, s.id, 1))}><ArrowDown size={16} /></button>
+              <button type="button" class="vl-icon-btn" aria-label={`Apagar grupo ${s.name}`} on:click={() => changeLayout(removeGroup($homeLayout, s.id))}><Trash2 size={16} /></button>
+            </div>
+          {/if}
         </div>
-      </div>
-    {:else}
-      <AppCard {app} {compact} />
-    {/if}
+      {/if}
+
+      {#if s.shown.length}
+        <div class="grid" class:compact>
+          {#each s.shown as app, i (app.key)}
+            {#if organizing}
+              <div class="slot" class:dragging={dragKey === app.key} draggable="true" role="group" aria-label={`Card de ${app.name}`}
+                on:dragstart={() => (dragKey = app.key)} on:dragend={() => (dragKey = null)}
+                on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnCard(s, app.key)}>
+                <AppCard {app} {compact} />
+                <div class="move">
+                  <select class="vl-input" aria-label={`Grupo de ${app.name}`} value={groupOf($homeLayout, app.key) ?? ''}
+                    on:change={(e) => changeLayout(placeApp($homeLayout, app.key, e.currentTarget.value || null, null))}>
+                    <option value="">Sem grupo</option>
+                    {#each $homeLayout.groups as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
+                  </select>
+                  <button type="button" class="vl-icon-btn" aria-label={`Subir ${app.name}`} disabled={i === 0} on:click={() => changeLayout(nudgeInSection($homeLayout, app.key, -1, keysOf(s), s.id))}><ArrowUp size={16} /></button>
+                  <button type="button" class="vl-icon-btn" aria-label={`Descer ${app.name}`} disabled={i === s.shown.length - 1} on:click={() => changeLayout(nudgeInSection($homeLayout, app.key, 1, keysOf(s), s.id))}><ArrowDown size={16} /></button>
+                </div>
+              </div>
+            {:else}
+              <AppCard {app} {compact} />
+            {/if}
+          {/each}
+        </div>
+      {:else if organizing && s.id}
+        <p class="empty-group">Arraste apps para cá.</p>
+      {/if}
+    </section>
   {:else}
     <p>Nenhum app encontrado com este filtro.</p>
   {/each}
@@ -75,15 +151,28 @@
   .chip { padding: 6px 11px; border: 1px solid var(--vl-border); border-radius: 999px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
   .chip span { font-variant-numeric: tabular-nums; }
   .chip.active { background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); color: var(--vl-accent-text); border-color: transparent; font-weight: 600; }
+  .group-tools { display: flex; flex-direction: column; gap: 6px; }
+  .new-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .new-group .vl-input { width: 240px; }
+  .sections { display: flex; flex-direction: column; gap: 18px; }
+  .section { display: flex; flex-direction: column; gap: 10px; min-width: 0; border-radius: 14px; }
+  .section.dragging { opacity: 0.6; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .section-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--vl-text-muted); }
+  .section-head[draggable="true"] { cursor: grab; }
+  .group-actions, .move { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .move .vl-input { flex: 1; min-width: 0; width: auto; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; }
   .grid.compact { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
-  p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   .slot { display: flex; flex-direction: column; gap: 6px; min-width: 0; cursor: grab; border-radius: 14px; }
   .slot.dragging { opacity: 0.5; }
-  .move { display: flex; justify-content: flex-end; gap: 6px; }
-  :global(.mobile-shell) .move .vl-icon-btn { min-height: 44px; min-width: 44px; }
+  p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
+  .error { color: var(--vl-red); }
+  .empty-group { padding: 14px; border: 1px dashed var(--vl-border-strong); border-radius: 14px; text-align: center; }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .tools .vl-input { flex: 1; width: auto; min-width: 0; }
   :global(.mobile-shell) .chips { order: 1; flex: 1 1 100%; }
   :global(.mobile-shell) .chip { min-height: 38px; }
+  :global(.mobile-shell) .vl-icon-btn, :global(.mobile-shell) .move .vl-input { min-height: 44px; }
+  :global(.mobile-shell) .vl-icon-btn { min-width: 44px; }
 </style>

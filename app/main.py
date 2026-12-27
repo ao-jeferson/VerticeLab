@@ -48,6 +48,7 @@ import config_history
 from deploys import DeployTracker
 import disk_usage
 import history
+import home_layout
 import home_widgets
 import importer
 import host_admin
@@ -2212,6 +2213,29 @@ def _widget_call(fn, *args):
         raise HTTPException(status_code=400, detail=str(exc))
     except OSError:
         raise HTTPException(status_code=507, detail="Não foi possível gravar no servidor. Confira o espaço em disco.")
+
+
+class HomeLayoutGroup(BaseModel):
+    id: str = Field(max_length=40)
+    name: str = Field(max_length=200)
+    keys: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
+
+
+class HomeLayoutSave(BaseModel):
+    order: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
+    groups: list[HomeLayoutGroup] = Field(default_factory=list, max_length=home_layout.MAX_GROUPS)
+
+
+@app.get("/api/home-layout")
+def home_layout_get(request: Request):
+    return home_layout.read(_require_session(request)["username"])
+
+
+@app.put("/api/home-layout")
+def home_layout_put(req: HomeLayoutSave, request: Request):
+    user = _require_session(request)["username"]
+    groups = [g.model_dump() for g in req.groups]
+    return _widget_call(home_layout.save, user, req.order, groups)
 
 
 @app.get("/api/widgets")
