@@ -1,6 +1,6 @@
 // Seções de Configurações. A tela e a busca (Ctrl+K) leem esta lista.
 // items: blocos de cada seção que a busca também encontra. title é o título do bloco na tela; words, outras palavras.
-import { Bell, Container, DatabaseBackup, KeyRound, ShieldCheck, SlidersHorizontal, Users } from 'lucide-svelte';
+import { Bell, Container, DatabaseBackup, KeyRound, ShieldCheck, SlidersHorizontal, Users, ArrowDownToLine } from 'lucide-svelte';
 
 export const SETTINGS_SECTIONS = [
   { id: 'geral', icon: SlidersHorizontal, items: [
@@ -18,6 +18,9 @@ export const SETTINGS_SECTIONS = [
     { title: 'Chave de recuperação', words: 'senha backup kopia' },
   ] },
   { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Endereços na Cloudflare', words: 'token api túnel dns domínio' }, { title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
+  { id: 'avancadas', icon: ArrowDownToLine, admin: true, items: [
+    { title: 'Importar de outro servidor', words: 'ssh importar migrar caronte casaos atrio containers docker chave' },
+  ] },
   { id: 'administracao', icon: ShieldCheck, admin: true, items: [
     { title: 'Servidor', words: 'nome hostname fuso horário' },
     { title: 'Atualizações do sistema', words: 'apt pacotes update segurança automática' },

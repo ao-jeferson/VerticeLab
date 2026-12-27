@@ -13,6 +13,7 @@
   import BackupModule from './settings/BackupModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
+  import ImportModule from './settings/ImportModule.svelte';
   import { SETTINGS_SECTIONS } from '../settings-sections.js';
   import { settingsSection } from '../store.js';
 
@@ -85,6 +86,8 @@
       {:else if current === 'administracao'}
         <HostModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <ResetModule onError={(m) => (err = m)} />
+      {:else if current === 'avancadas'}
+        <ImportModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {/if}
     </div>
   </div>

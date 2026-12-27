@@ -2351,6 +2351,41 @@ def _import_ssh_plan(req: ImportSsh) -> dict:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+class ImportKey(BaseModel):
+    key: str = Field(max_length=16_384)  # chave privada OpenSSH; só o administrador grava
+
+
+@app.get("/api/import/key")
+def import_key_status(request: Request):
+    """Diz só se há chave cadastrada. O conteúdo nunca volta para a tela."""
+    _require_admin(request)
+    return {"configured": IMPORT_KEY.is_file()}
+
+
+@app.put("/api/import/key")
+def import_key_save(req: ImportKey, request: Request):
+    _require_admin(request)
+    key = req.key.strip() + "\n"
+    if not key.startswith("-----BEGIN ") or "PRIVATE KEY-----" not in key:
+        raise HTTPException(status_code=400, detail="Cole a chave privada inteira (começa com -----BEGIN)")
+    IMPORT_KEY.parent.mkdir(parents=True, exist_ok=True)
+    tmp = IMPORT_KEY.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(key)
+    os.replace(tmp, IMPORT_KEY)
+    _log_activity("importar", "chave SSH de importação cadastrada")
+    return {"configured": True}
+
+
+@app.delete("/api/import/key")
+def import_key_remove(request: Request):
+    _require_admin(request)
+    IMPORT_KEY.unlink(missing_ok=True)
+    _log_activity("importar", "chave SSH de importação removida")
+    return {"configured": False}
+
+
 @app.post("/api/import/ssh/preview")
 def import_ssh_preview(req: ImportSsh, request: Request):
     """Lê a máquina antiga por SSH (só leitura) e mostra o plano, sem senhas."""
