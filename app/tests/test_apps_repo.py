@@ -130,10 +130,21 @@ class DirectHttpsTest(unittest.TestCase):
         self.assertIn('- "8080:8181"', compose)
         self.assertEqual(main._app_url(req, compose), "https://10.0.0.5:8080")
 
-    def test_com_dominio_o_traefik_segue_na_porta_http(self):
+    def test_com_dominio_o_traefik_fala_https_na_porta_https(self):
         with mock.patch.object(main, "DOMAIN", "exemplo.com"):
             req = main.PublishRequest(app_id="calibre", image="x/calibre:latest", port=8080, volumes=[], auth_mode="public", options={})
-            self.assertIn("loadbalancer.server.port=8080", main._build_app_compose(req))
+            compose = main._build_app_compose(req)
+            self.assertIn("loadbalancer.server.port=8181", compose)
+            self.assertIn("loadbalancer.server.scheme=https", compose)
+            self.assertIn("serversTransports.calibre-tls.insecureSkipVerify=true", compose)
+            self.assertIn("loadbalancer.serversTransport=calibre-tls@docker", compose)
+
+    def test_app_http_com_dominio_segue_sem_https(self):
+        with mock.patch.object(main, "DOMAIN", "exemplo.com"), mock.patch.object(main, "CATALOG", {"outro": {"port": 8080}}):
+            req = main.PublishRequest(app_id="outro", image="x/outro:latest", port=8080, volumes=[], auth_mode="public", options={})
+            compose = main._build_app_compose(req)
+            self.assertIn("loadbalancer.server.port=8080", compose)
+            self.assertNotIn("scheme=https", compose)
 
     def test_link_do_container(self):
         url = lambda name, ports: main._extract_container_url(self.container(name, ports))  # noqa: E731
