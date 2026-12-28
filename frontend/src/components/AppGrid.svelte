@@ -2,9 +2,9 @@
   // Grade de apps com filtro por nome e estado, modo compacto e grupos (containers com nome).
   // Organizar: arrastar cards entre grupos e reordenar grupos; setas e campo Grupo servem ao teclado.
   import { onMount } from 'svelte';
-  import { ArrowDown, ArrowUp, FolderPlus, GripVertical, LayoutGrid, Link2, List, Pencil, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FolderPlus, GripVertical, LayoutGrid, Link2, List, Pencil, Trash2 } from 'lucide-svelte';
   import AppCard from './AppCard.svelte';
-  import { prefs } from '../lib/prefs.js';
+  import { prefs, toggleCollapsed } from '../lib/prefs.js';
   import { me } from '../lib/live.js';
   import { shortcutForm } from '../template/store.js';
   import { filterApps } from '../lib/apps.js';
@@ -25,6 +25,9 @@
   onMount(loadLayout);
 
   $: compact = $prefs.compactApps;
+  $: collapsed = new Set($prefs.collapsedGroups ?? []);
+  // Recolher vale só fora de Organizar; em Organizar o grupo sempre aparece aberto, para receber arrasto.
+  const isFolded = (s) => !organizing && !!s.id && collapsed.has(s.id);
   $: count = (id) => filterApps(apps, '', id).length;
   // Filtro que ficou vazio some da tela: volta para todos em vez de prender a lista vazia.
   $: if (state !== 'todos' && !count(state)) state = 'todos';
@@ -115,6 +118,11 @@
         <div class="section-head" role="group" aria-label={s.name ?? 'Sem grupo'} draggable={organizing && !!s.id}
           on:dragstart={() => (dragGroup = s.id)} on:dragend={() => (dragGroup = null)}
           on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnHeader(s)}>
+          {#if s.id && !organizing}
+            <button type="button" class="fold" aria-expanded={!isFolded(s)} aria-label={`${isFolded(s) ? 'Expandir' : 'Recolher'} grupo ${s.name}`} on:click={() => toggleCollapsed(s.id)}>
+              {#if isFolded(s)}<ChevronRight size={16} />{:else}<ChevronDown size={16} />{/if}
+            </button>
+          {/if}
           {#if renamingId === s.id}
             <input class="vl-input rename" type="text" maxlength="40" aria-label={`Novo nome do grupo ${s.name}`}
               bind:value={renameText} on:blur={() => finishRename(s)}
@@ -133,7 +141,7 @@
         </div>
       {/if}
 
-      {#if s.shown.length}
+      {#if s.shown.length && !isFolded(s)}
         <div class="grid" class:compact>
           {#each s.shown as app, i (app.key)}
             {#if organizing}
@@ -181,6 +189,9 @@
   .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .section-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--vl-text-muted); }
   .section-head .rename { flex: 1; max-width: 280px; }
+  .section-head .fold { display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--vl-text-muted); cursor: pointer; }
+  .section-head .fold:hover { color: var(--vl-text); }
+  :global(.mobile-shell) .section-head .fold { min-width: 44px; min-height: 44px; justify-content: center; }
   .section-head[draggable="true"] { cursor: grab; }
   .group-actions, .move { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .move .vl-input { flex: 1; min-width: 0; width: auto; }
