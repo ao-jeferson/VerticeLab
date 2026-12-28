@@ -2574,6 +2574,10 @@ class WidgetNote(BaseModel):
     text: str = ""
 
 
+class WidgetSpan(BaseModel):
+    span: Literal[1, 2]
+
+
 class WidgetOrder(BaseModel):
     ids: list[str] = Field(max_length=home_widgets.LIMIT)
 
@@ -2652,6 +2656,12 @@ async def widgets_weather(widget_id: str, request: Request):
 @app.put("/api/widgets/{widget_id}/place")
 def widgets_place(widget_id: str, req: WidgetPlace, request: Request):
     return _widget_call(home_widgets.set_place, _require_session(request)["username"], widget_id, req.model_dump())
+
+
+@app.put("/api/widgets/{widget_id}/span")
+def widgets_span(widget_id: str, req: WidgetSpan, request: Request):
+    """Largura do widget no Início: 1 (normal) ou 2 (linha inteira)."""
+    return _widget_call(home_widgets.set_span, _require_session(request)["username"], widget_id, req.span)
 
 
 @app.put("/api/widgets/{widget_id}/note")
