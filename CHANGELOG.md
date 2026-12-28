@@ -2,16 +2,9 @@
 
 ## Não lançado
 
-## v4.6.0-rc.2 — 28/12/2026
+## v4.6.0 — 28/12/2026
 
-Candidata à 4.6.0, com o que entrou depois da rc.1: renomear grupo no Início e o estado da atualização do host. Ainda não foi conferida numa VM.
-
-- **Renomear grupo no Início:** em Organizar apps, o lápis ao lado do grupo troca o nome. Enter confirma, Esc cancela. O nome segue o layout salvo na conta.
-- **Atualizar host:** Configurações > Servidor mostra se a última instalação de atualizações terminou sem erros ou falhou, e, quando o servidor precisa reiniciar, avisa logo abaixo com o botão para reiniciar.
-
-## v4.6.0-rc.1 — 28/12/2026
-
-Candidata à 4.6.0: pausar e configurar apps criados pela loja, e histórico do infra/.env com comparação de versões. Ainda não foi conferida numa VM.
+Versão estável: pausar e configurar apps criados pela loja, histórico do infra/.env com comparação de versões, renomear grupo no Início e o estado da atualização do host.
 
 ### Resumo
 - **Gerenciamento de containers criados:** ações pausar e retomar no app, além de iniciar, parar e reiniciar. Não mexe em containers da plataforma.
@@ -19,6 +12,8 @@ Candidata à 4.6.0: pausar e configurar apps criados pela loja, e histórico do 
 - **Aba Configuração (administrador):** o mesmo formulário da Loja, aberto com a instalação publicada. Confirmação de dados, acesso e imagem segue a regra da Loja.
 - **Histórico do infra/.env:** o seletor De/Para compara duas versões. Segredos aparecem só como alterados, sem valor.
 - **Variáveis sem segredo no Git:** cada alteração do infra/.env, e cada volta ou avanço do histórico, grava as variáveis sem segredo em `infra/variaveis.env` no repositório de apps. Chaves com PASSWORD, SECRET, TOKEN, PASSKEY ou API_KEY ficam de fora.
+- **Renomear grupo no Início:** em Organizar apps, o lápis ao lado do grupo troca o nome. Enter confirma, Esc cancela. O nome segue o layout salvo na conta.
+- **Atualizar host:** Configurações > Servidor mostra se a última instalação de atualizações terminou sem erros ou falhou, e, quando o servidor precisa reiniciar, avisa logo abaixo com o botão para reiniciar.
 - **Documentação:** a árvore de pastas do README (pt-BR e inglês) reflete o repositório atual.
 
 ### Antes de atualizar
@@ -26,10 +21,8 @@ Candidata à 4.6.0: pausar e configurar apps criados pela loja, e histórico do 
 - **Repositório de apps:** a primeira alteração do infra/.env depois da atualização cria `infra/variaveis.env` no Git. Nada de segredo entra nele.
 
 ### Limitações conhecidas
-- **Não conferida numa VM:** esta candidata foi verificada com testes automáticos (backend e painel) e com o navegador, com API simulada.
+- **Não conferida numa VM:** esta versão foi verificada com testes automáticos (backend e painel) e com o navegador, com API simulada.
 - **Falha de Git:** se gravar as variáveis falhar, a alteração do infra/.env é mantida e a falha aparece no histórico de atividade.
-
-
 
 ## v4.5.0 — 28/12/2026
 
