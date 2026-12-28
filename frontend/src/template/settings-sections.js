@@ -26,6 +26,7 @@ export const SETTINGS_SECTIONS = [
     { title: 'Servidor', words: 'nome hostname fuso horário' },
     { title: 'Atualizar host', words: 'apt pacotes debian update atualizações segurança automática sistema' },
     { title: 'Atualizar VerticeLab', words: 'versão release atualizar verticelab painel' },
+    { title: 'Certificados e portas', words: 'certificado ssl tls validade traefik portas abertas' },
     { title: 'O que ocupa o disco', words: 'espaço pastas partição' },
     { title: 'Espaço do Docker', words: 'limpar limpeza imagens cache prune' },
     { title: 'Serviços e logs do sistema', words: 'systemd journal' },
