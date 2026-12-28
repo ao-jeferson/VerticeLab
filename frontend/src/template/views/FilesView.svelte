@@ -1,8 +1,8 @@
 <script>
   // Arquivos do servidor, dentro das pastas liberadas. Só administradores; as regras ficam em app/host_files.py.
   import { onMount } from 'svelte';
-  import { ChevronRight, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, MoreVertical, RotateCw, Search, Upload } from 'lucide-svelte';
-  import { api } from '../../lib/api.js';
+  import { ChevronRight, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, MoreVertical, RotateCw, Search, Trash2, Upload } from 'lucide-svelte';
+  import { api, apiPost } from '../../lib/api.js';
   import { breadcrumbs, filterEntries, isImage, joinPath, rootOf, SORTS, sortEntries } from '../../lib/files.js';
   import { formatBytes } from '../../lib/format.js';
   import { fileDraft, filesPath } from '../store.js';
@@ -21,6 +21,7 @@
   let uploading = null, uploadLimit = 0, picker, dragging = false;
   let request = 0;
   let query = '', sort = 'name'; // busca e ordem só valem para a pasta aberta
+  let chosen = new Set(), bulkConfirm = '', bulkBusy = false; // itens marcados para apagar juntos
 
   async function open(path) {
     const mine = ++request;
@@ -30,6 +31,7 @@
       if (mine !== request) return;
       dir = result;
       filesPath.set(result.path);
+      chosen = new Set(); bulkConfirm = '';
     } catch (e) {
       if (mine === request) error = e.message;
     } finally { if (mine === request) loading = false; }
@@ -91,6 +93,25 @@
     creating = ''; selected = null;
     await open(dir.path);
     info = message;
+  }
+
+  const pickable = (e) => manageable(e) && !locked(e);
+
+  function toggle(e) {
+    const next = new Set(chosen);
+    if (next.has(e.name)) next.delete(e.name); else next.add(e.name);
+    chosen = next;
+  }
+
+  async function deleteChosen() {
+    bulkBusy = true; error = '';
+    try {
+      const paths = [...chosen].map((name) => joinPath(dir.path, name));
+      const r = await apiPost('/api/files/delete-many', { paths, confirm: bulkConfirm });
+      await changed(`${r.deleted} ${r.deleted === 1 ? 'item apagado' : 'itens apagados'}.`);
+      if (r.failed.length) error = `${r.failed.length} não foram apagados: ${r.failed.map((f) => f.error).join(' ')}`;
+    } catch (e) { error = e.message; }
+    finally { bulkBusy = false; }
   }
 
   onMount(start);
@@ -157,9 +178,20 @@
           </label>
         </div>
       {/if}
+      {#if chosen.size}
+        <div class="bulk" role="region" aria-label="Itens escolhidos">
+          <span>{chosen.size} {chosen.size === 1 ? 'escolhido' : 'escolhidos'}</span>
+          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (chosen = new Set())}>Limpar escolha</button>
+          <label class="bulk-confirm"><span>Digite {chosen.size} para confirmar</span>
+            <input class="vl-input" inputmode="numeric" autocomplete="off" bind:value={bulkConfirm} />
+          </label>
+          <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" disabled={bulkBusy || bulkConfirm !== String(chosen.size)} on:click={deleteChosen}><Trash2 size={14} /> Apagar escolhidos</button>
+        </div>
+      {/if}
       <ul class="entries" class:loading aria-busy={loading}>
         {#each shown as e (e.kind + e.name)}
           <li class:managed={manageable(e)}>
+            {#if pickable(e)}<input type="checkbox" class="pick" aria-label={`Escolher ${e.name}`} checked={chosen.has(e.name)} disabled={loading} on:change={() => toggle(e)} />{/if}
             <button type="button" class="entry" disabled={loading || locked(e)} title={locked(e) ? reason(e) : undefined} on:click={() => openEntry(e)}>
               <span class="icon" class:folder={e.kind === 'dir'}>
                 {#if e.protected}<Lock size={17} />{:else if e.kind === 'dir'}<Folder size={17} />{:else if e.kind === 'link'}<Link2 size={17} />{:else if isImage(e.name)}<Image size={17} />{:else}<File size={17} />{/if}
@@ -210,6 +242,10 @@
   .crumbs button:hover { background: var(--vl-surface-hover); }
   .crumbs button[aria-current] { color: var(--vl-text); font-weight: 600; }
   .entries { list-style: none; margin: 0; padding: 0; }
+  .bulk { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--vl-radius-lg); background: var(--vl-surface-hover); font-size: 14px; }
+  .bulk-confirm { display: flex; align-items: center; gap: 8px; color: var(--vl-text-muted); }
+  .bulk-confirm input { width: 80px; }
+  .pick { width: 16px; height: 16px; margin-left: 8px; flex: none; }
   .entries.loading { opacity: 0.6; }
   .panel.dragging { outline: 2px dashed var(--vl-accent); outline-offset: -6px; }
   li { display: flex; align-items: center; gap: 6px; padding-right: 40px; }
