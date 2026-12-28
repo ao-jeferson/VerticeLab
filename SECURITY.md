@@ -34,9 +34,16 @@ Resposta inicial é um esforço de boa vontade; o projeto ainda não tem SLA.
 Configurações → Administração muda o nome e o fuso, atualiza os pacotes, reinicia e
 desliga o servidor. Para isso, o painel cria pelo socket do Docker um container
 auxiliar privilegiado, que entra no sistema do host como root, roda um comando fixo e
-é removido. Não há montagem nem privilégio novo permanente: o socket já permitia isso.
+é removido. Não há privilégio novo permanente: o socket já permitia isso.
 
 - Só administradores usam. Atualizar, reiniciar e desligar pedem a senha de novo.
+- **União de volumes (mergerfs), novo privilégio:** criar e desfazer uma união montam ou
+  desmontam um ponto em `/srv` ou `/mnt` no host, e gravam ou tiram a linha dele em
+  `/etc/fstab`. Os comandos são fixos; o destino e os volumes são validados antes e
+  passados como argumento. Cada ação pede a senha do administrador e fica em
+  `host-audit.jsonl`. Não formata nem apaga disco, e recusa o sistema (`/`), volumes
+  somente leitura e volumes de outro sistema de arquivos. O mergerfs precisa estar
+  instalado no host. Na escrita do fstab, um erro manual pode impedir o servidor de subir.
 - Administradores também leem os logs do sistema, que podem conter dados sensíveis, e
   reiniciam serviços, menos Docker, rede e os internos do systemd.
 - A API não aceita comandos livres. Nome e fuso são validados e passados como argumento.
