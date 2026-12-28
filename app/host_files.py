@@ -193,6 +193,12 @@ def tree_size(path: str) -> dict:
     return {"bytes": header["bytes"], "files": header["files"], "partial": header["partial"]}
 
 
+def duplicates(path: str) -> dict:
+    target = allowed(path)
+    header, _ = _call(target, {"op": "dupes"}, timeout=600)
+    return {k: header[k] for k in ("groups", "total", "wasted", "partial")}
+
+
 def read_text(path: str) -> dict:
     target = allowed(path, inside=True)
     header, data = _call(target, {"op": "read", "limit": EDIT_LIMIT})
