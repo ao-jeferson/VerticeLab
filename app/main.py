@@ -55,6 +55,7 @@ import importer
 import host_admin
 import host_disks
 import host_files
+import host_union
 import host_helper
 import host_info
 import host_certs
@@ -1692,6 +1693,53 @@ def host_unify_apply(req: UnifyMove, request: Request):
 
 class PanelInstall(HostConfirm):
     tag: str
+
+
+# --- União de volumes com mergerfs (ver host_union.py). Só administrador; montar e desmontar pedem a senha ---
+
+class UnionPlan(BaseModel):
+    branches: list[str]
+    target: str
+
+
+class UnionMount(UnionPlan, HostConfirm):
+    token: str
+
+
+class UnionUnmount(HostConfirm):
+    target: str
+
+
+@app.get("/api/host/union")
+def host_union_state(request: Request):
+    _require_admin(request)
+    try:
+        return host_union.state()
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.post("/api/host/union/plan")
+def host_union_plan(req: UnionPlan, request: Request):
+    _require_admin(request)
+    try:
+        return host_union.plan(req.branches, req.target)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/host/union/mount")
+def host_union_mount(req: UnionMount, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(
+        f"União criada em {req.target}.", lambda: host_union.mount(actor["username"], req.branches, req.target, req.token)
+    )
+
+
+@app.post("/api/host/union/unmount")
+def host_union_unmount(req: UnionUnmount, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"União desfeita em {req.target}.", host_union.unmount, actor["username"], req.target)
 
 
 @app.get("/api/host/panel-update")
