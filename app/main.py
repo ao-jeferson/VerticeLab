@@ -33,6 +33,7 @@ import app_address
 import app_backup
 import app_data
 import app_options
+import app_problems
 import app_protection
 import app_route
 import compose_check
@@ -1161,11 +1162,11 @@ def container_action(request: Request, name: str, action: str = Query(..., patte
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-ACTION_DONE = {"start": "iniciado", "stop": "parado", "restart": "reiniciado"}
+ACTION_DONE = {"start": "iniciado", "stop": "parado", "restart": "reiniciado", "pause": "pausado", "unpause": "retomado"}
 
 
 @app.post("/api/apps/{name}/action")
-def app_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+def app_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart|pause|unpause)$")):
     """Inicia, para ou reinicia todos os containers de um app."""
     actor = _require_admin(request)
     if not CONTAINER_NAME_RE.match(name):
@@ -1251,6 +1252,36 @@ def _env_is_secret(key: str) -> bool:
     return any(hint in key for hint in ENV_SECRET_HINTS)
 
 
+def _mirror_env_to_git(message: str) -> None:
+    """Grava as variáveis do infra/.env sem segredo no repositório de apps, como uma versão nova.
+
+    Segredos nunca entram no Git. Se o repositório não estiver pronto ou o envio falhar, só registra
+    no histórico de atividade: a alteração já foi salva no infra/.env e não é desfeita por isso.
+    """
+    if not (REPO_DIR / ".git").exists():
+        return
+    lines = [
+        f"{key}={value}"
+        for key, value in sorted(admin_sync._read_env().items())
+        if key not in ENV_LOCKED_KEYS and not _env_is_secret(key)
+    ]
+    try:
+        with _repo_lock:
+            target = REPO_DIR / "infra" / "variaveis.env"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                "# Variáveis do infra/.env sem segredos. Senhas e tokens ficam só no servidor.\n" + "\n".join(lines) + "\n",
+                encoding="utf-8",
+            )
+            _run_git(["add", str(target.relative_to(REPO_DIR))], cwd=REPO_DIR)
+            staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=str(REPO_DIR))
+            if staged.returncode == 0:
+                return
+            _commit_and_push(message)
+    except (HTTPException, OSError) as exc:
+        _log_activity("configuração", f"variáveis não gravadas no Git: {getattr(exc, 'detail', exc)}")
+
+
 @app.get("/api/env")
 def env_list(request: Request):
     _require_admin(request)
@@ -1286,6 +1317,7 @@ def env_update(key: str, req: EnvUpdate, request: Request):
     admin_sync.write_setting(key, value)
     config_history.record_change(actor["username"], f"{key} alterada")
     _log_activity("configuração", f"variável {key} alterada (valor não registrado)")
+    _mirror_env_to_git(f"Variável {key} alterada no infra/.env")
     return {"status": "ok", "message": f"{key} salva. Reinicie o serviço para aplicar."}
 
 
@@ -1293,6 +1325,28 @@ def env_update(key: str, req: EnvUpdate, request: Request):
 def env_history(request: Request):
     _require_admin(request)
     return config_history.view()
+
+
+@app.get("/api/env/history/compare")
+def env_history_compare(a: str, b: str, request: Request):
+    """Diferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor."""
+    _require_admin(request)
+    try:
+        changes = config_history.compare(a, b)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    items = []
+    for change in changes:
+        if change["key"] in ENV_LOCKED_KEYS:
+            continue
+        secret = _env_is_secret(change["key"])
+        items.append({
+            "key": change["key"],
+            "secret": secret,
+            "before": ("•••" if change["before"] is not None else None) if secret else change["before"],
+            "after": ("•••" if change["after"] is not None else None) if secret else change["after"],
+        })
+    return {"items": items}
 
 
 @app.post("/api/env/history/{direction}")
@@ -1305,6 +1359,7 @@ def env_history_move(direction: str, request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     _log_activity("configuração", f"infra/.env {'voltou' if direction == 'back' else 'avançou'} para a versão {version['id']}")
+    _mirror_env_to_git(f"Versão do infra/.env {'voltou' if direction == 'back' else 'avançou'} para {version['id']}")
     return {"status": "ok", "message": "Versão aplicada no infra/.env. Recrie o serviço para aplicar os valores."}
 
 
@@ -2657,6 +2712,21 @@ def app_gitops(name: str):
     }
 
 
+@app.get("/api/apps/{name}/compose")
+def app_compose(name: str, request: Request):
+    """docker-compose.yml publicado do app, para a aba YAML. Só administrador: o arquivo traz as variáveis do app."""
+    _require_admin(request)
+    if not PUBLISH_ID_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _ensure_apps_repo()
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"{name} não está no repositório de apps.")
+    text = path.read_text(encoding="utf-8")
+    current = app_options.read(text, name, _app_details(name).get("volumes", []), DOMAIN) or {}
+    return {"app": name, "compose": text, "port": current.get("port") or 80}
+
+
 @app.get("/api/apps/{name}/options")
 def app_install_options(name: str, request: Request):
     """Opções do app já publicado, para a Loja abrir o formulário como ele está hoje."""
@@ -2667,6 +2737,33 @@ def app_install_options(name: str, request: Request):
     _ensure_apps_repo()
     current = app_options.read(path.read_text(encoding="utf-8"), name, _app_details(name).get("volumes", []), DOMAIN) if path.exists() else None
     return {"published": current is not None, "current": current}
+
+
+@app.get("/api/apps/{name}/compose")
+def app_compose_text(name: str, request: Request):
+    """O docker-compose.yml publicado, antes de recriar o app. Só leitura."""
+    _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _ensure_apps_repo()
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Este app não tem docker-compose.yml publicado.")
+    return {"app": name, "yaml": path.read_text(encoding="utf-8")}
+
+
+@app.get("/api/apps/{name}/diagnostico")
+def app_diagnosis(name: str, request: Request):
+    """Por que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada."""
+    _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    try:
+        container = docker.from_env().containers.get(name)
+    except docker.errors.NotFound:
+        return {"status": "missing", "problemas": []}
+    logs = container.logs(tail=300).decode("utf-8", "replace")
+    return {"status": container.status, "problemas": app_problems.diagnose(logs, container.status)}
 
 
 @app.get("/api/apps/{name}/diff")
@@ -3419,11 +3516,14 @@ def app_redeploy(name: str, request: Request, req: ApplyVersionRequest = ApplyVe
         if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
             raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
         _check_data_risk(name, "HEAD", req.accept_data_loss)
+        # Recriar também confere o dono das pastas de dados: é o que corrige o app que não consegue gravar.
+        folder_warning = _prepare_app_folders(name, (REPO_DIR / APPS_DIR / name / "docker-compose.yml").read_text(encoding="utf-8"))
         warnings, update_id = _komodo_sync_and_deploy(name)
     if warnings:
         raise HTTPException(status_code=502, detail="O Komodo não aceitou o pedido: " + "; ".join(warnings))
     _log_activity("app", f"{name} reaplicado a partir do Git")
-    return {"status": "ok", "message": f"{name} enviado ao Komodo.", "update_id": update_id}
+    message = f"{name} enviado ao Komodo." + (f" {folder_warning}" if folder_warning else "")
+    return {"status": "ok", "message": message, "update_id": update_id}
 
 
 @app.post("/api/apps/{name}/history/{direction}")

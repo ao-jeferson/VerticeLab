@@ -1,18 +1,25 @@
 <script>
   // Iniciar, parar e reiniciar o app inteiro. Fica no topo do painel, ao lado de Abrir.
-  import { Play, RotateCw, Square } from 'lucide-svelte';
+  import { Pause, Play, RotateCw, Square } from 'lucide-svelte';
   import { ACTION_LABELS, appAction } from '../../lib/app-actions.js';
   import Loading from '../Loading.svelte';
   export let app;
   export let first = ''; // ação já escolhida fora do painel, como na busca
 
-  const ICONS = { start: Play, stop: Square, restart: RotateCw };
+  const ICONS = { start: Play, stop: Square, restart: RotateCw, pause: Pause, unpause: Play };
   let busy = '';
   let msg = '';
   let failed = false;
 
-  $: someUp = app.containers.some((c) => c.status === 'running' || c.status === 'restarting');
-  $: actions = [...(app.state === 'stopped' ? ['start'] : ['restart']), ...(someUp ? ['stop'] : [])];
+  $: someUp = app.containers.some((c) => ['running', 'restarting', 'paused'].includes(c.status));
+  $: somePlaying = app.containers.some((c) => c.status === 'running');
+  $: somePaused = app.containers.some((c) => c.status === 'paused');
+  $: actions = [
+    ...(app.state === 'stopped' ? ['start'] : ['restart']),
+    ...(somePlaying ? ['pause'] : []),
+    ...(somePaused ? ['unpause'] : []),
+    ...(someUp ? ['stop'] : []),
+  ];
 
   async function run(action) {
     busy = action; msg = '';

@@ -33,7 +33,7 @@ flowchart LR
     A[Store or edit a stack] --> B[Generate docker-compose.yml]
     B --> C[Commit to the Git repository]
     C --> D[Komodo syncs and applies the stack]
-    D --> E[Traefik publishes &lt;app&gt;.yourdomain.com]
+    D --> E[Traefik publishes the app at name.yourdomain.com]
     D --> F[Kopia protects the data]
 ```
 

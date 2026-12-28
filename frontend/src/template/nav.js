@@ -10,7 +10,7 @@ export const NAV_ITEMS = [
   { id: 'operacao', labelKey: 'nav.ops', icon: Activity },
   { id: 'historico', labelKey: 'nav.history', icon: History },
   { id: 'aparencia', labelKey: 'nav.appearance', icon: Palette },
-  { id: 'uikit', labelKey: 'nav.uikit', icon: Component },
+  { id: 'uikit', labelKey: 'nav.uikit', icon: Component, admin: true },
   { id: 'configuracoes', labelKey: 'nav.settings', icon: Settings },
 ];
 

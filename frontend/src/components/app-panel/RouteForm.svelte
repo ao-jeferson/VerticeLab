@@ -62,7 +62,7 @@
     </label>
     {#if state.data_risk?.lost.length}
       <div class="risk" role="alert">
-        <p>Os dados em <code>{state.data_risk.lost.join(', ')}</code> estão só dentro do container e serão apagados. O passo a passo para copiar está em Apps & GitOps.</p>
+        <p>Os dados em <code>{state.data_risk.lost.join(', ')}</code> estão só dentro do container e serão apagados. O passo a passo para copiar está em Apps.</p>
         <label class="opt"><input type="checkbox" bind:checked={acceptDataLoss} disabled={busy} /> Já copiei os dados, ou não preciso deles</label>
       </div>
     {/if}

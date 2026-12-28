@@ -6,7 +6,7 @@ import { abrirAjustes, abrirInicio, irPara } from './apoio.js';
 const noEnv = (chave) => noServidor('sh', '-c', `sed -n 's/^${chave}=//p' /opt/VerticeLab/infra/.env`).replace(/^['"]|['"]$/g, '');
 
 test('altera uma variável, esconde os segredos e volta à versão anterior', async ({ page }) => {
-  await abrirAjustes(page, 'Variáveis');
+  await abrirAjustes(page, 'Domínio e chaves');
   const campo = page.getByLabel('GIT_USER_NAME');
   const original = noEnv('GIT_USER_NAME');
   await expect(campo).toHaveValue(original);
@@ -25,7 +25,7 @@ test('altera uma variável, esconde os segredos e volta à versão anterior', as
 });
 
 test('recriar um serviço pede a senha', async ({ page }) => {
-  await abrirAjustes(page, 'Variáveis');
+  await abrirAjustes(page, 'Domínio e chaves');
   await page.getByLabel('Serviço', { exact: true }).selectOption('verticelab-kopia');
   const recriar = page.getByRole('button', { name: /Limpeza/ });
   const id = () => noServidor('docker', 'inspect', '-f', '{{.Id}}', 'verticelab-kopia');
