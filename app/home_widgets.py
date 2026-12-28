@@ -84,7 +84,8 @@ def get(owner: str, widget_id: str) -> dict:
 
 
 def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | None = None) -> dict:
-    item = {"id": uuid.uuid4().hex[:12], "kind": kind}
+    # span 1: largura de uma coluna; 2: linha inteira. Widgets antigos, sem o campo, contam como 1.
+    item = {"id": uuid.uuid4().hex[:12], "kind": kind, "span": 1}
     if kind == "weather":
         item["place"] = _place(place)
     elif kind == "notes":
@@ -137,6 +138,17 @@ def set_place(owner: str, widget_id: str, place: dict) -> dict:
         if item["kind"] != "weather":
             raise KeyError(widget_id)
         item["place"] = place
+        _write(data)
+    return item
+
+
+def set_span(owner: str, widget_id: str, span: int) -> dict:
+    if span not in (1, 2):
+        raise ValueError("A largura pode ser 1 ou 2.")
+    with _lock:
+        data = _read()
+        item = _find(data.get(owner, []), widget_id)
+        item["span"] = span
         _write(data)
     return item
 
