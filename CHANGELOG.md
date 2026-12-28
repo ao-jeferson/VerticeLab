@@ -2,9 +2,9 @@
 
 ## Não lançado
 
-## v4.4.0-rc.1 — candidata (27/12/2026)
+## v4.4.0 — 28/12/2026
 
-Candidata para conferência. Ainda não é a versão estável: a 4.4.0 final sai depois da conferência na VM e da aprovação do Jeferson.
+Versão estável com grupos e arrasto no Início, layout salvo na conta e porcentagem no download de imagens.
 
 ### Resumo
 - **Início com grupos:** em Organizar apps, crie grupos com nome e arraste os cards entre eles. O layout do Início fica salvo na conta e vale em todos os aparelhos.
@@ -16,7 +16,7 @@ Candidata para conferência. Ainda não é a versão estável: a 4.4.0 final sai
 - **Layout do Início:** a ordem que estava só no navegador passa para a conta na primeira vez que ela abrir o Início. Nada se perde.
 
 ### Limitações conhecidas
-- **Não conferida na VM:** esta candidata não foi testada numa instalação de VM. Ela foi verificada com testes automáticos (backend e painel) e com o navegador, com API simulada.
+- **Não conferida numa VM:** esta versão não foi testada numa instalação de VM. Ela foi verificada com testes automáticos (backend e painel) e com o navegador, com API simulada.
 - **Arrastar no celular:** arrastar com o dedo não funciona; use as setas.
 - **Renomear grupo:** ainda não tem tela; apagar e criar de novo resolve.
 - **Domínio com HTTPS segue experimental**, como nas versões anteriores.
