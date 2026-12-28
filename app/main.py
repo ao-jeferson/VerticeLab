@@ -1654,6 +1654,16 @@ def host_tuning_apply(req: TuningApply, request: Request):
     return _host_action("Ajuste aplicado. Confira o registro do servidor.", host_admin.apply_tuning, actor["username"], req.id)
 
 
+class OrphanDelete(HostConfirm):
+    name: str
+
+
+@app.post("/api/host/orphans/delete")
+def host_orphan_delete(req: OrphanDelete, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"Pasta {req.name} apagada.", host_admin.delete_orphan, actor["username"], req.name)
+
+
 # --- Atualização do próprio VerticeLab pelas releases (ver panel_update.py) ---
 
 class PanelInstall(HostConfirm):
