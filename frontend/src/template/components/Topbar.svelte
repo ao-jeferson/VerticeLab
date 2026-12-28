@@ -63,7 +63,7 @@
       <span><Clock size={13} /> {formatUptime(s?.uptime_seconds)}</span>
     </div>
 
-    <button class="vl-icon-btn" on:click={toggleMode} title="Alternar tema Claro/Escuro">
+    <button class="vl-icon-btn" on:click={toggleMode} title="Trocar entre tema claro e escuro" aria-label="Trocar entre tema claro e escuro">
       {#if $themeState.mode === 'dark'}
         <Sun size={16} />
       {:else}
@@ -74,7 +74,8 @@
     <button
       class="vl-icon-btn"
       on:click={toggleMobilePreview}
-      title="Pré-visualizar versão Mobile"
+      title="Ver como fica no celular"
+      aria-label="Ver como fica no celular"
     >
       <Smartphone size={16} />
     </button>
@@ -86,7 +87,7 @@
 
     {#if $isAdmin}<button class="vl-btn vl-btn-primary" on:click={() => activeRoute.set('loja')} title="Instalar um app da Loja">
       <Plus size={15} />
-      <span>Adicionar</span>
+      <span>Instalar app</span>
     </button>{/if}
   </div>
 </header>

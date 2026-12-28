@@ -44,7 +44,7 @@ test('recusa um arquivo que não é imagem', async ({ page }) => {
 });
 
 test('troca o idioma da conta e volta', async ({ page }) => {
-  await abrirAjustes(page, 'Geral');
+  await abrirAjustes(page, 'Conta e idioma');
   await page.getByRole('combobox').selectOption('en');
   try {
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();

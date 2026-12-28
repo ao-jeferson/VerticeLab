@@ -104,8 +104,12 @@ def act(client, name: str, action: str) -> int:
         run("stop", [c for c in reversed(order) if c.status in ("running", "restarting", "paused")])
     elif action == "restart":
         run("restart", [c for c in order if c not in done] or order)
+    elif action == "pause":
+        run("pause", [c for c in order if c.status == "running"])
+    elif action == "unpause":
+        run("unpause", [c for c in order if c.status == "paused"])
     else:
-        raise AppError("Ação inválida: use start, stop ou restart.", 400)
+        raise AppError("Ação inválida: use start, stop, restart, pause ou unpause.", 400)
     if failed:
         raise AppError("Nem todos os containers obedeceram. " + "; ".join(failed), 502)
     return changed
