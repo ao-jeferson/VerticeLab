@@ -46,7 +46,7 @@
   {#if !$apps.data}
     {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text="Carregando apps…" />{/if}
   {:else if !selected}
-    <p class="muted">Nenhum app encontrado: nem apps no repositório GitOps, nem projetos Compose rodando.</p>
+    <p class="muted">Nenhum app encontrado. Instale um pela Loja ou confira o endereço do repositório de apps em Configurações → Domínio e chaves.</p>
   {:else}
     <div class="app-hero vl-glass">
       <div class="hero-left">
