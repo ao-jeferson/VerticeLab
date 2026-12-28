@@ -220,6 +220,7 @@ class PublishRequest(BaseModel):
     custom_compose: Optional[str] = None
     env_example: Optional[str] = None
     volumes: Optional[list[str]] = None  # pastas de dados no container; None usa as do catálogo
+    server: str = ""  # servidor do Komodo onde o app roda (nome ou id); vazio é este host
     accept_data_loss: bool = False
     options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
     accept_image: bool = False  # imagem que o registro não mostrou, como uma privada
@@ -723,11 +724,14 @@ def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
         return r.text
 
 
-def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = None) -> tuple[list[str], str]:
+def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = None, server: str = "") -> tuple[list[str], str]:
     """Após o push: RunSync, se KOMODO_SYNC_NAME estiver definido; senão, registra o app como Stack.
-    Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo."""
+    Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo.
+    `server` escolhe o servidor do Komodo ao criar o Stack; com Resource Sync, quem escolhe é o sync."""
     warnings: list[str] = []
     if KOMODO_SYNC_NAME:
+        if server:
+            warnings.append("Este painel usa um Resource Sync do Komodo: o servidor do app vem do sync, não da escolha aqui.")
         try:
             _komodo_call_sync("execute", "RunSync", {"sync": KOMODO_SYNC_NAME})
         except HTTPException as e:
@@ -741,6 +745,7 @@ def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = Non
                 (app_dir / "docker-compose.yml").read_text(encoding="utf-8"),
                 env_file.read_text(encoding="utf-8") if env_file.exists() else "",
                 secrets,
+                server,
             )
         except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError) as exc:
             return [str(exc) or type(exc).__name__], ""
@@ -3181,7 +3186,7 @@ def publish_app(req: PublishRequest, request: Request):
 
     folder_warning = "" if req.custom_compose and not req.options else _prepare_app_folders(req.app_id, compose_content)
     with DEPLOYS.preparing(req.app_id):
-        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id, secrets)
+        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id, secrets, req.server)
 
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
@@ -3595,6 +3600,44 @@ def start_app_backups():
     app_update.start(_AppsGit(), _log_activity)
     app_backup.start(_log_activity, DEPLOYS.is_running, _git_version)
     panel_update.start()
+
+
+class ServerCreate(BaseModel):
+    name: str
+    address: str  # https://IP-ou-domínio:8120 do periphery do outro servidor
+
+
+# Servidores do Komodo: só administrador (rota fora de app/access.py fica fechada para o usuário comum).
+@app.get("/api/servidores")
+def list_servers_route():
+    try:
+        return {"servers": komodo_setup.list_servers()}
+    except (admin_sync.KomodoError, httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+
+
+@app.post("/api/servidores")
+def add_server_route(req: ServerCreate):
+    try:
+        server_id = komodo_setup.add_server(req.name, req.address)
+    except admin_sync.KomodoError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except (httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+    _log_activity("servidor", f"{req.name} cadastrado")
+    return {"id": server_id}
+
+
+@app.delete("/api/servidores/{server_ref}")
+def remove_server_route(server_ref: str):
+    try:
+        komodo_setup.remove_server(server_ref)
+    except admin_sync.KomodoError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except (httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+    _log_activity("servidor", f"{server_ref} removido do Komodo")
+    return {"ok": True}
 
 
 class RemoveAppRequest(BaseModel):
