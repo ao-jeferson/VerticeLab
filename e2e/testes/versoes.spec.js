@@ -19,7 +19,7 @@ test('aplica uma mudança do Git, compara, volta e avança de versão', async ({
   await esperarApp(request);
   editarNoGit('segunda-versao');
   await abrirInicio(page);
-  await irPara(page, 'Apps & GitOps');
+  await irPara(page, 'Apps');
   await page.getByLabel('App', { exact: true }).selectOption(APP.id);
   await expect(page.getByRole('heading', { name: APP.id, level: 1 })).toBeVisible();
   const versoes = page.getByRole('region', { name: 'Versões' });
