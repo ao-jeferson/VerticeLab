@@ -8,7 +8,6 @@
   import OperationView from './views/OperationView.svelte';
   import HistoryView from './views/HistoryView.svelte';
   import AppearanceView from './views/AppearanceView.svelte';
-  import GenericTemplatesView from './views/GenericTemplatesView.svelte';
   import SettingsView from './views/SettingsView.svelte';
   import LoginView from './views/LoginView.svelte';
 
@@ -32,8 +31,6 @@
   <SettingsView />
 {:else if $activeRoute === 'aparencia'}
   <AppearanceView />
-{:else if $activeRoute === 'uikit'}
-  <GenericTemplatesView />
 {:else if $activeRoute === 'login'}
   <LoginView />
 {:else}
