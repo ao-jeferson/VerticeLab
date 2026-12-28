@@ -6,6 +6,7 @@
 import AccessTab from './AccessTab.svelte';
 import BackupTab from './BackupTab.svelte';
 import ComposeTab from './ComposeTab.svelte';
+import ConfigTab from './ConfigTab.svelte';
 import LogsTab from './LogsTab.svelte';
 import ChartsTab from './ChartsTab.svelte';
 import OverviewTab from './OverviewTab.svelte';
@@ -19,6 +20,7 @@ export const TABS = [
   { id: 'acesso', label: 'Acesso', component: AccessTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform && app.links.some((c) => /^https:\/\/[^:/]+(\/|$)/.test(c.url)) },
   { id: 'backup', label: 'Backup', component: BackupTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
   { id: 'atualizar', label: 'Atualização', component: UpdateTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
+  { id: 'configuracao', label: 'Configuração', component: ConfigTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
   { id: 'yaml', label: 'YAML', component: ComposeTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
   { id: 'terminal', label: 'Terminal', component: TerminalTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
 ];
