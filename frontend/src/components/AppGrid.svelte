@@ -2,13 +2,13 @@
   // Grade de apps com filtro por nome e estado, modo compacto e grupos (containers com nome).
   // Organizar: arrastar cards entre grupos e reordenar grupos; setas e campo Grupo servem ao teclado.
   import { onMount } from 'svelte';
-  import { ArrowDown, ArrowUp, FolderPlus, GripVertical, LayoutGrid, Link2, List, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, FolderPlus, GripVertical, LayoutGrid, Link2, List, Pencil, Trash2 } from 'lucide-svelte';
   import AppCard from './AppCard.svelte';
   import { prefs } from '../lib/prefs.js';
   import { me } from '../lib/live.js';
   import { shortcutForm } from '../template/store.js';
   import { filterApps } from '../lib/apps.js';
-  import { addGroup, groupOf, moveGroup, nudgeGroup, nudgeInSection, placeApp, removeGroup, sectionsFor } from '../lib/layout.js';
+  import { addGroup, groupOf, moveGroup, nudgeGroup, nudgeInSection, placeApp, removeGroup, renameGroup, sectionsFor } from '../lib/layout.js';
   import { homeLayout, layoutError, changeLayout, loadLayout } from '../lib/home-layout.js';
   export let apps;
 
@@ -19,6 +19,8 @@
   let dragKey = null;
   let dragGroup = null;
   let newName = '';
+  let renamingId = null;
+  let renameText = '';
 
   onMount(loadLayout);
 
@@ -40,6 +42,18 @@
     if (!name) return;
     changeLayout(addGroup($homeLayout, name, newId()));
     newName = '';
+  }
+
+  function startRename(s) {
+    renamingId = s.id;
+    renameText = s.name;
+  }
+
+  function finishRename(s) {
+    if (renamingId !== s.id) return;
+    const name = renameText.trim();
+    if (name && name !== s.name) changeLayout(renameGroup($homeLayout, s.id, name));
+    renamingId = null;
   }
 
   function dropOnCard(s, targetKey) {
@@ -101,9 +115,16 @@
         <div class="section-head" role="group" aria-label={s.name ?? 'Sem grupo'} draggable={organizing && !!s.id}
           on:dragstart={() => (dragGroup = s.id)} on:dragend={() => (dragGroup = null)}
           on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnHeader(s)}>
-          <h3>{s.name ?? 'Sem grupo'}</h3>
+          {#if renamingId === s.id}
+            <input class="vl-input rename" type="text" maxlength="40" aria-label={`Novo nome do grupo ${s.name}`}
+              bind:value={renameText} on:blur={() => finishRename(s)}
+              on:keydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') renamingId = null; }} />
+          {:else}
+            <h3>{s.name ?? 'Sem grupo'}</h3>
+          {/if}
           {#if organizing && s.id}
             <div class="group-actions">
+              <button type="button" class="vl-icon-btn" aria-label={`Renomear grupo ${s.name}`} on:click={() => startRename(s)}><Pencil size={16} /></button>
               <button type="button" class="vl-icon-btn" aria-label={`Subir grupo ${s.name}`} disabled={groupIndex(s.id) === 0} on:click={() => changeLayout(nudgeGroup($homeLayout, s.id, -1))}><ArrowUp size={16} /></button>
               <button type="button" class="vl-icon-btn" aria-label={`Descer grupo ${s.name}`} disabled={groupIndex(s.id) === $homeLayout.groups.length - 1} on:click={() => changeLayout(nudgeGroup($homeLayout, s.id, 1))}><ArrowDown size={16} /></button>
               <button type="button" class="vl-icon-btn" aria-label={`Apagar grupo ${s.name}`} on:click={() => changeLayout(removeGroup($homeLayout, s.id))}><Trash2 size={16} /></button>
@@ -159,6 +180,7 @@
   .section.dragging { opacity: 0.6; }
   .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .section-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--vl-text-muted); }
+  .section-head .rename { flex: 1; max-width: 280px; }
   .section-head[draggable="true"] { cursor: grab; }
   .group-actions, .move { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .move .vl-input { flex: 1; min-width: 0; width: auto; }
