@@ -11,8 +11,9 @@ export function closeOnBack(close, win = window) {
   return {
     release() {
       win.removeEventListener('popstate', onPop);
-      // Fechada pelo X ou por Esc: tira do histórico a entrada que ela criou.
-      if (!left && history.state?.vlLayer === depth) history.back();
+      // Fechada pelo X ou por Esc: troca a entrada que ela criou por uma sem janela. Voltar do navegador
+      // seria assíncrono e, se outra tela trocasse de rota antes, voltaria para a tela de antes.
+      if (!left && history.state?.vlLayer === depth) history.replaceState({ ...history.state, vlLayer: depth - 1 }, '');
     },
     // A janela fecha para ir a outra tela. Voltar é assíncrono e desfaria essa ida: só desmarca a entrada.
     leave() {
