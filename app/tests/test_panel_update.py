@@ -142,3 +142,20 @@ class GitTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_is_clone_aceita_flag_do_env(monkeypatch, tmp_path):
+    # O container não enxerga o .git ao lado de infra/: a flag do install.sh vale.
+    monkeypatch.setenv("VERTICELAB_CLONE", "1")
+    monkeypatch.setattr(panel_update.infra_apply, "infra_dir", lambda: tmp_path / "infra")
+    assert panel_update.is_clone() is True
+
+
+def test_verificacao_antiga_e_recente(monkeypatch):
+    agora = panel_update._now()
+    monkeypatch.setattr(panel_update, "_now", lambda: agora)
+    recente = (agora - panel_update.datetime.timedelta(minutes=10)).isoformat()
+    antiga = (agora - panel_update.datetime.timedelta(hours=2)).isoformat()
+    assert panel_update._velha(None) is True
+    assert panel_update._velha(recente) is False
+    assert panel_update._velha(antiga) is True

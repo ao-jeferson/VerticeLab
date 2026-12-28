@@ -9,6 +9,8 @@
   import RouteForm from './RouteForm.svelte';
   import RemoveApp from '../RemoveApp.svelte';
   import RemoveShortcut from './RemoveShortcut.svelte';
+  import ProblemCard from './ProblemCard.svelte';
+  import RecreateButton from './RecreateButton.svelte';
   import AppUsage from './AppUsage.svelte';
   import ContainerActions from './ContainerActions.svelte';
   import { apps, appGitops, containers } from '../../lib/live.js';
@@ -60,6 +62,10 @@
   <p>Este endereço vem do Traefik, mas o painel não encontrou o container dele. Por isso, daqui só dá para abrir.</p>
 {/if}
 
+{#if isAdmin && app.state === 'stopped' && app.containers.length}<ProblemCard name={app.id} />{/if}
+
+{#if isAdmin && inGit}<div class="recriar"><RecreateButton name={app.id} /></div>{/if}
+
 {#if removed}
   <p class="removed" role="status">{removed}</p>
 {:else if inGit}
@@ -70,7 +76,7 @@
 {/if}
 
 <style>
-  .danger, .removed { margin-top: 22px; }
+  .danger, .removed, .recriar { margin-top: 22px; }
   .danger { display: flex; flex-direction: column; gap: 14px; }
   dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
   dl div { display: flex; gap: 12px; font-size: 13px; }

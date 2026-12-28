@@ -5,7 +5,7 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
-  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, withDatabase, withValues } from '../../lib/store-install.js';
+  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, withDatabase, withValues } from '../../lib/store-install.js';
   import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
   import PageSize from '../../components/PageSize.svelte';
@@ -95,11 +95,14 @@
   let unsaved = null, removed = '', installed = false;
   let dataWarning = null, risks = [], check = null, reading = false, published = false;
   let tab = 'form', yaml = '', formEl, editor;
+  let yamlOpen = false;
+  // Erro ou edição à mão abrem o YAML sozinhos; sem isso, ele fica minimizado.
+  $: if (check?.errors.length || edited) yamlOpen = true;
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
   // Editado à mão: o arquivo da aba YAML vale no lugar do que o formulário geraria.
   $: edited = !!compose && yaml !== compose;
   // As confirmações não mudam o compose: ficam fora da comparação com a revisão.
-  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null)) : '';
+  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null, list?.domain ?? '')) : '';
   $: ready = !!compose && payloadKey === previewed && !check?.errors.length;
   $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
@@ -109,7 +112,7 @@
   $: if ((byIp || noAuthelia) && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   // Com domínio, o container no ar não basta: o endereço pode levar a outro servidor.
   $: checksAddress = installed && !byIp && !!result?.url?.startsWith('https://');
-  $: host = form ? `${form.subdomain.trim().toLowerCase() || app.id}.${list?.domain ?? 'seu domínio'}` : '';
+  $: host = form ? `${routeName(form.subdomain, list?.domain ?? '') || app.id}.${list?.domain ?? 'seu domínio'}` : '';
 
   function open(item) {
     if (!app && root) anchor = savePlace(item.id);
@@ -195,7 +198,9 @@
     yaml = compose = previewed = '';
     check = null; error = ''; tab = 'form';
   }
-  function goToLine(line) {
+  async function goToLine(line) {
+    yamlOpen = true;
+    await tick();
     const start = yaml.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
     const end = yaml.indexOf('\n', start);
     editor.focus();
@@ -309,7 +314,11 @@
           <label>Porta no servidor<input class="vl-input" type="number" min="1" max="65535" placeholder="Automática" bind:value={form.options.host_port} /></label>
           {/if}
           {#if !byIp}
-          <label>Subdomínio<input class="vl-input" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" /></label>
+          <fieldset class="st-name">
+            <legend>Endereço</legend>
+            <label>Nome<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? 'seu domínio'}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
+            <small class="st-muted">Vazio usa a rota padrão. Só o nome: o domínio {list?.domain ?? 'do servidor'} já é colocado sozinho.</small>
+          </fieldset>
           {#if !noAuthelia}
           <label>Acesso
             <select class="vl-select" bind:value={form.auth_mode}>
@@ -357,14 +366,18 @@
 
     {#if tab === 'yaml'}
       <div class="st-panel vl-glass" id="st-yaml" role="tabpanel" aria-labelledby="st-tab-yaml">
-        <div class="st-row">
-          <h2>docker-compose.yml</h2>
-          <div class="st-actions">
-            {#if edited && !result}<button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={discard}>Descartar a edição</button>{/if}
-            <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={14} /> {copied ? 'Copiado' : 'Copiar'}</button>
+        <!-- Minimizado por padrão: abre sozinho só com erro ou edição, ou quando a pessoa abre. -->
+        <details class="st-yaml-box" open={yamlOpen} on:toggle={(e) => (yamlOpen = e.currentTarget.open)}>
+          <summary>docker-compose.yml{check?.errors.length ? ' (com erros)' : ''}</summary>
+          <div class="st-row">
+            <p class="st-muted">Só mexa aqui se souber o que é cada linha. Para corrigir um erro, o formulário costuma bastar.</p>
+            <div class="st-actions">
+              {#if edited && !result}<button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={discard}>Descartar a edição</button>{/if}
+              <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={14} /> {copied ? 'Copiado' : 'Copiar'}</button>
+            </div>
           </div>
-        </div>
-        <textarea class="vl-input st-code st-yaml" rows="20" wrap="off" spellcheck="false" autocapitalize="none" aria-label="Conteúdo do docker-compose.yml" readonly={!!busy || !!result} bind:this={editor} bind:value={yaml}></textarea>
+          <textarea class="vl-input st-code st-yaml" rows="20" wrap="off" spellcheck="false" autocapitalize="none" aria-label="Conteúdo do docker-compose.yml" readonly={!!busy || !!result} bind:this={editor} bind:value={yaml}></textarea>
+        </details>
         {#if check && payloadKey === previewed && !result}<ComposeCheck {check} onLine={goToLine} />{/if}
         {#if check?.variables.length && payloadKey === previewed && !result}
           <form class="st-vars" on:submit|preventDefault={fillVariables}>
@@ -391,7 +404,7 @@
             {result.message}
             {#if result.url && !checksAddress}<span class="st-address">Endereço: <a href={result.url} target="_blank" rel="noopener">{result.url}</a></span>{/if}
           </p>
-          {#if checksAddress}<AddressCheck name={app.id} url={result.url} patience={30000} />{/if}
+          {#if checksAddress}<AddressCheck name={app.id} url={result.url} auto patience={30000} />{/if}
           <div class="st-actions">
             <button class="vl-btn vl-btn-primary" type="button" on:click={() => onOpenApps(app.id)}>Ver em Apps</button>
             <button class="vl-btn" type="button" on:click={close}>Voltar à Loja</button>
@@ -506,6 +519,7 @@
   .st-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
   .st-links a { display: inline-flex; align-items: center; gap: 5px; color: var(--vl-accent-text); text-decoration: underline; }
   .st-yaml { white-space: pre; overflow: auto; line-height: 1.5; resize: vertical; }
+  .st-yaml-box > summary { cursor: pointer; font-weight: 600; margin: 4px 0 10px; }
   [hidden] { display: none; }
 
   .st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
