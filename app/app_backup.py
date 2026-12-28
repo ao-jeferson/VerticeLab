@@ -61,7 +61,7 @@ def _load() -> dict:
     except FileNotFoundError:
         state = {}
     state.setdefault("settings", {})
-    for key, value in {"hour": 3, "timezone": "America/Sao_Paulo", "location": kopia.DEFAULT_LOCATION, "password": ""}.items():
+    for key, value in {"hour": 3, "timezone": "America/Sao_Paulo", "location": kopia.DEFAULT_LOCATION, "mirror": "", "password": ""}.items():
         state["settings"].setdefault(key, value)
     state.setdefault("apps", {})
     state.setdefault("journal", None)
@@ -149,8 +149,9 @@ def recovery_key() -> str:
     return _load()["settings"]["password"]
 
 
-def update_settings(hour: int, zone: str, location: str) -> None:
+def update_settings(hour: int, zone: str, location: str, mirror: str = "") -> None:
     location = "/" + location.strip().strip("/")
+    mirror = "/" + mirror.strip().strip("/") if mirror.strip().strip("/") else ""
     if not 0 <= hour <= 23:
         raise ValueError("Horário inválido.")
     try:
@@ -158,6 +159,10 @@ def update_settings(hour: int, zone: str, location: str) -> None:
     except Exception as exc:
         raise ValueError("Fuso horário inválido.") from exc
     current = _load()["settings"]
+    if mirror:
+        _check_mirror(mirror, location)
+    if mirror != current["mirror"] and mirror:
+        _check_folder(mirror)
     if location != current["location"]:
         if ".." in location.split("/") or location in SHARED_ROOTS or f"{location}/".startswith(SYSTEM_PREFIXES):
             raise ValueError("Escolha uma pasta só para os backups, como /mnt/backup/verticelab.")
@@ -177,7 +182,31 @@ def update_settings(hour: int, zone: str, location: str) -> None:
                     new.create()
                 except kopia.KopiaError as exc:
                     raise BackupError(f"Não foi possível usar {location}: {exc}.") from exc
-    _update(lambda s: s["settings"].update(hour=hour, timezone=zone, location=location))
+    _update(lambda s: s["settings"].update(hour=hour, timezone=zone, location=location, mirror=mirror))
+
+
+def _check_mirror(mirror: str, location: str) -> None:
+    """Destino externo: outra pasta, fora da principal e fora das pastas dos apps."""
+    if ".." in mirror.split("/") or mirror in SHARED_ROOTS or f"{mirror}/".startswith(SYSTEM_PREFIXES):
+        raise ValueError("Escolha uma pasta só para a cópia externa, como /mnt/usb/verticelab.")
+    if app_folders._inside(mirror, "/srv/stacks") or app_folders._inside(mirror, "/var/lib/docker"):
+        raise ValueError("Essa pasta guarda os dados dos apps. Escolha outra para a cópia externa.")
+    if app_folders._inside(mirror, location) or app_folders._inside(location, mirror):
+        raise ValueError("A cópia externa precisa estar em outra pasta, fora da pasta principal de backup.")
+
+
+def _mirror() -> str:
+    """Copia o repositório para o destino externo, se houver um. Devolve um aviso, ou vazio: o backup já está salvo."""
+    state = _load()
+    target = state["settings"]["mirror"]
+    if not target:
+        return ""
+    try:
+        _repository(state).sync_to(target)
+    except (BackupError, kopia.KopiaError) as exc:
+        _log("backup", f"cópia externa em {target} falhou: {exc}")
+        return f"o backup está salvo, mas a cópia externa em {target} falhou: {exc}"
+    return ""
 
 
 def _check_folder(location: str) -> None:
@@ -374,6 +403,14 @@ def phase(text: str) -> None:
     with _wake:
         if _job:
             _job["phase"] = text
+            _job["percent"] = None  # Cada etapa começa sem porcentagem até informar uma.
+
+
+def progress(percent: int | None) -> None:
+    """Porcentagem da etapa atual, de 0 a 100. None quando a etapa não informa."""
+    with _wake:
+        if _job:
+            _job["percent"] = None if percent is None else max(0, min(100, int(percent)))
 
 
 def _worker() -> None:
@@ -549,6 +586,9 @@ def run_backup(app: str, reason: str) -> dict:
     _update_app(app, attempted_at=started)
     try:
         made, warning = _backup(app, reason)
+        # Depois que o app voltou: a cópia externa lê o repositório, não o app.
+        mirror_warning = _mirror()
+        warning = "; ".join(w for w in (warning, mirror_warning) if w)
     except Exception as exc:
         text = str(exc) if isinstance(exc, (BackupError, kopia.KopiaError)) else f"erro inesperado ({type(exc).__name__}: {exc})"
         _update_app(app, last={"state": "failed", "at": _now(), "message": text})

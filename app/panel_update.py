@@ -69,6 +69,10 @@ def _atual() -> tuple[int, int, int]:
 
 
 def is_clone() -> bool:
+    # O container só enxerga infra/, não o .git ao lado dele. O install.sh grava VERTICELAB_CLONE=1 no .env
+    # quando a instalação é um clone; o caminho do .git fica como reserva para quem roda fora do container.
+    if os.getenv("VERTICELAB_CLONE", "") == "1":
+        return True
     return (Path(infra_apply.infra_dir()).parent / ".git").exists()
 
 
@@ -143,6 +147,7 @@ def _state() -> dict:
 
 def view() -> dict:
     verificacao = _read(CHECK_FILE)
+    _atualiza_se_velha(verificacao.get("verificada_em"))
     ultima = verificacao.get("ultima")
     disponivel = bool(ultima) and (parse(ultima["tag"]) or (0, 0, 0)) > _atual()
     return {
@@ -211,6 +216,36 @@ def _lanca(tag: str, actor: str) -> None:
             "/srv/backups": {"bind": "/srv/backups", "mode": "rw"},
         },
     )
+
+
+_checando = threading.Lock()
+RECHECK = datetime.timedelta(hours=1)
+
+
+def _velha(verificada_em: str | None) -> bool:
+    if not verificada_em:
+        return True
+    try:
+        return _now() - datetime.datetime.fromisoformat(verificada_em) >= RECHECK
+    except ValueError:
+        return True
+
+
+def _atualiza_se_velha(verificada_em: str | None) -> None:
+    """Quem abre a tela vê a última release de verdade: se a leitura tem mais de uma hora, relê em segundo plano.
+    A verificação semanal continua valendo para o aviso automático."""
+    if not _velha(verificada_em) or not _checando.acquire(blocking=False):
+        return
+
+    def roda() -> None:
+        try:
+            verificar()
+        except Exception as exc:  # o erro já fica em CHECK_FILE
+            print(f"[atualização do sistema] {type(exc).__name__}: {exc}", flush=True)
+        finally:
+            _checando.release()
+
+    threading.Thread(target=roda, daemon=True, name="panel-update-view").start()
 
 
 def _loop() -> None:

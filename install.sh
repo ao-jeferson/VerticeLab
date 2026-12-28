@@ -60,6 +60,15 @@ REPO_DIR="$(dirname "$INFRA_DIR")"
 VERTICELAB_COMMIT="$(git -c safe.directory="$REPO_DIR" -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || true)"
 export VERTICELAB_COMMIT
 
+# Clone do Git (não a pasta do zip): o painel usa isto para oferecer a atualização pela tela.
+if git -c safe.directory="$REPO_DIR" -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1; then
+  if ! grep -q '^VERTICELAB_CLONE=' "$INFRA_DIR/.env"; then
+    echo "VERTICELAB_CLONE=1" >> "$INFRA_DIR/.env"
+  fi
+  sed -i 's/^VERTICELAB_CLONE=.*/VERTICELAB_CLONE=1/' "$INFRA_DIR/.env"
+  export VERTICELAB_CLONE=1
+fi
+
 echo "Subindo a base do VerticeLab (banco e painel)..."
 docker compose -f "$INFRA_DIR/docker-compose.yml" --env-file "$INFRA_DIR/.env" up -d --build
 
