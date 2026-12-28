@@ -2,6 +2,7 @@
 
 ## Não lançado
 
+- **Limpeza do servidor:** Configurações > Servidor mostra o que pode ser apagado (logs do systemd com mais de 7 dias, cache do apt, temporários antigos em /tmp e /var/tmp com mais de 10 dias) antes de qualquer execução. Cada limpeza pede a senha do administrador e é registrada no histórico do host. Volumes, containers e dados de apps não são tocados.
 ## v4.4.0 — 28/12/2026
 
 Versão estável com grupos e arrasto no Início, layout salvo na conta e porcentagem no download de imagens.

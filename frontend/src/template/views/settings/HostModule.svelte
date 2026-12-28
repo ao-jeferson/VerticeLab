@@ -7,6 +7,7 @@
   import SystemServicesModule from './SystemServicesModule.svelte';
   import DiskUsageModule from './DiskUsageModule.svelte';
   import DockerSpaceModule from './DockerSpaceModule.svelte';
+  import CleanupModule from './CleanupModule.svelte';
   import HostTuningModule from './HostTuningModule.svelte';
   import ReleaseNotesModule from './ReleaseNotesModule.svelte';
   import CertsPortsModule from './CertsPortsModule.svelte';
@@ -185,6 +186,7 @@
   <DiskUsageModule />
 
   <DockerSpaceModule onDone={() => load(true)} />
+  <CleanupModule onDone={() => load(true)} />
 
   <HostTuningModule onDone={() => load(true)} />
 
