@@ -33,6 +33,7 @@ import app_address
 import app_backup
 import app_data
 import app_options
+import app_problems
 import app_protection
 import app_route
 import compose_check
@@ -2738,6 +2739,33 @@ def app_install_options(name: str, request: Request):
     return {"published": current is not None, "current": current}
 
 
+@app.get("/api/apps/{name}/compose")
+def app_compose_text(name: str, request: Request):
+    """O docker-compose.yml publicado, antes de recriar o app. Só leitura."""
+    _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _ensure_apps_repo()
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Este app não tem docker-compose.yml publicado.")
+    return {"app": name, "yaml": path.read_text(encoding="utf-8")}
+
+
+@app.get("/api/apps/{name}/diagnostico")
+def app_diagnosis(name: str, request: Request):
+    """Por que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada."""
+    _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    try:
+        container = docker.from_env().containers.get(name)
+    except docker.errors.NotFound:
+        return {"status": "missing", "problemas": []}
+    logs = container.logs(tail=300).decode("utf-8", "replace")
+    return {"status": container.status, "problemas": app_problems.diagnose(logs, container.status)}
+
+
 @app.get("/api/apps/{name}/diff")
 def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40), to_apply: bool = False):
     """O que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora."""
@@ -3488,11 +3516,14 @@ def app_redeploy(name: str, request: Request, req: ApplyVersionRequest = ApplyVe
         if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
             raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
         _check_data_risk(name, "HEAD", req.accept_data_loss)
+        # Recriar também confere o dono das pastas de dados: é o que corrige o app que não consegue gravar.
+        folder_warning = _prepare_app_folders(name, (REPO_DIR / APPS_DIR / name / "docker-compose.yml").read_text(encoding="utf-8"))
         warnings, update_id = _komodo_sync_and_deploy(name)
     if warnings:
         raise HTTPException(status_code=502, detail="O Komodo não aceitou o pedido: " + "; ".join(warnings))
     _log_activity("app", f"{name} reaplicado a partir do Git")
-    return {"status": "ok", "message": f"{name} enviado ao Komodo.", "update_id": update_id}
+    message = f"{name} enviado ao Komodo." + (f" {folder_warning}" if folder_warning else "")
+    return {"status": "ok", "message": message, "update_id": update_id}
 
 
 @app.post("/api/apps/{name}/history/{direction}")

@@ -5,6 +5,9 @@
 ### Novidades
 - **Containers criados pela loja:** a página do app ganha ações de pausar e retomar, além de iniciar, parar e reiniciar. Ganha também a aba **Configuração**, com o mesmo formulário da Loja, e a aba **YAML**, que confere o arquivo antes de aplicar. Só administrador (PR 156).
 
+### Alterações
+- **Documentação:** a árvore de pastas do README (pt-BR e inglês) reflete o repositório atual, e o diagrama de fluxo não mostra mais entidades HTML na legenda.
+
 
 ## v4.5.0 — 28/12/2026
 
