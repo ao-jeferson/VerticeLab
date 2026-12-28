@@ -63,6 +63,7 @@ import host_checks as host_checks_mod
 import host_logs
 import host_orphans
 import host_net
+import network_diagram
 import image_ref
 import infra_apply
 import panel_update
@@ -1487,6 +1488,29 @@ def get_network_settings():
         "tailscale_ip": tailscale_ip or None,
         "tailscale_status": "connected" if tailscale_ip else "not_configured",
     }
+
+
+class NetworkDiagramUpdate(BaseModel):
+    devices: list[dict]
+
+
+@app.get("/api/network/diagram")
+def get_network_diagram(request: Request):
+    _require_session(request)
+    devices = network_diagram.load(_db(setupdb.get_config).get("network_diagram"))
+    return {"devices": devices, "kinds": network_diagram.KINDS}
+
+
+@app.put("/api/network/diagram")
+def put_network_diagram(body: NetworkDiagramUpdate, request: Request):
+    _require_admin(request)
+    try:
+        devices = network_diagram.validate(body.devices)
+    except network_diagram.DiagramError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _db(setupdb.set_config, {"network_diagram": network_diagram.dump(devices)})
+    _log_activity("rede", f"diagrama de rede com {len(devices)} dispositivo(s)")
+    return {"devices": devices}
 
 
 # --- Administração do host (ações fixas, ver host_admin.py) ---
