@@ -17,6 +17,7 @@
   import AppSuggestions from '../../components/AppSuggestions.svelte';
   import ComposeCheck from '../../components/ComposeCheck.svelte';
   import { apps, containers } from '../../lib/live.js';
+  import { nextCopyId, readFavorites, toggleFavorite, writeFavorites } from '../../lib/favorites.js';
   import { storeApp, storePlace } from '../store.js';
 
   // Leva à tela do app publicado (cada layout tem a sua navegação).
@@ -82,6 +83,9 @@
 
   // Outros servidores do Komodo, para escolher onde o app roda. Só aparece com mais de um.
   let servers = [];
+  let favoriteIds = readFavorites(); // fixados na Loja, guardados neste navegador
+  let onlyFavorites = false, favoriteApps = null, favoriteError = '';
+  const takenIds = (v) => (Array.isArray(v) ? v : v?.apps ?? []).map((a) => a?.id).filter(Boolean);
   let volumes = []; // volumes do servidor para instalar e guardar dados; '/' é o sistema
   onMount(() => {
     load(page);
@@ -94,6 +98,38 @@
   });
 
   $: categories = Object.entries(list?.counts ?? {}).filter(([name]) => name);
+  $: shownApps = onlyFavorites ? (favoriteApps ?? []) : (list?.apps ?? []);
+  $: copyId = app ? nextCopyId(app.id, takenIds($apps)) : '';
+
+  function togglePin(id) {
+    favoriteIds = toggleFavorite(favoriteIds, id);
+    writeFavorites(favoriteIds);
+    if (onlyFavorites) loadFavorites();
+  }
+
+  async function loadFavorites() {
+    favoriteError = '';
+    try {
+      const data = await api('/api/catalog?per_page=0');
+      favoriteApps = data.apps.filter((a) => favoriteIds.includes(a.id));
+    } catch {
+      favoriteApps = [];
+      favoriteError = 'Não foi possível carregar as favoritas.';
+    }
+  }
+
+  function toggleOnlyFavorites() {
+    onlyFavorites = !onlyFavorites;
+    if (onlyFavorites) loadFavorites();
+  }
+
+  // Cópia de um app já instalado: o formulário passa a ser de um app novo, com outro nome.
+  function installCopy() {
+    app = { ...app, id: copyId, installed: false };
+    form = installDefaults(app);
+    tab = 'form'; yaml = ''; check = null; compose = ''; previewed = ''; published = false;
+    removed = ''; installed = false; result = null; error = '';
+  }
 
   // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
   let app = null, detail = null, form = null;
@@ -295,6 +331,7 @@
         <p class="st-note"><strong>Este app precisa de {detail.needs.join(' e ')} para funcionar.</strong> {detail.needs.includes('PostgreSQL') ? 'O formulário pode incluir um banco Postgres. ' : ''}Informe nas variáveis o endereço e a senha, com os nomes que a documentação do app pede.</p>
       {/if}
       {#if app.installed}
+        <div class="st-actions"><button class="vl-btn vl-btn-sm" type="button" on:click={installCopy}>Instalar uma cópia ({copyId})</button></div>
         <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, e as escolhas abaixo já vêm dele. Outros ajustes feitos à mão no arquivo e o geoblock são perdidos.{#if !published && !reading} Para desinstalar pelo painel, o app precisa ter sido publicado por ele.{/if}</p>
       {/if}
     </div>
@@ -488,6 +525,11 @@
     </label>
     <PageSize list="loja" bind:value={size} onChange={() => { anchor = null; load(1); }} />
 
+    <div class="st-chips" role="group" aria-label="Favoritas">
+      <button type="button" class:active={onlyFavorites} aria-pressed={onlyFavorites} on:click={toggleOnlyFavorites}>★ Favoritas ({favoriteIds.length})</button>
+    </div>
+    {#if favoriteError}<div class="st-msg st-err" role="alert">{favoriteError}</div>{/if}
+
     {#if categories.length}
       <div class="st-chips" role="group" aria-label="Categorias">
         <button type="button" class:active={category === ''} aria-pressed={category === ''} on:click={() => pick('')}>Todas ({list.counts['']})</button>
@@ -507,24 +549,29 @@
     {/if}
     {#if loading && !list}<Loading text="Carregando catálogo…" />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text="Carregando catálogo…" />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
 
-    {#if list?.apps.length}
+    {#if shownApps.length}
       <div class="st-grid">
-        {#each list.apps as item (item.id)}
-          <button class="st-card vl-glass" type="button" data-app={item.id} on:click={() => open(item)}>
-            <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
-            <span class="st-card-text">
-              <strong>{item.name}</strong>
-              <span class="st-muted">{item.category}</span>
-            </span>
-            {#if item.installed}<span class="vl-badge vl-badge-green">Instalado</span>{/if}
-          </button>
+        {#each shownApps as item (item.id)}
+          <div class="st-cell">
+            <button class="st-card vl-glass" type="button" data-app={item.id} on:click={() => open(item)}>
+              <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
+              <span class="st-card-text">
+                <strong>{item.name}</strong>
+                <span class="st-muted">{item.category}</span>
+              </span>
+              {#if item.installed}<span class="vl-badge vl-badge-green">Instalado</span>{/if}
+            </button>
+            <button class="st-pin" type="button" aria-pressed={favoriteIds.includes(item.id)} aria-label={`${favoriteIds.includes(item.id) ? 'Desafixar' : 'Fixar'} ${item.name}`} on:click={() => togglePin(item.id)}>{favoriteIds.includes(item.id) ? '★' : '☆'}</button>
+          </div>
         {/each}
       </div>
+      {#if !onlyFavorites && list}
       <nav class="st-pager" aria-label="Páginas da Loja">
         <button class="vl-btn vl-btn-sm" type="button" disabled={page <= 1 || loading} on:click={() => load(page - 1)}>Anterior</button>
         <span class="st-muted">Página {list.page} de {list.total_pages}</span>
         <button class="vl-btn vl-btn-sm" type="button" disabled={page >= list.total_pages || loading} on:click={() => load(page + 1)}>Próxima</button>
       </nav>
+      {/if}
     {:else if list && !loading}
       <div class="st-panel vl-glass st-empty"><ShoppingBag size={22} /> Nenhum app encontrado com esses filtros. Limpe a busca ou escolha outra categoria.</div>
     {/if}
@@ -543,6 +590,9 @@
   .st-search :global(svg) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; }
   .st-search input { padding-left: 36px; background: var(--vl-surface-solid); }
 
+  .st-cell { position: relative; }
+  .st-pin { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 18px; cursor: pointer; color: var(--vl-text-muted); }
+  .st-pin[aria-pressed='true'] { color: var(--vl-amber); }
   .st-sort { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vl-text-muted); }
   .st-sort select { width: auto; }
   .st-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; font-size: 13px; }
