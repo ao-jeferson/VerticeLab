@@ -1517,6 +1517,28 @@ def host_docker_clean(req: DockerCleanup, request: Request):
     return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
 
 
+class CleanupRun(HostConfirm):
+    item: str
+
+
+@app.get("/api/host/cleanup")
+def host_cleanup_preview(request: Request):
+    _require_admin(request)
+    return {"items": host_admin.cleanup_preview()}
+
+
+@app.post("/api/host/cleanup/run")
+def host_cleanup_run(req: CleanupRun, request: Request):
+    actor = _confirm_admin(request, req.password)
+    try:
+        summary = host_admin.clean(actor["username"], req.item)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
+
+
 # --- Atualização do próprio VerticeLab pelas releases (ver panel_update.py) ---
 
 class PanelInstall(HostConfirm):

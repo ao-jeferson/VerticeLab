@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Limpeza do servidor:** Configurações > Servidor mostra o que pode ser apagado (logs do systemd com mais de 7 dias, cache do apt, temporários antigos em /tmp e /var/tmp com mais de 10 dias) antes de qualquer execução. Cada limpeza pede a senha do administrador e é registrada no histórico do host. Volumes, containers e dados de apps não são tocados.
+
 ### Novidades
 - **Explorador de arquivos:** na tela Arquivos, a pasta aberta tem busca por nome (sem diferença de maiúsculas e acentos) e ordenação por nome, tamanho ou data. Pastas ficam sempre primeiro. Nada muda no servidor: as regras de acesso continuam em `app/host_files.py`.
 - **Notas de versão:** em Configurações > Servidor, a seção Notas de versão mostra a versão em uso, as anteriores e a próxima, lidas do CHANGELOG e das releases do GitHub. A versão em uso fica aberta.

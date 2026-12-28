@@ -376,3 +376,119 @@ def restart_service(actor: str, unit: str) -> None:
     if not any(s["name"] == unit and s["restartable"] for s in services()):
         raise ValueError("Este serviço não pode ser reiniciado pelo painel.")
     _act(actor, f"reiniciar o serviço {unit}", 'exec systemctl restart -- "$1"', unit, timeout=120)
+
+
+# ---------- Limpeza de disco ----------
+# Ações fixas que só apagam cache, logs antigos e temporários. Volumes, containers e dados de
+# apps nunca entram aqui. A pré-visualização só lê; a execução pede a senha do administrador
+# e é registrada antes de começar. Nenhum valor vindo da tela entra nos scripts.
+
+JOURNAL_DAYS = 7
+TMP_DAYS = 10
+TMP_FIND = (
+    f"find /tmp /var/tmp -xdev -type f -mtime +{TMP_DAYS} -atime +{TMP_DAYS} -not -path '*/systemd-private-*'"
+)
+JOURNAL_FIND = f"find /var/log/journal -type f -name '*@*.journal*' -mtime +{JOURNAL_DAYS}"
+APT_FIND = "find /var/cache/apt/archives -maxdepth 1 -name '*.deb'"
+SUM_BYTES = """awk '{ s += $1; n++ } END { print "bytes=" s + 0; print "count=" n + 0 }'"""
+SUM_SIZE = "awk '{ s += $1 } END { print s + 0 }'"
+
+CLEANUPS = {
+    "journal": (
+        "Logs antigos do sistema",
+        f"Logs do systemd com mais de {JOURNAL_DAYS} dias. Logs dos containers e dos apps não entram.",
+    ),
+    "apt": (
+        "Cache de pacotes do apt",
+        "Pacotes baixados para instalação que já foram instalados. Não remove programa algum.",
+    ),
+    "tmp": (
+        "Arquivos temporários antigos",
+        f"Arquivos em /tmp e /var/tmp sem mudança nem leitura há mais de {TMP_DAYS} dias.",
+    ),
+    "docker": (
+        "Cache de build e imagens sem nome do Docker",
+        "Só camadas que nenhum container usa. Volumes e containers não são tocados.",
+    ),
+}
+
+PREVIEWS = {
+    "journal": f"{JOURNAL_FIND} -printf '%s\\n' 2>/dev/null | {SUM_BYTES}",
+    "apt": f"{APT_FIND} -printf '%s\\n' 2>/dev/null | {SUM_BYTES}",
+    "tmp": (
+        f"{TMP_FIND} -printf '%s %p\\n' 2>/dev/null | sort -rn | "
+        """awk '{ s += $1; n++; if (n <= 20) print "item=" $0 } END { print "bytes=" s + 0; print "count=" n + 0 }'"""
+    ),
+}
+
+RUN_SCRIPTS = {
+    "journal": f"""
+before=$(du -sb /var/log/journal 2>/dev/null | cut -f1)
+journalctl --vacuum-time={JOURNAL_DAYS}d >/dev/null || exit 1
+after=$(du -sb /var/log/journal 2>/dev/null | cut -f1)
+echo "freed=$(( ${{before:-0}} - ${{after:-0}} ))"
+""",
+    "apt": f"""
+case "$(systemctl show {UPDATE_UNIT} -p SubState --value)" in
+  running|start*) echo "Há uma atualização em andamento. Espere terminar." >&2; exit 75;;
+esac
+before=$({APT_FIND} -printf '%s\\n' 2>/dev/null | {SUM_SIZE})
+apt-get -o DPkg::Lock::Timeout=60 clean || exit 1
+after=$({APT_FIND} -printf '%s\\n' 2>/dev/null | {SUM_SIZE})
+echo "freed=$(( ${{before:-0}} - ${{after:-0}} ))"
+""",
+    "tmp": f"""
+before=$({TMP_FIND} -printf '%s\\n' 2>/dev/null | {SUM_SIZE})
+{TMP_FIND} -delete 2>/dev/null
+after=$({TMP_FIND} -printf '%s\\n' 2>/dev/null | {SUM_SIZE})
+echo "freed=$(( ${{before:-0}} - ${{after:-0}} ))"
+exit 0
+""",
+}
+
+
+def _parse_preview(text: str) -> dict:
+    info: dict = {"bytes": 0, "count": 0, "sample": []}
+    for line in text.splitlines():
+        if line.startswith("item="):
+            size, _, path = line[5:].partition(" ")
+            if size.isdigit():
+                info["sample"].append({"size": int(size), "path": path})
+        elif line.startswith("bytes=") and line[6:].isdigit():
+            info["bytes"] = int(line[6:])
+        elif line.startswith("count=") and line[6:].isdigit():
+            info["count"] = int(line[6:])
+    return info
+
+
+def cleanup_preview() -> list[dict]:
+    """O que cada ação apagaria, sem apagar nada. Um item que falhou traz o erro e não derruba os outros."""
+    items = []
+    for item, (title, detail) in CLEANUPS.items():
+        entry: dict = {"id": item, "title": title, "detail": detail, "bytes": 0, "count": 0, "sample": [], "error": ""}
+        try:
+            if item == "docker":
+                usage = docker_usage()
+                entry.update(bytes=usage["leftovers"]["size"] + usage["cache"], count=usage["leftovers"]["count"])
+            else:
+                entry.update(_parse_preview(_on_host(PREVIEWS[item], timeout=120)))
+        except HostError as exc:
+            entry["error"] = str(exc)
+        items.append(entry)
+    return items
+
+
+def _run_cleanup(item: str) -> str:
+    freed = 0
+    for line in _on_host(RUN_SCRIPTS[item], timeout=300).splitlines():
+        if line.startswith("freed=") and line[6:].lstrip("-").isdigit():
+            freed = int(line[6:])
+    return f"{human_size(max(freed, 0))} liberados"
+
+
+def clean(actor: str, item: str) -> str:
+    if item not in CLEANUPS:
+        raise ValueError("Limpeza desconhecida.")
+    if item == "docker":
+        return clean_docker(actor, False)
+    return _recorded(actor, f"limpeza: {CLEANUPS[item][0].lower()}", lambda: _run_cleanup(item))
