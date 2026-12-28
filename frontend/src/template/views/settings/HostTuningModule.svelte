@@ -22,7 +22,9 @@
   async function apply(password) {
     busy = true; error = '';
     try {
-      message = (await apiPost('/api/host/tuning/apply', { password, id: pending.id })).message;
+      const url = pending.orphan ? '/api/host/orphans/delete' : '/api/host/tuning/apply';
+      const body = pending.orphan ? { password, name: pending.orphan } : { password, id: pending.id };
+      message = (await apiPost(url, body)).message;
       pending = null;
       await load();
       onDone();
@@ -52,6 +54,8 @@
             <button class="vl-btn vl-btn-sm" on:click={() => { pending = item; error = ''; message = ''; }}>
               Aplicar{item.size ? ` (${size(item.size)})` : ''}
             </button>
+          {:else if item.orphan}
+            <button class="vl-btn vl-btn-sm" on:click={() => { pending = item; error = ''; message = ''; }}>Apagar em definitivo</button>
           {/if}
         </li>
       {/each}
@@ -62,9 +66,11 @@
 
 {#if pending}
   <PasswordDialog
-    title={`Aplicar: ${pending.title}`}
-    text={`Vai ${pending.title.toLowerCase()}. Não mexe em volumes nem em containers. O registro fica em Configurações > Servidor.`}
-    button="Aplicar agora" {busy} {error} onConfirm={apply} onCancel={() => (pending = null)} />
+    title={pending.orphan ? `Apagar ${pending.orphan}` : `Aplicar: ${pending.title}`}
+    text={pending.orphan
+      ? `Apaga a pasta /srv/stacks/${pending.orphan} em definitivo, sem lixeira. Não mexe em volumes nem em containers. O registro fica em Configurações > Servidor.`
+      : `Vai ${pending.title.toLowerCase()}. Não mexe em volumes nem em containers. O registro fica em Configurações > Servidor.`}
+    button={pending.orphan ? 'Apagar agora' : 'Aplicar agora'} {busy} {error} onConfirm={apply} onCancel={() => (pending = null)} />
 {/if}
 
 <style>
