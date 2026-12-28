@@ -54,6 +54,7 @@ export function installDefaults(app) {
     port: app.port || 8080,
     subdomain: '', // vazio: o formulário mostra a rota padrão e a publicação usa o id do app
     auth_mode: 'auth', // a API só aceita 'auth' ou 'public'
+    server: '', // vazio é este host; outro servidor do Komodo entra pelo nome
     rate_limit: false,
     with_postgres: false,
     volumes: (app.volumes ?? ['/data']).join('\n'),
@@ -115,6 +116,7 @@ export function installPayload(app, form, yaml = null, domain = '') {
     port: Number(form.port),
     subdomain: routeName(form.subdomain, domain) || app.id,
     auth_mode: form.auth_mode,
+    server: form.server || '',
     rate_limit: form.rate_limit,
     with_postgres: form.with_postgres,
     volumes: form.volumes.split('\n').map((v) => v.trim()).filter(Boolean),

@@ -80,8 +80,11 @@
   $: if (suggestions) restorePlace();
   const releasePlace = () => { if (!app) anchor = null; };
 
+  // Outros servidores do Komodo, para escolher onde o app roda. Só aparece com mais de um.
+  let servers = [];
   onMount(() => {
     load(page);
+    api('/api/servidores').then((r) => (servers = r.servers ?? [])).catch(() => {});
   });
   onDestroy(() => {
     clearTimeout(timer);
@@ -305,6 +308,13 @@
         <div class="st-fields">
           <label>Imagem Docker<input class="vl-input" bind:value={form.image} required /></label>
           <label>Porta interna<input class="vl-input" type="number" min="1" max="65535" bind:value={form.port} required /></label>
+          {#if servers.length > 1}
+          <label>Servidor
+            <select class="vl-select" bind:value={form.server}>
+              {#each servers as s (s.id)}<option value={s.local ? '' : s.name}>{s.name}{s.local ? ' (este host)' : ''}</option>{/each}
+            </select>
+          </label>
+          {/if}
           {#if byIp && form.options.network !== 'host'}
           <label>Porta no servidor<input class="vl-input" type="number" min="1" max="65535" placeholder="Automática" bind:value={form.options.host_port} /></label>
           {/if}
