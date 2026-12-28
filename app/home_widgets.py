@@ -9,6 +9,7 @@ import os
 import threading
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "home-widgets.json"
@@ -54,6 +55,17 @@ def _place(place: dict | None) -> dict:
     return {"name": name, "region": " ".join(place["region"].split())[:100], "lat": place["lat"], "lon": place["lon"]}
 
 
+def _when(raw: str) -> str:
+    """Data e hora de uma contagem regressiva, em ISO. Aceita data sozinha ou data com hora."""
+    try:
+        when = datetime.fromisoformat(raw.strip()[:40])
+    except ValueError:
+        raise ValueError("Escolha uma data válida.")
+    if when.year < 2000 or when.year > 2200:
+        raise ValueError("Escolha uma data entre 2000 e 2200.")
+    return when.isoformat(timespec="minutes")
+
+
 def _find(items: list[dict], widget_id: str) -> dict:
     """Levanta KeyError se não existir."""
     found = next((w for w in items if w["id"] == widget_id), None)
@@ -77,6 +89,10 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item["place"] = _place(place)
     elif kind == "notes":
         item.update(title=_title(title), text="", rev=0, updated_at=None)
+    elif kind == "clock":
+        pass
+    elif kind == "countdown":
+        item.update(title=_title(title) or "Contagem", target=_when(target))
     elif kind in TARGET_KINDS and target.strip():
         item.update(target=target.strip()[:200], title=_title(title[:MAX_TITLE]) or target.strip()[:MAX_TITLE])
     else:

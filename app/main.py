@@ -2562,7 +2562,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
