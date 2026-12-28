@@ -26,7 +26,7 @@ test('usa as abas, as telas de Mais e o botão voltar', async ({ page, request }
 
   await abas.getByRole('button', { name: 'Mais' }).click();
   await page.getByRole('button', { name: 'Operação' }).click();
-  await expect(page.getByRole('heading', { name: 'Visão Geral' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Operação' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Mais', level: 1 })).toBeVisible();
 });
