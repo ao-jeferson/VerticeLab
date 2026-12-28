@@ -14,14 +14,19 @@
   let attempt = 0;
   // Outro ícone, nova tentativa: a falha e a medida eram do anterior.
   let pixels = null;
+  // Imagem que o navegador não deixa medir (origem sem CORS): sem medida, usa base clara.
+  let unreadable = false;
   $: reset(url, slug);
   $: src = sources[attempt];
+  // O ícone fica sobre o painel e sobre a caixa dele (o fundo de cartão, mais claro ou escuro).
   // Recalcula quando o tema ou o fundo muda.
-  $: plate = pixels ? iconPlate(pixels, $resolvedTheme.backgrounds.panels) : '';
+  $: backgrounds = [...$resolvedTheme.backgrounds.panels, ...$resolvedTheme.backgrounds.hovers];
+  $: plate = pixels ? iconPlate(pixels, backgrounds) : unreadable ? '#ffffff' : '';
 
   function reset() {
     attempt = 0;
     pixels = null;
+    unreadable = false;
   }
 
   function measure(event) {
@@ -32,8 +37,9 @@
       ctx.drawImage(event.currentTarget, 0, 0, SAMPLE, SAMPLE);
       pixels = ctx.getImageData(0, 0, SAMPLE, SAMPLE).data;
     } catch {
-      // Navegador que não deixa ler os pixels: o ícone aparece sem base.
+      // Navegador que não deixa ler os pixels: o ícone ganha base clara, que deixa traço escuro visível.
       pixels = null;
+      unreadable = true;
     }
   }
 </script>
