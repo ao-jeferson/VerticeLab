@@ -494,7 +494,7 @@
         <button class="vl-btn vl-btn-sm" type="button" disabled={page >= list.total_pages || loading} on:click={() => load(page + 1)}>Próxima</button>
       </nav>
     {:else if list && !loading}
-      <div class="st-panel vl-glass st-empty"><ShoppingBag size={22} /> Nenhum app encontrado com esses filtros.</div>
+      <div class="st-panel vl-glass st-empty"><ShoppingBag size={22} /> Nenhum app encontrado com esses filtros. Limpe a busca ou escolha outra categoria.</div>
     {/if}
   {/if}
 </section>
