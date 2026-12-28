@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Atualizar host:** Configurações > Servidor mostra se a última instalação de atualizações terminou sem erros ou falhou, e, quando o servidor precisa reiniciar, avisa logo abaixo com o botão para reiniciar.
+
 ## v4.6.0-rc.1 — 28/12/2026
 
 Candidata à 4.6.0: pausar e configurar apps criados pela loja, e histórico do infra/.env com comparação de versões. Ainda não foi conferida numa VM.

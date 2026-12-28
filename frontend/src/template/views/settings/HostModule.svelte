@@ -164,9 +164,14 @@
       {:else}
         <p>Nenhuma atualização pendente na última lista baixada.</p>
       {/if}
-      {#if updates.state === 'failed'}<p class="msg-error" role="alert">A última operação falhou. Veja o registro abaixo.</p>{/if}
-      {#if updates.state === 'done'}<p class="msg-ok">A última operação terminou sem erros.</p>{/if}
-      {#if host.reboot_required && !updating}<p class="msg-warn">Reinicie o servidor para concluir uma atualização já instalada.</p>{/if}
+      {#if updates.state === 'failed'}<p class="msg-error" role="alert">A última instalação de atualizações falhou. Veja o registro abaixo.</p>{/if}
+      {#if updates.state === 'done'}<p class="msg-ok">A última instalação de atualizações terminou sem erros.</p>{/if}
+      {#if host.reboot_required && !updating}
+        <p class="msg-warn">Reinicie o servidor para concluir as atualizações instaladas. O painel e os apps param por alguns instantes.</p>
+        <div class="row">
+          <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>Reiniciar agora</button>
+        </div>
+      {/if}
       {#if updates.checked_at}<p class="muted">Lista de {when(updates.checked_at * 1000)}.</p>{/if}
       {#if updates.log.length}<details open={updates.state === 'failed'}><summary>Registro</summary><pre>{updates.log.join('\n')}</pre></details>{/if}
       <div class="row">
