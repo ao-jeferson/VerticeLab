@@ -383,7 +383,7 @@ def restart_service(actor: str, unit: str) -> None:
 # apps nunca entram aqui. A pré-visualização só lê; a execução pede a senha do administrador
 # e é registrada antes de começar. Nenhum valor vindo da tela entra nos scripts.
 
-JOURNAL_DAYS = 7
+JOURNAL_DAYS = 14
 TMP_DAYS = 10
 TMP_FIND = (
     f"find /tmp /var/tmp -xdev -type f -mtime +{TMP_DAYS} -atime +{TMP_DAYS} -not -path '*/systemd-private-*'"
