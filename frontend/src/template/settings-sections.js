@@ -1,6 +1,6 @@
 // Seções de Configurações. A tela e a busca (Ctrl+K) leem esta lista.
 // items: blocos de cada seção que a busca também encontra. title é o título do bloco na tela; words, outras palavras.
-import { Bell, Container, DatabaseBackup, KeyRound, ShieldCheck, SlidersHorizontal, Users } from 'lucide-svelte';
+import { Bell, Container, DatabaseBackup, KeyRound, LayoutGrid, ShieldCheck, SlidersHorizontal, Users, ArrowDownToLine } from 'lucide-svelte';
 
 export const SETTINGS_SECTIONS = [
   { id: 'geral', icon: SlidersHorizontal, items: [
@@ -9,6 +9,7 @@ export const SETTINGS_SECTIONS = [
   ] },
   { id: 'usuarios', icon: Users, admin: true, items: [] },
   { id: 'servicos', icon: Container, items: [{ title: 'Containers e serviços', words: 'ocultar esconder grupo widget rede' }] },
+  { id: 'widgets', icon: LayoutGrid, items: [{ title: 'Widgets do Início', words: 'tempo previsão notas bloco status container serviço adicionar remover ordem' }] },
   { id: 'notificacoes', icon: Bell, items: [
     { title: 'Canais de notificação', words: 'ntfy telegram mqtt push alerta aviso' },
     { title: 'Quando avisar', words: 'limite disco memória temperatura silêncio silenciar alerta espera' },
@@ -18,9 +19,15 @@ export const SETTINGS_SECTIONS = [
     { title: 'Chave de recuperação', words: 'senha backup kopia' },
   ] },
   { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Endereços na Cloudflare', words: 'token api túnel dns domínio' }, { title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
+  { id: 'avancadas', icon: ArrowDownToLine, admin: true, items: [
+    { title: 'Importar de outro servidor', words: 'ssh importar migrar caronte casaos atrio containers docker chave' },
+  ] },
   { id: 'administracao', icon: ShieldCheck, admin: true, items: [
     { title: 'Servidor', words: 'nome hostname fuso horário' },
-    { title: 'Atualizações do sistema', words: 'apt pacotes update segurança automática' },
+    { title: 'Atualizar host', words: 'apt pacotes debian update atualizações segurança automática sistema' },
+    { title: 'Atualizar VerticeLab', words: 'versão release atualizar verticelab painel' },
+    { title: 'Certificados e portas', words: 'certificado ssl tls validade traefik portas abertas' },
+    { title: 'Restos de apps removidos', words: 'órfãos pastas sobras apps removidos espaço stacks' },
     { title: 'O que ocupa o disco', words: 'espaço pastas partição' },
     { title: 'Espaço do Docker', words: 'limpar limpeza imagens cache prune' },
     { title: 'Serviços e logs do sistema', words: 'systemd journal' },

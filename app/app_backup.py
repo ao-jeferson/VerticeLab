@@ -374,6 +374,14 @@ def phase(text: str) -> None:
     with _wake:
         if _job:
             _job["phase"] = text
+            _job["percent"] = None  # Cada etapa começa sem porcentagem até informar uma.
+
+
+def progress(percent: int | None) -> None:
+    """Porcentagem da etapa atual, de 0 a 100. None quando a etapa não informa."""
+    with _wake:
+        if _job:
+            _job["percent"] = None if percent is None else max(0, min(100, int(percent)))
 
 
 def _worker() -> None:

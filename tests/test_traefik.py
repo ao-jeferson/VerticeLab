@@ -52,6 +52,20 @@ class TraefikDashboardTest(unittest.TestCase):
         static = yaml.safe_load((ROOT / "infra/traefik/traefik.yml").read_text())
         self.assertEqual(static["api"], {"dashboard": False, "insecure": False})
 
+    def test_traefik_auth_uses_the_admin_htpasswd(self):
+        # Mesmo arquivo do Kopia: usuário e hash bcrypt da senha do administrador.
+        compose = yaml.safe_load((ROOT / "infra/docker-compose.yml").read_text())
+        service = compose["services"]["traefik"]
+        labels = dict(item.split("=", 1) for item in service["labels"])
+        self.assertEqual(labels["traefik.http.middlewares.admin-auth.basicauth.usersfile"], "/etc/traefik/auth/htpasswd")
+        self.assertIn("${VERTICELAB_HOST_INFRA}/kopia:/etc/traefik/auth:ro", service["volumes"])
+        kopia_mount = "${VERTICELAB_HOST_INFRA}/kopia:/app/auth:ro"
+        self.assertIn(kopia_mount, compose["services"]["kopia"]["volumes"])
+        # O dashboard segue desligado e sem rota pública.
+        self.assertNotIn("admin-auth", labels.get(RULE, ""))
+        self.assertNotIn("traefik.http.routers.traefik.middlewares", labels)
+        self.assertNotIn("Host", labels[RULE])
+
 
 if __name__ == "__main__":
     unittest.main()

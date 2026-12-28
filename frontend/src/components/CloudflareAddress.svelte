@@ -7,10 +7,25 @@
   import Loading from './Loading.svelte';
   export let host;
   export let onCreated = () => {};
+  export let auto = false; // logo depois de publicar: cria sozinho o que só acrescenta
 
   let status = null, open = false, plan = null, accepted = false, busy = '', error = '';
   const load = async () => { status = await api('/api/cloudflare').catch(() => null); };
-  onMount(load);
+  onMount(async () => {
+    await load();
+    if (auto && status?.available && status.token) createAuto();
+  });
+
+  // Sem trocar nada, o servidor grava direto. Se o DNS ou a rota apontam para outro lugar, abre a confirmação.
+  async function createAuto() {
+    busy = 'auto'; error = '';
+    try {
+      const r = await apiPost('/api/cloudflare/address/auto', { host });
+      busy = '';
+      if (r.status === 'confirm') read();
+      else onCreated();
+    } catch (e) { error = e.message; busy = ''; }
+  }
 
   async function read() {
     open = true; plan = null; error = ''; accepted = false;
@@ -32,8 +47,11 @@
 </script>
 
 {#if status?.available}
-  {#if !open}
+  {#if busy === 'auto'}
+    <Loading inline text="Criando o endereço na Cloudflare…" />
+  {:else if !open}
     <button class="vl-btn vl-btn-sm vl-btn-primary" type="button" on:click={read}><Cloud size={14} /> Criar na Cloudflare…</button>
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
   {:else}
     <div class="cf" role="group" aria-label="Criar o endereço na Cloudflare">
       {#if !status.token}

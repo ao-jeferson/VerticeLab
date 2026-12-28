@@ -9,6 +9,8 @@
   import DockerSpaceModule from './DockerSpaceModule.svelte';
   import CleanupModule from './CleanupModule.svelte';
   import ReleaseNotesModule from './ReleaseNotesModule.svelte';
+  import CertsPortsModule from './CertsPortsModule.svelte';
+  import OrphansModule from './OrphansModule.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -146,7 +148,7 @@
   </div>
 
   <div class="panel vl-glass">
-    <div class="panel-head"><h3><PackageCheck size={16} /> Atualizações do sistema</h3></div>
+    <div class="panel-head"><h3><PackageCheck size={16} /> Atualizar host</h3></div>
     {#if !updates.supported}
       <p class="muted">Disponível só em sistemas com apt, como Debian e Ubuntu.</p>
     {:else}
@@ -193,10 +195,10 @@
 
   {#if panel}
     <div class="panel vl-glass">
-      <div class="panel-head"><h3><Download size={16} /> Atualização do VerticeLab</h3></div>
-      <p>Versão em uso: <strong>{panel.versao}</strong>{#if panel.ultima} · última release: <strong>{panel.ultima.tag}</strong>{/if}</p>
+      <div class="panel-head"><h3><Download size={16} /> Atualizar VerticeLab</h3></div>
+      <p>Em uso: <strong>{panel.versao}</strong>{#if panel.ultima} · última: <strong>{panel.ultima.tag}</strong>{/if}</p>
       {#if !panel.clone_git}
-        <p class="msg-warn">Esta instalação não é um clone do Git. Atualize pela pasta nova do release, como mostra a documentação.</p>
+        <p class="msg-warn">Instalação sem Git: atualize pelo terminal, como mostra a documentação.</p>
       {:else}
         {#if panel.atualizacao?.estado === 'executando'}
           <Loading inline text={`Atualizando para ${panel.atualizacao.versao_nova}: ${panel.atualizacao.passo || 'começando'}`} />
@@ -217,7 +219,7 @@
           <p class="muted">Este VerticeLab já está na versão mais nova.</p>
         {/if}
         {#if panel.erro}<p class="msg-warn">{panel.erro}</p>{/if}
-        {#if panel.verificada_em}<p class="muted">Verificado em {when(panel.verificada_em)}. Essa verificação roda sozinha uma vez por semana.</p>{/if}
+        {#if panel.verificada_em}<p class="muted">Verificado em {when(panel.verificada_em)}.</p>{/if}
         {#if panel.atualizacao?.passos?.length}<details><summary>Registro</summary><pre>{panel.atualizacao.passos.join('\n')}</pre></details>{/if}
         <div class="row">
           <button class="vl-btn" disabled={!!busy || panelBusy || panel.atualizacao?.estado === 'executando'} on:click={checkPanel}>
@@ -230,6 +232,10 @@
       {/if}
     </div>
   {/if}
+
+  <CertsPortsModule />
+
+  <OrphansModule />
 
   <ReleaseNotesModule />
 

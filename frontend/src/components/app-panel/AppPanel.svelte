@@ -73,7 +73,7 @@
         </div>
       {/if}
       <div class="body" id="app-tab-body" role={tabs.length > 1 ? 'tabpanel' : undefined} aria-labelledby={tabs.length > 1 ? `app-tab-${current.id}` : undefined}>
-        <svelte:component this={current.component} {app} {isAdmin} />
+        <svelte:component this={current.component} {app} {isAdmin} {...(current.id === 'logs' ? { container: action } : {})} />
       </div>
     {:else if $installedApps.loading}
       <Loading text="Carregando o app…" />

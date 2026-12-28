@@ -18,6 +18,11 @@ def subdomain(text: str) -> str:
     return name
 
 
+def responds(status_code: int) -> bool:
+    """Se a rota publicada responde. 401 e 403 contam: o serviço está de pé e só pede login (o Kopia faz isso)."""
+    return 200 <= status_code < 400 or status_code in (401, 403)
+
+
 def rule_label(app_id: str, host: str) -> str:
     return f'traefik.http.routers.{app_id}.rule=' + HOST_RE.format(host)
 
