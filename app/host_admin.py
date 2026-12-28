@@ -376,3 +376,75 @@ def restart_service(actor: str, unit: str) -> None:
     if not any(s["name"] == unit and s["restartable"] for s in services()):
         raise ValueError("Este serviço não pode ser reiniciado pelo painel.")
     _act(actor, f"reiniciar o serviço {unit}", 'exec systemctl restart -- "$1"', unit, timeout=120)
+
+
+# ---------- Sugestões de ajuste ----------
+# Só leitura até o administrador confirmar. Cada ajuste que o painel aplica tem um comando fixo
+# aqui; o id que chega da tela é só a chave deste dicionário. Volumes e containers ficam de fora.
+
+TUNING_SCRIPT = """
+echo "journal=$(du -sb /var/log/journal 2>/dev/null | cut -f1)"
+echo "apt_cache=$(du -sb /var/cache/apt/archives 2>/dev/null | cut -f1)"
+echo "autoremove=$(LC_ALL=C apt-get -s autoremove 2>/dev/null | grep -c '^Remv ')"
+echo "tmp_old=$(find /tmp /var/tmp -xdev -mindepth 1 -mtime +10 2>/dev/null | wc -l)"
+echo "failed=$(LC_ALL=C systemctl list-units --type=service --state=failed --plain --no-legend --no-pager 2>/dev/null | wc -l)"
+exit 0
+"""
+
+# Não mexe no apt enquanto uma atualização do VerticeLab ainda roda (mesma regra de POWER_SCRIPT).
+TUNING_GUARD = f"""
+case "$(systemctl show {UPDATE_UNIT} -p SubState --value)" in
+  running|start*) echo "Há uma atualização em andamento. Espere terminar." >&2; exit 75;;
+esac
+"""
+
+# chave -> (título, comando fixo, prazo em segundos)
+TUNING_ACTIONS = {
+    "journal": ("limpar logs do sistema com mais de 14 dias", TUNING_GUARD + "exec journalctl --vacuum-time=14d", 120),
+    "apt-cache": ("limpar o cache do apt", TUNING_GUARD + "exec apt-get -o DPkg::Lock::Timeout=300 clean", 300),
+    "autoremove": (
+        "remover pacotes órfãos",
+        TUNING_GUARD + "exec env DEBIAN_FRONTEND=noninteractive apt-get -y -o DPkg::Lock::Timeout=300 autoremove",
+        900,
+    ),
+}
+
+JOURNAL_LIMIT = 200 * 1000 * 1000
+APT_CACHE_LIMIT = 100 * 1000 * 1000
+
+
+def _tuning_values() -> dict[str, str]:
+    values = {}
+    for line in _on_host(TUNING_SCRIPT, timeout=120).splitlines():
+        key, sep, value = line.partition("=")
+        if sep:
+            values[key] = value.strip()
+    return values
+
+
+def tuning() -> list[dict]:
+    """Sugestões de ajuste do host. Cada item diz se o painel pode aplicá-lo (apply: id) ou só informa."""
+    v = _tuning_values()
+
+    def number(key: str) -> int:
+        return int(v[key]) if v.get(key, "").isdigit() else 0
+
+    items = []
+    if number("journal") > JOURNAL_LIMIT:
+        items.append({"id": "journal", "title": "Logs do sistema antigos", "detail": "Logs do journald com mais de 14 dias.", "size": number("journal"), "apply": True})
+    if number("apt_cache") > APT_CACHE_LIMIT:
+        items.append({"id": "apt-cache", "title": "Cache do apt", "detail": "Pacotes baixados que já foram instalados.", "size": number("apt_cache"), "apply": True})
+    if number("autoremove"):
+        items.append({"id": "autoremove", "title": "Pacotes órfãos", "detail": f"{number('autoremove')} pacote(s) que nada mais usa.", "size": None, "apply": True})
+    if number("tmp_old"):
+        items.append({"id": None, "title": "Arquivos temporários antigos", "detail": f"{number('tmp_old')} item(ns) em /tmp e /var/tmp com mais de 10 dias. Confira antes de apagar; o painel não apaga por ora.", "size": None, "apply": False})
+    if number("failed"):
+        items.append({"id": None, "title": "Serviços com falha", "detail": f"{number('failed')} serviço(s) parado(s) por erro. Veja em Serviços e logs.", "size": None, "apply": False})
+    return items
+
+
+def apply_tuning(actor: str, key: str) -> None:
+    if key not in TUNING_ACTIONS:
+        raise ValueError("Esta sugestão não pode ser aplicada pelo painel.")
+    title, script, timeout = TUNING_ACTIONS[key]
+    _act(actor, f"ajuste do host: {title}", script, timeout=timeout)
