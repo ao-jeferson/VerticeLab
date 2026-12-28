@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Documentação:** a árvore de pastas do README (pt-BR e inglês) reflete o repositório atual, e o diagrama de fluxo não mostra mais entidades HTML na legenda.
+
 
 ## v4.5.0 — 28/12/2026
 
