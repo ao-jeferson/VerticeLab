@@ -8,21 +8,19 @@ import socket
 import sqlite3
 import subprocess
 import tarfile
-import tempfile
 import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal, Optional
-from urllib.parse import quote, urlparse
+from urllib.parse import urlparse
 
 import docker
 import httpx
 import yaml
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -39,6 +37,7 @@ import app_route
 import compose_check
 import compose_images
 import app_control
+import app_diagnosis
 import app_icons
 import catalog
 import cloudflare_api
@@ -55,6 +54,7 @@ import importer
 import host_admin
 import host_disks
 import host_files
+import files_api
 import host_union
 import host_helper
 import host_info
@@ -1884,209 +1884,10 @@ def host_power(req: PowerRequest, request: Request):
     return _host_action(done, host_admin.power, actor["username"], req.action)
 
 
-# --- Arquivos do servidor (só administradores, ver host_files.py) ---
-
-class FileRoots(HostConfirm):
-    roots: list[str]
-
-
-class FileContent(BaseModel):
-    path: str
-    content: str
-    version: Optional[str] = None  # None grava por cima, depois de a pessoa confirmar
-
-
-class FileCreate(BaseModel):
-    path: str
-    kind: Literal["file", "dir"]
-
-
-class FileRename(BaseModel):
-    path: str
-    name: str
-
-
-class FileDelete(BaseModel):
-    path: str
-    confirm: str  # nome do item, para um pedido errado não apagar outra coisa
-
-
+# Arquivos do servidor: rotas em files_api.py; o erro de arquivo vale para o app inteiro.
 @app.exception_handler(host_files.FilesError)
 def files_error(request: Request, exc: host_files.FilesError):
     return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=exc.status)
-
-
-def _file_change(actor: dict, action: str, fn, *args):
-    """Registra na auditoria o que mudou no servidor e o que falhou."""
-    try:
-        result = fn(*args)
-    except host_files.FilesError as exc:
-        host_admin.record(actor["username"], action, f"falhou: {exc}")
-        raise
-    host_admin.record(actor["username"], action, "aceito")
-    return result
-
-
-@app.get("/api/files/roots")
-def files_roots(request: Request):
-    _require_admin(request)
-    return {"roots": host_files.roots(), "bases": host_files.BASES, "upload_limit": host_files.UPLOAD_LIMIT}
-
-
-@app.put("/api/files/roots")
-def files_set_roots(req: FileRoots, request: Request):
-    actor = _confirm_admin(request, req.password)
-    action = f"liberar pastas em Arquivos: {', '.join(req.roots) or 'nenhuma'}"
-    return {"roots": _file_change(actor, action, host_files.set_roots, req.roots)}
-
-
-@app.get("/api/files")
-def files_list(path: str, request: Request):
-    _require_admin(request)
-    return host_files.list_dir(path)
-
-
-@app.get("/api/files/size")
-def files_size(path: str, request: Request):
-    _require_admin(request)
-    return host_files.tree_size(path)
-
-
-@app.get("/api/files/duplicates")
-def files_duplicates(path: str, request: Request):
-    _require_admin(request)
-    return host_files.duplicates(path)
-
-
-@app.get("/api/files/content")
-def files_read(path: str, request: Request):
-    _require_admin(request)
-    return host_files.read_text(path)
-
-
-@app.put("/api/files/content")
-def files_write(req: FileContent, request: Request):
-    actor = _require_admin(request)
-    return _file_change(actor, f"editar arquivo {req.path}", host_files.write_text, req.path, req.content, req.version)
-
-
-@app.post("/api/files/create")
-def files_create(req: FileCreate, request: Request):
-    actor = _require_admin(request)
-    action = f"criar {'pasta' if req.kind == 'dir' else 'arquivo'} {req.path}"
-    return {"path": _file_change(actor, action, host_files.create, req.path, req.kind)}
-
-
-# O conteúdo vem de fora do painel: o navegador não pode adivinhar o tipo nem rodar nada dele.
-UNTRUSTED_HEADERS = {
-    "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; sandbox",
-    "Cache-Control": "no-store",
-}
-
-
-@app.get("/api/files/image")
-def files_image(path: str, request: Request):
-    _require_admin(request)
-    data, media_type = host_files.image(path)
-    return Response(data, media_type=media_type, headers=UNTRUSTED_HEADERS)
-
-
-class FileDownload(StreamingResponse):
-    """Fecha o conteúdo mesmo se a pessoa cancelar o download: isso remove o container auxiliar."""
-
-    def __init__(self, content, **options):
-        super().__init__(content, **options)
-        self.content = content
-
-    async def __call__(self, scope, receive, send) -> None:
-        try:
-            await super().__call__(scope, receive, send)
-        finally:
-            # Em outra thread, sem esperar: uma requisição cancelada não pode mais usar await.
-            threading.Thread(target=self.content.close, daemon=True).start()
-
-
-@app.get("/api/files/download")
-def files_download(path: str, request: Request):
-    actor = _require_admin(request)
-    size, content = _file_change(actor, f"baixar arquivo {path}", host_files.download, path)
-    name = quote(path.rsplit("/", 1)[-1], safe="")
-    headers = {**UNTRUSTED_HEADERS, "Content-Length": str(size), "Content-Disposition": f"attachment; filename*=UTF-8''{name}"}
-    return FileDownload(content, media_type="application/octet-stream", headers=headers)
-
-
-@app.put("/api/files/upload")
-async def files_upload(path: str, request: Request, overwrite: bool = False):
-    """O corpo é o próprio arquivo. Fica em disco no container só até ir para o servidor."""
-    actor = await run_in_threadpool(_require_admin, request)
-    host_files.allowed(path, inside=True)
-    size = 0
-    with tempfile.TemporaryFile() as spool:
-        async for chunk in request.stream():
-            size += len(chunk)
-            if size > host_files.UPLOAD_LIMIT:
-                raise HTTPException(status_code=413, detail="O painel envia arquivos de até 1 GB.")
-            await run_in_threadpool(spool.write, chunk)
-        spool.seek(0)
-        action = f"{'substituir' if overwrite else 'enviar'} arquivo {path}"
-        await run_in_threadpool(_file_change, actor, action, host_files.upload, path, spool, size, overwrite)
-    return {"status": "ok"}
-
-
-@app.post("/api/files/rename")
-def files_rename(req: FileRename, request: Request):
-    actor = _require_admin(request)
-    return {"path": _file_change(actor, f"renomear {req.path} para {req.name}", host_files.rename, req.path, req.name)}
-
-
-@app.post("/api/files/delete")
-def files_delete(req: FileDelete, request: Request):
-    actor = _require_admin(request)
-    if req.confirm != req.path.rsplit("/", 1)[-1]:
-        raise HTTPException(status_code=400, detail="Confirme o nome do item que será apagado.")
-    _file_change(actor, f"apagar {req.path}", host_files.delete, req.path)
-    return {"status": "ok"}
-
-
-class FileCopy(BaseModel):
-    path: str
-    dest_dir: str
-    move: bool = False
-    confirm: str = ""  # nome do arquivo, exigido só ao mover, como no apagar
-
-
-@app.post("/api/files/copy")
-def files_copy(req: FileCopy, request: Request):
-    actor = _require_admin(request)
-    name = req.path.rsplit("/", 1)[-1]
-    if req.move and req.confirm != name:
-        raise HTTPException(status_code=400, detail="Confirme o nome do arquivo que será movido.")
-    verb = "mover" if req.move else "copiar"
-    result = _file_change(actor, f"{verb} {req.path} para {req.dest_dir}", host_files.copy, req.path, req.dest_dir, req.move)
-    return {"status": "ok", "path": result}
-
-
-class FileDeleteMany(BaseModel):
-    paths: list[str]
-    confirm: str  # quantidade de itens, para um pedido errado não apagar outra coisa
-
-
-@app.post("/api/files/delete-many")
-def files_delete_many(req: FileDeleteMany, request: Request):
-    actor = _require_admin(request)
-    if not 1 <= len(req.paths) <= 50:
-        raise HTTPException(status_code=400, detail="Escolha de 1 a 50 itens.")
-    if req.confirm != str(len(req.paths)):
-        raise HTTPException(status_code=400, detail="Confirme a quantidade de itens que será apagada.")
-    deleted, failed = 0, []
-    for path in req.paths:
-        try:
-            _file_change(actor, f"apagar {path}", host_files.delete, path)
-            deleted += 1
-        except host_files.FilesError as exc:
-            failed.append({"path": path, "error": str(exc)})
-    return {"status": "ok", "deleted": deleted, "failed": failed}
 
 
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
@@ -2990,6 +2791,26 @@ def app_compose(name: str, request: Request):
     text = path.read_text(encoding="utf-8")
     current = app_options.read(text, name, _app_details(name).get("volumes", []), DOMAIN) or {}
     return {"app": name, "compose": text, "port": current.get("port") or 80}
+
+
+@app.get("/api/apps/{name}/diagnosis")
+async def app_diagnosis_view(name: str, request: Request):
+    """Por que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada."""
+    _require_session(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    routes = (await get_traefik_routes()).get("routes", [])
+    update_available = False
+    try:
+        update_available = any(a["app"] == name and a["available"] for a in app_update.overview()["apps"])
+    except Exception:
+        pass  # Sem o repositório de apps, o diagnóstico segue sem o aviso de versão.
+    try:
+        facts = await run_in_threadpool(lambda: app_diagnosis.gather(docker.from_env(), name, routes, update_available))
+    except docker.errors.DockerException as exc:
+        print(f"[diagnóstico] Docker: {exc}", flush=True)
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+    return app_diagnosis.diagnose(facts)
 
 
 @app.get("/api/apps/{name}/options")
@@ -3967,6 +3788,7 @@ def _version_of_backup(app: str, backup: dict, actor: str) -> str:
 
 
 app.include_router(backup_api.router(_require_admin, _confirm_admin, _version_of_backup))
+app.include_router(files_api.router(_require_admin, _confirm_admin))
 
 
 class _AppsGit:
