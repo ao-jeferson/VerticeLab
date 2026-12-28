@@ -2,11 +2,26 @@
 
 ## Não lançado
 
-### Novidades
-- **Containers criados pela loja:** a página do app ganha ações de pausar e retomar, além de iniciar, parar e reiniciar. Ganha também a aba **Configuração**, com o mesmo formulário da Loja, e a aba **YAML**, que confere o arquivo antes de aplicar. Só administrador (PR 156).
+## v4.6.0-rc.1 — 28/12/2026
 
-### Alterações
-- **Documentação:** a árvore de pastas do README (pt-BR e inglês) reflete o repositório atual, e o diagrama de fluxo não mostra mais entidades HTML na legenda.
+Candidata à 4.6.0: pausar e configurar apps criados pela loja, e histórico do infra/.env com comparação de versões. Ainda não foi conferida numa VM.
+
+### Resumo
+- **Gerenciamento de containers criados:** ações pausar e retomar no app, além de iniciar, parar e reiniciar. Não mexe em containers da plataforma.
+- **Aba YAML (administrador):** lê o docker-compose.yml publicado, confere pelo servidor antes de aplicar e só aplica o que passou.
+- **Aba Configuração (administrador):** o mesmo formulário da Loja, aberto com a instalação publicada. Confirmação de dados, acesso e imagem segue a regra da Loja.
+- **Histórico do infra/.env:** o seletor De/Para compara duas versões. Segredos aparecem só como alterados, sem valor.
+- **Variáveis sem segredo no Git:** cada alteração do infra/.env, e cada volta ou avanço do histórico, grava as variáveis sem segredo em `infra/variaveis.env` no repositório de apps. Chaves com PASSWORD, SECRET, TOKEN, PASSKEY ou API_KEY ficam de fora.
+- **Documentação:** a árvore de pastas do README (pt-BR e inglês) reflete o repositório atual.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores.
+- **Repositório de apps:** a primeira alteração do infra/.env depois da atualização cria `infra/variaveis.env` no Git. Nada de segredo entra nele.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** esta candidata foi verificada com testes automáticos (backend e painel) e com o navegador, com API simulada.
+- **Falha de Git:** se gravar as variáveis falhar, a alteração do infra/.env é mantida e a falha aparece no histórico de atividade.
+
 
 
 ## v4.5.0 — 28/12/2026

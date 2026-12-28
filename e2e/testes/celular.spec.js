@@ -35,7 +35,7 @@ test('nenhuma tela passa da largura do celular', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
   const abas = page.getByRole('navigation', { name: 'Navegação' });
-  for (const tela of ['Apps & GitOps', 'Arquivos', 'Operação', 'Histórico', 'Aparência', 'Configurações']) {
+  for (const tela of ['Apps', 'Arquivos', 'Operação', 'Histórico', 'Aparência', 'Configurações']) {
     await abas.getByRole('button', { name: 'Mais' }).click();
     await page.getByRole('main').getByRole('button', { name: tela }).click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

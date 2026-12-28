@@ -67,7 +67,7 @@
     <p class="muted">Salvar cria um commit e reinstala o app, que fica fora do ar por alguns segundos.</p>
     {#if saved.data_risk?.lost.length}
       <div class="risk" role="alert">
-        <p>Os dados em <code>{saved.data_risk.lost.join(', ')}</code> estão só dentro do container e serão apagados. O passo a passo para copiar está em Apps & GitOps.</p>
+        <p>Os dados em <code>{saved.data_risk.lost.join(', ')}</code> estão só dentro do container e serão apagados. O passo a passo para copiar está em Apps.</p>
         <label class="opt"><input type="checkbox" bind:checked={form.accept_data_loss} disabled={busy} /> Já copiei os dados, ou não preciso deles</label>
       </div>
     {/if}
