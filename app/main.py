@@ -1565,6 +1565,23 @@ def host_cleanup_run(req: CleanupRun, request: Request):
     except host_admin.HostError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc))
     return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
+class TuningApply(HostConfirm):
+    id: str
+
+
+@app.get("/api/host/tuning")
+def host_tuning(request: Request):
+    _require_admin(request)
+    try:
+        return {"items": host_admin.tuning()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.post("/api/host/tuning/apply")
+def host_tuning_apply(req: TuningApply, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action("Ajuste aplicado. Confira o registro do servidor.", host_admin.apply_tuning, actor["username"], req.id)
 
 
 # --- Atualização do próprio VerticeLab pelas releases (ver panel_update.py) ---
