@@ -16,6 +16,7 @@
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
   import ImportModule from './settings/ImportModule.svelte';
+  import AppUpdatesAllModule from './settings/AppUpdatesAllModule.svelte';
   import { SETTINGS_SECTIONS } from '../settings-sections.js';
   import { settingsSection } from '../store.js';
 
@@ -86,6 +87,8 @@
         {#if me?.role === 'admin'}<AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />{/if}
       {:else if current === 'backup'}
         <BackupModule />
+      {:else if current === 'atualizar-apps'}
+        <AppUpdatesAllModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'variaveis'}
         <CloudflareModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
