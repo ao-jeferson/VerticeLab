@@ -3,7 +3,7 @@ import { get, writable } from 'svelte/store';
 import { apiPost } from './api.js';
 
 const KEY = 'vl-prefs';
-const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false };
+const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false, appOrder: [] };
 
 function load() {
   try {
@@ -24,6 +24,11 @@ export function toggleHidden(name) {
     ...p,
     hidden: p.hidden.includes(name) ? p.hidden.filter((n) => n !== name) : [...p.hidden, name],
   }));
+}
+
+// Ordem dos cards de apps no Início, por key. Fica no navegador, como os grupos.
+export function setAppOrder(keys) {
+  prefs.update((p) => ({ ...p, appOrder: keys }));
 }
 
 export function setGroup(name, group) {

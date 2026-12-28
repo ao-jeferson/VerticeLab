@@ -44,8 +44,13 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ./traefik/letsencrypt:/letsencrypt
+      # Mesmo htpasswd do Kopia (usuário e hash bcrypt do administrador, sem senha em texto).
+      - ${VERTICELAB_HOST_INFRA}/kopia:/etc/traefik/auth:ro
     labels:
       - "traefik.enable=true"
+      # Autenticação com a senha do administrador. Ainda não é usada: o dashboard está desligado.
+      # Para expor o dashboard, o router leva "traefik.http.routers.<nome>.middlewares=admin-auth".
+      - "traefik.http.middlewares.admin-auth.basicauth.usersfile=/etc/traefik/auth/htpasswd"
       # Só a lista de rotas, lida pelo painel na rede proxy. A porta 8080 não é publicada, e o
       # domínio não leva até aqui: a API do Traefik não tem login.
       - "traefik.http.routers.traefik.rule=Path(`/api/http/routers`)"
@@ -170,6 +175,8 @@ services:
     environment:
       # Mesmo caminho do host: o backend roda docker compose com este arquivo.
       VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
+      # 1 quando a instalação é um clone do Git (gravado pelo install.sh).
+      VERTICELAB_CLONE: ${VERTICELAB_CLONE:-}
       DOMAIN: ${DOMAIN:-}
       VERTICELAB_DATABASE_URL: postgresql://verticelab:${VERTICELAB_PG_PASSWORD}@verticelab-postgres:5432/verticelab
       GIT_REPO_URL: ${GIT_REPO_URL}
