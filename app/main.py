@@ -2187,10 +2187,14 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service"]
+    kind: Literal["weather", "notes", "container", "service", "group"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
+
+
+class WidgetGroup(BaseModel):
+    group: Optional[str] = Field(default=None, max_length=20)
 
 
 class WidgetNote(BaseModel):
@@ -2254,6 +2258,12 @@ async def widgets_weather(widget_id: str, request: Request):
 @app.put("/api/widgets/{widget_id}/place")
 def widgets_place(widget_id: str, req: WidgetPlace, request: Request):
     return _widget_call(home_widgets.set_place, _require_session(request)["username"], widget_id, req.model_dump())
+
+
+@app.put("/api/widgets/{widget_id}/group")
+def widgets_group(widget_id: str, req: WidgetGroup, request: Request):
+    """Põe o container ou serviço no grupo indicado, ou tira dele (group null)."""
+    return {"widgets": _widget_call(home_widgets.set_group, _require_session(request)["username"], widget_id, req.group)}
 
 
 @app.put("/api/widgets/{widget_id}/note")

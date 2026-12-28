@@ -8,11 +8,19 @@
   import NotesWidget from '../../components/widgets/NotesWidget.svelte';
   import StatusWidget from '../../components/widgets/StatusWidget.svelte';
   import WeatherWidget from '../../components/widgets/WeatherWidget.svelte';
+  import GroupWidget from '../../components/widgets/GroupWidget.svelte';
 
   const KINDS = { weather: WeatherWidget, notes: NotesWidget };
   // Uma leitura que falha zera data: sem isto, a nota sumiria enquanto a pessoa digita.
   let list = null;
   $: if ($widgets.data) list = $widgets.data.widgets;
+
+  // Um container dentro de um grupo aparece só no grupo, não solto na grade.
+  $: grouped = new Set((list ?? []).filter((w) => w.kind === 'group').flatMap((w) => w.members));
+  $: shown = (list ?? []).filter((w) => w.kind === 'group' || !grouped.has(w.id));
+  const membersOf = (group, all) => group.members
+    .map((id) => all.find((w) => w.id === id))
+    .filter((w) => w && (w.kind === 'container' || w.kind === 'service'));
 
   onMount(async () => { if (await moveLocalWidgets()) widgets.refresh(); });
 </script>
@@ -23,8 +31,12 @@
     <button type="button" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> Organizar</button>
   </div>
   <div class="widgets">
-    {#each list as widget (widget.id)}
-      <svelte:component this={KINDS[widget.kind] ?? StatusWidget} {widget} />
+    {#each shown as widget (widget.id)}
+      {#if widget.kind === 'group'}
+        <GroupWidget {widget} members={membersOf(widget, list)} />
+      {:else}
+        <svelte:component this={KINDS[widget.kind] ?? StatusWidget} {widget} />
+      {/if}
     {/each}
   </div>
 {:else if list}
