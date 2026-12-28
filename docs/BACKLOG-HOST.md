@@ -16,7 +16,7 @@ Regras que valem para todos os itens:
 |---|------|--------|-----------|-------|
 | 1 | Otimizador do host (sugestões com aplicação confirmada) | Feito | #143 | Conferir na VM |
 | 2 | Limpeza de discos | Feito | #145, #150 | Retenção de logs de 14 dias alinhada |
-| 3 | Limpeza de imagens Docker | Parcial | #145 | Imagens sem nome só. Falta mostrar uso antes de apagar |
+| 3 | Limpeza de imagens Docker | Feito | #145; tela de espaço do Docker (DockerSpaceModule) com "Ver imagens sem uso" | Conferir na VM |
 | 4 | Unificar discos | Parcial | #149 (plano), #173 (mergerfs, sem formatar) | Teste com discos reais e reversão |
 | 5 | Verificar metadados | Feito | #171 | Conferir na VM |
 | 6 | Arquivos órfãos | Feito | #170 | Só pastas em `/srv/stacks`. Falta listar órfãos de volumes |
@@ -32,8 +32,8 @@ Regras que valem para todos os itens:
 | Reinício pendente | Não feito | Ler o aviso do sistema, só leitura |
 | Temporários antigos com lista antes de apagar | Parcial | Temporários > 10 dias em #145 |
 | Duplicatas de arquivos | Não feito | Só listar; apagar com confirmação |
-| Serviços e timers com falha | Não feito | Só leitura |
+| Serviços e timers com falha | Parcial | Serviços com falha já aparecem em Serviços. Falta listar timers |
 | Validade de certificados e portas em escuta | Feito | #144, só leitura |
-| Swap, memória e I/O no histórico | Não feito | Ligar ao histórico existente |
+| Swap, memória e I/O no histórico | Não feito | Precisa de coleta nova no host (hoje só CPU, memória e uptime) |
 | Verificação dos backups | Parcial | Backup em destino externo em #153. Falta alertar quando o último falhar |
 | Resumo semanal do host por ntfy | Não feito | Usar os alertas que já existem |
