@@ -119,3 +119,32 @@ def move(direction: str) -> dict:
     index["current"] = target_id
     _save(index)
     return versions[target]
+
+
+def _parse(text: str) -> dict:
+    values = {}
+    for line in text.splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            key, _, value = line.partition("=")
+            values[key.strip()] = value
+    return values
+
+
+def compare(a: str, b: str) -> list[dict]:
+    """Diferenças entre duas versões: [{key, before, after}]. None quando a variável não existe na versão.
+
+    Só lê versões que estão no índice, para que o id vindo da API nunca vire um caminho de arquivo.
+    Os valores saem crus; quem chama decide o que mostrar (segredos ficam fora da tela).
+    """
+    index = _load()
+    known = {v["id"] for v in index["versions"]}
+    for version_id in (a, b):
+        if version_id not in known:
+            raise ValueError("Versão não encontrada.")
+    left = _parse(_version_file(a).read_text(encoding="utf-8"))
+    right = _parse(_version_file(b).read_text(encoding="utf-8"))
+    return [
+        {"key": key, "before": left.get(key), "after": right.get(key)}
+        for key in sorted(set(left) | set(right))
+        if left.get(key) != right.get(key)
+    ]

@@ -13,6 +13,8 @@
   let target = '';
   let password = '';
   let history = { versions: [], can_back: false, can_forward: false };
+  // Comparação entre duas versões: por padrão, a atual contra a anterior.
+  let compareFrom = '', compareTo = '', diff = null, comparing = false;
   // busy: chave em gravação, ou true nas outras ações.
   let busy = false, loading = true;
 
@@ -22,6 +24,9 @@
       items = r.items || [];
       drafts = Object.fromEntries(items.map((i) => [i.key, i.secret ? '' : i.value]));
       history = await api('/api/env/history');
+      compareTo = history.versions[0]?.id || '';
+      compareFrom = history.versions[1]?.id || '';
+      diff = null;
       const c = await api('/api/containers');
       containers = (Array.isArray(c) ? c : c.containers || []).filter((x) => x.name);
       if (!target && containers.length) target = containers[0].name;
@@ -47,6 +52,20 @@
       await load();
     } catch (e) { onError(e.message); }
     finally { busy = false; }
+  }
+
+  async function compare() {
+    if (!compareFrom || !compareTo) { onError('Escolha duas versões para comparar.'); return; }
+    comparing = true;
+    try {
+      const r = await api(`/api/env/history/compare?a=${encodeURIComponent(compareFrom)}&b=${encodeURIComponent(compareTo)}`);
+      diff = r.items;
+    } catch (e) { onError(e.message); }
+    finally { comparing = false; }
+  }
+
+  function shown(value) {
+    return value === null ? '(ausente)' : value === '' ? '(vazio)' : value;
   }
 
   async function restart() {
@@ -114,6 +133,39 @@
         </li>
       {/each}
     </ul>
+    {#if history.versions.length > 1}
+      <h4>Comparar versões</h4>
+      <div class="apply-row">
+        <label class="muted" for="env-cmp-from">De</label>
+        <select id="env-cmp-from" class="vl-input" bind:value={compareFrom}>
+          {#each history.versions as v (v.id)}
+            <option value={v.id}>{v.at.replace('T', ' ').slice(0, 16)} · {v.note}</option>
+          {/each}
+        </select>
+        <label class="muted" for="env-cmp-to">Para</label>
+        <select id="env-cmp-to" class="vl-input" bind:value={compareTo}>
+          {#each history.versions as v (v.id)}
+            <option value={v.id}>{v.at.replace('T', ' ').slice(0, 16)} · {v.note}</option>
+          {/each}
+        </select>
+        <button class="vl-btn vl-btn-sm" disabled={busy || comparing} on:click={compare}>
+          {#if comparing}<Loading inline />{/if} Comparar
+        </button>
+      </div>
+      {#if diff}
+        {#if diff.length === 0}
+          <p class="muted">Nenhuma diferença entre as duas versões.</p>
+        {:else}
+          <ul class="diff">
+            {#each diff as d (d.key)}
+              <li>
+                <code>{d.key}</code>: {shown(d.before)} → {shown(d.after)}{d.secret ? ' (segredo, valor oculto)' : ''}
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      {/if}
+    {/if}
   </div>
 
   <div class="apply">
@@ -146,6 +198,7 @@
   .history h4 { margin: 0; font-size: 14px; }
   .versions { margin: 0; padding-left: 18px; font-size: 13px; color: var(--vl-text-muted); }
   .versions .current { color: var(--vl-text); font-weight: 600; }
+  .diff { margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
   .apply-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   @media (max-width: 640px) {
     .env-row { grid-template-columns: 1fr; }
