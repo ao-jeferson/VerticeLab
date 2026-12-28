@@ -26,7 +26,7 @@ FULL = {
     "network": "proxy", "restart": "always", "memory_mb": 512, "cpu": "low",
     "command": "serve --nome 'dois termos'",
     "devices": [{"host": "/dev/dri", "container": "/dev/dri"}],
-    "capabilities": ["NET_ADMIN"], "privileged": True,
+    "capabilities": ["NET_ADMIN"], "privileged": True, "docker_socket": False,
 }
 
 
@@ -35,6 +35,19 @@ class RoundTrip(unittest.TestCase):
         got = ao.read(compose(ao.Options(**FULL)), "app", ["/data"])
         self.assertEqual(got["options"], FULL)
         self.assertEqual((got["image"], got["port"], got["volumes"]), ("x:1", 80, ["/data"]))
+
+    def test_socket_do_docker_vai_e_volta_como_opcao(self):
+        opts = ao.Options(docker_socket=True)
+        text = compose(opts)
+        self.assertIn("/var/run/docker.sock:/var/run/docker.sock", text)
+        got = ao.read(text, "app", ["/data"])
+        self.assertTrue(got["options"]["docker_socket"])
+        self.assertEqual(got["options"]["host_folders"], [])
+
+    def test_pasta_manual_no_caminho_do_socket_e_recusada(self):
+        opts = ao.Options(docker_socket=True, host_folders=[ao.HostFolder(host="/mnt/x", container="/var/run/docker.sock")])
+        with self.assertRaises(ValueError):
+            ao.check(opts)
 
     def test_padrao_nao_acrescenta_linhas(self):
         opts = ao.Options()

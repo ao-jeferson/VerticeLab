@@ -5,7 +5,7 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
-  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, withDatabase, withValues } from '../../lib/store-install.js';
+  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, storageRoot, withDatabase, withValues } from '../../lib/store-install.js';
   import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
   import PageSize from '../../components/PageSize.svelte';
@@ -82,9 +82,11 @@
 
   // Outros servidores do Komodo, para escolher onde o app roda. Só aparece com mais de um.
   let servers = [];
+  let volumes = []; // volumes do servidor para instalar e guardar dados; '/' é o sistema
   onMount(() => {
     load(page);
     api('/api/servidores').then((r) => (servers = r.servers ?? [])).catch(() => {});
+    api('/api/host/volumes').then((r) => (volumes = r.volumes ?? [])).catch(() => {});
   });
   onDestroy(() => {
     clearTimeout(timer);
@@ -105,6 +107,11 @@
   // Editado à mão: o arquivo da aba YAML vale no lugar do que o formulário geraria.
   $: edited = !!compose && yaml !== compose;
   // As confirmações não mudam o compose: ficam fora da comparação com a revisão.
+  // Opção do volume; se o valor atual sumiu da lista (volume desmontado), ele continua para não trocar sem aviso.
+  const volumeOptions = (list, current) => {
+    const base = [{ mount: '/', label: 'Sistema (/)' }, ...list.filter((v) => v.mount !== '/').map((v) => ({ mount: v.mount, label: `${v.mount} (${v.fs}${v.read_only ? ', só leitura' : ''})` }))];
+    return current && !base.some((v) => v.mount === current) ? [...base, { mount: current, label: `${current} (indisponível)` }] : base;
+  };
   $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null, list?.domain ?? '')) : '';
   $: ready = !!compose && payloadKey === previewed && !check?.errors.length;
   $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
@@ -352,10 +359,25 @@
         {#if form.with_postgres}
           <p class="st-muted">A senha do banco é a variável <code>{databaseVariable(app.id)}</code>, abaixo, já criada pelo painel em uma instalação nova. Ela vale quando o banco é criado: trocar depois aqui não troca no banco. O app só usa o banco se for configurado para isso, com o servidor <code>{app.id}-db</code> e banco e usuário <code>{app.id}</code>. Veja na documentação dele quais variáveis usar.</p>
         {/if}
+        <div class="st-fields">
+          <label>Volume de instalação
+            <select class="vl-select" bind:value={form.install_volume} on:change={() => (form.data_volume = form.install_volume)}>
+              {#each volumeOptions(volumes, form.install_volume) as v (v.mount)}<option value={v.mount}>{v.label}</option>{/each}
+            </select>
+          </label>
+          <label>Volume dos dados
+            <select class="vl-select" bind:value={form.data_volume}>
+              {#each volumeOptions(volumes, form.data_volume) as v (v.mount)}<option value={v.mount}>{v.label}</option>{/each}
+            </select>
+          </label>
+        </div>
         <label>Pastas de dados no container (uma por linha)
           <textarea class="vl-input st-code" rows="2" bind:value={form.volumes}></textarea>
         </label>
-        <p class="st-muted">Só o que está nestas pastas continua no servidor quando o app é atualizado. Elas ficam em <code>/srv/stacks/{app.id}</code>.</p>
+        <p class="st-muted">Só o que está nestas pastas continua no servidor quando o app é atualizado. Elas ficam em <code>{storageRoot(form.data_volume)}/{app.id}</code>.</p>
+        {#if form.data_volume && form.data_volume !== '/'}
+          <p class="st-msg st-warn" role="note">Dados fora do sistema (/) ainda não entram no backup do Kopia, que cobre só /srv/stacks. Pastas que já existem no app não se mudam de volume ao republicar; só as novas.</p>
+        {/if}
         <InstallRows title="Variáveis" hint="Configurações que o app recebe, como fuso horário. Marque Senha para o valor ficar só no Komodo, fora do Git; em branco, vale a que já está lá." add="Incluir variável" blank={{ name: '', value: '', secret: false }} bind:rows={form.options.env} let:i>
           <input class="vl-input st-code" placeholder="NOME" aria-label="Nome da variável" autocapitalize="none" spellcheck="false" bind:value={form.options.env[i].name} />
           {#if form.options.env[i].secret}
@@ -365,7 +387,7 @@
           {/if}
           <label><input type="checkbox" bind:checked={form.options.env[i].secret} /> Senha</label>
         </InstallRows>
-        <InstallAdvanced bind:options={form.options} port={form.port} hasDomain={!byIp} />
+        <InstallAdvanced bind:options={form.options} port={form.port} hasDomain={!byIp} needsSocket={!!app.defaults?.docker_socket} />
         <div>
           <button class="vl-btn" class:vl-btn-primary={!edited} type="submit">{#if busy === 'preview'}<Loading inline text="Gerando…" />{:else}Revisar instalação{/if}</button>
         </div>
