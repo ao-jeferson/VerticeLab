@@ -17,4 +17,6 @@ export const ACTION_LABELS = {
   start: ['Iniciar', 'Iniciando…'],
   stop: ['Parar', 'Parando…'],
   restart: ['Reiniciar', 'Reiniciando…'],
+  pause: ['Pausar', 'Pausando…'],
+  unpause: ['Retomar', 'Retomando…'],
 };
