@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+## v4.6.0-rc.2 — 28/12/2026
+
+Candidata à 4.6.0, com o que entrou depois da rc.1: renomear grupo no Início e o estado da atualização do host. Ainda não foi conferida numa VM.
+
 - **Renomear grupo no Início:** em Organizar apps, o lápis ao lado do grupo troca o nome. Enter confirma, Esc cancela. O nome segue o layout salvo na conta.
 - **Atualizar host:** Configurações > Servidor mostra se a última instalação de atualizações terminou sem erros ou falhou, e, quando o servidor precisa reiniciar, avisa logo abaixo com o botão para reiniciar.
 
