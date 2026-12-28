@@ -12,6 +12,7 @@
   import AlertRulesModule from './settings/AlertRulesModule.svelte';
   import CloudflareModule from './settings/CloudflareModule.svelte';
   import EnvModule from './settings/EnvModule.svelte';
+  import CredentialsModule from './settings/CredentialsModule.svelte';
   import BackupModule from './settings/BackupModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
@@ -91,6 +92,7 @@
         <AppUpdatesAllModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'variaveis'}
         <CloudflareModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+        <CredentialsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'administracao'}
         <HostModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />

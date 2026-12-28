@@ -45,6 +45,7 @@ import app_removal
 import app_update
 import backup_api
 import config_history
+import credentials
 from deploys import DeployTracker
 import disk_usage
 import history
@@ -1318,6 +1319,69 @@ class EnvRecreate(BaseModel):
 
 def _env_is_secret(key: str) -> bool:
     return any(hint in key for hint in ENV_SECRET_HINTS)
+
+
+class CredentialSave(BaseModel):
+    value: str = ""  # vazio apaga o valor salvo
+    label: str = ""  # só para credencial nova
+
+
+class CredentialReveal(BaseModel):
+    password: str
+
+
+def _credential_error(exc: ValueError) -> HTTPException:
+    return HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/credentials")
+def credentials_list(request: Request):
+    _require_admin(request)
+    return {"items": _db(credentials.list_items)}
+
+
+@app.post("/api/credentials/{name}/reveal")
+def credentials_reveal(name: str, req: CredentialReveal, request: Request):
+    actor = _confirm_admin(request, req.password)
+    try:
+        credentials.check_name(name)
+    except ValueError as exc:
+        raise _credential_error(exc)
+    value = _db(credentials.reveal, name)
+    # O registro guarda quem viu, nunca o valor.
+    _log_activity("configuração", f"credencial {name} visualizada por {actor['username']}")
+    return {"name": name, "value": value}
+
+
+@app.put("/api/credentials/{name}")
+def credentials_save(name: str, req: CredentialSave, request: Request):
+    actor = _require_admin(request)
+    try:
+        value = credentials.validate(name, req.value, req.label)
+    except ValueError as exc:
+        raise _credential_error(exc)
+    meta = _db(credentials.save, name, value, req.label, actor["username"])
+    if name == "github_token":
+        # O token também vale para o infra/.env, que o próprio painel lê ao reiniciar.
+        admin_sync._update_env({"GITHUB_TOKEN": value})
+        _load_platform_config()
+    action = "apagada" if not value else "alterada"
+    _log_activity("configuração", f"credencial {name} {action} por {actor['username']} (valor não registrado)")
+    return {"name": name, "has_value": bool(value), "updated_by": meta["updated_by"], "updated_at": meta["updated_at"]}
+
+
+@app.delete("/api/credentials/{name}")
+def credentials_delete(name: str, request: Request):
+    actor = _require_admin(request)
+    if name in credentials.BUILTIN:
+        raise HTTPException(status_code=400, detail="Credencial embutida: só é possível limpar o valor.")
+    try:
+        credentials.check_name(name)
+    except ValueError as exc:
+        raise _credential_error(exc)
+    _db(credentials.delete, name)
+    _log_activity("configuração", f"credencial {name} apagada por {actor['username']}")
+    return {"status": "deleted"}
 
 
 def _mirror_env_to_git(message: str) -> None:
