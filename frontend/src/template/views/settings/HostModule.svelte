@@ -8,6 +8,7 @@
   import DiskUsageModule from './DiskUsageModule.svelte';
   import DockerSpaceModule from './DockerSpaceModule.svelte';
   import ReleaseNotesModule from './ReleaseNotesModule.svelte';
+  import CertsPortsModule from './CertsPortsModule.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -228,6 +229,8 @@
       {/if}
     </div>
   {/if}
+
+  <CertsPortsModule />
 
   <ReleaseNotesModule />
 

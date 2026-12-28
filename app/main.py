@@ -56,6 +56,7 @@ import host_disks
 import host_files
 import host_helper
 import host_info
+import host_certs
 import host_net
 import image_ref
 import infra_apply
@@ -1454,6 +1455,12 @@ def host_auto_updates(req: AutoUpdates, request: Request):
     actor = _confirm_admin(request, req.password)
     message = "Ligando as atualizações automáticas." if req.enabled else "Atualizações automáticas desligadas."
     return _host_action(message, host_admin.set_auto_updates, actor["username"], req.enabled)
+
+
+@app.get("/api/host/certificados-portas")
+def host_certs_ports(request: Request):
+    _require_admin(request)
+    return host_certs.estado()
 
 
 @app.get("/api/host/services")
