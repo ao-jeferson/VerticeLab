@@ -145,7 +145,7 @@
   </div>
 
   <div class="panel vl-glass">
-    <div class="panel-head"><h3><PackageCheck size={16} /> Atualizações do sistema</h3></div>
+    <div class="panel-head"><h3><PackageCheck size={16} /> Pacotes do Debian</h3></div>
     {#if !updates.supported}
       <p class="muted">Disponível só em sistemas com apt, como Debian e Ubuntu.</p>
     {:else}

@@ -24,7 +24,7 @@ export const SETTINGS_SECTIONS = [
   ] },
   { id: 'administracao', icon: ShieldCheck, admin: true, items: [
     { title: 'Servidor', words: 'nome hostname fuso horário' },
-    { title: 'Atualizações do sistema', words: 'apt pacotes update segurança automática' },
+    { title: 'Pacotes do Debian', words: 'apt pacotes update atualizações segurança automática sistema' },
     { title: 'O que ocupa o disco', words: 'espaço pastas partição' },
     { title: 'Espaço do Docker', words: 'limpar limpeza imagens cache prune' },
     { title: 'Serviços e logs do sistema', words: 'systemd journal' },
