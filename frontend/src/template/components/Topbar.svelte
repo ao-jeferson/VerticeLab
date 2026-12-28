@@ -63,7 +63,7 @@
       <span><Clock size={13} /> {formatUptime(s?.uptime_seconds)}</span>
     </div>
 
-    <button class="vl-icon-btn" on:click={toggleMode} title="Trocar entre tema claro e escuro">
+    <button class="vl-icon-btn" on:click={toggleMode} title="Trocar entre tema claro e escuro" aria-label="Trocar entre tema claro e escuro">
       {#if $themeState.mode === 'dark'}
         <Sun size={16} />
       {:else}
@@ -75,6 +75,7 @@
       class="vl-icon-btn"
       on:click={toggleMobilePreview}
       title="Ver como fica no celular"
+      aria-label="Ver como fica no celular"
     >
       <Smartphone size={16} />
     </button>

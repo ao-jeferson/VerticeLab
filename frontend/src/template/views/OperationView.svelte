@@ -45,7 +45,7 @@
 
   <div class="page-head">
     <div>
-      <h1>Visão Geral</h1>
+      <h1>Operação</h1>
       <p>{s ? `Host ${s.hostname} · ${list.length} containers` : 'Sem dados do host'}</p>
     </div>
   </div>
