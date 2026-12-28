@@ -3265,9 +3265,11 @@ def _build_app_compose(req: PublishRequest) -> str:
         if req.with_postgres
         else ""
     )
-    net_block = "networks:\n  proxy:\n    external: true\n  internal:\n    driver: bridge\n" if req.with_postgres else "networks:\n  proxy:\n    external: true\n"
-    app_nets = "      - proxy\n      - internal" if req.with_postgres else "      - proxy"
     opts = req.options or app_options.Options()
+    extra = app_options.extra_network(opts)  # rede que já existe no servidor, além da proxy
+    net_block = "networks:\n  proxy:\n    external: true\n" + (f"  {extra}:\n    external: true\n" if extra else "")
+    net_block += "  internal:\n    driver: bridge\n" if req.with_postgres else ""
+    app_nets = "\n".join(f"      - {name}" for name in ["proxy", *([extra] if extra else []), *(["internal"] if req.with_postgres else [])])
     on_host = opts.network == "host"
     if on_host:
         expose = ""  # O app abre as portas direto no servidor; o Traefik não o alcança por nome.
@@ -3298,7 +3300,9 @@ def _build_app_compose(req: PublishRequest) -> str:
     folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req))
     volumes = "".join(f"      - {host}:{path}\n" for path, host in folders.items()) + app_options.folder_lines(opts)
     volumes_block = f"    volumes:\n{volumes}" if volumes else ""
-    compose_content = req.custom_compose or f"""{"" if on_host else net_block + chr(10)}services:
+    if req.custom_compose:
+        return _fill_address(req, app_options.repair_yaml(req.custom_compose)[0])  # YAML colado com quebras de linha
+    compose_content = f"""{"" if on_host else net_block + chr(10)}services:
   {req.app_id}:
     image: {req.image}
     container_name: {req.app_id}
@@ -3334,9 +3338,46 @@ def _app_url(req: PublishRequest, compose: str) -> str:
     return f"{scheme}://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{ports[0]}"
 
 
+def _image_user(compose: str) -> str:
+    """Usuário que a imagem do app roda (Config.User), se a imagem já estiver no servidor. Vazio se não souber."""
+    for service in app_options.services(compose).values():
+        image = str(service.get("image") or "")
+        if not image or "$" in image:
+            continue
+        try:
+            return str(docker.from_env(timeout=15).images.get(image).attrs.get("Config", {}).get("User") or "")
+        except Exception:
+            return ""
+    return ""
+
+
+def _app_user(app_id: str, compose: str) -> str:
+    """Usuário do app: o do catálogo, ou o que a imagem declara."""
+    return _app_details(app_id).get("user", "") or _image_user(compose)
+
+
+def _data_owner_warning(app_id: str, compose: str) -> str:
+    """Pastas de dados com conteúdo que não pertencem ao usuário do app: ele pode não iniciar (PermissionError)."""
+    user = _app_user(app_id, compose)
+    numeric = re.fullmatch(r"(\d+)(?::\d+)?", user.strip())
+    if not numeric:
+        return ""  # nome de usuário ou nada: não dá para conferir o dono daqui
+    wrong = []
+    for folder in app_data.service_mounts(compose, app_id).values():
+        try:
+            if os.stat(folder).st_uid != int(numeric[1]) and os.listdir(folder):
+                wrong.append(folder)
+        except OSError:
+            continue  # ainda não existe, ou não dá para ler: a criação cuida dela
+    if not wrong:
+        return ""
+    return (f"As pastas {', '.join(wrong)} não pertencem ao usuário {user} que a imagem usa. "
+            f"O app pode não iniciar. Ajuste com: sudo chown -R {user} {' '.join(wrong)}")
+
+
 def _prepare_app_folders(app_id: str, compose: str) -> str:
     """Apps que não rodam como root só gravam em pastas deles. Devolve um aviso se não conseguir."""
-    user = _app_details(app_id).get("user", "")
+    user = _app_user(app_id, compose)
     if not user:
         return ""
     try:
@@ -3371,6 +3412,29 @@ def preview_publish(req: PublishRequest):
     }
 
 
+def _network_exists(name: str) -> bool:
+    client = _registry_client()
+    if client is None:
+        return True  # sem o Docker não dá para conferir; a instalação acusa se faltar
+    try:
+        client.networks.get(name)
+        return True
+    except docker.errors.NotFound:
+        return False
+    except docker.errors.DockerException:
+        return True
+
+
+@app.get("/api/host/networks")
+def list_networks():
+    """Redes Docker deste servidor, para escolher a rede do app. A proxy é a do Traefik e vem como padrão."""
+    client = _registry_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail="O Docker não respondeu. Não dá para listar as redes.")
+    names = sorted(n.name for n in client.networks.list() if n.name not in ("none", "host"))
+    return {"networks": names, "default": "proxy" if "proxy" in names else ""}
+
+
 def _registry_client():
     try:
         return docker.from_env(timeout=15)
@@ -3388,6 +3452,13 @@ def _publish_data_warning(req: PublishRequest) -> Optional[dict]:
 def _check_compose(req: PublishRequest, compose: str) -> dict:
     """Erros e avisos do compose. No editado à mão confere também portas e pastas, que o formulário já garante."""
     checked = compose_check.check(compose, req.app_id)
+    if not checked["errors"]:
+        owner = _data_owner_warning(req.app_id, compose)
+        if owner:
+            checked["warnings"].append({"line": None, "message": owner})
+    extra = app_options.extra_network(req.options) if req.options else ""
+    if extra and not checked["errors"] and not _network_exists(extra):
+        checked["errors"].append({"line": None, "message": f"A rede {extra} não existe neste servidor. Escolha outra na lista de redes."})
     low = compose_check.low_disk(shutil.disk_usage("/"))  # no container, "/" fica no disco das imagens do Docker
     if low:
         checked["warnings"].insert(0, {"line": None, "message": low})
