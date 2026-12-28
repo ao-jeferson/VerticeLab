@@ -5,12 +5,26 @@
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**.
 
 ## Overview
-- **Single UI (VerticeLab UI):** dashboard with an app catalog, basic monitoring, and the first-run setup wizard.
+- **Single UI (VerticeLab UI):** dashboard with an app catalog, monitoring with history and alerts, file browser, and the first-run setup wizard.
+- **Import from another server:** reads the containers of another machine (over SSH, read-only, or from `docker inspect` output) and publishes them as apps.
 - **GitOps app store:** installs apps by generating a `docker-compose.yml` in a Git repository, with a preview and confirmation before publishing.
 - **GitOps engine (Komodo):** the only component with `rw` access to the Docker socket; it syncs the repository and deploys or updates stacks.
 - **Proxy & tunnel (Traefik + `cloudflared`):** automatic routing through Docker labels for `*.yourdomain.com`.
 - **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule and restore in the panel.
 - **Updates (Renovate):** automatic Pull Requests on GitHub for new image versions.
+
+## What's new since 4.2.0
+
+Versions 4.3.0 and 4.4.0-rc.1. Full notes are in the [CHANGELOG](CHANGELOG.md), and in the **Notas de versão** section of Configurações > Servidor.
+
+- **Import containers from another server:** Configurações > Avançadas reads the containers of another machine, over SSH (read-only) or from pasted `docker inspect` output. It shows a plan without passwords and publishes the apps you choose. Passwords go to Komodo; data stays in `/srv/stacks/<app>`. Only administrators can use it.
+- **Notifications with types:** each item has a type, an icon and a colour. The bell shows the number of unread items.
+- **Progress bars:** SMART tests, backups, restores and app updates show progress. Image downloads during an app update show a percentage per layer.
+- **Shortcuts in Operação:** each container has Detalhes, Configurações and Logs (Logs only for administrators).
+- **Home widgets and groups:** Configurações > Widgets adds, removes and reorders the widgets on Início. In Organizar apps, create groups, drag app cards between them, and reorder apps by dragging or with the arrow buttons. The layout is saved to the account and applies on every device.
+- **Release notes:** Configurações > Servidor shows the version in use, the previous ones and the next one, read from the CHANGELOG and the GitHub releases.
+
+Known limits in 4.4.0-rc.1: dragging with a finger does not work on phones (use the arrows), groups cannot be renamed yet (delete and create again), and the release candidate has not been checked on a virtual machine. Container import has been tested with automated tests only, not on a real server.
 
 ## How a change flows
 
@@ -19,7 +33,7 @@ flowchart LR
     A[Store or edit a stack] --> B[Generate docker-compose.yml]
     B --> C[Commit to the Git repository]
     C --> D[Komodo syncs and applies the stack]
-    D --> E[Traefik publishes &lt;app&gt;.yourdomain.com]
+    D --> E[Traefik publishes the app at name.yourdomain.com]
     D --> F[Kopia protects the data]
 ```
 
@@ -87,6 +101,7 @@ Choose the user and password of the panel administrator. The password needs at l
 The domain is optional:
 - **Blank:** access is through the server's IP. The panel opens on port `8000`, Komodo on `9120`, and each published app gets its own port. Kopia runs but is not reachable by IP (see [SECURITY.md](SECURITY.md)). Traffic is plain HTTP, so use it on your local network or over a VPN.
 - **Domain with Cloudflare Tunnel:** paste the tunnel token, or the whole Docker command shown by Cloudflare. The server connects as soon as you save, and the wizard shows the connection state. On Cloudflare, publish `vertice`, `komodo` and `kopia` on your domain with the service `http://verticelab-traefik:80`. Without the token, `cloudflared` does not start and only the panel opens, on the local network.
+  After you publish an app with a domain, the panel creates its route and DNS record in Cloudflare by itself, unless an existing record would change.
 - **Domain with direct access:** ports `80` and `443` must reach the server. HTTPS is automatic.
 
 ![Access step](docs/img/assistente-3-dominio.png)

@@ -82,3 +82,10 @@ test('versão nova marca o app e tem filtro próprio', () => {
   assert.deepEqual(filterApps(apps, '', 'update').map((a) => a.name), ['wiki']);
   assert.equal(shortImage('x/wiki:1@sha256:abc'), 'x/wiki:1');
 });
+
+test('sortByOrder põe os apps da ordem salva primeiro e mantém o resto na ordem original', async () => {
+  const { sortByOrder } = await import('./apps.js');
+  const apps = [{ key: 'a' }, { key: 'b' }, { key: 'c' }];
+  assert.deepEqual(sortByOrder(apps, ['c', 'a']).map((x) => x.key), ['c', 'a', 'b']);
+  assert.deepEqual(sortByOrder(apps, []).map((x) => x.key), ['a', 'b', 'c']);
+});

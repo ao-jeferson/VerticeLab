@@ -33,6 +33,7 @@ import app_address
 import app_backup
 import app_data
 import app_options
+import app_problems
 import app_protection
 import app_route
 import compose_check
@@ -48,12 +49,19 @@ import config_history
 from deploys import DeployTracker
 import disk_usage
 import history
+import home_layout
 import home_widgets
+import importer
 import host_admin
 import host_disks
 import host_files
+import host_union
 import host_helper
 import host_info
+import host_certs
+import host_checks as host_checks_mod
+import host_logs
+import host_orphans
 import host_net
 import image_ref
 import infra_apply
@@ -214,6 +222,7 @@ class PublishRequest(BaseModel):
     custom_compose: Optional[str] = None
     env_example: Optional[str] = None
     volumes: Optional[list[str]] = None  # pastas de dados no container; None usa as do catálogo
+    server: str = ""  # servidor do Komodo onde o app roda (nome ou id); vazio é este host
     accept_data_loss: bool = False
     options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
     accept_image: bool = False  # imagem que o registro não mostrou, como uma privada
@@ -717,11 +726,14 @@ def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
         return r.text
 
 
-def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = None) -> tuple[list[str], str]:
+def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = None, server: str = "") -> tuple[list[str], str]:
     """Após o push: RunSync, se KOMODO_SYNC_NAME estiver definido; senão, registra o app como Stack.
-    Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo."""
+    Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo.
+    `server` escolhe o servidor do Komodo ao criar o Stack; com Resource Sync, quem escolhe é o sync."""
     warnings: list[str] = []
     if KOMODO_SYNC_NAME:
+        if server:
+            warnings.append("Este painel usa um Resource Sync do Komodo: o servidor do app vem do sync, não da escolha aqui.")
         try:
             _komodo_call_sync("execute", "RunSync", {"sync": KOMODO_SYNC_NAME})
         except HTTPException as e:
@@ -735,6 +747,7 @@ def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = Non
                 (app_dir / "docker-compose.yml").read_text(encoding="utf-8"),
                 env_file.read_text(encoding="utf-8") if env_file.exists() else "",
                 secrets,
+                server,
             )
         except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError) as exc:
             return [str(exc) or type(exc).__name__], ""
@@ -1150,11 +1163,11 @@ def container_action(request: Request, name: str, action: str = Query(..., patte
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-ACTION_DONE = {"start": "iniciado", "stop": "parado", "restart": "reiniciado"}
+ACTION_DONE = {"start": "iniciado", "stop": "parado", "restart": "reiniciado", "pause": "pausado", "unpause": "retomado"}
 
 
 @app.post("/api/apps/{name}/action")
-def app_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+def app_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart|pause|unpause)$")):
     """Inicia, para ou reinicia todos os containers de um app."""
     actor = _require_admin(request)
     if not CONTAINER_NAME_RE.match(name):
@@ -1240,6 +1253,36 @@ def _env_is_secret(key: str) -> bool:
     return any(hint in key for hint in ENV_SECRET_HINTS)
 
 
+def _mirror_env_to_git(message: str) -> None:
+    """Grava as variáveis do infra/.env sem segredo no repositório de apps, como uma versão nova.
+
+    Segredos nunca entram no Git. Se o repositório não estiver pronto ou o envio falhar, só registra
+    no histórico de atividade: a alteração já foi salva no infra/.env e não é desfeita por isso.
+    """
+    if not (REPO_DIR / ".git").exists():
+        return
+    lines = [
+        f"{key}={value}"
+        for key, value in sorted(admin_sync._read_env().items())
+        if key not in ENV_LOCKED_KEYS and not _env_is_secret(key)
+    ]
+    try:
+        with _repo_lock:
+            target = REPO_DIR / "infra" / "variaveis.env"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                "# Variáveis do infra/.env sem segredos. Senhas e tokens ficam só no servidor.\n" + "\n".join(lines) + "\n",
+                encoding="utf-8",
+            )
+            _run_git(["add", str(target.relative_to(REPO_DIR))], cwd=REPO_DIR)
+            staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=str(REPO_DIR))
+            if staged.returncode == 0:
+                return
+            _commit_and_push(message)
+    except (HTTPException, OSError) as exc:
+        _log_activity("configuração", f"variáveis não gravadas no Git: {getattr(exc, 'detail', exc)}")
+
+
 @app.get("/api/env")
 def env_list(request: Request):
     _require_admin(request)
@@ -1275,6 +1318,7 @@ def env_update(key: str, req: EnvUpdate, request: Request):
     admin_sync.write_setting(key, value)
     config_history.record_change(actor["username"], f"{key} alterada")
     _log_activity("configuração", f"variável {key} alterada (valor não registrado)")
+    _mirror_env_to_git(f"Variável {key} alterada no infra/.env")
     return {"status": "ok", "message": f"{key} salva. Reinicie o serviço para aplicar."}
 
 
@@ -1282,6 +1326,28 @@ def env_update(key: str, req: EnvUpdate, request: Request):
 def env_history(request: Request):
     _require_admin(request)
     return config_history.view()
+
+
+@app.get("/api/env/history/compare")
+def env_history_compare(a: str, b: str, request: Request):
+    """Diferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor."""
+    _require_admin(request)
+    try:
+        changes = config_history.compare(a, b)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    items = []
+    for change in changes:
+        if change["key"] in ENV_LOCKED_KEYS:
+            continue
+        secret = _env_is_secret(change["key"])
+        items.append({
+            "key": change["key"],
+            "secret": secret,
+            "before": ("•••" if change["before"] is not None else None) if secret else change["before"],
+            "after": ("•••" if change["after"] is not None else None) if secret else change["after"],
+        })
+    return {"items": items}
 
 
 @app.post("/api/env/history/{direction}")
@@ -1294,6 +1360,7 @@ def env_history_move(direction: str, request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     _log_activity("configuração", f"infra/.env {'voltou' if direction == 'back' else 'avançou'} para a versão {version['id']}")
+    _mirror_env_to_git(f"Versão do infra/.env {'voltou' if direction == 'back' else 'avançou'} para {version['id']}")
     return {"status": "ok", "message": "Versão aplicada no infra/.env. Recrie o serviço para aplicar os valores."}
 
 
@@ -1454,6 +1521,39 @@ def host_auto_updates(req: AutoUpdates, request: Request):
     return _host_action(message, host_admin.set_auto_updates, actor["username"], req.enabled)
 
 
+@app.get("/api/host/certificados-portas")
+def host_certs_ports(request: Request):
+    _require_admin(request)
+    return host_certs.estado()
+
+
+@app.get("/api/host/arquivos-orfaos")
+def host_orphan_files(request: Request):
+    _require_admin(request)
+    try:
+        return host_orphans.orfaos()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"não consegui listar as pastas: {exc}")
+
+
+@app.get("/api/host/logs-tamanho")
+def host_logs_size(request: Request):
+    _require_admin(request)
+    try:
+        return host_logs.tamanhos()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"não consegui medir os logs: {exc}")
+
+
+@app.get("/api/host/conferencias")
+def host_checks(request: Request):
+    _require_admin(request)
+    try:
+        return host_checks_mod.conferencias()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"não consegui conferir: {exc}")
+
+
 @app.get("/api/host/services")
 def host_services(request: Request):
     _require_admin(request)
@@ -1516,10 +1616,130 @@ def host_docker_clean(req: DockerCleanup, request: Request):
     return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
 
 
+class CleanupRun(HostConfirm):
+    item: str
+
+
+@app.get("/api/host/cleanup")
+def host_cleanup_preview(request: Request):
+    _require_admin(request)
+    return {"items": host_admin.cleanup_preview()}
+
+
+@app.post("/api/host/cleanup/run")
+def host_cleanup_run(req: CleanupRun, request: Request):
+    actor = _confirm_admin(request, req.password)
+    try:
+        summary = host_admin.clean(actor["username"], req.item)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
+class TuningApply(HostConfirm):
+    id: str
+
+
+@app.get("/api/host/tuning")
+def host_tuning(request: Request):
+    _require_admin(request)
+    try:
+        return {"items": host_admin.tuning()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.post("/api/host/tuning/apply")
+def host_tuning_apply(req: TuningApply, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action("Ajuste aplicado. Confira o registro do servidor.", host_admin.apply_tuning, actor["username"], req.id)
+
+
+class OrphanDelete(HostConfirm):
+    name: str
+
+
+@app.post("/api/host/orphans/delete")
+def host_orphan_delete(req: OrphanDelete, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"Pasta {req.name} apagada.", host_admin.delete_orphan, actor["username"], req.name)
+
+
+import host_storage
+
+
+class UnifyMove(HostConfirm):
+    path: str
+
+
+@app.get("/api/host/storage")
+def host_storage_view(request: Request):
+    _require_admin(request)
+    try:
+        return {"folders": host_storage.metadata(), "unify": host_storage.unify_plan()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except docker.errors.DockerException:
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+
+
+@app.post("/api/host/unify/apply")
+def host_unify_apply(req: UnifyMove, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"Pasta {req.path} movida para /srv/stacks.", host_storage.unify_apply, actor["username"], req.path)
+
+
 # --- Atualização do próprio VerticeLab pelas releases (ver panel_update.py) ---
 
 class PanelInstall(HostConfirm):
     tag: str
+
+
+# --- União de volumes com mergerfs (ver host_union.py). Só administrador; montar e desmontar pedem a senha ---
+
+class UnionPlan(BaseModel):
+    branches: list[str]
+    target: str
+
+
+class UnionMount(UnionPlan, HostConfirm):
+    token: str
+
+
+class UnionUnmount(HostConfirm):
+    target: str
+
+
+@app.get("/api/host/union")
+def host_union_state(request: Request):
+    _require_admin(request)
+    try:
+        return host_union.state()
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.post("/api/host/union/plan")
+def host_union_plan(req: UnionPlan, request: Request):
+    _require_admin(request)
+    try:
+        return host_union.plan(req.branches, req.target)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/host/union/mount")
+def host_union_mount(req: UnionMount, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(
+        f"União criada em {req.target}.", lambda: host_union.mount(actor["username"], req.branches, req.target, req.token)
+    )
+
+
+@app.post("/api/host/union/unmount")
+def host_union_unmount(req: UnionUnmount, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"União desfeita em {req.target}.", host_union.unmount, actor["username"], req.target)
 
 
 @app.get("/api/host/panel-update")
@@ -2213,6 +2433,29 @@ def _widget_call(fn, *args):
         raise HTTPException(status_code=507, detail="Não foi possível gravar no servidor. Confira o espaço em disco.")
 
 
+class HomeLayoutGroup(BaseModel):
+    id: str = Field(max_length=40)
+    name: str = Field(max_length=200)
+    keys: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
+
+
+class HomeLayoutSave(BaseModel):
+    order: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
+    groups: list[HomeLayoutGroup] = Field(default_factory=list, max_length=home_layout.MAX_GROUPS)
+
+
+@app.get("/api/home-layout")
+def home_layout_get(request: Request):
+    return home_layout.read(_require_session(request)["username"])
+
+
+@app.put("/api/home-layout")
+def home_layout_put(req: HomeLayoutSave, request: Request):
+    user = _require_session(request)["username"]
+    groups = [g.model_dump() for g in req.groups]
+    return _widget_call(home_layout.save, user, req.order, groups)
+
+
 @app.get("/api/widgets")
 def widgets_list(request: Request):
     return {"widgets": home_widgets.read(_require_session(request)["username"]), "max_items": home_widgets.LIMIT}
@@ -2306,6 +2549,144 @@ def auth_recover_confirm(req: RecoverConfirm, tasks: BackgroundTasks):
     _log_activity("autenticação", f"senha redefinida para {req.username.strip()}")
     tasks.add_task(_sync_panels, req.username.strip(), req.new_password)
     return {"status": "ok"}
+
+
+class ImportRequest(BaseModel):
+    inspect: str = Field(max_length=5_000_000)  # saída do docker inspect da máquina antiga
+    apps: list[str] = []  # só para publicar: os app_id escolhidos na tela
+    accept_risks: bool = False
+    parar_origem: bool = False  # para o container antigo antes de copiar (o corte)
+
+
+def _import_plan(text: str) -> dict:
+    try:
+        return importer.plan(importer.parse(text))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/import/preview")
+def import_preview(req: ImportRequest, request: Request):
+    """Só lê: mostra o que seria importado, sem senhas. Não publica nem copia nada."""
+    _require_admin(request)
+    return importer.public_view(_import_plan(req.inspect))
+
+
+class ImportSsh(BaseModel):
+    host: str = Field(max_length=253)
+    user: str = Field(max_length=32)
+    port: int = Field(default=22, ge=1, le=65535)
+    apps: list[str] = []
+    accept_risks: bool = False
+    parar_origem: bool = False  # para o container antigo antes de copiar (o corte)
+
+
+IMPORT_KEY = Path(os.getenv("IMPORT_SSH_KEY", "/app/data/import_key"))
+
+
+def _import_ssh_plan(req: ImportSsh) -> dict:
+    if not IMPORT_KEY.is_file():
+        raise HTTPException(status_code=400, detail="Sem chave SSH para importar: cadastre a chave em Configurações > Avançadas")
+    try:
+        containers = importer.read_ssh(req.host, req.user, req.port, str(IMPORT_KEY))
+        return importer.plan(containers)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+class ImportKey(BaseModel):
+    key: str = Field(max_length=16_384)  # chave privada OpenSSH; só o administrador grava
+
+
+@app.get("/api/import/key")
+def import_key_status(request: Request):
+    """Diz só se há chave cadastrada. O conteúdo nunca volta para a tela."""
+    _require_admin(request)
+    return {"configured": IMPORT_KEY.is_file()}
+
+
+@app.put("/api/import/key")
+def import_key_save(req: ImportKey, request: Request):
+    _require_admin(request)
+    key = req.key.strip() + "\n"
+    if not key.startswith("-----BEGIN ") or "PRIVATE KEY-----" not in key:
+        raise HTTPException(status_code=400, detail="Cole a chave privada inteira (começa com -----BEGIN)")
+    IMPORT_KEY.parent.mkdir(parents=True, exist_ok=True)
+    tmp = IMPORT_KEY.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(key)
+    os.replace(tmp, IMPORT_KEY)
+    _log_activity("importar", "chave SSH de importação cadastrada")
+    return {"configured": True}
+
+
+@app.delete("/api/import/key")
+def import_key_remove(request: Request):
+    _require_admin(request)
+    IMPORT_KEY.unlink(missing_ok=True)
+    _log_activity("importar", "chave SSH de importação removida")
+    return {"configured": False}
+
+
+@app.post("/api/import/ssh/preview")
+def import_ssh_preview(req: ImportSsh, request: Request):
+    """Lê a máquina antiga por SSH (só leitura) e mostra o plano, sem senhas."""
+    _require_admin(request)
+    return importer.public_view(_import_ssh_plan(req))
+
+
+@app.post("/api/import/ssh/apply")
+def import_ssh_apply(req: ImportSsh, request: Request):
+    """Publica os apps escolhidos, como /api/import/apply. Copie os dados antes com o roteiro."""
+    _require_admin(request)
+    result = _import_ssh_plan(req)
+    chosen = [e for e in result["apps"] if e["status"] == "pronto" and e["app_id"] in set(req.apps)]
+    if not chosen:
+        raise HTTPException(status_code=400, detail="Nenhum app pronto para importar foi escolhido")
+    source = f"{req.user.strip()}@{req.host.strip()}"
+    key_text = IMPORT_KEY.read_text(encoding="utf-8")
+    published, failed = [], []
+    for entry in chosen:
+        # Primeiro os dados, depois o app: o deploy só sobe com as pastas já preenchidas.
+        try:
+            importer.run_transfer(docker.from_env(), entry, source, req.port, key_text, req.parar_origem)
+        except ValueError as exc:
+            failed.append({"app": entry["app_id"], "motivo": str(exc)})
+            continue
+        except Exception as exc:
+            failed.append({"app": entry["app_id"], "motivo": f"Não deu para copiar os dados: {exc}"})
+            continue
+        try:
+            publish_app(PublishRequest(**entry["publish"], accept_risks=req.accept_risks), request)
+            published.append(entry["app_id"])
+        except HTTPException as exc:
+            failed.append({"app": entry["app_id"], "motivo": exc.detail})
+    _log_activity("importar", f"{len(published)} app(s) importados por SSH de outro servidor")
+    return {"publicados": published, "falhas": failed}
+
+
+@app.post("/api/import/apply")
+def import_apply(req: ImportRequest, request: Request):
+    """Publica os apps escolhidos pelo mesmo caminho da Loja. Os dados devem estar copiados antes (copy_script)."""
+    _require_admin(request)
+    result = _import_plan(req.inspect)
+    wanted = set(req.apps)
+    chosen = [e for e in result["apps"] if e["status"] == "pronto" and e["app_id"] in wanted]
+    if not chosen:
+        raise HTTPException(status_code=400, detail="Nenhum app pronto para importar foi escolhido")
+    published, failed = [], []
+    for entry in chosen:
+        if entry["data"]:
+            failed.append({"app": entry["app_id"], "motivo": "Tem pastas de dados: importe por SSH, para copiar os dados antes de publicar."})
+            continue
+        try:
+            publish_app(PublishRequest(**entry["publish"], accept_risks=req.accept_risks), request)
+            published.append(entry["app_id"])
+        except HTTPException as exc:
+            failed.append({"app": entry["app_id"], "motivo": exc.detail})
+    _log_activity("importar", f"{len(published)} app(s) importados de outro servidor")
+    return {"publicados": published, "falhas": failed}
 
 
 @app.get("/api/apps")
@@ -2413,6 +2794,21 @@ def app_gitops(name: str):
     }
 
 
+@app.get("/api/apps/{name}/compose")
+def app_compose(name: str, request: Request):
+    """docker-compose.yml publicado do app, para a aba YAML. Só administrador: o arquivo traz as variáveis do app."""
+    _require_admin(request)
+    if not PUBLISH_ID_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _ensure_apps_repo()
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"{name} não está no repositório de apps.")
+    text = path.read_text(encoding="utf-8")
+    current = app_options.read(text, name, _app_details(name).get("volumes", []), DOMAIN) or {}
+    return {"app": name, "compose": text, "port": current.get("port") or 80}
+
+
 @app.get("/api/apps/{name}/options")
 def app_install_options(name: str, request: Request):
     """Opções do app já publicado, para a Loja abrir o formulário como ele está hoje."""
@@ -2423,6 +2819,33 @@ def app_install_options(name: str, request: Request):
     _ensure_apps_repo()
     current = app_options.read(path.read_text(encoding="utf-8"), name, _app_details(name).get("volumes", []), DOMAIN) if path.exists() else None
     return {"published": current is not None, "current": current}
+
+
+@app.get("/api/apps/{name}/compose")
+def app_compose_text(name: str, request: Request):
+    """O docker-compose.yml publicado, antes de recriar o app. Só leitura."""
+    _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _ensure_apps_repo()
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Este app não tem docker-compose.yml publicado.")
+    return {"app": name, "yaml": path.read_text(encoding="utf-8")}
+
+
+@app.get("/api/apps/{name}/diagnostico")
+def app_diagnosis(name: str, request: Request):
+    """Por que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada."""
+    _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    try:
+        container = docker.from_env().containers.get(name)
+    except docker.errors.NotFound:
+        return {"status": "missing", "problemas": []}
+    logs = container.logs(tail=300).decode("utf-8", "replace")
+    return {"status": container.status, "problemas": app_problems.diagnose(logs, container.status)}
 
 
 @app.get("/api/apps/{name}/diff")
@@ -2942,7 +3365,7 @@ def publish_app(req: PublishRequest, request: Request):
 
     folder_warning = "" if req.custom_compose and not req.options else _prepare_app_folders(req.app_id, compose_content)
     with DEPLOYS.preparing(req.app_id):
-        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id, secrets)
+        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id, secrets, req.server)
 
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
@@ -3175,11 +3598,14 @@ def app_redeploy(name: str, request: Request, req: ApplyVersionRequest = ApplyVe
         if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
             raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
         _check_data_risk(name, "HEAD", req.accept_data_loss)
+        # Recriar também confere o dono das pastas de dados: é o que corrige o app que não consegue gravar.
+        folder_warning = _prepare_app_folders(name, (REPO_DIR / APPS_DIR / name / "docker-compose.yml").read_text(encoding="utf-8"))
         warnings, update_id = _komodo_sync_and_deploy(name)
     if warnings:
         raise HTTPException(status_code=502, detail="O Komodo não aceitou o pedido: " + "; ".join(warnings))
     _log_activity("app", f"{name} reaplicado a partir do Git")
-    return {"status": "ok", "message": f"{name} enviado ao Komodo.", "update_id": update_id}
+    message = f"{name} enviado ao Komodo." + (f" {folder_warning}" if folder_warning else "")
+    return {"status": "ok", "message": message, "update_id": update_id}
 
 
 @app.post("/api/apps/{name}/history/{direction}")
@@ -3356,6 +3782,44 @@ def start_app_backups():
     app_update.start(_AppsGit(), _log_activity)
     app_backup.start(_log_activity, DEPLOYS.is_running, _git_version)
     panel_update.start()
+
+
+class ServerCreate(BaseModel):
+    name: str
+    address: str  # https://IP-ou-domínio:8120 do periphery do outro servidor
+
+
+# Servidores do Komodo: só administrador (rota fora de app/access.py fica fechada para o usuário comum).
+@app.get("/api/servidores")
+def list_servers_route():
+    try:
+        return {"servers": komodo_setup.list_servers()}
+    except (admin_sync.KomodoError, httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+
+
+@app.post("/api/servidores")
+def add_server_route(req: ServerCreate):
+    try:
+        server_id = komodo_setup.add_server(req.name, req.address)
+    except admin_sync.KomodoError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except (httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+    _log_activity("servidor", f"{req.name} cadastrado")
+    return {"id": server_id}
+
+
+@app.delete("/api/servidores/{server_ref}")
+def remove_server_route(server_ref: str):
+    try:
+        komodo_setup.remove_server(server_ref)
+    except admin_sync.KomodoError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except (httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+    _log_activity("servidor", f"{server_ref} removido do Komodo")
+    return {"ok": True}
 
 
 class RemoveAppRequest(BaseModel):

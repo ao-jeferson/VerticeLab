@@ -194,7 +194,7 @@
 <style>
   .page { display: flex; flex-direction: column; gap: 16px; }
   .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 22px; }
+  h1 { margin: 0; font-size: 24px; }
   p { margin: 0; }
   .page-head p, .muted { font-size: 13px; color: var(--vl-text-muted); }
   .roots, .actions { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -45,7 +45,7 @@
 
   <div class="page-head">
     <div>
-      <h1>Visão Geral</h1>
+      <h1>Operação</h1>
       <p>{s ? `Host ${s.hostname} · ${list.length} containers` : 'Sem dados do host'}</p>
     </div>
   </div>
@@ -142,7 +142,7 @@
     <div class="panel vl-glass">
       <div class="panel-head">
         <h3><Rocket size={16} /> Implantações recentes</h3>
-        <span>Commits do repositório GitOps</span>
+        <span>Mudanças salvas no repositório de apps</span>
       </div>
       <div class="deploy-list">
         {#each deploys as d}
@@ -153,7 +153,7 @@
             </div>
           </div>
         {:else}
-          <p class="muted">Nenhum commit no repositório GitOps ainda.</p>
+          <p class="muted">Nenhuma mudança salva no repositório de apps ainda.</p>
         {/each}
       </div>
     </div>

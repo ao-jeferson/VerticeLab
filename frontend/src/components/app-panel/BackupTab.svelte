@@ -121,8 +121,8 @@
   </div>
   {#if waiting}
     <p class="muted" role="status">{job ? `${job.kind === 'restore' ? 'Restauração' : job.kind === 'update' ? 'Atualização' : 'Backup'}: ${job.phase}…` : 'Na fila, esperando outra operação…'}</p>
-    <!-- Sem porcentagem: o servidor só informa a etapa, então a barra mostra que está andando. -->
-    <Progress label="Andamento da operação" />
+    <!-- Com porcentagem quando a etapa informa (download da imagem); sem ela, a barra só mostra que está andando. -->
+    <Progress value={job?.percent ?? null} label="Andamento da operação" />
   {/if}
   {#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
   <p class="muted">O app para por alguns instantes durante a cópia, para os dados saírem inteiros.{others.length ? ` Também param: ${others.join(', ')}, que usam as mesmas pastas.` : ''}</p>

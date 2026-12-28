@@ -25,8 +25,8 @@ test('cria um usuário comum, que não vê nem altera o que é do administrador,
     await expect(menu.getByRole('button', { name: 'Arquivos' })).toHaveCount(0);
     await irPara(dele, 'Configurações');
     const secoes = dele.getByRole('navigation', { name: 'Configurações' });
-    await expect(secoes.getByRole('button', { name: 'Geral' })).toBeVisible();
-    for (const nome of ['Usuários', 'Backup', 'Variáveis', 'Administração']) await expect(secoes.getByRole('button', { name: nome })).toHaveCount(0);
+    await expect(secoes.getByRole('button', { name: 'Conta e idioma' })).toBeVisible();
+    for (const nome of ['Usuários', 'Backup', 'Domínio e chaves', 'Administração']) await expect(secoes.getByRole('button', { name: nome })).toHaveCount(0);
   });
 
   await test.step('a API também recusa', async () => {

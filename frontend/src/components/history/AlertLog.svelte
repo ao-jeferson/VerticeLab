@@ -79,7 +79,7 @@
     {/each}
   </ul>
   {#if loading && !items.length}<Loading text="Lendo os alertas…" />
-  {:else if !items.length && !error}<p>Nenhum alerta registrado.</p>{/if}
+  {:else if !items.length && !error}<p>Nenhum alerta registrado. Os alertas aparecem aqui quando um limite de disco, memória ou temperatura é ultrapassado. Os limites ficam em Configurações → Notificações.</p>{/if}
   {#if more}<button type="button" class="vl-btn vl-btn-sm" disabled={loading} on:click={() => load(true)}>Mostrar mais antigos</button>{/if}
 </section>
 

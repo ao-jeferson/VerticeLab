@@ -7,7 +7,15 @@
   import SystemServicesModule from './SystemServicesModule.svelte';
   import DiskUsageModule from './DiskUsageModule.svelte';
   import DockerSpaceModule from './DockerSpaceModule.svelte';
+  import CleanupModule from './CleanupModule.svelte';
+  import HostTuningModule from './HostTuningModule.svelte';
+  import HostStorageModule from './HostStorageModule.svelte';
   import ReleaseNotesModule from './ReleaseNotesModule.svelte';
+  import CertsPortsModule from './CertsPortsModule.svelte';
+  import OrphansModule from './OrphansModule.svelte';
+  import LogsSizeModule from './LogsSizeModule.svelte';
+  import ChecksModule from './ChecksModule.svelte';
+  import ServersModule from './ServersModule.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -145,7 +153,7 @@
   </div>
 
   <div class="panel vl-glass">
-    <div class="panel-head"><h3><PackageCheck size={16} /> Atualizações do sistema</h3></div>
+    <div class="panel-head"><h3><PackageCheck size={16} /> Atualizar host</h3></div>
     {#if !updates.supported}
       <p class="muted">Disponível só em sistemas com apt, como Debian e Ubuntu.</p>
     {:else}
@@ -157,9 +165,14 @@
       {:else}
         <p>Nenhuma atualização pendente na última lista baixada.</p>
       {/if}
-      {#if updates.state === 'failed'}<p class="msg-error" role="alert">A última operação falhou. Veja o registro abaixo.</p>{/if}
-      {#if updates.state === 'done'}<p class="msg-ok">A última operação terminou sem erros.</p>{/if}
-      {#if host.reboot_required && !updating}<p class="msg-warn">Reinicie o servidor para concluir uma atualização já instalada.</p>{/if}
+      {#if updates.state === 'failed'}<p class="msg-error" role="alert">A última instalação de atualizações falhou. Veja o registro abaixo.</p>{/if}
+      {#if updates.state === 'done'}<p class="msg-ok">A última instalação de atualizações terminou sem erros.</p>{/if}
+      {#if host.reboot_required && !updating}
+        <p class="msg-warn">Reinicie o servidor para concluir as atualizações instaladas. O painel e os apps param por alguns instantes.</p>
+        <div class="row">
+          <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>Reiniciar agora</button>
+        </div>
+      {/if}
       {#if updates.checked_at}<p class="muted">Lista de {when(updates.checked_at * 1000)}.</p>{/if}
       {#if updates.log.length}<details open={updates.state === 'failed'}><summary>Registro</summary><pre>{updates.log.join('\n')}</pre></details>{/if}
       <div class="row">
@@ -180,6 +193,11 @@
   <DiskUsageModule />
 
   <DockerSpaceModule onDone={() => load(true)} />
+  <CleanupModule onDone={() => load(true)} />
+
+  <HostTuningModule onDone={() => load(true)} />
+
+  <HostStorageModule onDone={() => load(true)} />
 
   <div class="panel vl-glass">
     <div class="panel-head"><h3><Power size={16} /> Energia</h3></div>
@@ -191,10 +209,10 @@
 
   {#if panel}
     <div class="panel vl-glass">
-      <div class="panel-head"><h3><Download size={16} /> Atualização do VerticeLab</h3></div>
-      <p>Versão em uso: <strong>{panel.versao}</strong>{#if panel.ultima} · última release: <strong>{panel.ultima.tag}</strong>{/if}</p>
+      <div class="panel-head"><h3><Download size={16} /> Atualizar VerticeLab</h3></div>
+      <p>Em uso: <strong>{panel.versao}</strong>{#if panel.ultima} · última: <strong>{panel.ultima.tag}</strong>{/if}</p>
       {#if !panel.clone_git}
-        <p class="msg-warn">Esta instalação não é um clone do Git. Atualize pela pasta nova do release, como mostra a documentação.</p>
+        <p class="msg-warn">Instalação sem Git: atualize pelo terminal, como mostra a documentação.</p>
       {:else}
         {#if panel.atualizacao?.estado === 'executando'}
           <Loading inline text={`Atualizando para ${panel.atualizacao.versao_nova}: ${panel.atualizacao.passo || 'começando'}`} />
@@ -215,7 +233,7 @@
           <p class="muted">Este VerticeLab já está na versão mais nova.</p>
         {/if}
         {#if panel.erro}<p class="msg-warn">{panel.erro}</p>{/if}
-        {#if panel.verificada_em}<p class="muted">Verificado em {when(panel.verificada_em)}. Essa verificação roda sozinha uma vez por semana.</p>{/if}
+        {#if panel.verificada_em}<p class="muted">Verificado em {when(panel.verificada_em)}.</p>{/if}
         {#if panel.atualizacao?.passos?.length}<details><summary>Registro</summary><pre>{panel.atualizacao.passos.join('\n')}</pre></details>{/if}
         <div class="row">
           <button class="vl-btn" disabled={!!busy || panelBusy || panel.atualizacao?.estado === 'executando'} on:click={checkPanel}>
@@ -228,6 +246,16 @@
       {/if}
     </div>
   {/if}
+
+  <CertsPortsModule />
+
+  <OrphansModule />
+
+  <LogsSizeModule />
+
+  <ChecksModule />
+
+  <ServersModule />
 
   <ReleaseNotesModule />
 

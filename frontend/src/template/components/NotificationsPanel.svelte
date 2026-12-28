@@ -19,6 +19,15 @@
   }
   $: onOpenChange(open);
 
+  // Enquanto o painel está aberto, o que chega é novo e já conta como visto: o sino não volta a subir.
+  $: if (open) {
+    const arrived = $unread.map((n) => n.id).filter((id) => !freshIds.includes(id));
+    if (arrived.length) {
+      freshIds = [...freshIds, ...arrived];
+      markSeen(arrived);
+    }
+  }
+
   $: fresh = $notifications.filter((n) => freshIds.includes(n.id));
   $: older = $notifications.filter((n) => !freshIds.includes(n.id));
 </script>

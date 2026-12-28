@@ -13,7 +13,7 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><UserCircle size={16} /> Sessão</h3></div>
+  <div class="panel-head"><h3><UserCircle size={16} /> Conta e sessão</h3></div>
   {#if me}
     <p class="muted">Conectado como <strong>{me.username}</strong> · {me.role === 'admin' ? 'Administrador' : 'Usuário'}</p>
   {:else}
