@@ -2,6 +2,7 @@
 
 ## Não lançado
 
+- **Relógio e contagem regressiva no Início:** dois widgets novos. O relógio mostra hora, data e dia da semana, no fuso do aparelho. A contagem regressiva mostra quantos dias faltam para uma data e hora escolhidas, e depois mostra "Chegou".
 ## v4.6.0 — 28/12/2026
 
 Versão estável: pausar e configurar apps criados pela loja, histórico do infra/.env com comparação de versões, renomear grupo no Início e o estado da atualização do host.
