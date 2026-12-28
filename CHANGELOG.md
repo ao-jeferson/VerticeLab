@@ -2,6 +2,7 @@
 
 ## Não lançado
 
+- **Arrastar widgets no Início:** o botão Arrastar liga o modo de arrastar, e cada widget troca de lugar com o mouse. A ordem fica salva na conta. Fora desse modo, os widgets funcionam como sempre.
 - **Largura dos widgets no Início:** em Organizar, cada widget pode ocupar a linha inteira ou uma coluna. A escolha fica na conta e vale em todos os aparelhos.
 - **Relógio e contagem regressiva no Início:** dois widgets novos. O relógio mostra hora, data e dia da semana, no fuso do aparelho. A contagem regressiva mostra quantos dias faltam para uma data e hora escolhidas, e depois mostra "Chegou".
 ## v4.6.0 — 28/12/2026
