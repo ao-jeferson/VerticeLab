@@ -52,7 +52,7 @@ def _ensure_key() -> tuple[str, str]:
     password = admin_sync.read_setting("KOMODO_INIT_ADMIN_PASSWORD")
     with httpx.Client(timeout=15.0) as client:
         try:
-            jwt = admin_sync._komodo_login(client, password)
+            jwt = admin_sync._komodo_login(client, admin_sync.KOMODO_INIT_USER, password)
         except KomodoError as exc:
             raise KomodoError(
                 f"não foi possível criar a API key, {exc}. Crie uma no Komodo, em Settings, "

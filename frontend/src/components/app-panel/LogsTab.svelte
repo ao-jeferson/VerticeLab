@@ -5,8 +5,14 @@
   import { stripAnsi } from '../../lib/format.js';
   import Loading from '../Loading.svelte';
   export let app;
+  // Container a mostrar de início (atalho da Operação); sem ele, o principal do app.
+  export let container = '';
 
   let name = app.main.name;
+  function pick(c) {
+    if (c && app.containers.some((x) => x.name === c)) name = c;
+  }
+  $: pick(container);
   let lines = null;
   let error = '';
   let query = '';
