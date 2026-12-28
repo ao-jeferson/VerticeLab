@@ -1162,11 +1162,11 @@ def container_action(request: Request, name: str, action: str = Query(..., patte
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-ACTION_DONE = {"start": "iniciado", "stop": "parado", "restart": "reiniciado"}
+ACTION_DONE = {"start": "iniciado", "stop": "parado", "restart": "reiniciado", "pause": "pausado", "unpause": "retomado"}
 
 
 @app.post("/api/apps/{name}/action")
-def app_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+def app_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart|pause|unpause)$")):
     """Inicia, para ou reinicia todos os containers de um app."""
     actor = _require_admin(request)
     if not CONTAINER_NAME_RE.match(name):
@@ -2678,6 +2678,21 @@ def app_gitops(name: str):
         "last_deploy": last_deploy,
         "backup": app_backup.summary(name),
     }
+
+
+@app.get("/api/apps/{name}/compose")
+def app_compose(name: str, request: Request):
+    """docker-compose.yml publicado do app, para a aba YAML. Só administrador: o arquivo traz as variáveis do app."""
+    _require_admin(request)
+    if not PUBLISH_ID_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _ensure_apps_repo()
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"{name} não está no repositório de apps.")
+    text = path.read_text(encoding="utf-8")
+    current = app_options.read(text, name, _app_details(name).get("volumes", []), DOMAIN) or {}
+    return {"app": name, "compose": text, "port": current.get("port") or 80}
 
 
 @app.get("/api/apps/{name}/options")
