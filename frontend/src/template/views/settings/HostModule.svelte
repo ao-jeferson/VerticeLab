@@ -145,7 +145,7 @@
   </div>
 
   <div class="panel vl-glass">
-    <div class="panel-head"><h3><PackageCheck size={16} /> Pacotes do Debian</h3></div>
+    <div class="panel-head"><h3><PackageCheck size={16} /> Atualizar host</h3></div>
     {#if !updates.supported}
       <p class="muted">Disponível só em sistemas com apt, como Debian e Ubuntu.</p>
     {:else}
@@ -191,7 +191,7 @@
 
   {#if panel}
     <div class="panel vl-glass">
-      <div class="panel-head"><h3><Download size={16} /> Atualização do VerticeLab</h3></div>
+      <div class="panel-head"><h3><Download size={16} /> Atualizar VerticeLab</h3></div>
       <p>Em uso: <strong>{panel.versao}</strong>{#if panel.ultima} · última: <strong>{panel.ultima.tag}</strong>{/if}</p>
       {#if !panel.clone_git}
         <p class="msg-warn">Instalação sem Git: atualize pelo terminal, como mostra a documentação.</p>
