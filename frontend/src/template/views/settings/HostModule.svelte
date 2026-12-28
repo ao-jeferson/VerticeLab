@@ -14,6 +14,7 @@
   import OrphansModule from './OrphansModule.svelte';
   import LogsSizeModule from './LogsSizeModule.svelte';
   import ChecksModule from './ChecksModule.svelte';
+  import ServersModule from './ServersModule.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -250,6 +251,8 @@
   <LogsSizeModule />
 
   <ChecksModule />
+
+  <ServersModule />
 
   <ReleaseNotesModule />
 
