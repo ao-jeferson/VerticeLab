@@ -30,10 +30,28 @@
     follow();
   }
 
+  // Maiores arquivos de cada pasta, por caminho: { loading } | { files } | { error }.
+  let top = {};
+
+  async function toggleTop(path) {
+    if (top[path]) { const { [path]: _, ...rest } = top; top = rest; return; }
+    top = { ...top, [path]: { loading: true } };
+    try {
+      const r = await api(`/api/host/disk-usage/files?path=${encodeURIComponent(path)}`);
+      top = { ...top, [path]: { files: r.files } };
+    } catch (e) {
+      top = { ...top, [path]: { error: e.message } };
+    }
+  }
+
   onMount(load);
   onDestroy(() => clearTimeout(timer));
 
-  $: partitions = ($system.data?.disks ?? []).flatMap((d) => d.volumes?.length ? d.volumes : [d]).filter((v) => v.percent != null);
+  // Um volume que abrange mais de um disco aparece em cada um deles: mostra uma vez só, pelo caminho.
+  $: partitions = [...new Map(($system.data?.disks ?? [])
+    .flatMap((d) => d.volumes?.length ? d.volumes : [d])
+    .filter((v) => v.percent != null)
+    .map((v) => [v.mount, v])).values()];
   $: largest = Math.max(1, ...(scan?.apps ?? []).map((a) => a.size));
 </script>
 
@@ -57,7 +75,17 @@
         <span class="line"><span class="name">{a.apps.map(label).join(', ')}{a.apps.length > 1 ? ' (compartilhado)' : ''}</span><span class="muted">{size(a.size)}</span></span>
         <span class="bar"><span class="fill" style="width: {(100 * a.size) / largest}%"></span></span>
       </summary>
-      <ul>{#each a.folders as f (f.path)}<li><span class="name">{f.path}</span><span class="muted">{size(f.size)}</span></li>{/each}</ul>
+      <ul>{#each a.folders as f (f.path)}
+        <li class="folder">
+          <span class="line"><span class="name">{f.path}</span><span class="muted">{size(f.size)}</span></span>
+          <span class="row"><button class="vl-btn" disabled={top[f.path]?.loading} on:click|preventDefault={() => toggleTop(f.path)}>{top[f.path] ? 'Ocultar arquivos' : 'Maiores arquivos'}</button>
+            {#if top[f.path]?.loading}<Loading inline text="Listando…" />{/if}</span>
+          {#if top[f.path]?.error}<p class="msg-error" role="alert">{top[f.path].error}</p>{/if}
+          {#if top[f.path]?.files}
+            <ul class="top">{#each top[f.path].files as file (file.path)}<li><span class="name">{file.path}</span><span class="muted">{size(file.size)}</span></li>{:else}<li class="muted">Nenhum arquivo nesta pasta.</li>{/each}</ul>
+          {/if}
+        </li>
+      {/each}</ul>
     </details>
   {:else}
     {#if scan?.finished_at && !scan.running}<p class="muted">Nenhum app guarda dados em pastas ou volumes.</p>{/if}
@@ -90,4 +118,8 @@
   .fill.warn { background: var(--vl-amber); }
   ul { list-style: none; margin: 8px 0 0; padding: 0 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .folder { display: flex; flex-direction: column; gap: 6px; }
+  .folder > .line { display: flex; justify-content: space-between; gap: 12px; }
+  ul.top { margin: 0 0 0 12px; padding: 0; gap: 4px; }
+  ul.top li { font-size: 12px; }
 </style>
