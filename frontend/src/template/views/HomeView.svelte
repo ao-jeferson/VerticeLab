@@ -18,11 +18,11 @@
   $: running = $containers.data ? ($containers.data.containers || []).filter((c) => c.status === 'running').length : null;
 
   $: kpis = [
-    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model} · ${s.cpu_cores} núcleos` : 'Sem dados do host', pct: s?.cpu_percent_est ?? 0, icon: Cpu },
+    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model ?? 'Processador'} · ${s.cpu_cores ?? '—'} núcleos` : 'Sem dados do host', pct: s ? (s.cpu_percent_est ?? 0) : null, icon: Cpu },
     { label: 'MEMÓRIA', value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : 'Sem dados do host', pct: memPercent, icon: MemoryStick },
-    { label: 'TEMPERATURA', value: s?.temp_c != null ? `${s.temp_c} °C` : '—', sub: !s ? 'Sem dados do host' : s.temp_c != null ? 'Processador · ver sensores' : 'Processador sem sensor · ver sensores', pct: s?.temp_c ?? 0, icon: Thermometer, detail: 'sensors' },
-    { label: 'CONTAINERS', value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : 0, icon: Container },
-    { label: 'UPTIME', value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : 'Sem dados do host', pct: 0, icon: Clock },
+    { label: 'TEMPERATURA', value: s?.temp_c != null ? `${s.temp_c} °C` : '—', sub: !s ? 'Sem dados do host' : s.temp_c != null ? 'Processador · ver sensores' : 'Processador sem sensor · ver sensores', pct: s?.temp_c != null ? Math.min(100, s.temp_c) : null, icon: Thermometer, detail: 'sensors' },
+    { label: 'CONTAINERS', value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : null, icon: Container },
+    { label: 'UPTIME', value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : 'Sem dados do host', pct: null, icon: Clock },
   ];
 
   $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
@@ -55,8 +55,8 @@
         </div>
         <div class="kpi-value">{kpi.value}</div>
         <div class="kpi-sub">{kpi.sub}</div>
-        <div class="kpi-bar">
-          <div class="kpi-bar-fill" style="width: {kpi.pct}%"></div>
+        <div class="kpi-bar" class:kpi-bar-idle={kpi.pct == null}>
+          <div class="kpi-bar-fill" style="width: {kpi.pct ?? 0}%"></div>
         </div>
       </svelte:element>
     {/each}
@@ -219,6 +219,11 @@
   .kpi-bar-fill {
     height: 100%;
     background: var(--vl-accent);
+  }
+
+  /* Sem medida para mostrar: a trilha some, mas o cartão mantém a altura das irmãs. */
+  .kpi-bar-idle {
+    visibility: hidden;
   }
 
   .section-head {
