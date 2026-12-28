@@ -50,3 +50,8 @@ def set_config(values: dict) -> None:
 def reset() -> None:
     with _connect() as conn:
         conn.execute("DELETE FROM setup_config")
+
+
+def delete_key(key: str) -> None:
+    with _connect() as conn:
+        conn.execute("DELETE FROM setup_config WHERE key = %s", (key,))
