@@ -1,7 +1,7 @@
 <script>
   // Arquivos do servidor, dentro das pastas liberadas. Só administradores; as regras ficam em app/host_files.py.
   import { onMount } from 'svelte';
-  import { ChevronRight, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, MoreVertical, RotateCw, Search, Trash2, Upload } from 'lucide-svelte';
+  import { ChevronRight, Copy, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, MoreVertical, MoveRight, RotateCw, Search, Trash2, Upload } from 'lucide-svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { breadcrumbs, filterEntries, isImage, joinPath, rootOf, SORTS, sortEntries } from '../../lib/files.js';
   import { formatBytes } from '../../lib/format.js';
@@ -22,6 +22,7 @@
   let request = 0;
   let query = '', sort = 'name'; // busca e ordem só valem para a pasta aberta
   let chosen = new Set(), bulkConfirm = '', bulkBusy = false; // itens marcados para apagar juntos
+  let destination = ''; // pasta de destino para copiar ou mover os itens marcados
 
   async function open(path) {
     const mine = ++request;
@@ -114,6 +115,21 @@
     finally { bulkBusy = false; }
   }
 
+  // Copia ou move cada arquivo marcado. Um erro não para os outros: no fim, mostra o que ficou para trás.
+  async function transfer(move) {
+    bulkBusy = true; error = '';
+    let done = 0; const failed = [];
+    for (const name of chosen) {
+      try {
+        await apiPost('/api/files/copy', { path: joinPath(dir.path, name), dest_dir: destination.trim(), move, confirm: name });
+        done += 1;
+      } catch (e) { failed.push(`${name}: ${e.message}`); }
+    }
+    bulkBusy = false;
+    await changed(`${done} ${done === 1 ? 'item' : 'itens'} ${move ? 'movido' : 'copiado'}${done === 1 ? '' : 's'}.`);
+    if (failed.length) error = `Não foram ${move ? 'movidos' : 'copiados'}: ${failed.join('; ')}`;
+  }
+
   onMount(start);
 
   $: shown = dir ? sortEntries(filterEntries(dir.entries, query), sort) : [];
@@ -182,6 +198,11 @@
         <div class="bulk" role="region" aria-label="Itens escolhidos">
           <span>{chosen.size} {chosen.size === 1 ? 'escolhido' : 'escolhidos'}</span>
           <button type="button" class="vl-btn vl-btn-sm" on:click={() => (chosen = new Set())}>Limpar escolha</button>
+          <label class="bulk-dest"><span>Pasta de destino</span>
+            <input class="vl-input" placeholder={dir.path} autocomplete="off" spellcheck="false" bind:value={destination} />
+          </label>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={bulkBusy || !destination.trim()} on:click={() => transfer(false)}><Copy size={14} /> Copiar</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={bulkBusy || !destination.trim()} on:click={() => transfer(true)}><MoveRight size={14} /> Mover</button>
           <label class="bulk-confirm"><span>Digite {chosen.size} para confirmar</span>
             <input class="vl-input" inputmode="numeric" autocomplete="off" bind:value={bulkConfirm} />
           </label>
@@ -245,6 +266,8 @@
   .bulk { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--vl-radius-lg); background: var(--vl-surface-hover); font-size: 14px; }
   .bulk-confirm { display: flex; align-items: center; gap: 8px; color: var(--vl-text-muted); }
   .bulk-confirm input { width: 80px; }
+  .bulk-dest { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; color: var(--vl-text-muted); }
+  .bulk-dest input { flex: 1; min-width: 0; }
   .pick { width: 16px; height: 16px; margin-left: 8px; flex: none; }
   .entries.loading { opacity: 0.6; }
   .panel.dragging { outline: 2px dashed var(--vl-accent); outline-offset: -6px; }
