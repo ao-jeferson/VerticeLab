@@ -19,7 +19,7 @@ flowchart LR
     A[Instala ou edita uma stack] --> B[Gera docker-compose.yml]
     B --> C[Commit no repositório Git]
     C --> D[Komodo sincroniza e aplica a stack]
-    D --> E[Traefik publica &lt;app&gt;.seudominio.com]
+    D --> E[Traefik publica o app em nome.seudominio.com]
     D --> F[Kopia protege os dados]
 ```
 
@@ -37,11 +37,15 @@ Cada projeto atende a uma necessidade diferente. Escolha o que tem os compromiss
 ```text
 VerticeLab/
 ├── app/                   # Backend FastAPI, assistente de primeiro uso e sync de senhas
+├── backend-rs/            # Backend em Rust (em desenvolvimento)
 ├── frontend/              # Painel Svelte (template, loja GitOps e assistente)
+├── mobile/                # App Android (Flutter), que usa a mesma API do painel
+├── infra/                 # Stack base: Traefik, cloudflared, Komodo, Kopia, Postgres e UI
+├── themes/                # Temas e papéis de parede do painel
 ├── docs/                  # Documentação técnica, arquitetura e roadmap
 ├── e2e/                   # Testes de ponta a ponta com Playwright
-├── infra/                 # Stack base: Traefik, cloudflared, Komodo, Kopia, Postgres e UI
-├── App/                   # Apps publicados via GitOps (uma pasta por app)
+├── tests/                 # Testes automatizados do backend
+├── scripts/               # Scripts de apoio, como o empacotamento de releases
 └── install.sh             # Bootstrap para Debian
 ```
 

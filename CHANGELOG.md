@@ -3,7 +3,52 @@
 ## Não lançado
 
 - **Atualizar host:** Configurações > Servidor mostra se a última instalação de atualizações terminou sem erros ou falhou, e, quando o servidor precisa reiniciar, avisa logo abaixo com o botão para reiniciar.
+
+## v4.6.0-rc.1 — 28/12/2026
+
+Candidata à 4.6.0: pausar e configurar apps criados pela loja, e histórico do infra/.env com comparação de versões. Ainda não foi conferida numa VM.
+
+### Resumo
+- **Gerenciamento de containers criados:** ações pausar e retomar no app, além de iniciar, parar e reiniciar. Não mexe em containers da plataforma.
+- **Aba YAML (administrador):** lê o docker-compose.yml publicado, confere pelo servidor antes de aplicar e só aplica o que passou.
+- **Aba Configuração (administrador):** o mesmo formulário da Loja, aberto com a instalação publicada. Confirmação de dados, acesso e imagem segue a regra da Loja.
+- **Histórico do infra/.env:** o seletor De/Para compara duas versões. Segredos aparecem só como alterados, sem valor.
+- **Variáveis sem segredo no Git:** cada alteração do infra/.env, e cada volta ou avanço do histórico, grava as variáveis sem segredo em `infra/variaveis.env` no repositório de apps. Chaves com PASSWORD, SECRET, TOKEN, PASSKEY ou API_KEY ficam de fora.
+- **Documentação:** a árvore de pastas do README (pt-BR e inglês) reflete o repositório atual.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores.
+- **Repositório de apps:** a primeira alteração do infra/.env depois da atualização cria `infra/variaveis.env` no Git. Nada de segredo entra nele.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** esta candidata foi verificada com testes automáticos (backend e painel) e com o navegador, com API simulada.
+- **Falha de Git:** se gravar as variáveis falhar, a alteração do infra/.env é mantida e a falha aparece no histórico de atividade.
+
+
+
+## v4.5.0 — 28/12/2026
+
+Versão estável com cópia externa dos backups e limpeza do servidor com pré-visualização.
+
+### Resumo
+- **Cópia externa dos backups:** em Configurações > Backup, indique uma pasta em outro disco, como `/mnt/usb/verticelab`. Depois de cada backup, o repositório é copiado para lá com `kopia repository sync-to`. Nada é apagado no destino.
+- **Limpeza do servidor:** Configurações > Servidor mostra o que pode ser apagado antes de qualquer execução, e pede a senha do administrador para limpar.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores. Não precisa de passo manual.
+- **Cópia externa é opcional.** Sem ela, nada muda no backup.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** esta versão não foi testada numa instalação de VM. Ela foi verificada com a bateria automática de testes do PR e com o build do painel.
+- **Cópia externa só aceita pasta ou disco montado:** S3 e SFTP ainda não entraram, porque exigem guardar credenciais.
+- **Sem checagem de espaço no destino externo:** a cópia externa não confere se o disco tem espaço antes de começar. Se ele encher, a falha aparece como aviso na situação do app, e o backup principal continua salvo.
+
+### Novidades
+- **Backup em destino externo** (PR #153): campo "Cópia externa (opcional)" em Configurações > Backup. A cópia só adiciona, nunca apaga. Uma falha dela vira aviso e não desfaz o backup principal.
+
+### Outras mudanças
 - **Limpeza do servidor:** Configurações > Servidor mostra o que pode ser apagado (logs do systemd com mais de 7 dias, cache do apt, temporários antigos em /tmp e /var/tmp com mais de 10 dias) antes de qualquer execução. Cada limpeza pede a senha do administrador e é registrada no histórico do host. Volumes, containers e dados de apps não são tocados.
+
 ## v4.4.0 — 28/12/2026
 
 Versão estável com grupos e arrasto no Início, layout salvo na conta e porcentagem no download de imagens.

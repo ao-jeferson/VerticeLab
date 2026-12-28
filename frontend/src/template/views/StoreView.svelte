@@ -95,6 +95,9 @@
   let unsaved = null, removed = '', installed = false;
   let dataWarning = null, risks = [], check = null, reading = false, published = false;
   let tab = 'form', yaml = '', formEl, editor;
+  let yamlOpen = false;
+  // Erro ou edição à mão abrem o YAML sozinhos; sem isso, ele fica minimizado.
+  $: if (check?.errors.length || edited) yamlOpen = true;
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
   // Editado à mão: o arquivo da aba YAML vale no lugar do que o formulário geraria.
   $: edited = !!compose && yaml !== compose;
@@ -195,7 +198,9 @@
     yaml = compose = previewed = '';
     check = null; error = ''; tab = 'form';
   }
-  function goToLine(line) {
+  async function goToLine(line) {
+    yamlOpen = true;
+    await tick();
     const start = yaml.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
     const end = yaml.indexOf('\n', start);
     editor.focus();
@@ -361,14 +366,18 @@
 
     {#if tab === 'yaml'}
       <div class="st-panel vl-glass" id="st-yaml" role="tabpanel" aria-labelledby="st-tab-yaml">
-        <div class="st-row">
-          <h2>docker-compose.yml</h2>
-          <div class="st-actions">
-            {#if edited && !result}<button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={discard}>Descartar a edição</button>{/if}
-            <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={14} /> {copied ? 'Copiado' : 'Copiar'}</button>
+        <!-- Minimizado por padrão: abre sozinho só com erro ou edição, ou quando a pessoa abre. -->
+        <details class="st-yaml-box" open={yamlOpen} on:toggle={(e) => (yamlOpen = e.currentTarget.open)}>
+          <summary>docker-compose.yml{check?.errors.length ? ' (com erros)' : ''}</summary>
+          <div class="st-row">
+            <p class="st-muted">Só mexa aqui se souber o que é cada linha. Para corrigir um erro, o formulário costuma bastar.</p>
+            <div class="st-actions">
+              {#if edited && !result}<button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={discard}>Descartar a edição</button>{/if}
+              <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={14} /> {copied ? 'Copiado' : 'Copiar'}</button>
+            </div>
           </div>
-        </div>
-        <textarea class="vl-input st-code st-yaml" rows="20" wrap="off" spellcheck="false" autocapitalize="none" aria-label="Conteúdo do docker-compose.yml" readonly={!!busy || !!result} bind:this={editor} bind:value={yaml}></textarea>
+          <textarea class="vl-input st-code st-yaml" rows="20" wrap="off" spellcheck="false" autocapitalize="none" aria-label="Conteúdo do docker-compose.yml" readonly={!!busy || !!result} bind:this={editor} bind:value={yaml}></textarea>
+        </details>
         {#if check && payloadKey === previewed && !result}<ComposeCheck {check} onLine={goToLine} />{/if}
         {#if check?.variables.length && payloadKey === previewed && !result}
           <form class="st-vars" on:submit|preventDefault={fillVariables}>
@@ -510,6 +519,7 @@
   .st-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
   .st-links a { display: inline-flex; align-items: center; gap: 5px; color: var(--vl-accent-text); text-decoration: underline; }
   .st-yaml { white-space: pre; overflow: auto; line-height: 1.5; resize: vertical; }
+  .st-yaml-box > summary { cursor: pointer; font-weight: 600; margin: 4px 0 10px; }
   [hidden] { display: none; }
 
   .st-chips { display: flex; flex-wrap: wrap; gap: 6px; }

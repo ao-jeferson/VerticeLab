@@ -14,6 +14,7 @@ class Settings(BaseModel):
     hour: int
     timezone: str
     location: str
+    mirror: str = ""
 
 
 class Password(BaseModel):
@@ -72,7 +73,7 @@ def router(require_admin: Callable, confirm_admin: Callable, apply_version: Call
     @api.put("/settings")
     def settings(req: Settings, request: Request):
         require_admin(request)
-        _run(app_backup.update_settings, req.hour, req.timezone, req.location)
+        _run(app_backup.update_settings, req.hour, req.timezone, req.location, req.mirror)
         return _run(app_backup.overview)
 
     @api.post("/recovery-key")
