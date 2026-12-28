@@ -10,6 +10,7 @@
   import HostTuningModule from './HostTuningModule.svelte';
   import ReleaseNotesModule from './ReleaseNotesModule.svelte';
   import CertsPortsModule from './CertsPortsModule.svelte';
+  import OrphansModule from './OrphansModule.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -234,6 +235,8 @@
   {/if}
 
   <CertsPortsModule />
+
+  <OrphansModule />
 
   <ReleaseNotesModule />
 
