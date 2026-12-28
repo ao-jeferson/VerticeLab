@@ -89,7 +89,7 @@
 
 <section class="page">
   <div class="page-head">
-    <h1>UI Kit &amp; Telas Genéricas</h1>
+    <h1>UI Kit</h1>
     <p>Peças prontas para criar telas novas. Veja funcionando, copie o código e adapte.</p>
   </div>
 
