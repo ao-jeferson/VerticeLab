@@ -13,6 +13,7 @@
   import CertsPortsModule from './CertsPortsModule.svelte';
   import OrphansModule from './OrphansModule.svelte';
   import LogsSizeModule from './LogsSizeModule.svelte';
+  import ChecksModule from './ChecksModule.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -242,6 +243,8 @@
   <OrphansModule />
 
   <LogsSizeModule />
+
+  <ChecksModule />
 
   <ReleaseNotesModule />
 
