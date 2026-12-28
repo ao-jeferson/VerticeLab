@@ -57,6 +57,7 @@ import host_files
 import host_helper
 import host_info
 import host_certs
+import host_checks as host_checks_mod
 import host_logs
 import host_orphans
 import host_net
@@ -1481,6 +1482,15 @@ def host_logs_size(request: Request):
         return host_logs.tamanhos()
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"não consegui medir os logs: {exc}")
+
+
+@app.get("/api/host/conferencias")
+def host_checks(request: Request):
+    _require_admin(request)
+    try:
+        return host_checks_mod.conferencias()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"não consegui conferir: {exc}")
 
 
 @app.get("/api/host/services")
