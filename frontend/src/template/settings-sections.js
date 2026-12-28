@@ -19,7 +19,7 @@ export const SETTINGS_SECTIONS = [
     { title: 'Backup dos apps', words: 'kopia cópia restaurar agenda destino' },
     { title: 'Chave de recuperação', words: 'senha backup kopia' },
   ] },
-  { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Endereços na Cloudflare', words: 'token api túnel dns domínio' }, { title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
+  { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Chaves e credenciais', words: 'chave credencial token senha api segredo github ver alterar' }, { title: 'Endereços na Cloudflare', words: 'token api túnel dns domínio' }, { title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
   { id: 'avancadas', icon: ArrowDownToLine, admin: true, items: [
     { title: 'Importar de outro servidor', words: 'ssh importar migrar caronte casaos atrio containers docker chave' },
   ] },
