@@ -20,8 +20,8 @@ Regras que valem para todos os itens:
 | 4 | Unificar discos | Parcial | #149 (plano), #173 (mergerfs, sem formatar) | Teste com discos reais e reversão |
 | 5 | Verificar metadados | Feito | #171 | Conferir na VM |
 | 6 | Arquivos órfãos | Feito | #170 | Só pastas em `/srv/stacks`. Falta listar órfãos de volumes |
-| 7 | File explorer | Parcial | #148 (conferência, só leitura); base em `arquivos.md` | Ampliar a tela Arquivos |
-| 8 | Atualizações de sistema no host | Parcial | Atualizar host e reiniciar (#30), atualizações automáticas (#37) | Nunca testado em máquina real |
+| 7 | File explorer | Feito | #148; seleção múltipla #176, copiar e mover #177, tamanho da pasta #178, duplicatas #180 | Conferir na VM |
+| 8 | Atualizações de sistema no host | Parcial (depende de máquina real) | Atualizar host e reiniciar (#30), atualizações automáticas (#37) | Nunca testado em máquina real |
 
 ## Itens propostos
 
@@ -31,9 +31,9 @@ Regras que valem para todos os itens:
 | Cache do apt e pacotes órfãos | Parcial | Cache do apt em #145. Pacotes órfãos não |
 | Reinício pendente | Não feito | Ler o aviso do sistema, só leitura |
 | Temporários antigos com lista antes de apagar | Parcial | Temporários > 10 dias em #145 |
-| Duplicatas de arquivos | Não feito | Só listar; apagar com confirmação |
-| Serviços e timers com falha | Parcial | Serviços com falha já aparecem em Serviços. Falta listar timers |
+| Duplicatas de arquivos | Feito | #180, só leitura, na pasta aberta |
+| Serviços e timers com falha | Feito | Serviços com falha já apareciam; timers com falha em #179 |
 | Validade de certificados e portas em escuta | Feito | #144, só leitura |
-| Swap, memória e I/O no histórico | Não feito | Precisa de coleta nova no host (hoje só CPU, memória e uptime) |
+| Swap, memória e I/O no histórico | Feito | Swap e disco em #182 (memória já existia) |
 | Verificação dos backups | Parcial | Backup em destino externo em #153. Falta alertar quando o último falhar |
-| Resumo semanal do host por ntfy | Não feito | Usar os alertas que já existem |
+| Resumo semanal do host por ntfy | Feito | #183, segunda a partir das 8h, pelos canais de aviso |
