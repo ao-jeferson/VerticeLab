@@ -187,6 +187,12 @@ def list_dir(path: str) -> dict:
     return {"path": str(target), "entries": entries, "truncated": header["truncated"]}
 
 
+def tree_size(path: str) -> dict:
+    target = allowed(path)
+    header, _ = _call(target, {"op": "size"}, timeout=180)
+    return {"bytes": header["bytes"], "files": header["files"], "partial": header["partial"]}
+
+
 def read_text(path: str) -> dict:
     target = allowed(path, inside=True)
     header, data = _call(target, {"op": "read", "limit": EDIT_LIMIT})

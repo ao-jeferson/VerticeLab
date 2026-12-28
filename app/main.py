@@ -1842,6 +1842,12 @@ def files_list(path: str, request: Request):
     return host_files.list_dir(path)
 
 
+@app.get("/api/files/size")
+def files_size(path: str, request: Request):
+    _require_admin(request)
+    return host_files.tree_size(path)
+
+
 @app.get("/api/files/content")
 def files_read(path: str, request: Request):
     _require_admin(request)

@@ -15,6 +15,7 @@ import uuid
 
 MOUNT = "/files"
 MAX_ENTRIES = 2000
+MAX_WALK = 200_000  # itens contados antes de parar e avisar que o total é parcial
 CHUNK = 256 * 1024
 
 ERRNO_CODES = {
@@ -230,7 +231,36 @@ def delete(req: dict, body) -> tuple:
     return {}, None
 
 
+def tree_size(req: dict, body) -> tuple:
+    """Soma o tamanho dos arquivos de uma pasta, sem seguir links. Para ao passar de MAX_WALK itens."""
+    total, files, count, partial = 0, 0, 0, False
+    stack = [open_dir(req["parts"])]
+    try:
+        while stack and not partial:
+            fd = stack.pop()
+            try:
+                with os.scandir(fd) as entries:
+                    for entry in entries:
+                        count += 1
+                        if count > MAX_WALK:
+                            partial = True
+                            break
+                        info = entry.stat(follow_symlinks=False)
+                        if stat.S_ISDIR(info.st_mode):
+                            stack.append(os.open(entry.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd))
+                        elif stat.S_ISREG(info.st_mode):
+                            total += info.st_size
+                            files += 1
+            finally:
+                os.close(fd)
+    finally:
+        for fd in stack:
+            os.close(fd)
+    return {"bytes": total, "files": files, "partial": partial}, None
+
+
 ACTIONS = {
+    "size": tree_size,
     "list": list_dir, "read": read, "write": write, "create": create,
     "download": download, "upload": upload, "rename": rename, "delete": delete,
 }
