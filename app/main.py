@@ -1121,6 +1121,7 @@ def _build_containers():
                     "health": app_control.health(c.attrs),
                     "icon": app_icons.icon_id(c.name, c.attrs["Config"]["Image"], icon_ids, icon_images),
                     "finished": app_control.finished(c.attrs, c.status),
+                    "service": c.labels.get("com.docker.compose.service", ""),
                 }
                 for c in containers
                 if host_helper.LABEL not in c.labels
@@ -2889,6 +2890,22 @@ def app_gitops(name: str):
     # Mesmo cache de 5 s de /api/containers: listar o Docker sem cache leva ~27 s com 100+ containers.
     containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
     running = next((c for c in containers if c["name"] == name), None)
+    # Todos os containers do app (o projeto do Compose), com o papel de cada um para a tela agrupar.
+    members = [c for c in containers if c["project"] == name]
+    if running and running not in members:
+        members.append(running)
+    resources = sorted(
+        (
+            {
+                "name": c["name"],
+                "image": c["image"],
+                "status": c["status"],
+                "role": app_control.container_role(c["name"], name, c.get("service", ""), c["image"]),
+            }
+            for c in members
+        ),
+        key=lambda c: (app_control.ROLE_ORDER.index(c["role"]), c["name"]),
+    )
 
     commits: list[dict] = []
     commits_error = ""
@@ -2942,6 +2959,7 @@ def app_gitops(name: str):
             "error": commits_error,
         },
         "runtime": running,
+        "containers": resources,
         "drift": drift,
         "timeline": {"commits": commits, "activity": activity},
         "last_deploy": last_deploy,

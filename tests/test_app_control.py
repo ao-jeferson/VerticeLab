@@ -101,5 +101,21 @@ class Usage(unittest.TestCase):
         self.assertEqual(app_control.usage_from_stats({})["cpu_percent"], 0.0)
 
 
+class ContainerRole(unittest.TestCase):
+    def test_principal_e_o_container_com_o_nome_do_app(self):
+        self.assertEqual(app_control.container_role("bentopdf", "bentopdf", "bentopdf", "ghcr.io/x/bentopdf:latest"), "app")
+
+    def test_banco_e_reconhecido_pela_imagem_ou_pelo_servico(self):
+        self.assertEqual(app_control.container_role("nc-db", "nextcloud", "db", "postgres:16"), "banco")
+        self.assertEqual(app_control.container_role("nc-cache", "nextcloud", "redis", "redis:7"), "banco")
+
+    def test_proxy_e_auxiliar(self):
+        self.assertEqual(app_control.container_role("app-proxy", "app", "proxy", "traefik:v3"), "proxy")
+        self.assertEqual(app_control.container_role("app-worker", "app", "worker", "ghcr.io/x/worker:1"), "auxiliar")
+
+    def test_ordem_dos_papeis(self):
+        self.assertEqual(app_control.ROLE_ORDER, ("app", "banco", "auxiliar", "proxy"))
+
+
 if __name__ == "__main__":
     unittest.main()
