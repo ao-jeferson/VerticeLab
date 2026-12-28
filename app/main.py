@@ -1251,6 +1251,36 @@ def _env_is_secret(key: str) -> bool:
     return any(hint in key for hint in ENV_SECRET_HINTS)
 
 
+def _mirror_env_to_git(message: str) -> None:
+    """Grava as variáveis do infra/.env sem segredo no repositório de apps, como uma versão nova.
+
+    Segredos nunca entram no Git. Se o repositório não estiver pronto ou o envio falhar, só registra
+    no histórico de atividade: a alteração já foi salva no infra/.env e não é desfeita por isso.
+    """
+    if not (REPO_DIR / ".git").exists():
+        return
+    lines = [
+        f"{key}={value}"
+        for key, value in sorted(admin_sync._read_env().items())
+        if key not in ENV_LOCKED_KEYS and not _env_is_secret(key)
+    ]
+    try:
+        with _repo_lock:
+            target = REPO_DIR / "infra" / "variaveis.env"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                "# Variáveis do infra/.env sem segredos. Senhas e tokens ficam só no servidor.\n" + "\n".join(lines) + "\n",
+                encoding="utf-8",
+            )
+            _run_git(["add", str(target.relative_to(REPO_DIR))], cwd=REPO_DIR)
+            staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=str(REPO_DIR))
+            if staged.returncode == 0:
+                return
+            _commit_and_push(message)
+    except (HTTPException, OSError) as exc:
+        _log_activity("configuração", f"variáveis não gravadas no Git: {getattr(exc, 'detail', exc)}")
+
+
 @app.get("/api/env")
 def env_list(request: Request):
     _require_admin(request)
@@ -1286,6 +1316,7 @@ def env_update(key: str, req: EnvUpdate, request: Request):
     admin_sync.write_setting(key, value)
     config_history.record_change(actor["username"], f"{key} alterada")
     _log_activity("configuração", f"variável {key} alterada (valor não registrado)")
+    _mirror_env_to_git(f"Variável {key} alterada no infra/.env")
     return {"status": "ok", "message": f"{key} salva. Reinicie o serviço para aplicar."}
 
 
@@ -1327,6 +1358,7 @@ def env_history_move(direction: str, request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     _log_activity("configuração", f"infra/.env {'voltou' if direction == 'back' else 'avançou'} para a versão {version['id']}")
+    _mirror_env_to_git(f"Versão do infra/.env {'voltou' if direction == 'back' else 'avançou'} para {version['id']}")
     return {"status": "ok", "message": "Versão aplicada no infra/.env. Recrie o serviço para aplicar os valores."}
 
 
