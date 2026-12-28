@@ -7,6 +7,7 @@
   import SystemServicesModule from './SystemServicesModule.svelte';
   import DiskUsageModule from './DiskUsageModule.svelte';
   import DockerSpaceModule from './DockerSpaceModule.svelte';
+  import HostTuningModule from './HostTuningModule.svelte';
   import ReleaseNotesModule from './ReleaseNotesModule.svelte';
   import CertsPortsModule from './CertsPortsModule.svelte';
   import OrphansModule from './OrphansModule.svelte';
@@ -184,6 +185,8 @@
   <DiskUsageModule />
 
   <DockerSpaceModule onDone={() => load(true)} />
+
+  <HostTuningModule onDone={() => load(true)} />
 
   <div class="panel vl-glass">
     <div class="panel-head"><h3><Power size={16} /> Energia</h3></div>
