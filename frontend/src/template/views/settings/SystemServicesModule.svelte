@@ -63,7 +63,7 @@
             <span class="row">
               {#if s.state === 'failed'}<span class="vl-badge vl-badge-red">falhou</span>{/if}
               <button class="vl-btn vl-btn-sm" on:click={() => showLogs(s.name)}>Logs</button>
-              <button class="vl-btn vl-btn-sm" disabled={!s.restartable} title={s.restartable ? undefined : 'Reiniciar este serviço derrubaria o painel, a rede ou o acesso ao servidor.'}
+              <button class="vl-btn vl-btn-sm" disabled={!s.restartable} title={s.restartable ? undefined : 'Este item não pode ser reiniciado pelo painel. Para serviços de base, reiniciar derrubaria o painel, a rede ou o acesso ao servidor.'}
                 on:click={() => { asking = s.name; error = ''; message = ''; }}>Reiniciar</button>
             </span>
           </li>

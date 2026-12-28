@@ -1842,6 +1842,18 @@ def files_list(path: str, request: Request):
     return host_files.list_dir(path)
 
 
+@app.get("/api/files/size")
+def files_size(path: str, request: Request):
+    _require_admin(request)
+    return host_files.tree_size(path)
+
+
+@app.get("/api/files/duplicates")
+def files_duplicates(path: str, request: Request):
+    _require_admin(request)
+    return host_files.duplicates(path)
+
+
 @app.get("/api/files/content")
 def files_read(path: str, request: Request):
     _require_admin(request)
@@ -1931,6 +1943,46 @@ def files_delete(req: FileDelete, request: Request):
         raise HTTPException(status_code=400, detail="Confirme o nome do item que será apagado.")
     _file_change(actor, f"apagar {req.path}", host_files.delete, req.path)
     return {"status": "ok"}
+
+
+class FileCopy(BaseModel):
+    path: str
+    dest_dir: str
+    move: bool = False
+    confirm: str = ""  # nome do arquivo, exigido só ao mover, como no apagar
+
+
+@app.post("/api/files/copy")
+def files_copy(req: FileCopy, request: Request):
+    actor = _require_admin(request)
+    name = req.path.rsplit("/", 1)[-1]
+    if req.move and req.confirm != name:
+        raise HTTPException(status_code=400, detail="Confirme o nome do arquivo que será movido.")
+    verb = "mover" if req.move else "copiar"
+    result = _file_change(actor, f"{verb} {req.path} para {req.dest_dir}", host_files.copy, req.path, req.dest_dir, req.move)
+    return {"status": "ok", "path": result}
+
+
+class FileDeleteMany(BaseModel):
+    paths: list[str]
+    confirm: str  # quantidade de itens, para um pedido errado não apagar outra coisa
+
+
+@app.post("/api/files/delete-many")
+def files_delete_many(req: FileDeleteMany, request: Request):
+    actor = _require_admin(request)
+    if not 1 <= len(req.paths) <= 50:
+        raise HTTPException(status_code=400, detail="Escolha de 1 a 50 itens.")
+    if req.confirm != str(len(req.paths)):
+        raise HTTPException(status_code=400, detail="Confirme a quantidade de itens que será apagada.")
+    deleted, failed = 0, []
+    for path in req.paths:
+        try:
+            _file_change(actor, f"apagar {path}", host_files.delete, path)
+            deleted += 1
+        except host_files.FilesError as exc:
+            failed.append({"path": path, "error": str(exc)})
+    return {"status": "ok", "deleted": deleted, "failed": failed}
 
 
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))

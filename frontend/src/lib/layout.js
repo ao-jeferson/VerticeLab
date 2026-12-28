@@ -44,6 +44,13 @@ export function nudgeInSection(layout, key, step, sectionKeys, groupId = null) {
   return placeApp(layout, key, groupId, sectionKeys[idx + 2] ?? null);
 }
 
+// Troca o nome do grupo; o nome vazio ou longo demais não muda nada (a API também confere).
+export function renameGroup(layout, id, name) {
+  const clean = String(name ?? '').split(/\s+/).filter(Boolean).join(' ').slice(0, 40);
+  if (!clean) return layout;
+  return { ...layout, groups: layout.groups.map((g) => (g.id === id ? { ...g, name: clean } : g)) };
+}
+
 export function addGroup(layout, name, id) {
   return { ...layout, groups: [...layout.groups, { id, name, keys: [] }] };
 }
