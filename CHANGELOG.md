@@ -2,6 +2,7 @@
 
 ## Não lançado
 
+- **Backup em destino externo:** Configurações > Backup aceita uma cópia externa, em outra pasta ou disco montado. Depois de cada backup, o repositório é copiado para lá com `kopia repository sync-to`, sem apagar nada no destino. Se a cópia externa falhar, o backup continua salvo e o aviso aparece na situação do app.
 - **Limpeza do servidor:** Configurações > Servidor mostra o que pode ser apagado (logs do systemd com mais de 7 dias, cache do apt, temporários antigos em /tmp e /var/tmp com mais de 10 dias) antes de qualquer execução. Cada limpeza pede a senha do administrador e é registrada no histórico do host. Volumes, containers e dados de apps não são tocados.
 ## v4.4.0 — 28/12/2026
 

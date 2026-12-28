@@ -16,7 +16,7 @@
 
   $: view = $appBackups.data;
   // Só preenche uma vez: a leitura periódica não pode apagar o que a pessoa digita.
-  $: if (view && !form) form = { hour: view.settings.hour, location: view.settings.location };
+  $: if (view && !form) form = { hour: view.settings.hour, location: view.settings.location, mirror: view.settings.mirror ?? '' };
   $: scheduled = view?.apps.filter((a) => a.frequency !== 'off').length ?? 0;
 
   async function send(path, body, method, done) {
@@ -57,12 +57,16 @@
       <label>Pasta de destino no servidor
         <input class="vl-input" bind:value={form.location} autocomplete="off" autocapitalize="none" spellcheck="false" disabled={busy} />
       </label>
+      <label>Cópia externa (opcional)
+        <input class="vl-input" bind:value={form.mirror} placeholder="Ex.: /mnt/usb/verticelab" autocomplete="off" autocapitalize="none" spellcheck="false" disabled={busy} />
+      </label>
       <label class="hour">Horário
         <select class="vl-input" bind:value={form.hour} disabled={busy}>{#each HOURS as h (h)}<option value={h}>{String(h).padStart(2, '0')}:00</option>{/each}</select>
       </label>
       <button class="vl-btn" disabled={busy}>Salvar</button>
     </form>
     <p class="muted">Para as cópias resistirem a uma falha do disco, use uma pasta em outro disco, como um HD externo já montado. Ao trocar de pasta, as cópias antigas ficam na anterior.</p>
+    <p class="muted">A cópia externa é uma segunda cópia do repositório, feita depois de cada backup. Ela não apaga nada no destino externo, e o backup continua valendo mesmo se ela falhar.</p>
     {#if message}<p class="ok" role="status">{message}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
 
