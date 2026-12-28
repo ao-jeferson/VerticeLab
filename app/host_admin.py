@@ -342,7 +342,12 @@ NO_RESTART = (
     "ifup@", "getty@", "serial-getty@", "console-getty.", "user@", f"{UPDATE_UNIT}.",
 )
 
-SERVICES_SCRIPT = "LC_ALL=C exec systemctl list-units --type=service --state=running,failed --plain --no-legend --no-pager"
+# Serviços em execução ou com falha, mais os timers com falha: um timer parado some sem aviso se não estiver aqui.
+SERVICES_SCRIPT = """
+LC_ALL=C systemctl list-units --type=service --state=running,failed --plain --no-legend --no-pager
+LC_ALL=C systemctl list-units --type=timer --state=failed --plain --no-legend --no-pager
+exit 0
+"""
 LOGS_SCRIPT = 'exec journalctl -o short-iso --no-pager -n 200 "$@"'
 
 
@@ -355,7 +360,8 @@ def services() -> list[dict]:
                 "name": fields[0],
                 "state": fields[2],
                 "description": fields[4] if len(fields) > 4 else "",
-                "restartable": not fields[0].startswith(NO_RESTART),
+                # Só serviços podem ser reiniciados pelo painel; timers com falha ficam para ver os logs.
+                "restartable": fields[0].endswith(".service") and not fields[0].startswith(NO_RESTART),
             })
     return sorted(items, key=lambda i: (i["state"] != "failed", i["name"].lower()))
 
