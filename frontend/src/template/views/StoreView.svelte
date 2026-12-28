@@ -5,6 +5,8 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
+  import { INTEGRATED_STACKS } from '../../lib/integrated-stacks.js';
+  import { installStack } from '../../lib/stack-install.js';
   import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, storageRoot, withDatabase, withValues } from '../../lib/store-install.js';
   import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
@@ -86,6 +88,24 @@
   let favoriteIds = readFavorites(); // fixados na Loja, guardados neste navegador
   let onlyFavorites = false, favoriteApps = null, favoriteError = '';
   const takenIds = (v) => (Array.isArray(v) ? v : v?.apps ?? []).map((a) => a?.id).filter(Boolean);
+  let suggestionTab = 'programas'; // 'programas' ou 'stacks': duas abas de sugestões
+  let stackBusy = '', stackMessage = {};
+  async function runStack(stack) {
+    if (stackBusy) return;
+    stackBusy = stack.id;
+    const say = (text) => (stackMessage = { ...stackMessage, [stack.id]: text });
+    say('Iniciando…');
+    const res = await installStack(stack.apps, {
+      fetch: api, post: apiPost, wait: waitDeploy, domain: list?.domain ?? '',
+      onStep: (id, step) => say(`${id}: ${step}…`),
+    });
+    const names = res.done.filter((d) => d.state === 'instalado').map((d) => d.id);
+    const kept = res.done.filter((d) => d.state === 'já instalado').map((d) => d.id);
+    say(res.stopped
+      ? `Parou em ${res.at}: ${res.stopped}. Instalados agora: ${names.join(', ') || 'nenhum'}.`
+      : `Stack pronta. Instalados agora: ${names.join(', ') || 'nenhum'}${kept.length ? `; já estavam: ${kept.join(', ')}` : ''}.`);
+    stackBusy = '';
+  }
   let volumes = []; // volumes do servidor para instalar e guardar dados; '/' é o sistema
   onMount(() => {
     load(page);
@@ -540,7 +560,30 @@
     {/if}
 
     {#if !q && !category && !sort && page === 1}
-      <AppSuggestions bind:apps={suggestions} onPick={open} />
+      <div class="st-chips" role="tablist" aria-label="Sugestões">
+        <button type="button" role="tab" aria-selected={suggestionTab === 'programas'} class:active={suggestionTab === 'programas'} on:click={() => (suggestionTab = 'programas')}>Programas para instalar</button>
+        <button type="button" role="tab" aria-selected={suggestionTab === 'stacks'} class:active={suggestionTab === 'stacks'} on:click={() => (suggestionTab = 'stacks')}>Stacks integradas</button>
+      </div>
+      {#if suggestionTab === 'programas'}
+        <AppSuggestions bind:apps={suggestions} onPick={open} />
+      {:else}
+        <div class="st-stacks">
+          {#each INTEGRATED_STACKS as stack (stack.id)}
+            <article class="st-panel vl-glass">
+              <h3>{stack.name}</h3>
+              <p class="st-muted">{stack.summary}</p>
+              <p><strong>Apps:</strong> {stack.apps.join(', ')}</p>
+              <p class="st-muted"><strong>Origem:</strong>
+                {#each stack.sources as src, i}{#if i}, {/if}<a href={src.url} target="_blank" rel="noopener">{src.label}</a>{/each}
+              </p>
+              <div class="st-actions">
+                <button class="vl-btn vl-btn-primary vl-btn-sm" type="button" disabled={!!stackBusy} on:click={() => runStack(stack)}>{stackBusy === stack.id ? 'Instalando…' : 'Instalar stack'}</button>
+              </div>
+              {#if stackMessage[stack.id]}<p class="st-msg st-ok" role="status">{stackMessage[stack.id]}</p>{/if}
+            </article>
+          {/each}
+        </div>
+      {/if}
       <h2>Catálogo</h2>
     {/if}
 
@@ -590,6 +633,7 @@
   .st-search :global(svg) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; }
   .st-search input { padding-left: 36px; background: var(--vl-surface-solid); }
 
+  .st-stacks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
   .st-cell { position: relative; }
   .st-pin { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 18px; cursor: pointer; color: var(--vl-text-muted); }
   .st-pin[aria-pressed='true'] { color: var(--vl-amber); }
