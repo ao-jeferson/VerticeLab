@@ -1,7 +1,7 @@
 <script>
   // Arquivos do servidor, dentro das pastas liberadas. Só administradores; as regras ficam em app/host_files.py.
   import { onMount } from 'svelte';
-  import { ChevronRight, Copy, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, MoreVertical, MoveRight, RotateCw, Search, Trash2, Upload } from 'lucide-svelte';
+  import { ChevronRight, Copy, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, HardDrive, MoreVertical, MoveRight, RotateCw, Search, Trash2, Upload } from 'lucide-svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { breadcrumbs, filterEntries, isImage, joinPath, rootOf, SORTS, sortEntries } from '../../lib/files.js';
   import { formatBytes } from '../../lib/format.js';
@@ -23,6 +23,7 @@
   let query = '', sort = 'name'; // busca e ordem só valem para a pasta aberta
   let chosen = new Set(), bulkConfirm = '', bulkBusy = false; // itens marcados para apagar juntos
   let destination = ''; // pasta de destino para copiar ou mover os itens marcados
+  let sizing = false; // conta o tamanho da pasta aberta, que pode levar um tempo
 
   async function open(path) {
     const mine = ++request;
@@ -130,6 +131,17 @@
     if (failed.length) error = `Não foram ${move ? 'movidos' : 'copiados'}: ${failed.join('; ')}`;
   }
 
+  // Soma os arquivos da pasta aberta. Só lê: não mexe em nada.
+  async function folderSize() {
+    sizing = true; error = ''; info = '';
+    try {
+      const r = await api(`/api/files/size?path=${encodeURIComponent(dir.path)}`);
+      const count = `${r.files} ${r.files === 1 ? 'arquivo' : 'arquivos'}`;
+      info = `${formatBytes(r.bytes)} em ${count} nesta pasta${r.partial ? '. A conta é parcial: a pasta tem itens demais' : ''}.`;
+    } catch (e) { error = e.message; }
+    finally { sizing = false; }
+  }
+
   onMount(start);
 
   $: shown = dir ? sortEntries(filterEntries(dir.entries, query), sort) : [];
@@ -170,6 +182,7 @@
           <input type="file" multiple hidden bind:this={picker} on:change={picked} />
           <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'file')}><FilePlus size={14} /> Novo arquivo</button>
           <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'dir')}><FolderPlus size={14} /> Nova pasta</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={loading || sizing} on:click={folderSize}><HardDrive size={14} /> {sizing ? 'Contando…' : 'Tamanho da pasta'}</button>
           <button type="button" class="vl-btn vl-btn-sm" aria-label="Atualizar" title="Atualizar" disabled={loading} on:click={() => open(dir.path)}><RotateCw size={14} /></button>
         </div>
       </div>
