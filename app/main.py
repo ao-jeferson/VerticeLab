@@ -70,6 +70,8 @@ import release_notes
 import komodo_setup
 import metrics
 import notify
+import weekly_summary
+from datetime import datetime
 import update_api
 import wallpapers
 import weather
@@ -575,6 +577,26 @@ async def _metrics_loop() -> None:
         except Exception:
             pass
         await asyncio.sleep(2)
+
+
+@app.on_event("startup")
+async def start_weekly_summary():
+    """Resumo semanal pelos canais de aviso. A verificação é a cada 15 min; o envio sai uma vez por semana."""
+    async def _watch():
+        while True:
+            await asyncio.sleep(15 * 60)
+            try:
+                now = datetime.now().astimezone()
+                if weekly_summary.due(now, weekly_summary.last_sent()):
+                    series = (await asyncio.to_thread(RECORDER.series, metrics.HOST, "7d"))["series"]
+                    alerts = await asyncio.to_thread(HISTORY.alerts, 0)
+                    uptime = float((HOST_PROC / "uptime").read_text().split()[0])
+                    text = weekly_summary.build(series, alerts, uptime, now)
+                    await asyncio.to_thread(notify.dispatch_all, text)
+                    weekly_summary.mark_sent(now)
+            except Exception as exc:
+                print(f"[resumo] não enviado: {type(exc).__name__}: {exc}", flush=True)
+    asyncio.create_task(_watch())
 
 
 @app.on_event("startup")
