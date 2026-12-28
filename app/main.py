@@ -1664,6 +1664,30 @@ def host_orphan_delete(req: OrphanDelete, request: Request):
     return _host_action(f"Pasta {req.name} apagada.", host_admin.delete_orphan, actor["username"], req.name)
 
 
+import host_storage
+
+
+class UnifyMove(HostConfirm):
+    path: str
+
+
+@app.get("/api/host/storage")
+def host_storage_view(request: Request):
+    _require_admin(request)
+    try:
+        return {"folders": host_storage.metadata(), "unify": host_storage.unify_plan()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except docker.errors.DockerException:
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+
+
+@app.post("/api/host/unify/apply")
+def host_unify_apply(req: UnifyMove, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"Pasta {req.path} movida para /srv/stacks.", host_storage.unify_apply, actor["username"], req.path)
+
+
 # --- Atualização do próprio VerticeLab pelas releases (ver panel_update.py) ---
 
 class PanelInstall(HostConfirm):
