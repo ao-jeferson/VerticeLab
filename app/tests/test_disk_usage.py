@@ -42,6 +42,23 @@ class DiskUsageTest(unittest.TestCase):
             run.side_effect = TimeoutError
             self.assertIsNone(disk_usage.measure("/x"))
 
+    def test_top_files_only_for_scanned_folders(self):
+        disk_usage._state["apps"] = [{"apps": ["jellyfin"], "size": 10, "folders": [{"path": "/srv/stacks/jellyfin", "size": 10}]}]
+        try:
+            with self.assertRaises(ValueError):
+                disk_usage.top_files("/etc")
+            with mock.patch.object(disk_usage.host_helper, "run") as run:
+                run.return_value = Result(0, "900\t/host/srv/stacks/jellyfin/a.mkv\n300\t/host/srv/stacks/jellyfin/b.db\nxx\tlixo\n", "")
+                self.assertEqual(disk_usage.top_files("/srv/stacks/jellyfin"), [
+                    {"path": "/srv/stacks/jellyfin/a.mkv", "size": 900},
+                    {"path": "/srv/stacks/jellyfin/b.db", "size": 300},
+                ])
+                argv = run.call_args.args[0]
+                self.assertEqual(argv[-2:], ["/srv/stacks/jellyfin", "20"])
+                self.assertEqual(run.call_args.kwargs["volumes"], {"/": {"bind": "/host", "mode": "ro"}})
+        finally:
+            disk_usage._state["apps"] = []
+
 
 if __name__ == "__main__":
     unittest.main()
