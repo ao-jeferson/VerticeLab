@@ -1296,6 +1296,28 @@ def env_history(request: Request):
     return config_history.view()
 
 
+@app.get("/api/env/history/compare")
+def env_history_compare(a: str, b: str, request: Request):
+    """Diferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor."""
+    _require_admin(request)
+    try:
+        changes = config_history.compare(a, b)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    items = []
+    for change in changes:
+        if change["key"] in ENV_LOCKED_KEYS:
+            continue
+        secret = _env_is_secret(change["key"])
+        items.append({
+            "key": change["key"],
+            "secret": secret,
+            "before": ("•••" if change["before"] is not None else None) if secret else change["before"],
+            "after": ("•••" if change["after"] is not None else None) if secret else change["after"],
+        })
+    return {"items": items}
+
+
 @app.post("/api/env/history/{direction}")
 def env_history_move(direction: str, request: Request):
     actor = _require_admin(request)
