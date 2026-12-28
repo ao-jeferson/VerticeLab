@@ -10,6 +10,7 @@
   import ReleaseNotesModule from './ReleaseNotesModule.svelte';
   import CertsPortsModule from './CertsPortsModule.svelte';
   import OrphansModule from './OrphansModule.svelte';
+  import LogsSizeModule from './LogsSizeModule.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -234,6 +235,8 @@
   <CertsPortsModule />
 
   <OrphansModule />
+
+  <LogsSizeModule />
 
   <ReleaseNotesModule />
 

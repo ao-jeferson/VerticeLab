@@ -27,6 +27,7 @@ export const SETTINGS_SECTIONS = [
     { title: 'Atualizar host', words: 'apt pacotes debian update atualizações segurança automática sistema' },
     { title: 'Atualizar VerticeLab', words: 'versão release atualizar verticelab painel' },
     { title: 'Certificados e portas', words: 'certificado ssl tls validade traefik portas abertas' },
+    { title: 'Tamanho dos logs', words: 'log journald containers registros disco espaço' },
     { title: 'Restos de apps removidos', words: 'órfãos pastas sobras apps removidos espaço stacks' },
     { title: 'O que ocupa o disco', words: 'espaço pastas partição' },
     { title: 'Espaço do Docker', words: 'limpar limpeza imagens cache prune' },
