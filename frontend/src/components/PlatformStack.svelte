@@ -20,7 +20,10 @@
   {#if open}
     <ul>
       {#each stack.containers as c (c.name)}
-        <li><span>{c.name}</span><span class="muted">{statusLabel(c.status)}</span></li>
+        <li>
+          <span>{c.name}</span>
+          <span class="item-end"><span class="muted">{statusLabel(c.status)}</span><slot name="item" {c} /></span>
+        </li>
       {/each}
     </ul>
   {/if}
@@ -34,5 +37,6 @@
   .chevron { display: flex; transition: transform 0.15s ease; }
   .chevron.open { transform: rotate(90deg); }
   ul { list-style: none; margin: 8px 0 0; padding: 0 0 0 23px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-  li { display: flex; justify-content: space-between; gap: 12px; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .item-end { display: flex; align-items: center; gap: 10px; }
 </style>

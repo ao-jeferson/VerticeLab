@@ -69,5 +69,19 @@ class Conflito(unittest.TestCase):
         self.assertIsNone(ar.conflict([], "wiki.exemplo.com"))
 
 
+class RotaRespondeTest(unittest.TestCase):
+    def test_codigos_de_sucesso_e_redirecionamento_contam(self):
+        for code in (200, 204, 301, 302):
+            self.assertTrue(ar.responds(code), code)
+
+    def test_pedido_de_login_conta_como_resposta(self):
+        # Kopia responde 401 sem senha: o serviço está de pé, não "Não responde".
+        self.assertTrue(ar.responds(401))
+        self.assertTrue(ar.responds(403))
+
+    def test_erro_do_servidor_e_falta_de_resposta_nao_contam(self):
+        for code in (0, 404, 500, 502, 503):
+            self.assertFalse(ar.responds(code), code)
+
 if __name__ == "__main__":
     unittest.main()

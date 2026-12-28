@@ -16,7 +16,6 @@ LIMIT = 20
 MAX_NOTE = 20_000
 MAX_TITLE = 60
 TARGET_KINDS = ("container", "service")
-MAX_MEMBERS = LIMIT
 _lock = threading.Lock()
 
 
@@ -78,10 +77,6 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item["place"] = _place(place)
     elif kind == "notes":
         item.update(title=_title(title), text="", rev=0, updated_at=None)
-    elif kind == "group":
-        if not title.strip():
-            raise ValueError("Dê um nome ao grupo.")
-        item.update(title=_title(title), members=[])
     elif kind in TARGET_KINDS and target.strip():
         item.update(target=target.strip()[:200], title=_title(title[:MAX_TITLE]) or target.strip()[:MAX_TITLE])
     else:
@@ -130,31 +125,6 @@ def set_place(owner: str, widget_id: str, place: dict) -> dict:
     return item
 
 
-def set_group(owner: str, widget_id: str, group_id: str | None) -> list[dict]:
-    """Põe um container ou serviço dentro de um grupo, ou tira ele do grupo (group_id None).
-
-    Os membros ficam guardados no próprio grupo. Um container está em no máximo um grupo.
-    """
-    with _lock:
-        data = _read()
-        items = data.get(owner, [])
-        item = _find(items, widget_id)
-        if item["kind"] not in TARGET_KINDS:
-            raise KeyError(widget_id)
-        group = _find(items, group_id) if group_id else None
-        if group and group["kind"] != "group":
-            raise KeyError(group_id)
-        for w in items:
-            if w["kind"] == "group" and widget_id in w["members"]:
-                w["members"].remove(widget_id)
-        if group:
-            if len(group["members"]) >= MAX_MEMBERS:
-                raise ValueError(f"Um grupo pode ter até {MAX_MEMBERS} containers ou serviços.")
-            group["members"].append(widget_id)
-        _write({**data, owner: items})
-    return items
-
-
 def reorder(owner: str, ids: list[str]) -> list[dict]:
     """Quem não estiver em ids, por ter sido criado em outro aparelho, fica no fim."""
     rank = {widget_id: i for i, widget_id in enumerate(ids)}
@@ -168,13 +138,8 @@ def reorder(owner: str, ids: list[str]) -> list[dict]:
 def remove(owner: str, widget_id: str) -> None:
     with _lock:
         data = _read()
-        items = data.get(owner, [])
-        gone = _find(items, widget_id)
-        items.remove(gone)
-        # Quem estava no grupo removido só sai da lista dele; o próprio widget continua.
-        for w in items:
-            if w["kind"] == "group" and widget_id in w["members"]:
-                w["members"].remove(widget_id)
+        gone = _find(data.get(owner, []), widget_id)
+        data[owner].remove(gone)
         _write(data)
 
 

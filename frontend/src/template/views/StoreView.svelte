@@ -5,7 +5,7 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
-  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, withDatabase, withValues } from '../../lib/store-install.js';
+  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, withDatabase, withValues } from '../../lib/store-install.js';
   import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
   import PageSize from '../../components/PageSize.svelte';
@@ -99,7 +99,7 @@
   // Editado à mão: o arquivo da aba YAML vale no lugar do que o formulário geraria.
   $: edited = !!compose && yaml !== compose;
   // As confirmações não mudam o compose: ficam fora da comparação com a revisão.
-  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null)) : '';
+  $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null, list?.domain ?? '')) : '';
   $: ready = !!compose && payloadKey === previewed && !check?.errors.length;
   $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
@@ -109,7 +109,7 @@
   $: if ((byIp || noAuthelia) && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   // Com domínio, o container no ar não basta: o endereço pode levar a outro servidor.
   $: checksAddress = installed && !byIp && !!result?.url?.startsWith('https://');
-  $: host = form ? `${form.subdomain.trim().toLowerCase() || app.id}.${list?.domain ?? 'seu domínio'}` : '';
+  $: host = form ? `${routeName(form.subdomain, list?.domain ?? '') || app.id}.${list?.domain ?? 'seu domínio'}` : '';
 
   function open(item) {
     if (!app && root) anchor = savePlace(item.id);
@@ -309,7 +309,11 @@
           <label>Porta no servidor<input class="vl-input" type="number" min="1" max="65535" placeholder="Automática" bind:value={form.options.host_port} /></label>
           {/if}
           {#if !byIp}
-          <label>Subdomínio<input class="vl-input" bind:value={form.subdomain} placeholder={app.id} autocapitalize="none" /></label>
+          <fieldset class="st-name">
+            <legend>Endereço</legend>
+            <label>Nome<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? 'seu domínio'}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
+            <small class="st-muted">Vazio usa a rota padrão. Só o nome: o domínio {list?.domain ?? 'do servidor'} já é colocado sozinho.</small>
+          </fieldset>
           {#if !noAuthelia}
           <label>Acesso
             <select class="vl-select" bind:value={form.auth_mode}>
@@ -391,7 +395,7 @@
             {result.message}
             {#if result.url && !checksAddress}<span class="st-address">Endereço: <a href={result.url} target="_blank" rel="noopener">{result.url}</a></span>{/if}
           </p>
-          {#if checksAddress}<AddressCheck name={app.id} url={result.url} patience={30000} />{/if}
+          {#if checksAddress}<AddressCheck name={app.id} url={result.url} auto patience={30000} />{/if}
           <div class="st-actions">
             <button class="vl-btn vl-btn-primary" type="button" on:click={() => onOpenApps(app.id)}>Ver em Apps</button>
             <button class="vl-btn" type="button" on:click={close}>Voltar à Loja</button>

@@ -107,6 +107,15 @@ class Repository:
         # Os backups guardam tudo que está na pasta: nada é pulado por parecer cache.
         self._run(["policy", "set", "--global", *RETENTION, "--compression=zstd-fastest", "--ignore-cache-dirs=false"])
 
+    def sync_to(self, target: str) -> None:
+        """Copia o repositório inteiro para outra pasta, por exemplo um disco externo. Não apaga nada no destino:
+        o que sair daqui depois continua lá, como cópia extra."""
+        self._run(
+            ["repository", "sync-to", "filesystem", "--path=/mirror"],
+            mounts=[bind(target, "/mirror")],
+            timeout=LONG,
+        )
+
     def available(self) -> int:
         """Bytes livres no destino. Precisa de connect ou create antes."""
         status = json.loads(self._run(["repository", "status", "--json"]).stdout)
