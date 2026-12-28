@@ -7,6 +7,7 @@
   export let options; // form.options, vinculado com bind:
   export let port;
   export let hasDomain = false;
+  export let needsSocket = false; // o catálogo marca o app que precisa do socket do Docker
 
   // Redes Docker que já existem neste servidor. A proxy (do Traefik) é o padrão e não se repete na lista.
   let networks = [], networkError = '';
@@ -90,6 +91,12 @@
           {#each CAPABILITIES as cap}<option value={cap}>{cap}</option>{/each}
         </select>
       </label>
+      {#if needsSocket || options.docker_socket}
+        <div class="socket">
+          <label class="check"><input type="checkbox" bind:checked={options.docker_socket} /> Conversar com o Docker do servidor (docker.sock)</label>
+          <p class="warn">Dá ao app controle total do servidor: ele cria, altera e apaga qualquer container e lê o que estiver neles. Marque só se a documentação do app pedir, como Dozzle, Portainer ou Beszel.</p>
+        </div>
+      {/if}
       <label class="check"><input type="checkbox" bind:checked={options.privileged} /> Modo privilegiado: acesso total ao servidor</label>
     </div>
   </div>
@@ -105,6 +112,7 @@
   .check { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
   .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .caps { height: auto; }
+  .socket { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; border: 2px solid var(--vl-red); }
   .danger { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 10px; border: 1px solid var(--vl-amber); min-width: 0; }
   h3, p { margin: 0; }
   h3 { font-size: 14px; }
