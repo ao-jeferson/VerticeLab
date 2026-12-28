@@ -79,6 +79,81 @@ def _ensure_server(client: httpx.Client) -> str:
     return created["_id"]["$oid"]
 
 
+NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,39}$")
+ADDRESS_RE = re.compile(r"^https?://[^\s/]+(:\d{1,5})?$")
+
+
+def _find_server(client: httpx.Client, ref: str) -> dict | None:
+    """Servidor do Komodo pelo id ou pelo nome. None se não existe."""
+    servers = _call(client, "read", "ListServers", {})
+    return next((s for s in servers if ref in (s.get("id"), s.get("name"))), None)
+
+
+def _server_for_stack(client: httpx.Client, ref: str) -> str:
+    """Id do servidor onde o app vai rodar. Sem referência, é o deste host."""
+    if not ref:
+        return _ensure_server(client)
+    found = _find_server(client, ref)
+    if found is None:
+        raise KomodoError(f"servidor {ref} não encontrado no Komodo")
+    return found["id"]
+
+
+def list_servers() -> list[dict]:
+    """Servidores cadastrados no Komodo, com nome, endereço e estado. `local` marca o deste host."""
+    with _lock:
+        with _client(*_ensure_key()) as client:
+            servers = _call(client, "read", "ListServers", {})
+    out = []
+    for s in servers:
+        info = s.get("info") or {}
+        address = (info.get("address") or "").rstrip("/")
+        out.append({
+            "id": s.get("id", ""),
+            "name": s.get("name", ""),
+            "address": address,
+            "state": info.get("state", ""),
+            "local": address == PERIPHERY_ADDRESS,
+        })
+    return out
+
+
+def add_server(name: str, address: str) -> str:
+    """Registra o periphery de outro servidor. Ele precisa usar a mesma passkey do Komodo Core.
+    Devolve o id do servidor no Komodo."""
+    name, address = name.strip(), address.strip().rstrip("/")
+    if not NAME_RE.match(name):
+        raise KomodoError("o nome aceita letras, números, espaço, ponto, traço e sublinhado, até 40 caracteres")
+    if not ADDRESS_RE.match(address):
+        raise KomodoError("o endereço precisa começar com http:// ou https:// e ter o IP ou domínio e a porta do periphery, por exemplo https://192.168.1.20:8120")
+    with _lock:
+        with _client(*_ensure_key()) as client:
+            for s in _call(client, "read", "ListServers", {}):
+                if s.get("name") == name:
+                    raise KomodoError(f"já existe um servidor chamado {name}")
+                if ((s.get("info") or {}).get("address") or "").rstrip("/") == address:
+                    raise KomodoError(f"o endereço {address} já está cadastrado como {s.get('name')}")
+            created = _call(client, "write", "CreateServer", {"name": name, "config": {"address": address, "enabled": True}})
+    return created["_id"]["$oid"]
+
+
+def remove_server(ref: str) -> None:
+    """Apaga o registro de um servidor do Komodo. Recusa o deste host e servidores com apps.
+    Não mexe nos containers nem nas pastas do servidor removido."""
+    with _lock:
+        with _client(*_ensure_key()) as client:
+            server = _find_server(client, ref)
+            if server is None:
+                raise KomodoError(f"servidor {ref} não encontrado no Komodo")
+            if (server.get("info") or {}).get("address", "").rstrip("/") == PERIPHERY_ADDRESS:
+                raise KomodoError("o servidor deste host não pode ser removido por aqui")
+            used = [s.get("name", "") for s in _call(client, "read", "ListStacks", {})
+                    if (s.get("info") or {}).get("server_id") == server["id"]]
+            if used:
+                raise KomodoError(f"ainda há apps neste servidor: {', '.join(used)}. Remova-os antes")
+            _call(client, "write", "DeleteServer", {"id": server["id"]})
+
+
 def _wait_server(client: httpx.Client, server_id: str, seconds: float) -> None:
     deadline = time.monotonic() + seconds
     while True:
@@ -97,14 +172,21 @@ def ensure_ready(wait: float = 30.0) -> None:
             _wait_server(client, _ensure_server(client), wait)
 
 
-def ensure_stack(app_id: str, compose: str, environment: str = "", secrets: dict[str, str] | None = None) -> None:
+def ensure_stack(app_id: str, compose: str, environment: str = "", secrets: dict[str, str] | None = None,
+                 server: str = "") -> None:
     """Cria o Stack do app, ou atualiza o compose dele. As variáveis só são gravadas na criação:
-    depois disso valem as que a pessoa cadastrou no Komodo, menos as senhas digitadas agora na instalação."""
+    depois disso valem as que a pessoa cadastrou no Komodo, menos as senhas digitadas agora na instalação.
+    `server` (nome ou id no Komodo) escolhe onde o app roda; vazio é este host. Só vale na criação:
+    um app já criado num servidor não muda de lugar por aqui."""
     with _lock:
         with _client(*_ensure_key()) as client:
             stack = next((s for s in _call(client, "read", "ListStacks", {}) if s.get("name") == app_id), None)
+            if stack is not None and server:
+                current = (stack.get("info") or {}).get("server_id")
+                if current and current != _server_for_stack(client, server):
+                    raise KomodoError(f"o app {app_id} já roda em outro servidor. Remova-o antes para mudar de servidor")
             if stack is None:
-                config = {"server_id": _ensure_server(client), "file_contents": compose}
+                config = {"server_id": _server_for_stack(client, server), "file_contents": compose}
                 if secrets:
                     environment = app_options.merge_environment(environment, secrets)
                 if environment.strip():
