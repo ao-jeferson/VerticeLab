@@ -6,6 +6,7 @@ simbólico em qualquer ponto é recusado, mesmo que apareça durante a operaçã
 """
 
 import errno
+import hashlib
 import json
 import os
 import shutil
@@ -15,6 +16,9 @@ import uuid
 
 MOUNT = "/files"
 MAX_ENTRIES = 2000
+MAX_HASH = 2 * 1024**3  # bytes lidos para comparar arquivos de mesmo tamanho
+MAX_GROUPS = 50
+MAX_WALK = 200_000  # itens contados antes de parar e avisar que o total é parcial
 CHUNK = 256 * 1024
 
 ERRNO_CODES = {
@@ -230,7 +234,110 @@ def delete(req: dict, body) -> tuple:
     return {}, None
 
 
+def tree_size(req: dict, body) -> tuple:
+    """Soma o tamanho dos arquivos de uma pasta, sem seguir links. Para ao passar de MAX_WALK itens."""
+    total, files, count, partial = 0, 0, 0, False
+    stack = [open_dir(req["parts"])]
+    try:
+        while stack and not partial:
+            fd = stack.pop()
+            try:
+                with os.scandir(fd) as entries:
+                    for entry in entries:
+                        count += 1
+                        if count > MAX_WALK:
+                            partial = True
+                            break
+                        info = entry.stat(follow_symlinks=False)
+                        if stat.S_ISDIR(info.st_mode):
+                            stack.append(os.open(entry.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd))
+                        elif stat.S_ISREG(info.st_mode):
+                            total += info.st_size
+                            files += 1
+            finally:
+                os.close(fd)
+    finally:
+        for fd in stack:
+            os.close(fd)
+    return {"bytes": total, "files": files, "partial": partial}, None
+
+
+def walk_files(root_fd: int, prefix: tuple) -> tuple[list, bool]:
+    """Arquivos sob uma pasta como (tamanho, partes). Sem seguir links; para ao passar de MAX_WALK itens."""
+    found, count, partial = [], 0, False
+    stack = [(root_fd, prefix)]
+    try:
+        while stack and not partial:
+            fd, parts = stack.pop()
+            try:
+                with os.scandir(fd) as entries:
+                    for entry in entries:
+                        count += 1
+                        if count > MAX_WALK:
+                            partial = True
+                            break
+                        info = entry.stat(follow_symlinks=False)
+                        if stat.S_ISDIR(info.st_mode):
+                            child = os.open(entry.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+                            stack.append((child, (*parts, entry.name)))
+                        elif stat.S_ISREG(info.st_mode):
+                            found.append((info.st_size, (*parts, entry.name)))
+            finally:
+                os.close(fd)
+    finally:
+        for fd, _ in stack:
+            os.close(fd)
+    return found, partial
+
+
+def digest(parts: tuple) -> str:
+    """SHA-256 de um arquivo, abrindo cada pasta do caminho sem seguir links."""
+    fd = open_dir(list(parts[:-1]))
+    try:
+        file_fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+    finally:
+        os.close(fd)
+    try:
+        sha = hashlib.sha256()
+        while chunk := os.read(file_fd, CHUNK):
+            sha.update(chunk)
+        return sha.hexdigest()
+    finally:
+        os.close(file_fd)
+
+
+def dupes(req: dict, body) -> tuple:
+    """Arquivos iguais dentro de uma pasta: só compara o conteúdo dos que têm o mesmo tamanho."""
+    root = open_dir(req["parts"])
+    base = tuple(req["parts"])
+    found, partial = walk_files(root, base)
+    by_size: dict[int, list] = {}
+    for size, parts in found:
+        if size:
+            by_size.setdefault(size, []).append(parts)
+    groups, hashed = [], 0
+    for size in sorted(by_size, reverse=True):
+        candidates = by_size[size]
+        if len(candidates) < 2:
+            continue
+        if hashed + size * len(candidates) > MAX_HASH:
+            partial = True
+            break
+        by_hash: dict[str, list] = {}
+        for parts in candidates:
+            by_hash.setdefault(digest(parts), []).append(parts)
+        hashed += size * len(candidates)
+        for same in by_hash.values():
+            if len(same) > 1:
+                groups.append({"size": size, "paths": ["/".join(p[len(base):]) for p in same]})
+    groups.sort(key=lambda g: -g["size"] * (len(g["paths"]) - 1))
+    wasted = sum(g["size"] * (len(g["paths"]) - 1) for g in groups)
+    return {"groups": groups[:MAX_GROUPS], "total": len(groups), "wasted": wasted, "partial": partial}, None
+
+
 ACTIONS = {
+    "dupes": dupes,
+    "size": tree_size,
     "list": list_dir, "read": read, "write": write, "create": create,
     "download": download, "upload": upload, "rename": rename, "delete": delete,
 }

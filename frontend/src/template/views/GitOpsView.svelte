@@ -31,6 +31,15 @@
     ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: formatWhen(c.date), ok: true })),
   ];
   $: lastDeploy = d?.last_deploy ?? null;
+  // Containers do app agrupados por papel: app, banco, auxiliares e proxy.
+  const ROLES = [
+    ['app', 'App'],
+    ['banco', 'Banco'],
+    ['auxiliar', 'Auxiliares'],
+    ['proxy', 'Proxy'],
+  ];
+  $: members = d?.containers ?? (runtime ? [{ ...runtime, role: 'app' }] : []);
+  $: resourceGroups = ROLES.map(([role, label]) => ({ label, items: members.filter((c) => c.role === role) })).filter((g) => g.items.length);
   $: panelApp = ($installedApps.data ?? []).find((a) => a.id === selected) ?? appOfContainer($installedApps.data ?? [], selected);
   let removedMsg = '', removedTone = 'ok';
   async function onRemoved(r) {
@@ -46,7 +55,7 @@
   {#if !$apps.data}
     {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text="Carregando apps…" />{/if}
   {:else if !selected}
-    <p class="muted">Nenhum app encontrado: nem apps no repositório GitOps, nem projetos Compose rodando.</p>
+    <p class="muted">Nenhum app encontrado. Instale um pela Loja ou confira o endereço do repositório de apps em Configurações → Domínio e chaves.</p>
   {:else}
     <div class="app-hero vl-glass">
       <div class="hero-left">
@@ -170,17 +179,20 @@
           <span class="panel-meta">Containers do app</span>
         </div>
         <div class="res-list">
-          {#if runtime}
-            <div class="res-item">
-              <div>
-                <div class="res-name">{runtime.name}</div>
-                <div class="res-desc">{runtime.image}</div>
+          {#each resourceGroups as group}
+            <h4 class="res-group">{group.label}</h4>
+            {#each group.items as c}
+              <div class="res-item">
+                <div>
+                  <div class="res-name">{c.name}</div>
+                  <div class="res-desc">{c.image}</div>
+                </div>
+                <span class="vl-badge {c.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(c.status)}</span>
               </div>
-              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(runtime.status)}</span>
-            </div>
+            {/each}
           {:else}
             <p class="muted">Nenhum container encontrado para {selected}.</p>
-          {/if}
+          {/each}
         </div>
       </div>
     </div>
@@ -395,6 +407,19 @@
     border-radius: 10px;
     background: var(--vl-inset);
     border: 1px solid var(--vl-border);
+  }
+
+  .res-group {
+    margin: 6px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--vl-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .res-group:first-child {
+    margin-top: 0;
   }
 
   .res-name {

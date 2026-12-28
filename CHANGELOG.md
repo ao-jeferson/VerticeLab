@@ -2,6 +2,166 @@
 
 ## Não lançado
 
+- **Largura dos widgets no Início:** em Organizar, cada widget pode ocupar a linha inteira ou uma coluna. A escolha fica na conta e vale em todos os aparelhos.
+- **Relógio e contagem regressiva no Início:** dois widgets novos. O relógio mostra hora, data e dia da semana, no fuso do aparelho. A contagem regressiva mostra quantos dias faltam para uma data e hora escolhidas, e depois mostra "Chegou".
+## v4.6.0 — 28/12/2026
+
+Versão estável: pausar e configurar apps criados pela loja, histórico do infra/.env com comparação de versões, renomear grupo no Início e o estado da atualização do host.
+
+### Resumo
+- **Gerenciamento de containers criados:** ações pausar e retomar no app, além de iniciar, parar e reiniciar. Não mexe em containers da plataforma.
+- **Aba YAML (administrador):** lê o docker-compose.yml publicado, confere pelo servidor antes de aplicar e só aplica o que passou.
+- **Aba Configuração (administrador):** o mesmo formulário da Loja, aberto com a instalação publicada. Confirmação de dados, acesso e imagem segue a regra da Loja.
+- **Histórico do infra/.env:** o seletor De/Para compara duas versões. Segredos aparecem só como alterados, sem valor.
+- **Variáveis sem segredo no Git:** cada alteração do infra/.env, e cada volta ou avanço do histórico, grava as variáveis sem segredo em `infra/variaveis.env` no repositório de apps. Chaves com PASSWORD, SECRET, TOKEN, PASSKEY ou API_KEY ficam de fora.
+- **Renomear grupo no Início:** em Organizar apps, o lápis ao lado do grupo troca o nome. Enter confirma, Esc cancela. O nome segue o layout salvo na conta.
+- **Atualizar host:** Configurações > Servidor mostra se a última instalação de atualizações terminou sem erros ou falhou, e, quando o servidor precisa reiniciar, avisa logo abaixo com o botão para reiniciar.
+- **Documentação:** a árvore de pastas do README (pt-BR e inglês) reflete o repositório atual.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores.
+- **Repositório de apps:** a primeira alteração do infra/.env depois da atualização cria `infra/variaveis.env` no Git. Nada de segredo entra nele.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** esta versão foi verificada com testes automáticos (backend e painel) e com o navegador, com API simulada.
+- **Falha de Git:** se gravar as variáveis falhar, a alteração do infra/.env é mantida e a falha aparece no histórico de atividade.
+
+## v4.5.0 — 28/12/2026
+
+Versão estável com cópia externa dos backups e limpeza do servidor com pré-visualização.
+
+### Resumo
+- **Cópia externa dos backups:** em Configurações > Backup, indique uma pasta em outro disco, como `/mnt/usb/verticelab`. Depois de cada backup, o repositório é copiado para lá com `kopia repository sync-to`. Nada é apagado no destino.
+- **Limpeza do servidor:** Configurações > Servidor mostra o que pode ser apagado antes de qualquer execução, e pede a senha do administrador para limpar.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores. Não precisa de passo manual.
+- **Cópia externa é opcional.** Sem ela, nada muda no backup.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** esta versão não foi testada numa instalação de VM. Ela foi verificada com a bateria automática de testes do PR e com o build do painel.
+- **Cópia externa só aceita pasta ou disco montado:** S3 e SFTP ainda não entraram, porque exigem guardar credenciais.
+- **Sem checagem de espaço no destino externo:** a cópia externa não confere se o disco tem espaço antes de começar. Se ele encher, a falha aparece como aviso na situação do app, e o backup principal continua salvo.
+
+### Novidades
+- **Backup em destino externo** (PR #153): campo "Cópia externa (opcional)" em Configurações > Backup. A cópia só adiciona, nunca apaga. Uma falha dela vira aviso e não desfaz o backup principal.
+
+### Outras mudanças
+- **Limpeza do servidor:** Configurações > Servidor mostra o que pode ser apagado (logs do systemd com mais de 7 dias, cache do apt, temporários antigos em /tmp e /var/tmp com mais de 10 dias) antes de qualquer execução. Cada limpeza pede a senha do administrador e é registrada no histórico do host. Volumes, containers e dados de apps não são tocados.
+
+## v4.4.0 — 28/12/2026
+
+Versão estável com grupos e arrasto no Início, layout salvo na conta e porcentagem no download de imagens.
+
+### Resumo
+- **Início com grupos:** em Organizar apps, crie grupos com nome e arraste os cards entre eles. O layout do Início fica salvo na conta e vale em todos os aparelhos.
+- **Início arrastável:** os cards de apps podem ser reordenados por arrasto ou pelas setas, também pelo teclado.
+- **Download de imagem com porcentagem:** a atualização de um app mostra o avanço das camadas baixadas.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores. Não precisa de passo manual.
+- **Layout do Início:** a ordem que estava só no navegador passa para a conta na primeira vez que ela abrir o Início. Nada se perde.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** esta versão não foi testada numa instalação de VM. Ela foi verificada com testes automáticos (backend e painel) e com o navegador, com API simulada.
+- **Arrastar no celular:** arrastar com o dedo não funciona; use as setas.
+- **Renomear grupo:** ainda não tem tela; apagar e criar de novo resolve.
+- **Domínio com HTTPS segue experimental**, como nas versões anteriores.
+
+### Novidades
+- **Porcentagem no download da imagem** (PR #131): a barra de uma atualização de app mostra o avanço das camadas baixadas.
+- **Início arrastável para apps** (PR #129): os cards de apps do Início podem ser reordenados arrastando, ou pelas setas.
+- **Grupos no Início** (PR #137): em Organizar apps, crie grupos com nome, arraste cards entre grupos, reordene e apague grupos. Apagar um grupo não apaga os apps.
+- **Layout salvo na conta** (PR #137): a ordem e os grupos do Início ficam no servidor, por conta, e valem em todos os aparelhos. A ordem que estava só no navegador passa para a conta na primeira vez.
+
+### Correções
+- **Notificações:** o contador do sino volta a zerar com o painel aberto (PR #134).
+- **Atualização:** a detecção de clone e a última release estão corretas na tela de atualização (PR #135).
+- **Loja:** o placeholder do nome do endereço mostra a rota padrão (PR #136).
+
+## v4.3.0 — 27/12/2026
+
+Funções novas desde a 4.2.0: importação de containers de outro servidor, notificações com tipos e não lidas, barra de andamento nos processos longos, atalhos na Operação e a seção Widgets em Configurações.
+
+### Resumo
+- **Importar de outro servidor:** em Configurações > Avançadas, o painel lê os containers de outra máquina por SSH (só leitura) ou pela saída colada de `docker inspect`, mostra um plano sem senhas e publica os apps escolhidos. Senhas vão para o Komodo; dados ficam em `/srv/stacks/<app>`.
+- **Notificações:** cada item tem tipo, ícone e cor. O sino mostra a quantidade de não lidas.
+- **Barra de andamento:** teste SMART, backup, restauração e atualização de app mostram o progresso.
+- **Atalhos na Operação:** cada container tem Detalhes, Configurações e Logs (Logs só para administrador).
+- **Widgets em Configurações:** seção para subir, descer, remover e adicionar widgets do Início.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores. Não precisa de passo manual.
+- **Importação:** só administradores acessam. Nada muda nos apps já instalados.
+- **Notificações:** o estado de lido fica no navegador. O histórico do servidor não muda.
+
+### Limitações conhecidas
+- **Importação não testada em servidor real:** a cópia de dados por SSH foi testada com testes automáticos, não com outra máquina.
+- **Barra de andamento:** backup, restauração e atualização mostram só a etapa, sem porcentagem, porque o servidor não informa número.
+- **Domínio com HTTPS segue experimental**, como nas versões anteriores.
+
+### Novidades
+- **Importar containers de outro servidor** (PR #120): leitura por SSH ou `docker inspect`, plano sem senhas e publicação pelo mesmo caminho da Loja.
+- **Notificações com tipos** (PR #124): ícones e cores por tipo, detalhes do item, contador de não lidas.
+- **Barra de andamento** (PR #126): componente de progresso, usado no teste SMART, backup, restauração e atualização.
+- **Atalhos na Operação** (PR #125): Detalhes, Configurações e Logs em cada container.
+- **Seção Widgets em Configurações** (PR #127): escolher e ordenar os widgets do Início.
+
+## v4.2.0 — 27/12/2026
+
+Funções novas desde a 4.1.0: a Cloudflare cria o endereço do app sozinha depois de publicar, e o painel confere o acesso de apps que pedem login. Também tem ajustes de segurança e de login do Komodo e do Traefik.
+
+### Resumo
+- **Endereço na Cloudflare automático:** depois de publicar um app com domínio, o painel grava a rota no túnel e o DNS sem clique extra, se não precisar trocar nada atual. Se o DNS ou a rota apontam para outro lugar, pede confirmação, como antes.
+- **Apps com login contam como ativos:** um app que responde 401 ou 403 (pede senha) não aparece mais como "Não responde". Kopia é o caso típico.
+- **Komodo com o usuário do assistente:** o administrador principal do Komodo passa a ser o usuário digitado no assistente, com a mesma senha.
+- **Traefik com a senha do administrador:** o middleware de autenticação usa o mesmo hash do Kopia. O dashboard continua desligado e sem rota pública.
+- **Documentação:** diagrama do fluxo de uma mudança (Loja, Git, Komodo, Traefik/Kopia) e comparação com projetos parecidos, nos dois READMEs.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores. Não precisa de passo manual.
+- **Komodo:** na primeira sincronização depois da atualização, o administrador do Komodo pode trocar de nome (o usuário do assistente). Quem já estava sincronizado não é renomeado de novo. A senha continua a mesma.
+- **Traefik:** o dashboard segue desligado. Nada muda para os apps.
+
+### Limitações conhecidas
+- **Endereço automático na Cloudflare** foi testado com API simulada, não com um domínio real.
+- **Repositório GitOps privado:** o teste de leitura, gravação e clone com token passou com servidor local, não com o GitHub.
+- **Domínio com HTTPS segue experimental** como na 4.0.0 e na 4.1.0.
+
+### Novidades
+- **Endereço na Cloudflare sozinho:** depois de publicar um app com domínio, o painel cria o endereço no túnel e no DNS, se não precisar trocar nada atual. Na Loja, o formulário pergunta se usa o nome padrão ou outro.
+- **Repositório GitOps privado:** o painel lê, grava e clona com token, e recusa acesso sem token ou com token errado.
+
+### Correções
+- **App com login aparecia como "Não responde":** 401 e 403 passam a contar como resposta. 0, 404 e 5xx continuam como falha.
+- **Komodo entrava com o administrador de instalação:** agora entra com o usuário do assistente.
+- **Traefik sem senha no middleware:** o middleware de autenticação usa o hash do administrador, sem senha em texto no `.env`.
+
+### Documentação
+- **Fluxo de uma mudança:** diagrama Loja, Git, Komodo e Traefik/Kopia, e comparação curta com Komodo sozinho, painéis de homelab e painéis Docker.
+
+## v4.1.0 — 27/12/2026
+
+Primeira versão de produção com as funções novas da 4.0.0 em diante: atualização do próprio VerticeLab, atualização dos apps com backup e volta automática, notas de versão e endereço dos apps pela Cloudflare.
+
+### Resumo
+- **Atualização pelas releases:** o painel avisa uma vez por semana quando sai versão nova e instala com a senha de administrador, com cópia do banco e dos dados antes.
+- **Atualização dos apps:** avisa, faz backup e volta sozinha se o app não abrir depois de trocar a versão.
+- **Loja mais segura:** só mostra apps com imagem confirmada e compose pronto, e confere as variáveis antes de publicar.
+- **Notas de versão** em Configurações > Servidor.
+
+### Antes de atualizar
+- **Instalação feita por `git clone`:** a atualização pelo painel exige o clone (o `git pull` do guia). Instalação a partir da pasta do zip segue pelo terminal: `git pull` e `sudo bash install.sh`.
+- **Primeira vez com esta tela:** a passagem para a 4.1.0 é pelo terminal. Depois disso, as próximas atualizações podem ser feitas pelo painel.
+- **Quem está na v3.5.0 ou anterior:** faça uma instalação nova, como na 4.0.0.
+
+### Limitações conhecidas
+- **Atualização pelo painel não testada com Docker real na VM:** foi testada com Docker local (4.0.0 para 4.0.1 e volta automática de 4.0.1 para 4.0.2 quebrada). A VM ainda não passou por ela.
+- **Domínio com HTTPS é experimental:** nem o Cloudflare Tunnel nem o Let's Encrypt foram testados com domínio real.
+- **Instalação do zero** não foi repetida com esta versão.
+- **Sensores e SMART** ainda não foram conferidos em um servidor físico.
+- **Backup no mesmo servidor:** o destino padrão é `/srv/backups`, que não protege contra a perda do disco.
+
 ### Novidades
 - **Explorador de arquivos:** na tela Arquivos, a pasta aberta tem busca por nome (sem diferença de maiúsculas e acentos) e ordenação por nome, tamanho ou data. Pastas ficam sempre primeiro. Nada muda no servidor: as regras de acesso continuam em `app/host_files.py`.
 - **Notas de versão:** em Configurações > Servidor, a seção Notas de versão mostra a versão em uso, as anteriores e a próxima, lidas do CHANGELOG e das releases do GitHub. A versão em uso fica aberta.

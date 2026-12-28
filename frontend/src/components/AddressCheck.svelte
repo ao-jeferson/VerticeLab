@@ -7,6 +7,7 @@
 
   export let name;
   export let url = '';
+  export let auto = false; // true logo depois de publicar: a Cloudflare recebe o endereço sozinha, se der
   export let patience = 0; // logo após instalar, a rota e o app levam alguns segundos para responder
 
   let result = null, busy = false, alive = true;
@@ -30,7 +31,7 @@
       {#if result.state !== 'wrong'}<a href={result.url || url} target="_blank" rel="noopener">{result.url || url}</a>{/if}
     </p>
     {#if result.state !== 'ok'}<button class="vl-btn vl-btn-sm" type="button" on:click={() => test()}>Testar de novo</button>{/if}
-    {#if result.host}<CloudflareAddress host={result.host} onCreated={() => test(90000)} />{/if}
+    {#if result.host}<CloudflareAddress host={result.host} auto={auto} onCreated={() => test(90000)} />{/if}
   </div>
 {/if}
 

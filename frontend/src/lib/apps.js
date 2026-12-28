@@ -131,3 +131,12 @@ export function filterApps(apps, query, state = 'todos') {
   return apps.filter((a) => (state === 'todos' || (state === 'update' ? a.update : a.state === state))
     && (!q || plain([a.name, a.host, ...a.containers.map((c) => c.name)].join(' ')).includes(q)));
 }
+
+// Ordem escolhida pela pessoa: `order` é a lista de keys. Apps fora dela seguem a ordem original, no fim.
+export function sortByOrder(apps, order = []) {
+  const rank = (a) => (order.includes(a.key) ? order.indexOf(a.key) : order.length);
+  return apps
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i)
+    .map(({ a }) => a);
+}

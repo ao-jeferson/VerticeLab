@@ -1,8 +1,8 @@
 <script>
   // Arquivos do servidor, dentro das pastas liberadas. Só administradores; as regras ficam em app/host_files.py.
   import { onMount } from 'svelte';
-  import { ChevronRight, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, MoreVertical, RotateCw, Search, Upload } from 'lucide-svelte';
-  import { api } from '../../lib/api.js';
+  import { ChevronRight, Copy, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, HardDrive, MoreVertical, MoveRight, RotateCw, Search, Trash2, Upload } from 'lucide-svelte';
+  import { api, apiPost } from '../../lib/api.js';
   import { breadcrumbs, filterEntries, isImage, joinPath, rootOf, SORTS, sortEntries } from '../../lib/files.js';
   import { formatBytes } from '../../lib/format.js';
   import { fileDraft, filesPath } from '../store.js';
@@ -21,6 +21,10 @@
   let uploading = null, uploadLimit = 0, picker, dragging = false;
   let request = 0;
   let query = '', sort = 'name'; // busca e ordem só valem para a pasta aberta
+  let chosen = new Set(), bulkConfirm = '', bulkBusy = false; // itens marcados para apagar juntos
+  let destination = ''; // pasta de destino para copiar ou mover os itens marcados
+  let sizing = false; // conta o tamanho da pasta aberta, que pode levar um tempo
+  let dupes = null, looking = false; // arquivos iguais na pasta aberta, só leitura
 
   async function open(path) {
     const mine = ++request;
@@ -30,6 +34,7 @@
       if (mine !== request) return;
       dir = result;
       filesPath.set(result.path);
+      chosen = new Set(); bulkConfirm = ''; dupes = null;
     } catch (e) {
       if (mine === request) error = e.message;
     } finally { if (mine === request) loading = false; }
@@ -93,6 +98,60 @@
     info = message;
   }
 
+  const pickable = (e) => manageable(e) && !locked(e);
+
+  function toggle(e) {
+    const next = new Set(chosen);
+    if (next.has(e.name)) next.delete(e.name); else next.add(e.name);
+    chosen = next;
+  }
+
+  async function deleteChosen() {
+    bulkBusy = true; error = '';
+    try {
+      const paths = [...chosen].map((name) => joinPath(dir.path, name));
+      const r = await apiPost('/api/files/delete-many', { paths, confirm: bulkConfirm });
+      await changed(`${r.deleted} ${r.deleted === 1 ? 'item apagado' : 'itens apagados'}.`);
+      if (r.failed.length) error = `${r.failed.length} não foram apagados: ${r.failed.map((f) => f.error).join(' ')}`;
+    } catch (e) { error = e.message; }
+    finally { bulkBusy = false; }
+  }
+
+  // Copia ou move cada arquivo marcado. Um erro não para os outros: no fim, mostra o que ficou para trás.
+  async function transfer(move) {
+    bulkBusy = true; error = '';
+    let done = 0; const failed = [];
+    for (const name of chosen) {
+      try {
+        await apiPost('/api/files/copy', { path: joinPath(dir.path, name), dest_dir: destination.trim(), move, confirm: name });
+        done += 1;
+      } catch (e) { failed.push(`${name}: ${e.message}`); }
+    }
+    bulkBusy = false;
+    await changed(`${done} ${done === 1 ? 'item' : 'itens'} ${move ? 'movido' : 'copiado'}${done === 1 ? '' : 's'}.`);
+    if (failed.length) error = `Não foram ${move ? 'movidos' : 'copiados'}: ${failed.join('; ')}`;
+  }
+
+  // Soma os arquivos da pasta aberta. Só lê: não mexe em nada.
+  async function folderSize() {
+    sizing = true; error = ''; info = '';
+    try {
+      const r = await api(`/api/files/size?path=${encodeURIComponent(dir.path)}`);
+      const count = `${r.files} ${r.files === 1 ? 'arquivo' : 'arquivos'}`;
+      info = `${formatBytes(r.bytes)} em ${count} nesta pasta${r.partial ? '. A conta é parcial: a pasta tem itens demais' : ''}.`;
+    } catch (e) { error = e.message; }
+    finally { sizing = false; }
+  }
+
+  // Procura arquivos com o mesmo conteúdo dentro da pasta aberta. Só lê: não apaga nada.
+  async function findDuplicates() {
+    looking = true; error = ''; info = ''; dupes = null;
+    try {
+      dupes = await api(`/api/files/duplicates?path=${encodeURIComponent(dir.path)}`);
+    } catch (e) { error = e.message; }
+    finally { looking = false; }
+  }
+
   onMount(start);
 
   $: shown = dir ? sortEntries(filterEntries(dir.entries, query), sort) : [];
@@ -133,6 +192,8 @@
           <input type="file" multiple hidden bind:this={picker} on:change={picked} />
           <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'file')}><FilePlus size={14} /> Novo arquivo</button>
           <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'dir')}><FolderPlus size={14} /> Nova pasta</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={loading || looking} on:click={findDuplicates}><Copy size={14} /> {looking ? 'Procurando…' : 'Duplicatas'}</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={loading || sizing} on:click={folderSize}><HardDrive size={14} /> {sizing ? 'Contando…' : 'Tamanho da pasta'}</button>
           <button type="button" class="vl-btn vl-btn-sm" aria-label="Atualizar" title="Atualizar" disabled={loading} on:click={() => open(dir.path)}><RotateCw size={14} /></button>
         </div>
       </div>
@@ -157,9 +218,25 @@
           </label>
         </div>
       {/if}
+      {#if chosen.size}
+        <div class="bulk" role="region" aria-label="Itens escolhidos">
+          <span>{chosen.size} {chosen.size === 1 ? 'escolhido' : 'escolhidos'}</span>
+          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (chosen = new Set())}>Limpar escolha</button>
+          <label class="bulk-dest"><span>Pasta de destino</span>
+            <input class="vl-input" placeholder={dir.path} autocomplete="off" spellcheck="false" bind:value={destination} />
+          </label>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={bulkBusy || !destination.trim()} on:click={() => transfer(false)}><Copy size={14} /> Copiar</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={bulkBusy || !destination.trim()} on:click={() => transfer(true)}><MoveRight size={14} /> Mover</button>
+          <label class="bulk-confirm"><span>Digite {chosen.size} para confirmar</span>
+            <input class="vl-input" inputmode="numeric" autocomplete="off" bind:value={bulkConfirm} />
+          </label>
+          <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" disabled={bulkBusy || bulkConfirm !== String(chosen.size)} on:click={deleteChosen}><Trash2 size={14} /> Apagar escolhidos</button>
+        </div>
+      {/if}
       <ul class="entries" class:loading aria-busy={loading}>
         {#each shown as e (e.kind + e.name)}
           <li class:managed={manageable(e)}>
+            {#if pickable(e)}<input type="checkbox" class="pick" aria-label={`Escolher ${e.name}`} checked={chosen.has(e.name)} disabled={loading} on:change={() => toggle(e)} />{/if}
             <button type="button" class="entry" disabled={loading || locked(e)} title={locked(e) ? reason(e) : undefined} on:click={() => openEntry(e)}>
               <span class="icon" class:folder={e.kind === 'dir'}>
                 {#if e.protected}<Lock size={17} />{:else if e.kind === 'dir'}<Folder size={17} />{:else if e.kind === 'link'}<Link2 size={17} />{:else if isImage(e.name)}<Image size={17} />{:else}<File size={17} />{/if}
@@ -172,6 +249,21 @@
           </li>
         {/each}
       </ul>
+      {#if dupes}
+        <section class="dupes" aria-label="Arquivos iguais">
+          <div class="bulk">
+            <span>{dupes.total ? `${dupes.total} ${dupes.total === 1 ? 'grupo' : 'grupos'} de arquivos iguais. Dá para liberar ${formatBytes(dupes.wasted)} apagando as cópias.` : 'Nenhum arquivo igual nesta pasta.'}</span>
+            {#if dupes.partial}<small class="muted">A busca parou antes do fim: a pasta tem itens demais.</small>{/if}
+            <button type="button" class="vl-btn vl-btn-sm" on:click={() => (dupes = null)}>Fechar</button>
+          </div>
+          {#each dupes.groups as g (g.paths.join('|'))}
+            <div class="group">
+              <strong>{formatBytes(g.size)} cada</strong>
+              <ul>{#each g.paths as p (p)}<li>{p}</li>{/each}</ul>
+            </div>
+          {/each}
+        </section>
+      {/if}
       {#if !dir.entries.length}<div class="vl-empty"><Folder size={22} /><p>Pasta vazia.</p></div>
       {:else if !shown.length}<p class="muted">Nenhum item com “{query}” nesta pasta.</p>{/if}
       {#if dir.truncated}<p class="muted">A pasta tem itens demais. Mostrando {dir.entries.length} deles.</p>{/if}
@@ -194,7 +286,7 @@
 <style>
   .page { display: flex; flex-direction: column; gap: 16px; }
   .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 22px; }
+  h1 { margin: 0; font-size: 24px; }
   p { margin: 0; }
   .page-head p, .muted { font-size: 13px; color: var(--vl-text-muted); }
   .roots, .actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -210,6 +302,15 @@
   .crumbs button:hover { background: var(--vl-surface-hover); }
   .crumbs button[aria-current] { color: var(--vl-text); font-weight: 600; }
   .entries { list-style: none; margin: 0; padding: 0; }
+  .bulk { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--vl-radius-lg); background: var(--vl-surface-hover); font-size: 14px; }
+  .bulk-confirm { display: flex; align-items: center; gap: 8px; color: var(--vl-text-muted); }
+  .bulk-confirm input { width: 80px; }
+  .bulk-dest { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; color: var(--vl-text-muted); }
+  .bulk-dest input { flex: 1; min-width: 0; }
+  .pick { width: 16px; height: 16px; margin-left: 8px; flex: none; }
+  .dupes { display: flex; flex-direction: column; gap: 8px; }
+  .group { padding: 8px 12px; border-radius: var(--vl-radius-lg); border: 1px solid var(--vl-border); font-size: 14px; }
+  .group ul { margin: 4px 0 0; padding-left: 18px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .entries.loading { opacity: 0.6; }
   .panel.dragging { outline: 2px dashed var(--vl-accent); outline-offset: -6px; }
   li { display: flex; align-items: center; gap: 6px; padding-right: 40px; }

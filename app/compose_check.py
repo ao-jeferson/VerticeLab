@@ -38,6 +38,7 @@ def _syntax(exc: yaml.YAMLError) -> dict:
         "could not find expected ':'": "falta “:” depois do nome",
         "expected <block end>, but found '<block mapping start>'": "o recuo não combina com as linhas acima",
         "expected <block end>, but found '-'": "o recuo do item “-” não combina com as linhas acima",
+        "found unexpected end of stream": "uma aspa ou um bloco não fecha",
     }
     return _problem(f"YAML inválido: {known.get(problem, problem)}", mark.line + 1 if mark else None)
 

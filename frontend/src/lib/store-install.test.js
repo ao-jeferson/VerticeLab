@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAPABILITIES, catalogQuery, imageUrl, installDefaults, installFromPublished, installPayload, missingRequired, publishTone, withDatabase, withValues } from './store-install.js';
+import { CAPABILITIES, catalogQuery, imageUrl, installDefaults, installFromPublished, installPayload, missingRequired, publishTone, routeName, storageRoot, withDatabase, withValues } from './store-install.js';
 
 const app = { id: 'uptime-kuma', image: 'louislam/uptime-kuma:1', port: 3001 };
 
 test('formulário começa com os dados do catálogo e acesso protegido', () => {
   const f = installDefaults(app);
-  assert.deepEqual([f.image, f.port, f.subdomain, f.auth_mode], ['louislam/uptime-kuma:1', 3001, 'uptime-kuma', 'auth']);
+  assert.deepEqual([f.image, f.port, f.subdomain, f.auth_mode], ['louislam/uptime-kuma:1', 3001, '', 'auth']);
 });
 
 test('corpo da publicação normaliza porta, imagem e subdomínio', () => {
@@ -17,6 +17,14 @@ test('corpo da publicação normaliza porta, imagem e subdomínio', () => {
   assert.equal(body.image, 'x:1');
   assert.equal(body.subdomain, 'status');
   assert.equal(installPayload(app, { ...installDefaults(app), subdomain: ' ' }).subdomain, 'uptime-kuma');
+});
+
+test('nome do endereço aceita o domínio junto e usa a rota padrão quando vazio', () => {
+  assert.equal(routeName(' Jellyfin.cerbero.top ', 'cerbero.top'), 'jellyfin');
+  assert.equal(routeName('wiki', 'cerbero.top'), 'wiki');
+  assert.equal(routeName('wiki.outro.net', 'cerbero.top'), 'wiki.outro.net');
+  assert.equal(installPayload(app, installDefaults(app), null, 'cerbero.top').subdomain, 'uptime-kuma');
+  assert.equal(installPayload(app, { ...installDefaults(app), subdomain: 'uptime.cerbero.top' }, null, 'cerbero.top').subdomain, 'uptime');
 });
 
 test('pastas de dados vêm do catálogo e podem ser editadas, uma por linha', () => {
@@ -137,4 +145,18 @@ test('incluir o Postgres cria a senha uma vez, e tirar o banco tira a senha', ()
 test('valor pedido na conferência troca a linha antiga e vai como senha', () => {
   assert.deepEqual(withValues([{ name: 'A', value: '1', secret: false }, { name: 'B', value: '2', secret: false }], { A: 'x', C: '' }),
     [{ name: 'B', value: '2', secret: false }, { name: 'A', value: 'x', secret: true }]);
+});
+
+test('volume de instalação e dos dados: padrão é o do sistema, e os dados seguem a instalação', () => {
+  const f = installDefaults(app);
+  assert.deepEqual([installPayload(app, f).install_volume, installPayload(app, f).data_volume], ['/', '/']);
+  const other = { ...f, install_volume: '/mnt/ssd', data_volume: '/mnt/ssd' };
+  assert.deepEqual([installPayload(app, other).install_volume, installPayload(app, other).data_volume], ['/mnt/ssd', '/mnt/ssd']);
+  assert.equal(installPayload(app, { ...f, install_volume: '/mnt/ssd', data_volume: '' }).data_volume, '/mnt/ssd');
+});
+
+test('pasta dos apps: /srv/stacks no sistema e verticelab-stacks nos outros volumes', () => {
+  assert.equal(storageRoot(''), '/srv/stacks');
+  assert.equal(storageRoot('/'), '/srv/stacks');
+  assert.equal(storageRoot('/mnt/hd/'), '/mnt/hd/verticelab-stacks');
 });

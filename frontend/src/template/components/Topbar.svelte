@@ -15,7 +15,7 @@
   import { themeState, activeRoute, hostDetail, searchOpen } from '../store.js';
   import { isAdmin, system } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
-  import { notifications } from '../../lib/notifications.js';
+  import { unread } from '../../lib/notifications.js';
   import NotificationsPanel from './NotificationsPanel.svelte';
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   let notifOpen = false;
@@ -63,7 +63,7 @@
       <span><Clock size={13} /> {formatUptime(s?.uptime_seconds)}</span>
     </div>
 
-    <button class="vl-icon-btn" on:click={toggleMode} title="Alternar tema Claro/Escuro">
+    <button class="vl-icon-btn" on:click={toggleMode} title="Trocar entre tema claro e escuro" aria-label="Trocar entre tema claro e escuro">
       {#if $themeState.mode === 'dark'}
         <Sun size={16} />
       {:else}
@@ -74,19 +74,20 @@
     <button
       class="vl-icon-btn"
       on:click={toggleMobilePreview}
-      title="Pré-visualizar versão Mobile"
+      title="Ver como fica no celular"
+      aria-label="Ver como fica no celular"
     >
       <Smartphone size={16} />
     </button>
 
     <button class="vl-icon-btn bell-btn" title="Notificações" aria-label="Notificações" on:click={() => (notifOpen = !notifOpen)}>
       <Bell size={16} />
-      {#if $notifications.length}<span class="bell-dot"></span>{/if}
+      {#if $unread.length}<span class="bell-count" aria-label={`${$unread.length} não lidas`}>{$unread.length > 9 ? '9+' : $unread.length}</span>{/if}
     </button>
 
     {#if $isAdmin}<button class="vl-btn vl-btn-primary" on:click={() => activeRoute.set('loja')} title="Instalar um app da Loja">
       <Plus size={15} />
-      <span>Adicionar</span>
+      <span>Instalar app</span>
     </button>{/if}
   </div>
 </header>
@@ -187,14 +188,21 @@
     text-decoration: underline;
   }
 
-  .bell-dot {
+  .bell-count {
     position: absolute;
-    top: 7px;
-    right: 8px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
+    top: 0;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 999px;
     background: var(--vl-accent);
+    color: var(--vl-on-accent);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
   }
 
   @media (max-width: 1400px) {

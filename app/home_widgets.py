@@ -9,6 +9,7 @@ import os
 import threading
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "home-widgets.json"
@@ -54,6 +55,17 @@ def _place(place: dict | None) -> dict:
     return {"name": name, "region": " ".join(place["region"].split())[:100], "lat": place["lat"], "lon": place["lon"]}
 
 
+def _when(raw: str) -> str:
+    """Data e hora de uma contagem regressiva, em ISO. Aceita data sozinha ou data com hora."""
+    try:
+        when = datetime.fromisoformat(raw.strip()[:40])
+    except ValueError:
+        raise ValueError("Escolha uma data válida.")
+    if when.year < 2000 or when.year > 2200:
+        raise ValueError("Escolha uma data entre 2000 e 2200.")
+    return when.isoformat(timespec="minutes")
+
+
 def _find(items: list[dict], widget_id: str) -> dict:
     """Levanta KeyError se não existir."""
     found = next((w for w in items if w["id"] == widget_id), None)
@@ -72,11 +84,16 @@ def get(owner: str, widget_id: str) -> dict:
 
 
 def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | None = None) -> dict:
-    item = {"id": uuid.uuid4().hex[:12], "kind": kind}
+    # span 1: largura de uma coluna; 2: linha inteira. Widgets antigos, sem o campo, contam como 1.
+    item = {"id": uuid.uuid4().hex[:12], "kind": kind, "span": 1}
     if kind == "weather":
         item["place"] = _place(place)
     elif kind == "notes":
         item.update(title=_title(title), text="", rev=0, updated_at=None)
+    elif kind == "clock":
+        pass
+    elif kind == "countdown":
+        item.update(title=_title(title) or "Contagem", target=_when(target))
     elif kind in TARGET_KINDS and target.strip():
         item.update(target=target.strip()[:200], title=_title(title[:MAX_TITLE]) or target.strip()[:MAX_TITLE])
     else:
@@ -121,6 +138,17 @@ def set_place(owner: str, widget_id: str, place: dict) -> dict:
         if item["kind"] != "weather":
             raise KeyError(widget_id)
         item["place"] = place
+        _write(data)
+    return item
+
+
+def set_span(owner: str, widget_id: str, span: int) -> dict:
+    if span not in (1, 2):
+        raise ValueError("A largura pode ser 1 ou 2.")
+    with _lock:
+        data = _read()
+        item = _find(data.get(owner, []), widget_id)
+        item["span"] = span
         _write(data)
     return item
 

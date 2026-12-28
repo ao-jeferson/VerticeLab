@@ -61,6 +61,24 @@ def app_containers(client, name: str) -> list:
         raise AppError(f"Nenhum container de {name} foi encontrado.", 404)
 
 
+# Papéis dos containers de um app, na ordem em que a tela os mostra.
+ROLE_ORDER = ("app", "banco", "auxiliar", "proxy")
+DB_HINTS = ("postgres", "mysql", "mariadb", "redis", "valkey", "mongo", "mssql", "cockroach", "clickhouse", "influxdb")
+PROXY_HINTS = ("traefik", "caddy", "nginx-proxy", "haproxy")
+
+
+def container_role(name: str, app_name: str, service: str, image: str) -> str:
+    """Papel de um container dentro do app: o principal, um banco, um proxy ou um auxiliar."""
+    if name == app_name or (service and service == app_name):
+        return "app"
+    ref = f"{service} {image.rsplit('/', 1)[-1]}".lower()
+    if any(hint in ref for hint in DB_HINTS):
+        return "banco"
+    if any(hint in ref for hint in PROXY_HINTS):
+        return "proxy"
+    return "auxiliar"
+
+
 def _start_order(containers: list, name: str) -> list:
     """Bancos e serviços auxiliares primeiro, o container principal por último."""
     return sorted(containers, key=lambda c: c.name == name)
@@ -104,8 +122,12 @@ def act(client, name: str, action: str) -> int:
         run("stop", [c for c in reversed(order) if c.status in ("running", "restarting", "paused")])
     elif action == "restart":
         run("restart", [c for c in order if c not in done] or order)
+    elif action == "pause":
+        run("pause", [c for c in order if c.status == "running"])
+    elif action == "unpause":
+        run("unpause", [c for c in order if c.status == "paused"])
     else:
-        raise AppError("Ação inválida: use start, stop ou restart.", 400)
+        raise AppError("Ação inválida: use start, stop, restart, pause ou unpause.", 400)
     if failed:
         raise AppError("Nem todos os containers obedeceram. " + "; ".join(failed), 502)
     return changed

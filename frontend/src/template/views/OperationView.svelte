@@ -7,6 +7,7 @@
   import { splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
+  import ContainerShortcuts from '../../components/ContainerShortcuts.svelte';
   import Loading from '../../components/Loading.svelte';
 
   // Tudo vem de APIs reais: /api/system, /api/containers, /api/alerts e /api/history.
@@ -44,7 +45,7 @@
 
   <div class="page-head">
     <div>
-      <h1>Visão Geral</h1>
+      <h1>Operação</h1>
       <p>{s ? `Host ${s.hostname} · ${list.length} containers` : 'Sem dados do host'}</p>
     </div>
   </div>
@@ -114,18 +115,24 @@
             <span class="vl-badge" class:vl-badge-green={platform.stack.ok} class:vl-badge-red={!platform.stack.ok}>
               {platform.stack.ok ? 'Rodando' : 'Incompleta'}
             </span>
+            <svelte:fragment slot="item" let:c>
+              <ContainerShortcuts name={c.name} />
+            </svelte:fragment>
           </PlatformStack>
         {/if}
         {#each platform.others as c}
-          <button type="button" class="deploy-item open-app" title={`Detalhes e controles de ${c.name}`} on:click={() => openContainer(c.name)}>
-            <div>
-              <strong>{c.name}</strong>
-              <div class="d-host">{c.image} · {c.project}</div>
-            </div>
-            <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
-              {statusLabel(c.status)}
-            </span>
-          </button>
+          <div class="deploy-row">
+            <button type="button" class="deploy-item open-app" title={`Detalhes e controles de ${c.name}`} on:click={() => openContainer(c.name)}>
+              <div>
+                <strong>{c.name}</strong>
+                <div class="d-host">{c.image} · {c.project}</div>
+              </div>
+              <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
+                {statusLabel(c.status)}
+              </span>
+            </button>
+            <ContainerShortcuts name={c.name} />
+          </div>
         {:else}
           {#if $containers.loading}<Loading text="Carregando containers…" />{:else if !platform.stack}<p class="muted">{$containers.data?.error ? `Docker indisponível: ${$containers.data.error}` : 'Nenhum container.'}</p>{/if}
         {/each}
@@ -135,7 +142,7 @@
     <div class="panel vl-glass">
       <div class="panel-head">
         <h3><Rocket size={16} /> Implantações recentes</h3>
-        <span>Commits do repositório GitOps</span>
+        <span>Mudanças salvas no repositório de apps</span>
       </div>
       <div class="deploy-list">
         {#each deploys as d}
@@ -146,7 +153,7 @@
             </div>
           </div>
         {:else}
-          <p class="muted">Nenhum commit no repositório GitOps ainda.</p>
+          <p class="muted">Nenhuma mudança salva no repositório de apps ainda.</p>
         {/each}
       </div>
     </div>
@@ -157,6 +164,8 @@
 <style>
   .open-app { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .open-app:hover { background: var(--vl-surface-hover); }
+  .deploy-row { display: flex; align-items: center; gap: 8px; }
+  .deploy-row > .open-app { flex: 1; min-width: 0; }
   .hw-btn { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
   .disks-btn { flex-direction: column; align-items: flex-start; }
   .hw-btn:hover { text-decoration: underline; }

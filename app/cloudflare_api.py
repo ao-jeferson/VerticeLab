@@ -15,6 +15,10 @@ class Token(BaseModel):
     token: str = Field(max_length=300)
 
 
+class Host(BaseModel):
+    host: str
+
+
 class Confirm(BaseModel):
     host: str
     code: str = Field(max_length=64)
@@ -79,5 +83,25 @@ def router(require_admin: Callable, get_config: Callable[[], dict], set_config: 
         done = run(req.host, lambda client, token: cloudflare.apply(client, token, req.host, req.code))
         log("cloudflare", f"endereço {req.host} criado no túnel por {actor['username']}")
         return {"status": "ok", "steps": done["steps"]}
+
+    @api.post("/address/auto")
+    def create_auto(req: Host, request: Request):
+        """Depois de publicar um app: cria sozinho o que só acrescenta. Se algo atual seria trocado, não grava
+        e devolve o plano para a pessoa confirmar pela tela (status confirm)."""
+        actor = require_admin(request)
+
+        def fn(client, token):
+            plan = cloudflare.plan(client, token, req.host)
+            if not plan["steps"]:
+                return {"status": "ok", "steps": []}
+            if plan["replaces"]:
+                return {"status": "confirm", "steps": plan["steps"], "replaces": plan["replaces"]}
+            cloudflare.apply(client, token, req.host, plan["code"])
+            return {"status": "created", "steps": plan["steps"], "replaces": []}
+
+        done = run(req.host, fn)
+        if done["status"] == "created":
+            log("cloudflare", f"endereço {req.host} criado no túnel por {actor['username']} (automático)")
+        return done
 
     return api

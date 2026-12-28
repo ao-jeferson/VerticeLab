@@ -46,17 +46,21 @@ const defaultOptions = (defaults = {}) => ({
   ],
   host_port: null, ports: [], host_folders: [], network: 'proxy', restart: 'unless-stopped',
   memory_mb: null, cpu: 'normal', command: defaults.command ?? '', devices: [], capabilities: [], privileged: false,
+  docker_socket: false, // só marcado pela pessoa, e só aparece para app que pede (defaults.docker_socket)
 });
 
 export function installDefaults(app) {
   return {
     image: app.image || '',
     port: app.port || 8080,
-    subdomain: app.id,
+    subdomain: '', // vazio: o formulário mostra a rota padrão e a publicação usa o id do app
     auth_mode: 'auth', // a API só aceita 'auth' ou 'public'
+    server: '', // vazio é este host; outro servidor do Komodo entra pelo nome
     rate_limit: false,
     with_postgres: false,
     volumes: (app.volumes ?? ['/data']).join('\n'),
+    install_volume: '/', // '/' é o volume do sistema, onde fica /srv/stacks
+    data_volume: '/', // começa igual ao de instalação; a tela acompanha até a pessoa trocar
     options: defaultOptions(app.defaults),
     accept_data_loss: false,
     accept_risks: false,
@@ -82,6 +86,17 @@ export function installFromPublished(app, current) {
   };
 }
 
+// Nome do endereço sem o domínio: quem cola "jellyfin.dominio" não fica com "jellyfin.dominio.dominio".
+export function routeName(text, domain = '') {
+  let name = (text ?? '').trim().toLowerCase();
+  const suffix = domain ? `.${domain.trim().toLowerCase()}` : '';
+  if (suffix && name.endsWith(suffix)) name = name.slice(0, -suffix.length);
+  return name;
+}
+
+// Pasta dos apps em um volume: o do sistema é /srv/stacks, como sempre; os outros ganham verticelab-stacks.
+export const storageRoot = (volume = '') => (!volume || volume === '/' ? '/srv/stacks' : `${volume.replace(/\/+$/, '')}/verticelab-stacks`);
+
 const number = (v) => (v === '' || v == null ? null : Number(v));
 
 // Linhas deixadas em branco não vão para a API.
@@ -99,16 +114,20 @@ function cleanOptions(o) {
 
 // Corpo de POST /api/publish e /api/publish/preview (PublishRequest em app/main.py).
 // `yaml`: compose editado à mão, que substitui o gerado pelo formulário.
-export function installPayload(app, form, yaml = null) {
+// `domain`: domínio do servidor, para tirar o sufixo se o nome vier com ele.
+export function installPayload(app, form, yaml = null, domain = '') {
   return {
     app_id: app.id,
     image: form.image.trim(),
     port: Number(form.port),
-    subdomain: form.subdomain.trim().toLowerCase() || app.id,
+    subdomain: routeName(form.subdomain, domain) || app.id,
     auth_mode: form.auth_mode,
+    server: form.server || '',
     rate_limit: form.rate_limit,
     with_postgres: form.with_postgres,
     volumes: form.volumes.split('\n').map((v) => v.trim()).filter(Boolean),
+    install_volume: form.install_volume || '/',
+    data_volume: form.data_volume || form.install_volume || '/',
     options: cleanOptions(form.options),
     accept_data_loss: form.accept_data_loss,
     accept_risks: form.accept_risks,

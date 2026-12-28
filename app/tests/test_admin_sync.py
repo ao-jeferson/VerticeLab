@@ -21,22 +21,30 @@ import infra_apply
 RealClient = httpx.Client
 
 
-class FakeKomodo:
-    """Só o que a sincronização usa da API 1.19: login local, GetUser, UpdateUserPassword e CreateApiKey."""
+USER = "jef"  # administrador principal digitado no assistente
 
-    def __init__(self, password, key_owner="admin"):
-        self.password, self.key_owner, self.updates = password, key_owner, 0
+
+class FakeKomodo:
+    """Só o que a sincronização usa da API 1.19: login local, GetUser, UpdateUserUsername,
+    UpdateUserPassword e CreateApiKey. O usuário começa como o da instalação (admin)."""
+
+    def __init__(self, password, name="admin"):
+        self.password, self.name, self.updates = password, name, 0
 
     def __call__(self, request):
         import json
         body = json.loads(request.content)
         if request.url.path == "/auth/LoginLocalUser":
-            return httpx.Response(200, json={"jwt": "j"}) if body["password"] == self.password else httpx.Response(401)
+            ok = body["username"] == self.name and body["password"] == self.password
+            return httpx.Response(200, json={"jwt": "j"}) if ok else httpx.Response(401)
         by_key = request.headers.get("X-API-KEY") == "K"
         if not (by_key or request.headers.get("Authorization") == "j"):
             return httpx.Response(401)
         if body["type"] == "GetUser":
-            return httpx.Response(200, json={"username": self.key_owner})
+            return httpx.Response(200, json={"username": self.name})
+        if body["type"] == "UpdateUserUsername":
+            self.name, self.updates = body["params"]["username"], self.updates + 1
+            return httpx.Response(200, json={})
         if body["type"] == "UpdateUserPassword":
             self.password, self.updates = body["params"]["password"], self.updates + 1
             return httpx.Response(200, json={})
@@ -78,7 +86,7 @@ class SyncTest(unittest.TestCase):
         return user == "admin" and bcrypt.checkpw(password.encode()[:72], stored.encode())
 
     def test_first_sync_uses_install_password_and_creates_key(self):
-        self.assertEqual(admin_sync.sync_admin_password("n$v# 'a"), [])
+        self.assertEqual(admin_sync.sync_admin_password(USER, "n$v# 'a"), [])
         self.assertEqual(self.komodo.password, "n$v# 'a")
         self.assertEqual(admin_sync.stored_komodo_credentials(), ("K", "S"))
         self.assertTrue(self.kopia_accepts("n$v# 'a"))
@@ -87,24 +95,37 @@ class SyncTest(unittest.TestCase):
         self.assertNotIn("velha", self.env.read_text())
 
     def test_second_sync_changes_nothing(self):
-        admin_sync.sync_admin_password("nova")
+        admin_sync.sync_admin_password(USER, "nova")
         self.compose.reset_mock()
-        self.assertEqual(admin_sync.sync_admin_password("nova"), [])
+        self.assertEqual(admin_sync.sync_admin_password(USER, "nova"), [])
         self.compose.assert_not_called()
+        self.assertEqual(self.komodo.updates, 2)  # renomeia e troca a senha, uma vez
+
+    def test_komodo_user_takes_the_typed_username(self):
+        self.assertEqual(admin_sync.sync_admin_password(USER, "nova"), [])
+        self.assertEqual(self.komodo.name, USER)
+        self.assertEqual(self.komodo.password, "nova")
+
+    def test_user_already_renamed_is_not_renamed_again(self):
+        admin_sync.sync_admin_password(USER, "nova")
+        self.komodo.updates = 0
+        admin_sync.sync_admin_password(USER, "outra")
+        self.assertEqual(self.komodo.name, USER)
+        self.assertEqual(self.komodo.password, "outra")
         self.assertEqual(self.komodo.updates, 1)
 
     def test_recovery_uses_api_key_when_no_password_is_known(self):
         self.komodo.password = "desconhecida"
         admin_sync.write_setting("KOMODO_API_KEY", "K")
         admin_sync.write_setting("KOMODO_API_SECRET", "S")
-        self.assertEqual(admin_sync.sync_admin_password("nova"), [])
+        self.assertEqual(admin_sync.sync_admin_password(USER, "nova"), [])
         self.assertEqual(self.komodo.password, "nova")
 
     def test_key_of_another_user_is_not_used(self):
-        self.komodo.password, self.komodo.key_owner = "desconhecida", "outra"
+        self.komodo.password, self.komodo.name = "desconhecida", "outra"
         admin_sync.write_setting("KOMODO_API_KEY", "K")
         admin_sync.write_setting("KOMODO_API_SECRET", "S")
-        warnings = admin_sync.sync_admin_password("nova")
+        warnings = admin_sync.sync_admin_password(USER, "nova")
         self.assertEqual(len(warnings), 1)
         self.assertIn("Komodo não sincronizado", warnings[0])
         self.assertEqual(self.komodo.password, "desconhecida")
@@ -112,33 +133,33 @@ class SyncTest(unittest.TestCase):
 
     def test_not_installed_leaves_kopia_file_ready(self):
         self.installed = set()
-        self.assertEqual(admin_sync.sync_admin_password("nova"), [])
+        self.assertEqual(admin_sync.sync_admin_password(USER, "nova"), [])
         self.assertTrue(self.kopia_accepts("nova"))
         self.compose.assert_not_called()
 
     def test_old_container_is_recreated(self):
-        admin_sync.sync_admin_password("nova")
+        admin_sync.sync_admin_password(USER, "nova")
         self.compose.reset_mock()
         self.cmd = ["server", "start", "--server-password=velha"]
-        admin_sync.sync_admin_password("nova")
+        admin_sync.sync_admin_password(USER, "nova")
         self.compose.assert_called_once()
 
     def test_kopia_failure_is_retried_on_next_login(self):
         admin_sync.ensure_kopia_login()
         self.assertTrue(self.kopia_accepts("velha"))
         self.compose.return_value.returncode = 1
-        warnings = admin_sync.sync_admin_password("nova")
+        warnings = admin_sync.sync_admin_password(USER, "nova")
         self.assertIn("Kopia não sincronizado", warnings[0])
         self.assertNotIn("nova", warnings[0])
         self.compose.return_value.returncode = 0
         self.compose.reset_mock()
-        self.assertEqual(admin_sync.sync_admin_password("nova"), [])
+        self.assertEqual(admin_sync.sync_admin_password(USER, "nova"), [])
         self.compose.assert_called_once()
         self.assertTrue(self.kopia_accepts("nova"))
 
     def test_komodo_down_has_readable_warning(self):
         self.komodo = mock.Mock(side_effect=httpx.ConnectError("[Errno -2] Name or service not known"))
-        warnings = admin_sync.sync_admin_password("nova")
+        warnings = admin_sync.sync_admin_password(USER, "nova")
         self.assertEqual(len(warnings), 1)
         self.assertIn("não respondeu", warnings[0])
         self.assertTrue(self.kopia_accepts("nova"))
@@ -146,14 +167,14 @@ class SyncTest(unittest.TestCase):
     def test_connected_repository_without_saved_password_is_not_recreated(self):
         admin_sync.ensure_kopia_login()
         self.exec_run.return_value.exit_code = 0
-        warnings = admin_sync.sync_admin_password("nova")
+        warnings = admin_sync.sync_admin_password(USER, "nova")
         self.assertIn("GUIA_PRODUCAO", warnings[0])
         self.compose.assert_not_called()
         self.assertTrue(self.kopia_accepts("velha"))
 
     def test_password_over_72_bytes(self):
         long = "a" * 100
-        self.assertEqual(admin_sync.sync_admin_password(long), [])
+        self.assertEqual(admin_sync.sync_admin_password(USER, long), [])
         self.assertTrue(self.kopia_accepts(long))
 
 

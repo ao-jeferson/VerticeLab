@@ -8,21 +8,19 @@ import socket
 import sqlite3
 import subprocess
 import tarfile
-import tempfile
 import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal, Optional
-from urllib.parse import quote, urlparse
+from urllib.parse import urlparse
 
 import docker
 import httpx
 import yaml
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -33,11 +31,13 @@ import app_address
 import app_backup
 import app_data
 import app_options
+import app_problems
 import app_protection
 import app_route
 import compose_check
 import compose_images
 import app_control
+import app_diagnosis
 import app_icons
 import catalog
 import cloudflare_api
@@ -49,13 +49,22 @@ import credentials
 from deploys import DeployTracker
 import disk_usage
 import history
+import home_layout
 import home_widgets
+import importer
 import host_admin
 import host_disks
 import host_files
+import files_api
+import host_union
 import host_helper
 import host_info
+import host_certs
+import host_checks as host_checks_mod
+import host_logs
+import host_orphans
 import host_net
+import network_diagram
 import image_ref
 import infra_apply
 import panel_update
@@ -63,6 +72,8 @@ import release_notes
 import komodo_setup
 import metrics
 import notify
+import weekly_summary
+from datetime import datetime
 import update_api
 import wallpapers
 import weather
@@ -215,10 +226,13 @@ class PublishRequest(BaseModel):
     custom_compose: Optional[str] = None
     env_example: Optional[str] = None
     volumes: Optional[list[str]] = None  # pastas de dados no container; None usa as do catálogo
+    server: str = ""  # servidor do Komodo onde o app roda (nome ou id); vazio é este host
     accept_data_loss: bool = False
     options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
     accept_image: bool = False  # imagem que o registro não mostrou, como uma privada
     accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
+    install_volume: str = ""  # volume do servidor onde o app fica; vazio é /srv/stacks
+    data_volume: Optional[str] = None  # volume dos dados; None segue o de instalação
 
 
 HISTORY = history.History(history.DB_FILE)
@@ -424,15 +438,56 @@ def _read_memory() -> tuple[int, int]:
     return total - available, total
 
 
+# Discos físicos: partições e discos virtuais de loop ficam de fora para não contar a mesma leitura duas vezes.
+PHYSICAL_DISK = re.compile(r"^(sd[a-z]+|vd[a-z]+|hd[a-z]+|xvd[a-z]+|nvme\d+n\d+|mmcblk\d+)$")
+DISK_SECTOR = 512
+
+
+def _read_swap() -> float | None:
+    """Porcentagem da swap em uso, ou None quando o servidor não tem swap."""
+    total = free = 0
+    meminfo = HOST_PROC / "meminfo"
+    if meminfo.exists():
+        for line in meminfo.read_text().splitlines():
+            if line.startswith("SwapTotal:"):
+                total = int(line.split()[1])
+            elif line.startswith("SwapFree:"):
+                free = int(line.split()[1])
+    return round(100 * (total - free) / total, 1) if total else None
+
+
+def _read_disk_bytes() -> int:
+    """Bytes lidos e escritos desde o boot, nos discos físicos (/proc/diskstats)."""
+    total = 0
+    stats = HOST_PROC / "diskstats"
+    if stats.exists():
+        for line in stats.read_text().splitlines():
+            fields = line.split()
+            if len(fields) >= 10 and PHYSICAL_DISK.match(fields[2]):
+                total += (int(fields[5]) + int(fields[9])) * DISK_SECTOR
+    return total
+
+
+DISK_LAST: dict = {}  # última leitura, para calcular a taxa entre duas amostras
+
+
 RECORDER = metrics.Recorder(HISTORY)
 
 
 def _record_host(seconds: float, now: float, ifaces: list[dict]) -> None:
     used, total = _read_memory()
     counted = metrics.physical(i["name"] for i in ifaces)
+    disk = _read_disk_bytes()
+    io = None
+    # A taxa só vale entre duas leituras seguidas: depois de uma pausa, ou se o contador voltou, fica vazia.
+    if DISK_LAST and 0 < now - DISK_LAST["t"] < 60 and disk >= DISK_LAST["bytes"]:
+        io = round((disk - DISK_LAST["bytes"]) / (now - DISK_LAST["t"]))
+    DISK_LAST.update(bytes=disk, t=now)
     RECORDER.add(metrics.HOST, {
         "cpu": METRICS["cpu_percent"],
         "memory": 100 * used / total if total else None,
+        "swap": _read_swap(),
+        "io": io,
         "temp": METRICS["cpu_temp_c"],
         "rx": sum(i["rx_bps"] for i in ifaces if i["name"] in counted),
         "tx": sum(i["tx_bps"] for i in ifaces if i["name"] in counted),
@@ -526,6 +581,26 @@ async def _metrics_loop() -> None:
         except Exception:
             pass
         await asyncio.sleep(2)
+
+
+@app.on_event("startup")
+async def start_weekly_summary():
+    """Resumo semanal pelos canais de aviso. A verificação é a cada 15 min; o envio sai uma vez por semana."""
+    async def _watch():
+        while True:
+            await asyncio.sleep(15 * 60)
+            try:
+                now = datetime.now().astimezone()
+                if weekly_summary.due(now, weekly_summary.last_sent()):
+                    series = (await asyncio.to_thread(RECORDER.series, metrics.HOST, "7d"))["series"]
+                    alerts = await asyncio.to_thread(HISTORY.alerts, 0)
+                    uptime = float((HOST_PROC / "uptime").read_text().split()[0])
+                    text = weekly_summary.build(series, alerts, uptime, now)
+                    await asyncio.to_thread(notify.dispatch_all, text)
+                    weekly_summary.mark_sent(now)
+            except Exception as exc:
+                print(f"[resumo] não enviado: {type(exc).__name__}: {exc}", flush=True)
+    asyncio.create_task(_watch())
 
 
 @app.on_event("startup")
@@ -718,11 +793,14 @@ def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
         return r.text
 
 
-def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = None) -> tuple[list[str], str]:
+def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = None, server: str = "") -> tuple[list[str], str]:
     """Após o push: RunSync, se KOMODO_SYNC_NAME estiver definido; senão, registra o app como Stack.
-    Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo."""
+    Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo.
+    `server` escolhe o servidor do Komodo ao criar o Stack; com Resource Sync, quem escolhe é o sync."""
     warnings: list[str] = []
     if KOMODO_SYNC_NAME:
+        if server:
+            warnings.append("Este painel usa um Resource Sync do Komodo: o servidor do app vem do sync, não da escolha aqui.")
         try:
             _komodo_call_sync("execute", "RunSync", {"sync": KOMODO_SYNC_NAME})
         except HTTPException as e:
@@ -736,6 +814,7 @@ def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = Non
                 (app_dir / "docker-compose.yml").read_text(encoding="utf-8"),
                 env_file.read_text(encoding="utf-8") if env_file.exists() else "",
                 secrets,
+                server,
             )
         except (admin_sync.KomodoError, httpx.HTTPError, OSError, RuntimeError) as exc:
             return [str(exc) or type(exc).__name__], ""
@@ -878,11 +957,11 @@ async def get_dns_status():
 
 
 @app.get("/api/containers/{name}/logs")
-def get_container_logs(name: str, tail: int = Query(100, ge=10, le=500)):
+def get_container_logs(name: str, tail: int = Query(100, ge=10, le=5000), full: bool = Query(False)):
     try:
         client = docker.from_env()
         container = client.containers.get(name)
-        logs = container.logs(tail=tail).decode("utf-8", errors="replace")
+        logs = container.logs(tail="all" if full else tail).decode("utf-8", errors="replace")
         return {"name": name, "logs": logs}
     except Exception as exc:
         raise HTTPException(status_code=404, detail=str(exc))
@@ -1043,6 +1122,7 @@ def _build_containers():
                     "health": app_control.health(c.attrs),
                     "icon": app_icons.icon_id(c.name, c.attrs["Config"]["Image"], icon_ids, icon_images),
                     "finished": app_control.finished(c.attrs, c.status),
+                    "service": c.labels.get("com.docker.compose.service", ""),
                 }
                 for c in containers
                 if host_helper.LABEL not in c.labels
@@ -1069,8 +1149,7 @@ async def _check_route_health(url: str) -> dict:
     try:
         async with httpx.AsyncClient(timeout=2.0, follow_redirects=True) as client:
             r = await client.get(url)
-            ok = r.status_code < 400
-            res = {"ok": ok, "code": r.status_code}
+            res = {"ok": app_route.responds(r.status_code), "code": r.status_code}
     except Exception:
         res = {"ok": False, "code": 0}
     ROUTES_HEALTH_CACHE[url] = (now, res)
@@ -1152,11 +1231,11 @@ def container_action(request: Request, name: str, action: str = Query(..., patte
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-ACTION_DONE = {"start": "iniciado", "stop": "parado", "restart": "reiniciado"}
+ACTION_DONE = {"start": "iniciado", "stop": "parado", "restart": "reiniciado", "pause": "pausado", "unpause": "retomado"}
 
 
 @app.post("/api/apps/{name}/action")
-def app_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+def app_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart|pause|unpause)$")):
     """Inicia, para ou reinicia todos os containers de um app."""
     actor = _require_admin(request)
     if not CONTAINER_NAME_RE.match(name):
@@ -1305,6 +1384,36 @@ def credentials_delete(name: str, request: Request):
     return {"status": "deleted"}
 
 
+def _mirror_env_to_git(message: str) -> None:
+    """Grava as variáveis do infra/.env sem segredo no repositório de apps, como uma versão nova.
+
+    Segredos nunca entram no Git. Se o repositório não estiver pronto ou o envio falhar, só registra
+    no histórico de atividade: a alteração já foi salva no infra/.env e não é desfeita por isso.
+    """
+    if not (REPO_DIR / ".git").exists():
+        return
+    lines = [
+        f"{key}={value}"
+        for key, value in sorted(admin_sync._read_env().items())
+        if key not in ENV_LOCKED_KEYS and not _env_is_secret(key)
+    ]
+    try:
+        with _repo_lock:
+            target = REPO_DIR / "infra" / "variaveis.env"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                "# Variáveis do infra/.env sem segredos. Senhas e tokens ficam só no servidor.\n" + "\n".join(lines) + "\n",
+                encoding="utf-8",
+            )
+            _run_git(["add", str(target.relative_to(REPO_DIR))], cwd=REPO_DIR)
+            staged = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=str(REPO_DIR))
+            if staged.returncode == 0:
+                return
+            _commit_and_push(message)
+    except (HTTPException, OSError) as exc:
+        _log_activity("configuração", f"variáveis não gravadas no Git: {getattr(exc, 'detail', exc)}")
+
+
 @app.get("/api/env")
 def env_list(request: Request):
     _require_admin(request)
@@ -1340,6 +1449,7 @@ def env_update(key: str, req: EnvUpdate, request: Request):
     admin_sync.write_setting(key, value)
     config_history.record_change(actor["username"], f"{key} alterada")
     _log_activity("configuração", f"variável {key} alterada (valor não registrado)")
+    _mirror_env_to_git(f"Variável {key} alterada no infra/.env")
     return {"status": "ok", "message": f"{key} salva. Reinicie o serviço para aplicar."}
 
 
@@ -1347,6 +1457,28 @@ def env_update(key: str, req: EnvUpdate, request: Request):
 def env_history(request: Request):
     _require_admin(request)
     return config_history.view()
+
+
+@app.get("/api/env/history/compare")
+def env_history_compare(a: str, b: str, request: Request):
+    """Diferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor."""
+    _require_admin(request)
+    try:
+        changes = config_history.compare(a, b)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    items = []
+    for change in changes:
+        if change["key"] in ENV_LOCKED_KEYS:
+            continue
+        secret = _env_is_secret(change["key"])
+        items.append({
+            "key": change["key"],
+            "secret": secret,
+            "before": ("•••" if change["before"] is not None else None) if secret else change["before"],
+            "after": ("•••" if change["after"] is not None else None) if secret else change["after"],
+        })
+    return {"items": items}
 
 
 @app.post("/api/env/history/{direction}")
@@ -1359,6 +1491,7 @@ def env_history_move(direction: str, request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
     _log_activity("configuração", f"infra/.env {'voltou' if direction == 'back' else 'avançou'} para a versão {version['id']}")
+    _mirror_env_to_git(f"Versão do infra/.env {'voltou' if direction == 'back' else 'avançou'} para {version['id']}")
     return {"status": "ok", "message": "Versão aplicada no infra/.env. Recrie o serviço para aplicar os valores."}
 
 
@@ -1422,6 +1555,29 @@ def get_network_settings():
         "tailscale_ip": tailscale_ip or None,
         "tailscale_status": "connected" if tailscale_ip else "not_configured",
     }
+
+
+class NetworkDiagramUpdate(BaseModel):
+    devices: list[dict]
+
+
+@app.get("/api/network/diagram")
+def get_network_diagram(request: Request):
+    _require_session(request)
+    devices = network_diagram.load(_db(setupdb.get_config).get("network_diagram"))
+    return {"devices": devices, "kinds": network_diagram.KINDS}
+
+
+@app.put("/api/network/diagram")
+def put_network_diagram(body: NetworkDiagramUpdate, request: Request):
+    _require_admin(request)
+    try:
+        devices = network_diagram.validate(body.devices)
+    except network_diagram.DiagramError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _db(setupdb.set_config, {"network_diagram": network_diagram.dump(devices)})
+    _log_activity("rede", f"diagrama de rede com {len(devices)} dispositivo(s)")
+    return {"devices": devices}
 
 
 # --- Administração do host (ações fixas, ver host_admin.py) ---
@@ -1519,6 +1675,39 @@ def host_auto_updates(req: AutoUpdates, request: Request):
     return _host_action(message, host_admin.set_auto_updates, actor["username"], req.enabled)
 
 
+@app.get("/api/host/certificados-portas")
+def host_certs_ports(request: Request):
+    _require_admin(request)
+    return host_certs.estado()
+
+
+@app.get("/api/host/arquivos-orfaos")
+def host_orphan_files(request: Request):
+    _require_admin(request)
+    try:
+        return host_orphans.orfaos()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"não consegui listar as pastas: {exc}")
+
+
+@app.get("/api/host/logs-tamanho")
+def host_logs_size(request: Request):
+    _require_admin(request)
+    try:
+        return host_logs.tamanhos()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"não consegui medir os logs: {exc}")
+
+
+@app.get("/api/host/conferencias")
+def host_checks(request: Request):
+    _require_admin(request)
+    try:
+        return host_checks_mod.conferencias()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"não consegui conferir: {exc}")
+
+
 @app.get("/api/host/services")
 def host_services(request: Request):
     _require_admin(request)
@@ -1562,6 +1751,20 @@ def host_disk_usage_start(request: Request):
     return disk_usage.view()
 
 
+@app.get("/api/host/disk-usage/files")
+def host_disk_usage_files(request: Request, path: str):
+    _require_admin(request)
+    try:
+        return {"path": path, "files": disk_usage.top_files(path)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except TimeoutError:
+        raise HTTPException(status_code=504, detail="A pasta é grande demais para listar agora. Tente de novo depois.")
+    except docker.errors.DockerException as exc:
+        print(f"[espaço] Docker indisponível: {exc}", flush=True)
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+
+
 @app.get("/api/host/docker")
 def host_docker_usage(request: Request):
     _require_admin(request)
@@ -1581,10 +1784,130 @@ def host_docker_clean(req: DockerCleanup, request: Request):
     return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
 
 
+class CleanupRun(HostConfirm):
+    item: str
+
+
+@app.get("/api/host/cleanup")
+def host_cleanup_preview(request: Request):
+    _require_admin(request)
+    return {"items": host_admin.cleanup_preview()}
+
+
+@app.post("/api/host/cleanup/run")
+def host_cleanup_run(req: CleanupRun, request: Request):
+    actor = _confirm_admin(request, req.password)
+    try:
+        summary = host_admin.clean(actor["username"], req.item)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    return {"status": "ok", "message": f"Limpeza concluída: {summary}."}
+class TuningApply(HostConfirm):
+    id: str
+
+
+@app.get("/api/host/tuning")
+def host_tuning(request: Request):
+    _require_admin(request)
+    try:
+        return {"items": host_admin.tuning()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.post("/api/host/tuning/apply")
+def host_tuning_apply(req: TuningApply, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action("Ajuste aplicado. Confira o registro do servidor.", host_admin.apply_tuning, actor["username"], req.id)
+
+
+class OrphanDelete(HostConfirm):
+    name: str
+
+
+@app.post("/api/host/orphans/delete")
+def host_orphan_delete(req: OrphanDelete, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"Pasta {req.name} apagada.", host_admin.delete_orphan, actor["username"], req.name)
+
+
+import host_storage
+
+
+class UnifyMove(HostConfirm):
+    path: str
+
+
+@app.get("/api/host/storage")
+def host_storage_view(request: Request):
+    _require_admin(request)
+    try:
+        return {"folders": host_storage.metadata(), "unify": host_storage.unify_plan()}
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except docker.errors.DockerException:
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+
+
+@app.post("/api/host/unify/apply")
+def host_unify_apply(req: UnifyMove, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"Pasta {req.path} movida para /srv/stacks.", host_storage.unify_apply, actor["username"], req.path)
+
+
 # --- Atualização do próprio VerticeLab pelas releases (ver panel_update.py) ---
 
 class PanelInstall(HostConfirm):
     tag: str
+
+
+# --- União de volumes com mergerfs (ver host_union.py). Só administrador; montar e desmontar pedem a senha ---
+
+class UnionPlan(BaseModel):
+    branches: list[str]
+    target: str
+
+
+class UnionMount(UnionPlan, HostConfirm):
+    token: str
+
+
+class UnionUnmount(HostConfirm):
+    target: str
+
+
+@app.get("/api/host/union")
+def host_union_state(request: Request):
+    _require_admin(request)
+    try:
+        return host_union.state()
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@app.post("/api/host/union/plan")
+def host_union_plan(req: UnionPlan, request: Request):
+    _require_admin(request)
+    try:
+        return host_union.plan(req.branches, req.target)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/host/union/mount")
+def host_union_mount(req: UnionMount, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(
+        f"União criada em {req.target}.", lambda: host_union.mount(actor["username"], req.branches, req.target, req.token)
+    )
+
+
+@app.post("/api/host/union/unmount")
+def host_union_unmount(req: UnionUnmount, request: Request):
+    actor = _confirm_admin(request, req.password)
+    return _host_action(f"União desfeita em {req.target}.", host_union.unmount, actor["username"], req.target)
 
 
 @app.get("/api/host/panel-update")
@@ -1625,157 +1948,10 @@ def host_power(req: PowerRequest, request: Request):
     return _host_action(done, host_admin.power, actor["username"], req.action)
 
 
-# --- Arquivos do servidor (só administradores, ver host_files.py) ---
-
-class FileRoots(HostConfirm):
-    roots: list[str]
-
-
-class FileContent(BaseModel):
-    path: str
-    content: str
-    version: Optional[str] = None  # None grava por cima, depois de a pessoa confirmar
-
-
-class FileCreate(BaseModel):
-    path: str
-    kind: Literal["file", "dir"]
-
-
-class FileRename(BaseModel):
-    path: str
-    name: str
-
-
-class FileDelete(BaseModel):
-    path: str
-    confirm: str  # nome do item, para um pedido errado não apagar outra coisa
-
-
+# Arquivos do servidor: rotas em files_api.py; o erro de arquivo vale para o app inteiro.
 @app.exception_handler(host_files.FilesError)
 def files_error(request: Request, exc: host_files.FilesError):
     return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=exc.status)
-
-
-def _file_change(actor: dict, action: str, fn, *args):
-    """Registra na auditoria o que mudou no servidor e o que falhou."""
-    try:
-        result = fn(*args)
-    except host_files.FilesError as exc:
-        host_admin.record(actor["username"], action, f"falhou: {exc}")
-        raise
-    host_admin.record(actor["username"], action, "aceito")
-    return result
-
-
-@app.get("/api/files/roots")
-def files_roots(request: Request):
-    _require_admin(request)
-    return {"roots": host_files.roots(), "bases": host_files.BASES, "upload_limit": host_files.UPLOAD_LIMIT}
-
-
-@app.put("/api/files/roots")
-def files_set_roots(req: FileRoots, request: Request):
-    actor = _confirm_admin(request, req.password)
-    action = f"liberar pastas em Arquivos: {', '.join(req.roots) or 'nenhuma'}"
-    return {"roots": _file_change(actor, action, host_files.set_roots, req.roots)}
-
-
-@app.get("/api/files")
-def files_list(path: str, request: Request):
-    _require_admin(request)
-    return host_files.list_dir(path)
-
-
-@app.get("/api/files/content")
-def files_read(path: str, request: Request):
-    _require_admin(request)
-    return host_files.read_text(path)
-
-
-@app.put("/api/files/content")
-def files_write(req: FileContent, request: Request):
-    actor = _require_admin(request)
-    return _file_change(actor, f"editar arquivo {req.path}", host_files.write_text, req.path, req.content, req.version)
-
-
-@app.post("/api/files/create")
-def files_create(req: FileCreate, request: Request):
-    actor = _require_admin(request)
-    action = f"criar {'pasta' if req.kind == 'dir' else 'arquivo'} {req.path}"
-    return {"path": _file_change(actor, action, host_files.create, req.path, req.kind)}
-
-
-# O conteúdo vem de fora do painel: o navegador não pode adivinhar o tipo nem rodar nada dele.
-UNTRUSTED_HEADERS = {
-    "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; sandbox",
-    "Cache-Control": "no-store",
-}
-
-
-@app.get("/api/files/image")
-def files_image(path: str, request: Request):
-    _require_admin(request)
-    data, media_type = host_files.image(path)
-    return Response(data, media_type=media_type, headers=UNTRUSTED_HEADERS)
-
-
-class FileDownload(StreamingResponse):
-    """Fecha o conteúdo mesmo se a pessoa cancelar o download: isso remove o container auxiliar."""
-
-    def __init__(self, content, **options):
-        super().__init__(content, **options)
-        self.content = content
-
-    async def __call__(self, scope, receive, send) -> None:
-        try:
-            await super().__call__(scope, receive, send)
-        finally:
-            # Em outra thread, sem esperar: uma requisição cancelada não pode mais usar await.
-            threading.Thread(target=self.content.close, daemon=True).start()
-
-
-@app.get("/api/files/download")
-def files_download(path: str, request: Request):
-    actor = _require_admin(request)
-    size, content = _file_change(actor, f"baixar arquivo {path}", host_files.download, path)
-    name = quote(path.rsplit("/", 1)[-1], safe="")
-    headers = {**UNTRUSTED_HEADERS, "Content-Length": str(size), "Content-Disposition": f"attachment; filename*=UTF-8''{name}"}
-    return FileDownload(content, media_type="application/octet-stream", headers=headers)
-
-
-@app.put("/api/files/upload")
-async def files_upload(path: str, request: Request, overwrite: bool = False):
-    """O corpo é o próprio arquivo. Fica em disco no container só até ir para o servidor."""
-    actor = await run_in_threadpool(_require_admin, request)
-    host_files.allowed(path, inside=True)
-    size = 0
-    with tempfile.TemporaryFile() as spool:
-        async for chunk in request.stream():
-            size += len(chunk)
-            if size > host_files.UPLOAD_LIMIT:
-                raise HTTPException(status_code=413, detail="O painel envia arquivos de até 1 GB.")
-            await run_in_threadpool(spool.write, chunk)
-        spool.seek(0)
-        action = f"{'substituir' if overwrite else 'enviar'} arquivo {path}"
-        await run_in_threadpool(_file_change, actor, action, host_files.upload, path, spool, size, overwrite)
-    return {"status": "ok"}
-
-
-@app.post("/api/files/rename")
-def files_rename(req: FileRename, request: Request):
-    actor = _require_admin(request)
-    return {"path": _file_change(actor, f"renomear {req.path} para {req.name}", host_files.rename, req.path, req.name)}
-
-
-@app.post("/api/files/delete")
-def files_delete(req: FileDelete, request: Request):
-    actor = _require_admin(request)
-    if req.confirm != req.path.rsplit("/", 1)[-1]:
-        raise HTTPException(status_code=400, detail="Confirme o nome do item que será apagado.")
-    _file_change(actor, f"apagar {req.path}", host_files.delete, req.path)
-    return {"status": "ok"}
 
 
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
@@ -2251,7 +2427,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2261,6 +2437,10 @@ class WidgetNote(BaseModel):
     rev: int
     title: str = ""
     text: str = ""
+
+
+class WidgetSpan(BaseModel):
+    span: Literal[1, 2]
 
 
 class WidgetOrder(BaseModel):
@@ -2276,6 +2456,29 @@ def _widget_call(fn, *args):
         raise HTTPException(status_code=400, detail=str(exc))
     except OSError:
         raise HTTPException(status_code=507, detail="Não foi possível gravar no servidor. Confira o espaço em disco.")
+
+
+class HomeLayoutGroup(BaseModel):
+    id: str = Field(max_length=40)
+    name: str = Field(max_length=200)
+    keys: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
+
+
+class HomeLayoutSave(BaseModel):
+    order: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
+    groups: list[HomeLayoutGroup] = Field(default_factory=list, max_length=home_layout.MAX_GROUPS)
+
+
+@app.get("/api/home-layout")
+def home_layout_get(request: Request):
+    return home_layout.read(_require_session(request)["username"])
+
+
+@app.put("/api/home-layout")
+def home_layout_put(req: HomeLayoutSave, request: Request):
+    user = _require_session(request)["username"]
+    groups = [g.model_dump() for g in req.groups]
+    return _widget_call(home_layout.save, user, req.order, groups)
 
 
 @app.get("/api/widgets")
@@ -2318,6 +2521,12 @@ async def widgets_weather(widget_id: str, request: Request):
 @app.put("/api/widgets/{widget_id}/place")
 def widgets_place(widget_id: str, req: WidgetPlace, request: Request):
     return _widget_call(home_widgets.set_place, _require_session(request)["username"], widget_id, req.model_dump())
+
+
+@app.put("/api/widgets/{widget_id}/span")
+def widgets_span(widget_id: str, req: WidgetSpan, request: Request):
+    """Largura do widget no Início: 1 (normal) ou 2 (linha inteira)."""
+    return _widget_call(home_widgets.set_span, _require_session(request)["username"], widget_id, req.span)
 
 
 @app.put("/api/widgets/{widget_id}/note")
@@ -2373,6 +2582,144 @@ def auth_recover_confirm(req: RecoverConfirm, tasks: BackgroundTasks):
     return {"status": "ok"}
 
 
+class ImportRequest(BaseModel):
+    inspect: str = Field(max_length=5_000_000)  # saída do docker inspect da máquina antiga
+    apps: list[str] = []  # só para publicar: os app_id escolhidos na tela
+    accept_risks: bool = False
+    parar_origem: bool = False  # para o container antigo antes de copiar (o corte)
+
+
+def _import_plan(text: str) -> dict:
+    try:
+        return importer.plan(importer.parse(text))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/import/preview")
+def import_preview(req: ImportRequest, request: Request):
+    """Só lê: mostra o que seria importado, sem senhas. Não publica nem copia nada."""
+    _require_admin(request)
+    return importer.public_view(_import_plan(req.inspect))
+
+
+class ImportSsh(BaseModel):
+    host: str = Field(max_length=253)
+    user: str = Field(max_length=32)
+    port: int = Field(default=22, ge=1, le=65535)
+    apps: list[str] = []
+    accept_risks: bool = False
+    parar_origem: bool = False  # para o container antigo antes de copiar (o corte)
+
+
+IMPORT_KEY = Path(os.getenv("IMPORT_SSH_KEY", "/app/data/import_key"))
+
+
+def _import_ssh_plan(req: ImportSsh) -> dict:
+    if not IMPORT_KEY.is_file():
+        raise HTTPException(status_code=400, detail="Sem chave SSH para importar: cadastre a chave em Configurações > Avançadas")
+    try:
+        containers = importer.read_ssh(req.host, req.user, req.port, str(IMPORT_KEY))
+        return importer.plan(containers)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+class ImportKey(BaseModel):
+    key: str = Field(max_length=16_384)  # chave privada OpenSSH; só o administrador grava
+
+
+@app.get("/api/import/key")
+def import_key_status(request: Request):
+    """Diz só se há chave cadastrada. O conteúdo nunca volta para a tela."""
+    _require_admin(request)
+    return {"configured": IMPORT_KEY.is_file()}
+
+
+@app.put("/api/import/key")
+def import_key_save(req: ImportKey, request: Request):
+    _require_admin(request)
+    key = req.key.strip() + "\n"
+    if not key.startswith("-----BEGIN ") or "PRIVATE KEY-----" not in key:
+        raise HTTPException(status_code=400, detail="Cole a chave privada inteira (começa com -----BEGIN)")
+    IMPORT_KEY.parent.mkdir(parents=True, exist_ok=True)
+    tmp = IMPORT_KEY.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(key)
+    os.replace(tmp, IMPORT_KEY)
+    _log_activity("importar", "chave SSH de importação cadastrada")
+    return {"configured": True}
+
+
+@app.delete("/api/import/key")
+def import_key_remove(request: Request):
+    _require_admin(request)
+    IMPORT_KEY.unlink(missing_ok=True)
+    _log_activity("importar", "chave SSH de importação removida")
+    return {"configured": False}
+
+
+@app.post("/api/import/ssh/preview")
+def import_ssh_preview(req: ImportSsh, request: Request):
+    """Lê a máquina antiga por SSH (só leitura) e mostra o plano, sem senhas."""
+    _require_admin(request)
+    return importer.public_view(_import_ssh_plan(req))
+
+
+@app.post("/api/import/ssh/apply")
+def import_ssh_apply(req: ImportSsh, request: Request):
+    """Publica os apps escolhidos, como /api/import/apply. Copie os dados antes com o roteiro."""
+    _require_admin(request)
+    result = _import_ssh_plan(req)
+    chosen = [e for e in result["apps"] if e["status"] == "pronto" and e["app_id"] in set(req.apps)]
+    if not chosen:
+        raise HTTPException(status_code=400, detail="Nenhum app pronto para importar foi escolhido")
+    source = f"{req.user.strip()}@{req.host.strip()}"
+    key_text = IMPORT_KEY.read_text(encoding="utf-8")
+    published, failed = [], []
+    for entry in chosen:
+        # Primeiro os dados, depois o app: o deploy só sobe com as pastas já preenchidas.
+        try:
+            importer.run_transfer(docker.from_env(), entry, source, req.port, key_text, req.parar_origem)
+        except ValueError as exc:
+            failed.append({"app": entry["app_id"], "motivo": str(exc)})
+            continue
+        except Exception as exc:
+            failed.append({"app": entry["app_id"], "motivo": f"Não deu para copiar os dados: {exc}"})
+            continue
+        try:
+            publish_app(PublishRequest(**entry["publish"], accept_risks=req.accept_risks), request)
+            published.append(entry["app_id"])
+        except HTTPException as exc:
+            failed.append({"app": entry["app_id"], "motivo": exc.detail})
+    _log_activity("importar", f"{len(published)} app(s) importados por SSH de outro servidor")
+    return {"publicados": published, "falhas": failed}
+
+
+@app.post("/api/import/apply")
+def import_apply(req: ImportRequest, request: Request):
+    """Publica os apps escolhidos pelo mesmo caminho da Loja. Os dados devem estar copiados antes (copy_script)."""
+    _require_admin(request)
+    result = _import_plan(req.inspect)
+    wanted = set(req.apps)
+    chosen = [e for e in result["apps"] if e["status"] == "pronto" and e["app_id"] in wanted]
+    if not chosen:
+        raise HTTPException(status_code=400, detail="Nenhum app pronto para importar foi escolhido")
+    published, failed = [], []
+    for entry in chosen:
+        if entry["data"]:
+            failed.append({"app": entry["app_id"], "motivo": "Tem pastas de dados: importe por SSH, para copiar os dados antes de publicar."})
+            continue
+        try:
+            publish_app(PublishRequest(**entry["publish"], accept_risks=req.accept_risks), request)
+            published.append(entry["app_id"])
+        except HTTPException as exc:
+            failed.append({"app": entry["app_id"], "motivo": exc.detail})
+    _log_activity("importar", f"{len(published)} app(s) importados de outro servidor")
+    return {"publicados": published, "falhas": failed}
+
+
 @app.get("/api/apps")
 def list_apps():
     """Apps conhecidos: pastas de stacks no repositório GitOps e containers rodando no Docker.
@@ -2418,6 +2765,22 @@ def app_gitops(name: str):
     # Mesmo cache de 5 s de /api/containers: listar o Docker sem cache leva ~27 s com 100+ containers.
     containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
     running = next((c for c in containers if c["name"] == name), None)
+    # Todos os containers do app (o projeto do Compose), com o papel de cada um para a tela agrupar.
+    members = [c for c in containers if c["project"] == name]
+    if running and running not in members:
+        members.append(running)
+    resources = sorted(
+        (
+            {
+                "name": c["name"],
+                "image": c["image"],
+                "status": c["status"],
+                "role": app_control.container_role(c["name"], name, c.get("service", ""), c["image"]),
+            }
+            for c in members
+        ),
+        key=lambda c: (app_control.ROLE_ORDER.index(c["role"]), c["name"]),
+    )
 
     commits: list[dict] = []
     commits_error = ""
@@ -2471,11 +2834,47 @@ def app_gitops(name: str):
             "error": commits_error,
         },
         "runtime": running,
+        "containers": resources,
         "drift": drift,
         "timeline": {"commits": commits, "activity": activity},
         "last_deploy": last_deploy,
         "backup": app_backup.summary(name),
     }
+
+
+@app.get("/api/apps/{name}/compose")
+def app_compose(name: str, request: Request):
+    """docker-compose.yml publicado do app, para a aba YAML. Só administrador: o arquivo traz as variáveis do app."""
+    _require_admin(request)
+    if not PUBLISH_ID_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _ensure_apps_repo()
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"{name} não está no repositório de apps.")
+    text = path.read_text(encoding="utf-8")
+    current = app_options.read(text, name, _app_details(name).get("volumes", []), DOMAIN) or {}
+    return {"app": name, "compose": text, "port": current.get("port") or 80}
+
+
+@app.get("/api/apps/{name}/diagnosis")
+async def app_diagnosis_view(name: str, request: Request):
+    """Por que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada."""
+    _require_session(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    routes = (await get_traefik_routes()).get("routes", [])
+    update_available = False
+    try:
+        update_available = any(a["app"] == name and a["available"] for a in app_update.overview()["apps"])
+    except Exception:
+        pass  # Sem o repositório de apps, o diagnóstico segue sem o aviso de versão.
+    try:
+        facts = await run_in_threadpool(lambda: app_diagnosis.gather(docker.from_env(), name, routes, update_available))
+    except docker.errors.DockerException as exc:
+        print(f"[diagnóstico] Docker: {exc}", flush=True)
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+    return app_diagnosis.diagnose(facts)
 
 
 @app.get("/api/apps/{name}/options")
@@ -2488,6 +2887,33 @@ def app_install_options(name: str, request: Request):
     _ensure_apps_repo()
     current = app_options.read(path.read_text(encoding="utf-8"), name, _app_details(name).get("volumes", []), DOMAIN) if path.exists() else None
     return {"published": current is not None, "current": current}
+
+
+@app.get("/api/apps/{name}/compose")
+def app_compose_text(name: str, request: Request):
+    """O docker-compose.yml publicado, antes de recriar o app. Só leitura."""
+    _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    _ensure_apps_repo()
+    path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Este app não tem docker-compose.yml publicado.")
+    return {"app": name, "yaml": path.read_text(encoding="utf-8")}
+
+
+@app.get("/api/apps/{name}/diagnostico")
+def app_diagnosis(name: str, request: Request):
+    """Por que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada."""
+    _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    try:
+        container = docker.from_env().containers.get(name)
+    except docker.errors.NotFound:
+        return {"status": "missing", "problemas": []}
+    logs = container.logs(tail=300).decode("utf-8", "replace")
+    return {"status": container.status, "problemas": app_problems.diagnose(logs, container.status)}
 
 
 @app.get("/api/apps/{name}/diff")
@@ -2623,6 +3049,28 @@ def _validate_publish_request(req: PublishRequest) -> None:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+def _data_root(req: PublishRequest) -> str:
+    """Pasta dos dados do app. Só aceita volume que existe e pode ser escrito."""
+    install = req.install_volume or ""
+    data = install if req.data_volume is None else req.data_volume
+    known = {v["mount"]: v for v in host_disks.install_volumes()}
+    for volume in {install, data} - {"", "/"}:
+        if volume not in known:
+            raise HTTPException(status_code=400, detail=f"O volume {volume} não está disponível neste servidor.")
+        if known[volume]["read_only"]:
+            raise HTTPException(status_code=400, detail=f"O volume {volume} está só para leitura.")
+    return app_data.root_for(data)
+
+
+@app.get("/api/host/volumes")
+def host_volumes_view(request: Request):
+    _require_admin(request)
+    try:
+        return {"volumes": host_disks.install_volumes()}
+    except OSError:
+        raise HTTPException(status_code=502, detail="Não foi possível ler os volumes do servidor.")
+
+
 def _data_folders(req: PublishRequest) -> list[str]:
     folders = app_data.clean(req.volumes if req.volumes is not None else _known_app(req.app_id).get("volumes", DEFAULT_VOLUMES))
     # Pasta do servidor escolhida pela pessoa ocupa o lugar da pasta de dados.
@@ -2636,8 +3084,7 @@ def _kept_mounts(req: PublishRequest) -> dict[str, str]:
     if req.options is None:
         return current
     chosen = {f.container.strip().rstrip("/") for f in req.options.host_folders}
-    own = f"{app_data.STACKS_DIR}/{req.app_id}/"
-    return {path: host for path, host in current.items() if host.startswith(own) and path not in chosen}
+    return {path: host for path, host in current.items() if app_data.is_own(host, req.app_id) and path not in chosen}
 
 
 def _published_mounts(app_id: str) -> dict[str, str]:
@@ -2792,9 +3239,11 @@ def _build_app_compose(req: PublishRequest) -> str:
         if req.with_postgres
         else ""
     )
-    net_block = "networks:\n  proxy:\n    external: true\n  internal:\n    driver: bridge\n" if req.with_postgres else "networks:\n  proxy:\n    external: true\n"
-    app_nets = "      - proxy\n      - internal" if req.with_postgres else "      - proxy"
     opts = req.options or app_options.Options()
+    extra = app_options.extra_network(opts)  # rede que já existe no servidor, além da proxy
+    net_block = "networks:\n  proxy:\n    external: true\n" + (f"  {extra}:\n    external: true\n" if extra else "")
+    net_block += "  internal:\n    driver: bridge\n" if req.with_postgres else ""
+    app_nets = "\n".join(f"      - {name}" for name in ["proxy", *([extra] if extra else []), *(["internal"] if req.with_postgres else [])])
     on_host = opts.network == "host"
     if on_host:
         expose = ""  # O app abre as portas direto no servidor; o Traefik não o alcança por nome.
@@ -2822,10 +3271,12 @@ def _build_app_compose(req: PublishRequest) -> str:
       - "{_app_host_port(req)}:{_direct_container_port(req)}"
 {app_options.port_lines(opts)}"""
     network = "    network_mode: host\n" if on_host else f"    networks:\n{app_nets}\n"
-    folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req))
+    folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req), _data_root(req))
     volumes = "".join(f"      - {host}:{path}\n" for path, host in folders.items()) + app_options.folder_lines(opts)
     volumes_block = f"    volumes:\n{volumes}" if volumes else ""
-    compose_content = req.custom_compose or f"""{"" if on_host else net_block + chr(10)}services:
+    if req.custom_compose:
+        return _fill_address(req, app_options.repair_yaml(req.custom_compose)[0])  # YAML colado com quebras de linha
+    compose_content = f"""{"" if on_host else net_block + chr(10)}services:
   {req.app_id}:
     image: {req.image}
     container_name: {req.app_id}
@@ -2861,9 +3312,46 @@ def _app_url(req: PublishRequest, compose: str) -> str:
     return f"{scheme}://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{ports[0]}"
 
 
+def _image_user(compose: str) -> str:
+    """Usuário que a imagem do app roda (Config.User), se a imagem já estiver no servidor. Vazio se não souber."""
+    for service in app_options.services(compose).values():
+        image = str(service.get("image") or "")
+        if not image or "$" in image:
+            continue
+        try:
+            return str(docker.from_env(timeout=15).images.get(image).attrs.get("Config", {}).get("User") or "")
+        except Exception:
+            return ""
+    return ""
+
+
+def _app_user(app_id: str, compose: str) -> str:
+    """Usuário do app: o do catálogo, ou o que a imagem declara."""
+    return _app_details(app_id).get("user", "") or _image_user(compose)
+
+
+def _data_owner_warning(app_id: str, compose: str) -> str:
+    """Pastas de dados com conteúdo que não pertencem ao usuário do app: ele pode não iniciar (PermissionError)."""
+    user = _app_user(app_id, compose)
+    numeric = re.fullmatch(r"(\d+)(?::\d+)?", user.strip())
+    if not numeric:
+        return ""  # nome de usuário ou nada: não dá para conferir o dono daqui
+    wrong = []
+    for folder in app_data.service_mounts(compose, app_id).values():
+        try:
+            if os.stat(folder).st_uid != int(numeric[1]) and os.listdir(folder):
+                wrong.append(folder)
+        except OSError:
+            continue  # ainda não existe, ou não dá para ler: a criação cuida dela
+    if not wrong:
+        return ""
+    return (f"As pastas {', '.join(wrong)} não pertencem ao usuário {user} que a imagem usa. "
+            f"O app pode não iniciar. Ajuste com: sudo chown -R {user} {' '.join(wrong)}")
+
+
 def _prepare_app_folders(app_id: str, compose: str) -> str:
     """Apps que não rodam como root só gravam em pastas deles. Devolve um aviso se não conseguir."""
-    user = _app_details(app_id).get("user", "")
+    user = _app_user(app_id, compose)
     if not user:
         return ""
     try:
@@ -2898,6 +3386,29 @@ def preview_publish(req: PublishRequest):
     }
 
 
+def _network_exists(name: str) -> bool:
+    client = _registry_client()
+    if client is None:
+        return True  # sem o Docker não dá para conferir; a instalação acusa se faltar
+    try:
+        client.networks.get(name)
+        return True
+    except docker.errors.NotFound:
+        return False
+    except docker.errors.DockerException:
+        return True
+
+
+@app.get("/api/host/networks")
+def list_networks():
+    """Redes Docker deste servidor, para escolher a rede do app. A proxy é a do Traefik e vem como padrão."""
+    client = _registry_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail="O Docker não respondeu. Não dá para listar as redes.")
+    names = sorted(n.name for n in client.networks.list() if n.name not in ("none", "host"))
+    return {"networks": names, "default": "proxy" if "proxy" in names else ""}
+
+
 def _registry_client():
     try:
         return docker.from_env(timeout=15)
@@ -2915,6 +3426,13 @@ def _publish_data_warning(req: PublishRequest) -> Optional[dict]:
 def _check_compose(req: PublishRequest, compose: str) -> dict:
     """Erros e avisos do compose. No editado à mão confere também portas e pastas, que o formulário já garante."""
     checked = compose_check.check(compose, req.app_id)
+    if not checked["errors"]:
+        owner = _data_owner_warning(req.app_id, compose)
+        if owner:
+            checked["warnings"].append({"line": None, "message": owner})
+    extra = app_options.extra_network(req.options) if req.options else ""
+    if extra and not checked["errors"] and not _network_exists(extra):
+        checked["errors"].append({"line": None, "message": f"A rede {extra} não existe neste servidor. Escolha outra na lista de redes."})
     low = compose_check.low_disk(shutil.disk_usage("/"))  # no container, "/" fica no disco das imagens do Docker
     if low:
         checked["warnings"].insert(0, {"line": None, "message": low})
@@ -3007,7 +3525,7 @@ def publish_app(req: PublishRequest, request: Request):
 
     folder_warning = "" if req.custom_compose and not req.options else _prepare_app_folders(req.app_id, compose_content)
     with DEPLOYS.preparing(req.app_id):
-        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id, secrets)
+        komodo_warnings, update_id = _komodo_sync_and_deploy(req.app_id, secrets, req.server)
 
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
@@ -3240,11 +3758,14 @@ def app_redeploy(name: str, request: Request, req: ApplyVersionRequest = ApplyVe
         if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
             raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
         _check_data_risk(name, "HEAD", req.accept_data_loss)
+        # Recriar também confere o dono das pastas de dados: é o que corrige o app que não consegue gravar.
+        folder_warning = _prepare_app_folders(name, (REPO_DIR / APPS_DIR / name / "docker-compose.yml").read_text(encoding="utf-8"))
         warnings, update_id = _komodo_sync_and_deploy(name)
     if warnings:
         raise HTTPException(status_code=502, detail="O Komodo não aceitou o pedido: " + "; ".join(warnings))
     _log_activity("app", f"{name} reaplicado a partir do Git")
-    return {"status": "ok", "message": f"{name} enviado ao Komodo.", "update_id": update_id}
+    message = f"{name} enviado ao Komodo." + (f" {folder_warning}" if folder_warning else "")
+    return {"status": "ok", "message": message, "update_id": update_id}
 
 
 @app.post("/api/apps/{name}/history/{direction}")
@@ -3331,6 +3852,7 @@ def _version_of_backup(app: str, backup: dict, actor: str) -> str:
 
 
 app.include_router(backup_api.router(_require_admin, _confirm_admin, _version_of_backup))
+app.include_router(files_api.router(_require_admin, _confirm_admin))
 
 
 class _AppsGit:
@@ -3421,6 +3943,44 @@ def start_app_backups():
     app_update.start(_AppsGit(), _log_activity)
     app_backup.start(_log_activity, DEPLOYS.is_running, _git_version)
     panel_update.start()
+
+
+class ServerCreate(BaseModel):
+    name: str
+    address: str  # https://IP-ou-domínio:8120 do periphery do outro servidor
+
+
+# Servidores do Komodo: só administrador (rota fora de app/access.py fica fechada para o usuário comum).
+@app.get("/api/servidores")
+def list_servers_route():
+    try:
+        return {"servers": komodo_setup.list_servers()}
+    except (admin_sync.KomodoError, httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+
+
+@app.post("/api/servidores")
+def add_server_route(req: ServerCreate):
+    try:
+        server_id = komodo_setup.add_server(req.name, req.address)
+    except admin_sync.KomodoError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except (httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+    _log_activity("servidor", f"{req.name} cadastrado")
+    return {"id": server_id}
+
+
+@app.delete("/api/servidores/{server_ref}")
+def remove_server_route(server_ref: str):
+    try:
+        komodo_setup.remove_server(server_ref)
+    except admin_sync.KomodoError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except (httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+    _log_activity("servidor", f"{server_ref} removido do Komodo")
+    return {"ok": True}
 
 
 class RemoveAppRequest(BaseModel):
@@ -3830,7 +4390,7 @@ def _sync_panels(username: str, password: str, previous: str = "") -> list[str]:
         user = authn.check_credentials(username, password)
         if not user or user["must_change_password"] or not authn.is_main_admin(username):
             return []
-        warnings = admin_sync.sync_admin_password(password, previous)
+        warnings = admin_sync.sync_admin_password(username, password, previous)
     for warning in warnings:
         _log_activity("auth", warning)
         print(f"[senha] {warning}", flush=True)

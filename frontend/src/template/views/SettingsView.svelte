@@ -6,6 +6,8 @@
   import SessionModule from './settings/SessionModule.svelte';
   import UsersModule from './settings/UsersModule.svelte';
   import ServicesModule from './settings/ServicesModule.svelte';
+  import WidgetsModule from './settings/WidgetsModule.svelte';
+  import NetworkDiagramModule from './settings/NetworkDiagramModule.svelte';
   import NotificationsModule from './settings/NotificationsModule.svelte';
   import AlertRulesModule from './settings/AlertRulesModule.svelte';
   import CloudflareModule from './settings/CloudflareModule.svelte';
@@ -14,6 +16,7 @@
   import BackupModule from './settings/BackupModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
+  import ImportModule from './settings/ImportModule.svelte';
   import { SETTINGS_SECTIONS } from '../settings-sections.js';
   import { settingsSection } from '../store.js';
 
@@ -75,6 +78,10 @@
         <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
       {:else if current === 'servicos'}
         <ServicesModule />
+      {:else if current === 'rede'}
+        <NetworkDiagramModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+      {:else if current === 'widgets'}
+        <WidgetsModule onError={(m) => (err = m)} />
       {:else if current === 'notificacoes'}
         <NotificationsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         {#if me?.role === 'admin'}<AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />{/if}
@@ -87,6 +94,8 @@
       {:else if current === 'administracao'}
         <HostModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <ResetModule onError={(m) => (err = m)} />
+      {:else if current === 'avancadas'}
+        <ImportModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {/if}
     </div>
   </div>

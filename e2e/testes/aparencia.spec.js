@@ -44,7 +44,7 @@ test('recusa um arquivo que não é imagem', async ({ page }) => {
 });
 
 test('troca o idioma da conta e volta', async ({ page }) => {
-  await abrirAjustes(page, 'Geral');
+  await abrirAjustes(page, 'Conta e idioma');
   await page.getByRole('combobox').selectOption('en');
   try {
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
@@ -53,10 +53,4 @@ test('troca o idioma da conta e volta', async ({ page }) => {
     await page.getByRole('combobox').selectOption('pt-BR');
   }
   await expect(page.getByRole('heading', { name: 'Configurações', level: 1 })).toBeVisible();
-});
-
-test('a tela de componentes abre', async ({ page }) => {
-  await abrirInicio(page);
-  await irPara(page, 'UI Kit');
-  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
 });

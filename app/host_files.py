@@ -187,6 +187,18 @@ def list_dir(path: str) -> dict:
     return {"path": str(target), "entries": entries, "truncated": header["truncated"]}
 
 
+def tree_size(path: str) -> dict:
+    target = allowed(path)
+    header, _ = _call(target, {"op": "size"}, timeout=180)
+    return {"bytes": header["bytes"], "files": header["files"], "partial": header["partial"]}
+
+
+def duplicates(path: str) -> dict:
+    target = allowed(path)
+    header, _ = _call(target, {"op": "dupes"}, timeout=600)
+    return {k: header[k] for k in ("groups", "total", "wasted", "partial")}
+
+
 def read_text(path: str) -> dict:
     target = allowed(path, inside=True)
     header, data = _call(target, {"op": "read", "limit": EDIT_LIMIT})
@@ -272,3 +284,37 @@ def rename(path: str, name: str) -> str:
 
 def delete(path: str) -> None:
     _call(_movable(path), {"op": "delete"}, write=True, timeout=300)
+
+
+class _Stream:
+    """Lê o conteúdo de download() em pedaços, para o upload usar sem guardar o arquivo inteiro."""
+
+    def __init__(self, chunks: Iterator[bytes]):
+        self.chunks, self.buf = chunks, b""
+
+    def read(self, size: int = -1) -> bytes:
+        while size < 0 or len(self.buf) < size:
+            chunk = next(self.chunks, None)
+            if chunk is None:
+                break
+            self.buf += chunk
+        out = self.buf if size < 0 else self.buf[:size]
+        self.buf = self.buf[len(out):]
+        return out
+
+
+def copy(path: str, dest_dir: str, move: bool = False) -> str:
+    """Copia um arquivo para outra pasta liberada. Com move, apaga a origem só depois de a cópia dar certo.
+    Pastas ficam de fora: copiar uma árvore inteira ainda não é seguro sem uma prévia."""
+    source = _movable(path) if move else allowed(path, inside=True)
+    entries = list_dir(str(source.parent))["entries"]
+    if not any(e["name"] == source.name and e["kind"] == "file" for e in entries):
+        raise FilesError("not_file", 400, "Só dá para copiar ou mover arquivos. Pastas ficam para depois.")
+    target_dir = allowed(dest_dir)
+    if any(e["name"] == source.name for e in list_dir(str(target_dir))["entries"]):
+        raise FilesError("exists", 409, f"Já existe um item chamado {source.name} na pasta de destino.")
+    size, chunks = download(str(source))
+    upload(f"{target_dir}/{source.name}", _Stream(chunks), size, overwrite=False)
+    if move:
+        delete(str(source))
+    return str(target_dir / source.name)

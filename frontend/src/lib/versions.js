@@ -26,9 +26,9 @@ export function diffLines(diff) {
 }
 
 export function historyError(e) {
-  if (e.status === 404) return 'Este app ainda não tem versões no repositório GitOps.';
-  if (e.status === 409) return 'O repositório GitOps ainda não foi configurado ou sincronizado.';
-  if (e.status === 502) return 'O painel não conseguiu baixar o repositório GitOps. Confira o endereço e o token em Configurações → Variáveis.';
+  if (e.status === 404) return 'Este app ainda não tem versões no repositório de apps.';
+  if (e.status === 409) return 'O repositório de apps ainda não foi configurado ou sincronizado.';
+  if (e.status === 502) return 'O painel não conseguiu baixar o repositório de apps. Confira o endereço e o token em Configurações → Domínio e chaves.';
   return `Não foi possível ler as versões: ${e.message}`;
 }
 

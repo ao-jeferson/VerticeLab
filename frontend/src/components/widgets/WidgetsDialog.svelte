@@ -1,6 +1,6 @@
 <script>
   // Adiciona, ordena e remove os widgets do Início. Com city, só troca a cidade daquele widget.
-  import { ArrowDown, ArrowUp, CloudSun, Container, StickyNote, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, Clock, CloudSun, Container, Hourglass, Maximize2, Minimize2, StickyNote, Trash2 } from 'lucide-svelte';
   import Modal from '../Modal.svelte';
   import CityPicker from './CityPicker.svelte';
   import { apiPost } from '../../lib/api.js';
@@ -11,6 +11,8 @@
 
   let adding = '';
   let target = '';
+  let countdownTitle = '';
+  let countdownWhen = '';
   let removing = null;
   let busy = false;
   let error = '';
@@ -23,8 +25,8 @@
     ['service', 'Serviços', $routes.data?.routes ?? []],
   ];
 
-  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['status', 'Container ou serviço', Container]];
-  const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.title || 'Bloco de notas');
+  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['status', 'Container ou serviço', Container]];
+  const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.kind === 'clock' ? 'Relógio' : w.title || (w.kind === 'notes' ? 'Bloco de notas' : 'Contagem'));
   const icon = (w) => ADD.find(([kind]) => kind === w.kind)?.[2] ?? Container;
 
   async function run(action) {
@@ -46,8 +48,13 @@
 
   function choose(kind) {
     error = '';
-    if (kind === 'notes') return add({ kind });
+    if (kind === 'notes' || kind === 'clock') return add({ kind });
     adding = adding === kind ? '' : kind;
+  }
+
+  // Linha inteira ou normal: o widget ocupa a largura toda do Início, ou uma coluna.
+  function setSpan(w) {
+    return run(() => apiPost(`/api/widgets/${w.id}/span`, { span: (w.span ?? 1) === 2 ? 1 : 2 }, 'PUT'));
   }
 
   function move(index, step) {
@@ -78,7 +85,13 @@
         {/each}
       </div>
       {#if full}<p>Você chegou ao limite de {list.length} widgets. Remova um para adicionar outro.</p>{/if}
-      {#if adding === 'weather'}
+      {#if adding === 'countdown'}
+        <form on:submit|preventDefault={() => add({ kind: 'countdown', title: countdownTitle, target: countdownWhen })}>
+          <input class="vl-input" aria-label="Nome da contagem" maxlength="60" placeholder="Ex.: Férias" bind:value={countdownTitle} />
+          <input class="vl-input" type="datetime-local" aria-label="Data e hora da contagem" bind:value={countdownWhen} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !countdownWhen}>Criar contagem</button>
+        </form>
+      {:else if adding === 'weather'}
         <div><CityPicker onPick={(place) => add({ kind: 'weather', place })} {busy} /></div>
       {:else if adding === 'status'}
         <form on:submit|preventDefault={() => add({ kind: target.slice(0, target.indexOf(':')), target: target.slice(target.indexOf(':') + 1) })}>
@@ -99,6 +112,7 @@
           <li>
             <svelte:component this={icon(w)} size={16} />
             <span>{label(w)}</span>
+            <button type="button" class="vl-icon-btn" aria-label={`Largura total de ${label(w)}`} aria-pressed={w.span === 2} disabled={busy} on:click={() => setSpan(w)}>{#if w.span === 2}<Minimize2 size={16} />{:else}<Maximize2 size={16} />{/if}</button>
             <button type="button" class="vl-icon-btn" aria-label={`Subir ${label(w)}`} disabled={busy || i === 0} on:click={() => move(i, -1)}><ArrowUp size={16} /></button>
             <button type="button" class="vl-icon-btn" aria-label={`Descer ${label(w)}`} disabled={busy || i === list.length - 1} on:click={() => move(i, 1)}><ArrowDown size={16} /></button>
             <button type="button" class="vl-icon-btn" aria-label={`Remover ${label(w)}`} disabled={busy} on:click={() => remove(w)}><Trash2 size={16} /></button>
