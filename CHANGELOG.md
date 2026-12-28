@@ -5,6 +5,30 @@
 - **Documentação:** a árvore de pastas do README (pt-BR e inglês) reflete o repositório atual, e o diagrama de fluxo não mostra mais entidades HTML na legenda.
 
 
+## v4.6.0-rc.1 — candidata, 28/12/2026
+
+Candidata para conferência na VM. Ainda não é a versão estável.
+
+### Resumo
+- **Por que o app parou:** o painel do app mostra a causa, lida no log do container, com os passos para corrigir: pelo formulário da Loja, pelo YAML ou pelo botão Recriar.
+- **Recriar com o YAML à vista:** o botão Recriar mostra o `docker-compose.yml` publicado antes de subir o app de novo. Recriar também ajusta o dono das pastas de dados.
+- **YAML minimizado na Loja:** o `docker-compose.yml` da instalação fica recolhido e só abre com erro de validação ou edição à mão.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores.
+- **Apps que não conseguiam gravar** (como o LibreTranslate, com `PermissionError`): abra o app e clique em Recriar. O painel entrega as pastas ao usuário da imagem.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** os testes automáticos e o build do painel passaram, mas o card "Por que parou" e o Recriar ainda não foram vistos com um app parado de verdade.
+- **Diagnóstico por padrões:** o card reconhece os erros mais comuns do log. Um erro fora desses padrões mostra um guia genérico.
+
+### Novidades
+- **Causa de app parado** (PR #162): card "Por que parou" no painel do app, só para administradores.
+- **Recriar** (PR #162): mostra o YAML publicado antes de confirmar.
+
+### Correções
+- **LibreTranslate** (catálogo PR #5): o app declara o usuário da imagem, e as pastas de dados são entregues a ele.
+
 ## v4.5.0 — 28/12/2026
 
 Versão estável com cópia externa dos backups e limpeza do servidor com pré-visualização.
