@@ -501,6 +501,7 @@ echo "journal=$(du -sb /var/log/journal 2>/dev/null | cut -f1)"
 echo "apt_cache=$(du -sb /var/cache/apt/archives 2>/dev/null | cut -f1)"
 echo "autoremove=$(LC_ALL=C apt-get -s autoremove 2>/dev/null | grep -c '^Remv ')"
 echo "tmp_old=$(find /tmp /var/tmp -xdev -mindepth 1 -mtime +10 2>/dev/null | wc -l)"
+echo "stacks=$(ls -1 /srv/stacks 2>/dev/null | tr '\n' ' ')"
 echo "failed=$(LC_ALL=C systemctl list-units --type=service --state=failed --plain --no-legend --no-pager 2>/dev/null | wc -l)"
 exit 0
 """
@@ -536,6 +537,23 @@ def _tuning_values() -> dict[str, str]:
     return values
 
 
+def orphan_stacks(folders: list[str]) -> list[str]:
+    """Pastas de /srv/stacks que não são de nenhum app instalado nem da plataforma. Só lê: nada é apagado."""
+    import app_removal
+
+    names = set()
+    try:
+        for c in docker.from_env(timeout=60).containers.list(all=True):
+            names.add(c.name)
+            project = (c.labels or {}).get("com.docker.compose.project")
+            if project:
+                names.add(project)
+    except docker.errors.DockerException as exc:
+        print(f"[host] pastas órfãs: Docker indisponível: {exc}", flush=True)
+        return []
+    return sorted(f for f in folders if f not in names and f not in app_removal.RESERVED and app_removal.APP_ID_RE.fullmatch(f))
+
+
 def tuning() -> list[dict]:
     """Sugestões de ajuste do host. Cada item diz se o painel pode aplicá-lo (apply: id) ou só informa."""
     v = _tuning_values()
@@ -552,6 +570,9 @@ def tuning() -> list[dict]:
         items.append({"id": "autoremove", "title": "Pacotes órfãos", "detail": f"{number('autoremove')} pacote(s) que nada mais usa.", "size": None, "apply": True})
     if number("tmp_old"):
         items.append({"id": None, "title": "Arquivos temporários antigos", "detail": f"{number('tmp_old')} item(ns) em /tmp e /var/tmp com mais de 10 dias. Confira antes de apagar; o painel não apaga por ora.", "size": None, "apply": False})
+    orphans = orphan_stacks(v.get("stacks", "").split())
+    if orphans:
+        items.append({"id": None, "title": "Pastas órfãs em /srv/stacks", "detail": f"{len(orphans)} pasta(s) sem app instalado: {', '.join(orphans)}. Confira antes de apagar; o painel não apaga por ora.", "size": None, "apply": False})
     if number("failed"):
         items.append({"id": None, "title": "Serviços com falha", "detail": f"{number('failed')} serviço(s) parado(s) por erro. Veja em Serviços e logs.", "size": None, "apply": False})
     return items
