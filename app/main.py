@@ -432,15 +432,56 @@ def _read_memory() -> tuple[int, int]:
     return total - available, total
 
 
+# Discos físicos: partições e discos virtuais de loop ficam de fora para não contar a mesma leitura duas vezes.
+PHYSICAL_DISK = re.compile(r"^(sd[a-z]+|vd[a-z]+|hd[a-z]+|xvd[a-z]+|nvme\d+n\d+|mmcblk\d+)$")
+DISK_SECTOR = 512
+
+
+def _read_swap() -> float | None:
+    """Porcentagem da swap em uso, ou None quando o servidor não tem swap."""
+    total = free = 0
+    meminfo = HOST_PROC / "meminfo"
+    if meminfo.exists():
+        for line in meminfo.read_text().splitlines():
+            if line.startswith("SwapTotal:"):
+                total = int(line.split()[1])
+            elif line.startswith("SwapFree:"):
+                free = int(line.split()[1])
+    return round(100 * (total - free) / total, 1) if total else None
+
+
+def _read_disk_bytes() -> int:
+    """Bytes lidos e escritos desde o boot, nos discos físicos (/proc/diskstats)."""
+    total = 0
+    stats = HOST_PROC / "diskstats"
+    if stats.exists():
+        for line in stats.read_text().splitlines():
+            fields = line.split()
+            if len(fields) >= 10 and PHYSICAL_DISK.match(fields[2]):
+                total += (int(fields[5]) + int(fields[9])) * DISK_SECTOR
+    return total
+
+
+DISK_LAST: dict = {}  # última leitura, para calcular a taxa entre duas amostras
+
+
 RECORDER = metrics.Recorder(HISTORY)
 
 
 def _record_host(seconds: float, now: float, ifaces: list[dict]) -> None:
     used, total = _read_memory()
     counted = metrics.physical(i["name"] for i in ifaces)
+    disk = _read_disk_bytes()
+    io = None
+    # A taxa só vale entre duas leituras seguidas: depois de uma pausa, ou se o contador voltou, fica vazia.
+    if DISK_LAST and 0 < now - DISK_LAST["t"] < 60 and disk >= DISK_LAST["bytes"]:
+        io = round((disk - DISK_LAST["bytes"]) / (now - DISK_LAST["t"]))
+    DISK_LAST.update(bytes=disk, t=now)
     RECORDER.add(metrics.HOST, {
         "cpu": METRICS["cpu_percent"],
         "memory": 100 * used / total if total else None,
+        "swap": _read_swap(),
+        "io": io,
         "temp": METRICS["cpu_temp_c"],
         "rx": sum(i["rx_bps"] for i in ifaces if i["name"] in counted),
         "tx": sum(i["tx_bps"] for i in ifaces if i["name"] in counted),

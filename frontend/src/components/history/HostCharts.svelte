@@ -29,6 +29,13 @@
     <TimeChart title="Memória" {...frame} top={100} format={percent} series={[{ name: 'Memória', color, ...s.memory }]}>
       {#if s.memory}<Stats items={stats(s.memory, percent)} />{/if}
     </TimeChart>
+    <TimeChart title="Swap" {...frame} top={100} format={percent} series={[{ name: 'Swap', color, ...s.swap }]}
+      note={s.swap ? '' : 'Este servidor não tem swap configurada.'}>
+      {#if s.swap}<Stats items={stats(s.swap, percent)} />{/if}
+    </TimeChart>
+    <TimeChart title="Disco (leitura e escrita)" {...frame} base={1024} band={false} format={rate} series={[{ name: 'Disco', color, ...s.io }]}>
+      {#if s.io}<Stats items={stats(s.io, rate)} />{/if}
+    </TimeChart>
     <TimeChart title="Temperatura do processador" {...frame} format={celsius} series={[{ name: 'Temperatura', color, ...s.temp }]}
       note={s.temp ? '' : 'Este servidor não informa a temperatura do processador. É o normal em máquinas virtuais.'}>
       {#if s.temp}<Stats items={stats(s.temp, celsius)} />{/if}
