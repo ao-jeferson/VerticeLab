@@ -953,11 +953,11 @@ async def get_dns_status():
 
 
 @app.get("/api/containers/{name}/logs")
-def get_container_logs(name: str, tail: int = Query(100, ge=10, le=500)):
+def get_container_logs(name: str, tail: int = Query(100, ge=10, le=5000), full: bool = Query(False)):
     try:
         client = docker.from_env()
         container = client.containers.get(name)
-        logs = container.logs(tail=tail).decode("utf-8", errors="replace")
+        logs = container.logs(tail="all" if full else tail).decode("utf-8", errors="replace")
         return {"name": name, "logs": logs}
     except Exception as exc:
         raise HTTPException(status_code=404, detail=str(exc))
