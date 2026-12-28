@@ -24,6 +24,7 @@
   let chosen = new Set(), bulkConfirm = '', bulkBusy = false; // itens marcados para apagar juntos
   let destination = ''; // pasta de destino para copiar ou mover os itens marcados
   let sizing = false; // conta o tamanho da pasta aberta, que pode levar um tempo
+  let dupes = null, looking = false; // arquivos iguais na pasta aberta, só leitura
 
   async function open(path) {
     const mine = ++request;
@@ -33,7 +34,7 @@
       if (mine !== request) return;
       dir = result;
       filesPath.set(result.path);
-      chosen = new Set(); bulkConfirm = '';
+      chosen = new Set(); bulkConfirm = ''; dupes = null;
     } catch (e) {
       if (mine === request) error = e.message;
     } finally { if (mine === request) loading = false; }
@@ -142,6 +143,15 @@
     finally { sizing = false; }
   }
 
+  // Procura arquivos com o mesmo conteúdo dentro da pasta aberta. Só lê: não apaga nada.
+  async function findDuplicates() {
+    looking = true; error = ''; info = ''; dupes = null;
+    try {
+      dupes = await api(`/api/files/duplicates?path=${encodeURIComponent(dir.path)}`);
+    } catch (e) { error = e.message; }
+    finally { looking = false; }
+  }
+
   onMount(start);
 
   $: shown = dir ? sortEntries(filterEntries(dir.entries, query), sort) : [];
@@ -182,6 +192,7 @@
           <input type="file" multiple hidden bind:this={picker} on:change={picked} />
           <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'file')}><FilePlus size={14} /> Novo arquivo</button>
           <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'dir')}><FolderPlus size={14} /> Nova pasta</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={loading || looking} on:click={findDuplicates}><Copy size={14} /> {looking ? 'Procurando…' : 'Duplicatas'}</button>
           <button type="button" class="vl-btn vl-btn-sm" disabled={loading || sizing} on:click={folderSize}><HardDrive size={14} /> {sizing ? 'Contando…' : 'Tamanho da pasta'}</button>
           <button type="button" class="vl-btn vl-btn-sm" aria-label="Atualizar" title="Atualizar" disabled={loading} on:click={() => open(dir.path)}><RotateCw size={14} /></button>
         </div>
@@ -238,6 +249,21 @@
           </li>
         {/each}
       </ul>
+      {#if dupes}
+        <section class="dupes" aria-label="Arquivos iguais">
+          <div class="bulk">
+            <span>{dupes.total ? `${dupes.total} ${dupes.total === 1 ? 'grupo' : 'grupos'} de arquivos iguais. Dá para liberar ${formatBytes(dupes.wasted)} apagando as cópias.` : 'Nenhum arquivo igual nesta pasta.'}</span>
+            {#if dupes.partial}<small class="muted">A busca parou antes do fim: a pasta tem itens demais.</small>{/if}
+            <button type="button" class="vl-btn vl-btn-sm" on:click={() => (dupes = null)}>Fechar</button>
+          </div>
+          {#each dupes.groups as g (g.paths.join('|'))}
+            <div class="group">
+              <strong>{formatBytes(g.size)} cada</strong>
+              <ul>{#each g.paths as p (p)}<li>{p}</li>{/each}</ul>
+            </div>
+          {/each}
+        </section>
+      {/if}
       {#if !dir.entries.length}<div class="vl-empty"><Folder size={22} /><p>Pasta vazia.</p></div>
       {:else if !shown.length}<p class="muted">Nenhum item com “{query}” nesta pasta.</p>{/if}
       {#if dir.truncated}<p class="muted">A pasta tem itens demais. Mostrando {dir.entries.length} deles.</p>{/if}
@@ -282,6 +308,9 @@
   .bulk-dest { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; color: var(--vl-text-muted); }
   .bulk-dest input { flex: 1; min-width: 0; }
   .pick { width: 16px; height: 16px; margin-left: 8px; flex: none; }
+  .dupes { display: flex; flex-direction: column; gap: 8px; }
+  .group { padding: 8px 12px; border-radius: var(--vl-radius-lg); border: 1px solid var(--vl-border); font-size: 14px; }
+  .group ul { margin: 4px 0 0; padding-left: 18px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .entries.loading { opacity: 0.6; }
   .panel.dragging { outline: 2px dashed var(--vl-accent); outline-offset: -6px; }
   li { display: flex; align-items: center; gap: 6px; padding-right: 40px; }
