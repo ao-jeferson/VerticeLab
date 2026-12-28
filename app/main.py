@@ -1660,6 +1660,20 @@ def host_disk_usage_start(request: Request):
     return disk_usage.view()
 
 
+@app.get("/api/host/disk-usage/files")
+def host_disk_usage_files(request: Request, path: str):
+    _require_admin(request)
+    try:
+        return {"path": path, "files": disk_usage.top_files(path)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except TimeoutError:
+        raise HTTPException(status_code=504, detail="A pasta é grande demais para listar agora. Tente de novo depois.")
+    except docker.errors.DockerException as exc:
+        print(f"[espaço] Docker indisponível: {exc}", flush=True)
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+
+
 @app.get("/api/host/docker")
 def host_docker_usage(request: Request):
     _require_admin(request)
