@@ -37,6 +37,7 @@ import app_route
 import compose_check
 import compose_images
 import app_control
+import app_diagnosis
 import app_icons
 import catalog
 import cloudflare_api
@@ -2790,6 +2791,26 @@ def app_compose(name: str, request: Request):
     text = path.read_text(encoding="utf-8")
     current = app_options.read(text, name, _app_details(name).get("volumes", []), DOMAIN) or {}
     return {"app": name, "compose": text, "port": current.get("port") or 80}
+
+
+@app.get("/api/apps/{name}/diagnosis")
+async def app_diagnosis_view(name: str, request: Request):
+    """Por que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada."""
+    _require_session(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    routes = (await get_traefik_routes()).get("routes", [])
+    update_available = False
+    try:
+        update_available = any(a["app"] == name and a["available"] for a in app_update.overview()["apps"])
+    except Exception:
+        pass  # Sem o repositório de apps, o diagnóstico segue sem o aviso de versão.
+    try:
+        facts = await run_in_threadpool(lambda: app_diagnosis.gather(docker.from_env(), name, routes, update_available))
+    except docker.errors.DockerException as exc:
+        print(f"[diagnóstico] Docker: {exc}", flush=True)
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+    return app_diagnosis.diagnose(facts)
 
 
 @app.get("/api/apps/{name}/options")
