@@ -57,6 +57,7 @@ import host_files
 import host_helper
 import host_info
 import host_certs
+import host_orphans
 import host_net
 import image_ref
 import infra_apply
@@ -1461,6 +1462,15 @@ def host_auto_updates(req: AutoUpdates, request: Request):
 def host_certs_ports(request: Request):
     _require_admin(request)
     return host_certs.estado()
+
+
+@app.get("/api/host/arquivos-orfaos")
+def host_orphan_files(request: Request):
+    _require_admin(request)
+    try:
+        return host_orphans.orfaos()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"não consegui listar as pastas: {exc}")
 
 
 @app.get("/api/host/services")
