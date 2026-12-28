@@ -1933,6 +1933,24 @@ def files_delete(req: FileDelete, request: Request):
     return {"status": "ok"}
 
 
+class FileCopy(BaseModel):
+    path: str
+    dest_dir: str
+    move: bool = False
+    confirm: str = ""  # nome do arquivo, exigido só ao mover, como no apagar
+
+
+@app.post("/api/files/copy")
+def files_copy(req: FileCopy, request: Request):
+    actor = _require_admin(request)
+    name = req.path.rsplit("/", 1)[-1]
+    if req.move and req.confirm != name:
+        raise HTTPException(status_code=400, detail="Confirme o nome do arquivo que será movido.")
+    verb = "mover" if req.move else "copiar"
+    result = _file_change(actor, f"{verb} {req.path} para {req.dest_dir}", host_files.copy, req.path, req.dest_dir, req.move)
+    return {"status": "ok", "path": result}
+
+
 class FileDeleteMany(BaseModel):
     paths: list[str]
     confirm: str  # quantidade de itens, para um pedido errado não apagar outra coisa
