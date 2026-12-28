@@ -1933,6 +1933,28 @@ def files_delete(req: FileDelete, request: Request):
     return {"status": "ok"}
 
 
+class FileDeleteMany(BaseModel):
+    paths: list[str]
+    confirm: str  # quantidade de itens, para um pedido errado não apagar outra coisa
+
+
+@app.post("/api/files/delete-many")
+def files_delete_many(req: FileDeleteMany, request: Request):
+    actor = _require_admin(request)
+    if not 1 <= len(req.paths) <= 50:
+        raise HTTPException(status_code=400, detail="Escolha de 1 a 50 itens.")
+    if req.confirm != str(len(req.paths)):
+        raise HTTPException(status_code=400, detail="Confirme a quantidade de itens que será apagada.")
+    deleted, failed = 0, []
+    for path in req.paths:
+        try:
+            _file_change(actor, f"apagar {path}", host_files.delete, path)
+            deleted += 1
+        except host_files.FilesError as exc:
+            failed.append({"path": path, "error": str(exc)})
+    return {"status": "ok", "deleted": deleted, "failed": failed}
+
+
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
 BACKUP_SOURCES = [Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))]
 
