@@ -57,6 +57,7 @@ import host_files
 import host_helper
 import host_info
 import host_certs
+import host_logs
 import host_orphans
 import host_net
 import image_ref
@@ -1471,6 +1472,15 @@ def host_orphan_files(request: Request):
         return host_orphans.orfaos()
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"não consegui listar as pastas: {exc}")
+
+
+@app.get("/api/host/logs-tamanho")
+def host_logs_size(request: Request):
+    _require_admin(request)
+    try:
+        return host_logs.tamanhos()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"não consegui medir os logs: {exc}")
 
 
 @app.get("/api/host/services")
