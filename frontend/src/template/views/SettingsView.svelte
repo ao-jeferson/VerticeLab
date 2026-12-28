@@ -7,6 +7,7 @@
   import UsersModule from './settings/UsersModule.svelte';
   import ServicesModule from './settings/ServicesModule.svelte';
   import WidgetsModule from './settings/WidgetsModule.svelte';
+  import NetworkDiagramModule from './settings/NetworkDiagramModule.svelte';
   import NotificationsModule from './settings/NotificationsModule.svelte';
   import AlertRulesModule from './settings/AlertRulesModule.svelte';
   import CloudflareModule from './settings/CloudflareModule.svelte';
@@ -76,6 +77,8 @@
         <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
       {:else if current === 'servicos'}
         <ServicesModule />
+      {:else if current === 'rede'}
+        <NetworkDiagramModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'widgets'}
         <WidgetsModule onError={(m) => (err = m)} />
       {:else if current === 'notificacoes'}

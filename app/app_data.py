@@ -5,6 +5,8 @@ from pathlib import PurePosixPath
 import yaml
 
 STACKS_DIR = "/srv/stacks"
+# Pasta de apps em outro volume do servidor: <volume>/verticelab-stacks/<app>/<pasta>.
+VOLUME_DIR = "verticelab-stacks"
 PATH_RE = re.compile(r"/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*")
 FORBIDDEN = ("/proc", "/sys", "/dev", "/run", "/var/run")
 
@@ -22,16 +24,27 @@ def clean(paths: list[str]) -> list[str]:
     return out
 
 
-def mounts(app_id: str, paths: list[str], current: dict[str, str] | None = None) -> dict[str, str]:
+def root_for(volume: str = "") -> str:
+    """Pasta onde os apps ficam em um volume. Vazio ou "/" é o /srv/stacks de sempre."""
+    path = (volume or "").strip().rstrip("/")
+    return STACKS_DIR if path in ("", "/") else f"{path}/{VOLUME_DIR}"
+
+
+def is_own(host: str, app_id: str) -> bool:
+    """Pasta de dados do app, em /srv/stacks ou em outro volume."""
+    return re.match(rf"^(?:{re.escape(STACKS_DIR)}|.+/{VOLUME_DIR})/{re.escape(app_id)}/", host) is not None
+
+
+def mounts(app_id: str, paths: list[str], current: dict[str, str] | None = None, root: str = STACKS_DIR) -> dict[str, str]:
     """{pasta no container: pasta no servidor}. O que já estava montado continua no mesmo lugar."""
     result = dict(current or {})
     names = [PurePosixPath(p).name.lstrip(".") for p in paths]
     for path, name in zip(paths, names):
         if path in result:
             continue
-        host = f"{STACKS_DIR}/{app_id}/{name}"
+        host = f"{root}/{app_id}/{name}"
         if names.count(name) > 1 or host in result.values():
-            host = f"{STACKS_DIR}/{app_id}/{path.strip('/').replace('/', '-')}"
+            host = f"{root}/{app_id}/{path.strip('/').replace('/', '-')}"
         result[path] = host
     return result
 
@@ -87,12 +100,16 @@ def prepare(client, image: str, app_id: str, folders: list[str], user: str) -> N
 
     Pasta com conteúdo não é alterada. Usa um container auxiliar porque o painel não monta /srv/stacks.
     """
-    prefix = f"{STACKS_DIR}/{app_id}/"
-    names = [f[len(prefix):] for f in folders if f.startswith(prefix)]
-    if not names or not user:
+    if not user:
         return
+    bases: dict[str, list[str]] = {}
+    for folder in folders:
+        if is_own(folder, app_id):
+            base, _, name = folder.rpartition("/")
+            bases.setdefault(base, []).append(name)
     script = 'u=$1; shift; for d in "$@"; do mkdir -p "/app-data/$d"; [ -n "$(ls -A "/app-data/$d")" ] || chown "$u" "/app-data/$d"; done'
-    client.containers.run(
-        image, entrypoint=["sh", "-c", script, "sh", user, *names], command=[], user="0:0",
-        remove=True, network_mode="none", volumes={prefix.rstrip("/"): {"bind": "/app-data", "mode": "rw"}},
-    )
+    for base, names in bases.items():
+        client.containers.run(
+            image, entrypoint=["sh", "-c", script, "sh", user, *names], command=[], user="0:0",
+            remove=True, network_mode="none", volumes={base: {"bind": "/app-data", "mode": "rw"}},
+        )

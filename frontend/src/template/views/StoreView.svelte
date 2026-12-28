@@ -5,7 +5,9 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
-  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, withDatabase, withValues } from '../../lib/store-install.js';
+  import { INTEGRATED_STACKS } from '../../lib/integrated-stacks.js';
+  import { installStack } from '../../lib/stack-install.js';
+  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, storageRoot, withDatabase, withValues } from '../../lib/store-install.js';
   import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
   import PageSize from '../../components/PageSize.svelte';
@@ -17,6 +19,7 @@
   import AppSuggestions from '../../components/AppSuggestions.svelte';
   import ComposeCheck from '../../components/ComposeCheck.svelte';
   import { apps, containers } from '../../lib/live.js';
+  import { nextCopyId, readFavorites, toggleFavorite, writeFavorites } from '../../lib/favorites.js';
   import { storeApp, storePlace } from '../store.js';
 
   // Leva à tela do app publicado (cada layout tem a sua navegação).
@@ -82,9 +85,32 @@
 
   // Outros servidores do Komodo, para escolher onde o app roda. Só aparece com mais de um.
   let servers = [];
+  let favoriteIds = readFavorites(); // fixados na Loja, guardados neste navegador
+  let onlyFavorites = false, favoriteApps = null, favoriteError = '';
+  const takenIds = (v) => (Array.isArray(v) ? v : v?.apps ?? []).map((a) => a?.id).filter(Boolean);
+  let suggestionTab = 'programas'; // 'programas' ou 'stacks': duas abas de sugestões
+  let stackBusy = '', stackMessage = {};
+  async function runStack(stack) {
+    if (stackBusy) return;
+    stackBusy = stack.id;
+    const say = (text) => (stackMessage = { ...stackMessage, [stack.id]: text });
+    say('Iniciando…');
+    const res = await installStack(stack.apps, {
+      fetch: api, post: apiPost, wait: waitDeploy, domain: list?.domain ?? '',
+      onStep: (id, step) => say(`${id}: ${step}…`),
+    });
+    const names = res.done.filter((d) => d.state === 'instalado').map((d) => d.id);
+    const kept = res.done.filter((d) => d.state === 'já instalado').map((d) => d.id);
+    say(res.stopped
+      ? `Parou em ${res.at}: ${res.stopped}. Instalados agora: ${names.join(', ') || 'nenhum'}.`
+      : `Stack pronta. Instalados agora: ${names.join(', ') || 'nenhum'}${kept.length ? `; já estavam: ${kept.join(', ')}` : ''}.`);
+    stackBusy = '';
+  }
+  let volumes = []; // volumes do servidor para instalar e guardar dados; '/' é o sistema
   onMount(() => {
     load(page);
     api('/api/servidores').then((r) => (servers = r.servers ?? [])).catch(() => {});
+    api('/api/host/volumes').then((r) => (volumes = r.volumes ?? [])).catch(() => {});
   });
   onDestroy(() => {
     clearTimeout(timer);
@@ -92,6 +118,38 @@
   });
 
   $: categories = Object.entries(list?.counts ?? {}).filter(([name]) => name);
+  $: shownApps = onlyFavorites ? (favoriteApps ?? []) : (list?.apps ?? []);
+  $: copyId = app ? nextCopyId(app.id, takenIds($apps)) : '';
+
+  function togglePin(id) {
+    favoriteIds = toggleFavorite(favoriteIds, id);
+    writeFavorites(favoriteIds);
+    if (onlyFavorites) loadFavorites();
+  }
+
+  async function loadFavorites() {
+    favoriteError = '';
+    try {
+      const data = await api('/api/catalog?per_page=0');
+      favoriteApps = data.apps.filter((a) => favoriteIds.includes(a.id));
+    } catch {
+      favoriteApps = [];
+      favoriteError = 'Não foi possível carregar as favoritas.';
+    }
+  }
+
+  function toggleOnlyFavorites() {
+    onlyFavorites = !onlyFavorites;
+    if (onlyFavorites) loadFavorites();
+  }
+
+  // Cópia de um app já instalado: o formulário passa a ser de um app novo, com outro nome.
+  function installCopy() {
+    app = { ...app, id: copyId, installed: false };
+    form = installDefaults(app);
+    tab = 'form'; yaml = ''; check = null; compose = ''; previewed = ''; published = false;
+    removed = ''; installed = false; result = null; error = '';
+  }
 
   // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
   let app = null, detail = null, form = null;
@@ -105,6 +163,11 @@
   // Editado à mão: o arquivo da aba YAML vale no lugar do que o formulário geraria.
   $: edited = !!compose && yaml !== compose;
   // As confirmações não mudam o compose: ficam fora da comparação com a revisão.
+  // Opção do volume; se o valor atual sumiu da lista (volume desmontado), ele continua para não trocar sem aviso.
+  const volumeOptions = (list, current) => {
+    const base = [{ mount: '/', label: 'Sistema (/)' }, ...list.filter((v) => v.mount !== '/').map((v) => ({ mount: v.mount, label: `${v.mount} (${v.fs}${v.read_only ? ', só leitura' : ''})` }))];
+    return current && !base.some((v) => v.mount === current) ? [...base, { mount: current, label: `${current} (indisponível)` }] : base;
+  };
   $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null, list?.domain ?? '')) : '';
   $: ready = !!compose && payloadKey === previewed && !check?.errors.length;
   $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
@@ -288,6 +351,7 @@
         <p class="st-note"><strong>Este app precisa de {detail.needs.join(' e ')} para funcionar.</strong> {detail.needs.includes('PostgreSQL') ? 'O formulário pode incluir um banco Postgres. ' : ''}Informe nas variáveis o endereço e a senha, com os nomes que a documentação do app pede.</p>
       {/if}
       {#if app.installed}
+        <div class="st-actions"><button class="vl-btn vl-btn-sm" type="button" on:click={installCopy}>Instalar uma cópia ({copyId})</button></div>
         <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, e as escolhas abaixo já vêm dele. Outros ajustes feitos à mão no arquivo e o geoblock são perdidos.{#if !published && !reading} Para desinstalar pelo painel, o app precisa ter sido publicado por ele.{/if}</p>
       {/if}
     </div>
@@ -352,10 +416,25 @@
         {#if form.with_postgres}
           <p class="st-muted">A senha do banco é a variável <code>{databaseVariable(app.id)}</code>, abaixo, já criada pelo painel em uma instalação nova. Ela vale quando o banco é criado: trocar depois aqui não troca no banco. O app só usa o banco se for configurado para isso, com o servidor <code>{app.id}-db</code> e banco e usuário <code>{app.id}</code>. Veja na documentação dele quais variáveis usar.</p>
         {/if}
+        <div class="st-fields">
+          <label>Volume de instalação
+            <select class="vl-select" bind:value={form.install_volume} on:change={() => (form.data_volume = form.install_volume)}>
+              {#each volumeOptions(volumes, form.install_volume) as v (v.mount)}<option value={v.mount}>{v.label}</option>{/each}
+            </select>
+          </label>
+          <label>Volume dos dados
+            <select class="vl-select" bind:value={form.data_volume}>
+              {#each volumeOptions(volumes, form.data_volume) as v (v.mount)}<option value={v.mount}>{v.label}</option>{/each}
+            </select>
+          </label>
+        </div>
         <label>Pastas de dados no container (uma por linha)
           <textarea class="vl-input st-code" rows="2" bind:value={form.volumes}></textarea>
         </label>
-        <p class="st-muted">Só o que está nestas pastas continua no servidor quando o app é atualizado. Elas ficam em <code>/srv/stacks/{app.id}</code>.</p>
+        <p class="st-muted">Só o que está nestas pastas continua no servidor quando o app é atualizado. Elas ficam em <code>{storageRoot(form.data_volume)}/{app.id}</code>.</p>
+        {#if form.data_volume && form.data_volume !== '/'}
+          <p class="st-msg st-warn" role="note">Dados fora do sistema (/) ainda não entram no backup do Kopia, que cobre só /srv/stacks. Pastas que já existem no app não se mudam de volume ao republicar; só as novas.</p>
+        {/if}
         <InstallRows title="Variáveis" hint="Configurações que o app recebe, como fuso horário. Marque Senha para o valor ficar só no Komodo, fora do Git; em branco, vale a que já está lá." add="Incluir variável" blank={{ name: '', value: '', secret: false }} bind:rows={form.options.env} let:i>
           <input class="vl-input st-code" placeholder="NOME" aria-label="Nome da variável" autocapitalize="none" spellcheck="false" bind:value={form.options.env[i].name} />
           {#if form.options.env[i].secret}
@@ -365,7 +444,7 @@
           {/if}
           <label><input type="checkbox" bind:checked={form.options.env[i].secret} /> Senha</label>
         </InstallRows>
-        <InstallAdvanced bind:options={form.options} port={form.port} hasDomain={!byIp} />
+        <InstallAdvanced bind:options={form.options} port={form.port} hasDomain={!byIp} needsSocket={!!app.defaults?.docker_socket} />
         <div>
           <button class="vl-btn" class:vl-btn-primary={!edited} type="submit">{#if busy === 'preview'}<Loading inline text="Gerando…" />{:else}Revisar instalação{/if}</button>
         </div>
@@ -466,6 +545,11 @@
     </label>
     <PageSize list="loja" bind:value={size} onChange={() => { anchor = null; load(1); }} />
 
+    <div class="st-chips" role="group" aria-label="Favoritas">
+      <button type="button" class:active={onlyFavorites} aria-pressed={onlyFavorites} on:click={toggleOnlyFavorites}>★ Favoritas ({favoriteIds.length})</button>
+    </div>
+    {#if favoriteError}<div class="st-msg st-err" role="alert">{favoriteError}</div>{/if}
+
     {#if categories.length}
       <div class="st-chips" role="group" aria-label="Categorias">
         <button type="button" class:active={category === ''} aria-pressed={category === ''} on:click={() => pick('')}>Todas ({list.counts['']})</button>
@@ -476,7 +560,30 @@
     {/if}
 
     {#if !q && !category && !sort && page === 1}
-      <AppSuggestions bind:apps={suggestions} onPick={open} />
+      <div class="st-chips" role="tablist" aria-label="Sugestões">
+        <button type="button" role="tab" aria-selected={suggestionTab === 'programas'} class:active={suggestionTab === 'programas'} on:click={() => (suggestionTab = 'programas')}>Programas para instalar</button>
+        <button type="button" role="tab" aria-selected={suggestionTab === 'stacks'} class:active={suggestionTab === 'stacks'} on:click={() => (suggestionTab = 'stacks')}>Stacks integradas</button>
+      </div>
+      {#if suggestionTab === 'programas'}
+        <AppSuggestions bind:apps={suggestions} onPick={open} />
+      {:else}
+        <div class="st-stacks">
+          {#each INTEGRATED_STACKS as stack (stack.id)}
+            <article class="st-panel vl-glass">
+              <h3>{stack.name}</h3>
+              <p class="st-muted">{stack.summary}</p>
+              <p><strong>Apps:</strong> {stack.apps.join(', ')}</p>
+              <p class="st-muted"><strong>Origem:</strong>
+                {#each stack.sources as src, i}{#if i}, {/if}<a href={src.url} target="_blank" rel="noopener">{src.label}</a>{/each}
+              </p>
+              <div class="st-actions">
+                <button class="vl-btn vl-btn-primary vl-btn-sm" type="button" disabled={!!stackBusy} on:click={() => runStack(stack)}>{stackBusy === stack.id ? 'Instalando…' : 'Instalar stack'}</button>
+              </div>
+              {#if stackMessage[stack.id]}<p class="st-msg st-ok" role="status">{stackMessage[stack.id]}</p>{/if}
+            </article>
+          {/each}
+        </div>
+      {/if}
       <h2>Catálogo</h2>
     {/if}
 
@@ -485,24 +592,29 @@
     {/if}
     {#if loading && !list}<Loading text="Carregando catálogo…" />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text="Carregando catálogo…" />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
 
-    {#if list?.apps.length}
+    {#if shownApps.length}
       <div class="st-grid">
-        {#each list.apps as item (item.id)}
-          <button class="st-card vl-glass" type="button" data-app={item.id} on:click={() => open(item)}>
-            <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
-            <span class="st-card-text">
-              <strong>{item.name}</strong>
-              <span class="st-muted">{item.category}</span>
-            </span>
-            {#if item.installed}<span class="vl-badge vl-badge-green">Instalado</span>{/if}
-          </button>
+        {#each shownApps as item (item.id)}
+          <div class="st-cell">
+            <button class="st-card vl-glass" type="button" data-app={item.id} on:click={() => open(item)}>
+              <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
+              <span class="st-card-text">
+                <strong>{item.name}</strong>
+                <span class="st-muted">{item.category}</span>
+              </span>
+              {#if item.installed}<span class="vl-badge vl-badge-green">Instalado</span>{/if}
+            </button>
+            <button class="st-pin" type="button" aria-pressed={favoriteIds.includes(item.id)} aria-label={`${favoriteIds.includes(item.id) ? 'Desafixar' : 'Fixar'} ${item.name}`} on:click={() => togglePin(item.id)}>{favoriteIds.includes(item.id) ? '★' : '☆'}</button>
+          </div>
         {/each}
       </div>
+      {#if !onlyFavorites && list}
       <nav class="st-pager" aria-label="Páginas da Loja">
         <button class="vl-btn vl-btn-sm" type="button" disabled={page <= 1 || loading} on:click={() => load(page - 1)}>Anterior</button>
         <span class="st-muted">Página {list.page} de {list.total_pages}</span>
         <button class="vl-btn vl-btn-sm" type="button" disabled={page >= list.total_pages || loading} on:click={() => load(page + 1)}>Próxima</button>
       </nav>
+      {/if}
     {:else if list && !loading}
       <div class="st-panel vl-glass st-empty"><ShoppingBag size={22} /> Nenhum app encontrado com esses filtros. Limpe a busca ou escolha outra categoria.</div>
     {/if}
@@ -521,6 +633,10 @@
   .st-search :global(svg) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; }
   .st-search input { padding-left: 36px; background: var(--vl-surface-solid); }
 
+  .st-stacks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .st-cell { position: relative; }
+  .st-pin { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 18px; cursor: pointer; color: var(--vl-text-muted); }
+  .st-pin[aria-pressed='true'] { color: var(--vl-amber); }
   .st-sort { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vl-text-muted); }
   .st-sort select { width: auto; }
   .st-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; font-size: 13px; }

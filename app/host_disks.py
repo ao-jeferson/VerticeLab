@@ -152,6 +152,20 @@ def host_volumes() -> list[dict]:
     return list(volumes.values())
 
 
+def install_volumes() -> list[dict]:
+    """Volumes onde um app pode guardar dados: os de host_volumes() e as uniões mergerfs."""
+    found = {v["mount"]: v for v in host_volumes()}
+    for line in _text(HOST_PROC / "1/mountinfo").splitlines():
+        left, _, right = line.partition(" - ")
+        fields, tail = left.split(), right.split()
+        if len(fields) < 5 or len(tail) < 2 or tail[0] != "fuse.mergerfs":
+            continue
+        mount = re.sub(r"\\(\d{3})", lambda m: chr(int(m[1], 8)), fields[4])
+        found.setdefault(mount, {"mount": mount, "source": tail[1], "fs": "mergerfs", "disks": [],
+                                 "read_only": len(tail) > 2 and tail[2].split(",")[0] == "ro"})
+    return sorted(found.values(), key=lambda v: v["mount"])
+
+
 def _read_usage() -> dict:
     mounts = [v["mount"] for v in host_volumes()]
     if not mounts:

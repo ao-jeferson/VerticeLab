@@ -63,6 +63,7 @@ import host_checks as host_checks_mod
 import host_logs
 import host_orphans
 import host_net
+import network_diagram
 import image_ref
 import infra_apply
 import panel_update
@@ -229,6 +230,8 @@ class PublishRequest(BaseModel):
     options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
     accept_image: bool = False  # imagem que o registro não mostrou, como uma privada
     accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
+    install_volume: str = ""  # volume do servidor onde o app fica; vazio é /srv/stacks
+    data_volume: Optional[str] = None  # volume dos dados; None segue o de instalação
 
 
 HISTORY = history.History(history.DB_FILE)
@@ -1488,6 +1491,29 @@ def get_network_settings():
         "tailscale_ip": tailscale_ip or None,
         "tailscale_status": "connected" if tailscale_ip else "not_configured",
     }
+
+
+class NetworkDiagramUpdate(BaseModel):
+    devices: list[dict]
+
+
+@app.get("/api/network/diagram")
+def get_network_diagram(request: Request):
+    _require_session(request)
+    devices = network_diagram.load(_db(setupdb.get_config).get("network_diagram"))
+    return {"devices": devices, "kinds": network_diagram.KINDS}
+
+
+@app.put("/api/network/diagram")
+def put_network_diagram(body: NetworkDiagramUpdate, request: Request):
+    _require_admin(request)
+    try:
+        devices = network_diagram.validate(body.devices)
+    except network_diagram.DiagramError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _db(setupdb.set_config, {"network_diagram": network_diagram.dump(devices)})
+    _log_activity("rede", f"diagrama de rede com {len(devices)} dispositivo(s)")
+    return {"devices": devices}
 
 
 # --- Administração do host (ações fixas, ver host_admin.py) ---
@@ -3128,6 +3154,28 @@ def _validate_publish_request(req: PublishRequest) -> None:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+def _data_root(req: PublishRequest) -> str:
+    """Pasta dos dados do app. Só aceita volume que existe e pode ser escrito."""
+    install = req.install_volume or ""
+    data = install if req.data_volume is None else req.data_volume
+    known = {v["mount"]: v for v in host_disks.install_volumes()}
+    for volume in {install, data} - {"", "/"}:
+        if volume not in known:
+            raise HTTPException(status_code=400, detail=f"O volume {volume} não está disponível neste servidor.")
+        if known[volume]["read_only"]:
+            raise HTTPException(status_code=400, detail=f"O volume {volume} está só para leitura.")
+    return app_data.root_for(data)
+
+
+@app.get("/api/host/volumes")
+def host_volumes_view(request: Request):
+    _require_admin(request)
+    try:
+        return {"volumes": host_disks.install_volumes()}
+    except OSError:
+        raise HTTPException(status_code=502, detail="Não foi possível ler os volumes do servidor.")
+
+
 def _data_folders(req: PublishRequest) -> list[str]:
     folders = app_data.clean(req.volumes if req.volumes is not None else _known_app(req.app_id).get("volumes", DEFAULT_VOLUMES))
     # Pasta do servidor escolhida pela pessoa ocupa o lugar da pasta de dados.
@@ -3141,8 +3189,7 @@ def _kept_mounts(req: PublishRequest) -> dict[str, str]:
     if req.options is None:
         return current
     chosen = {f.container.strip().rstrip("/") for f in req.options.host_folders}
-    own = f"{app_data.STACKS_DIR}/{req.app_id}/"
-    return {path: host for path, host in current.items() if host.startswith(own) and path not in chosen}
+    return {path: host for path, host in current.items() if app_data.is_own(host, req.app_id) and path not in chosen}
 
 
 def _published_mounts(app_id: str) -> dict[str, str]:
@@ -3329,7 +3376,7 @@ def _build_app_compose(req: PublishRequest) -> str:
       - "{_app_host_port(req)}:{_direct_container_port(req)}"
 {app_options.port_lines(opts)}"""
     network = "    network_mode: host\n" if on_host else f"    networks:\n{app_nets}\n"
-    folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req))
+    folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req), _data_root(req))
     volumes = "".join(f"      - {host}:{path}\n" for path, host in folders.items()) + app_options.folder_lines(opts)
     volumes_block = f"    volumes:\n{volumes}" if volumes else ""
     if req.custom_compose:
