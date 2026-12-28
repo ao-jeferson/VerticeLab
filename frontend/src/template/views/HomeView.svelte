@@ -162,7 +162,7 @@
 
   .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
     gap: 14px;
   }
 
@@ -254,7 +254,7 @@
 
   .bottom-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 14px;
   }
 
@@ -321,94 +321,5 @@
   .backup-meta {
     font-size: 13px;
     color: var(--vl-text-muted);
-  }
-
-  .restore-pill {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-    border-radius: 10px;
-    background: var(--vl-green-soft);
-    color: var(--vl-green);
-  }
-
-  .restore-title {
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .restore-sub {
-    font-size: 12px;
-    opacity: 0.85;
-  }
-
-  .card-foot {
-    font-size: 12px;
-    color: var(--vl-text-dim);
-    margin-top: auto;
-  }
-
-  .storage-body {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .donut {
-    width: 82px;
-    height: 82px;
-    border-radius: 50%;
-    background: conic-gradient(var(--vl-accent) 0% 68%, var(--vl-border) 68% 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .donut-inner {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: var(--vl-surface-solid);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-  }
-
-  .storage-list {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 12px;
-  }
-
-  .storage-list div {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .storage-list b {
-    margin-left: auto;
-  }
-
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-  }
-  .dot.red { background: var(--vl-accent); }
-  .dot.blue { background: var(--vl-blue); }
-  .dot.gray { background: var(--vl-text-muted); }
-  .dot.muted { background: var(--vl-text-dim); }
-
-  @media (max-width: 1100px) {
-    .kpi-grid { display: flex; flex-wrap: wrap; }
-    .kpi-grid > :global(*) { flex: 1 1 200px; }
-    .bottom-grid { grid-template-columns: 1fr; }
   }
 </style>
