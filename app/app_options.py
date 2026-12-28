@@ -52,7 +52,8 @@ class Options(BaseModel):
     host_port: Optional[int] = Field(default=None, ge=1, le=65535)  # sem domínio; None escolhe uma livre
     ports: list[Port] = []  # além da porta principal
     host_folders: list[HostFolder] = []
-    network: Literal["proxy", "host"] = "proxy"
+    # "proxy": só a rede do Traefik. "host": rede do servidor. Outro nome: uma rede Docker que já existe no servidor, além da proxy.
+    network: str = Field(default="proxy", pattern=r"^(proxy|host|[A-Za-z0-9][A-Za-z0-9_.-]{0,63})$")
     restart: Literal["unless-stopped", "always", "on-failure", "no"] = "unless-stopped"
     memory_mb: Optional[int] = Field(default=None, ge=16, le=4_194_304)
     cpu: Literal["low", "normal", "high"] = "normal"
@@ -108,6 +109,13 @@ def check(opts: Options) -> None:
         raise ValueError("Comando com aspas sem fechar") from None
     if opts.network == "host" and opts.ports:
         raise ValueError("Na rede do servidor o app já usa as portas direto: remova as portas adicionais")
+    if opts.network == "none":
+        raise ValueError("Sem rede o Traefik não alcança o app: escolha outra rede, ou só a proxy")
+
+
+def extra_network(opts: Options) -> str:
+    """Rede Docker existente, além da proxy, em que o app também entra. Vazio se não tiver."""
+    return "" if opts.network in ("proxy", "host") else opts.network
 
 
 def _q(text: str) -> str:
@@ -178,6 +186,35 @@ def merge_environment(current: str, new: dict[str, str]) -> str:
     """Variáveis de um Stack do Komodo com as senhas novas; as outras linhas ficam como estão."""
     kept = [line for line in current.splitlines() if re.split(r"[=:]", line.strip().lstrip("- '\""), maxsplit=1)[0].strip() not in new]
     return "\n".join([*kept, *(f"{name}='{value}'" for name, value in new.items())]).strip() + "\n"
+
+
+def repair_yaml(text: str) -> tuple[str, int]:
+    """Desfaz as quebras de linha que um copiar e colar ou uma janela estreita põem no meio do YAML.
+
+    Dois casos: um item "-" sozinho na linha, com o texto na seguinte; e uma aspa que abre numa linha e
+    fecha em outra. Devolve o texto refeito e quantas linhas foram juntadas. Sem quebras, devolve o mesmo texto.
+    """
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    out: list[str] = []
+    joined = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        dash = re.match(r"^(\s*)-\s*$", line)
+        if dash and i + 1 < len(lines) and lines[i + 1].strip().startswith(('"', "'")):
+            line = f"{dash[1]}- {lines[i + 1].strip()}"
+            i += 1
+            joined += 1
+        # Aspa aberta e ainda não fechada: junta as linhas seguintes até fechar (no máximo 8).
+        for _ in range(8):
+            if line.count('"') % 2 == 0 or i + 1 >= len(lines):
+                break
+            line += lines[i + 1].strip()
+            i += 1
+            joined += 1
+        out.append(line)
+        i += 1
+    return "\n".join(out), joined
 
 
 def services(compose: str) -> dict:
@@ -260,6 +297,13 @@ def _memory(service: dict) -> Optional[int]:
     return int(float(m[1]) * {"": 1 / 1048576, "b": 1 / 1048576, "k": 1 / 1024, "m": 1, "g": 1024}[m[2]]) or None
 
 
+def _extra_network_of(service: dict) -> str:
+    """Primeira rede do serviço que não é a proxy nem a interna do banco. Vazio se não tiver."""
+    nets = service.get("networks") or []
+    names = list(nets) if isinstance(nets, dict) else [str(n) for n in nets]
+    return next((n for n in names if n not in ("proxy", "internal") and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", n)), "proxy")
+
+
 def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optional[dict]:
     """Formulário de um app já publicado, lido do compose dele. None se o serviço principal não existir.
 
@@ -313,7 +357,7 @@ def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optio
             "host_port": main["host"] if main else None,
             "ports": ports,
             "host_folders": folders,
-            "network": "host" if service.get("network_mode") == "host" else "proxy",
+            "network": "host" if service.get("network_mode") == "host" else _extra_network_of(service),
             "restart": restart if restart in RESTART else "unless-stopped",
             "memory_mb": _memory(service),
             "cpu": "low" if shares < 1024 else "high" if shares > 1024 else "normal",

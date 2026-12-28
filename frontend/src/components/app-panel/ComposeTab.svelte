@@ -8,7 +8,7 @@
   export let app;
 
   let original = '', text = '', port = 80, error = '';
-  let loading = true, busy = '', message = '', failed = false;
+  let loading = true, busy = '', message = '', failed = false, repaired = false;
   let checked = null; // resultado da última conferência e o texto que ela viu
   let checkedText = '';
 
@@ -40,7 +40,11 @@
   async function check() {
     busy = 'check'; message = ''; failed = false;
     try {
-      checked = await apiPost(`/api/publish/preview`, payload());
+      const r = await apiPost(`/api/publish/preview`, payload());
+      // O servidor devolve o YAML já refeito (quebras de linha coladas). Ele substitui o texto para a pessoa ver o que vai ser aplicado.
+      repaired = !!r.compose && r.compose !== text;
+      if (repaired) text = r.compose;
+      checked = r;
       checkedText = text;
     } catch (e) { message = e.message; failed = true; }
     busy = '';
@@ -51,7 +55,7 @@
     try {
       const r = await apiPost(`/api/publish`, payload());
       message = r.message || `${app.id} publicado.`;
-      original = text; checked = null; checkedText = '';
+      original = text; checked = null; checkedText = ''; repaired = false;
       containers.refresh();
     } catch (e) { message = e.message; failed = true; }
     busy = '';
@@ -72,6 +76,7 @@
       bind:value={text}
       disabled={!!busy}
       rows="18"
+      wrap="off"
       aria-describedby="compose-hint"
     ></textarea>
   </label>
@@ -79,6 +84,9 @@
     Confira antes de aplicar. Aplicar grava o arquivo no Git e manda o app ao Komodo. Se o YAML não tiver o que o painel precisa (rota, rede, pastas de dados), o app pode sair do ar ou perder dados.
   </p>
 
+  {#if repaired}
+    <p class="warn" role="status">Juntei linhas quebradas no YAML colado. Confira o texto acima antes de aplicar.</p>
+  {/if}
   {#if checked}
     {#if checked.errors.length}
       <ul class="issues errors" role="alert">
