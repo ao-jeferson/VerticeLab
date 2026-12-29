@@ -21,6 +21,9 @@
   // IPs ficam ocultos por padrão: a imagem baixada pode ir para fora da rede.
   let showIps = false;
   let svgEl;
+  // Arrastar: posição em curso (antes de soltar) e o aparelho que está sendo arrastado.
+  let livePos = {};
+  let drag = null;
   let draft = { name: '', kind: 'computer', ip: '', parent: '', group: '', speed: '', port: '', trunk: false, note: '' };
 
   $: layout = layoutDiagram(devices);
@@ -34,7 +37,15 @@
   $: width = layout.columns * (NODE_W + GAP_X) + GAP_X;
   $: levelTop = layout.levelHeights.map((_, lv) => layout.levelHeights.slice(0, lv).reduce((a, h) => a + h + GAP_Y, GAP_Y / 2));
   $: height = levelTop.length ? levelTop[levelTop.length - 1] + layout.levelHeights[layout.levelHeights.length - 1] + GAP_Y / 2 : GAP_Y;
-  $: pos = Object.fromEntries(layout.nodes.map((n) => [n.id, { x: GAP_X / 2 + n.x * (NODE_W + GAP_X), y: levelTop[n.y] }]));
+  $: pos = Object.fromEntries(layout.nodes.map((n) => {
+    const d = devices.find((x) => x.id === n.id);
+    const auto = { x: GAP_X / 2 + n.x * (NODE_W + GAP_X), y: levelTop[n.y] };
+    if (livePos[n.id]) return [n.id, livePos[n.id]];
+    if (d && d.x != null && d.y != null) return [n.id, { x: d.x, y: d.y }];
+    return [n.id, auto];
+  }));
+  $: extentX = Math.max(width, ...Object.values(pos).map((p) => p.x + NODE_W + GAP_X));
+  $: extentY = Math.max(height, ...layout.nodes.map((n) => pos[n.id].y + n.height + GAP_Y / 2));
 
   const short = (text, max = 24) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
   const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
@@ -75,6 +86,42 @@
 
   function patch(id, changes) {
     devices = devices.map((d) => (d.id === id ? { ...d, ...changes } : d));
+  }
+
+  // Posição do ponteiro dentro do mapa (já descontando a escala da tela).
+  function svgPoint(e) {
+    const pt = new DOMPoint(e.clientX, e.clientY);
+    return pt.matrixTransform(svgEl.getScreenCTM().inverse());
+  }
+
+  function startDrag(e, n) {
+    if (e.button !== 0) return;
+    const p = svgPoint(e);
+    drag = { id: n.id, dx: p.x - pos[n.id].x, dy: p.y - pos[n.id].y, moved: false };
+  }
+
+  function moveDrag(e) {
+    if (!drag) return;
+    const p = svgPoint(e);
+    drag.moved = true;
+    livePos = { ...livePos, [drag.id]: { x: Math.max(0, p.x - drag.dx), y: Math.max(0, p.y - drag.dy) } };
+  }
+
+  // Ao soltar, a posição vai para a lista; salvar é um passo à parte.
+  function endDrag() {
+    if (!drag) return;
+    if (drag.moved) {
+      const q = livePos[drag.id];
+      patch(drag.id, { x: Math.round(q.x), y: Math.round(q.y) });
+    }
+    livePos = {};
+    drag = null;
+  }
+
+  // Volta todos os aparelhos para a posição automática (em árvore).
+  function autoLayout() {
+    devices = devices.map((d) => ({ ...d, x: null, y: null }));
+    livePos = {};
   }
 
   // Baixa o mapa como SVG, com cores fixas para abrir fora do painel.
@@ -133,6 +180,8 @@
 
   onMount(load);
 </script>
+
+<svelte:window on:pointermove={moveDrag} on:pointerup={endDrag} />
 
 <section class="card vl-glass" aria-labelledby="network-title">
   <div class="head">
@@ -219,7 +268,7 @@
       </table>
     {:else}
     <div class="diagram" role="img" aria-label="Diagrama com {devices.length} dispositivo(s)">
-      <svg bind:this={svgEl} viewBox="0 0 {width} {height}" width={width} height={height}>
+      <svg bind:this={svgEl} viewBox="0 0 {extentX} {extentY}" width={extentX} height={extentY}>
         {#each layout.edges as e (e.from + e.to)}
           {@const a = pos[e.from]}
           {@const b = pos[e.to]}
@@ -240,7 +289,7 @@
           {/if}
         {/each}
         {#each layout.nodes as n (n.id)}
-          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
+          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" on:pointerdown={(e) => startDrag(e, n)} on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
             <rect width={NODE_W} height={n.height} rx="10" style="stroke: {colorOf(n.group)}" />
             <text x="12" y="26" class="title">{short(n.name)}</text>
             <text x="12" y="46" class="sub">{kinds[n.kind] ?? n.kind}{n.ip ? ` · ${ipText(n.ip)}` : ''}</text>
@@ -257,6 +306,7 @@
 
     <div class="tools">
       <label class="check"><input type="checkbox" bind:checked={showIps} /> Mostrar IPs</label>
+      <button type="button" class="vl-btn" on:click={autoLayout}>Organizar automaticamente</button>
       <button type="button" class="vl-btn" on:click={exportSvg}>Baixar imagem (SVG)</button>
       {#if !showIps}<span class="hint">Com IPs ocultos, a imagem baixada não mostra endereços.</span>{/if}
     </div>
@@ -316,7 +366,8 @@
   .link.trunk { stroke-dasharray: 6 4; }
   .check { flex-direction: row !important; align-items: center; gap: 6px !important; }
   .node rect { fill: var(--vl-surface); stroke: var(--vl-border); stroke-width: 1.5; }
-  .node { cursor: pointer; }
+  .node { cursor: grab; touch-action: none; }
+  .node:active { cursor: grabbing; }
   .node:focus-visible rect { outline: 2px solid var(--vl-accent); }
   .node.selected rect { stroke-width: 2.5; }
   .node .title { font-size: 14px; font-weight: 600; fill: var(--vl-text); }
