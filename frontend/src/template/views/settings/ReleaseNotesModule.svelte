@@ -37,7 +37,7 @@
           {#if v.titulo && !v.proxima}<span class="muted"> · {v.titulo}</span>{/if}
           {#if dateText(v.data)}<span class="muted"> · {dateText(v.data)}</span>{/if}
         </summary>
-        <div class="notes">{@html renderNotes(v.texto)}</div>
+        <div class="notes vl-md">{@html renderNotes(v.texto)}</div>
         {#if v.link}<p><a href={v.link} target="_blank" rel="noopener noreferrer">Ver a release no GitHub</a></p>{/if}
       </details>
     {:else}
@@ -50,12 +50,10 @@
 </div>
 
 <style>
-  .notes :global(h4) { margin: 0.75rem 0 0.25rem; }
-  .notes :global(ul) { margin: 0.25rem 0 0.5rem 1.2rem; padding: 0; }
-  .notes :global(p) { margin: 0.25rem 0; }
-  .notes { min-width: 0; overflow-wrap: anywhere; }
-  .notes :global(code) { font-size: 0.9em; overflow-wrap: anywhere; }
-  .release { min-width: 0; border-top: 1px solid var(--vl-border, rgba(127, 127, 127, 0.25)); padding-top: 0.4rem; }
-  .release summary { cursor: pointer; padding: 0.4rem 0; overflow-wrap: anywhere; }
-  .tag { margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 6px; border: 1px solid currentColor; font-size: 0.8em; }
+  .panel { padding: 18px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .notes { min-width: 0; overflow-wrap: anywhere; padding: 4px 0 10px; }
+  .release { min-width: 0; border-top: 1px solid var(--vl-border); padding-top: 6px; }
+  .release summary { cursor: pointer; padding: 6px 0; overflow-wrap: anywhere; }
+  .tag { margin-left: 6px; padding: 0 6px; border-radius: 6px; border: 1px solid currentColor; font-size: 0.8em; }
+  .muted { color: var(--vl-text-muted); }
 </style>
