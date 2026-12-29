@@ -53,3 +53,14 @@ O OpenTodo é o app de tarefas do homelab, no lugar do Todoist. A ficha fica no 
 | Imagens | duas capturas do repositório oficial, referenciadas por URL, sem cópia |
 
 Ao atualizar a ficha, conferir de novo o commit e a licença no repositório oficial.
+
+## Ferramentas integradas opcionais
+
+Assistente de instalação e Configurações > Ferramentas opcionais. Os dois sobem pelo caminho da Loja, com o compose do verticelab-catalogo.
+
+| App | Compose | Imagem | Projeto e licença | Login |
+|---|---|---|---|---|
+| Vikunja | `apps/vikunja` no verticelab-catalogo | `vikunja/vikunja` | [go-vikunja/vikunja](https://github.com/go-vikunja/vikunja), licença a conferir no repositório | sem integração: login externo só por OpenID ou LDAP, que o VerticeLab não oferece |
+| OpenTodo | `apps/opentodo` no verticelab-catalogo | `ghcr.io/opentodoapp/opentodo` | [pixari/OpenTodo](https://github.com/pixari/OpenTodo), AGPL-3.0 | sem integração: conta própria, cadastro fechado, convite |
+
+Pendência: o compose de cada um ainda sai do gerador do verticelab-catalogo, que lê a lista do selfh.st. Não há compose escrito à mão a partir da fonte original. Confirmar porta e pastas na documentação oficial antes de publicar a ficha.

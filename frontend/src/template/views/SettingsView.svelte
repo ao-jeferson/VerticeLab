@@ -16,6 +16,7 @@
   import BackupModule from './settings/BackupModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
+  import OptionalToolsModule from './settings/OptionalToolsModule.svelte';
   import ImportModule from './settings/ImportModule.svelte';
   import AppUpdatesAllModule from './settings/AppUpdatesAllModule.svelte';
   import { SETTINGS_SECTIONS, SETTINGS_GROUPS } from '../settings-sections.js';
@@ -97,6 +98,8 @@
       {:else if current === 'notificacoes'}
         <NotificationsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         {#if me?.role === 'admin'}<AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />{/if}
+      {:else if current === 'ferramentas'}
+        <OptionalToolsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'backup'}
         <BackupModule />
       {:else if current === 'atualizar-apps'}

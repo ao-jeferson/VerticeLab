@@ -1,6 +1,6 @@
 // Seções de Configurações. A tela e a busca (Ctrl+K) leem esta lista.
 // items: blocos de cada seção que a busca também encontra. title é o título do bloco na tela; words, outras palavras.
-import { ArrowUpCircle, Bell, Container, DatabaseBackup, KeyRound, LayoutGrid, Network, ShieldCheck, SlidersHorizontal, Users, ArrowDownToLine } from 'lucide-svelte';
+import { ArrowUpCircle, Bell, Wrench, Container, DatabaseBackup, KeyRound, LayoutGrid, Network, ShieldCheck, SlidersHorizontal, Users, ArrowDownToLine } from 'lucide-svelte';
 
 // Agrupamento do menu de Configurações. Cada seção aparece em um grupo; grupo sem seção visível some.
 // Seção que não estiver em nenhum grupo vai para 'Outros' (a tela não perde nada novo).
@@ -23,6 +23,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'usuarios', icon: Users, admin: true, items: [] },
   { id: 'servicos', icon: Container, items: [{ title: 'Containers e serviços', words: 'ocultar esconder grupo widget rede' }] },
   { id: 'rede', icon: Network, admin: true, items: [{ title: 'Diagrama de rede', words: 'dispositivos aparelhos modem roteador switch computador placa desenvolvimento ip ligação topologia' }] },
+  { id: 'ferramentas', icon: Wrench, admin: true, items: [{ title: 'Ferramentas integradas (opcionais)', words: 'vikunja opentodo tarefas todo lista instalar remover login senha sem integração' }] },
   { id: 'widgets', icon: LayoutGrid, items: [{ title: 'Widgets do Início', words: 'tempo previsão notas bloco status container serviço adicionar remover ordem' }] },
   { id: 'notificacoes', icon: Bell, items: [
     { title: 'Canais de notificação', words: 'ntfy telegram mqtt push alerta aviso' },
