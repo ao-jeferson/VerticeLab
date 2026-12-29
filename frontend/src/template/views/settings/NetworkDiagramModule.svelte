@@ -18,6 +18,9 @@
   let busy = false;
   let selected = '';
   let view = 'mapa';
+  // IPs ficam ocultos por padrão: a imagem baixada pode ir para fora da rede.
+  let showIps = false;
+  let svgEl;
   let draft = { name: '', kind: 'computer', ip: '', parent: '', group: '', speed: '', port: '', trunk: false, note: '' };
 
   $: layout = layoutDiagram(devices);
@@ -35,6 +38,7 @@
 
   const short = (text, max = 24) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
   const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+  const ipText = (ip) => (showIps ? ip : '•••');
   const colorOf = (group) => colors.get(group) ?? 'var(--vl-border)';
   const widthOf = (speed) => SPEED_WIDTH[speed] ?? 1.4;
 
@@ -71,6 +75,30 @@
 
   function patch(id, changes) {
     devices = devices.map((d) => (d.id === id ? { ...d, ...changes } : d));
+  }
+
+  // Baixa o mapa como SVG, com cores fixas para abrir fora do painel.
+  function exportSvg() {
+    if (!svgEl) return;
+    const clone = svgEl.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+    style.textContent = `
+      text { font-family: sans-serif; }
+      .title { font-size: 14px; font-weight: 600; fill: #e5e7eb; }
+      .sub, .speed, .port { font-size: 11px; fill: #9ca3af; }
+      .chip-text { font-size: 10px; fill: #e5e7eb; }
+      .node rect { fill: #111827; stroke: #374151; stroke-width: 1.5; }
+      .chip { fill: #1f2937; stroke: #374151; }
+      .link { fill: none; stroke: #6b7280; stroke-width: 1.5; }
+      .link.trunk { stroke-dasharray: 6 4; }`;
+    clone.prepend(style);
+    const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'mapa-de-rede.svg';
+    a.click();
+    URL.revokeObjectURL(a.href);
   }
 
   async function save() {
@@ -150,7 +178,7 @@
       {#each devices as d (d.id)}
         <li>
           <span class="name">{d.name}</span>
-          <span class="kind">{kinds[d.kind] ?? d.kind}{d.group ? ` · ${d.group}` : ''}{d.ip ? ` · ${d.ip}` : ''}</span>
+          <span class="kind">{kinds[d.kind] ?? d.kind}{d.group ? ` · ${d.group}` : ''}{d.ip ? ` · ${ipText(d.ip)}` : ''}</span>
           <label class="pick">Depende de {d.name}
             <select value={d.parent} on:change={(e) => patch(d.id, { parent: e.currentTarget.value })}>
               <option value="">Ninguém (topo)</option>
@@ -180,7 +208,7 @@
             <tr class:dup={d.ip && dupIps.has(d.ip)}>
               <td>{d.name}</td>
               <td>{kinds[d.kind] ?? d.kind}</td>
-              <td>{d.ip || '—'}</td>
+              <td>{d.ip ? ipText(d.ip) : '—'}</td>
               <td>{d.group || '—'}</td>
               <td>{d.parent ? nameOf[d.parent] ?? '—' : 'Ninguém (topo)'}</td>
               <td>{d.speed || '—'}</td>
@@ -191,7 +219,7 @@
       </table>
     {:else}
     <div class="diagram" role="img" aria-label="Diagrama com {devices.length} dispositivo(s)">
-      <svg viewBox="0 0 {width} {height}" width={width} height={height}>
+      <svg bind:this={svgEl} viewBox="0 0 {width} {height}" width={width} height={height}>
         {#each layout.edges as e (e.from + e.to)}
           {@const a = pos[e.from]}
           {@const b = pos[e.to]}
@@ -215,7 +243,7 @@
           <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
             <rect width={NODE_W} height={n.height} rx="10" style="stroke: {colorOf(n.group)}" />
             <text x="12" y="26" class="title">{short(n.name)}</text>
-            <text x="12" y="46" class="sub">{kinds[n.kind] ?? n.kind}{n.ip ? ` · ${n.ip}` : ''}</text>
+            <text x="12" y="46" class="sub">{kinds[n.kind] ?? n.kind}{n.ip ? ` · ${ipText(n.ip)}` : ''}</text>
             {#each n.inside as item, i (item.id)}
               <g transform="translate({12 + (i % 2) * 86} {NODE_H + 4 + Math.floor(i / 2) * 18})">
                 <rect width="82" height="15" rx="4" class="chip kind-{item.kind}" />
@@ -225,6 +253,12 @@
           </g>
         {/each}
       </svg>
+    </div>
+
+    <div class="tools">
+      <label class="check"><input type="checkbox" bind:checked={showIps} /> Mostrar IPs</label>
+      <button type="button" class="vl-btn" on:click={exportSvg}>Baixar imagem (SVG)</button>
+      {#if !showIps}<span class="hint">Com IPs ocultos, a imagem baixada não mostra endereços.</span>{/if}
     </div>
 
     <div class="legend" aria-label="Legenda">
@@ -238,7 +272,7 @@
       <dl class="detail" aria-live="polite">
         <div><dt>Nome</dt><dd>{picked.name}</dd></div>
         <div><dt>Tipo</dt><dd>{kinds[picked.kind] ?? picked.kind}</dd></div>
-        <div><dt>IP</dt><dd>{picked.ip || '—'}</dd></div>
+        <div><dt>IP</dt><dd>{picked.ip ? ipText(picked.ip) : '—'}</dd></div>
         <div><dt>Depende de</dt><dd>{picked.parent ? nameOf[picked.parent] ?? '—' : 'Ninguém (topo)'}</dd></div>
         <div><dt>Grupo</dt><dd>{picked.group || '—'}</dd></div>
         <div><dt>Cabo</dt><dd>{picked.speed || '—'}</dd></div>
@@ -264,6 +298,9 @@
   .devices .kind { color: var(--vl-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pick { margin: 0; }
   .diagram { overflow-x: auto; }
+  .tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 13px; }
+  .tools .check { flex-direction: row; align-items: center; gap: 6px; }
+  .tools .hint { margin: 0; font-size: 12px; color: var(--vl-text-muted); }
   .views { display: flex; gap: 6px; }
   .views button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--vl-border); background: none; color: var(--vl-text-muted); cursor: pointer; }
   .views button.active { background: var(--vl-accent-soft); color: var(--vl-accent-text); font-weight: 600; }
