@@ -55,6 +55,7 @@ import home_widgets
 import minecraft
 import trello
 import uptime_kuma
+import calendar_ics
 import importer
 import host_admin
 import host_disks
@@ -2496,7 +2497,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2606,6 +2607,18 @@ async def widgets_minecraft(widget_id: str, request: Request):
     if item["kind"] != "minecraft":
         raise HTTPException(status_code=404, detail="Este widget não mostra um servidor Minecraft.")
     return await minecraft.status(item["target"])
+
+@app.get("/api/widgets/{widget_id}/calendar")
+async def widgets_calendar(widget_id: str, request: Request):
+    """O endereço do calendário vem do widget salvo, não da requisição."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "calendar":
+        raise HTTPException(status_code=404, detail="Este widget não mostra um calendário.")
+    try:
+        return await calendar_ics.read(item["url"])
+    except calendar_ics.CalendarError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
 
 @app.get("/api/widgets/{widget_id}/uptime-kuma")
 async def widgets_uptime_kuma(widget_id: str, request: Request):
