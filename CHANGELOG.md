@@ -2,6 +2,9 @@
 
 ## Não lançado
 
+### Alterações
+- **Licença:** o VerticeLab passa de AGPL-3.0 para MIT.
+
 ## v4.9.0 — 29/12/2026
 
 Versão de organização interna e da tela de Servidor. Nada muda na instalação nem nos dados.

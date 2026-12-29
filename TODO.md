@@ -29,7 +29,7 @@ Experiência integrada de dashboard e loja, mas o repositório Git é a fonte da
 - [ ] Registrar tempo de instalação do zero e os pré-requisitos reais: Debian, domínio, Cloudflare Tunnel, GitHub e recursos mínimos.
 
 ### Produto e documentação
-- [x] Escolher a licença antes do primeiro post: AGPL-3.0 (copyleft).
+- [x] Escolher a licença antes do primeiro post: MIT (trocada de AGPL-3.0 em 29/12/2026).
 - [x] README em inglês, com arquitetura, instalação e prints do assistente.
 - [ ] README mais curto na primeira tela, com um print do painel.
 - [ ] Diagrama simples: Loja gera compose → commit no Git → Komodo aplica → Traefik publica `<app>.dominio` → Kopia protege os dados.

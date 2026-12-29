@@ -59,4 +59,4 @@ Ao participar, você concorda com o [Código de Conduta](CODE_OF_CONDUCT.md).
 
 ## Licença
 
-Ao contribuir, você concorda que sua contribuição seja distribuída sob a licença [AGPL-3.0](LICENSE) do projeto.
+Ao contribuir, você concorda que sua contribuição seja distribuída sob a licença [MIT](LICENSE) do projeto.
