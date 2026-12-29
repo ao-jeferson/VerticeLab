@@ -99,12 +99,37 @@ def _server_for_stack(client: httpx.Client, ref: str) -> str:
     return found["id"]
 
 
+def _server_stats(client: httpx.Client, server_id: str) -> dict | None:
+    """Uso atual do servidor pela Komodo (GetSystemStats, só leitura). None se a leitura falhar."""
+    try:
+        raw = _call(client, "read", "GetSystemStats", {"server": server_id})
+    except (KomodoError, httpx.HTTPError):
+        return None
+    if not isinstance(raw, dict):
+        return None
+    disks = raw.get("disks") or []
+    disk_total = sum(float(d.get("total_gb") or 0) for d in disks)
+    disk_used = sum(float(d.get("used_gb") or 0) for d in disks)
+    mem_total = float(raw.get("mem_total_gb") or 0)
+    return {
+        "cpu_perc": float(raw.get("cpu_perc") or 0),
+        "mem_used_gb": float(raw.get("mem_used_gb") or 0),
+        "mem_total_gb": mem_total,
+        "disk_used_gb": disk_used,
+        "disk_total_gb": disk_total,
+    }
+
+
 def list_servers() -> list[dict]:
     """Servidores cadastrados no Komodo, com nome, endereço e estado. `local` marca o deste host."""
     with _lock:
         with _client(*_ensure_key()) as client:
             servers = _call(client, "read", "ListServers", {})
             stacks = _call(client, "read", "ListStacks", {})
+            stats_by_server = {}
+            for s_ in servers:
+                if (s_.get("info") or {}).get("state") == "Ok":
+                    stats_by_server[s_.get("id", "")] = _server_stats(client, s_.get("id", ""))
     apps_by_server: dict[str, list[str]] = {}
     for stack in stacks if isinstance(stacks, list) else []:
         server_id = (stack.get("info") or {}).get("server_id") or ""
@@ -122,6 +147,7 @@ def list_servers() -> list[dict]:
             "state": info.get("state", ""),
             "local": address == PERIPHERY_ADDRESS,
             "apps": apps,
+            "stats": stats_by_server.get(s.get("id", "")),
         })
     return out
 
