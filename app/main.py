@@ -53,6 +53,7 @@ import home_layout
 import feeds
 import home_widgets
 import minecraft
+import github_release
 import trello
 import uptime_kuma
 import calendar_ics
@@ -2497,7 +2498,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2629,6 +2630,18 @@ async def widgets_uptime_kuma(widget_id: str, request: Request):
     try:
         return await uptime_kuma.status(item["url"])
     except uptime_kuma.KumaError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/github")
+async def widgets_github(widget_id: str, request: Request):
+    """O repositório vem do widget salvo. O token, se houver, fica no servidor."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "github":
+        raise HTTPException(status_code=404, detail="Este widget não mostra versões do GitHub.")
+    try:
+        return await github_release.latest(item["target"])
+    except github_release.GithubError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 
 
