@@ -122,6 +122,8 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item.update(target=_address(target), title=_title(title[:MAX_TITLE]) or "Servidor Minecraft")
     elif kind == "uptime-kuma":
         item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Status")
+    elif kind == "pomodoro":
+        item.update(title=_title(title[:MAX_TITLE]) or "Pomodoro")
     elif kind == "tasks":
         item.update(title=_title(title[:MAX_TITLE]) or "Tarefas", items=[])
     elif kind == "link":
