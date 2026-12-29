@@ -15,6 +15,7 @@ Versão com o Início e a Loja mais completos, drift de apps, ferramentas integr
 - **Catálogo:** Vikunja e OpenTodo registrados como fontes oficiais.
 - **Novidades:** Markdown seguro e cores no modal.
 - **Portas:** as portas em escuta aparecem junto do container que as usa.
+- **Correções:** notas de versão com o texto alinhado ao painel, e notificações com tipo e hora numa linha só (PR #296).
 
 ### Antes de atualizar
 - **Atualize pela tela Configurações > Servidor**, como nas versões anteriores. Não precisa de passo manual.
@@ -24,7 +25,6 @@ Versão com o Início e a Loja mais completos, drift de apps, ferramentas integr
 ### Limitações conhecidas
 - **Não conferida numa VM:** a atualização pela tela, a Loja e o drift seguem sem teste de ponta a ponta numa VM.
 - **Integrações com serviço real:** Vikunja, cotações e demais integrações foram testadas com API simulada, não com o serviço real.
-- **Notificações:** o novo layout (PR #296) não entra nesta versão.
 
 ## v4.7.1 — 29/12/2026
 
