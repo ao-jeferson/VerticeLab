@@ -1,10 +1,12 @@
-// Idiomas da interface. Chaves novas entram nos dois dicionários; sem tradução, cai no pt-BR.
+// Idiomas da interface: inglês (padrão), português (Brasil) e espanhol. Chave nova entra nos três dicionários;
+// se faltar tradução, cai no inglês.
 import { writable, derived } from 'svelte/store';
 
-export const LANGUAGES = { 'pt-BR': 'Português (Brasil)', en: 'English' };
+export const LANGUAGES = { en: 'English', 'pt-BR': 'Português (Brasil)', es: 'Español' };
 
 const DICT = {
   'pt-BR': {
+    'wizard.language': 'Idioma',
     'nav.home': 'Início',
     'nav.gitops': 'Apps',
     'nav.store': 'Loja',
@@ -40,6 +42,7 @@ const DICT = {
     'login.title': 'Entrar',
   },
   en: {
+    'wizard.language': 'Language',
     'nav.home': 'Home',
     'nav.gitops': 'Apps',
     'nav.store': 'Store',
@@ -74,10 +77,46 @@ const DICT = {
     'wizard.restart.confirm': 'Starting over erases what was filled in so far. Continue?',
     'login.title': 'Sign in',
   },
+  es: {
+    'wizard.language': 'Idioma',
+    'nav.home': 'Inicio',
+    'nav.gitops': 'Apps',
+    'nav.store': 'Tienda',
+    'nav.files': 'Archivos',
+    'nav.ops': 'Operación',
+    'nav.history': 'Historial',
+    'nav.appearance': 'Apariencia',
+    'nav.settings': 'Configuración',
+    'settings.title': 'Configuración',
+    'settings.subtitle': 'Cuenta, usuarios, servicios y administración.',
+    'settings.section.geral': 'Cuenta e idioma',
+    'settings.section.usuarios': 'Usuarios',
+    'settings.section.servicos': 'Servicios',
+    'settings.section.widgets': 'Widgets',
+    'settings.section.rede': 'Red',
+    'settings.section.backup': 'Copia de seguridad',
+    'settings.section.notificacoes': 'Notificaciones',
+    'settings.section.variaveis': 'Dominio y claves',
+    'settings.section.administracao': 'Administración',
+    'settings.section.avancadas': 'Avanzadas',
+    'settings.language': 'Idioma',
+    'settings.language.help': 'Vale para tu cuenta. Cada usuario elige su propio idioma.',
+    'settings.users': 'Usuarios',
+    'settings.users.add': 'Agregar usuario',
+    'settings.users.role': 'Rol',
+    'settings.users.remove': 'Quitar',
+    'settings.reset': 'Volver al estado inicial',
+    'settings.reset.help': 'Borra la configuración, las cuentas y la fecha de instalación. El asistente vuelve a ser la pantalla inicial.',
+    'settings.reset.confirm': 'Escribe RESETAR para confirmar',
+    'settings.reset.button': 'Volver al estado inicial',
+    'wizard.restart': 'Empezar de nuevo',
+    'wizard.restart.confirm': 'Empezar de nuevo borra lo que se completó hasta aquí. ¿Continuar?',
+    'login.title': 'Entrar',
+  },
 };
 
 const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('vl-locale') : null;
-export const locale = writable(saved && DICT[saved] ? saved : 'pt-BR');
+export const locale = writable(saved && DICT[saved] ? saved : 'en');
 
 export function setLocale(code) {
   if (!DICT[code]) return;
@@ -85,4 +124,4 @@ export function setLocale(code) {
   if (typeof localStorage !== 'undefined') localStorage.setItem('vl-locale', code);
 }
 
-export const t = derived(locale, ($l) => (key) => DICT[$l]?.[key] ?? DICT['pt-BR'][key] ?? key);
+export const t = derived(locale, ($l) => (key) => DICT[$l]?.[key] ?? DICT.en[key] ?? key);

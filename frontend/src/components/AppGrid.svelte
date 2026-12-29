@@ -11,6 +11,8 @@
   import { addGroup, groupOf, moveGroup, nudgeGroup, nudgeInSection, placeApp, removeGroup, renameGroup, sectionsFor } from '../lib/layout.js';
   import { homeLayout, layoutError, changeLayout, loadLayout } from '../lib/home-layout.js';
   export let apps;
+  // Início usa sempre o modo compacto, para caber sem rolar; a tela de Apps segue a preferência.
+  export let forceCompact = false;
 
   const FILTERS = [['todos', 'Todos'], ['running', 'Rodando'], ['stopped', 'Parados'], ['unresponsive', 'Não respondem'], ['update', 'Versão nova'], ['external', 'Atalhos']];
   let query = '';
@@ -24,7 +26,7 @@
 
   onMount(loadLayout);
 
-  $: compact = $prefs.compactApps;
+  $: compact = forceCompact || !!$prefs.compactApps;
   $: collapsed = new Set($prefs.collapsedGroups ?? []);
   // Recolher vale só fora de Organizar; em Organizar o grupo sempre aparece aberto, para receber arrasto.
   const isFolded = (s) => !organizing && !!s.id && collapsed.has(s.id);
@@ -94,9 +96,9 @@
   </div>
   <button type="button" class="vl-btn vl-btn-sm" aria-pressed={organizing} on:click={() => (organizing = !organizing)}><GripVertical size={14} /> {organizing ? 'Pronto' : 'Organizar apps'}</button>
   {#if $me.data?.role === 'admin'}<button type="button" class="vl-btn vl-btn-sm" on:click={() => shortcutForm.set(true)}><Link2 size={14} /> Novo atalho</button>{/if}
-  <button type="button" class="vl-btn vl-btn-sm" aria-pressed={!!compact} on:click={() => prefs.update((p) => ({ ...p, compactApps: !p.compactApps }))}>
+  {#if !forceCompact}  <button type="button" class="vl-btn vl-btn-sm" aria-pressed={!!compact} on:click={() => prefs.update((p) => ({ ...p, compactApps: !p.compactApps }))}>
     {#if compact}<LayoutGrid size={14} /> Cartões{:else}<List size={14} /> Compacto{/if}
-  </button>
+  </button>{/if}
 </div>
 
 {#if organizing}

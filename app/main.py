@@ -52,6 +52,9 @@ import history
 import home_layout
 import feeds
 import home_widgets
+import minecraft
+import trello
+import uptime_kuma
 import importer
 import host_admin
 import host_disks
@@ -2493,7 +2496,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2593,6 +2596,38 @@ async def widgets_feed(widget_id: str, request: Request):
     try:
         return await feeds.read(item["url"])
     except feeds.FeedError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/minecraft")
+async def widgets_minecraft(widget_id: str, request: Request):
+    """O endereço vem do widget salvo, não da requisição."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "minecraft":
+        raise HTTPException(status_code=404, detail="Este widget não mostra um servidor Minecraft.")
+    return await minecraft.status(item["target"])
+
+@app.get("/api/widgets/{widget_id}/uptime-kuma")
+async def widgets_uptime_kuma(widget_id: str, request: Request):
+    """O endereço da página vem do widget salvo, não da requisição."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "uptime-kuma":
+        raise HTTPException(status_code=404, detail="Este widget não mostra uma página de status.")
+    try:
+        return await uptime_kuma.status(item["url"])
+    except uptime_kuma.KumaError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/trello")
+async def widgets_trello(widget_id: str, request: Request):
+    """A lista vem do widget salvo. Chave e token ficam no servidor."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "trello":
+        raise HTTPException(status_code=404, detail="Este widget não mostra o Trello.")
+    try:
+        return await trello.cards(item["target"])
+    except trello.TrelloError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 
 
@@ -4530,7 +4565,7 @@ def auth_me(request: Request):
         "username": user["username"],
         "must_change_password": user["must_change_password"],
         "role": authn.user_role(record),
-        "language": record.get("language", authn.DEFAULT_LANGUAGE),
+        "language": record.get("language", authn.LEGACY_LANGUAGE),
     }
 
 
@@ -4656,6 +4691,7 @@ class SetupAccountRequest(BaseModel):
     username: str
     password: str
     current: str = ""  # senha atual, para corrigir a conta ao voltar à primeira etapa
+    language: str = ""  # idioma escolhido no início do assistente (vazio: inglês)
 
 
 @app.get("/api/setup/status")
@@ -4686,12 +4722,12 @@ def setup_create_account(req: SetupAccountRequest, request: Request, response: R
     previous = ""
     try:
         if authn.is_first_run():
-            authn.create_first_admin(username, req.password)
+            authn.create_first_admin(username, req.password, req.language or authn.DEFAULT_LANGUAGE)
         else:
             actor = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
             if not actor or not _is_admin(request):
                 raise PermissionError
-            authn.replace_first_admin(actor["username"], req.current, username, req.password)
+            authn.replace_first_admin(actor["username"], req.current, username, req.password, req.language)
             previous = req.current
     except PermissionError:
         raise HTTPException(status_code=409, detail="Administrador já criado. Entre no painel.")
@@ -5113,6 +5149,7 @@ class UserCreateRequest(BaseModel):
     username: str
     password: str
     role: str = "user"
+    language: str = ""  # vazio: inglês, o idioma padrão de conta nova
 
 
 class LanguageRequest(BaseModel):
@@ -5131,7 +5168,7 @@ def users_create(req: UserCreateRequest, request: Request):
     if authn.user_role(authn.get_user(actor["username"]) or {}) != "admin":
         raise HTTPException(status_code=403, detail="Só administradores criam usuários.")
     try:
-        authn.create_user(req.username.strip(), req.password, req.role)
+        authn.create_user(req.username.strip(), req.password, req.role, req.language or authn.DEFAULT_LANGUAGE)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("usuários", f"usuário criado: {req.username.strip()} ({req.role})")
