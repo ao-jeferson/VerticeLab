@@ -13,7 +13,7 @@
   import HomeWidgets from '../components/HomeWidgets.svelte';
   import SelfhIcon from '../components/SelfhIcon.svelte';
 
-  const SHOWN_ALERTS = 2;
+  const SHOWN_ALERTS = 1;
 
   $: s = $system.data;
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
