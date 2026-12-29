@@ -8,6 +8,14 @@ export const GAP_Y = 70;
 const INSIDE_KINDS = new Set(['vm', 'container']);
 const CHIP_H = 18;
 const HEAD_H = 26;
+// Switch: fileira de portas com 8, 16 ou 24 quadradinhos (até 12 por linha).
+export const PORT_ROW_H = 16;
+export const PORT_STEP = 15;
+export function portCount(devices, sw) {
+  const used = devices.filter((d) => d.parent === sw.id && d.port).map((d) => d.port);
+  const top = Math.max(0, ...used);
+  return Math.min(24, Math.max(8, Math.ceil(top / 8) * 8));
+}
 
 // Velocidade dos cabos: a largura da linha cresce com a velocidade.
 export const SPEED_WIDTH = { '10G': 4.5, '2.5G': 3.2, '1G': 2.2, '100M': 1.4 };
@@ -63,8 +71,11 @@ export function layoutDiagram(devices) {
     .filter((d) => depth.has(d.id))
     .map((d) => {
       const items = inside.get(d.id) ?? [];
-      const height = NODE_H + (items.length ? HEAD_H + CHIP_H * Math.ceil(items.length / 2) : 0);
-      return { ...d, x: column.get(d.id), y: depth.get(d.id), inside: items, height };
+      const ports = d.kind === 'switch' ? portCount(devices, d) : 0;
+      const portRows = ports ? Math.ceil(ports / 12) : 0;
+      const height = NODE_H + (items.length ? HEAD_H + CHIP_H * Math.ceil(items.length / 2) : 0)
+        + (ports ? 2 + portRows * PORT_ROW_H + 4 : 0);
+      return { ...d, x: column.get(d.id), y: depth.get(d.id), inside: items, height, ports };
     });
   const edges = nodes
     .filter((n) => n.parent && ids.has(n.parent))
