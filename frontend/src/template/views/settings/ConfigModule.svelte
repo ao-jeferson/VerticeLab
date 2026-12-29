@@ -10,7 +10,7 @@
     try {
       await apiPost('/api/auth/language', { language: code });
       setLocale(code);
-      onInfo(code === 'en' ? 'Language updated.' : 'Idioma atualizado.');
+      onInfo({ en: 'Language updated.', 'pt-BR': 'Idioma atualizado.', es: 'Idioma actualizado.' }[code] ?? '');
     } catch (e) { onError(e.message); }
   }
 </script>
