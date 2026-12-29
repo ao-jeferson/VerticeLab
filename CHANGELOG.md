@@ -1,5 +1,21 @@
 # Changelog
 
+## v4.7.1 — 29/12/2026
+
+Correção da atualização do painel: a tela não trava mais na troca da versão, e alterações pendentes do GitOps não bloqueiam a atualização.
+
+### Resumo
+- **Atualização do painel não trava mais a tela:** ao confirmar, a tela mostra o progresso e só libera quando o painel novo responde. Se a troca falhar, mostra o erro e a volta automática.
+- **Alterações pendentes do GitOps não bloqueiam a atualização:** o atualizador salva antes de avançar. A cópia do diff fica em `gitops-pendente/` no volume de dados, e o commit vai para uma branch local `feature/salvar-gitops-<data>`, sem envio. Nada é apagado.
+
+### Antes de atualizar
+- **Quem está na 4.7.0 ou depois:** atualize pela tela Configurações > Servidor, como nas versões anteriores.
+- **Quem está na 4.6.0:** a trava só some quando o atualizador novo rodar. Atualize pelo terminal uma vez, no servidor: `cd ~/VerticeLab && git stash && git pull && sudo bash install.sh`. Depois disso, as próximas atualizações voltam a sair pela tela.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** a troca de container e a volta automática seguem sem teste de ponta a ponta. A verificação automática cobre o salvamento das alterações do GitOps e o build do painel.
+- **Não entrou nesta versão:** a tela Administração com portas em chips (PR #257) segue aberta, com conflito.
+
 ## v4.7.0 — 29/12/2026
 
 Versão candidata. Traz um Início que você organiza (arrastar, largura, cards compactos), widgets novos, uma Loja com mais opções de instalação, atualização de todos os apps de uma vez, idiomas e conexões de IA.
