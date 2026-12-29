@@ -259,17 +259,17 @@
 
   <HostStorageModule onDone={() => load(true)} />
 
-  <div class="panel vl-glass">
-    <div class="panel-head"><h3><Power size={16} /> {$t('host.power')}</h3></div>
+  <SettingsBlock title={$t('host.power')} hint="Reinicia ou desliga o servidor. Pede a senha antes.">
+    <svelte:fragment slot="icon"><Power size={16} /></svelte:fragment>
     <div class="row">
       <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>{$t('host.restartServer')}</button>
       <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('shutdown')}>{$t('host.shutdownServerShort')}</button>
     </div>
-  </div>
+  </SettingsBlock>
 
   {#if panel}
-    <div class="panel vl-glass">
-      <div class="panel-head"><h3><Download size={16} /> {$t('host.updateVerticelabShort')}</h3></div>
+    <SettingsBlock title={$t('host.updateVerticelabShort')} hint="Versão em uso e a mais nova. A troca volta sozinha se der errado.">
+      <svelte:fragment slot="icon"><Download size={16} /></svelte:fragment>
       <p>{$t('host.inUse')} <strong>{panel.versao}</strong>{#if panel.ultima} · última: <strong>{panel.ultima.tag}</strong>{/if}</p>
       {#if !panel.clone_git}
         <p class="msg-warn">{$t('host.noGit')}</p>
@@ -311,7 +311,7 @@
           {/if}
         </div>
       {/if}
-    </div>
+    </SettingsBlock>
   {/if}
 
   <CertsPortsModule />
