@@ -30,6 +30,7 @@ MAX_NAME = 40
 MAX_NOTE = 120
 MAX_GROUP = 20
 MAX_PORT = 96
+MAX_COORD = 5000
 SPEEDS = ("", "100M", "1G", "2.5G", "10G")
 _ID = re.compile(r"^[a-z0-9]{6,32}$")
 
@@ -60,6 +61,19 @@ def _clean_speed(value) -> str:
     if text not in SPEEDS:
         raise DiagramError(f"Velocidade desconhecida: {text}.")
     return text
+
+
+def _clean_coord(value) -> float | None:
+    """Posição guardada quando o administrador arrasta o aparelho; vazia = posição automática."""
+    if value in (None, ""):
+        return None
+    try:
+        coord = float(value)
+    except (TypeError, ValueError):
+        raise DiagramError("Posição precisa ser um número.") from None
+    if not -MAX_COORD <= coord <= MAX_COORD:
+        raise DiagramError("Posição fora da área do mapa.")
+    return round(coord, 1)
 
 
 def _clean_port(value) -> int | None:
@@ -111,6 +125,8 @@ def validate(devices) -> list[dict]:
             "speed": _clean_speed(raw.get("speed")),
             "port": _clean_port(raw.get("port")),
             "trunk": bool(raw.get("trunk")),
+            "x": _clean_coord(raw.get("x")),
+            "y": _clean_coord(raw.get("y")),
         })
 
     parents = {d["id"]: d["parent"] for d in clean}

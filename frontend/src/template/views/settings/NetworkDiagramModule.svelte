@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   // Configurações > Rede: cadastra modem, roteador, switch, computadores, servidores e suas VMs, e desenha como estão ligados.
   // O painel não enxerga esses aparelhos; quem informa é o administrador. Só admin salva.
   import { onMount } from 'svelte';
@@ -21,6 +22,9 @@
   // IPs ficam ocultos por padrão: a imagem baixada pode ir para fora da rede.
   let showIps = false;
   let svgEl;
+  // Arrastar: posição em curso (antes de soltar) e o aparelho que está sendo arrastado.
+  let livePos = {};
+  let drag = null;
   let draft = { name: '', kind: 'computer', ip: '', parent: '', group: '', speed: '', port: '', trunk: false, note: '' };
 
   $: layout = layoutDiagram(devices);
@@ -34,7 +38,15 @@
   $: width = layout.columns * (NODE_W + GAP_X) + GAP_X;
   $: levelTop = layout.levelHeights.map((_, lv) => layout.levelHeights.slice(0, lv).reduce((a, h) => a + h + GAP_Y, GAP_Y / 2));
   $: height = levelTop.length ? levelTop[levelTop.length - 1] + layout.levelHeights[layout.levelHeights.length - 1] + GAP_Y / 2 : GAP_Y;
-  $: pos = Object.fromEntries(layout.nodes.map((n) => [n.id, { x: GAP_X / 2 + n.x * (NODE_W + GAP_X), y: levelTop[n.y] }]));
+  $: pos = Object.fromEntries(layout.nodes.map((n) => {
+    const d = devices.find((x) => x.id === n.id);
+    const auto = { x: GAP_X / 2 + n.x * (NODE_W + GAP_X), y: levelTop[n.y] };
+    if (livePos[n.id]) return [n.id, livePos[n.id]];
+    if (d && d.x != null && d.y != null) return [n.id, { x: d.x, y: d.y }];
+    return [n.id, auto];
+  }));
+  $: extentX = Math.max(width, ...Object.values(pos).map((p) => p.x + NODE_W + GAP_X));
+  $: extentY = Math.max(height, ...layout.nodes.map((n) => pos[n.id].y + n.height + GAP_Y / 2));
 
   const short = (text, max = 24) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
   const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
@@ -56,7 +68,7 @@
   function add() {
     const name = draft.name.trim();
     if (!name) {
-      onError('Dê um nome ao dispositivo.');
+      onError($t('net.nameRequired'));
       return;
     }
     devices = [...devices, {
@@ -75,6 +87,42 @@
 
   function patch(id, changes) {
     devices = devices.map((d) => (d.id === id ? { ...d, ...changes } : d));
+  }
+
+  // Posição do ponteiro dentro do mapa (já descontando a escala da tela).
+  function svgPoint(e) {
+    const pt = new DOMPoint(e.clientX, e.clientY);
+    return pt.matrixTransform(svgEl.getScreenCTM().inverse());
+  }
+
+  function startDrag(e, n) {
+    if (e.button !== 0) return;
+    const p = svgPoint(e);
+    drag = { id: n.id, dx: p.x - pos[n.id].x, dy: p.y - pos[n.id].y, moved: false };
+  }
+
+  function moveDrag(e) {
+    if (!drag) return;
+    const p = svgPoint(e);
+    drag.moved = true;
+    livePos = { ...livePos, [drag.id]: { x: Math.max(0, p.x - drag.dx), y: Math.max(0, p.y - drag.dy) } };
+  }
+
+  // Ao soltar, a posição vai para a lista; salvar é um passo à parte.
+  function endDrag() {
+    if (!drag) return;
+    if (drag.moved) {
+      const q = livePos[drag.id];
+      patch(drag.id, { x: Math.round(q.x), y: Math.round(q.y) });
+    }
+    livePos = {};
+    drag = null;
+  }
+
+  // Volta todos os aparelhos para a posição automática (em árvore).
+  function autoLayout() {
+    devices = devices.map((d) => ({ ...d, x: null, y: null }));
+    livePos = {};
   }
 
   // Baixa o mapa como SVG, com cores fixas para abrir fora do painel.
@@ -107,7 +155,7 @@
       const data = await apiPost('/api/network/diagram', { devices }, 'PUT');
       devices = data.devices;
       saved = JSON.stringify(devices);
-      onInfo('Diagrama de rede salvo.');
+      onInfo($t('net.saved'));
     } catch (e) {
       onError(e.message);
     } finally {
@@ -134,42 +182,44 @@
   onMount(load);
 </script>
 
+<svelte:window on:pointermove={moveDrag} on:pointerup={endDrag} />
+
 <section class="card vl-glass" aria-labelledby="network-title">
   <div class="head">
     <div>
-      <h2 id="network-title">Diagrama de rede</h2>
-      <p>Cadastre os aparelhos e escolha de quem cada um depende. Ex.: o computador depende do roteador, o roteador do modem. VMs e containers ficam dentro do servidor.</p>
+      <h2 id="network-title">{$t('net.title')}</h2>
+      <p>{$t('net.help')}</p>
     </div>
-    <button type="button" class="vl-btn vl-btn-primary" disabled={busy || !dirty} on:click={save}>Salvar diagrama</button>
+    <button type="button" class="vl-btn vl-btn-primary" disabled={busy || !dirty} on:click={save}>{$t('net.save')}</button>
   </div>
 
   <form class="draft" on:submit|preventDefault={add}>
-    <label>Nome <input bind:value={draft.name} maxlength="40" placeholder="Ex.: Roteador da sala" /></label>
-    <label>Tipo
+    <label>{$t('net.name')} <input bind:value={draft.name} maxlength="40" placeholder={$t('net.exName')} /></label>
+    <label>{$t('net.type')}
       <select bind:value={draft.kind}>
         {#each Object.entries(kinds) as [value, label]}<option {value}>{label}</option>{/each}
       </select>
     </label>
-    <label>IP (opcional) <input bind:value={draft.ip} placeholder="192.168.0.1" inputmode="decimal" /></label>
-    <label>Depende de
+    <label>{$t('net.ipOpt')} <input bind:value={draft.ip} placeholder="192.168.0.1" inputmode="decimal" /></label>
+    <label>{$t('net.dependsOn')}
       <select bind:value={draft.parent}>
-        <option value="">Ninguém (topo)</option>
+        <option value="">{$t('net.nobody')}</option>
         {#each devices as d (d.id)}<option value={d.id}>{d.name}</option>{/each}
       </select>
     </label>
-    <label>Grupo / VLAN (opcional) <input bind:value={draft.group} maxlength="20" list="network-groups" placeholder="LAN, IoT, DMZ…" /></label>
+    <label>{$t('net.groupOpt')} <input bind:value={draft.group} maxlength="20" list="network-groups" placeholder={$t('net.exGroup')} /></label>
     <label>Velocidade do cabo
       <select bind:value={draft.speed}>
-        <option value="">Não informada</option>
+        <option value="">{$t('net.notSet')}</option>
         {#each SPEEDS as s}<option value={s}>{s}</option>{/each}
       </select>
     </label>
-    <label>Porta do switch (opcional)
-      <input type="number" min="1" max="96" bind:value={draft.port} placeholder="Ex.: 5" />
+    <label>{$t('net.switchPort')} (opcional)
+      <input type="number" min="1" max="96" bind:value={draft.port} placeholder={$t('net.exPort')} />
     </label>
-    <label class="check"><input type="checkbox" bind:checked={draft.trunk} /> Tronco (liga switches entre si)</label>
-    <label class="note">Observação (opcional) <input bind:value={draft.note} maxlength="120" /></label>
-    <button type="submit" class="vl-btn"><Plus size={15} /> Adicionar</button>
+    <label class="check"><input type="checkbox" bind:checked={draft.trunk} /> {$t('net.trunk')}</label>
+    <label class="note">{$t('net.noteOpt')} <input bind:value={draft.note} maxlength="120" /></label>
+    <button type="submit" class="vl-btn"><Plus size={15} /> {$t('common.add')}</button>
   </form>
   <datalist id="network-groups">{#each groups as g}<option value={g}></option>{/each}</datalist>
 
@@ -179,9 +229,9 @@
         <li>
           <span class="name">{d.name}</span>
           <span class="kind">{kinds[d.kind] ?? d.kind}{d.group ? ` · ${d.group}` : ''}{d.ip ? ` · ${ipText(d.ip)}` : ''}</span>
-          <label class="pick">Depende de {d.name}
+          <label class="pick">{$t('net.dependsOn')} {d.name}
             <select value={d.parent} on:change={(e) => patch(d.id, { parent: e.currentTarget.value })}>
-              <option value="">Ninguém (topo)</option>
+              <option value="">{$t('net.nobody')}</option>
               {#each candidates(d.id) as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
             </select>
           </label>
@@ -190,19 +240,19 @@
       {/each}
     </ul>
   {:else}
-    <p class="hint">Nenhum dispositivo cadastrado ainda.</p>
+    <p class="hint">{$t('net.none')}</p>
   {/if}
 
   {#if devices.length}
-    <div class="views" role="tablist" aria-label="Como ver">
-      <button type="button" role="tab" aria-selected={view === 'mapa'} class:active={view === 'mapa'} on:click={() => (view = 'mapa')}>Mapa</button>
-      <button type="button" role="tab" aria-selected={view === 'inventario'} class:active={view === 'inventario'} on:click={() => (view = 'inventario')}>Inventário</button>
+    <div class="views" role="tablist" aria-label={$t('net.view')}>
+      <button type="button" role="tab" aria-selected={view === 'mapa'} class:active={view === 'mapa'} on:click={() => (view = 'mapa')}>{$t('net.map')}</button>
+      <button type="button" role="tab" aria-selected={view === 'inventario'} class:active={view === 'inventario'} on:click={() => (view = 'inventario')}>{$t('net.inventory')}</button>
     </div>
 
     {#if view === 'inventario'}
       {#if dupIps.size}<p class="warn" role="alert">IP repetido: {[...dupIps].join(', ')}. Dois aparelhos não podem usar o mesmo endereço.</p>{/if}
       <table class="inventory">
-        <thead><tr><th>Nome</th><th>Tipo</th><th>IP</th><th>Grupo</th><th>Depende de</th><th>Cabo</th><th>Porta</th></tr></thead>
+        <thead><tr><th>{$t('net.name')}</th><th>{$t('net.type')}</th><th>{$t('net.ip')}</th><th>{$t('net.group')}</th><th>{$t('net.dependsOn')}</th><th>{$t('net.cable')}</th><th>{$t('net.port')}</th></tr></thead>
         <tbody>
           {#each devices as d (d.id)}
             <tr class:dup={d.ip && dupIps.has(d.ip)}>
@@ -210,7 +260,7 @@
               <td>{kinds[d.kind] ?? d.kind}</td>
               <td>{d.ip ? ipText(d.ip) : '—'}</td>
               <td>{d.group || '—'}</td>
-              <td>{d.parent ? nameOf[d.parent] ?? '—' : 'Ninguém (topo)'}</td>
+              <td>{d.parent ? nameOf[d.parent] ?? '—' : $t('net.nobody')}</td>
               <td>{d.speed || '—'}</td>
               <td>{d.port ?? '—'}{d.trunk ? ' · tronco' : ''}</td>
             </tr>
@@ -219,7 +269,7 @@
       </table>
     {:else}
     <div class="diagram" role="img" aria-label="Diagrama com {devices.length} dispositivo(s)">
-      <svg bind:this={svgEl} viewBox="0 0 {width} {height}" width={width} height={height}>
+      <svg bind:this={svgEl} viewBox="0 0 {extentX} {extentY}" width={extentX} height={extentY}>
         {#each layout.edges as e (e.from + e.to)}
           {@const a = pos[e.from]}
           {@const b = pos[e.to]}
@@ -240,7 +290,7 @@
           {/if}
         {/each}
         {#each layout.nodes as n (n.id)}
-          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
+          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" on:pointerdown={(e) => startDrag(e, n)} on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
             <rect width={NODE_W} height={n.height} rx="10" style="stroke: {colorOf(n.group)}" />
             <text x="12" y="26" class="title">{short(n.name)}</text>
             <text x="12" y="46" class="sub">{kinds[n.kind] ?? n.kind}{n.ip ? ` · ${ipText(n.ip)}` : ''}</text>
@@ -256,12 +306,13 @@
     </div>
 
     <div class="tools">
-      <label class="check"><input type="checkbox" bind:checked={showIps} /> Mostrar IPs</label>
-      <button type="button" class="vl-btn" on:click={exportSvg}>Baixar imagem (SVG)</button>
-      {#if !showIps}<span class="hint">Com IPs ocultos, a imagem baixada não mostra endereços.</span>{/if}
+      <label class="check"><input type="checkbox" bind:checked={showIps} /> {$t('net.showIps')}</label>
+      <button type="button" class="vl-btn" on:click={autoLayout}>{$t('net.autoArrange')}</button>
+      <button type="button" class="vl-btn" on:click={exportSvg}>{$t('net.downloadSvg')}</button>
+      {#if !showIps}<span class="hint">{$t('net.hiddenIpsNote')}</span>{/if}
     </div>
 
-    <div class="legend" aria-label="Legenda">
+    <div class="legend" aria-label={$t('net.legend')}>
       {#each usedKinds as k (k)}<span class="kind-{k}"><i></i>{kinds[k] ?? k}</span>{/each}
       {#each groups as g (g)}<span><i style="border-color: {colorOf(g)}"></i>{g}</span>{/each}
       {#each SPEEDS.filter((s) => devices.some((d) => d.speed === s)) as s (s)}<span><b class="line" style="height: {widthOf(s)}px"></b>{s}</span>{/each}
@@ -270,14 +321,14 @@
     {/if}
     {#if picked && view === 'mapa'}
       <dl class="detail" aria-live="polite">
-        <div><dt>Nome</dt><dd>{picked.name}</dd></div>
-        <div><dt>Tipo</dt><dd>{kinds[picked.kind] ?? picked.kind}</dd></div>
-        <div><dt>IP</dt><dd>{picked.ip ? ipText(picked.ip) : '—'}</dd></div>
-        <div><dt>Depende de</dt><dd>{picked.parent ? nameOf[picked.parent] ?? '—' : 'Ninguém (topo)'}</dd></div>
-        <div><dt>Grupo</dt><dd>{picked.group || '—'}</dd></div>
-        <div><dt>Cabo</dt><dd>{picked.speed || '—'}</dd></div>
-        <div><dt>Porta do switch</dt><dd>{picked.port ?? '—'}{picked.trunk ? ' · tronco' : ''}</dd></div>
-        {#if picked.note}<div><dt>Observação</dt><dd>{picked.note}</dd></div>{/if}
+        <div><dt>{$t('net.name')}</dt><dd>{picked.name}</dd></div>
+        <div><dt>{$t('net.type')}</dt><dd>{kinds[picked.kind] ?? picked.kind}</dd></div>
+        <div><dt>{$t('net.ip')}</dt><dd>{picked.ip ? ipText(picked.ip) : '—'}</dd></div>
+        <div><dt>{$t('net.dependsOn')}</dt><dd>{picked.parent ? nameOf[picked.parent] ?? '—' : $t('net.nobody')}</dd></div>
+        <div><dt>{$t('net.group')}</dt><dd>{picked.group || '—'}</dd></div>
+        <div><dt>{$t('net.cable')}</dt><dd>{picked.speed || '—'}</dd></div>
+        <div><dt>{$t('net.switchPort')}</dt><dd>{picked.port ?? '—'}{picked.trunk ? ' · tronco' : ''}</dd></div>
+        {#if picked.note}<div><dt>{$t('net.note')}</dt><dd>{picked.note}</dd></div>{/if}
       </dl>
     {/if}
   {/if}
@@ -316,7 +367,8 @@
   .link.trunk { stroke-dasharray: 6 4; }
   .check { flex-direction: row !important; align-items: center; gap: 6px !important; }
   .node rect { fill: var(--vl-surface); stroke: var(--vl-border); stroke-width: 1.5; }
-  .node { cursor: pointer; }
+  .node { cursor: grab; touch-action: none; }
+  .node:active { cursor: grabbing; }
   .node:focus-visible rect { outline: 2px solid var(--vl-accent); }
   .node.selected rect { stroke-width: 2.5; }
   .node .title { font-size: 14px; font-weight: 600; fill: var(--vl-text); }

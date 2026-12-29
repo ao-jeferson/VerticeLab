@@ -55,6 +55,13 @@ class NetworkDiagramTest(unittest.TestCase):
         with self.assertRaises(nd.DiagramError):
             nd.validate([dict(dev("pc1000"), port="abc")])
 
+    def test_position_is_optional_and_bounded(self):
+        out = nd.validate([dict(dev("pc1000"), x="120.456", y=40)])
+        self.assertEqual((out[0]["x"], out[0]["y"]), (120.5, 40.0))
+        self.assertIsNone(nd.validate([dev("pc1000")])[0]["x"])
+        with self.assertRaises(nd.DiagramError):
+            nd.validate([dict(dev("pc1000"), x=99999)])
+
     def test_load_returns_empty_on_broken_json(self):
         self.assertEqual(nd.load("{não é json"), [])
         self.assertEqual(nd.load(None), [])
