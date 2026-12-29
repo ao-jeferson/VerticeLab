@@ -3,7 +3,7 @@
   // Parado ou com vários endereços, o cartão inteiro leva ao painel, onde dá para iniciar ou escolher.
   import { ArrowUpCircle, ExternalLink, MoreVertical } from 'lucide-svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
-  import { openAppPanel } from '../template/store.js';
+  import { openAppPanel, themeState } from '../template/store.js';
   import { STATES } from '../lib/apps.js';
   import { isAdmin } from '../lib/live.js';
   export let app;
@@ -27,7 +27,7 @@
     title={opens ? `Abrir ${app.name}` : `Detalhes de ${app.name}`}
     on:click={() => opens || openAppPanel(app)}
   >
-    <span class="icon"><SelfhIcon slug={app.icon} alt="" size={compact ? 22 : 30} /></span>
+    <span class="icon" class:square={$themeState.iconStyle === 'square'}><SelfhIcon slug={app.icon} alt="" size={compact ? 22 : $themeState.iconStyle === 'square' ? 36 : 30} /></span>
     <span class="text">
       <strong>{app.name}</strong>
       <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
@@ -44,6 +44,7 @@
   .main { display: flex; align-items: flex-start; gap: 12px; width: 100%; height: 100%; padding: 14px 44px 14px 14px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
   .main:focus-visible, .more:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: -2px; }
   .icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--vl-surface-hover); }
+  .icon.square { width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); border: 1px solid var(--vl-border); }
   .text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
   strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
@@ -58,6 +59,7 @@
   .more:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
   .compact .main { align-items: center; gap: 10px; padding: 8px 40px 8px 8px; }
   .compact .icon { width: 34px; height: 34px; border-radius: 9px; }
+  .compact .icon.square { width: 40px; height: 40px; border-radius: 10px; }
   .compact .text { gap: 1px; }
   .compact strong { font-size: 14px; }
   .compact .state { font-size: 12px; }
