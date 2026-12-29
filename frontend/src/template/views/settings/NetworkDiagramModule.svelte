@@ -1,33 +1,40 @@
 <script>
-  // Configurações > Rede: cadastra modem, roteador, switch, computadores e placas, e desenha como estão ligados.
+  // Configurações > Rede: cadastra modem, roteador, switch, computadores, servidores e suas VMs, e desenha como estão ligados.
   // O painel não enxerga esses aparelhos; quem informa é o administrador. Só admin salva.
   import { onMount } from 'svelte';
   import { Plus, Trash2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
-  import { layoutDiagram, NODE_W, NODE_H, GAP_X, GAP_Y } from '../../../lib/network-diagram.js';
+  import { layoutDiagram, groupColors, SPEED_WIDTH, NODE_W, NODE_H, GAP_X, GAP_Y } from '../../../lib/network-diagram.js';
 
   export let onError = () => {};
   export let onInfo = () => {};
+
+  const SPEEDS = ['100M', '1G', '2.5G', '10G'];
+  const INSIDE_KINDS = ['vm', 'container'];
 
   let kinds = {};
   let devices = [];
   let saved = '[]';
   let busy = false;
-  let draft = { name: '', kind: 'computer', ip: '', parent: '', note: '' };
   let selected = '';
-
-  $: picked = devices.find((d) => d.id === selected) ?? null;
-  $: usedKinds = [...new Set(devices.map((d) => d.kind))];
+  let draft = { name: '', kind: 'computer', ip: '', parent: '', group: '', speed: '', note: '' };
 
   $: layout = layoutDiagram(devices);
+  $: colors = groupColors(devices);
+  $: groups = [...colors.keys()];
   $: dirty = JSON.stringify(devices) !== saved;
-  $: width = layout.columns * (NODE_W + GAP_X) + GAP_X;
-  $: height = layout.levels * (NODE_H + GAP_Y) + GAP_Y;
-  $: pos = Object.fromEntries(layout.nodes.map((n) => [n.id, { x: GAP_X / 2 + n.x * (NODE_W + GAP_X), y: GAP_Y / 2 + n.y * (NODE_H + GAP_Y) }]));
+  $: picked = devices.find((d) => d.id === selected) ?? null;
+  $: usedKinds = [...new Set(devices.map((d) => d.kind))];
   $: nameOf = Object.fromEntries(devices.map((d) => [d.id, d.name]));
+  $: width = layout.columns * (NODE_W + GAP_X) + GAP_X;
+  $: levelTop = layout.levelHeights.map((_, lv) => layout.levelHeights.slice(0, lv).reduce((a, h) => a + h + GAP_Y, GAP_Y / 2));
+  $: height = levelTop.length ? levelTop[levelTop.length - 1] + layout.levelHeights[layout.levelHeights.length - 1] + GAP_Y / 2 : GAP_Y;
+  $: pos = Object.fromEntries(layout.nodes.map((n) => [n.id, { x: GAP_X / 2 + n.x * (NODE_W + GAP_X), y: levelTop[n.y] }]));
 
   const short = (text, max = 24) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
   const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+  const colorOf = (group) => colors.get(group) ?? 'var(--vl-border)';
+  const widthOf = (speed) => SPEED_WIDTH[speed] ?? 1.4;
 
   async function load() {
     try {
@@ -46,7 +53,10 @@
       onError('Dê um nome ao dispositivo.');
       return;
     }
-    devices = [...devices, { id: newId(), name, kind: draft.kind, ip: draft.ip.trim(), parent: draft.parent, note: draft.note.trim() }];
+    devices = [...devices, {
+      id: newId(), name, kind: draft.kind, ip: draft.ip.trim(), parent: draft.parent,
+      group: draft.group.trim(), speed: draft.speed, note: draft.note.trim(),
+    }];
     draft = { ...draft, name: '', ip: '', note: '' };
   }
 
@@ -56,8 +66,8 @@
     devices = devices.filter((d) => d.id !== id).map((d) => (d.parent === id ? { ...d, parent: '' } : d));
   }
 
-  function setParent(id, parent) {
-    devices = devices.map((d) => (d.id === id ? { ...d, parent } : d));
+  function patch(id, changes) {
+    devices = devices.map((d) => (d.id === id ? { ...d, ...changes } : d));
   }
 
   async function save() {
@@ -97,7 +107,7 @@
   <div class="head">
     <div>
       <h2 id="network-title">Diagrama de rede</h2>
-      <p>Cadastre os aparelhos e escolha de quem cada um depende. Ex.: o computador depende do roteador, o roteador do modem.</p>
+      <p>Cadastre os aparelhos e escolha de quem cada um depende. Ex.: o computador depende do roteador, o roteador do modem. VMs e containers ficam dentro do servidor.</p>
     </div>
     <button type="button" class="vl-btn vl-btn-primary" disabled={busy || !dirty} on:click={save}>Salvar diagrama</button>
   </div>
@@ -116,18 +126,26 @@
         {#each devices as d (d.id)}<option value={d.id}>{d.name}</option>{/each}
       </select>
     </label>
+    <label>Grupo / VLAN (opcional) <input bind:value={draft.group} maxlength="20" list="network-groups" placeholder="LAN, IoT, DMZ…" /></label>
+    <label>Velocidade do cabo
+      <select bind:value={draft.speed}>
+        <option value="">Não informada</option>
+        {#each SPEEDS as s}<option value={s}>{s}</option>{/each}
+      </select>
+    </label>
     <label class="note">Observação (opcional) <input bind:value={draft.note} maxlength="120" /></label>
     <button type="submit" class="vl-btn"><Plus size={15} /> Adicionar</button>
   </form>
+  <datalist id="network-groups">{#each groups as g}<option value={g}></option>{/each}</datalist>
 
   {#if devices.length}
     <ul class="devices">
       {#each devices as d (d.id)}
         <li>
           <span class="name">{d.name}</span>
-          <span class="kind">{kinds[d.kind] ?? d.kind}{d.ip ? ` · ${d.ip}` : ''}</span>
+          <span class="kind">{kinds[d.kind] ?? d.kind}{d.group ? ` · ${d.group}` : ''}{d.ip ? ` · ${d.ip}` : ''}</span>
           <label class="pick">Depende de {d.name}
-            <select value={d.parent} on:change={(e) => setParent(d.id, e.currentTarget.value)}>
+            <select value={d.parent} on:change={(e) => patch(d.id, { parent: e.currentTarget.value })}>
               <option value="">Ninguém (topo)</option>
               {#each candidates(d.id) as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
             </select>
@@ -143,19 +161,32 @@
   {#if devices.length}
     <div class="diagram" role="img" aria-label="Diagrama com {devices.length} dispositivo(s)">
       <svg viewBox="0 0 {width} {height}" width={width} height={height}>
-        {#each layout.nodes.filter((n) => n.parent && pos[n.parent]) as n (n.id)}
-          {@const a = pos[n.parent]}
-          {@const b = pos[n.id]}
-          <path
-            d="M {a.x + NODE_W / 2} {a.y + NODE_H} V {(a.y + NODE_H + b.y) / 2} H {b.x + NODE_W / 2} V {b.y}"
-            class="link"
-          />
+        {#each layout.edges as e (e.from + e.to)}
+          {@const a = pos[e.from]}
+          {@const b = pos[e.to]}
+          {@const parentNode = layout.nodes.find((n) => n.id === e.from)}
+          {#if a && b}
+            <path
+              d="M {a.x + NODE_W / 2} {a.y + parentNode.height} V {(a.y + parentNode.height + b.y) / 2} H {b.x + NODE_W / 2} V {b.y}"
+              class="link"
+              style="stroke: {colorOf(e.group)}; stroke-width: {widthOf(e.speed)}"
+            />
+            {#if e.speed}
+              <text class="speed" x={(a.x + b.x) / 2 + NODE_W / 2 + 6} y={(a.y + parentNode.height + b.y) / 2 - 4}>{e.speed}</text>
+            {/if}
+          {/if}
         {/each}
         {#each layout.nodes as n (n.id)}
           <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
-            <rect width={NODE_W} height={NODE_H} rx="10" />
+            <rect width={NODE_W} height={n.height} rx="10" style="stroke: {colorOf(n.group)}" />
             <text x="12" y="26" class="title">{short(n.name)}</text>
             <text x="12" y="46" class="sub">{kinds[n.kind] ?? n.kind}{n.ip ? ` · ${n.ip}` : ''}</text>
+            {#each n.inside as item, i (item.id)}
+              <g transform="translate({12 + (i % 2) * 86} {NODE_H + 4 + Math.floor(i / 2) * 18})">
+                <rect width="82" height="15" rx="4" class="chip kind-{item.kind}" />
+                <text x="5" y="11" class="chip-text">{short(item.name, 11)}</text>
+              </g>
+            {/each}
           </g>
         {/each}
       </svg>
@@ -163,6 +194,8 @@
 
     <div class="legend" aria-label="Legenda">
       {#each usedKinds as k (k)}<span class="kind-{k}"><i></i>{kinds[k] ?? k}</span>{/each}
+      {#each groups as g (g)}<span><i style="border-color: {colorOf(g)}"></i>{g}</span>{/each}
+      {#each SPEEDS.filter((s) => devices.some((d) => d.speed === s)) as s (s)}<span><b class="line" style="height: {widthOf(s)}px"></b>{s}</span>{/each}
     </div>
 
     {#if picked}
@@ -171,6 +204,8 @@
         <div><dt>Tipo</dt><dd>{kinds[picked.kind] ?? picked.kind}</dd></div>
         <div><dt>IP</dt><dd>{picked.ip || '—'}</dd></div>
         <div><dt>Depende de</dt><dd>{picked.parent ? nameOf[picked.parent] ?? '—' : 'Ninguém (topo)'}</dd></div>
+        <div><dt>Grupo</dt><dd>{picked.group || '—'}</dd></div>
+        <div><dt>Cabo</dt><dd>{picked.speed || '—'}</dd></div>
         {#if picked.note}<div><dt>Observação</dt><dd>{picked.note}</dd></div>{/if}
       </dl>
     {/if}
@@ -194,18 +229,22 @@
   .diagram { overflow-x: auto; }
   svg { display: block; max-width: 100%; height: auto; }
   .link { fill: none; stroke: var(--vl-text-muted); stroke-width: 1.5; }
+  .speed { font-size: 10px; fill: var(--vl-text-muted); }
   .node rect { fill: var(--vl-surface); stroke: var(--vl-border); stroke-width: 1.5; }
-  .node .title { font-size: 14px; font-weight: 600; fill: var(--vl-text); }
-  .node .sub { font-size: 11px; fill: var(--vl-text-muted); }
   .node { cursor: pointer; }
   .node:focus-visible rect { outline: 2px solid var(--vl-accent); }
-  .node.selected rect { stroke: var(--vl-accent); stroke-width: 2.5; }
+  .node.selected rect { stroke-width: 2.5; }
+  .node .title { font-size: 14px; font-weight: 600; fill: var(--vl-text); }
+  .node .sub { font-size: 11px; fill: var(--vl-text-muted); }
   .node.kind-internet rect, .node.kind-modem rect { stroke: var(--vl-accent); }
   .node.kind-server rect { fill: var(--vl-accent-soft); }
-  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--vl-text-muted); }
+  .chip { fill: var(--vl-surface-hover); stroke: var(--vl-border); }
+  .chip-text { font-size: 10px; fill: var(--vl-text); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--vl-text-muted); align-items: center; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--vl-border); background: var(--vl-surface); }
   .legend .kind-internet i, .legend .kind-modem i { border-color: var(--vl-accent); }
+  .legend .line { display: inline-block; width: 24px; background: var(--vl-text-muted); border-radius: 2px; }
   .detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 0; font-size: 13px; }
   .detail dt { font-size: 12px; color: var(--vl-text-muted); }
   .detail dd { margin: 2px 0 0; }
