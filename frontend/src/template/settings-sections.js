@@ -2,6 +2,19 @@
 // items: blocos de cada seção que a busca também encontra. title é o título do bloco na tela; words, outras palavras.
 import { ArrowUpCircle, Bell, Container, DatabaseBackup, KeyRound, LayoutGrid, Network, ShieldCheck, SlidersHorizontal, Users, ArrowDownToLine } from 'lucide-svelte';
 
+// Agrupamento do menu de Configurações. Cada seção aparece em um grupo; grupo sem seção visível some.
+// Seção que não estiver em nenhum grupo vai para 'Outros' (a tela não perde nada novo).
+export const SETTINGS_GROUPS = [
+  { title: 'Conta', ids: ['geral', 'usuarios'] },
+  { title: 'Aparência', ids: ['widgets'] },
+  { title: 'Apps e Loja', ids: ['servicos', 'atualizar-apps'] },
+  { title: 'Armazenamento e backup', ids: ['backup'] },
+  { title: 'Rede e domínio', ids: ['rede'] },
+  { title: 'Segurança e acesso', ids: ['variaveis'] },
+  { title: 'Servidor e atualização', ids: ['administracao', 'avancadas'] },
+  { title: 'Sistema e limpeza', ids: ['notificacoes'] },
+];
+
 export const SETTINGS_SECTIONS = [
   { id: 'geral', icon: SlidersHorizontal, items: [
     { title: 'Idioma', words: 'língua language inglês português' },
