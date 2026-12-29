@@ -1,6 +1,6 @@
 # Changelog
 
-## v4.7.0 — em conferência
+## v4.7.0 — 29/12/2026
 
 Versão candidata: Início mais completo (arrastar, largura, relógio, contagem regressiva, RSS, Trello, Uptime Kuma, Minecraft), Loja com mais opções de instalação, atualização de todos os apps de uma vez e idioma escolhível.
 
