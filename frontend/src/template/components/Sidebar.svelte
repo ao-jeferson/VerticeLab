@@ -55,9 +55,11 @@
       </div>
     </div>
 
-    <div class="version-row">
-      <span>VerticeLab v{$health.data?.version ?? '—'}</span>
-    </div>
+    {#if $health.data?.version}
+      <div class="version-row">
+        <span>VerticeLab v{$health.data.version}</span>
+      </div>
+    {/if}
 
     <button class="user-card" type="button" aria-label={$t('sidebar.openSession')} on:click={() => { settingsSection.set('geral'); activeRoute.set('configuracoes'); }}>
       <div class="avatar">{($me.data?.username ?? '?').slice(0, 2).toUpperCase()}</div>
