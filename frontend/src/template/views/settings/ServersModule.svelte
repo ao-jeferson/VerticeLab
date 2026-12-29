@@ -59,7 +59,7 @@
     <ul class="lista">
       {#each servers as s (s.id)}
         <li class="item">
-          <span><strong>{s.name}</strong>{s.local ? ' (este host)' : ''} <small class="muted">{s.address} · {s.state || 'sem estado'}</small></span>
+          <span><strong>{s.name}</strong>{s.local ? ' (este host)' : ''} <small class="muted">{s.address} · {s.state || 'sem estado'} · {s.apps?.length ?? 0} app(s){s.apps?.length ? ': ' + s.apps.join(', ') : ''}</small></span>
           {#if !s.local}
             <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => remove(s)}><Trash2 size={14} /> Remover</button>
           {/if}
