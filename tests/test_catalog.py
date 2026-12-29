@@ -24,6 +24,11 @@ def one(**fields):
 
 
 class Parse(unittest.TestCase):
+    def test_socket_do_docker_vem_nos_defaults_so_quando_marcado(self):
+        self.assertTrue(catalog._defaults({"docker_socket": True})["docker_socket"])
+        self.assertNotIn("docker_socket", catalog._defaults({"docker_socket": False}))
+        self.assertNotIn("docker_socket", catalog._defaults({}))
+
     def test_copia_que_vem_com_o_painel(self):
         apps = catalog.parse(catalog.BUNDLED.read_bytes())
         total = sum("compose" in a for a in json.loads(catalog.BUNDLED.read_bytes())["apps"])
