@@ -17,6 +17,7 @@
   import LogsSizeModule from './LogsSizeModule.svelte';
   import ChecksModule from './ChecksModule.svelte';
   import ServersModule from './ServersModule.svelte';
+  import SettingsBlock from './SettingsBlock.svelte';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -187,8 +188,8 @@
     <div class="row"><button class="vl-btn" on:click={() => { loading = true; load(); }}>Tentar de novo</button></div>
   </div>
 {:else}
-  <div class="panel vl-glass">
-    <div class="panel-head"><h3><Server size={16} /> {$t('host.server')}</h3></div>
+  <SettingsBlock title={$t('host.server')} hint="Nome e fuso horário do servidor, como aparecem no painel e nas notificações.">
+    <svelte:fragment slot="icon"><Server size={16} /></svelte:fragment>
     <p class="muted">{host.os} · kernel {host.kernel}</p>
     <form class="field" on:submit|preventDefault={() => act('hostname', '/api/host/hostname', { hostname }, 'PUT')}>
       <label for="host-name">{$t('host.serverName')}</label>
@@ -209,10 +210,10 @@
         </button>
       </div>
     </form>
-  </div>
+  </SettingsBlock>
 
-  <div class="panel vl-glass">
-    <div class="panel-head"><h3><PackageCheck size={16} /> {$t('host.updateHost')}</h3></div>
+  <SettingsBlock title={$t('host.updateHost')} hint="Pacotes do sistema operacional. Nada é instalado sem você confirmar.">
+    <svelte:fragment slot="icon"><PackageCheck size={16} /></svelte:fragment>
     {#if !updates.supported}
       <p class="muted">{$t('host.aptOnly')}</p>
     {:else}
@@ -245,7 +246,7 @@
         <button class="vl-btn vl-btn-sm" disabled={!!busy || updating} on:click={() => ask(updates.automatic ? 'autoOff' : 'autoOn')}>{updates.automatic ? $t('common.off') : $t('common.on')}</button>
       </div>
     {/if}
-  </div>
+  </SettingsBlock>
 
   <SystemServicesModule onDone={() => load(true)} />
 
