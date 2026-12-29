@@ -59,6 +59,7 @@ import trello
 import uptime_kuma
 import calendar_ics
 import rates
+import vikunja
 import importer
 import host_admin
 import host_disks
@@ -2371,7 +2372,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link", "tasks", "pomodoro", "image", "alerts", "rates", "qrcode"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link", "tasks", "pomodoro", "image", "alerts", "rates", "qrcode", "vikunja"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2539,6 +2540,18 @@ async def widgets_github(widget_id: str, request: Request):
     try:
         return await github_release.latest(item["target"])
     except github_release.GithubError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/vikunja")
+async def widgets_vikunja(widget_id: str, request: Request):
+    """O endereço do projeto vem do widget salvo. O token fica no servidor."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "vikunja":
+        raise HTTPException(status_code=404, detail="Este widget não mostra tarefas do Vikunja.")
+    try:
+        return await vikunja.tasks(item["url"])
+    except vikunja.VikunjaError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 
 
