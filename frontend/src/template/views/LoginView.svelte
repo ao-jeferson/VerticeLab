@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../lib/i18n.js';
   import RecoverView from './RecoverView.svelte';
   import BrandMark from '../../components/BrandMark.svelte';
   import { Lock, User, LogIn } from 'lucide-svelte';

@@ -1,6 +1,6 @@
 # VerticeLab
 
-**Idioma:** [English](README.md)  ·  **Site:** https://www.hadestech.com.br/verticelab · Português (Brasil)
+**Idioma:** [English](README.md) · Português (Brasil)
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 

@@ -3,10 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0d1117">
-<link rel="canonical" href="https://www.hadestech.com.br/verticelab">
-<meta name="description" content="VerticeLab é um painel open source para homelab orientado a GitOps: catálogo de apps, backup por app e atualizações com volta automática. Produto open source da HadesTech.">
 <title>VerticeLab, painel open source para homelab</title>
+<meta name="description" content="VerticeLab é um painel open source para homelab orientado a GitOps: catálogo de apps, backup por app e atualizações com volta automática. Produto open source da HadesTech.">
 <style>
   :root {
     --bg: #0d1117;
@@ -14,194 +12,146 @@
     --card: #1c2330;
     --line: #2d3748;
     --text: #e6edf3;
-    --muted: #a3afbf;
+    --muted: #9aa7b8;
     --accent: #3fb6a8;
     --accent-2: #7ee2d6;
-    --on-accent: #04201c;
     --warn: #e3b341;
-    --radius: 16px;
-    --max: 1120px;
+    --radius: 14px;
+    --max: 1080px;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  [id] { scroll-margin-top: 84px; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg);
     color: var(--text);
-    line-height: 1.65;
-    font-size: 16px;
+    line-height: 1.6;
   }
-  a { color: var(--accent-2); text-underline-offset: 3px; }
-  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; border-radius: 6px; }
-  h1, h2, h3 { text-wrap: balance; }
-  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
-  .skip { position: absolute; left: -999px; top: 0; }
-  .skip:focus { left: 16px; top: 16px; background: var(--accent); color: var(--on-accent); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+  a { color: var(--accent-2); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 16px; top: 16px; background: var(--accent); color: #05201d; padding: 8px 12px; border-radius: 8px; z-index: 10; }
 
-  /* Cabeçalho */
   header.top {
     position: sticky; top: 0; z-index: 5;
-    background: rgba(13, 17, 23, .94);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: rgba(13, 17, 23, .92);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--line);
   }
-  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 64px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
-  .brand { font-weight: 800; font-size: 1.15rem; color: var(--text); text-decoration: none; letter-spacing: -.01em; }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+  .brand { font-weight: 700; font-size: 1.1rem; color: var(--text); text-decoration: none; }
   .brand span { color: var(--accent); }
-  nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center; }
-  nav a { color: var(--muted); text-decoration: none; font-size: .95rem; padding: 4px 0; }
+  nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 18px; flex-wrap: wrap; }
+  nav a { color: var(--muted); text-decoration: none; font-size: .95rem; }
   nav a:hover { color: var(--text); }
-  .nav-cta { color: var(--on-accent) !important; background: var(--accent); padding: 8px 14px !important; border-radius: 9px; font-weight: 600; }
-  .nav-cta:hover { background: var(--accent-2); }
 
-  /* Topo */
-  .hero {
-    padding: 96px 0 72px;
-    background:
-      radial-gradient(70% 60% at 85% 0%, rgba(63, 182, 168, .16), transparent 70%),
-      var(--bg);
+  .langs { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .langs button {
+    background: transparent; color: var(--muted); border: 0; padding: 6px 12px; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600;
   }
-  .eyebrow {
-    display: inline-block; color: var(--accent-2); text-transform: uppercase; letter-spacing: .12em;
-    font-size: .78rem; font-weight: 700; margin: 0 0 16px; padding: 6px 12px;
-    border: 1px solid rgba(126, 226, 214, .35); border-radius: 999px; background: rgba(63, 182, 168, .08);
-  }
-  h1 { font-size: clamp(2.3rem, 5.4vw, 3.8rem); line-height: 1.08; margin: 0 0 22px; letter-spacing: -.025em; max-width: 14ch; }
-  .lead { font-size: clamp(1.05rem, 2vw, 1.22rem); color: var(--muted); max-width: 680px; margin: 0 0 34px; }
-  .lead code { color: var(--text); }
+  .langs button[aria-pressed="true"] { background: var(--accent); color: #05201d; }
+
+  .hero { padding: 88px 0 64px; }
+  .eyebrow { color: var(--accent-2); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; font-weight: 700; margin: 0 0 12px; }
+  h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.1; margin: 0 0 20px; letter-spacing: -.02em; }
+  .lead { font-size: 1.2rem; color: var(--muted); max-width: 720px; margin: 0 0 32px; }
   .cta { display: flex; gap: 12px; flex-wrap: wrap; }
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; min-height: 46px;
-    padding: 10px 20px; border-radius: 11px; font-weight: 600; font-size: .98rem;
+    display: inline-block; padding: 12px 20px; border-radius: 10px; font-weight: 600;
     text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--bg-2);
-    transition: filter .15s ease, border-color .15s ease;
   }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  .btn:hover { filter: brightness(1.1); border-color: var(--accent-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #05201d; }
+  .btn:hover { filter: brightness(1.08); }
 
-  /* Fluxo: Git -> Komodo -> servidor */
-  .flow { list-style: none; margin: 56px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: 1fr; }
-  .flow li {
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 18px 20px; position: relative;
-  }
-  .flow strong { display: block; color: var(--text); font-size: 1.02rem; margin-bottom: 2px; }
-  .flow span { color: var(--muted); font-size: .95rem; }
-  .flow li + li::before {
-    content: "↓"; position: absolute; top: -17px; left: 50%; transform: translateX(-50%);
-    color: var(--accent); font-weight: 700; font-size: 1.1rem; line-height: 1;
-  }
+  section { padding: 64px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 1.9rem; margin: 0 0 12px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 0 0 32px; max-width: 680px; }
 
-  /* Seções */
-  section { padding: 80px 0; border-top: 1px solid var(--line); }
-  .kicker { color: var(--accent-2); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; margin: 0 0 10px; }
-  h2 { font-size: clamp(1.7rem, 3.4vw, 2.2rem); margin: 0 0 12px; letter-spacing: -.02em; line-height: 1.2; }
-  .sub { color: var(--muted); margin: 0 0 36px; max-width: 700px; font-size: 1.03rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .97rem; }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-  .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 24px; border-top: 3px solid var(--accent);
-  }
-  .card h3 { margin: 0 0 8px; font-size: 1.06rem; line-height: 1.35; }
-  .card p { margin: 0; color: var(--muted); font-size: .96rem; }
-
-  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
   ol.steps li {
     counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 22px 22px 22px 72px; position: relative; color: var(--muted);
+    padding: 18px 22px 18px 72px; position: relative; color: var(--muted);
   }
   ol.steps li::before {
-    content: counter(s); position: absolute; left: 20px; top: 20px; width: 34px; height: 34px; border-radius: 50%;
-    background: var(--accent); color: var(--on-accent); font-weight: 700; display: grid; place-items: center;
+    content: counter(s); position: absolute; left: 22px; top: 16px; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--accent); color: #05201d; font-weight: 700; display: grid; place-items: center;
   }
-  ol.steps strong { color: var(--text); display: block; margin-bottom: 2px; }
+  ol.steps strong { color: var(--text); }
 
-  .box { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 28px; }
+  .box { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
   pre {
-    background: #0a0e14; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; overflow-x: auto;
-    color: var(--accent-2); font-size: .92rem; line-height: 1.6; margin: 24px 0 0; max-width: 100%;
+    background: #0a0e14; border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto;
+    color: var(--accent-2); font-size: .92rem; margin: 16px 0 0;
   }
-  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
-  p code, li code { background: rgba(126, 226, 214, .08); padding: 1px 6px; border-radius: 6px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
-  ul.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-  ul.checks li { padding-left: 30px; position: relative; color: var(--muted); }
-  ul.checks li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--accent); font-weight: 700; }
-
-  .notice { border-left: 4px solid var(--warn); padding: 16px 20px; background: var(--bg-2); border-radius: 10px; color: var(--muted); margin-top: 24px; }
-  .notice strong { color: var(--text); }
-
-  /* Tabela de comparação: vira cartões no celular */
-  .table-wrap { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-  table { width: 100%; border-collapse: collapse; font-size: .96rem; }
-  thead th { background: var(--card); }
-  th, td { text-align: left; padding: 16px 20px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  tbody tr:last-child td { border-bottom: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .97rem; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--text); font-weight: 600; }
   td { color: var(--muted); }
 
-  /* Licença e links */
-  .links { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
-  .links .btn { min-height: 42px; font-size: .95rem; }
+  ul.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  ul.checks li { padding-left: 28px; position: relative; color: var(--muted); }
+  ul.checks li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
 
-  footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: .95rem; background: var(--bg-2); }
-  footer .row { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
-  footer nav ul { gap: 8px 18px; }
+  .notice { border-left: 4px solid var(--warn); padding: 14px 18px; background: var(--bg-2); border-radius: 8px; color: var(--muted); margin-top: 20px; }
+
+  .rel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .rel-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .rel-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rel-tag { background: var(--accent); color: #05201d; font-weight: 700; font-size: .85rem; padding: 2px 10px; border-radius: 999px; }
+  .rel-pre { border: 1px solid var(--warn); color: var(--warn); font-size: .8rem; padding: 1px 8px; border-radius: 999px; }
+  .rel-data { color: var(--muted); font-size: .85rem; margin-left: auto; }
+  .rel-card h3 { margin: 4px 0 0; font-size: 1.1rem; }
+  .rel-sub { margin: 6px 0 0; color: var(--accent-2); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .rel-card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: .95rem; }
+  .rel-card li { margin: 4px 0; }
+  .rel-link { margin-top: auto; font-weight: 600; }
+  #news-msg { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
+  .news-all { margin-top: 24px; }
+
+  footer { border-top: 1px solid var(--line); padding: 40px 0 56px; color: var(--muted); font-size: .95rem; }
+  footer .row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   footer a { color: var(--muted); }
-  footer a:hover { color: var(--text); }
 
-  /* Celular */
-  @media (max-width: 720px) {
-    .hero { padding: 56px 0 48px; }
-    section { padding: 56px 0; }
-    .sub { margin-bottom: 26px; }
-    .cta .btn { flex: 1 1 100%; }
-    .flow { margin-top: 40px; }
-    .box { padding: 22px 20px; }
-    th, td { padding: 14px 16px; }
-    table, thead, tbody, tr, th, td { display: block; }
-    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    tbody tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
-    tbody tr:last-child { border-bottom: 0; }
-    tbody td { border: 0; padding: 6px 18px; }
-    tbody td::before { content: attr(data-label); display: block; color: var(--text); font-weight: 600; font-size: .85rem; margin-bottom: 2px; }
-    tbody td:first-child { padding-top: 12px; }
-    tbody td:first-child::before { color: var(--accent-2); }
+  .ultima-versao { margin-top: 24px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; max-width: 720px; }
+  .ultima-versao p { color: var(--muted); margin: 8px 0; }
+
+  @media (max-width: 640px) {
+    .hero { padding: 56px 0 40px; }
+    nav ul { gap: 12px; }
   }
-  @media (min-width: 1000px) {
-    .grid { grid-template-columns: repeat(4, 1fr); }
-    ol.steps { grid-template-columns: repeat(4, 1fr); }
-  }
-  @media (min-width: 900px) {
-    .flow { grid-template-columns: repeat(3, 1fr); gap: 20px; }
-    .flow li + li::before { content: "→"; top: 50%; left: -16px; transform: translate(-50%, -50%); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .btn { transition: none; }
-  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<a class="skip" href="#conteudo" data-i18n="skip">Pular para o conteúdo</a>
 
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#topo">Vertice<span>Lab</span></a>
     <nav aria-label="Principal">
       <ul>
-        <li><a href="#recursos">Recursos</a></li>
-        <li><a href="#como-funciona">Instalação</a></li>
-        <li><a href="#requisitos">Requisitos</a></li>
-        <li><a href="versoes.html">Novidades</a></li>
-        <li><a href="#codigo">Código</a></li>
-        <li><a class="nav-cta" href="https://github.com/ao-jeferson/VerticeLab">GitHub</a></li>
+        <li><a href="#recursos" data-i18n="nav_features">Recursos</a></li>
+        <li><a href="#como-funciona" data-i18n="nav_how">Como funciona</a></li>
+        <li><a href="#novidades" data-i18n="nav_news">Novidades</a></li>
+        <li><a href="versoes.html" data-i18n="nav_notes">Notas de versão</a></li>
+        <li><a href="#requisitos" data-i18n="nav_req">Requisitos</a></li>
+        <li><a href="#codigo" data-i18n="nav_code">Código</a></li>
       </ul>
     </nav>
+    <div class="langs" role="group" aria-label="Idioma">
+      <button type="button" data-lang-btn="pt" aria-pressed="true">PT</button>
+      <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+    </div>
   </div>
 </header>
 
@@ -210,100 +160,77 @@
 <div id="topo"></div>
 <div class="hero">
   <div class="wrap">
-    <p class="eyebrow">Produto open source · HadesTech</p>
-    <h1>Seu homelab, guardado no Git.</h1>
+    <p class="eyebrow" data-i18n="eyebrow">Produto open source · HadesTech</p>
+    <h1 data-i18n="hero_h1">Seu homelab, guardado no Git.</h1>
     <!--ULTIMA_VERSAO-->
-    <p class="lead">VerticeLab é um painel para servidores domésticos orientado a GitOps. Cada app instalado vira um arquivo <code>docker-compose.yml</code> num repositório Git, então toda mudança pode ser revisada, revertida ou recriada.</p>
+    <p class="lead" data-i18n-html="hero_lead">VerticeLab é um painel para servidores domésticos orientado a GitOps. Cada app instalado vira um arquivo <code>docker-compose.yml</code> num repositório Git, então toda mudança pode ser revisada, revertida ou recriada.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/ao-jeferson/VerticeLab">Ver o código no GitHub</a>
-      <a class="btn" href="#como-funciona">Como instalar</a>
+      <a class="btn primary" href="https://github.com/ao-jeferson/VerticeLab" data-i18n="btn_code">Ver o código no GitHub</a>
+      <a class="btn" href="#como-funciona" data-i18n="btn_install">Como instalar</a>
+      <a class="btn" href="https://www.hadestech.com.br" data-i18n="btn_hades">Página na HadesTech</a>
     </div>
-
-    <ol class="flow" aria-label="Como as peças se conectam">
-      <li><strong>Repositório Git</strong><span>Guarda a configuração de cada app, com histórico completo.</span></li>
-      <li><strong>Komodo</strong><span>Sincroniza o repositório e sobe ou atualiza as stacks.</span></li>
-      <li><strong>Seu servidor</strong><span>Os apps rodando, com backup, monitoramento e atualização.</span></li>
-    </ol>
   </div>
 </div>
 
 <section id="recursos">
   <div class="wrap">
-    <p class="kicker">Recursos</p>
-    <h2>O que ele faz</h2>
-    <p class="sub">Um painel só para instalar, acompanhar e proteger os apps do seu servidor, sem perder o controle sobre a configuração.</p>
+    <h2 data-i18n="features_h2">O que ele faz</h2>
+    <p class="sub" data-i18n="features_sub">Um painel só para instalar, acompanhar e proteger os apps do seu servidor, sem perder o controle sobre a configuração.</p>
     <div class="grid">
-      <article class="card">
-        <h3>Loja GitOps</h3>
-        <p>Instala apps a partir de um catálogo verificado. Antes de publicar, você vê a pré-visualização do arquivo e confirma. Só aparecem apps com imagem conferida no registro.</p>
-      </article>
-      <article class="card">
-        <h3>Configuração no Git</h3>
-        <p>O Komodo sincroniza o repositório e sobe ou atualiza as stacks. O histórico de mudanças fica no Git, não escondido no servidor.</p>
-      </article>
-      <article class="card">
-        <h3>Backup por app</h3>
-        <p>Backups criptografados e deduplicados com Kopia, com agenda e restauração feitas pelo próprio painel.</p>
-      </article>
-      <article class="card">
-        <h3>Atualizações com volta automática</h3>
-        <p>O painel avisa quando há versão nova. Ao atualizar, ele faz backup, grava a versão no Git, confere se o app abre e volta à versão anterior se não abrir.</p>
-      </article>
-      <article class="card">
-        <h3>Monitoramento do host</h3>
-        <p>CPU, memória, discos, rede e temperatura, com histórico, gráficos e alertas. Os avisos podem ir para o ntfy.</p>
-      </article>
-      <article class="card">
-        <h3>Acesso pelo IP, sem obrigação de domínio</h3>
-        <p>Funciona direto pelo endereço do servidor. Domínio e túnel são opcionais. Quem quiser publicar apps na internet pode usar Traefik e Cloudflare Tunnel.</p>
-      </article>
-      <article class="card">
-        <h3>Painel no celular</h3>
-        <p>A interface se adapta ao celular, com busca (Ctrl+K), terminal e logs de cada app.</p>
-      </article>
-      <article class="card">
-        <h3>Assistente de primeiro uso</h3>
-        <p>Em cinco etapas você cria o administrador, define o acesso, informa o repositório e conclui a configuração. No fim, os endereços de acesso ficam prontos para salvar.</p>
-      </article>
+      <article class="card"><h3 data-i18n="f1_h">Loja GitOps</h3><p data-i18n="f1_p">Instala apps a partir de um catálogo verificado.</p></article>
+      <article class="card"><h3 data-i18n="f2_h">Configuração no Git</h3><p data-i18n="f2_p">O Komodo sincroniza o repositório.</p></article>
+      <article class="card"><h3 data-i18n="f3_h">Backup por app</h3><p data-i18n="f3_p">Backups criptografados e deduplicados com Kopia.</p></article>
+      <article class="card"><h3 data-i18n="f4_h">Atualizações com volta automática</h3><p data-i18n="f4_p">O painel avisa quando há versão nova.</p></article>
+      <article class="card"><h3 data-i18n="f5_h">Monitoramento do host</h3><p data-i18n="f5_p">CPU, memória, discos, rede e temperatura.</p></article>
+      <article class="card"><h3 data-i18n="f6_h">Acesso pelo IP, sem obrigação de domínio</h3><p data-i18n="f6_p">Funciona direto pelo endereço do servidor.</p></article>
+      <article class="card"><h3 data-i18n="f7_h">Painel no celular</h3><p data-i18n="f7_p">A interface se adapta ao celular.</p></article>
+      <article class="card"><h3 data-i18n="f8_h">Assistente de primeiro uso</h3><p data-i18n="f8_p">Em cinco etapas você conclui a configuração.</p></article>
     </div>
   </div>
 </section>
 
 <section id="como-funciona">
   <div class="wrap">
-    <p class="kicker">Instalação</p>
-    <h2>Como funciona</h2>
-    <p class="sub">Uma instalação em uma máquina Debian limpa, com git e acesso root.</p>
+    <h2 data-i18n="how_h2">Como funciona</h2>
+    <p class="sub" data-i18n="how_sub">Uma instalação em uma máquina Debian limpa, com git e acesso root.</p>
     <ol class="steps">
-      <li><strong>Clone o repositório.</strong> Use <code>git clone</code> para ter o caminho de atualização pelas releases.</li>
-      <li><strong>Rode o instalador.</strong> O script instala o Docker, cria as pastas e gera os segredos em um arquivo com permissão restrita. Nenhum domínio é pedido nessa etapa.</li>
-      <li><strong>Conclua o assistente</strong> no navegador, pelo endereço local do servidor. Ao final, ele mostra os endereços de acesso para você salvar.</li>
-      <li><strong>Instale apps pela loja.</strong> Cada um vira um arquivo no seu repositório Git, com backup e atualização prontos para usar.</li>
+      <li data-i18n-html="s1"><strong>Clone o repositório.</strong></li>
+      <li data-i18n-html="s2"><strong>Rode o instalador.</strong></li>
+      <li data-i18n-html="s3"><strong>Conclua o assistente</strong></li>
+      <li data-i18n-html="s4"><strong>Instale apps pela loja.</strong></li>
     </ol>
 
-    <pre tabindex="0" aria-label="Comandos de instalação"><code># Na máquina nova
+<pre><code># Na máquina nova
 sudo apt-get update &amp;&amp; sudo apt-get install -y git
 git clone https://github.com/ao-jeferson/VerticeLab.git
 cd VerticeLab
 sudo bash install.sh</code></pre>
 
-    <div class="notice">
-      <strong>Atenção à rede.</strong> O instalador não abre portas no firewall e não habilita o ufw automaticamente. Em rede local, use o painel pela rede de casa ou por VPN. O acesso pelo IP usa HTTP, então evite expor essa porta direto na internet.
-    </div>
+    <div class="notice" data-i18n="notice">O instalador não abre portas no firewall e não habilita o ufw automaticamente.</div>
+  </div>
+</section>
+
+<section id="novidades">
+  <div class="wrap">
+    <h2 data-i18n="news_h2">Novidades das releases</h2>
+    <p class="sub" data-i18n="news_sub">Lidas direto das releases públicas do GitHub, a cada visita.</p>
+    <p id="news-msg" role="status" aria-live="polite"></p>
+    <div id="cards" class="rel-grid"></div>
+    <script type="application/json" id="fallback-versoes"><!--FALLBACK_VERSOES--></script>
+    <p class="news-all"><a href="versoes.html" data-i18n="news_all">Ver todas as notas de versão</a></p>
   </div>
 </section>
 
 <section id="requisitos">
   <div class="wrap">
-    <p class="kicker">Requisitos</p>
-    <h2>O que você precisa</h2>
-    <p class="sub">Simples de manter: o painel roda em containers e a configuração fica no Git.</p>
+    <h2 data-i18n="req_h2">Requisitos</h2>
+    <p class="sub" data-i18n="req_sub">Simples de manter: o painel roda em containers e a configuração fica no Git.</p>
     <div class="box">
       <ul class="checks">
-        <li>Debian 13 (trixie) ou Debian minimal, com acesso à internet</li>
-        <li>Acesso root (sudo)</li>
-        <li>Opcional: domínio e token do Cloudflare Tunnel, para acesso externo</li>
-        <li>Um repositório Git HTTPS para guardar as stacks e um token de acesso para o VerticeLab fazer push</li>
+        <li data-i18n="req1">Debian 13 (trixie) ou Debian minimal, com acesso à internet</li>
+        <li data-i18n="req2">Acesso root (sudo)</li>
+        <li data-i18n="req3">Opcional: domínio e token do Cloudflare Tunnel, para acesso externo</li>
+        <li data-i18n="req4">Um repositório Git HTTPS para guardar as stacks e um token de acesso para o VerticeLab fazer push</li>
       </ul>
     </div>
   </div>
@@ -311,18 +238,17 @@ sudo bash install.sh</code></pre>
 
 <section>
   <div class="wrap">
-    <p class="kicker">Comparação</p>
-    <h2>Como ele se compara</h2>
-    <p class="sub">Cada projeto atende a uma necessidade. O VerticeLab foca em GitOps, backup por app e volta automática nas atualizações.</p>
-    <div class="table-wrap">
+    <h2 data-i18n="cmp_h2">Como ele se compara</h2>
+    <p class="sub" data-i18n="cmp_sub">Cada projeto atende a uma necessidade.</p>
+    <div class="box" style="overflow-x:auto">
       <table>
         <thead>
-          <tr><th scope="col">Tipo de projeto</th><th scope="col">Exemplos</th><th scope="col">Diferença do VerticeLab</th></tr>
+          <tr><th scope="col" data-i18n="cmp_th1">Tipo de projeto</th><th scope="col" data-i18n="cmp_th2">Exemplos</th><th scope="col" data-i18n="cmp_th3">Diferença do VerticeLab</th></tr>
         </thead>
         <tbody>
-          <tr><td data-label="Tipo de projeto">Motor GitOps para Docker</td><td data-label="Exemplos">Komodo usado sozinho</td><td data-label="Diferença do VerticeLab">O VerticeLab usa o Komodo como motor e acrescenta loja, assistente e painel.</td></tr>
-          <tr><td data-label="Tipo de projeto">Painéis que instalam apps</td><td data-label="Exemplos">Cosmos, CasaOS, Runtipi</td><td data-label="Diferença do VerticeLab">A configuração fica no Git, então cada mudança pode ser revisada, revertida ou recriada.</td></tr>
-          <tr><td data-label="Tipo de projeto">Painéis de gerenciamento Docker</td><td data-label="Exemplos">Sencho, Dockhand, Arcane</td><td data-label="Diferença do VerticeLab">Foco no fluxo GitOps, com backup por app e volta de atualização.</td></tr>
+          <tr><td data-i18n="cmp_r1a">Motor GitOps para Docker</td><td data-i18n="cmp_r1b">Komodo usado sozinho</td><td data-i18n="cmp_r1c">O VerticeLab usa o Komodo como motor.</td></tr>
+          <tr><td data-i18n="cmp_r2a">Painéis que instalam apps</td><td data-i18n="cmp_r2b">Cosmos, CasaOS, Runtipi</td><td data-i18n="cmp_r2c">A configuração fica no Git.</td></tr>
+          <tr><td data-i18n="cmp_r3a">Painéis de gerenciamento Docker</td><td data-i18n="cmp_r3b">Sencho, Dockhand, Arcane</td><td data-i18n="cmp_r3c">Foco no fluxo GitOps, com backup por app.</td></tr>
         </tbody>
       </table>
     </div>
@@ -331,17 +257,14 @@ sudo bash install.sh</code></pre>
 
 <section id="codigo">
   <div class="wrap">
-    <p class="kicker">Licença AGPL-3.0</p>
-    <h2>Código aberto</h2>
-    <p class="sub">O VerticeLab é publicado sob a licença AGPL-3.0. Você pode usar, estudar, alterar e contribuir. Se você oferecer uma versão modificada como serviço na rede, também precisa disponibilizar o código dela.</p>
-    <div class="links">
-      <a class="btn primary" href="https://github.com/ao-jeferson/VerticeLab">Repositório no GitHub</a>
-      <a class="btn" href="https://github.com/ao-jeferson/VerticeLab/blob/main/README.pt-BR.md">Leia o README</a>
-      <a class="btn" href="https://github.com/ao-jeferson/VerticeLab/blob/main/docs/ROADMAP.md">Roadmap</a>
-      <a class="btn" href="https://github.com/ao-jeferson/VerticeLab/releases">Releases</a>
-      <a class="btn" href="versoes.html">Notas de versão</a>
-      <a class="btn" href="https://www.hadestech.com.br">Página na HadesTech</a>
-      <a class="btn" href="https://github.com/ao-jeferson/VerticeLab/blob/main/CONTRIBUTING.md">Como contribuir</a>
+    <h2 data-i18n="code_h2">Código aberto</h2>
+    <p class="sub" data-i18n="code_sub">O VerticeLab é publicado sob a licença AGPL-3.0.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/ao-jeferson/VerticeLab" data-i18n="btn_repo">Repositório no GitHub</a>
+      <a class="btn" href="https://github.com/ao-jeferson/VerticeLab/blob/main/README.pt-BR.md" data-i18n="btn_readme">Leia o README</a>
+      <a class="btn" href="https://github.com/ao-jeferson/VerticeLab/blob/main/docs/ROADMAP.md" data-i18n="btn_roadmap">Roadmap</a>
+      <a class="btn" href="https://github.com/ao-jeferson/VerticeLab/releases" data-i18n="btn_releases">Releases no GitHub</a>
+      <a class="btn" href="https://github.com/ao-jeferson/VerticeLab/blob/main/CONTRIBUTING.md" data-i18n="btn_contrib">Como contribuir</a>
     </div>
   </div>
 </section>
@@ -350,17 +273,11 @@ sudo bash install.sh</code></pre>
 
 <footer>
   <div class="wrap row">
-    <span>VerticeLab é um produto open source da <a href="https://www.hadestech.com.br">HadesTech</a>. <a href="https://www.hadestech.com.br/verticelab">hadestech.com.br/verticelab</a></span>
-    <nav aria-label="Rodapé">
-      <ul>
-        <li><a href="https://www.hadestech.com.br/verticelab">Site</a></li>
-        <li><a href="https://github.com/ao-jeferson/VerticeLab">GitHub</a></li>
-        <li><a href="https://github.com/ao-jeferson/VerticeLab/blob/main/SECURITY.md">Segurança</a></li>
-        <li><a href="https://github.com/ao-jeferson/VerticeLab/blob/main/LICENSE">Licença AGPL-3.0</a></li>
-      </ul>
-    </nav>
+    <span data-i18n="footer_text">VerticeLab é um produto open source da HadesTech.</span>
+    <span data-i18n="footer_license">Licença AGPL-3.0</span>
   </div>
 </footer>
 
+<script src="app.js"></script>
 </body>
 </html>

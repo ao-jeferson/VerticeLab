@@ -29,6 +29,7 @@ MAX_DEVICES = 60
 MAX_NAME = 40
 MAX_NOTE = 120
 MAX_GROUP = 20
+MAX_PORT = 96
 SPEEDS = ("", "100M", "1G", "2.5G", "10G")
 _ID = re.compile(r"^[a-z0-9]{6,32}$")
 
@@ -59,6 +60,19 @@ def _clean_speed(value) -> str:
     if text not in SPEEDS:
         raise DiagramError(f"Velocidade desconhecida: {text}.")
     return text
+
+
+def _clean_port(value) -> int | None:
+    """Porta do switch onde o aparelho está ligado; vazio quando não se sabe."""
+    if value in (None, ""):
+        return None
+    try:
+        port = int(value)
+    except (TypeError, ValueError):
+        raise DiagramError("Porta precisa ser um número.") from None
+    if not 1 <= port <= MAX_PORT:
+        raise DiagramError(f"Porta fora do intervalo (1 a {MAX_PORT}).")
+    return port
 
 
 def validate(devices) -> list[dict]:
@@ -95,6 +109,8 @@ def validate(devices) -> list[dict]:
             "note": _clean_text(raw.get("note"), MAX_NOTE, "Observação"),
             "group": _clean_text(raw.get("group"), MAX_GROUP, "Grupo"),
             "speed": _clean_speed(raw.get("speed")),
+            "port": _clean_port(raw.get("port")),
+            "trunk": bool(raw.get("trunk")),
         })
 
     parents = {d["id"]: d["parent"] for d in clean}
