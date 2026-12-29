@@ -12,6 +12,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+import trello
+
 FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "home-widgets.json"
 LIMIT = 20
 MAX_NOTE = 20_000
@@ -104,6 +106,8 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Feed")
     elif kind == "countdown":
         item.update(title=_title(title) or "Contagem", target=_when(target))
+    elif kind == "trello":
+        item.update(target=trello.check_list_id(target), title=_title(title) or "Trello")
     elif kind in TARGET_KINDS and target.strip():
         item.update(target=target.strip()[:200], title=_title(title[:MAX_TITLE]) or target.strip()[:MAX_TITLE])
     else:
