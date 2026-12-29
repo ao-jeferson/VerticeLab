@@ -49,8 +49,13 @@ const defaultOptions = (defaults = {}) => ({
   docker_socket: false, // só marcado pela pessoa, e só aparece para app que pede (defaults.docker_socket)
 });
 
+// Apps que aceitam a senha do VerticeLab (espelho de app/app_login.py: LOGIN_VARS e REGISTER_APPS).
+export const LOGIN_APPS = ['grafana', 'code-server', 'pgadmin', 'vikunja'];
+export const supportsLogin = (appId) => LOGIN_APPS.includes(appId);
+
 export function installDefaults(app) {
   return {
+    login_password: '', // só vai com login_mode "panel"; não fica no Git nem na prévia
     image: app.image || '',
     port: app.port || 8080,
     subdomain: '', // vazio: o formulário mostra a rota padrão e a publicação usa o id do app
@@ -61,7 +66,7 @@ export function installDefaults(app) {
     volumes: (app.volumes ?? ['/data']).join('\n'),
     install_volume: '/', // '/' é o volume do sistema, onde fica /srv/stacks
     data_volume: '/', // começa igual ao de instalação; a tela acompanha até a pessoa trocar
-    options: defaultOptions(app.defaults),
+    options: { ...defaultOptions(app.defaults), login_mode: supportsLogin(app.id) ? 'panel' : 'own' },
     accept_data_loss: false,
     accept_risks: false,
     accept_image: false,
@@ -132,6 +137,7 @@ export function installPayload(app, form, yaml = null, domain = '') {
     accept_data_loss: form.accept_data_loss,
     accept_risks: form.accept_risks,
     accept_image: form.accept_image,
+    ...(form.options?.login_mode === 'panel' ? { login_password: form.login_password ?? '' } : {}),
     ...(yaml == null ? {} : { custom_compose: yaml }),
   };
 }

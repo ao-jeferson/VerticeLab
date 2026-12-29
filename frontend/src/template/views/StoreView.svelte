@@ -9,7 +9,7 @@
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
   import { INTEGRATED_STACKS } from '../../lib/integrated-stacks.js';
   import { installStack } from '../../lib/stack-install.js';
-  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, storageRoot, withDatabase, withValues } from '../../lib/store-install.js';
+  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, storageRoot, supportsLogin, withDatabase, withValues } from '../../lib/store-install.js';
   import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
   import PageSize from '../../components/PageSize.svelte';
@@ -401,6 +401,20 @@
               <option value="public">Público, sem login</option>
             </select>
           </label>
+          {#if supportsLogin(app.id)}
+          <label>Login do app
+            <select class="vl-select" bind:value={form.options.login_mode}>
+              <option value="panel">Usar o login do VerticeLab</option>
+              <option value="own">Login próprio do app (não integrado)</option>
+            </select>
+          </label>
+          {#if form.options.login_mode === 'panel'}
+          <label>Senha do VerticeLab
+            <input class="vl-input" type="password" autocomplete="new-password" bind:value={form.login_password} />
+          </label>
+          <small class="st-muted">A sua senha de administrador. Ela vai ao Komodo como segredo, nunca ao Git nem ao arquivo de configuração.</small>
+          {/if}
+          {/if}
           {/if}
         </div>
         <p class="st-muted">
