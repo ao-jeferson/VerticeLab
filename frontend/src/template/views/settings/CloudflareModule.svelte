@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   // Acesso do painel à Cloudflare, usado para criar o endereço de um app. Só aparece em servidor com túnel.
   import { onMount } from 'svelte';
   import { Cloud } from 'lucide-svelte';
@@ -13,7 +14,7 @@
 
   async function forget() {
     busy = true;
-    try { await apiPost('/api/cloudflare/token', { token: '' }); onInfo('Token apagado do painel. Para invalidá-lo, apague também na Cloudflare.'); await load(); }
+    try { await apiPost('/api/cloudflare/token', { token: '' }); onInfo($t('cf.tokenDeleted')); await load(); }
     catch (e) { onError(e.message); }
     busy = false;
   }
@@ -21,12 +22,12 @@
 
 {#if status?.available}
   <div class="panel vl-glass">
-    <h3><Cloud size={16} /> Endereços na Cloudflare</h3>
-    <p class="muted">Com um token da API, o painel cria o endereço de cada app no túnel deste servidor. Ele sempre mostra o que vai mudar e espera a sua confirmação.</p>
+    <h3><Cloud size={16} /> {$t('cf.addresses')}</h3>
+    <p class="muted">{$t('cf.addressesHelp')}</p>
     {#if status.token}
-      <div class="row"><span class="vl-badge vl-badge-green">Token salvo</span>
-        <button class="vl-btn vl-btn-sm" type="button" disabled={busy} on:click={forget}>Apagar token</button></div>
-    {:else}<CloudflareToken permissions={status.permissions} onSaved={() => { onInfo('Token da Cloudflare salvo.'); load(); }} />{/if}
+      <div class="row"><span class="vl-badge vl-badge-green">{$t('cf.tokenSaved')}</span>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={busy} on:click={forget}>{$t('cf.deleteToken')}</button></div>
+    {:else}<CloudflareToken permissions={status.permissions} onSaved={() => { onInfo($t('cf.tokenSavedMsg')); load(); }} />{/if}
   </div>
 {/if}
 

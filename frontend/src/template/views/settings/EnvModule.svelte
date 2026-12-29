@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   import { onMount } from 'svelte';
   import { KeyRound, Save, RotateCw, Undo2, Redo2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -55,7 +56,7 @@
   }
 
   async function compare() {
-    if (!compareFrom || !compareTo) { onError('Escolha duas versões para comparar.'); return; }
+    if (!compareFrom || !compareTo) { onError($t('env.chooseTwo')); return; }
     comparing = true;
     try {
       const r = await api(`/api/env/history/compare?a=${encodeURIComponent(compareFrom)}&b=${encodeURIComponent(compareTo)}`);
@@ -78,7 +79,7 @@
   }
 
   async function cleanup() {
-    if (!password) { onError('Digite sua senha para confirmar.'); return; }
+    if (!password) { onError($t('env.typePassword')); return; }
     busy = true;
     try {
       const r = await apiPost('/api/env/recreate', { container: target, password });
@@ -92,10 +93,10 @@
 </script>
 
 <div class="panel vl-glass env-panel">
-  <div class="panel-head"><h3><KeyRound size={16} /> Variáveis de ambiente</h3></div>
-  <p class="muted">Valores do infra/.env. Segredos ficam ocultos: deixe o campo vazio para manter o valor salvo. Depois de salvar, recrie o serviço para ele ler o valor novo.</p>
+  <div class="panel-head"><h3><KeyRound size={16} /> {$t('env.title')}</h3></div>
+  <p class="muted">{$t('env.help')}</p>
 
-  {#if loading}<Loading text="Carregando variáveis…" />{/if}
+  {#if loading}<Loading text={$t('env.loading')} />{/if}
   <div class="env-list">
     {#each items as item (item.key)}
       <div class="env-row">
@@ -106,7 +107,7 @@
             class="vl-input"
             type="password"
             autocomplete="new-password"
-            placeholder={item.has_value ? 'Salvo. Vazio mantém.' : 'Sem valor'}
+            placeholder={item.has_value ? $t('env.savedEmpty') : $t('cred.noValue')}
             bind:value={drafts[item.key]}
           />
         {:else}
@@ -120,11 +121,11 @@
   </div>
 
   <div class="history">
-    <h4>Histórico do infra/.env</h4>
-    <p class="muted">Cada alteração gera uma versão. Voltar e avançar trocam a versão ativa; a versão ativa só vira o arquivo quando você recria o serviço.</p>
+    <h4>{$t('env.history')}</h4>
+    <p class="muted">{$t('env.historyHelp')}</p>
     <div class="apply-row">
-      <button class="vl-btn vl-btn-sm" disabled={busy || !history.can_back} on:click={() => move('back')}><Undo2 size={14} /> Voltar</button>
-      <button class="vl-btn vl-btn-sm" disabled={busy || !history.can_forward} on:click={() => move('forward')}><Redo2 size={14} /> Avançar</button>
+      <button class="vl-btn vl-btn-sm" disabled={busy || !history.can_back} on:click={() => move('back')}><Undo2 size={14} /> {$t('common.back')}</button>
+      <button class="vl-btn vl-btn-sm" disabled={busy || !history.can_forward} on:click={() => move('forward')}><Redo2 size={14} /> {$t('env.forward')}</button>
     </div>
     <ul class="versions">
       {#each history.versions as v (v.id)}
@@ -134,15 +135,15 @@
       {/each}
     </ul>
     {#if history.versions.length > 1}
-      <h4>Comparar versões</h4>
+      <h4>{$t('env.compare')}</h4>
       <div class="apply-row">
-        <label class="muted" for="env-cmp-from">De</label>
+        <label class="muted" for="env-cmp-from">{$t('env.from')}</label>
         <select id="env-cmp-from" class="vl-input" bind:value={compareFrom}>
           {#each history.versions as v (v.id)}
             <option value={v.id}>{v.at.replace('T', ' ').slice(0, 16)} · {v.note}</option>
           {/each}
         </select>
-        <label class="muted" for="env-cmp-to">Para</label>
+        <label class="muted" for="env-cmp-to">{$t('env.to')}</label>
         <select id="env-cmp-to" class="vl-input" bind:value={compareTo}>
           {#each history.versions as v (v.id)}
             <option value={v.id}>{v.at.replace('T', ' ').slice(0, 16)} · {v.note}</option>
@@ -154,7 +155,7 @@
       </div>
       {#if diff}
         {#if diff.length === 0}
-          <p class="muted">Nenhuma diferença entre as duas versões.</p>
+          <p class="muted">{$t('env.noDiff')}</p>
         {:else}
           <ul class="diff">
             {#each diff as d (d.key)}
@@ -169,18 +170,18 @@
   </div>
 
   <div class="apply">
-    <h4><RotateCw size={14} /> Serviço</h4>
-    {#if busy === true}<p class="muted"><Loading inline text="Aplicando…" /></p>{/if}
+    <h4><RotateCw size={14} /> {$t('env.service')}</h4>
+    {#if busy === true}<p class="muted"><Loading inline text={$t('env.applying')} /></p>{/if}
     <div class="apply-row">
-      <select class="vl-input" bind:value={target} aria-label="Serviço">
+      <select class="vl-input" bind:value={target} aria-label={$t('env.service')}>
         {#each containers as c}<option value={c.name}>{c.name}</option>{/each}
       </select>
-      <button class="vl-btn" disabled={busy || !target} on:click={restart}>Reiniciar container</button>
+      <button class="vl-btn" disabled={busy || !target} on:click={restart}>{$t('env.restartContainer')}</button>
     </div>
-    <p class="muted">Reiniciar mantém a configuração do container. Use a Limpeza para aplicar as variáveis do infra/.env.</p>
+    <p class="muted">{$t('env.restartHelp')}</p>
     <div class="apply-row">
-      <input class="vl-input" type="password" placeholder="Sua senha" autocomplete="current-password" bind:value={password} aria-label="Senha do administrador" />
-      <button class="vl-btn vl-btn-primary" disabled={busy || !target} on:click={cleanup}>Voltar aos valores de instalação (Limpeza)</button>
+      <input class="vl-input" type="password" placeholder={$t('env.yourPassword')} autocomplete="current-password" bind:value={password} aria-label={$t('env.adminPassword')} />
+      <button class="vl-btn vl-btn-primary" disabled={busy || !target} on:click={cleanup}>{$t('env.restoreDefaults')}</button>
     </div>
   </div>
 </div>
