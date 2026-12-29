@@ -34,7 +34,8 @@ def _text(value, limit: int = 2000) -> str:
 def _defaults(raw) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     env = [e for e in raw.get("env") or [] if isinstance(e, dict) and ENV_RE.fullmatch(str(e.get("name")))]
-    out = {"env": env, "note": _text(raw.get("note")), "command": _text(raw.get("command"))}
+    out = {"env": env, "note": _text(raw.get("note")), "command": _text(raw.get("command")),
+           "docker_socket": raw.get("docker_socket") is True}  # o app precisa do socket do Docker
     return {k: v for k, v in out.items() if v}
 
 
