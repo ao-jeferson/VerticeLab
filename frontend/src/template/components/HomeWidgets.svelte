@@ -11,9 +11,10 @@
   import WeatherWidget from '../../components/widgets/WeatherWidget.svelte';
   import ClockWidget from '../../components/widgets/ClockWidget.svelte';
   import FeedWidget from '../../components/widgets/FeedWidget.svelte';
+  import TrelloWidget from '../../components/widgets/TrelloWidget.svelte';
   import CountdownWidget from '../../components/widgets/CountdownWidget.svelte';
 
-  const KINDS = { weather: WeatherWidget, notes: NotesWidget, clock: ClockWidget, countdown: CountdownWidget, feed: FeedWidget };
+  const KINDS = { weather: WeatherWidget, notes: NotesWidget, clock: ClockWidget, countdown: CountdownWidget, feed: FeedWidget, trello: TrelloWidget };
   // Uma leitura que falha zera data: sem isto, a nota sumiria enquanto a pessoa digita.
   let list = null;
   $: if ($widgets.data) list = $widgets.data.widgets;
