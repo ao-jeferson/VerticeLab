@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   // Configurações > Widgets: mostra os widgets da conta e deixa subir, descer, remover e adicionar.
   // A lista é a mesma de WidgetsDialog (widgets do Início), só que em tela de Configurações.
   import { ArrowDown, ArrowUp, CloudSun, Container, Plus, StickyNote, Trash2 } from 'lucide-svelte';
@@ -14,7 +15,7 @@
   $: if ($widgets.data) list = $widgets.data.widgets;
   $: full = list.length >= ($widgets.data?.max_items ?? Infinity);
 
-  const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.kind === 'notes' ? w.title || 'Bloco de notas' : w.title || 'Container ou serviço');
+  const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.kind === 'notes' ? w.title || $t('widgets.notes') : w.title || $t('widgets.container'));
   const icon = (w) => (w.kind === 'weather' ? CloudSun : w.kind === 'notes' ? StickyNote : Container);
 
   async function run(action) {
@@ -44,8 +45,8 @@
 <section class="card vl-glass" aria-labelledby="widgets-title">
   <div class="head">
     <div>
-      <h2 id="widgets-title">Widgets do Início</h2>
-      <p>Escolha o que aparece no Início da sua conta. Os widgets são só seus e valem em todos os aparelhos.</p>
+      <h2 id="widgets-title">{$t('widgets.title')}</h2>
+      <p>{$t('widgets.help')}</p>
     </div>
     <button type="button" class="vl-btn vl-btn-primary" disabled={busy || full} on:click={() => widgetsDialog.set({})}>
       <Plus size={15} /> Adicionar
@@ -64,7 +65,7 @@
         <button type="button" class="vl-icon-btn" aria-label={`Remover ${label(w)}`} disabled={busy} on:click={() => remove(w)}><Trash2 size={16} /></button>
       </li>
     {:else}
-      <li class="empty">Nenhum widget ainda. Use “Adicionar” para pôr a previsão do tempo, um bloco de notas ou um container.</li>
+      <li class="empty">{$t('widgets.none')}</li>
     {/each}
   </ul>
 </section>
