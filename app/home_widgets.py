@@ -6,6 +6,7 @@ continuam depois de uma atualização. Ninguém lê a lista de outra pessoa, nem
 
 import json
 import os
+import re
 import threading
 import time
 import uuid
@@ -19,6 +20,7 @@ LIMIT = 20
 MAX_NOTE = 20_000
 MAX_TITLE = 60
 MAX_URL = 500
+ADDRESS = re.compile(r"[A-Za-z0-9.\-]+(:\d{1,5})?")
 TARGET_KINDS = ("container", "service")
 _lock = threading.Lock()
 
@@ -54,6 +56,17 @@ def _url(raw: str) -> str:
     if len(url) > MAX_URL or not url.startswith(("http://", "https://")) or any(c.isspace() for c in url):
         raise ValueError("Informe um endereço http ou https de feed.")
     return url
+
+
+def _address(raw: str) -> str:
+    """host ou host:porta, sem espaços. A porta padrão do Minecraft é 25565."""
+    address = raw.strip()
+    if len(address) > 100 or not ADDRESS.fullmatch(address):
+        raise ValueError("Informe o endereço do servidor, como mundo.exemplo.com:25565.")
+    port = address.rpartition(":")[2] if ":" in address else ""
+    if port and not 1 <= int(port) <= 65535:
+        raise ValueError("A porta precisa estar entre 1 e 65535.")
+    return address
 
 
 def _place(place: dict | None) -> dict:
@@ -102,6 +115,8 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item.update(title=_title(title), text="", rev=0, updated_at=None)
     elif kind == "clock":
         pass
+    elif kind == "minecraft":
+        item.update(target=_address(target), title=_title(title[:MAX_TITLE]) or "Servidor Minecraft")
     elif kind == "feed":
         item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Feed")
     elif kind == "countdown":
