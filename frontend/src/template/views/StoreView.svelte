@@ -1,4 +1,5 @@
 <script>
+  const STACK_TONES = ['accent', 'green', 'blue', 'amber'];
   import { t } from '../../lib/i18n.js';
   import { copyText } from '../../lib/clipboard.js';
   import { onDestroy, onMount, tick } from 'svelte';
@@ -567,8 +568,11 @@
         <AppSuggestions bind:apps={suggestions} onPick={open} />
       {:else}
         <div class="st-stacks">
-          {#each INTEGRATED_STACKS as stack (stack.id)}
-            <article class="st-panel vl-glass">
+          {#each INTEGRATED_STACKS as stack, i (stack.id)}
+            <article class="st-panel vl-glass st-stack tone-{STACK_TONES[i % STACK_TONES.length]}">
+              <div class="st-stack-icons" aria-hidden="true">
+                {#each stack.apps as slug (slug)}<span class="st-stack-icon"><SelfhIcon {slug} size={28} alt="" /></span>{/each}
+              </div>
               <h3>{stack.name}</h3>
               <p class="st-muted">{stack.summary}</p>
               <p><strong>{$t('store.appsLabel')}</strong> {stack.apps.join(', ')}</p>
@@ -594,8 +598,8 @@
     {#if shownApps.length}
       <div class="st-grid">
         {#each shownApps as item (item.id)}
-          <div class="st-cell">
-            <button class="st-card vl-glass" type="button" data-app={item.id} on:click={() => open(item)}>
+          <div class="st-cell vl-glass">
+            <button class="st-card" type="button" data-app={item.id} on:click={() => open(item)}>
               <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
               <span class="st-card-text">
                 <strong>{item.name}</strong>
@@ -632,9 +636,18 @@
   .st-search :global(svg) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; }
   .st-search input { padding-left: 36px; background: var(--vl-surface-solid); }
 
+  .st-stack { border-top: 3px solid var(--tone); background: linear-gradient(var(--tone-soft), var(--tone-soft)), var(--vl-surface); min-width: 0; }
+  .st-stack.tone-accent { --tone: var(--vl-accent); --tone-soft: var(--vl-accent-soft); }
+  .st-stack.tone-green { --tone: var(--vl-green); --tone-soft: var(--vl-green-soft); }
+  .st-stack.tone-blue { --tone: var(--vl-blue); --tone-soft: var(--vl-blue-soft); }
+  .st-stack.tone-amber { --tone: var(--vl-amber); --tone-soft: var(--vl-amber-soft); }
+  .st-stack-icons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .st-stack-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
   .st-stacks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
-  .st-cell { position: relative; }
-  .st-pin { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 18px; cursor: pointer; color: var(--vl-text-muted); }
+  .st-cell { position: relative; display: flex; align-items: stretch; border-radius: 14px; min-width: 0; overflow: hidden; }
+  .st-cell:hover { background: var(--vl-surface-hover); border-color: var(--vl-accent); }
+  .st-pin { flex: none; align-self: stretch; width: 44px; display: grid; place-items: center; background: none; border: 0; border-left: 1px solid var(--vl-border); font-size: 18px; line-height: 1; cursor: pointer; color: var(--vl-text-muted); }
+  .st-pin:hover, .st-pin:focus-visible { color: var(--vl-amber); }
   .st-pin[aria-pressed='true'] { color: var(--vl-amber); }
   .st-sort { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vl-text-muted); }
   .st-sort select { width: auto; }
@@ -656,11 +669,11 @@
 
   .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
   .st-card {
-    display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px;
-    color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0;
+    flex: 1; display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; background: none;
+    color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0; font: inherit;
   }
-  .st-card:hover { background: var(--vl-surface-hover); border-color: var(--vl-accent); }
   .st-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .st-card :global(.vl-badge) { flex: none; }
   .st-card-text strong { font-size: 14px; overflow-wrap: anywhere; }
 
   .st-pager { display: flex; align-items: center; justify-content: center; gap: 12px; }

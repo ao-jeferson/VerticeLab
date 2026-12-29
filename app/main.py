@@ -3958,6 +3958,44 @@ def app_redeploy(name: str, request: Request, req: ApplyVersionRequest = ApplyVe
     return {"status": "ok", "message": message, "update_id": update_id}
 
 
+@app.post("/api/apps/{name}/drift/save")
+def app_drift_save(name: str, request: Request):
+    """Grava o drift atual num branch feature/ com marca de atenção. Não mexe no branch principal nem apaga nada."""
+    actor = _require_admin(request)
+    _app_repo_ready(name)
+    _refuse_during_backup(name)
+    with DEPLOYS.preparing(name), _repo_lock:
+        _sync_apps_repo()
+        if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
+            raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
+        drift = app_gitops(name)["drift"]
+        if drift.get("state") != "drift":
+            raise HTTPException(status_code=409, detail="Não há drift neste app para salvar.")
+        branch = f"feature/drift-{name}-{time.strftime('%Y%m%d-%H%M%S')}"
+        note = REPO_DIR / APPS_DIR / name / "ATENCAO-DRIFT.md"
+        lines = [
+            f"# ATENÇÃO: drift de {name}",
+            "",
+            f"Salvo em {time.strftime('%Y-%m-%d %H:%M:%S')} por {actor['username']}.",
+            "Este branch não é o principal: o estado abaixo foi visto no container e não foi aplicado.",
+            "",
+            "Diferenças entre o Git e o container:",
+        ]
+        lines += [f"- {it['field']}: Git {it['git']}, container {it['running']}" for it in drift.get("items", [])]
+        note.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        try:
+            _run_git(["checkout", "-B", branch], cwd=REPO_DIR)
+            _run_git(["add", str(note.relative_to(REPO_DIR))], cwd=REPO_DIR)
+            _commit(f"[ATENÇÃO] Drift de {name}: estado atual salvo para revisão")
+            _run_git(["push", "-u", "origin", branch], cwd=REPO_DIR)
+        except HTTPException as exc:
+            raise HTTPException(status_code=502, detail=f"Não foi possível enviar o branch. {exc.detail}")
+        finally:
+            subprocess.run(["git", "checkout", "-f", GIT_BRANCH], cwd=str(REPO_DIR), capture_output=True)
+    _log_activity("app", f"{name}: drift salvo em {branch} com atenção")
+    return {"status": "ok", "branch": branch, "message": f"Estado salvo em {branch}, com marca de atenção. O branch principal não mudou."}
+
+
 @app.post("/api/apps/{name}/history/{direction}")
 def app_history_move(name: str, direction: str, request: Request, req: ApplyVersionRequest = ApplyVersionRequest()):
     """Voltar (versão mais antiga) ou avançar (mais nova) no histórico, aplicando a versão alvo."""
