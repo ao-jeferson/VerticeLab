@@ -123,6 +123,8 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item.update(target=_address(target), title=_title(title[:MAX_TITLE]) or "Servidor Minecraft")
     elif kind == "uptime-kuma":
         item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Status")
+    elif kind == "vikunja":
+        item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Tarefas do Vikunja")
     elif kind == "qrcode":
         text = " ".join(target.split())
         if not text or len(text) > MAX_QR:
