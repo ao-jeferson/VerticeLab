@@ -3651,12 +3651,12 @@ def _check_variables(req: PublishRequest, compose: str, checked: dict) -> None:
     checked["variables"] = [{"name": name, "required": needed} for name, needed in wanted.items()]
 
 
-@app.post("/api/publish")
 def _create_app_account(app_id: str, username: str, password: str) -> None:
     problem = app_login.create_account(app_id, username, password)
     _log_activity("login", f"{app_id}: " + (problem or "conta do administrador criada com o login do VerticeLab"))
 
 
+@app.post("/api/publish")
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
     authelia_note = ""
