@@ -1,6 +1,6 @@
 <script>
   // Adiciona, ordena e remove os widgets do Início. Com city, só troca a cidade daquele widget.
-  import { ArrowDown, ArrowUp, Clock, CloudSun, Container, Hourglass, Activity, CalendarDays, Gamepad2, BellRing, Image as ImageIcon, Link, ListChecks, Timer, ListTodo, Tag, Maximize2, Minimize2, Rss, StickyNote, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, Clock, CloudSun, Container, Hourglass, Activity, CalendarDays, Gamepad2, BellRing, Coins, Image as ImageIcon, Link, ListChecks, Timer, ListTodo, Tag, Maximize2, Minimize2, Rss, StickyNote, Trash2 } from 'lucide-svelte';
   import Modal from '../Modal.svelte';
   import CityPicker from './CityPicker.svelte';
   import { apiPost } from '../../lib/api.js';
@@ -31,7 +31,7 @@
     ['service', 'Serviços', $routes.data?.routes ?? []],
   ];
 
-  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['feed', 'Feed RSS', Rss], ['minecraft', 'Servidor Minecraft', Gamepad2], ['trello', 'Trello: cartões de uma lista', ListTodo], ['uptime-kuma', 'Status (Uptime Kuma)', Activity], ['calendar', 'Calendário (.ics)', CalendarDays], ['link', 'Link rápido', Link], ['tasks', 'Lista de tarefas', ListChecks], ['pomodoro', 'Pomodoro', Timer], ['image', 'Imagem', ImageIcon], ['alerts', 'Alertas recentes', BellRing], ['github', 'GitHub: última versão', Tag], ['status', 'Container ou serviço', Container]];
+  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['feed', 'Feed RSS', Rss], ['minecraft', 'Servidor Minecraft', Gamepad2], ['trello', 'Trello: cartões de uma lista', ListTodo], ['uptime-kuma', 'Status (Uptime Kuma)', Activity], ['calendar', 'Calendário (.ics)', CalendarDays], ['link', 'Link rápido', Link], ['tasks', 'Lista de tarefas', ListChecks], ['pomodoro', 'Pomodoro', Timer], ['image', 'Imagem', ImageIcon], ['alerts', 'Alertas recentes', BellRing], ['rates', 'Cotações (dólar, euro, libra)', Coins], ['github', 'GitHub: última versão', Tag], ['status', 'Container ou serviço', Container]];
   const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.kind === 'clock' ? 'Relógio' : w.title || (w.kind === 'notes' ? 'Bloco de notas' : 'Contagem'));
   const icon = (w) => ADD.find(([kind]) => kind === w.kind)?.[2] ?? Container;
 
@@ -54,7 +54,7 @@
 
   function choose(kind) {
     error = '';
-    if (kind === 'notes' || kind === 'clock' || kind === 'tasks' || kind === 'pomodoro' || kind === 'alerts') return add({ kind, title: { tasks: 'Tarefas', pomodoro: 'Pomodoro', alerts: 'Alertas recentes' }[kind] ?? '' });
+    if (kind === 'notes' || kind === 'clock' || kind === 'tasks' || kind === 'pomodoro' || kind === 'alerts' || kind === 'rates') return add({ kind, title: { tasks: 'Tarefas', pomodoro: 'Pomodoro', alerts: 'Alertas recentes', rates: 'Cotações' }[kind] ?? '' });
     adding = adding === kind ? '' : kind;
   }
 

@@ -58,6 +58,7 @@ import github_release
 import trello
 import uptime_kuma
 import calendar_ics
+import rates
 import importer
 import host_admin
 import host_disks
@@ -2500,7 +2501,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link", "tasks", "pomodoro", "image", "alerts"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link", "tasks", "pomodoro", "image", "alerts", "rates"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2620,6 +2621,16 @@ async def widgets_minecraft(widget_id: str, request: Request):
     if item["kind"] != "minecraft":
         raise HTTPException(status_code=404, detail="Este widget não mostra um servidor Minecraft.")
     return await minecraft.status(item["target"])
+
+@app.get("/api/widgets/{widget_id}/rates")
+async def widgets_rates(widget_id: str, request: Request):
+    """Cotações da PTAX (dólar, euro e libra). Não depende de nada do widget salvo."""
+    _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    try:
+        return await rates.latest()
+    except rates.RatesError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
 
 @app.get("/api/widgets/{widget_id}/calendar")
 async def widgets_calendar(widget_id: str, request: Request):
