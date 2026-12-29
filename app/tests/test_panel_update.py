@@ -121,12 +121,15 @@ class GitTest(unittest.TestCase):
         panel_updater._git_volta(antigo)
         self.assertEqual(git("rev-parse", "HEAD", cwd=self.repo), self.antigo)
 
-    def test_recusa_alteracao_local(self):
+    def test_salva_alteracao_local_e_atualiza(self):
+        # Alteração local não é recusada: vai para uma branch de salvamento e a atualização segue.
+        panel_updater.ESTADO.clear()
         (self.repo / "app" / "version.py").write_text('VERSION = "x"\n')
-        with self.assertRaises(panel_updater.Falha) as ctx:
-            panel_updater._git_atualiza("v1.1.0")
-        self.assertIn("alterações não salvas", str(ctx.exception))
-        git("checkout", "--", "app/version.py", cwd=self.repo)
+        antigo, nova = panel_updater._git_atualiza("v1.1.0")
+        self.assertEqual(antigo, self.antigo)
+        self.assertEqual(git("rev-parse", "HEAD", cwd=self.repo), nova)
+        branch = panel_updater.ESTADO["salvo"]["branch"]
+        self.assertTrue(git("branch", "--list", branch, cwd=self.repo).strip())
 
     def test_recusa_tag_inexistente(self):
         with self.assertRaises(panel_updater.Falha):
