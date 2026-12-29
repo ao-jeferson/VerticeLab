@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   import { onMount } from 'svelte';
   import { ArrowDownToLine, KeyRound, ScanSearch, Trash2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -32,7 +33,7 @@
     try {
       keyConfigured = (await apiPost('/api/import/key', { key: keyText }, 'PUT')).configured;
       keyText = '';
-      onInfo('Chave guardada. O conteúdo não aparece mais na tela.');
+      onInfo($t('imp.keySaved'));
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
   }
@@ -41,7 +42,7 @@
     busy = 'key';
     try {
       keyConfigured = (await apiPost('/api/import/key', {}, 'DELETE')).configured;
-      onInfo('Chave removida.');
+      onInfo($t('imp.keyRemoved'));
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
   }
@@ -82,11 +83,11 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><KeyRound size={16} /> Chave SSH da máquina antiga</h3></div>
-  <p class="muted">A chave é só para ler (docker inspect). Fica guardada no painel e nunca volta para a tela.</p>
+  <div class="panel-head"><h3><KeyRound size={16} /> {$t('imp.oldKey')}</h3></div>
+  <p class="muted">{$t('imp.keyHelp')}</p>
   {#if keyConfigured}
-    <p class="muted">Chave cadastrada.</p>
-    <button class="vl-btn vl-btn-sm" disabled={busy === 'key'} on:click={removeKey}><Trash2 size={14} /> Remover chave</button>
+    <p class="muted">{$t('imp.keyAdded')}</p>
+    <button class="vl-btn vl-btn-sm" disabled={busy === 'key'} on:click={removeKey}><Trash2 size={14} /> {$t('imp.removeKey')}</button>
   {:else}
     <label class="field">Chave privada (OpenSSH)
       <textarea class="vl-input" rows="6" bind:value={keyText} autocomplete="off" spellcheck="false" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
@@ -98,20 +99,20 @@
 </div>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><ArrowDownToLine size={16} /> Importar containers</h3></div>
+  <div class="panel-head"><h3><ArrowDownToLine size={16} /> {$t('imp.title')}</h3></div>
   <div class="tabs">
-    <button class="vl-btn vl-btn-sm" class:active={mode === 'ssh'} on:click={() => { mode = 'ssh'; plan = null; }}>Por SSH</button>
-    <button class="vl-btn vl-btn-sm" class:active={mode === 'paste'} on:click={() => { mode = 'paste'; plan = null; }}>Colar docker inspect</button>
+    <button class="vl-btn vl-btn-sm" class:active={mode === 'ssh'} on:click={() => { mode = 'ssh'; plan = null; }}>{$t('imp.bySsh')}</button>
+    <button class="vl-btn vl-btn-sm" class:active={mode === 'paste'} on:click={() => { mode = 'paste'; plan = null; }}>{$t('imp.pasteInspect')}</button>
   </div>
 
   {#if mode === 'ssh'}
     <div class="row">
-      <label class="field">Servidor<input class="vl-input" bind:value={host} placeholder="endereço ou nome" autocomplete="off" /></label>
-      <label class="field">Usuário<input class="vl-input" bind:value={user} placeholder="usuário" autocomplete="off" /></label>
-      <label class="field">Porta<input class="vl-input" type="number" min="1" max="65535" bind:value={port} /></label>
+      <label class="field">{$t('imp.server')}<input class="vl-input" bind:value={host} placeholder={$t('imp.addressHint')} autocomplete="off" /></label>
+      <label class="field">{$t('imp.user')}<input class="vl-input" bind:value={user} placeholder="usuário" autocomplete="off" /></label>
+      <label class="field">{$t('imp.port')}<input class="vl-input" type="number" min="1" max="65535" bind:value={port} /></label>
     </div>
   {:else}
-    <label class="field">Saída do <code>docker inspect $(docker ps -aq)</code>
+    <label class="field">{$t('imp.outputOf')} <code>docker inspect $(docker ps -aq)</code>
       <textarea class="vl-input" rows="6" bind:value={pasted} spellcheck="false"></textarea>
     </label>
   {/if}
@@ -135,9 +136,9 @@
         </li>
       {/each}
     </ul>
-    <label class="field check"><input type="checkbox" bind:checked={acceptRisks} /> Confirmo o acesso que os apps escolhidos ganham no servidor</label>
-    <p class="muted">Os dados de cada app são copiados pelo painel antes de publicar. Sem o corte abaixo, o container antigo continua rodando.</p>
-    {#if mode === 'ssh'}<label class="field check"><input type="checkbox" bind:checked={stopSource} /> Parar o container na máquina antiga antes de copiar (corte)</label>{/if}
+    <label class="field check"><input type="checkbox" bind:checked={acceptRisks} /> {$t('imp.confirmAccess')}</label>
+    <p class="muted">{$t('imp.copyHelp')}</p>
+    {#if mode === 'ssh'}<label class="field check"><input type="checkbox" bind:checked={stopSource} /> {$t('imp.stopOld')}</label>{/if}
     <button class="vl-btn" disabled={busy === 'apply' || !selected.length} on:click={apply}>
       {#if busy === 'apply'}<Loading inline />{/if} Publicar {selected.length} app(s)
     </button>
