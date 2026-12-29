@@ -209,6 +209,25 @@ def set_span(owner: str, widget_id: str, span: int) -> dict:
     return item
 
 
+# Altura em pixels, por conta. 0 (ou ausente) = automática, a altura do conteúdo.
+MIN_HEIGHT = 160
+MAX_HEIGHT = 800
+
+
+def set_height(owner: str, widget_id: str, height: int) -> dict:
+    if height != 0 and not (MIN_HEIGHT <= height <= MAX_HEIGHT):
+        raise ValueError(f"A altura pode ser automática ou entre {MIN_HEIGHT} e {MAX_HEIGHT} px.")
+    with _lock:
+        data = _read()
+        item = _find(data.get(owner, []), widget_id)
+        if height:
+            item["height"] = height
+        else:
+            item.pop("height", None)
+        _write(data)
+    return item
+
+
 def set_tasks(owner: str, widget_id: str, tasks: list[dict]) -> dict:
     """A lista inteira vai de uma vez: quem salva por último vence, como numa lista pessoal."""
     if len(tasks) > MAX_TASKS:
