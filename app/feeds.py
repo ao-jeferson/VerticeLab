@@ -93,7 +93,7 @@ def _view(body: bytes, kind: str) -> dict:
     return view
 
 
-async def _get(url: str) -> tuple[bytes, str]:
+async def fetch(url: str) -> tuple[bytes, str]:
     try:
         async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, max_redirects=3) as client:
             async with client.stream("GET", url, headers={"Accept": "application/rss+xml, application/atom+xml, application/feed+json, */*;q=0.1"}) as r:
@@ -114,7 +114,7 @@ async def read(url: str) -> dict:
     if hit and time.time() - hit["at"] < FRESH:
         return hit
     try:
-        body, kind = await _get(url)
+        body, kind = await fetch(url)
         view = _view(body, kind)
     except FeedError:
         if hit and time.time() - hit["at"] < USABLE:
