@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   import { onMount } from 'svelte';
   import { Trash2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -40,14 +41,14 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><Trash2 size={16} /> Limpeza do servidor</h3></div>
+  <div class="panel-head"><h3><Trash2 size={16} /> {$t('clean.title')}</h3></div>
   {#if failed}
-    <p class="msg-error" role="alert">Não foi possível calcular o que pode ser limpo.</p>
-    <div><button class="vl-btn" on:click={load}>Tentar de novo</button></div>
+    <p class="msg-error" role="alert">{$t('clean.error')}</p>
+    <div><button class="vl-btn" on:click={load}>{$t('common.retry')}</button></div>
   {:else if !items}
-    <Loading inline text="Calculando o que pode ser apagado…" />
+    <Loading inline text={$t('clean.calculating')} />
   {:else}
-    <p>Só cache, logs antigos e temporários. Nada de dados de app é apagado.</p>
+    <p>{$t('clean.help')}</p>
     <ul>
       {#each items as item (item.id)}
         <li>
@@ -63,7 +64,7 @@
           </div>
           <div class="side">
             <span class="muted">{item.error ? '' : size(item.bytes)}</span>
-            <button class="vl-btn" disabled={!!item.error || item.bytes === 0} on:click={() => ask(item)}>Limpar</button>
+            <button class="vl-btn" disabled={!!item.error || item.bytes === 0} on:click={() => ask(item)}>{$t('common.clean')}</button>
           </div>
         </li>
       {/each}
@@ -74,9 +75,9 @@
 
 {#if asking && target}
   <PasswordDialog
-    title={`Limpar: ${target.title.toLowerCase()}`}
+    title={`${$t('common.clean')}: ${target.title.toLowerCase()}`}
     text={`Apaga ${size(target.bytes)} (${target.count} itens). ${target.detail}`}
-    button="Limpar agora" {busy} {error} onConfirm={run} onCancel={() => (asking = false)} />
+    button={$t('clean.now')} {busy} {error} onConfirm={run} onCancel={() => (asking = false)} />
 {/if}
 
 <style>

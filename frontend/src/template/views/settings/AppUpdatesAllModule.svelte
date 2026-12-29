@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   // Atualizar todos os apps de uma vez: a prévia mostra o que muda e o que está em risco. Nada anda sem revisão e confirmação.
   import { onMount } from 'svelte';
   import { ArrowUpCircle } from 'lucide-svelte';
@@ -41,17 +42,17 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><ArrowUpCircle size={16} /> Atualizar todos os apps</h3></div>
+  <div class="panel-head"><h3><ArrowUpCircle size={16} /> {$t('upall.title')}</h3></div>
   {#if failed}
-    <p class="muted">Não foi possível ver as versões novas agora.</p>
-    <button class="vl-btn vl-btn-sm" type="button" on:click={load}>Tentar de novo</button>
+    <p class="muted">{$t('upall.error')}</p>
+    <button class="vl-btn vl-btn-sm" type="button" on:click={load}>{$t('common.retry')}</button>
   {:else if !rows}
-    <Loading text="Procurando versões novas…" />
+    <Loading text={$t('upall.searching')} />
   {:else if !rows.length}
-    <p class="muted">Nenhum app tem versão nova agora. Versões principais ficam de fora: atualize esses pela aba Atualização de cada app.</p>
-    <button class="vl-btn vl-btn-sm" type="button" on:click={load}>Verificar de novo</button>
+    <p class="muted">{$t('upall.none')}</p>
+    <button class="vl-btn vl-btn-sm" type="button" on:click={load}>{$t('upall.checkAgain')}</button>
   {:else if !reviewing}
-    <p class="muted">Marque os apps e revise antes de confirmar. Cada um faz backup, troca a versão e volta sozinho se não abrir.</p>
+    <p class="muted">{$t('upall.help')}</p>
     <ul>
       {#each rows as row (row.app)}
         <li class:risk={row.unsafe.length}>
@@ -62,7 +63,7 @@
           </label>
           <span class="changes">{row.changes.map((c) => `${c.service}: ${c.from} → ${c.to}`).join(' · ')}</span>
           {#if row.error}<span class="warn">Não verificado: {row.error}</span>{/if}
-          {#if row.failed_before}<span class="warn">Já falhou nesta versão e voltou à anterior. Fica de fora.</span>{/if}
+          {#if row.failed_before}<span class="warn">{$t('upall.failedBefore')}</span>{/if}
           {#if row.unsafe.length}
             <span class="warn">Tem dados dentro do container ({row.unsafe.map((u) => u.service).join(', ')}). Atualizar pode apagá-los.</span>
             <label class="check">
@@ -82,8 +83,8 @@
       <p><strong>{batchReview(body)}</strong></p>
       <ul>{#each body.apps as app (app)}<li><strong>{app}</strong></li>{/each}</ul>
       <div class="row">
-        <button class="vl-btn vl-btn-primary" type="button" disabled={busy} on:click={apply}>{busy ? 'Enviando…' : 'Confirmar atualização'}</button>
-        <button class="vl-btn" type="button" disabled={busy} on:click={() => (reviewing = false)}>Voltar</button>
+        <button class="vl-btn vl-btn-primary" type="button" disabled={busy} on:click={apply}>{busy ? $t('common.sending') : $t('upall.confirm')}</button>
+        <button class="vl-btn" type="button" disabled={busy} on:click={() => (reviewing = false)}>{$t('common.back')}</button>
       </div>
     </div>
   {/if}
