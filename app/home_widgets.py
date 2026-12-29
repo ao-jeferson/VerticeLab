@@ -22,6 +22,7 @@ MAX_NOTE = 20_000
 MAX_TITLE = 60
 MAX_URL = 500
 MAX_TASKS = 50
+MAX_QR = 300
 MAX_TASK = 200
 ADDRESS = re.compile(r"[A-Za-z0-9.\-]+(:\d{1,5})?")
 TARGET_KINDS = ("container", "service")
@@ -122,6 +123,11 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item.update(target=_address(target), title=_title(title[:MAX_TITLE]) or "Servidor Minecraft")
     elif kind == "uptime-kuma":
         item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Status")
+    elif kind == "qrcode":
+        text = " ".join(target.split())
+        if not text or len(text) > MAX_QR:
+            raise ValueError(f"O QR code pode ter de 1 a {MAX_QR} caracteres.")
+        item.update(text=text, title=_title(title[:MAX_TITLE]) or "QR code")
     elif kind == "rates":
         item.update(title=_title(title[:MAX_TITLE]) or "Cotações")
     elif kind == "alerts":
