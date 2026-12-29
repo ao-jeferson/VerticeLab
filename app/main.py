@@ -68,6 +68,7 @@ import files_api
 import host_union
 import host_helper
 import host_info
+import config_restore
 import host_certs
 import host_checks as host_checks_mod
 import host_logs
@@ -1742,6 +1743,25 @@ def create_backup():
         raise HTTPException(status_code=500, detail=f"Falha no backup: {exc}")
     _log_activity("backup", f"Backup criado: {target.name}")
     return {"status": "ok", "name": target.name}
+
+
+class RestoreBackupRequest(BaseModel):
+    name: str = Field(..., max_length=120)
+    password: str = Field(..., min_length=1, max_length=512)
+
+
+@app.post("/api/backups/restore")
+def restore_backup(req: RestoreBackupRequest, request: Request):
+    # Restaura a configuração (usuários) de um backup. Só admin, com a senha dele de novo.
+    actor = _require_admin(request)
+    if not authn.check_credentials(actor["username"], req.password):
+        raise HTTPException(status_code=403, detail="Senha incorreta.")
+    try:
+        safety = config_restore.restore_auth(BACKUP_DIR, req.name, authn.AUTH_FILE, authn._lock)
+    except config_restore.RestoreError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("backup", f"Configuração restaurada de {req.name} por {actor['username']}")
+    return {"status": "ok", "safety_copy": safety.name, "message": f"Configuração restaurada. A cópia anterior ficou em {safety.name}."}
 
 
 @app.get("/api/history")
