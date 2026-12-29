@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../lib/i18n.js';
   import { GitPullRequest, FolderGit2, AlertTriangle, SlidersHorizontal } from 'lucide-svelte';
   import { readable } from 'svelte/store';
   import { apps, appGitops, containers, installedApps, isAdmin } from '../../lib/live.js';

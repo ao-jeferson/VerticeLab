@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../lib/i18n.js';
   import { Cpu, MemoryStick, Container, Clock, RefreshCw, Plus, Thermometer, ArrowRight, DatabaseBackup, HardDrive } from 'lucide-svelte';
   import { system, containers, routes, appBackups, installedApps, isAdmin } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
