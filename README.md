@@ -15,6 +15,15 @@ A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-drive
 - **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule and restore in the panel.
 - **Updates (Renovate):** automatic Pull Requests on GitHub for new image versions.
 
+## What's new in 4.7.1
+
+Full notes are in the [CHANGELOG](CHANGELOG.md), and in the **Notas de versão** section of Configurações > Servidor.
+
+- **Panel update no longer freezes the screen:** when you confirm an update, the screen shows the progress and only releases when the new panel answers. If the update fails, it shows the error and rolls back automatically.
+- **Pending GitOps changes no longer block the update:** the updater saves them first. The diff is kept in `gitops-pendente/` in the data volume, and the commit goes to a local branch `feature/salvar-gitops-<date>`, never pushed. Nothing is deleted.
+
+Known limits in 4.7.1: the release has not been checked on a virtual machine yet.
+
 ## What's new in 4.7.0
 
 Release candidate 4.7.0-rc.1. Full notes are in the [CHANGELOG](CHANGELOG.md), and in the **Notas de versão** section of Configurações > Servidor.
