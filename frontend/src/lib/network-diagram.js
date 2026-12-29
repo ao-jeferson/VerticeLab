@@ -68,7 +68,7 @@ export function layoutDiagram(devices) {
     });
   const edges = nodes
     .filter((n) => n.parent && ids.has(n.parent))
-    .map((n) => ({ from: n.parent, to: n.id, speed: n.speed, group: n.group }));
+    .map((n) => ({ from: n.parent, to: n.id, speed: n.speed, group: n.group, port: n.port, trunk: n.trunk }));
   const levels = depth.size ? Math.max(...depth.values()) + 1 : 1;
   // Altura de cada nível = a do nó mais alto dele; assim a caixa de um servidor não encosta nos de baixo.
   const levelHeights = Array.from({ length: levels }, (_, lv) =>

@@ -18,7 +18,7 @@
   let busy = false;
   let selected = '';
   let view = 'mapa';
-  let draft = { name: '', kind: 'computer', ip: '', parent: '', group: '', speed: '', note: '' };
+  let draft = { name: '', kind: 'computer', ip: '', parent: '', group: '', speed: '', port: '', trunk: false, note: '' };
 
   $: layout = layoutDiagram(devices);
   $: colors = groupColors(devices);
@@ -57,7 +57,8 @@
     }
     devices = [...devices, {
       id: newId(), name, kind: draft.kind, ip: draft.ip.trim(), parent: draft.parent,
-      group: draft.group.trim(), speed: draft.speed, note: draft.note.trim(),
+      group: draft.group.trim(), speed: draft.speed, port: draft.port === '' ? null : Number(draft.port),
+      trunk: draft.trunk, note: draft.note.trim(),
     }];
     draft = { ...draft, name: '', ip: '', note: '' };
   }
@@ -135,6 +136,10 @@
         {#each SPEEDS as s}<option value={s}>{s}</option>{/each}
       </select>
     </label>
+    <label>Porta do switch (opcional)
+      <input type="number" min="1" max="96" bind:value={draft.port} placeholder="Ex.: 5" />
+    </label>
+    <label class="check"><input type="checkbox" bind:checked={draft.trunk} /> Tronco (liga switches entre si)</label>
     <label class="note">Observação (opcional) <input bind:value={draft.note} maxlength="120" /></label>
     <button type="submit" class="vl-btn"><Plus size={15} /> Adicionar</button>
   </form>
@@ -169,7 +174,7 @@
     {#if view === 'inventario'}
       {#if dupIps.size}<p class="warn" role="alert">IP repetido: {[...dupIps].join(', ')}. Dois aparelhos não podem usar o mesmo endereço.</p>{/if}
       <table class="inventory">
-        <thead><tr><th>Nome</th><th>Tipo</th><th>IP</th><th>Grupo</th><th>Depende de</th><th>Cabo</th></tr></thead>
+        <thead><tr><th>Nome</th><th>Tipo</th><th>IP</th><th>Grupo</th><th>Depende de</th><th>Cabo</th><th>Porta</th></tr></thead>
         <tbody>
           {#each devices as d (d.id)}
             <tr class:dup={d.ip && dupIps.has(d.ip)}>
@@ -179,6 +184,7 @@
               <td>{d.group || '—'}</td>
               <td>{d.parent ? nameOf[d.parent] ?? '—' : 'Ninguém (topo)'}</td>
               <td>{d.speed || '—'}</td>
+              <td>{d.port ?? '—'}{d.trunk ? ' · tronco' : ''}</td>
             </tr>
           {/each}
         </tbody>
@@ -194,8 +200,12 @@
             <path
               d="M {a.x + NODE_W / 2} {a.y + parentNode.height} V {(a.y + parentNode.height + b.y) / 2} H {b.x + NODE_W / 2} V {b.y}"
               class="link"
+              class:trunk={e.trunk}
               style="stroke: {colorOf(e.group)}; stroke-width: {widthOf(e.speed)}"
             />
+            {#if e.port}
+              <text class="port" x={b.x + NODE_W / 2 + 6} y={b.y - 6}>porta {e.port}</text>
+            {/if}
             {#if e.speed}
               <text class="speed" x={(a.x + b.x) / 2 + NODE_W / 2 + 6} y={(a.y + parentNode.height + b.y) / 2 - 4}>{e.speed}</text>
             {/if}
@@ -232,6 +242,7 @@
         <div><dt>Depende de</dt><dd>{picked.parent ? nameOf[picked.parent] ?? '—' : 'Ninguém (topo)'}</dd></div>
         <div><dt>Grupo</dt><dd>{picked.group || '—'}</dd></div>
         <div><dt>Cabo</dt><dd>{picked.speed || '—'}</dd></div>
+        <div><dt>Porta do switch</dt><dd>{picked.port ?? '—'}{picked.trunk ? ' · tronco' : ''}</dd></div>
         {#if picked.note}<div><dt>Observação</dt><dd>{picked.note}</dd></div>{/if}
       </dl>
     {/if}
@@ -264,6 +275,9 @@
   svg { display: block; max-width: 100%; height: auto; }
   .link { fill: none; stroke: var(--vl-text-muted); stroke-width: 1.5; }
   .speed { font-size: 10px; fill: var(--vl-text-muted); }
+  .port { font-size: 10px; fill: var(--vl-text); font-weight: 600; }
+  .link.trunk { stroke-dasharray: 6 4; }
+  .check { flex-direction: row !important; align-items: center; gap: 6px !important; }
   .node rect { fill: var(--vl-surface); stroke: var(--vl-border); stroke-width: 1.5; }
   .node { cursor: pointer; }
   .node:focus-visible rect { outline: 2px solid var(--vl-accent); }
