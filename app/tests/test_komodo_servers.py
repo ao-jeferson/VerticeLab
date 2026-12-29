@@ -34,6 +34,8 @@ def fake_call(client, kind, type_name, params):
             {"name": "Radarr", "info": {"server_id": "s-local"}},
             {"name": "solto", "info": {}},
         ]
+    if type_name == "GetSystemStats":
+        return {}
     raise AssertionError(type_name)
 
 
@@ -64,3 +66,44 @@ class ListServersTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ServerStatsTest(unittest.TestCase):
+    def test_stats_for_online_server_only(self):
+        def with_stats(client, kind, type_name, params):
+            if type_name == "GetSystemStats":
+                assert params == {"server": "s-local"}, params
+                return {"cpu_perc": 12.5, "mem_used_gb": 4.0, "mem_total_gb": 16.0,
+                        "disks": [{"mount": "/", "used_gb": 50, "total_gb": 200},
+                                  {"mount": "/data", "used_gb": 10, "total_gb": 100}]}
+            return fake_call(client, kind, type_name, params)
+
+        def ok_local_only(client, kind, type_name, params):
+            if type_name == "ListServers":
+                servers = fake_call(client, kind, type_name, params)
+                servers[1]["info"]["state"] = "NotOk"
+                servers[0]["info"]["state"] = "Ok"
+                return servers
+            return with_stats(client, kind, type_name, params)
+
+        with mock.patch.object(komodo_setup, "_ensure_key", return_value=("k", "s")), \
+             mock.patch.object(komodo_setup, "_client", return_value=FakeClient()), \
+             mock.patch.object(komodo_setup, "_call", side_effect=ok_local_only):
+            servers = {s["name"]: s for s in komodo_setup.list_servers()}
+        stats = servers["Este"]["stats"]
+        self.assertEqual(stats["cpu_perc"], 12.5)
+        self.assertEqual(stats["disk_used_gb"], 60)
+        self.assertEqual(stats["disk_total_gb"], 300)
+        self.assertIsNone(servers["Outro"]["stats"])
+
+    def test_failed_stats_read_gives_none_not_error(self):
+        def failing(client, kind, type_name, params):
+            if type_name == "GetSystemStats":
+                raise komodo_setup.KomodoError("indisponível")
+            return fake_call(client, kind, type_name, params)
+
+        with mock.patch.object(komodo_setup, "_ensure_key", return_value=("k", "s")), \
+             mock.patch.object(komodo_setup, "_client", return_value=FakeClient()), \
+             mock.patch.object(komodo_setup, "_call", side_effect=failing):
+            servers = komodo_setup.list_servers()
+        self.assertTrue(all(s["stats"] is None for s in servers))

@@ -59,7 +59,7 @@
     <ul class="lista">
       {#each servers as s (s.id)}
         <li class="item">
-          <span><strong>{s.name}</strong>{s.local ? ' (este host)' : ''} <small class="muted">{s.address} · {s.state || 'sem estado'} · {s.apps?.length ?? 0} app(s){s.apps?.length ? ': ' + s.apps.join(', ') : ''}</small></span>
+          <span><strong>{s.name}</strong>{s.local ? ' (este host)' : ''} <small class="muted">{s.address} · {s.state || 'sem estado'} · {s.apps?.length ?? 0} app(s){s.apps?.length ? ': ' + s.apps.join(', ') : ''}{s.stats ? ` · CPU ${s.stats.cpu_perc.toFixed(0)}% · RAM ${s.stats.mem_used_gb.toFixed(1)}/${s.stats.mem_total_gb.toFixed(1)} GB · disco ${s.stats.disk_used_gb.toFixed(0)}/${s.stats.disk_total_gb.toFixed(0)} GB` : ''}</small></span>
           {#if !s.local}
             <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => remove(s)}><Trash2 size={14} /> Remover</button>
           {/if}
