@@ -624,6 +624,7 @@ def get_system_metrics():
         "cpu_percent_est": METRICS["cpu_percent"],
         "temp_c": METRICS["cpu_temp_c"],
         "cpu_temps": METRICS["cpu_temps"],
+        "fans": host_info.fans(),
         "sampled_at": METRICS["sampled_at"],
         "mem_used_gb": mem_used_gb,
         "mem_total_gb": mem_total_gb,
