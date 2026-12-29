@@ -392,7 +392,7 @@
           {#if !byIp}
           <fieldset class="st-name">
             <legend>{$t('store.address')}</legend>
-            <label>{$t('store.name')}<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? 'seu domínio'}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
+            <label>${$t('store.name')}<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? 'seu domínio'}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
             <small class="st-muted">Vazio usa a rota padrão. Só o nome: o domínio {list?.domain ?? 'do servidor'} já é colocado sozinho.</small>
           </fieldset>
           <label>Acesso
@@ -607,7 +607,7 @@
     {#if listError}
       <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>{$t('common.retry')}</button></div>
     {/if}
-    {#if loading && !list}<Loading text={$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text={$t('store.loadingCatalog')} />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
+    {#if loading && !list}<Loading text=${$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text=${$t('store.loadingCatalog')} />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
 
     {#if shownApps.length}
       <div class="st-grid">

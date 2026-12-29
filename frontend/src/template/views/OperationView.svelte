@@ -1,6 +1,6 @@
 <script>
-  import { AlertTriangle, Server, Thermometer, Container, Rocket, Shield, Clock, RotateCcw, ChevronRight } from 'lucide-svelte';
-  import { alerts as alertStore, system, containers, history, installedApps, network, backups } from '../../lib/live.js';
+  import { AlertTriangle, Server, Thermometer, Container, Rocket, Shield, Clock, RotateCcw, ChevronRight, Fan } from 'lucide-svelte';
+  import { alerts as alertStore, system, containers, history, installedApps, network, backups, smart } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
   import { hostDetail, openAppPanel } from '../store.js';
   import { appOfContainer, statusLabel } from '../../lib/apps.js';
@@ -23,6 +23,9 @@
   $: deploys = ($history.data?.history ?? []).slice(0, 4);
   $: backupList = $backups.data?.backups ?? [];
   $: lastBackup = backupList[0];
+  // SMART: OK quando todo disco lido pelo smartctl (state ok) diz healthy.
+  $: smartReads = ($smart.data?.disks ?? []).filter((d) => d.state === 'ok');
+  $: smartOk = smartReads.length > 0 && smartReads.every((d) => d.healthy === true);
   $: netSamples = $network.data?.history ?? [];
 
   // Taxas de rede (bytes/s) a partir dos contadores acumulados.
@@ -123,8 +126,9 @@
                 <strong>{s.temp_c != null ? `${s.temp_c} °C` : 'sem sensor'}</strong>
               </button>
               <span>Carga 1 min: <strong>{s.load_1m}</strong></span>
+              <span class="hw-fan"><Fan size={14} /> Ventoinha <strong>{s.fans?.length ? `${s.fans[0].rpm} rpm` : 'sem sensor'}</strong></span>
               <button type="button" class="hw-btn" on:click={() => hostDetail.set('storage')}>
-                <span>Discos e SMART</span>
+                <span>SMART: {smartOk ? 'OK' : 'ver discos'}</span>
                 <ChevronRight size={14} />
               </button>
             </div>
@@ -250,7 +254,8 @@
           </div>
         </div>
         <div class="backup-actions">
-          <button type="button" class="vl-btn" disabled={!lastBackup}><RotateCcw size={14} /> Restaurar backup</button>
+          <button type="button" class="vl-btn" disabled title="Restaurar sobrescreve a configuração do VerticeLab. Ainda não há uma rota segura para isso."><RotateCcw size={14} /> Restaurar backup</button>
+          <small class="restore-note">Desligado: restaurar sobrescreve a configuração e ainda não há rota segura.</small>
         </div>
       </div>
     </aside>
@@ -345,7 +350,9 @@
   .backup-grid span.b-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-text-muted); }
   .backup-grid strong { display: block; font-size: 15px; margin: 4px 0 2px; }
   .backup-grid small { font-size: 11px; color: var(--vl-text-dim); overflow-wrap: anywhere; }
-  .backup-actions { margin-top: 12px; }
+  .backup-actions { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .restore-note { font-size: 11px; color: var(--vl-text-dim); }
+  .hw-fan { display: inline-flex; align-items: center; gap: 5px; }
 
   @media (max-width: 1100px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
