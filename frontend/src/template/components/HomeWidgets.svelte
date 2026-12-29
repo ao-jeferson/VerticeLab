@@ -85,6 +85,38 @@
     }
     widgets.refresh();
   }
+  // Alça de altura (modo de reposicionar): arrasta na vertical e salva ao soltar. Mín. 160 px, máx. 800.
+  const MIN_H = 160, MAX_H = 800;
+  let liveHeight = {}; // altura enquanto arrasta, por id
+  function startResize(event, widget) {
+    event.preventDefault();
+    event.stopPropagation();
+    const cell = event.currentTarget.parentElement;
+    const startY = event.clientY;
+    const startH = cell.offsetHeight;
+    let last = startH;
+    const move = (e) => {
+      last = Math.min(MAX_H, Math.max(MIN_H, Math.round(startH + e.clientY - startY)));
+      liveHeight = { ...liveHeight, [widget.id]: last };
+    };
+    const up = async () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      delete liveHeight[widget.id];
+      liveHeight = { ...liveHeight };
+      await change(`/api/widgets/${widget.id}/height`, { height: last });
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+  function resetHeight(widget) {
+    closeMenu();
+    return change(`/api/widgets/${widget.id}/height`, { height: 0 });
+  }
+  function heightOf(widget) {
+    return liveHeight[widget.id] ?? widget.height ?? 0;
+  }
+
   function toggleWidth(widget) {
     closeMenu();
     return change(`/api/widgets/${widget.id}/span`, { span: (widget.span ?? 1) === 2 ? 1 : 2 });
@@ -140,6 +172,7 @@
   <div class="widgets">
     {#each list as widget (widget.id)}
       <div class="cell" class:full={widget.span === 2} class:arranging class:dragging={dragId === widget.id}
+        class:sized={heightOf(widget) > 0} style={heightOf(widget) > 0 ? `height: ${heightOf(widget)}px` : undefined}
         draggable={arranging} role={arranging ? 'listitem' : undefined} aria-label={arranging ? 'Widget, arraste para trocar de lugar' : undefined}
         on:pointerdown={(e) => startHold(e, widget.id)} on:pointerup={cancelHold} on:pointerleave={cancelHold}
         on:pointermove={(e) => e.buttons === 0 && cancelHold()} on:contextmenu={(e) => openMenu(e, widget.id)}
@@ -147,6 +180,8 @@
         on:dragover|preventDefault on:drop|preventDefault={() => drop(widget.id)}>
         <svelte:component this={KINDS[widget.kind] ?? StatusWidget} {widget} />
         {#if arranging}
+          <span class="resize" role="separator" aria-orientation="horizontal" aria-label="Alterar a altura do widget"
+            on:pointerdown={(e) => startResize(e, widget)}></span>
           <button type="button" class="trash" class:confirm={pendingRemove === widget.id}
             aria-label={pendingRemove === widget.id ? 'Toque de novo para remover do Início' : 'Remover do Início'}
             on:click={() => remove(widget)}>
@@ -161,6 +196,7 @@
   {#if target}
     <div class="widget-menu vl-overlay" role="menu" style="left: {Math.min(menu.x, window.innerWidth - 220)}px; top: {Math.min(menu.y, window.innerHeight - 180)}px">
       <button type="button" role="menuitem" on:click={() => toggleWidth(target)}><Maximize2 size={14} /> {(target.span ?? 1) === 2 ? 'Voltar a uma coluna' : 'Ocupar a linha inteira'}</button>
+      {#if target.height}<button type="button" role="menuitem" on:click={() => resetHeight(target)}><Maximize2 size={14} /> Altura automática</button>{/if}
       {#if list[0]?.id !== target.id}<button type="button" role="menuitem" on:click={() => moveToTop(target)}><ArrowUpToLine size={14} /> Mover para o topo</button>{/if}
       <button type="button" role="menuitem" class="danger" on:click={() => remove(target)}><Trash2 size={14} /> {pendingRemove === target.id ? 'Confirmar remoção' : 'Remover do Início'}</button>
     </div>
@@ -188,6 +224,10 @@
   .cell.arranging .trash { pointer-events: auto; position: absolute; top: 8px; right: 8px; z-index: 2; min-height: 32px; min-width: 32px; display: grid; place-items: center; padding: 0 8px; border-radius: 10px; border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); font: inherit; font-size: 12px; cursor: pointer; }
   .cell.arranging .trash.confirm { background: var(--vl-red); border-color: transparent; color: var(--vl-on-accent); }
   .head .done { color: var(--vl-accent-text); font-weight: 600; }
+  .cell.sized { overflow: hidden; }
+  .cell.sized > :global(*) { min-height: 0; overflow: auto; }
+  .cell.arranging .resize { pointer-events: auto; position: absolute; left: 50%; bottom: 2px; z-index: 2; width: 48px; height: 10px; transform: translateX(-50%); border-radius: 6px; background: var(--vl-border-strong); cursor: ns-resize; touch-action: none; }
+  .cell.arranging .resize:hover { background: var(--vl-accent); }
   .widget-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; padding: 6px; border-radius: 12px; }
   .widget-menu button { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--vl-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
   .widget-menu button:hover, .widget-menu button:focus-visible { background: var(--vl-surface-hover); }
