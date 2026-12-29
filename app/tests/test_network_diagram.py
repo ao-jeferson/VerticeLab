@@ -38,6 +38,14 @@ class NetworkDiagramTest(unittest.TestCase):
         with self.assertRaises(nd.DiagramError):
             nd.validate([dev("aaaaaa"), dev("aaaaaa")])
 
+    def test_group_and_speed(self):
+        out = nd.validate([dict(dev("modem1", "modem"), group="LAN", speed="1G")])
+        self.assertEqual((out[0]["group"], out[0]["speed"]), ("LAN", "1G"))
+        with self.assertRaises(nd.DiagramError):
+            nd.validate([dict(dev("modem1"), speed="999G")])
+        with self.assertRaises(nd.DiagramError):
+            nd.validate([dict(dev("modem1"), group="x" * 21)])
+
     def test_load_returns_empty_on_broken_json(self):
         self.assertEqual(nd.load("{não é json"), [])
         self.assertEqual(nd.load(None), [])

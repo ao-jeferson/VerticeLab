@@ -19,6 +19,8 @@ KINDS = {
     "wifi": "Wi-Fi",
     "server": "Servidor",
     "computer": "Computador",
+    "vm": "VM",
+    "container": "Container",
     "devboard": "Placa de desenvolvimento",
     "other": "Outro",
 }
@@ -26,6 +28,8 @@ KINDS = {
 MAX_DEVICES = 60
 MAX_NAME = 40
 MAX_NOTE = 120
+MAX_GROUP = 20
+SPEEDS = ("", "100M", "1G", "2.5G", "10G")
 _ID = re.compile(r"^[a-z0-9]{6,32}$")
 
 
@@ -48,6 +52,13 @@ def _clean_ip(value) -> str:
         return str(ipaddress.ip_address(text))
     except ValueError:
         raise DiagramError(f"IP inválido: {text}.") from None
+
+
+def _clean_speed(value) -> str:
+    text = str(value or "").strip()
+    if text not in SPEEDS:
+        raise DiagramError(f"Velocidade desconhecida: {text}.")
+    return text
 
 
 def validate(devices) -> list[dict]:
@@ -82,6 +93,8 @@ def validate(devices) -> list[dict]:
             "ip": _clean_ip(raw.get("ip")),
             "parent": str(raw.get("parent") or ""),
             "note": _clean_text(raw.get("note"), MAX_NOTE, "Observação"),
+            "group": _clean_text(raw.get("group"), MAX_GROUP, "Grupo"),
+            "speed": _clean_speed(raw.get("speed")),
         })
 
     parents = {d["id"]: d["parent"] for d in clean}
