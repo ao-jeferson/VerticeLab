@@ -152,7 +152,7 @@ def pagina_versoes(versoes):
 </main>
 <footer><div class="wrap">
   <a href="index.html">VerticeLab</a> · <span data-i18n="footer_text">VerticeLab é um produto open source da HadesTech.</span>
-  · <a href="{HADESTECH}">hadestech.com.br</a> · <span data-i18n="footer_license">Licença AGPL-3.0</span>
+  · <a href="{HADESTECH}">hadestech.com.br</a> · <a href="{HADESTECH}/verticelab">hadestech.com.br/verticelab</a> · <span data-i18n="footer_license">Licença AGPL-3.0</span>
 </div></footer>
 <script src="app.js"></script>
 </body>
