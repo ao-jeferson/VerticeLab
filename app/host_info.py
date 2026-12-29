@@ -92,6 +92,21 @@ def _hwmon(only_cpu: bool) -> list[dict]:
     return sensors
 
 
+def fans() -> list[dict]:
+    """Ventoinhas em RPM, lidas do hwmon. Lista vazia se o host não expõe nenhuma."""
+    out = []
+    for hwmon in sorted((SYS / "class/hwmon").glob("hwmon*")):
+        driver = _text(hwmon / "name")
+        for path in sorted(hwmon.glob("fan*_input"), key=lambda p: int(re.sub(r"\D", "", p.name) or 0)):
+            try:
+                rpm = int(_text(path))
+            except ValueError:
+                continue
+            index = path.name.removesuffix("_input")
+            out.append({"label": _text(hwmon / f"{index}_label") or driver or index, "rpm": rpm})
+    return out
+
+
 def _thermal_zones() -> list[dict]:
     sensors = []
     for zone in sorted((SYS / "class/thermal").glob("thermal_zone*")):
