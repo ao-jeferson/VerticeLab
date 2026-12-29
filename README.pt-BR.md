@@ -14,6 +14,18 @@ Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas 
 - **Backup (Kopia):** backup criptografado e deduplicado, com UI web e, no painel, agenda e restauração por app.
 - **Atualizações (Renovate):** Pull Requests automáticos no GitHub para novas versões de imagens.
 
+## Novidades na 4.9.0
+
+As notas completas estão no [CHANGELOG](CHANGELOG.md) e na release no GitHub.
+
+- **Configurações do Servidor:** energia e atualização do VerticeLab em blocos com título, no mesmo padrão das outras seções.
+- **Início:** os atalhos passam a ser entregues pelo backend em Rust.
+- **Barra lateral:** a versão não mostra mais um valor antigo quando o host não responde.
+- **Apps:** o diagnóstico de app volta a funcionar.
+- **Widgets:** endereços informados passam por uma busca segura antes do uso.
+
+Atualize em Configurações > Servidor. Nada muda nos apps nem nos dados. Limite conhecido: ainda não foi conferida de ponta a ponta numa VM.
+
 ## Novidades na 4.8.0
 
 As notas completas estão no [CHANGELOG](CHANGELOG.md) e na seção **Notas de versão** de Configurações > Servidor.

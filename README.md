@@ -15,6 +15,18 @@ A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-drive
 - **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule and restore in the panel.
 - **Updates (Renovate):** automatic Pull Requests on GitHub for new image versions.
 
+## What's new in 4.9.0
+
+Full notes are in the [CHANGELOG](CHANGELOG.md) and in the release on GitHub.
+
+- **Server settings:** power controls and the VerticeLab update sit in titled blocks, matching the other sections.
+- **Home:** shortcuts are served by the Rust backend.
+- **Sidebar:** the version no longer shows a stale value while the host is not responding.
+- **Apps:** the app diagnostic works again.
+- **Widgets:** addresses entered are checked by a safe search before use.
+
+Update from Settings > Server. Nothing changes for apps or data. Known limit: not checked end to end on a virtual machine yet.
+
 ## What's new in 4.8.0
 
 Full notes are in the [CHANGELOG](CHANGELOG.md), and in the **Notas de versão** section of Configurações > Servidor.
