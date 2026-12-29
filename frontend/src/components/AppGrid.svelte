@@ -5,7 +5,8 @@
   import { onMount } from 'svelte';
   import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FolderPlus, GripVertical, LayoutGrid, Link2, List, Pencil, Trash2 } from 'lucide-svelte';
   import AppCard from './AppCard.svelte';
-  import { prefs, toggleCollapsed } from '../lib/prefs.js';
+  import { prefs, toggleCollapsed, toggleHidden } from '../lib/prefs.js';
+  import { openAppPanel } from '../template/store.js';
   import { me } from '../lib/live.js';
   import { shortcutForm } from '../template/store.js';
   import { filterApps } from '../lib/apps.js';
@@ -19,6 +20,42 @@
   let query = '';
   let state = 'todos';
   let organizing = false;
+  // Início: segurar um app por 2 s entra no modo de organizar (e mostra a lixeira); o botão direito abre um menu.
+  const HOLD_MS = 2000;
+  let holdTimer = null;
+  let heldJustNow = false;
+  let appMenu = null; // { app, x, y } ou null
+  function holdStart(event) {
+    if (!forceCompact || event.button !== 0 || organizing) return;
+    if (event.target.closest('input, textarea, select, [contenteditable]')) return;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      organizing = true;
+      heldJustNow = true;
+      holdTimer = null;
+      navigator.vibrate?.(15);
+    }, HOLD_MS);
+  }
+  function holdEnd() {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+  }
+  // Depois de segurar, o toque que solta não deve abrir o app.
+  function swallowAfterHold(event) {
+    if (!heldJustNow) return;
+    heldJustNow = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  function openAppMenu(event, app) {
+    if (!forceCompact) return;
+    event.preventDefault();
+    appMenu = { app, x: event.clientX, y: event.clientY };
+  }
+  function hideFromHome(app) {
+    appMenu = null;
+    toggleHidden(app.key);
+  }
   let dragKey = null;
   let dragGroup = null;
   let newName = '';
@@ -152,6 +189,7 @@
                 on:dragstart={() => (dragKey = app.key)} on:dragend={() => (dragKey = null)}
                 on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnCard(s, app.key)}>
                 <AppCard {app} {compact} />
+                {#if forceCompact}<button type="button" class="hide-app" aria-label={`Remover ${app.name} do Início`} title="Remover do Início (o app continua instalado)" on:click={() => toggleHidden(app.key)}><Trash2 size={14} /></button>{/if}
                 <div class="move">
                   <select class="vl-input" aria-label={`Grupo de ${app.name}`} value={groupOf($homeLayout, app.key) ?? ''}
                     on:change={(e) => changeLayout(placeApp($homeLayout, app.key, e.currentTarget.value || null, null))}>
@@ -163,7 +201,10 @@
                 </div>
               </div>
             {:else}
-              <AppCard {app} {compact} />
+              <div class="hold" role="presentation" on:pointerdown={holdStart} on:pointerup={holdEnd} on:pointerleave={holdEnd}
+                on:pointermove={(e) => e.buttons === 0 && holdEnd()} on:click|capture={swallowAfterHold} on:contextmenu={(e) => openAppMenu(e, app)}>
+                <AppCard {app} {compact} />
+              </div>
             {/if}
           {/each}
         </div>
@@ -175,6 +216,14 @@
     <p>{$t('grid.noMatch')}</p>
   {/each}
 </div>
+
+{#if appMenu}
+  <div class="app-menu vl-overlay" role="menu" style="left: {Math.min(appMenu.x, window.innerWidth - 220)}px; top: {Math.min(appMenu.y, window.innerHeight - 140)}px">
+    <button type="button" role="menuitem" on:click={() => { openAppPanel(appMenu.app); appMenu = null; }}>Ver no painel do app</button>
+    <button type="button" role="menuitem" class="danger" on:click={() => hideFromHome(appMenu.app)}><Trash2 size={14} /> Remover do Início</button>
+  </div>
+{/if}
+<svelte:window on:keydown={(e) => e.key === 'Escape' && (appMenu = null)} on:click={(e) => { if (appMenu && !e.target.closest('.app-menu')) appMenu = null; }} />
 
 <style>
   .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -200,7 +249,14 @@
   .move .vl-input { flex: 1; min-width: 0; width: auto; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; }
   .grid.compact { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
-  .slot { display: flex; flex-direction: column; gap: 6px; min-width: 0; cursor: grab; border-radius: 14px; }
+  .hold { display: contents; }
+  .hide-app { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; min-width: 30px; min-height: 30px; border-radius: 9px; border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); cursor: pointer; }
+  .hide-app:hover { color: var(--vl-red); }
+  .app-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; padding: 6px; border-radius: 12px; }
+  .app-menu button { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--vl-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+  .app-menu button:hover, .app-menu button:focus-visible { background: var(--vl-surface-hover); }
+  .app-menu button.danger { color: var(--vl-red); }
+  .slot { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; cursor: grab; border-radius: 14px; }
   .slot.dragging { opacity: 0.5; }
   p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   .error { color: var(--vl-red); }
