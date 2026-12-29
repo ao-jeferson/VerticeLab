@@ -1966,7 +1966,8 @@
               "image",
               "alerts",
               "rates",
-              "qrcode"
+              "qrcode",
+              "vikunja"
             ],
             "title": "Kind",
             "type": "string"
@@ -9530,6 +9531,44 @@
           }
         },
         "summary": "Widgets Uptime Kuma"
+      }
+    },
+    "/api/widgets/{widget_id}/vikunja": {
+      "get": {
+        "description": "O endereço do projeto vem do widget salvo. O token fica no servidor.",
+        "operationId": "widgets_vikunja_api_widgets__widget_id__vikunja_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "widget_id",
+            "required": true,
+            "schema": {
+              "title": "Widget Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Widgets Vikunja"
       }
     },
     "/api/widgets/{widget_id}/weather": {
