@@ -84,3 +84,12 @@ def create_account(app_id: str, username: str, password: str, *, attempts: int =
             last = str(exc.__class__.__name__)
         time.sleep(wait_s)
     return f"não criou a conta: {last}"
+
+
+def mode_of(app_id: str, env_names) -> str:
+    """Modo de login de um app já publicado, pelas variáveis que ele tem: "panel" se a senha do VerticeLab está nelas.
+
+    Apps que criam a conta pela API (Vikunja) não deixam variável no compose: aparecem como "own".
+    """
+    names = set(env_names)
+    return "panel" if any(v in names for v in LOGIN_VARS.get(app_id, ())) else "own"
