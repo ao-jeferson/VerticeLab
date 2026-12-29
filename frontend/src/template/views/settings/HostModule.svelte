@@ -36,6 +36,9 @@
   let panel = null;
   let panelTimer;
   let panelBusy = false;
+  let atualizandoPainel = false;
+  let progressoPainel = '';
+  let painelInicio = 0;
   let loading = true;
   let failure = '';
   let hostname = '';
@@ -79,7 +82,20 @@
     dialogError = '';
     let sent;
     if (action === 'install') sent = await act(action, '/api/host/updates/install', { password: secret });
-    else if (action === 'panelInstall') sent = await act(action, '/api/host/panel-update/install', { password: secret, tag: panel.ultima.tag });
+    else if (action === 'panelInstall') {
+      // Não usa act(): a resposta chega antes de o painel parar, e a tela precisa travar e acompanhar a troca.
+      busy = action;
+      try {
+        await apiPost('/api/host/panel-update/install', { password: secret, tag: panel.ultima.tag });
+      } catch (e) { dialogError = e.message; return; }
+      finally { busy = ''; }
+      asking = '';
+      atualizandoPainel = true;
+      painelInicio = Date.now();
+      progressoPainel = 'Iniciando a atualização';
+      loadPanel();
+      return;
+    }
     else if (action.startsWith('auto')) sent = await act(action, '/api/host/updates/automatic', { enabled: action === 'autoOn', password: secret }, 'PUT');
     else sent = await act(action, '/api/host/power', { action, password: secret });
     if (sent) asking = '';
@@ -87,11 +103,53 @@
 
   function ask(action) { asking = action; dialogError = ''; }
 
-  // Durante a troca o painel some por instantes: mantém a última leitura e tenta de novo.
+  // Enquanto o painel troca de versão, a tela fica travada com o progresso até o servidor voltar.
+  // Durante a troca o painel some por instantes: a leitura falha e tenta de novo sem perder o estado.
+  const PAINEL_ESPERA_MAX = 20 * 60 * 1000;
+
+  async function voltaAoLogin() {
+    clearTimeout(panelTimer);
+    atualizandoPainel = false;
+    painelInicio = 0;
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => null);
+    window.location.reload();
+  }
+
+  function mensagemFalha(a) {
+    if (a.estado === 'revertida') return `A atualização para ${a.versao_nova} não deu certo. O painel voltou à versão ${a.versao_anterior}. ${a.erro}`;
+    if (a.estado === 'falhou_reverter') return `A atualização falhou e o painel não voltou sozinho. A cópia está em ${a.copia}. ${a.erro}`;
+    if (a.estado === 'interrompida') return `A última atualização parou no meio. ${a.erro}`;
+    return `Não atualizou para ${a.versao_nova}. ${a.erro}`;
+  }
+
   async function loadPanel() {
     clearTimeout(panelTimer);
-    try { panel = await api('/api/host/panel-update'); } catch (e) { /* o painel pode estar reiniciando */ }
-    if (panel?.atualizacao?.estado === 'executando') panelTimer = setTimeout(loadPanel, 5000);
+    let lido = false;
+    try {
+      panel = await api('/api/host/panel-update');
+      lido = true;
+    } catch (e) {
+      // Sessão encerrada: a troca já terminou e o login volta a ser pedido.
+      if (e.status === 401 || e.status === 403) return voltaAoLogin();
+    }
+    const a = panel?.atualizacao;
+    if (a?.estado === 'executando' || (atualizandoPainel && !lido)) {
+      if (!atualizandoPainel) { atualizandoPainel = true; painelInicio = Date.now(); }
+      if (Date.now() - painelInicio > PAINEL_ESPERA_MAX) {
+        atualizandoPainel = false;
+        onError('A atualização está demorando mais que o normal. Recarregue a página e veja o registro abaixo.');
+        return;
+      }
+      progressoPainel = a ? `Atualizando para ${a.versao_nova}: ${a.passo || 'começando'}` : 'Aguardando o painel voltar';
+      panelTimer = setTimeout(loadPanel, 3000);
+      return;
+    }
+    if (atualizandoPainel && lido) {
+      atualizandoPainel = false;
+      painelInicio = 0;
+      if (a?.estado === 'concluida') return voltaAoLogin();
+      onError(mensagemFalha(a));
+    }
   }
 
   async function checkPanel() {
@@ -235,6 +293,13 @@
         {/if}
         {#if panel.erro}<p class="msg-warn">{panel.erro}</p>{/if}
         {#if panel.verificada_em}<p class="muted">Verificado em {when(panel.verificada_em)}.</p>{/if}
+        {#if panel.atualizacao?.salvo}
+          <details class="salvo" open>
+            <summary>Alterações salvas antes da atualização</summary>
+            <p>Salvei na branch <strong>{panel.atualizacao.salvo.branch}</strong>, commit {panel.atualizacao.salvo.commit}. A cópia do diff fica em <code>{panel.atualizacao.salvo.copia}</code>. Nada foi apagado.</p>
+            <ul>{#each panel.atualizacao.salvo.arquivos as arquivo}<li><code>{arquivo}</code></li>{/each}</ul>
+          </details>
+        {/if}
         {#if panel.atualizacao?.passos?.length}<details><summary>{$t('host.log')}</summary><pre>{panel.atualizacao.passos.join('\n')}</pre></details>{/if}
         <div class="row">
           <button class="vl-btn" disabled={!!busy || panelBusy || panel.atualizacao?.estado === 'executando'} on:click={checkPanel}>
@@ -260,6 +325,17 @@
 
   <ReleaseNotesModule />
 
+  {#if atualizandoPainel}
+    <div class="troca-painel" role="alertdialog" aria-modal="true" aria-busy="true" aria-live="polite" aria-labelledby="troca-painel-titulo">
+      <div class="troca-caixa vl-glass">
+        <Loading />
+        <h3 id="troca-painel-titulo">Atualizando o VerticeLab</h3>
+        <p>{progressoPainel}</p>
+        <p class="muted">Não feche esta página. Quando terminar, o painel pede o login de novo.</p>
+      </div>
+    </div>
+  {/if}
+
   {#if asking}
     <PasswordDialog {...CONFIRM[asking]} busy={!!busy} error={dialogError} onConfirm={confirm} onCancel={() => (asking = '')} />
   {/if}
@@ -277,6 +353,10 @@
 {/if}
 
 <style>
+  .troca-painel { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.7); cursor: progress; }
+  .troca-caixa { width: min(420px, 100%); padding: 24px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+  .troca-caixa h3 { margin: 0; font-size: 16px; }
+  .troca-caixa p { margin: 0; font-size: 14px; }
   .panel { padding: 18px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 12px; }
   .panel-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; }
   p { margin: 0; font-size: 14px; }

@@ -30,6 +30,7 @@ import alerts
 import app_address
 import app_backup
 import app_data
+import app_login
 import app_options
 import app_problems
 import app_protection
@@ -57,6 +58,7 @@ import github_release
 import trello
 import uptime_kuma
 import calendar_ics
+import rates
 import importer
 import host_admin
 import host_disks
@@ -90,6 +92,9 @@ from version import COMMIT, VERSION
 import registry
 import setup_store as setupdb
 import shortcuts
+from api.deps import (  # helpers de sessão, admin e atividade (app/api/deps.py)
+    ADMIN_ACTIVITY, HISTORY, HOST_ACTIVITY, _is_admin, _log_activity, _require_admin, _require_session,
+)
 import terminal
 import version_notes
 from suggestions import pick_suggestions
@@ -238,23 +243,12 @@ class PublishRequest(BaseModel):
     accept_data_loss: bool = False
     options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
     accept_image: bool = False  # imagem que o registro não mostrou, como uma privada
+    login_password: Optional[str] = None  # senha do VerticeLab, só com login_mode "panel"; não é gravada nem registrada
     accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
     install_volume: str = ""  # volume do servidor onde o app fica; vazio é /srv/stacks
     data_volume: Optional[str] = None  # volume dos dados; None segue o de instalação
 
 
-HISTORY = history.History(history.DB_FILE)
-HOST_ACTIVITY = "servidor"  # só administradores veem, como o registro em Administração
-# Também escondidos de usuário comum: trazem nomes de contas, IPs e o que foi digitado no login.
-ADMIN_ACTIVITY = (HOST_ACTIVITY, "auth", "autenticação", "usuários", "setup", "configuração", "terminal", "notificações")
-
-
-def _log_activity(action: str, detail: str):
-    try:
-        HISTORY.add_activity(action, detail)
-    except sqlite3.Error as exc:
-        # Disco cheio, por exemplo: a ação já aconteceu e não pode falhar por causa do registro.
-        print(f"[historico] não gravou {action}: {exc}", flush=True)
 
 
 def _log_host_action(entry: dict) -> None:
@@ -2124,16 +2118,6 @@ class NotifyUpdate(BaseModel):
     token: Optional[str] = None
 
 
-def _is_admin(request: Request) -> bool:
-    actor = _require_session(request)
-    return authn.user_role(authn.get_user(actor["username"]) or {}) == "admin"
-
-
-def _require_admin(request: Request) -> dict:
-    actor = _require_session(request)
-    if not _is_admin(request):
-        raise HTTPException(status_code=403, detail="Só administradores alteram isto.")
-    return actor
 
 
 @app.get("/api/notifications/channels")
@@ -2498,7 +2482,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link", "tasks", "pomodoro", "image", "alerts", "rates", "qrcode"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2512,6 +2496,16 @@ class WidgetNote(BaseModel):
 
 class WidgetSpan(BaseModel):
     span: Literal[1, 2]
+
+
+class WidgetTask(BaseModel):
+    id: str = Field(max_length=40)
+    text: str = Field(max_length=400)
+    done: bool = False
+
+
+class WidgetTasks(BaseModel):
+    items: list[WidgetTask] = Field(max_length=home_widgets.MAX_TASKS)
 
 
 class WidgetOrder(BaseModel):
@@ -2609,6 +2603,16 @@ async def widgets_minecraft(widget_id: str, request: Request):
         raise HTTPException(status_code=404, detail="Este widget não mostra um servidor Minecraft.")
     return await minecraft.status(item["target"])
 
+@app.get("/api/widgets/{widget_id}/rates")
+async def widgets_rates(widget_id: str, request: Request):
+    """Cotações da PTAX (dólar, euro e libra). Não depende de nada do widget salvo."""
+    _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    try:
+        return await rates.latest()
+    except rates.RatesError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
 @app.get("/api/widgets/{widget_id}/calendar")
 async def widgets_calendar(widget_id: str, request: Request):
     """O endereço do calendário vem do widget salvo, não da requisição."""
@@ -2660,6 +2664,11 @@ async def widgets_trello(widget_id: str, request: Request):
 @app.put("/api/widgets/{widget_id}/place")
 def widgets_place(widget_id: str, req: WidgetPlace, request: Request):
     return _widget_call(home_widgets.set_place, _require_session(request)["username"], widget_id, req.model_dump())
+
+
+@app.put("/api/widgets/{widget_id}/tasks")
+def widgets_tasks(widget_id: str, req: WidgetTasks, request: Request):
+    return _widget_call(home_widgets.set_tasks, _require_session(request)["username"], widget_id, [t.model_dump() for t in req.items])
 
 
 @app.put("/api/widgets/{widget_id}/span")
@@ -3165,8 +3174,8 @@ def _commit_and_push(message: str) -> None:
 
 
 def _validate_publish_request(req: PublishRequest) -> None:
-    if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
-        raise HTTPException(status_code=400, detail="O Authelia não está ligado neste servidor, e o app não abriria. Escolha o acesso sem login.")
+    if req.options and req.options.login_mode == "panel" and not app_login.supports(req.app_id):
+        raise HTTPException(status_code=400, detail="Este app não tem login que aceite a senha do VerticeLab. Escolha o login próprio.")
     # app_id vira nome de pasta (App/<app_id>) e de container: aceita só o padrão seguro.
     if not PUBLISH_ID_RE.fullmatch(req.app_id):
         raise HTTPException(status_code=400, detail="Identificador de app inválido")
@@ -3626,6 +3635,17 @@ def _check_variables(req: PublishRequest, compose: str, checked: dict) -> None:
 @app.post("/api/publish")
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
+    authelia_note = ""
+    if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
+        # O Authelia nunca impede a instalação: sem ele ligado, o app sai sem a proteção, com aviso.
+        req.auth_mode = "public"
+        authelia_note = "O Authelia não está ligado: o app foi publicado sem o login dele. Ligue o Authelia para proteger o acesso."
+    if req.options and req.options.login_mode == "panel":
+        _confirm_admin(request, req.login_password or "")  # só o administrador digitando a senha dele entra no app
+        try:
+            req.options.env = [*req.options.env, *app_login.secret_env(req.app_id, req.login_password or "")]
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
     _refuse_during_backup(req.app_id)
     with _repo_lock:
         # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
@@ -3691,7 +3711,9 @@ def publish_app(req: PublishRequest, request: Request):
         msg += ". Sem domínio, o app abre direto pela porta"
     if folder_warning:
         msg += f". {folder_warning}"
-    return {"status": "published", "folder_warning": folder_warning, "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id}
+    if authelia_note:
+        msg = f"{msg}. {authelia_note}"
+    return {"status": "published", "folder_warning": folder_warning, "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id, "aviso": authelia_note}
 
 
 # ---------- Versões imutáveis dos apps (Git) ----------
@@ -3915,6 +3937,44 @@ def app_redeploy(name: str, request: Request, req: ApplyVersionRequest = ApplyVe
     _log_activity("app", f"{name} reaplicado a partir do Git")
     message = f"{name} enviado ao Komodo." + (f" {folder_warning}" if folder_warning else "")
     return {"status": "ok", "message": message, "update_id": update_id}
+
+
+@app.post("/api/apps/{name}/drift/save")
+def app_drift_save(name: str, request: Request):
+    """Grava o drift atual num branch feature/ com marca de atenção. Não mexe no branch principal nem apaga nada."""
+    actor = _require_admin(request)
+    _app_repo_ready(name)
+    _refuse_during_backup(name)
+    with DEPLOYS.preparing(name), _repo_lock:
+        _sync_apps_repo()
+        if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
+            raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
+        drift = app_gitops(name)["drift"]
+        if drift.get("state") != "drift":
+            raise HTTPException(status_code=409, detail="Não há drift neste app para salvar.")
+        branch = f"feature/drift-{name}-{time.strftime('%Y%m%d-%H%M%S')}"
+        note = REPO_DIR / APPS_DIR / name / "ATENCAO-DRIFT.md"
+        lines = [
+            f"# ATENÇÃO: drift de {name}",
+            "",
+            f"Salvo em {time.strftime('%Y-%m-%d %H:%M:%S')} por {actor['username']}.",
+            "Este branch não é o principal: o estado abaixo foi visto no container e não foi aplicado.",
+            "",
+            "Diferenças entre o Git e o container:",
+        ]
+        lines += [f"- {it['field']}: Git {it['git']}, container {it['running']}" for it in drift.get("items", [])]
+        note.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        try:
+            _run_git(["checkout", "-B", branch], cwd=REPO_DIR)
+            _run_git(["add", str(note.relative_to(REPO_DIR))], cwd=REPO_DIR)
+            _commit(f"[ATENÇÃO] Drift de {name}: estado atual salvo para revisão")
+            _run_git(["push", "-u", "origin", branch], cwd=REPO_DIR)
+        except HTTPException as exc:
+            raise HTTPException(status_code=502, detail=f"Não foi possível enviar o branch. {exc.detail}")
+        finally:
+            subprocess.run(["git", "checkout", "-f", GIT_BRANCH], cwd=str(REPO_DIR), capture_output=True)
+    _log_activity("app", f"{name}: drift salvo em {branch} com atenção")
+    return {"status": "ok", "branch": branch, "message": f"Estado salvo em {branch}, com marca de atenção. O branch principal não mudou."}
 
 
 @app.post("/api/apps/{name}/history/{direction}")
@@ -4760,11 +4820,6 @@ def _apply_pending_config() -> None:
     infra_apply.recreate_ui()
 
 
-def _require_session(request: Request) -> dict:
-    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
-    if not user:
-        raise HTTPException(status_code=401, detail="Não autenticado.")
-    return user
 
 
 def _db(fn, *args):

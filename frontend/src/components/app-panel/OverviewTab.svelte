@@ -9,6 +9,7 @@
   import RouteForm from './RouteForm.svelte';
   import RemoveApp from '../RemoveApp.svelte';
   import RemoveShortcut from './RemoveShortcut.svelte';
+  import DriftSection from './DriftSection.svelte';
   import ProblemCard from './ProblemCard.svelte';
   import RecreateButton from './RecreateButton.svelte';
   import AppUsage from './AppUsage.svelte';
@@ -64,6 +65,7 @@
 
 {#if isAdmin && app.state === 'stopped' && app.containers.length}<ProblemCard name={app.id} />{/if}
 
+{#if isAdmin && inGit && $detail.data?.drift?.state === 'drift'}<DriftSection app={app} drift={$detail.data.drift} runtime={$detail.data.runtime} warning={warning} />{/if}
 {#if isAdmin && inGit}<div class="recriar"><RecreateButton name={app.id} /></div>{/if}
 
 {#if removed}

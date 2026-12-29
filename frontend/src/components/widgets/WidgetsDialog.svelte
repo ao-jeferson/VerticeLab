@@ -1,6 +1,6 @@
 <script>
   // Adiciona, ordena e remove os widgets do Início. Com city, só troca a cidade daquele widget.
-  import { ArrowDown, ArrowUp, Clock, CloudSun, Container, Hourglass, Activity, CalendarDays, Gamepad2, Link, ListTodo, Tag, Maximize2, Minimize2, Rss, StickyNote, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, Clock, CloudSun, Container, Hourglass, Activity, CalendarDays, Gamepad2, BellRing, Coins, QrCode, Image as ImageIcon, Link, ListChecks, Timer, ListTodo, Tag, Maximize2, Minimize2, Rss, StickyNote, Trash2 } from 'lucide-svelte';
   import Modal from '../Modal.svelte';
   import CityPicker from './CityPicker.svelte';
   import { apiPost } from '../../lib/api.js';
@@ -31,7 +31,7 @@
     ['service', 'Serviços', $routes.data?.routes ?? []],
   ];
 
-  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['feed', 'Feed RSS', Rss], ['minecraft', 'Servidor Minecraft', Gamepad2], ['trello', 'Trello: cartões de uma lista', ListTodo], ['uptime-kuma', 'Status (Uptime Kuma)', Activity], ['calendar', 'Calendário (.ics)', CalendarDays], ['link', 'Link rápido', Link], ['github', 'GitHub: última versão', Tag], ['status', 'Container ou serviço', Container]];
+  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['feed', 'Feed RSS', Rss], ['minecraft', 'Servidor Minecraft', Gamepad2], ['trello', 'Trello: cartões de uma lista', ListTodo], ['uptime-kuma', 'Status (Uptime Kuma)', Activity], ['calendar', 'Calendário (.ics)', CalendarDays], ['link', 'Link rápido', Link], ['tasks', 'Lista de tarefas', ListChecks], ['pomodoro', 'Pomodoro', Timer], ['image', 'Imagem', ImageIcon], ['alerts', 'Alertas recentes', BellRing], ['rates', 'Cotações (dólar, euro, libra)', Coins], ['qrcode', 'QR code', QrCode], ['github', 'GitHub: última versão', Tag], ['status', 'Container ou serviço', Container]];
   const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.kind === 'clock' ? 'Relógio' : w.title || (w.kind === 'notes' ? 'Bloco de notas' : 'Contagem'));
   const icon = (w) => ADD.find(([kind]) => kind === w.kind)?.[2] ?? Container;
 
@@ -54,7 +54,7 @@
 
   function choose(kind) {
     error = '';
-    if (kind === 'notes' || kind === 'clock') return add({ kind });
+    if (kind === 'notes' || kind === 'clock' || kind === 'tasks' || kind === 'pomodoro' || kind === 'alerts' || kind === 'rates') return add({ kind, title: { tasks: 'Tarefas', pomodoro: 'Pomodoro', alerts: 'Alertas recentes', rates: 'Cotações' }[kind] ?? '' });
     adding = adding === kind ? '' : kind;
   }
 
@@ -142,6 +142,18 @@
           <input class="vl-input" type="url" aria-label="Endereço do link" placeholder="https://exemplo.com" maxlength="500" bind:value={feedUrl} />
           <input class="vl-input" aria-label="Nome do link" maxlength="60" placeholder="Nome (opcional)" bind:value={feedTitle} />
           <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Adicionar link</button>
+        </form>
+      {:else if adding === 'image'}
+        <form on:submit|preventDefault={() => add({ kind: 'image', title: feedTitle, target: feedUrl })}>
+          <input class="vl-input" type="url" aria-label="Endereço da imagem" placeholder="https://exemplo.com/foto.jpg" maxlength="500" bind:value={feedUrl} />
+          <input class="vl-input" aria-label="Legenda da imagem" maxlength="60" placeholder="Legenda (opcional)" bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Adicionar imagem</button>
+        </form>
+      {:else if adding === 'qrcode'}
+        <form on:submit|preventDefault={() => add({ kind: 'qrcode', title: feedTitle, target: feedUrl })}>
+          <input class="vl-input" aria-label="Texto ou endereço do QR code" placeholder="Texto ou endereço" maxlength="300" bind:value={feedUrl} />
+          <input class="vl-input" aria-label="Nome do QR code" maxlength="60" placeholder="Nome (opcional)" bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Criar QR code</button>
         </form>
       {:else if adding === 'weather'}
         <div><CityPicker onPick={(place) => add({ kind: 'weather', place })} {busy} /></div>

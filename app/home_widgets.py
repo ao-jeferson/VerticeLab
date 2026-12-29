@@ -21,6 +21,9 @@ LIMIT = 20
 MAX_NOTE = 20_000
 MAX_TITLE = 60
 MAX_URL = 500
+MAX_TASKS = 50
+MAX_QR = 300
+MAX_TASK = 200
 ADDRESS = re.compile(r"[A-Za-z0-9.\-]+(:\d{1,5})?")
 TARGET_KINDS = ("container", "service")
 _lock = threading.Lock()
@@ -120,6 +123,21 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item.update(target=_address(target), title=_title(title[:MAX_TITLE]) or "Servidor Minecraft")
     elif kind == "uptime-kuma":
         item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Status")
+    elif kind == "qrcode":
+        text = " ".join(target.split())
+        if not text or len(text) > MAX_QR:
+            raise ValueError(f"O QR code pode ter de 1 a {MAX_QR} caracteres.")
+        item.update(text=text, title=_title(title[:MAX_TITLE]) or "QR code")
+    elif kind == "rates":
+        item.update(title=_title(title[:MAX_TITLE]) or "Cotações")
+    elif kind == "alerts":
+        item.update(title=_title(title[:MAX_TITLE]) or "Alertas recentes")
+    elif kind == "image":
+        item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "")
+    elif kind == "pomodoro":
+        item.update(title=_title(title[:MAX_TITLE]) or "Pomodoro")
+    elif kind == "tasks":
+        item.update(title=_title(title[:MAX_TITLE]) or "Tarefas", items=[])
     elif kind == "link":
         item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Link")
     elif kind == "calendar":
@@ -187,6 +205,26 @@ def set_span(owner: str, widget_id: str, span: int) -> dict:
         data = _read()
         item = _find(data.get(owner, []), widget_id)
         item["span"] = span
+        _write(data)
+    return item
+
+
+def set_tasks(owner: str, widget_id: str, tasks: list[dict]) -> dict:
+    """A lista inteira vai de uma vez: quem salva por último vence, como numa lista pessoal."""
+    if len(tasks) > MAX_TASKS:
+        raise ValueError(f"A lista pode ter até {MAX_TASKS} tarefas.")
+    clean = []
+    for t in tasks:
+        text = " ".join(t["text"].split())[:MAX_TASK]
+        if not text:
+            continue
+        clean.append({"id": t["id"][:40], "text": text, "done": bool(t["done"])})
+    with _lock:
+        data = _read()
+        item = _find(data.get(owner, []), widget_id)
+        if item["kind"] != "tasks":
+            raise KeyError(widget_id)
+        item["items"] = clean
         _write(data)
     return item
 

@@ -31,8 +31,8 @@
       <div class="alert-left">
         <AlertTriangle size={18} color="var(--vl-red)" />
         <div>
-          <strong>{alerts.length === 1 ? '1 alerta ativo' : `${alerts.length} alertas ativos`}</strong>
-          <span>Limites e silêncio em Configurações → Notificações.</span>
+          <strong>{alerts.length === 1 ? '1 alerta ativo exige ação' : `${alerts.length} alertas ativos exigem ação`}</strong>
+          <span>Exibindo apenas itens que precisam de atenção. Limites e silêncio em Configurações → Notificações.</span>
         </div>
       </div>
       <div class="alert-chips">
@@ -45,7 +45,7 @@
 
   <div class="page-head">
     <div>
-      <h1>Operação</h1>
+      <h1>Visão Geral</h1>
       <p>{s ? `Host ${s.hostname} · ${list.length} containers` : 'Sem dados do host'}</p>
     </div>
   </div>
@@ -85,8 +85,12 @@
         </div>
 
         <div class="hw-row">
-          <button type="button" class="hw-btn" on:click={() => hostDetail.set('sensors')}><Thermometer size={14} /> {s.temp_c != null ? `${s.temp_c} °C` : 'Processador sem sensor'} · ver sensores</button>
-          <span>Carga 1 min: {s.load_1m}</span>
+          <button type="button" class="hw-btn" on:click={() => hostDetail.set('sensors')}>
+            <Thermometer size={14} />
+            <span class="hw-label">Temperatura</span>
+            <strong>{s.temp_c != null ? `${s.temp_c} °C` : 'sem sensor'}</strong>
+          </button>
+          <span class="hw-load">Carga 1 min: {s.load_1m}</span>
         </div>
 
         <div class="host-foot">

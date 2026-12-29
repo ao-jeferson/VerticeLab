@@ -336,7 +336,7 @@
         {:else if view.tone === 'wait'}<Loading text={view.text} />
         {:else}<p><span class="wiz-dot"></span>{view.text}</p>{/if}
         {#if view.tone === 'ok'}
-          <p class="muted">{$t('wiz.tunnel.back')} <strong>vertice.{domain.trim()}</strong>, <strong>komodo.{domain.trim()}</strong> {$t('wiz.tunnel.and')} <strong>kopia.{domain.trim()}</strong>{$t('wiz.tunnel.allWith')} <code>http://verticelab-traefik:80</code>. {$t('wiz.tunnel.opens')}</p>
+          <p class="muted">{$t('wiz.tunnel.back')} <strong>vertice.{domain.trim()}</strong>, <strong>komodo.{domain.trim()}</strong> {$t('wiz.tunnel.and')} <strong>kopia.{domain.trim()}</strong>{$t('wiz.tunnel.allWith')} <code>http://verticelab-traefik:80</code>. Eles abrem quando este assistente for concluído.</p>
         {:else}
           <p class="muted">{$t('wiz.tunnel.keepOpen')}</p>
         {/if}

@@ -1,4 +1,6 @@
 <script>
+  const STACK_TONES = ['accent', 'green', 'blue', 'amber'];
+  import { t } from '../../lib/i18n.js';
   import { copyText } from '../../lib/clipboard.js';
   import { onDestroy, onMount, tick } from 'svelte';
   import { ArrowLeft, Copy, ExternalLink, Search, ShoppingBag } from 'lucide-svelte';
@@ -45,7 +47,7 @@
       listError = '';
       restorePlace();
     } catch (e) {
-      if (id === request) listError = `Catálogo indisponível agora: ${e.message}`;
+      if (id === request) listError = `${$t('store.catalog')} indisponível agora: ${e.message}`;
     } finally {
       if (id === request) loading = false;
     }
@@ -94,7 +96,7 @@
     if (stackBusy) return;
     stackBusy = stack.id;
     const say = (text) => (stackMessage = { ...stackMessage, [stack.id]: text });
-    say('Iniciando…');
+    say($t('store.starting'));
     const res = await installStack(stack.apps, {
       fetch: api, post: apiPost, wait: waitDeploy, domain: list?.domain ?? '',
       onStep: (id, step) => say(`${id}: ${step}…`),
@@ -134,7 +136,7 @@
       favoriteApps = data.apps.filter((a) => favoriteIds.includes(a.id));
     } catch {
       favoriteApps = [];
-      favoriteError = 'Não foi possível carregar as favoritas.';
+      favoriteError = $t('store.favoritesError');
     }
   }
 
@@ -173,9 +175,9 @@
   $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
   $: byIp = list?.domain === '';
-  // O Authelia é opcional: só vira uma escolha quando está ligado neste servidor.
+  // O Authelia nunca bloqueia a instalação: sem ele ligado, o app sai sem o login dele, e o servidor avisa.
   $: noAuthelia = !byIp && list?.authelia === false;
-  $: if ((byIp || noAuthelia) && form && form.auth_mode !== 'public') form.auth_mode = 'public';
+  $: if (byIp && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   // Com domínio, o container no ar não basta: o endereço pode levar a outro servidor.
   $: checksAddress = installed && !byIp && !!result?.url?.startsWith('https://');
   $: host = form ? `${routeName(form.subdomain, list?.domain ?? '') || app.id}.${list?.domain ?? 'seu domínio'}` : '';
@@ -307,7 +309,7 @@
 
   async function copy() {
     copied = await copyText(yaml);
-    if (!copied) error = 'Não foi possível copiar. Selecione o texto e copie manualmente.';
+    if (!copied) error = $t('store.copyError');
   }
 </script>
 
@@ -316,7 +318,7 @@
 <section class="store" bind:this={root}>
   {#if app}
     <div>
-      <button class="vl-btn vl-btn-sm" type="button" disabled={busy === 'publish'} on:click={close}><ArrowLeft size={14} /> Voltar à Loja</button>
+      <button class="vl-btn vl-btn-sm" type="button" disabled={busy === 'publish'} on:click={close}><ArrowLeft size={14} /> {$t('store.backToStore')}</button>
     </div>
 
     <div class="st-panel vl-glass">
@@ -327,7 +329,7 @@
           <p class="st-muted">{app.category} · {app.id}</p>
         </div>
       </div>
-      <p class="st-desc">{#if detail?.description}{detail.description}{:else if detail?.summary}<span lang="en">{detail.summary}</span>{:else if detail}Sem descrição no catálogo.{:else}<Loading inline text="Carregando detalhes…" />{/if}</p>
+      <p class="st-desc">{#if detail?.description}{detail.description}{:else if detail?.summary}<span lang="en">{detail.summary}</span>{:else if detail}Sem descrição no catálogo.{:else}<Loading inline text={$t('store.loadingDetails')} />{/if}</p>
       {#if detail}
         <dl class="st-facts">
           <div><dt>Imagem</dt><dd><code>{app.image}</code></dd></div>
@@ -393,7 +395,6 @@
             <label>Nome<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? 'seu domínio'}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
             <small class="st-muted">Vazio usa a rota padrão. Só o nome: o domínio {list?.domain ?? 'do servidor'} já é colocado sozinho.</small>
           </fieldset>
-          {#if !noAuthelia}
           <label>Acesso
             <select class="vl-select" bind:value={form.auth_mode}>
               <option value="auth">Com login (Authelia)</option>
@@ -401,14 +402,13 @@
             </select>
           </label>
           {/if}
-          {/if}
         </div>
         <p class="st-muted">
           {#if byIp}
             Sem domínio, o app abre pelo IP do servidor em uma porta livre ou na que você escolher, sem tela de login na frente. O endereço aparece ao publicar.
           {:else}
-          Endereço: <code>{host}</code>.
-{form.auth_mode === 'auth' ? 'Quem abrir passa antes pela tela de login do Authelia.' : 'Quem tem o endereço chega à tela do app.'}
+          {$t('store.addressLabel')} <code>{host}</code>.
+{form.auth_mode === 'auth' && noAuthelia ? 'O Authelia não está ligado: o app será publicado sem o login dele.' : form.auth_mode === 'auth' ? 'Quem abrir passa antes pela tela de login do Authelia.' : 'Quem tem o endereço chega à tela do app.'}
           {/if}
         </p>
         {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar requisições (rate limit)</label>{/if}
@@ -462,7 +462,7 @@
             <p class="st-muted">Só mexa aqui se souber o que é cada linha. Para corrigir um erro, o formulário costuma bastar.</p>
             <div class="st-actions">
               {#if edited && !result}<button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={discard}>Descartar a edição</button>{/if}
-              <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={14} /> {copied ? 'Copiado' : 'Copiar'}</button>
+              <button class="vl-btn vl-btn-sm" type="button" on:click={copy}><Copy size={14} /> {copied ? $t('common.copied') : $t('common.copy')}</button>
             </div>
           </div>
           <textarea class="vl-input st-code st-yaml" rows="20" wrap="off" spellcheck="false" autocapitalize="none" aria-label="Conteúdo do docker-compose.yml" readonly={!!busy || !!result} bind:this={editor} bind:value={yaml}></textarea>
@@ -484,19 +484,19 @@
                 </span>
               </label>
             {/each}
-            <div><button class="vl-btn vl-btn-primary" type="submit" disabled={!!busy || !Object.values(answers).some(Boolean)}>{#if busy === 'preview'}<Loading inline text="Validando…" />{:else}Usar estes valores{/if}</button></div>
+            <div><button class="vl-btn vl-btn-primary" type="submit" disabled={!!busy || !Object.values(answers).some(Boolean)}>{#if busy === 'preview'}<Loading inline text={$t('store.validating')} />{:else}Usar estes valores{/if}</button></div>
           </form>
         {/if}
         {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
         {#if result}
           <p class="st-msg {publishTone(result) === 'warn' ? 'st-warn' : 'st-ok'}" role="status">
             {result.message}
-            {#if result.url && !checksAddress}<span class="st-address">Endereço: <a href={result.url} target="_blank" rel="noopener">{result.url}</a></span>{/if}
+            {#if result.url && !checksAddress}<span class="st-address">{$t('store.addressLabel')} <a href={result.url} target="_blank" rel="noopener">{result.url}</a></span>{/if}
           </p>
           {#if checksAddress}<AddressCheck name={app.id} url={result.url} auto patience={30000} />{/if}
           <div class="st-actions">
-            <button class="vl-btn vl-btn-primary" type="button" on:click={() => onOpenApps(app.id)}>Ver em Apps</button>
-            <button class="vl-btn" type="button" on:click={close}>Voltar à Loja</button>
+            <button class="vl-btn vl-btn-primary" type="button" on:click={() => onOpenApps(app.id)}>{$t('store.seeInApps')}</button>
+            <button class="vl-btn" type="button" on:click={close}>{$t('store.backToStore')}</button>
           </div>
         {:else if ready}
           {#if dataWarning}
@@ -513,45 +513,45 @@
             </div>
             <label class="st-check"><input type="checkbox" bind:checked={form.accept_risks} /> Entendi e confio neste app</label>
           {/if}
-          <p class="st-muted">Publicar grava este arquivo no repositório Git e pede o deploy ao Komodo.</p>
+          <p class="st-muted">{$t('store.publishHelp')}</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks) || (missingImages.length > 0 && !form.accept_image)} on:click={publish}>{#if busy === 'publish'}<Loading inline text="Publicando…" />{:else if busy === 'install'}<Loading inline text="Instalando…" />{:else}Publicar {app.name}{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks) || (missingImages.length > 0 && !form.accept_image)} on:click={publish}>{#if busy === 'publish'}<Loading inline text={$t('store.publishing')} />{:else if busy === 'install'}<Loading inline text={$t('store.installing')} />{:else}Publicar {app.name}{/if}</button>
           </div>
         {:else}
-          <p class="st-muted">{check?.errors.length && payloadKey === previewed ? 'Corrija o arquivo e valide de novo para publicar.' : 'O arquivo mudou. Valide antes de publicar.'}</p>
+          <p class="st-muted">{check?.errors.length && payloadKey === previewed ? $t('store.fixFile') : $t('store.fileChanged')}</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={preview}>{#if busy === 'preview'}<Loading inline text="Validando…" />{:else}Validar YAML{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={preview}>{#if busy === 'preview'}<Loading inline text={$t('store.validating')} />{:else}Validar YAML{/if}</button>
           </div>
         {/if}
       </div>
     {/if}
   {:else}
     <div>
-      <h1>Loja</h1>
-      <p class="st-muted">Escolha um app, revise o docker-compose e publique pelo Git.</p>
+      <h1>{$t('store.title')}</h1>
+      <p class="st-muted">{$t('store.intro')}</p>
     </div>
 
     <label class="st-search">
       <Search size={16} />
-      <input class="vl-input" type="search" placeholder="Buscar na Loja…" aria-label="Buscar na Loja" bind:value={q} on:input={onSearch} />
+      <input class="vl-input" type="search" placeholder={$t('store.searchPlaceholder')} aria-label={$t('store.searchLabel')} bind:value={q} on:input={onSearch} />
     </label>
 
     <label class="st-sort">Ordenar por
       <select class="vl-select" bind:value={sort} on:change={() => { anchor = null; load(1); }}>
-        <option value="">Destaques</option>
-        <option value="az">Nome, de A a Z</option>
-        <option value="za">Nome, de Z a A</option>
+        <option value="">{$t('store.highlights')}</option>
+        <option value="az">{$t('store.sortAz')}</option>
+        <option value="za">{$t('store.sortZa')}</option>
       </select>
     </label>
     <PageSize list="loja" bind:value={size} onChange={() => { anchor = null; load(1); }} />
 
-    <div class="st-chips" role="group" aria-label="Favoritas">
-      <button type="button" class:active={onlyFavorites} aria-pressed={onlyFavorites} on:click={toggleOnlyFavorites}>★ Favoritas ({favoriteIds.length})</button>
+    <div class="st-chips" role="group" aria-label={$t('store.favorites')}>
+      <button type="button" class:active={onlyFavorites} aria-pressed={onlyFavorites} on:click={toggleOnlyFavorites}>★ {$t('store.favorites')} ({favoriteIds.length})</button>
     </div>
     {#if favoriteError}<div class="st-msg st-err" role="alert">{favoriteError}</div>{/if}
 
     {#if categories.length}
-      <div class="st-chips" role="group" aria-label="Categorias">
+      <div class="st-chips" role="group" aria-label={$t('store.categories')}>
         <button type="button" class:active={category === ''} aria-pressed={category === ''} on:click={() => pick('')}>Todas ({list.counts['']})</button>
         {#each categories as [name, count]}
           <button type="button" class:active={category === name} aria-pressed={category === name} on:click={() => pick(name)}>{name} ({count})</button>
@@ -560,63 +560,66 @@
     {/if}
 
     {#if !q && !category && !sort && page === 1}
-      <div class="st-chips" role="tablist" aria-label="Sugestões">
-        <button type="button" role="tab" aria-selected={suggestionTab === 'programas'} class:active={suggestionTab === 'programas'} on:click={() => (suggestionTab = 'programas')}>Programas para instalar</button>
-        <button type="button" role="tab" aria-selected={suggestionTab === 'stacks'} class:active={suggestionTab === 'stacks'} on:click={() => (suggestionTab = 'stacks')}>Stacks integradas</button>
+      <div class="st-chips" role="tablist" aria-label={$t('store.suggestions')}>
+        <button type="button" role="tab" aria-selected={suggestionTab === 'programas'} class:active={suggestionTab === 'programas'} on:click={() => (suggestionTab = 'programas')}>{$t('store.programs')}</button>
+        <button type="button" role="tab" aria-selected={suggestionTab === 'stacks'} class:active={suggestionTab === 'stacks'} on:click={() => (suggestionTab = 'stacks')}>{$t('store.stacks')}</button>
       </div>
       {#if suggestionTab === 'programas'}
         <AppSuggestions bind:apps={suggestions} onPick={open} />
       {:else}
         <div class="st-stacks">
-          {#each INTEGRATED_STACKS as stack (stack.id)}
-            <article class="st-panel vl-glass">
+          {#each INTEGRATED_STACKS as stack, i (stack.id)}
+            <article class="st-panel vl-glass st-stack tone-{STACK_TONES[i % STACK_TONES.length]}">
+              <div class="st-stack-icons" aria-hidden="true">
+                {#each stack.apps as slug (slug)}<span class="st-stack-icon"><SelfhIcon {slug} size={28} alt="" /></span>{/each}
+              </div>
               <h3>{stack.name}</h3>
               <p class="st-muted">{stack.summary}</p>
-              <p><strong>Apps:</strong> {stack.apps.join(', ')}</p>
-              <p class="st-muted"><strong>Origem:</strong>
+              <p><strong>{$t('store.appsLabel')}</strong> {stack.apps.join(', ')}</p>
+              <p class="st-muted"><strong>{$t('store.originLabel')}</strong>
                 {#each stack.sources as src, i}{#if i}, {/if}<a href={src.url} target="_blank" rel="noopener">{src.label}</a>{/each}
               </p>
               <div class="st-actions">
-                <button class="vl-btn vl-btn-primary vl-btn-sm" type="button" disabled={!!stackBusy} on:click={() => runStack(stack)}>{stackBusy === stack.id ? 'Instalando…' : 'Instalar stack'}</button>
+                <button class="vl-btn vl-btn-primary vl-btn-sm" type="button" disabled={!!stackBusy} on:click={() => runStack(stack)}>{stackBusy === stack.id ? $t('store.installing') : $t('store.installStack')}</button>
               </div>
               {#if stackMessage[stack.id]}<p class="st-msg st-ok" role="status">{stackMessage[stack.id]}</p>{/if}
             </article>
           {/each}
         </div>
       {/if}
-      <h2>Catálogo</h2>
+      <h2>{$t('store.catalog')}</h2>
     {/if}
 
     {#if listError}
-      <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>Tentar de novo</button></div>
+      <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>{$t('common.retry')}</button></div>
     {/if}
-    {#if loading && !list}<Loading text="Carregando catálogo…" />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text="Carregando catálogo…" />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
+    {#if loading && !list}<Loading text={$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text={$t('store.loadingCatalog')} />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
 
     {#if shownApps.length}
       <div class="st-grid">
         {#each shownApps as item (item.id)}
-          <div class="st-cell">
-            <button class="st-card vl-glass" type="button" data-app={item.id} on:click={() => open(item)}>
+          <div class="st-cell vl-glass">
+            <button class="st-card" type="button" data-app={item.id} on:click={() => open(item)}>
               <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
               <span class="st-card-text">
                 <strong>{item.name}</strong>
                 <span class="st-muted">{item.category}</span>
               </span>
-              {#if item.installed}<span class="vl-badge vl-badge-green">Instalado</span>{/if}
+              {#if item.installed}<span class="vl-badge vl-badge-green">{$t('store.installed')}</span>{/if}
             </button>
-            <button class="st-pin" type="button" aria-pressed={favoriteIds.includes(item.id)} aria-label={`${favoriteIds.includes(item.id) ? 'Desafixar' : 'Fixar'} ${item.name}`} on:click={() => togglePin(item.id)}>{favoriteIds.includes(item.id) ? '★' : '☆'}</button>
+            <button class="st-pin" type="button" aria-pressed={favoriteIds.includes(item.id)} aria-label={`${favoriteIds.includes(item.id) ? $t('store.unpin') : $t('store.pin')} ${item.name}`} on:click={() => togglePin(item.id)}>{favoriteIds.includes(item.id) ? '★' : '☆'}</button>
           </div>
         {/each}
       </div>
       {#if !onlyFavorites && list}
-      <nav class="st-pager" aria-label="Páginas da Loja">
-        <button class="vl-btn vl-btn-sm" type="button" disabled={page <= 1 || loading} on:click={() => load(page - 1)}>Anterior</button>
+      <nav class="st-pager" aria-label={$t('store.pages')}>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={page <= 1 || loading} on:click={() => load(page - 1)}>{$t('common.previous')}</button>
         <span class="st-muted">Página {list.page} de {list.total_pages}</span>
-        <button class="vl-btn vl-btn-sm" type="button" disabled={page >= list.total_pages || loading} on:click={() => load(page + 1)}>Próxima</button>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={page >= list.total_pages || loading} on:click={() => load(page + 1)}>{$t('common.next')}</button>
       </nav>
       {/if}
     {:else if list && !loading}
-      <div class="st-panel vl-glass st-empty"><ShoppingBag size={22} /> Nenhum app encontrado com esses filtros. Limpe a busca ou escolha outra categoria.</div>
+      <div class="st-panel vl-glass st-empty"><ShoppingBag size={22} /> {$t('store.noMatch')}</div>
     {/if}
   {/if}
 </section>
@@ -633,9 +636,18 @@
   .st-search :global(svg) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; }
   .st-search input { padding-left: 36px; background: var(--vl-surface-solid); }
 
+  .st-stack { border-top: 3px solid var(--tone); background: linear-gradient(var(--tone-soft), var(--tone-soft)), var(--vl-surface); min-width: 0; }
+  .st-stack.tone-accent { --tone: var(--vl-accent); --tone-soft: var(--vl-accent-soft); }
+  .st-stack.tone-green { --tone: var(--vl-green); --tone-soft: var(--vl-green-soft); }
+  .st-stack.tone-blue { --tone: var(--vl-blue); --tone-soft: var(--vl-blue-soft); }
+  .st-stack.tone-amber { --tone: var(--vl-amber); --tone-soft: var(--vl-amber-soft); }
+  .st-stack-icons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .st-stack-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
   .st-stacks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
-  .st-cell { position: relative; }
-  .st-pin { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 18px; cursor: pointer; color: var(--vl-text-muted); }
+  .st-cell { position: relative; display: flex; align-items: stretch; border-radius: 14px; min-width: 0; overflow: hidden; }
+  .st-cell:hover { background: var(--vl-surface-hover); border-color: var(--vl-accent); }
+  .st-pin { flex: none; align-self: stretch; width: 44px; display: grid; place-items: center; background: none; border: 0; border-left: 1px solid var(--vl-border); font-size: 18px; line-height: 1; cursor: pointer; color: var(--vl-text-muted); }
+  .st-pin:hover, .st-pin:focus-visible { color: var(--vl-amber); }
   .st-pin[aria-pressed='true'] { color: var(--vl-amber); }
   .st-sort { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vl-text-muted); }
   .st-sort select { width: auto; }
@@ -657,11 +669,11 @@
 
   .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
   .st-card {
-    display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px;
-    color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0;
+    flex: 1; display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; background: none;
+    color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0; font: inherit;
   }
-  .st-card:hover { background: var(--vl-surface-hover); border-color: var(--vl-accent); }
   .st-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .st-card :global(.vl-badge) { flex: none; }
   .st-card-text strong { font-size: 14px; overflow-wrap: anywhere; }
 
   .st-pager { display: flex; align-items: center; justify-content: center; gap: 12px; }

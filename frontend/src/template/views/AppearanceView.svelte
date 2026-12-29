@@ -54,6 +54,10 @@
     themeState.update((s) => ({ ...s, mode }));
   }
 
+  function setIconStyle(iconStyle) {
+    themeState.update((s) => ({ ...s, iconStyle }));
+  }
+
   function setAccent(hex) {
     themeState.update((s) => ({ ...s, accent: hex }));
   }
@@ -196,6 +200,26 @@
             <div>
               <strong>Escuro</strong>
               <span>Para ambientes com pouca luz</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel vl-glass">
+        <div class="panel-title">Ícones dos apps</div>
+        <div class="theme-grid">
+          <button class="theme-opt" class:selected={$themeState.iconStyle === 'square'} on:click={() => setIconStyle('square')}>
+            <span class="icon-sample square">A</span>
+            <div>
+              <strong>Quadrado e maior</strong>
+              <span>Mais vivo e fácil de ver, como no Átrio</span>
+            </div>
+          </button>
+          <button class="theme-opt" class:selected={$themeState.iconStyle === 'round'} on:click={() => setIconStyle('round')}>
+            <span class="icon-sample round">A</span>
+            <div>
+              <strong>Discreto</strong>
+              <span>Ícone menor e mais apagado</span>
             </div>
           </button>
         </div>
@@ -509,4 +533,7 @@
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .appearance-grid { grid-template-columns: minmax(0, 1fr); }
   :global(.mobile-shell) .wp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .icon-sample { display: grid; place-items: center; flex: none; width: 40px; height: 40px; font-weight: 700; color: var(--vl-accent-text); background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); border: 1px solid var(--vl-border); }
+  .icon-sample.square { border-radius: 12px; }
+  .icon-sample.round { border-radius: 50%; width: 32px; height: 32px; opacity: 0.6; }
 </style>
