@@ -105,13 +105,13 @@
         </div>
       {:else if item.has_value}
         <div class="apply-row">
-          <input class="vl-input" type="password" autocomplete="current-password" placeholder={$t('cred.yourPassword')} bind:value={passwords[item.name]} aria-label={`Senha para ver ${item.label}`} />
+          <input class="vl-input" type="password" autocomplete="current-password" placeholder=${$t('cred.yourPassword')} bind:value={passwords[item.name]} aria-label={`Senha para ver ${item.label}`} />
           <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => reveal(item)}><Eye size={14} /> {$t('cred.showValue')}</button>
         </div>
       {/if}
 
       <div class="apply-row">
-        <input class="vl-input" type="password" autocomplete="new-password" placeholder={$t('cred.newValue')} bind:value={edits[item.name]} aria-label={`Novo valor de ${item.label}`} />
+        <input class="vl-input" type="password" autocomplete="new-password" placeholder=${$t('cred.newValue')} bind:value={edits[item.name]} aria-label={`Novo valor de ${item.label}`} />
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save(item, (edits[item.name] ?? '').trim())}>
           {#if busy === `${item.name}:salvar`}<Loading inline />{:else}<Save size={14} />{/if} Salvar
         </button>
