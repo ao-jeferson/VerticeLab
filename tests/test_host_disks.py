@@ -123,6 +123,21 @@ class DisksTest(unittest.TestCase):
         self.assertEqual(host_disks.writable_volumes(), [])
 
 
+    def test_union_is_one_unit_with_its_source_disks(self):
+        self.block("sda")
+        self.block("sdb")
+        a = self.block("sda1", parent="sda")
+        b = self.block("sdb1", parent="sdb")
+        self.mounts((a, "/srv/disco1", "ext4", "/dev/sda1"), (b, "/srv/disco2", "ext4", "/dev/sdb1"),
+                    ("0:60", "/srv/uniao", "fuse.mergerfs", "/srv/disco1:/srv/disco2"))
+        self.set_usage(srv_disco1=[2 * GIB, GIB, GIB], srv_disco2=[2 * GIB, GIB, GIB])
+        disks = host_disks.storage()["disks"]
+        self.assertEqual([d["mount"] for d in disks], ["/srv/uniao"])
+        union = disks[0]
+        self.assertEqual((union["type"], union["total_gb"], union["used_gb"]), ("União mergerfs", 4.0, 2.0))
+        self.assertEqual((union["volumes"][0]["fs"], union["volumes"][0]["disks"]), ("mergerfs", ["sda", "sdb"]))
+
+
 class BackgroundTest(unittest.TestCase):
     def test_failure_keeps_last_value(self):
         source = mock.Mock(side_effect=[{"a": 1}, RuntimeError("x")])
