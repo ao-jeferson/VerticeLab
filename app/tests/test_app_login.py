@@ -18,6 +18,18 @@ class LoginIntegradoTest(unittest.TestCase):
         env = app_login.secret_env("grafana", "segredo-x")
         self.assertEqual([(e.name, e.value, e.secret) for e in env], [("GF_SECURITY_ADMIN_PASSWORD", "segredo-x", True)])
 
+    def test_pgadmin_recebe_email_derivado_do_usuario(self):
+        env = app_login.secret_env("pgadmin", "segredo-x", "admin")
+        self.assertIn(("PGADMIN_DEFAULT_PASSWORD", "segredo-x", True), [(e.name, e.value, e.secret) for e in env])
+        self.assertIn(("PGADMIN_DEFAULT_EMAIL", "admin@verticelab.local", False), [(e.name, e.value, e.secret) for e in env])
+
+    def test_usuario_com_arroba_vira_o_proprio_email(self):
+        self.assertEqual(app_login.login_email("jeferson@exemplo.com"), "jeferson@exemplo.com")
+
+    def test_pgadmin_sem_usuario_recusa(self):
+        with self.assertRaises(ValueError):
+            app_login.secret_env("pgadmin", "segredo-x", "")
+
     def test_app_sem_suporte_e_senha_vazia_recusam(self):
         with self.assertRaises(ValueError):
             app_login.secret_env("homebox", "x")
@@ -28,6 +40,11 @@ class LoginIntegradoTest(unittest.TestCase):
         opts = app_options.Options(env=app_login.secret_env("code-server", "segredo-x"))
         self.assertNotIn("segredo-x", app_options.env_example(opts))
         self.assertIn("PASSWORD=\n", app_options.env_example(opts))
+
+    def test_vikunja_nao_recebe_senha_por_variavel_e_tem_url_interna(self):
+        self.assertTrue(app_login.supports("vikunja"))
+        self.assertEqual(app_login.secret_env("vikunja", "segredo-x", "admin"), [])
+        self.assertEqual(app_login.register_url("vikunja"), "http://vikunja:3456/api/v1/register")
 
     def test_padrao_e_login_proprio(self):
         self.assertEqual(app_options.Options().login_mode, "own")

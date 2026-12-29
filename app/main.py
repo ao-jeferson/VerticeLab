@@ -3652,6 +3652,11 @@ def _check_variables(req: PublishRequest, compose: str, checked: dict) -> None:
 
 
 @app.post("/api/publish")
+def _create_app_account(app_id: str, username: str, password: str) -> None:
+    problem = app_login.create_account(app_id, username, password)
+    _log_activity("login", f"{app_id}: " + (problem or "conta do administrador criada com o login do VerticeLab"))
+
+
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
     authelia_note = ""
@@ -3660,11 +3665,18 @@ def publish_app(req: PublishRequest, request: Request):
         req.auth_mode = "public"
         authelia_note = "O Authelia não está ligado: o app foi publicado sem o login dele. Ligue o Authelia para proteger o acesso."
     if req.options and req.options.login_mode == "panel":
-        _confirm_admin(request, req.login_password or "")  # só o administrador digitando a senha dele entra no app
+        actor = _confirm_admin(request, req.login_password or "")  # só o administrador digitando a senha dele entra no app
         try:
-            req.options.env = [*req.options.env, *app_login.secret_env(req.app_id, req.login_password or "")]
+            req.options.env = [*req.options.env, *app_login.secret_env(req.app_id, req.login_password or "", actor["username"])]
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+        if req.app_id in app_login.REGISTER_APPS:
+            # Em segundo plano: o container ainda não está no ar quando o painel responde. A senha fica só na memória.
+            threading.Thread(
+                target=_create_app_account,
+                args=(req.app_id, actor["username"], req.login_password or ""),
+                daemon=True,
+            ).start()
     _refuse_during_backup(req.app_id)
     with _repo_lock:
         # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
