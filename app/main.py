@@ -92,11 +92,16 @@ from version import COMMIT, VERSION
 import registry
 import setup_store as setupdb
 import shortcuts
+import api.inicio as inicio
+from api.deps import (  # helpers de sessão, admin e atividade (app/api/deps.py)
+    ADMIN_ACTIVITY, HISTORY, HOST_ACTIVITY, _is_admin, _log_activity, _require_admin, _require_session,
+)
 import terminal
 import version_notes
 from suggestions import pick_suggestions
 
 app = FastAPI(title="VerticeLab")
+app.include_router(inicio.router)  # /api/todos e /api/shortcuts, em app/api/inicio.py
 
 DOMAIN = os.getenv("DOMAIN", "seudominio.com")
 GIT_REPO_URL = os.getenv("GIT_REPO_URL", "")
@@ -246,18 +251,6 @@ class PublishRequest(BaseModel):
     data_volume: Optional[str] = None  # volume dos dados; None segue o de instalação
 
 
-HISTORY = history.History(history.DB_FILE)
-HOST_ACTIVITY = "servidor"  # só administradores veem, como o registro em Administração
-# Também escondidos de usuário comum: trazem nomes de contas, IPs e o que foi digitado no login.
-ADMIN_ACTIVITY = (HOST_ACTIVITY, "auth", "autenticação", "usuários", "setup", "configuração", "terminal", "notificações")
-
-
-def _log_activity(action: str, detail: str):
-    try:
-        HISTORY.add_activity(action, detail)
-    except sqlite3.Error as exc:
-        # Disco cheio, por exemplo: a ação já aconteceu e não pode falhar por causa do registro.
-        print(f"[historico] não gravou {action}: {exc}", flush=True)
 
 
 def _log_host_action(entry: dict) -> None:
@@ -692,32 +685,6 @@ def get_app_metrics(name: str, period: Literal["24h", "7d"] = "24h"):
 def get_system_sensors():
     sensors = host_info.all_sensors()
     return {"sensors": sensors + host_disks.smart_sensors(sensors)}
-
-
-TODOS_FILE = Path("/tmp/verticelab-todos.json")
-
-
-class TodoItem(BaseModel):
-    text: str
-    done: bool = False
-
-
-@app.get("/api/todos")
-def get_todos():
-    if not TODOS_FILE.exists():
-        default = [
-            {"text": "Configurar Webhook GitHub → Komodo", "done": False},
-            {"text": "Proteger rotas no Cloudflare Access", "done": False},
-            {"text": "Agendar backup no Kopia", "done": False},
-        ]
-        TODOS_FILE.write_text(json.dumps(default), encoding="utf-8")
-    return {"todos": json.loads(TODOS_FILE.read_text(encoding="utf-8"))}
-
-
-@app.post("/api/todos")
-def save_todos(items: list[TodoItem]):
-    TODOS_FILE.write_text(json.dumps([i.model_dump() for i in items], indent=2), encoding="utf-8")
-    return {"status": "ok"}
 
 
 async def _fetch_weather(city: str) -> dict:
@@ -1278,39 +1245,6 @@ def app_usage(name: str):
         raise HTTPException(status_code=exc.status, detail=str(exc))
     except (docker.errors.DockerException, OSError) as exc:
         raise HTTPException(status_code=502, detail=f"Docker indisponível: {exc}")
-
-
-# ---------- Atalhos externos do Início ----------
-class ShortcutCreate(BaseModel):
-    name: str
-    url: str
-
-
-@app.get("/api/shortcuts")
-def list_shortcuts():
-    return {"shortcuts": shortcuts.read()}
-
-
-@app.post("/api/shortcuts")
-def create_shortcut(req: ShortcutCreate, request: Request):
-    actor = _require_admin(request)
-    try:
-        item = shortcuts.add(req.name, req.url)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    _log_activity("atalho", f"{item['name']} criado por {actor['username']}")
-    return item
-
-
-@app.delete("/api/shortcuts/{item_id}")
-def delete_shortcut(item_id: str, request: Request):
-    actor = _require_admin(request)
-    try:
-        name = shortcuts.remove(item_id)
-    except KeyError:
-        raise HTTPException(status_code=404, detail="Este atalho já foi removido.")
-    _log_activity("atalho", f"{name} removido por {actor['username']}")
-    return {"message": f"Atalho {name} removido."}
 
 
 # ---------- Variáveis de ambiente (infra/.env) ----------
@@ -2127,16 +2061,6 @@ class NotifyUpdate(BaseModel):
     token: Optional[str] = None
 
 
-def _is_admin(request: Request) -> bool:
-    actor = _require_session(request)
-    return authn.user_role(authn.get_user(actor["username"]) or {}) == "admin"
-
-
-def _require_admin(request: Request) -> dict:
-    actor = _require_session(request)
-    if not _is_admin(request):
-        raise HTTPException(status_code=403, detail="Só administradores alteram isto.")
-    return actor
 
 
 @app.get("/api/notifications/channels")
@@ -4849,11 +4773,6 @@ def _apply_pending_config() -> None:
     infra_apply.recreate_ui()
 
 
-def _require_session(request: Request) -> dict:
-    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
-    if not user:
-        raise HTTPException(status_code=401, detail="Não autenticado.")
-    return user
 
 
 def _db(fn, *args):
