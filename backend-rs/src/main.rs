@@ -11,6 +11,8 @@
 mod auth;
 mod catalog;
 mod docker;
+#[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
+mod networks;
 mod publish;
 mod shortcuts;
 mod system;
