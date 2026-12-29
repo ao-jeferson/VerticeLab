@@ -16,6 +16,7 @@ FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "home-wid
 LIMIT = 20
 MAX_NOTE = 20_000
 MAX_TITLE = 60
+MAX_URL = 500
 TARGET_KINDS = ("container", "service")
 _lock = threading.Lock()
 
@@ -44,6 +45,13 @@ def _title(raw: str) -> str:
     if len(title) > MAX_TITLE:
         raise ValueError(f"O título pode ter até {MAX_TITLE} caracteres.")
     return title
+
+
+def _url(raw: str) -> str:
+    url = raw.strip()
+    if len(url) > MAX_URL or not url.startswith(("http://", "https://")) or any(c.isspace() for c in url):
+        raise ValueError("Informe um endereço http ou https de feed.")
+    return url
 
 
 def _place(place: dict | None) -> dict:
@@ -92,6 +100,8 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item.update(title=_title(title), text="", rev=0, updated_at=None)
     elif kind == "clock":
         pass
+    elif kind == "feed":
+        item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Feed")
     elif kind == "countdown":
         item.update(title=_title(title) or "Contagem", target=_when(target))
     elif kind in TARGET_KINDS and target.strip():
