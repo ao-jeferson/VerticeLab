@@ -2,7 +2,7 @@
 
 **Language:** English · [Português (Brasil)](README.pt-BR.md)
 
-**Project site:** https://www.hadestech.com.br · open source product of [HadesTech](https://www.hadestech.com.br)
+**Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**.
 
