@@ -2500,7 +2500,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link", "tasks"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2514,6 +2514,16 @@ class WidgetNote(BaseModel):
 
 class WidgetSpan(BaseModel):
     span: Literal[1, 2]
+
+
+class WidgetTask(BaseModel):
+    id: str = Field(max_length=40)
+    text: str = Field(max_length=400)
+    done: bool = False
+
+
+class WidgetTasks(BaseModel):
+    items: list[WidgetTask] = Field(max_length=home_widgets.MAX_TASKS)
 
 
 class WidgetOrder(BaseModel):
@@ -2662,6 +2672,11 @@ async def widgets_trello(widget_id: str, request: Request):
 @app.put("/api/widgets/{widget_id}/place")
 def widgets_place(widget_id: str, req: WidgetPlace, request: Request):
     return _widget_call(home_widgets.set_place, _require_session(request)["username"], widget_id, req.model_dump())
+
+
+@app.put("/api/widgets/{widget_id}/tasks")
+def widgets_tasks(widget_id: str, req: WidgetTasks, request: Request):
+    return _widget_call(home_widgets.set_tasks, _require_session(request)["username"], widget_id, [t.model_dump() for t in req.items])
 
 
 @app.put("/api/widgets/{widget_id}/span")
