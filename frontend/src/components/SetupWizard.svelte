@@ -5,6 +5,7 @@
   // Cloudflare, Komodo e Kopia com o domínio e o token salvos aqui.
   import { createEventDispatcher, onDestroy } from 'svelte';
   import { api, apiPost } from '../lib/api.js';
+  import { OPTIONAL_TOOLS, installOptionalTools } from '../lib/optional-tools.js';
   import { t, locale, setLocale, LANGUAGES } from '../lib/i18n.js';
   import { tunnelView } from '../lib/tunnel.js';
   import VersionTag from './VersionTag.svelte';
@@ -247,6 +248,8 @@
     location.replace(panelUrl);
   }
 
+  let optionalPick = [];
+
   async function finish() {
     if (busy) return;
     err = '';
@@ -264,6 +267,12 @@
           await waitRestart(r.boot_id);
           await openDomain();
         } catch (e) { notes = [...notes, e.message]; }
+      }
+      if (optionalPick.length) {
+        try {
+          const res = await installOptionalTools(optionalPick);
+          if (res.stopped) notes = [...notes, `Ferramenta opcional ${res.at}: ${res.stopped}. Instale pela Configurações.`];
+        } catch (e) { notes = [...notes, `Ferramentas opcionais: ${e.message}`]; }
       }
       if (panelUrl) {
         if (panelOpen && !notes.length) { await enter(); return; }
@@ -411,6 +420,13 @@
       </div>
       {:else}
       <p class="muted">{$t('wiz.finish.save')}</p>
+      <fieldset class="optional">
+        <legend>Ferramentas integradas (opcionais)</legend>
+        <p class="muted">Instaladas pela mesma Loja, sem login compartilhado: cada uma cria a própria conta.</p>
+        {#each OPTIONAL_TOOLS as tool (tool.id)}
+          <label class="radio"><input type="checkbox" value={tool.id} bind:group={optionalPick} disabled={busy} /> {tool.name}: {tool.summary}</label>
+        {/each}
+      </fieldset>
       <ul class="wiz-list">
         <li>Domínio: {domain.trim().toLowerCase() || 'sem domínio, acesso pelo IP'}</li>
         {#if hasTunnelToken}<li>{$t('wiz.tunnel.name')}: {tunnel === 'connected' ? 'conectado' : tunnel ? 'sem conexão com a Cloudflare agora' : 'verificando'}</li>
@@ -450,6 +466,8 @@
 
 <style>
   .wiz-mark { color: var(--vl-accent); }
+  .optional { border: 0; padding: 0; margin: 4px 0; display: flex; flex-direction: column; gap: 6px; }
+  .optional legend { font-size: 13px; color: var(--vl-text-muted); margin-bottom: 4px; }
   .exposure { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .exposure legend { font-size: 13px; color: var(--vl-text-muted); margin-bottom: 4px; }
   .radio { display: flex; gap: 8px; align-items: center; font-size: 14px; }
