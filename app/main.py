@@ -92,7 +92,10 @@ from version import COMMIT, VERSION
 import registry
 import setup_store as setupdb
 import shortcuts
-from api.deps import (  # helpers de sessão, admin e atividade (app/api/deps.py)
+import api.clima as clima
+import api.inicio as inicio
+from api.deps import (  # helpers de sessão, admin, atividade e cache (app/api/deps.py)
+    _TTL_CACHE, _cached_async, _cached_sync, _is_error_payload, _ttl_get,
     ADMIN_ACTIVITY, HISTORY, HOST_ACTIVITY, _is_admin, _log_activity, _require_admin, _require_session,
 )
 import terminal
@@ -100,6 +103,8 @@ import version_notes
 from suggestions import pick_suggestions
 
 app = FastAPI(title="VerticeLab")
+app.include_router(inicio.router)  # /api/todos e /api/shortcuts, em app/api/inicio.py
+app.include_router(clima.router)  # /api/weather, em app/api/clima.py
 
 DOMAIN = os.getenv("DOMAIN", "seudominio.com")
 GIT_REPO_URL = os.getenv("GIT_REPO_URL", "")
@@ -331,41 +336,6 @@ def update_admin_config(cfg: AdminConfigUpdate):
     os.environ["WEBHOOK_URL"] = cfg.webhook_url.strip()
     RUNTIME_CONFIG_FILE.write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
     return {"status": "saved", "message": "Configurações atualizadas com sucesso."}
-
-
-# ---------- cache TTL (evita refazer chamadas externas e leituras caras a cada requisição) ----------
-_TTL_CACHE: dict[str, tuple[float, object]] = {}
-
-
-def _ttl_get(key: str, ttl: float):
-    item = _TTL_CACHE.get(key)
-    if item and (time.time() - item[0]) < ttl:
-        return item[1]
-    return None
-
-
-def _is_error_payload(value) -> bool:
-    return isinstance(value, dict) and bool(value.get("error"))
-
-
-async def _cached_async(key: str, ttl: float, producer):
-    hit = _ttl_get(key, ttl)
-    if hit is not None:
-        return hit
-    value = await producer()
-    if not _is_error_payload(value):
-        _TTL_CACHE[key] = (time.time(), value)
-    return value
-
-
-def _cached_sync(key: str, ttl: float, producer):
-    hit = _ttl_get(key, ttl)
-    if hit is not None:
-        return hit
-    value = producer()
-    if not _is_error_payload(value):
-        _TTL_CACHE[key] = (time.time(), value)
-    return value
 
 
 def _invalidate(*keys: str) -> None:
@@ -683,54 +653,6 @@ def get_app_metrics(name: str, period: Literal["24h", "7d"] = "24h"):
 def get_system_sensors():
     sensors = host_info.all_sensors()
     return {"sensors": sensors + host_disks.smart_sensors(sensors)}
-
-
-TODOS_FILE = Path("/tmp/verticelab-todos.json")
-
-
-class TodoItem(BaseModel):
-    text: str
-    done: bool = False
-
-
-@app.get("/api/todos")
-def get_todos():
-    if not TODOS_FILE.exists():
-        default = [
-            {"text": "Configurar Webhook GitHub → Komodo", "done": False},
-            {"text": "Proteger rotas no Cloudflare Access", "done": False},
-            {"text": "Agendar backup no Kopia", "done": False},
-        ]
-        TODOS_FILE.write_text(json.dumps(default), encoding="utf-8")
-    return {"todos": json.loads(TODOS_FILE.read_text(encoding="utf-8"))}
-
-
-@app.post("/api/todos")
-def save_todos(items: list[TodoItem]):
-    TODOS_FILE.write_text(json.dumps([i.model_dump() for i in items], indent=2), encoding="utf-8")
-    return {"status": "ok"}
-
-
-async def _fetch_weather(city: str) -> dict:
-    try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
-            r = await client.get(f"https://wttr.in/{city}?format=j1")
-            r.raise_for_status()
-            cur = r.json()["current_condition"][0]
-            return {
-                "city": city,
-                "temp_c": cur["temp_C"],
-                "desc": cur["weatherDesc"][0]["value"],
-                "humidity": cur["humidity"],
-            }
-    except Exception as exc:
-        return {"city": city, "error": str(exc)}
-
-
-@app.get("/api/weather")
-async def get_weather(city: str = Query("Sao Paulo")):
-    # Clima muda devagar: 10 min por cidade.
-    return await _cached_async(f"weather:{city}", 600, lambda: _fetch_weather(city))
 
 
 # ---------- Komodo: cliente da API (X-API-KEY / X-API-SECRET) ----------
@@ -1269,39 +1191,6 @@ def app_usage(name: str):
         raise HTTPException(status_code=exc.status, detail=str(exc))
     except (docker.errors.DockerException, OSError) as exc:
         raise HTTPException(status_code=502, detail=f"Docker indisponível: {exc}")
-
-
-# ---------- Atalhos externos do Início ----------
-class ShortcutCreate(BaseModel):
-    name: str
-    url: str
-
-
-@app.get("/api/shortcuts")
-def list_shortcuts():
-    return {"shortcuts": shortcuts.read()}
-
-
-@app.post("/api/shortcuts")
-def create_shortcut(req: ShortcutCreate, request: Request):
-    actor = _require_admin(request)
-    try:
-        item = shortcuts.add(req.name, req.url)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    _log_activity("atalho", f"{item['name']} criado por {actor['username']}")
-    return item
-
-
-@app.delete("/api/shortcuts/{item_id}")
-def delete_shortcut(item_id: str, request: Request):
-    actor = _require_admin(request)
-    try:
-        name = shortcuts.remove(item_id)
-    except KeyError:
-        raise HTTPException(status_code=404, detail="Este atalho já foi removido.")
-    _log_activity("atalho", f"{name} removido por {actor['username']}")
-    return {"message": f"Atalho {name} removido."}
 
 
 # ---------- Variáveis de ambiente (infra/.env) ----------
@@ -2508,6 +2397,10 @@ class WidgetTasks(BaseModel):
     items: list[WidgetTask] = Field(max_length=home_widgets.MAX_TASKS)
 
 
+class WidgetHeight(BaseModel):
+    height: int = Field(ge=0, le=home_widgets.MAX_HEIGHT)
+
+
 class WidgetOrder(BaseModel):
     ids: list[str] = Field(max_length=home_widgets.LIMIT)
 
@@ -2675,6 +2568,12 @@ def widgets_tasks(widget_id: str, req: WidgetTasks, request: Request):
 def widgets_span(widget_id: str, req: WidgetSpan, request: Request):
     """Largura do widget no Início: 1 (normal) ou 2 (linha inteira)."""
     return _widget_call(home_widgets.set_span, _require_session(request)["username"], widget_id, req.span)
+
+
+@app.put("/api/widgets/{widget_id}/height")
+def widgets_height(widget_id: str, req: WidgetHeight, request: Request):
+    """Altura do widget no Início, em px; 0 volta a automática. O conteúdo rola quando passa dela."""
+    return _widget_call(home_widgets.set_height, _require_session(request)["username"], widget_id, req.height)
 
 
 @app.put("/api/widgets/{widget_id}/note")
@@ -3632,6 +3531,11 @@ def _check_variables(req: PublishRequest, compose: str, checked: dict) -> None:
     checked["variables"] = [{"name": name, "required": needed} for name, needed in wanted.items()]
 
 
+def _create_app_account(app_id: str, username: str, password: str) -> None:
+    problem = app_login.create_account(app_id, username, password)
+    _log_activity("login", f"{app_id}: " + (problem or "conta do administrador criada com o login do VerticeLab"))
+
+
 @app.post("/api/publish")
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
@@ -3641,11 +3545,18 @@ def publish_app(req: PublishRequest, request: Request):
         req.auth_mode = "public"
         authelia_note = "O Authelia não está ligado: o app foi publicado sem o login dele. Ligue o Authelia para proteger o acesso."
     if req.options and req.options.login_mode == "panel":
-        _confirm_admin(request, req.login_password or "")  # só o administrador digitando a senha dele entra no app
+        actor = _confirm_admin(request, req.login_password or "")  # só o administrador digitando a senha dele entra no app
         try:
-            req.options.env = [*req.options.env, *app_login.secret_env(req.app_id, req.login_password or "")]
+            req.options.env = [*req.options.env, *app_login.secret_env(req.app_id, req.login_password or "", actor["username"])]
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+        if req.app_id in app_login.REGISTER_APPS:
+            # Em segundo plano: o container ainda não está no ar quando o painel responde. A senha fica só na memória.
+            threading.Thread(
+                target=_create_app_account,
+                args=(req.app_id, actor["username"], req.login_password or ""),
+                daemon=True,
+            ).start()
     _refuse_during_backup(req.app_id)
     with _repo_lock:
         # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
