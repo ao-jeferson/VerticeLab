@@ -13,9 +13,10 @@
   import FeedWidget from '../../components/widgets/FeedWidget.svelte';
   import MinecraftWidget from '../../components/widgets/MinecraftWidget.svelte';
   import TrelloWidget from '../../components/widgets/TrelloWidget.svelte';
+  import UptimeKumaWidget from '../../components/widgets/UptimeKumaWidget.svelte';
   import CountdownWidget from '../../components/widgets/CountdownWidget.svelte';
 
-  const KINDS = { weather: WeatherWidget, notes: NotesWidget, clock: ClockWidget, countdown: CountdownWidget, feed: FeedWidget, minecraft: MinecraftWidget, trello: TrelloWidget };
+  const KINDS = { weather: WeatherWidget, notes: NotesWidget, clock: ClockWidget, countdown: CountdownWidget, feed: FeedWidget, minecraft: MinecraftWidget, trello: TrelloWidget, 'uptime-kuma': UptimeKumaWidget };
   // Uma leitura que falha zera data: sem isto, a nota sumiria enquanto a pessoa digita.
   let list = null;
   $: if ($widgets.data) list = $widgets.data.widgets;
