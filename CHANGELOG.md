@@ -1,10 +1,37 @@
 # Changelog
 
+## v4.7.0 — em conferência
+
+Versão candidata: Início mais completo (arrastar, largura, relógio, contagem regressiva, RSS, Trello, Uptime Kuma, Minecraft), Loja com mais opções de instalação, atualização de todos os apps de uma vez e idioma escolhível.
+
+### Resumo
+- **Início arrastável e com largura:** o botão Arrastar troca a posição dos widgets com o mouse. Em Organizar, cada widget ocupa a linha inteira ou uma coluna. A ordem e a largura ficam salvas na conta.
+- **Cards compactos de apps:** a tela Início mostra os apps em cards menores. No celular, um alerta compacto mostra o primeiro aviso e conta os demais.
+- **Novos widgets:** relógio (hora, data e dia da semana), contagem regressiva para uma data, feed RSS, cartões de uma lista do Trello, status do Uptime Kuma e servidor Minecraft.
+- **Loja:** escolha do volume de instalação e do volume de dados, opção de montar o socket do Docker quando o app pedir, apps fixados como favoritos, cópia com sufixo 2 quando o nome já existe, e instalação de stacks integradas de uma vez com aba de sugestões.
+- **Containers do app agrupados:** a tela do app agrupa os containers dele, e os ícones aparecem no Início.
+- **Atualizar todos os apps:** uma ação atualiza todos os apps de uma vez, com prévia e confirmação.
+- **Diagnóstico de app que não responde:** um app com verificação de saúde falhando ajuda a entender por que ele não responde.
+- **Idioma:** português (Brasil), inglês e espanhol. Contas novas começam em inglês. O assistente pergunta o idioma no primeiro passo.
+- **Conexões com provedores de IA:** teste de conexão, lista de modelos e estado de cada conexão, com checagem periódica.
+- **Chaves e credenciais:** módulo em Configuração para ver e gerenciar chaves e credenciais.
+- **Arquivos do servidor:** o detalhe mostra os maiores arquivos de cada pasta.
+- **Rede:** diagrama de rede e de dispositivos em Configurações > Rede.
+- **Logs do app:** copiar o log e abri-lo em janela própria.
+- **Site público:** as fontes do site do VerticeLab entram no repositório, com publicação pelo GitHub Pages.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores.
+- **Idioma:** contas antigas sem idioma salvo continuam em português. Contas novas começam em inglês.
+- **Layout do Início:** o layout salvo antes da 4.7.0 continua valendo. Arrastar e largura são opcionais.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** esta versão foi verificada com a bateria automática de testes (backend e painel) e com o build do painel. Falta uma instalação limpa na VM. A conferência fica com quem atualizar o homelab.
+- **Widget de última versão do GitHub:** ainda não entrou nesta versão.
+- **Infra com comparação de variáveis:** ainda não entrou nesta versão.
+
 ## Não lançado
 
-- **Arrastar widgets no Início:** o botão Arrastar liga o modo de arrastar, e cada widget troca de lugar com o mouse. A ordem fica salva na conta. Fora desse modo, os widgets funcionam como sempre.
-- **Largura dos widgets no Início:** em Organizar, cada widget pode ocupar a linha inteira ou uma coluna. A escolha fica na conta e vale em todos os aparelhos.
-- **Relógio e contagem regressiva no Início:** dois widgets novos. O relógio mostra hora, data e dia da semana, no fuso do aparelho. A contagem regressiva mostra quantos dias faltam para uma data e hora escolhidas, e depois mostra "Chegou".
 ## v4.6.0 — 28/12/2026
 
 Versão estável: pausar e configurar apps criados pela loja, histórico do infra/.env com comparação de versões, renomear grupo no Início e o estado da atualização do host.

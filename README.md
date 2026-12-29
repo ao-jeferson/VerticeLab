@@ -13,18 +13,18 @@ A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-drive
 - **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule and restore in the panel.
 - **Updates (Renovate):** automatic Pull Requests on GitHub for new image versions.
 
-## What's new since 4.2.0
+## What's new in 4.7.0
 
-Versions 4.3.0 and 4.4.0-rc.1. Full notes are in the [CHANGELOG](CHANGELOG.md), and in the **Notas de versão** section of Configurações > Servidor.
+Release candidate 4.7.0-rc.1. Full notes are in the [CHANGELOG](CHANGELOG.md), and in the **Notas de versão** section of Configurações > Servidor.
 
-- **Import containers from another server:** Configurações > Avançadas reads the containers of another machine, over SSH (read-only) or from pasted `docker inspect` output. It shows a plan without passwords and publishes the apps you choose. Passwords go to Komodo; data stays in `/srv/stacks/<app>`. Only administrators can use it.
-- **Notifications with types:** each item has a type, an icon and a colour. The bell shows the number of unread items.
-- **Progress bars:** SMART tests, backups, restores and app updates show progress. Image downloads during an app update show a percentage per layer.
-- **Shortcuts in Operação:** each container has Detalhes, Configurações and Logs (Logs only for administrators).
-- **Home widgets and groups:** Configurações > Widgets adds, removes and reorders the widgets on Início. In Organizar apps, create groups, drag app cards between them, and reorder apps by dragging or with the arrow buttons. The layout is saved to the account and applies on every device.
-- **Release notes:** Configurações > Servidor shows the version in use, the previous ones and the next one, read from the CHANGELOG and the GitHub releases.
+- **Home that you can arrange:** drag widgets with the Arrastar button, and choose whether each widget takes a full row or one column. The order and width are saved to the account.
+- **New widgets:** clock, countdown, RSS feed, Trello list cards, Uptime Kuma status and Minecraft server.
+- **App store:** choose the install and data volumes, mount the Docker socket when an app asks for it, pin favourites, install bundled stacks in one go, and update all apps at once with a preview.
+- **Languages:** Portuguese (Brazil), English and Spanish. New accounts start in English.
+- **Provider connections:** test AI provider connections, list their models and check their status periodically.
+- **Diagnostics:** an app that does not respond shows why.
 
-Known limits in 4.4.0-rc.1: dragging with a finger does not work on phones (use the arrows), groups cannot be renamed yet (delete and create again), and the release candidate has not been checked on a virtual machine. Container import has been tested with automated tests only, not on a real server.
+Known limits in 4.7.0-rc.1: the release candidate has not been checked on a virtual machine, and the widget for the latest GitHub release is not included yet.
 
 ## How a change flows
 
