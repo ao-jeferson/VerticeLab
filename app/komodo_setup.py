@@ -104,16 +104,24 @@ def list_servers() -> list[dict]:
     with _lock:
         with _client(*_ensure_key()) as client:
             servers = _call(client, "read", "ListServers", {})
+            stacks = _call(client, "read", "ListStacks", {})
+    apps_by_server: dict[str, list[str]] = {}
+    for stack in stacks if isinstance(stacks, list) else []:
+        server_id = (stack.get("info") or {}).get("server_id") or ""
+        if server_id:
+            apps_by_server.setdefault(server_id, []).append(stack.get("name", ""))
     out = []
     for s in servers:
         info = s.get("info") or {}
         address = (info.get("address") or "").rstrip("/")
+        apps = sorted(apps_by_server.get(s.get("id", ""), []), key=str.lower)
         out.append({
             "id": s.get("id", ""),
             "name": s.get("name", ""),
             "address": address,
             "state": info.get("state", ""),
             "local": address == PERIPHERY_ADDRESS,
+            "apps": apps,
         })
     return out
 
