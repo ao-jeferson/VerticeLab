@@ -14,4 +14,5 @@ scrypt = "0.11"
 base64 = "0.22"
 rand = "0.8"
 subtle = "2"
+url = "2"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }

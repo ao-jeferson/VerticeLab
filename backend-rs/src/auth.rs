@@ -22,11 +22,18 @@ const DEFAULT_USER: &str = "jef";
 const LOCK_WINDOW: Duration = Duration::from_secs(300);
 const LOCK_MAX_FAILURES: usize = 5;
 
+/// Mesmo padrão de app/auth.py: sem papel gravado, vale administrador.
+fn default_role() -> String {
+    "admin".into()
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 struct UserRecord {
     password: String,
     #[serde(default)]
     must_change_password: bool,
+    #[serde(default = "default_role")]
+    role: String,
     #[serde(default)]
     created_at: u64,
     #[serde(default)]
@@ -44,6 +51,7 @@ struct Store {
 pub struct SessionUser {
     pub username: String,
     pub must_change_password: bool,
+    pub is_admin: bool,
     pub token: String,
 }
 
@@ -145,6 +153,7 @@ impl Auth {
             UserRecord {
                 password: hash_password(&default_pw),
                 must_change_password: true,
+                role: "admin".into(),
                 created_at: now_secs(),
                 password_changed_at: None,
             },
@@ -185,6 +194,7 @@ impl Auth {
         Some(SessionUser {
             username,
             must_change_password: rec.must_change_password,
+            is_admin: rec.role == "admin",
             token: token.to_string(),
         })
     }

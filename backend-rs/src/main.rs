@@ -12,6 +12,7 @@ mod auth;
 mod catalog;
 mod docker;
 mod publish;
+mod shortcuts;
 mod system;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE, SESSION_TTL};
@@ -23,7 +24,7 @@ use axum::{
         sse::{Event, KeepAlive, Sse},
         IntoResponse, Response,
     },
-    routing::{get, post},
+    routing::{delete, get, post},
     Json, Router,
 };
 use catalog::Catalog;
@@ -107,6 +108,8 @@ async fn main() {
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
         .route("/api/publish", post(publish_app))
+        .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
+        .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/stream", get(stream))
         .layer(middleware::from_fn_with_state(state.clone(), require_session))
         .with_state(state);
@@ -119,7 +122,7 @@ async fn main() {
         .expect("servidor encerrado");
 }
 
-fn err(status: StatusCode, detail: impl Into<String>) -> Response {
+pub(crate) fn err(status: StatusCode, detail: impl Into<String>) -> Response {
     (status, Json(json!({"detail": detail.into()}))).into_response()
 }
 
