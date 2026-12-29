@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   import { onMount, onDestroy } from 'svelte';
   import { Server, PackageCheck, Power, RefreshCw, RotateCw, ScrollText, Download } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -23,12 +24,12 @@
   const ZONES = ['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? []).filter((z) => z !== 'UTC')];
   // Ações que interrompem o servidor: pedem a senha antes de executar.
   const CONFIRM = {
-    install: { title: 'Instalar atualizações', text: 'Se o Docker for atualizado, o painel e os apps param por alguns instantes e voltam sozinhos.', button: 'Instalar agora' },
-    autoOn: { title: 'Ligar atualizações automáticas', text: 'O sistema passa a instalar sozinho, todo dia, as correções de segurança e da versão em uso. O servidor não reinicia sozinho.', button: 'Ligar' },
-    autoOff: { title: 'Desligar atualizações automáticas', text: 'As correções de segurança só serão instaladas quando alguém pedir.', button: 'Desligar' },
-    panelInstall: { title: 'Atualizar o VerticeLab', text: 'O painel fica fora do ar por alguns minutos. Antes, o banco e os dados do painel são copiados. Se a versão nova falhar, o painel volta sozinho à anterior. Os apps não são alterados.', button: 'Atualizar agora' },
-    restart: { title: 'Reiniciar o servidor', text: 'O painel e todos os apps ficam fora do ar até o servidor voltar.', button: 'Reiniciar agora' },
-    shutdown: { title: 'Desligar o servidor', text: 'O painel e todos os apps param. Para ligar de novo, é preciso ter acesso ao servidor fora do painel.', button: 'Desligar agora' },
+    install: { title: $t('host.installUpdates'), text: $t('host.dockerNote'), button: $t('host.installNow') },
+    autoOn: { title: $t('host.autoOn'), text: $t('host.autoOnHelp'), button: $t('common.on') },
+    autoOff: { title: $t('host.autoOff'), text: $t('host.autoOffHelp'), button: $t('common.off') },
+    panelInstall: { title: $t('host.updateVerticelab'), text: $t('host.updateVerticelabHelp'), button: $t('host.updateNow') },
+    restart: { title: $t('host.rebootServer'), text: $t('host.rebootHelp'), button: $t('host.rebootNow') },
+    shutdown: { title: $t('host.shutdownServer'), text: $t('host.shutdownHelp'), button: $t('host.shutdownNow') },
   };
 
   let host = null;
@@ -52,7 +53,7 @@
       if (!keepDrafts) { hostname = host.hostname; timezone = host.timezone; }
     } catch (e) {
       // Durante a atualização o painel pode reiniciar: mantém o último estado e tenta de novo.
-      if (!host) failure = 'Não foi possível ler o servidor. Veja os logs do verticelab-ui.';
+      if (!host) failure = $t('host.readError');
     } finally { loading = false; }
     if (host?.updates.state === 'running') timer = setTimeout(() => load(true), 5000);
   }
@@ -121,7 +122,7 @@
 </script>
 
 {#if loading}
-  <div class="panel vl-glass"><Loading text="Lendo o servidor…" /></div>
+  <div class="panel vl-glass"><Loading text={$t('host.reading')} /></div>
 {:else if failure}
   <div class="panel vl-glass">
     <p class="msg-error" role="alert">{failure}</p>
@@ -129,10 +130,10 @@
   </div>
 {:else}
   <div class="panel vl-glass">
-    <div class="panel-head"><h3><Server size={16} /> Servidor</h3></div>
+    <div class="panel-head"><h3><Server size={16} /> {$t('host.server')}</h3></div>
     <p class="muted">{host.os} · kernel {host.kernel}</p>
     <form class="field" on:submit|preventDefault={() => act('hostname', '/api/host/hostname', { hostname }, 'PUT')}>
-      <label for="host-name">Nome do servidor</label>
+      <label for="host-name">{$t('host.serverName')}</label>
       <div class="row">
         <input id="host-name" class="vl-input grow" bind:value={hostname} maxlength="63" autocomplete="off" spellcheck="false" />
         <button class="vl-btn" disabled={!!busy || !hostname.trim() || hostname.trim() === host.hostname}>
@@ -141,7 +142,7 @@
       </div>
     </form>
     <form class="field" on:submit|preventDefault={() => act('timezone', '/api/host/timezone', { timezone }, 'PUT')}>
-      <label for="host-zone">Fuso horário</label>
+      <label for="host-zone">{$t('host.timezone')}</label>
       <div class="row">
         <input id="host-zone" class="vl-input grow" list="host-zones" bind:value={timezone} autocomplete="off" spellcheck="false" />
         <datalist id="host-zones">{#each ZONES as z}<option value={z}></option>{/each}</datalist>
@@ -153,37 +154,37 @@
   </div>
 
   <div class="panel vl-glass">
-    <div class="panel-head"><h3><PackageCheck size={16} /> Atualizar host</h3></div>
+    <div class="panel-head"><h3><PackageCheck size={16} /> {$t('host.updateHost')}</h3></div>
     {#if !updates.supported}
-      <p class="muted">Disponível só em sistemas com apt, como Debian e Ubuntu.</p>
+      <p class="muted">{$t('host.aptOnly')}</p>
     {:else}
       {#if updating}
-        <Loading inline text="Atualização em andamento…" />
+        <Loading inline text={$t('host.updating')} />
       {:else if updates.packages.length}
         <p>{updates.packages.length} {updates.packages.length === 1 ? 'pacote pode ser atualizado' : 'pacotes podem ser atualizados'}.</p>
-        <details><summary>Ver pacotes</summary><p class="muted packages">{updates.packages.join(', ')}</p></details>
+        <details><summary>{$t('host.seePackages')}</summary><p class="muted packages">{updates.packages.join(', ')}</p></details>
       {:else}
-        <p>Nenhuma atualização pendente na última lista baixada.</p>
+        <p>{$t('host.noPending')}</p>
       {/if}
-      {#if updates.state === 'failed'}<p class="msg-error" role="alert">A última instalação de atualizações falhou. Veja o registro abaixo.</p>{/if}
-      {#if updates.state === 'done'}<p class="msg-ok">A última instalação de atualizações terminou sem erros.</p>{/if}
+      {#if updates.state === 'failed'}<p class="msg-error" role="alert">{$t('host.installFailed')}</p>{/if}
+      {#if updates.state === 'done'}<p class="msg-ok">{$t('host.installOk')}</p>{/if}
       {#if host.reboot_required && !updating}
-        <p class="msg-warn">Reinicie o servidor para concluir as atualizações instaladas. O painel e os apps param por alguns instantes.</p>
+        <p class="msg-warn">{$t('host.rebootNeeded')}</p>
         <div class="row">
-          <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>Reiniciar agora</button>
+          <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>{$t('host.rebootNow')}</button>
         </div>
       {/if}
       {#if updates.checked_at}<p class="muted">Lista de {when(updates.checked_at * 1000)}.</p>{/if}
-      {#if updates.log.length}<details open={updates.state === 'failed'}><summary>Registro</summary><pre>{updates.log.join('\n')}</pre></details>{/if}
+      {#if updates.log.length}<details open={updates.state === 'failed'}><summary>{$t('host.log')}</summary><pre>{updates.log.join('\n')}</pre></details>{/if}
       <div class="row">
         <button class="vl-btn" disabled={!!busy || updating} on:click={() => act('check', '/api/host/updates/check', {})}>
           {#if busy === 'check'}<Loading inline />{:else}<RefreshCw size={14} />{/if} Buscar atualizações
         </button>
-        <button class="vl-btn vl-btn-primary" disabled={!!busy || updating || !updates.packages.length} on:click={() => ask('install')}>Instalar atualizações</button>
+        <button class="vl-btn vl-btn-primary" disabled={!!busy || updating || !updates.packages.length} on:click={() => ask('install')}>{$t('host.installUpdates')}</button>
       </div>
       <div class="row auto">
-        <span>Atualizações automáticas: <strong>{updates.automatic ? 'ligadas' : 'desligadas'}</strong></span>
-        <button class="vl-btn vl-btn-sm" disabled={!!busy || updating} on:click={() => ask(updates.automatic ? 'autoOff' : 'autoOn')}>{updates.automatic ? 'Desligar' : 'Ligar'}</button>
+        <span>{$t('host.autoLabel')} <strong>{updates.automatic ? 'ligadas' : 'desligadas'}</strong></span>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy || updating} on:click={() => ask(updates.automatic ? 'autoOff' : 'autoOn')}>{updates.automatic ? $t('common.off') : $t('common.on')}</button>
       </div>
     {/if}
   </div>
@@ -200,19 +201,19 @@
   <HostStorageModule onDone={() => load(true)} />
 
   <div class="panel vl-glass">
-    <div class="panel-head"><h3><Power size={16} /> Energia</h3></div>
+    <div class="panel-head"><h3><Power size={16} /> {$t('host.power')}</h3></div>
     <div class="row">
-      <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>Reiniciar servidor</button>
-      <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('shutdown')}>Desligar servidor</button>
+      <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>{$t('host.restartServer')}</button>
+      <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('shutdown')}>{$t('host.shutdownServerShort')}</button>
     </div>
   </div>
 
   {#if panel}
     <div class="panel vl-glass">
-      <div class="panel-head"><h3><Download size={16} /> Atualizar VerticeLab</h3></div>
-      <p>Em uso: <strong>{panel.versao}</strong>{#if panel.ultima} · última: <strong>{panel.ultima.tag}</strong>{/if}</p>
+      <div class="panel-head"><h3><Download size={16} /> {$t('host.updateVerticelabShort')}</h3></div>
+      <p>{$t('host.inUse')} <strong>{panel.versao}</strong>{#if panel.ultima} · última: <strong>{panel.ultima.tag}</strong>{/if}</p>
       {#if !panel.clone_git}
-        <p class="msg-warn">Instalação sem Git: atualize pelo terminal, como mostra a documentação.</p>
+        <p class="msg-warn">{$t('host.noGit')}</p>
       {:else}
         {#if panel.atualizacao?.estado === 'executando'}
           <Loading inline text={`Atualizando para ${panel.atualizacao.versao_nova}: ${panel.atualizacao.passo || 'começando'}`} />
@@ -227,14 +228,14 @@
           {#if panel.atualizacao.apps_sumiram?.length}<p class="msg-warn">Estes containers não estavam rodando depois da troca: {panel.atualizacao.apps_sumiram.join(', ')}.</p>{/if}
         {/if}
         {#if panel.disponivel && panel.atualizacao?.estado !== 'executando'}
-          <p>Há uma versão nova: <strong>{panel.ultima.nome}</strong>. {#if panel.ultima.link}<a href={panel.ultima.link} target="_blank" rel="noopener">Ver o que muda</a>{/if}</p>
-          {#if panel.ultima.notas}<details><summary>Notas da versão</summary><pre>{panel.ultima.notas}</pre></details>{/if}
+          <p>{$t('host.newVersion')} <strong>{panel.ultima.nome}</strong>. {#if panel.ultima.link}<a href={panel.ultima.link} target="_blank" rel="noopener">{$t('host.seeChanges')}</a>{/if}</p>
+          {#if panel.ultima.notas}<details><summary>{$t('host.releaseNotes')}</summary><pre>{panel.ultima.notas}</pre></details>{/if}
         {:else if panel.ultima && panel.atualizacao?.estado !== 'executando'}
-          <p class="muted">Este VerticeLab já está na versão mais nova.</p>
+          <p class="muted">{$t('host.upToDate')}</p>
         {/if}
         {#if panel.erro}<p class="msg-warn">{panel.erro}</p>{/if}
         {#if panel.verificada_em}<p class="muted">Verificado em {when(panel.verificada_em)}.</p>{/if}
-        {#if panel.atualizacao?.passos?.length}<details><summary>Registro</summary><pre>{panel.atualizacao.passos.join('\n')}</pre></details>{/if}
+        {#if panel.atualizacao?.passos?.length}<details><summary>{$t('host.log')}</summary><pre>{panel.atualizacao.passos.join('\n')}</pre></details>{/if}
         <div class="row">
           <button class="vl-btn" disabled={!!busy || panelBusy || panel.atualizacao?.estado === 'executando'} on:click={checkPanel}>
             {#if panelBusy}<Loading inline />{:else}<RefreshCw size={14} />{/if} Verificar agora
@@ -264,14 +265,14 @@
   {/if}
 
   <div class="panel vl-glass">
-    <div class="panel-head"><h3><ScrollText size={16} /> Registro de ações</h3></div>
+    <div class="panel-head"><h3><ScrollText size={16} /> {$t('host.actionLog')}</h3></div>
     {#if host.audit.length}
       <ul class="audit">
         {#each host.audit as a}
           <li><span>{a.action} <span class="muted">· {a.status}</span></span><span class="muted">{a.actor} · {when(a.at)}</span></li>
         {/each}
       </ul>
-    {:else}<p class="muted">Nenhuma ação feita no servidor pelo painel.</p>{/if}
+    {:else}<p class="muted">{$t('host.noActions')}</p>{/if}
   </div>
 {/if}
 

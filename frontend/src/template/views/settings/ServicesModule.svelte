@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   import { statusLabel } from '../../../lib/apps.js';
   import { Eye, EyeOff, Container, SlidersHorizontal } from 'lucide-svelte';
   import { containers, routes } from '../../../lib/live.js';
@@ -9,7 +10,7 @@
   import { splitPlatform } from '../../../lib/stacks.js';
   import PlatformStack from '../../../components/PlatformStack.svelte';
 
-  // Grupos salvos na API. Não confundir com `groups`, os nomes de grupo escolhidos neste navegador.
+  // {$t('services.groups')} salvos na API. Não confundir com `groups`, os nomes de grupo escolhidos neste navegador.
   let savedGroups = [];
   let msg = '';
   let msgError = false;
@@ -18,14 +19,14 @@
     try { savedGroups = (await api('/api/groups')).groups; } catch { savedGroups = []; }
   }
 
-  // Grupo: cria a rede Docker e conecta os containers do grupo a ela.
+  // {$t('services.groupField')}: cria a rede Docker e conecta os containers do grupo a ela.
   async function createGroup(group, items) {
     msg = ''; msgError = false;
     const containers = items.filter((i) => i.kind === 'Container').map((i) => i.name);
     try {
       const r = await apiPost('/api/groups', { name: group, containers });
       const failed = r.failed.length ? ` Falharam: ${r.failed.map((f) => f.container).join(', ')}.` : '';
-      msg = `Grupo ${r.name} criado na rede ${r.network} com ${r.connected.length} container(s).${failed}`;
+      msg = `{$t('services.groupField')} ${r.name} criado na rede ${r.network} com ${r.connected.length} container(s).${failed}`;
       await loadGroups();
     } catch (e) { msg = e.message; msgError = true; }
   }
@@ -52,12 +53,12 @@
 </script>
 
 <div class="panel vl-glass wide">
-  <div class="panel-head"><h3><Container size={16} /> Containers e serviços</h3></div>
-  <p class="muted">Oculte o que não quer ver no painel e agrupe por função.</p>
+  <div class="panel-head"><h3><Container size={16} /> {$t('services.title')}</h3></div>
+  <p class="muted">{$t('services.help')}</p>
 
   <div class="item-table">
     {#if platform.stack}
-      <h4 class="group-title">Plataforma</h4>
+      <h4 class="group-title">{$t('services.platform')}</h4>
       <div class="item-row stack-row" class:hidden-item={$prefs.hidden.includes(platform.stack.key)}>
         <PlatformStack stack={platform.stack}>
           <button class="vl-btn vl-btn-sm" on:click={() => toggleHidden(platform.stack.key)}>
@@ -66,11 +67,11 @@
         </PlatformStack>
       </div>
     {/if}
-    {#each [...grouped, { group: 'Sem grupo', items: ungrouped }] as block}
+    {#each [...grouped, { group: $t('grid.noGroup'), items: ungrouped }] as block}
       {#if block.items.length}
         <div class="group-head">
           <h4 class="group-title">{block.group}</h4>
-          {#if block.group !== 'Sem grupo'}
+          {#if block.group !== $t('grid.noGroup')}
             <button class="vl-btn vl-btn-sm" on:click={() => createGroup(block.group, block.items)}>Criar grupo {block.group}</button>
           {/if}
         </div>
@@ -81,8 +82,8 @@
               <span class="muted">{item.kind} · {statusLabel(item.status)}{item.sub ? ` · ${item.sub}` : ''}</span>
             </div>
             <div class="item-actions">
-              <input class="vl-input small" placeholder="Grupo" bind:value={groupDraft[item.key]} on:keydown={(e) => e.key === 'Enter' && applyGroup(item)} />
-              <button class="vl-btn vl-btn-sm" on:click={() => applyGroup(item)}>Agrupar</button>
+              <input class="vl-input small" placeholder={$t('services.groupField')} bind:value={groupDraft[item.key]} on:keydown={(e) => e.key === 'Enter' && applyGroup(item)} />
+              <button class="vl-btn vl-btn-sm" on:click={() => applyGroup(item)}>{$t('services.group')}</button>
               <button class="vl-btn vl-btn-sm" on:click={() => toggleHidden(item.key)}>
                 {#if $prefs.hidden.includes(item.key)}<Eye size={14} /> Mostrar{:else}<EyeOff size={14} /> Ocultar{/if}
               </button>
@@ -91,13 +92,13 @@
         {/each}
       {/if}
     {/each}
-    {#if !items.length && !platform.stack}<p class="muted">Nenhum container ou serviço encontrado.</p>{/if}
+    {#if !items.length && !platform.stack}<p class="muted">{$t('services.none')}</p>{/if}
   </div>
 
   {#if msg}<p class={msgError ? 'msg-error' : 'msg-ok'} role="status">{msg}</p>{/if}
   {#if savedGroups.length}
     <div class="group-list">
-      <h4>Grupos</h4>
+      <h4>{$t('services.groups')}</h4>
       {#each savedGroups as st}
         <div class="group-row"><strong>{st.name}</strong> <span class="muted">rede {st.network} · {st.containers.length} container(s)</span></div>
       {/each}
@@ -105,8 +106,8 @@
   {/if}
 
   <div class="widgets">
-    <span class="muted">O tempo, as notas e o estado de containers ficam nos widgets do Início.</span>
-    <button class="vl-btn vl-btn-sm" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> Organizar widgets</button>
+    <span class="muted">{$t('services.widgetsHelp')}</span>
+    <button class="vl-btn vl-btn-sm" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> {$t('services.organize')}</button>
   </div>
 </div>
 
