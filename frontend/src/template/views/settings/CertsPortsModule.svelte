@@ -53,7 +53,11 @@
     {/if}
     <h4>Portas em escuta no servidor</h4>
     {#if data.portas.length}
-      <p class="portas">{data.portas.join(' · ')}</p>
+      <div class="portas">
+        {#each data.portas as porta (porta)}
+          <span class="porta">{porta}</span>
+        {/each}
+      </div>
     {:else}
       <p class="muted">Nenhuma porta encontrada.</p>
     {/if}
@@ -66,7 +70,8 @@
 <style>
   h4 { margin: 0.5rem 0 0.25rem; font-size: 14px; }
   .lista { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
-  .portas { font-family: ui-monospace, monospace; overflow-wrap: anywhere; margin: 0; }
+  .portas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .porta { font-family: ui-monospace, monospace; font-size: 13px; padding: 3px 8px; border-radius: 8px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
   .muted { font-size: 13px; color: var(--vl-text-muted); margin: 0; }
   .msg-warn { color: var(--vl-amber); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
