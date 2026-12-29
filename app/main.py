@@ -3450,7 +3450,7 @@ def preview_publish(req: PublishRequest):
     compose = _build_app_compose(req)
     checked = _check_compose(req, compose)
     if checked["errors"]:
-        return {"compose": compose, "data_warning": None, "risks": [], "images": [], **checked}
+        return {"compose": compose, "data_warning": None, "risks": [], "images": [], "changes": [], **checked}
     client = _registry_client()
     images = compose_check.images(compose)
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -3460,8 +3460,18 @@ def preview_publish(req: PublishRequest):
         "data_warning": _publish_data_warning(req),
         "risks": app_options.risks(compose, req.app_id),
         "images": states,
+        "changes": _publish_changes(req.app_id, compose),
         **checked,
     }
+
+
+def _publish_changes(app_id: str, compose: str) -> list[str]:
+    """O que muda em relação ao compose gravado no Git, para a pessoa ver antes de aplicar. App novo não tem versão anterior."""
+    try:
+        current = _run_git(["show", f"HEAD:{APPS_DIR}/{app_id}/docker-compose.yml"], cwd=REPO_DIR)
+    except HTTPException:
+        return []
+    return version_notes.changes(current, compose)
 
 
 def _network_exists(name: str) -> bool:

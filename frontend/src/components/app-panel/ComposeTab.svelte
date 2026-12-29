@@ -102,6 +102,14 @@
       <p class="ok" role="status">Conferido. Sem erros nem avisos.</p>
     {/if}
     {#if checked.data_warning?.message}<p class="warn">{checked.data_warning.message}</p>{/if}
+    {#if checked.changes?.length}
+      <div class="changes" aria-label="O que muda em relação à versão gravada">
+        <p>O que muda em relação à versão gravada no Git:</p>
+        <ul>{#each checked.changes as item}<li>{item}</li>{/each}</ul>
+      </div>
+    {:else if !checked.errors.length}
+      <p class="hint">Sem diferença em relação à versão gravada no Git (ou app novo).</p>
+    {/if}
   {/if}
 
   <div class="actions">
