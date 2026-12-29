@@ -50,6 +50,7 @@ from deploys import DeployTracker
 import disk_usage
 import history
 import home_layout
+import feeds
 import home_widgets
 import importer
 import host_admin
@@ -2492,7 +2493,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2580,6 +2581,18 @@ async def widgets_weather(widget_id: str, request: Request):
     try:
         return await weather.forecast(item["place"]["lat"], item["place"]["lon"])
     except weather.WeatherError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/feed")
+async def widgets_feed(widget_id: str, request: Request):
+    """O endereço vem do widget salvo, não da requisição."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "feed":
+        raise HTTPException(status_code=404, detail="Este widget não mostra um feed.")
+    try:
+        return await feeds.read(item["url"])
+    except feeds.FeedError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 
 
