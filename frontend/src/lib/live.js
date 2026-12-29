@@ -47,6 +47,8 @@ export const me = live(() => api('/api/auth/me'), 60000);
 export const isAdmin = derived(me, ($m) => $m.data?.role === 'admin');
 export const health = live(() => api('/api/health'), 60000);
 export const appBackups = live(() => api('/api/app-backups'), 60000);
+export const backups = live(() => api('/api/backups'), 60000);
+export const network = live(() => api('/api/network'), 5000);
 export const apps = live(() => api('/api/apps'), 30000);
 
 // Detalhe GitOps de um app: cria a store sob demanda, uma por nome.
