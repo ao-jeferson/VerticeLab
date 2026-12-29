@@ -174,9 +174,9 @@
   $: missingImages = (check?.images ?? []).filter((i) => i.state === 'missing');
   // Instalação só por IP: sem subdomínio nem rota, cada app recebe uma porta do servidor.
   $: byIp = list?.domain === '';
-  // O Authelia é opcional: só vira uma escolha quando está ligado neste servidor.
+  // O Authelia nunca bloqueia a instalação: sem ele ligado, o app sai sem o login dele, e o servidor avisa.
   $: noAuthelia = !byIp && list?.authelia === false;
-  $: if ((byIp || noAuthelia) && form && form.auth_mode !== 'public') form.auth_mode = 'public';
+  $: if (byIp && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   // Com domínio, o container no ar não basta: o endereço pode levar a outro servidor.
   $: checksAddress = installed && !byIp && !!result?.url?.startsWith('https://');
   $: host = form ? `${routeName(form.subdomain, list?.domain ?? '') || app.id}.${list?.domain ?? 'seu domínio'}` : '';
@@ -394,7 +394,6 @@
             <label>Nome<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? 'seu domínio'}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
             <small class="st-muted">Vazio usa a rota padrão. Só o nome: o domínio {list?.domain ?? 'do servidor'} já é colocado sozinho.</small>
           </fieldset>
-          {#if !noAuthelia}
           <label>Acesso
             <select class="vl-select" bind:value={form.auth_mode}>
               <option value="auth">Com login (Authelia)</option>
@@ -402,14 +401,13 @@
             </select>
           </label>
           {/if}
-          {/if}
         </div>
         <p class="st-muted">
           {#if byIp}
             Sem domínio, o app abre pelo IP do servidor em uma porta livre ou na que você escolher, sem tela de login na frente. O endereço aparece ao publicar.
           {:else}
           {$t('store.addressLabel')} <code>{host}</code>.
-{form.auth_mode === 'auth' ? 'Quem abrir passa antes pela tela de login do Authelia.' : 'Quem tem o endereço chega à tela do app.'}
+{form.auth_mode === 'auth' && noAuthelia ? 'O Authelia não está ligado: o app será publicado sem o login dele.' : form.auth_mode === 'auth' ? 'Quem abrir passa antes pela tela de login do Authelia.' : 'Quem tem o endereço chega à tela do app.'}
           {/if}
         </p>
         {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar requisições (rate limit)</label>{/if}
