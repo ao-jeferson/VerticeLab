@@ -19,6 +19,7 @@ Versão candidata. Traz um Início que você organiza (arrastar, largura, cards 
 - **Trello:** cartões de uma lista.
 - **Uptime Kuma:** status dos monitores.
 - **Servidor Minecraft:** status do servidor.
+- **Calendário (.ics):** próximos eventos de um calendário publicado em formato .ics.
 
 **Loja**
 - **Volumes:** escolha onde instalar o app e onde ficam os dados.
@@ -57,6 +58,7 @@ Versão candidata. Traz um Início que você organiza (arrastar, largura, cards 
 ### Limitações conhecidas
 - **Não conferida numa VM:** esta versão foi verificada com a bateria automática de testes (backend e painel) e com o build do painel. A instalação limpa na VM ainda falta.
 - **Widget do GitHub:** a última versão de um repositório ainda não entrou nesta versão.
+- **Widgets RSS, Minecraft, Uptime Kuma e Calendário:** feitos com testes e CI verdes, sem teste contra serviço real nem na VM. Conferir pelo update do homelab.
 - **Comparar variáveis do infra:** ainda não entrou nesta versão.
 
 ## Não lançado
