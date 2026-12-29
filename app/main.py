@@ -30,6 +30,7 @@ import alerts
 import app_address
 import app_backup
 import app_data
+import app_login
 import app_options
 import app_problems
 import app_protection
@@ -238,6 +239,7 @@ class PublishRequest(BaseModel):
     accept_data_loss: bool = False
     options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
     accept_image: bool = False  # imagem que o registro não mostrou, como uma privada
+    login_password: Optional[str] = None  # senha do VerticeLab, só com login_mode "panel"; não é gravada nem registrada
     accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
     install_volume: str = ""  # volume do servidor onde o app fica; vazio é /srv/stacks
     data_volume: Optional[str] = None  # volume dos dados; None segue o de instalação
@@ -3165,6 +3167,8 @@ def _commit_and_push(message: str) -> None:
 
 
 def _validate_publish_request(req: PublishRequest) -> None:
+    if req.options and req.options.login_mode == "panel" and not app_login.supports(req.app_id):
+        raise HTTPException(status_code=400, detail="Este app não tem login que aceite a senha do VerticeLab. Escolha o login próprio.")
     if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
         raise HTTPException(status_code=400, detail="O Authelia não está ligado neste servidor, e o app não abriria. Escolha o acesso sem login.")
     # app_id vira nome de pasta (App/<app_id>) e de container: aceita só o padrão seguro.
@@ -3626,6 +3630,12 @@ def _check_variables(req: PublishRequest, compose: str, checked: dict) -> None:
 @app.post("/api/publish")
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
+    if req.options and req.options.login_mode == "panel":
+        _confirm_admin(request, req.login_password or "")  # só o administrador digitando a senha dele entra no app
+        try:
+            req.options.env = [*req.options.env, *app_login.secret_env(req.app_id, req.login_password or "")]
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
     _refuse_during_backup(req.app_id)
     with _repo_lock:
         # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
