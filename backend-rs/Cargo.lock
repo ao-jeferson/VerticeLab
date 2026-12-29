@@ -1786,6 +1786,7 @@ dependencies = [
  "serde_json",
  "subtle",
  "tokio",
+ "url",
 ]
 
 [[package]]
