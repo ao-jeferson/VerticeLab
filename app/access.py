@@ -30,7 +30,7 @@ USER_ROUTES = {
     # Só o que é da própria conta: senha, idioma, papel de parede, widgets e layout do Início e o push deste navegador.
     "POST": ("/api/auth/password", "/api/auth/language", "/api/wallpapers", "/api/notifications/push/subscribe",
              "/api/widgets", "/api/auth/totp/setup", "/api/auth/totp/enable", "/api/auth/totp/disable"),
-    "PUT": ("/api/widgets/order", "/api/widgets/{}/place", "/api/widgets/{}/note", "/api/widgets/{}/span", "/api/home-layout"),
+    "PUT": ("/api/widgets/order", "/api/widgets/{}/place", "/api/widgets/{}/note", "/api/widgets/{}/span", "/api/widgets/{}/tasks", "/api/home-layout"),
     "DELETE": ("/api/wallpapers/{}", "/api/widgets/{}"),
 }
 
