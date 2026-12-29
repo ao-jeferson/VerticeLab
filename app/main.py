@@ -4555,7 +4555,7 @@ def auth_me(request: Request):
         "username": user["username"],
         "must_change_password": user["must_change_password"],
         "role": authn.user_role(record),
-        "language": record.get("language", authn.DEFAULT_LANGUAGE),
+        "language": record.get("language", authn.LEGACY_LANGUAGE),
     }
 
 
@@ -4681,6 +4681,7 @@ class SetupAccountRequest(BaseModel):
     username: str
     password: str
     current: str = ""  # senha atual, para corrigir a conta ao voltar à primeira etapa
+    language: str = ""  # idioma escolhido no início do assistente (vazio: inglês)
 
 
 @app.get("/api/setup/status")
@@ -4711,12 +4712,12 @@ def setup_create_account(req: SetupAccountRequest, request: Request, response: R
     previous = ""
     try:
         if authn.is_first_run():
-            authn.create_first_admin(username, req.password)
+            authn.create_first_admin(username, req.password, req.language or authn.DEFAULT_LANGUAGE)
         else:
             actor = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
             if not actor or not _is_admin(request):
                 raise PermissionError
-            authn.replace_first_admin(actor["username"], req.current, username, req.password)
+            authn.replace_first_admin(actor["username"], req.current, username, req.password, req.language)
             previous = req.current
     except PermissionError:
         raise HTTPException(status_code=409, detail="Administrador já criado. Entre no painel.")
@@ -5138,6 +5139,7 @@ class UserCreateRequest(BaseModel):
     username: str
     password: str
     role: str = "user"
+    language: str = ""  # vazio: inglês, o idioma padrão de conta nova
 
 
 class LanguageRequest(BaseModel):
@@ -5156,7 +5158,7 @@ def users_create(req: UserCreateRequest, request: Request):
     if authn.user_role(authn.get_user(actor["username"]) or {}) != "admin":
         raise HTTPException(status_code=403, detail="Só administradores criam usuários.")
     try:
-        authn.create_user(req.username.strip(), req.password, req.role)
+        authn.create_user(req.username.strip(), req.password, req.role, req.language or authn.DEFAULT_LANGUAGE)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("usuários", f"usuário criado: {req.username.strip()} ({req.role})")

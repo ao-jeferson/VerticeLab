@@ -5,7 +5,7 @@
   // Cloudflare, Komodo e Kopia com o domínio e o token salvos aqui.
   import { createEventDispatcher, onDestroy } from 'svelte';
   import { api, apiPost } from '../lib/api.js';
-  import { t } from '../lib/i18n.js';
+  import { t, locale, setLocale, LANGUAGES } from '../lib/i18n.js';
   import { tunnelView } from '../lib/tunnel.js';
   import VersionTag from './VersionTag.svelte';
   import BrandMark from './BrandMark.svelte';
@@ -118,7 +118,7 @@
     busy = true;
     try {
       // Cria o administrador e já abre a sessão: as próximas etapas usam o cookie.
-      await apiPost('/api/setup/account', { username: adminUser.trim(), password: next, current });
+      await apiPost('/api/setup/account', { username: adminUser.trim(), password: next, current, language: $locale });
       current = next = repeat = '';
       hasAccount = true;
       advance(1);
@@ -305,6 +305,11 @@
     <form class="wiz-form" on:submit|preventDefault={saveAccount}>
       {#if hasAccount}<p class="muted">O administrador já existe. Para trocar o usuário ou a senha, informe também a senha atual.</p>{:else}
       <p class="muted">Crie o administrador do painel. Esta conta entra no VerticeLab depois da configuração. A mesma senha vale no Komodo e no Kopia, com o usuário <strong>admin</strong>.</p>{/if}
+      <label class="field">{$t('wizard.language')}
+        <select class="vl-input" value={$locale} on:change={(e) => setLocale(e.currentTarget.value)} disabled={busy}>
+          {#each Object.entries(LANGUAGES) as [code, name]}<option value={code}>{name}</option>{/each}
+        </select>
+      </label>
       <label class="field">Usuário <input class="vl-input" bind:value={adminUser} autocomplete="username" required /></label>
       {#if hasAccount}<label class="field">Senha atual <input class="vl-input" type="password" bind:value={current} autocomplete="current-password" required /></label>{/if}
       <label class="field">{hasAccount ? 'Senha nova' : 'Senha'} <input class="vl-input" type="password" bind:value={next} autocomplete="new-password" required /></label>
