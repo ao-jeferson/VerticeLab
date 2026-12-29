@@ -10,7 +10,7 @@
   import { splitPlatform } from '../../../lib/stacks.js';
   import PlatformStack from '../../../components/PlatformStack.svelte';
 
-  // {$t('services.groups')} salvos na API. Não confundir com `groups`, os nomes de grupo escolhidos neste navegador.
+  // Grupos salvos na API. Não confundir com `groups`, os nomes de grupo escolhidos neste navegador.
   let savedGroups = [];
   let msg = '';
   let msgError = false;
@@ -19,14 +19,14 @@
     try { savedGroups = (await api('/api/groups')).groups; } catch { savedGroups = []; }
   }
 
-  // {$t('services.groupField')}: cria a rede Docker e conecta os containers do grupo a ela.
+  // Grupo: cria a rede Docker e conecta os containers do grupo a ela.
   async function createGroup(group, items) {
     msg = ''; msgError = false;
     const containers = items.filter((i) => i.kind === 'Container').map((i) => i.name);
     try {
       const r = await apiPost('/api/groups', { name: group, containers });
       const failed = r.failed.length ? ` Falharam: ${r.failed.map((f) => f.container).join(', ')}.` : '';
-      msg = `{$t('services.groupField')} ${r.name} criado na rede ${r.network} com ${r.connected.length} container(s).${failed}`;
+      msg = `${$t('services.groupField')} ${r.name} criado na rede ${r.network} com ${r.connected.length} container(s).${failed}`;
       await loadGroups();
     } catch (e) { msg = e.message; msgError = true; }
   }
