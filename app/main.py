@@ -2780,6 +2780,22 @@ def import_apply(req: ImportRequest, request: Request):
     return {"publicados": published, "falhas": failed}
 
 
+def _build_host_stacks() -> dict:
+    """Pastas de stack no host que têm compose.yaml. Vazio se o host não puder ser lido."""
+    script = 'for d in "$1"/*/; do [ -f "$d/compose.yaml" ] && basename "$d"; done; exit 0'
+    try:
+        result = host_helper.run(
+            ["sh", "-c", script, "sh", "/srv/stacks/stacks"],
+            timeout=60,
+            cap_add=("DAC_READ_SEARCH",),
+            volumes={"/srv/stacks": {"bind": "/srv/stacks", "mode": "ro"}},
+        )
+    except Exception:
+        return {"nomes": []}
+    nomes = [n for n in result.stdout.split() if app_removal.APP_ID_RE.fullmatch(n)]
+    return {"nomes": nomes}
+
+
 @app.get("/api/apps")
 def list_apps():
     """Apps conhecidos: pastas de stacks no repositório GitOps e containers rodando no Docker.
@@ -2790,11 +2806,9 @@ def list_apps():
     running = {c["name"]: c for c in containers}
     apps: dict[str, dict] = {}
 
-    stacks_dir = REPO_DIR / APPS_DIR
-    if stacks_dir.is_dir():
-        for folder in sorted(stacks_dir.iterdir()):
-            if (folder / "docker-compose.yml").exists():
-                apps[folder.name] = {"name": folder.name, "source": "git"}
+    # Stacks que o Komodo gravou no servidor (/srv/stacks/stacks), lidos do host: não do clone dentro do painel.
+    for nome in _cached_sync("host_stacks", 30, _build_host_stacks).get("nomes", []):
+        apps[nome] = {"name": nome, "source": "git"}
 
     # Containers entram pelo próprio nome: é com ele que /api/apps/{name}/gitops acha o container.
     for c in containers:
