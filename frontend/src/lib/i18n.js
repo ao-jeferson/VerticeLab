@@ -237,6 +237,9 @@ const DICT = {
     'wiz.token.stored': 'salvo',
     'wiz.token.notSet': 'não configurado',
     'wiz.tunnel.publish': 'Publique esse endereço no túnel, na Cloudflare, com o serviço',
+    'users.username': 'Nome de usuário',
+    'users.password': 'Senha (mínimo 3 caracteres)',
+    'settings.section.atualizar-apps': 'Atualizar apps',
   },
   en: {
     'wizard.language': 'Language',
@@ -470,6 +473,9 @@ const DICT = {
     'wiz.token.stored': 'saved',
     'wiz.token.notSet': 'not set',
     'wiz.tunnel.publish': 'Publish this address in the tunnel, in Cloudflare, with the service',
+    'users.username': 'Username',
+    'users.password': 'Password (at least 3 characters)',
+    'settings.section.atualizar-apps': 'Update apps',
   },
   es: {
     'wizard.language': 'Idioma',
@@ -703,6 +709,9 @@ const DICT = {
     'wiz.token.stored': 'guardado',
     'wiz.token.notSet': 'no configurado',
     'wiz.tunnel.publish': 'Publica esta dirección en el túnel, en Cloudflare, con el servicio',
+    'users.username': 'Nombre de usuario',
+    'users.password': 'Contraseña (mínimo 3 caracteres)',
+    'settings.section.atualizar-apps': 'Actualizar apps',
   },
 };
 

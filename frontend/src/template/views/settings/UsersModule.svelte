@@ -1,21 +1,21 @@
 <script>
   import { Users, Plus, Trash2 } from 'lucide-svelte';
   import { apiPost } from '../../../lib/api.js';
-  import { t } from '../../../lib/i18n.js';
+  import { t, LANGUAGES } from '../../../lib/i18n.js';
   import Loading from '../../../components/Loading.svelte';
   export let users = [];
   export let me = null;
   export let onChange = () => {};
   export let onError = () => {};
 
-  const ROLE_LABEL = { admin: 'Administrador', user: 'Usuário' };
-  let newUser = '', newPass = '', newRole = 'user', busy = '';
+  $: ROLE_LABEL = { admin: $t('role.admin'), user: $t('role.user') };
+  let newUser = '', newPass = '', newRole = 'user', newLang = 'en', busy = '';
 
   async function addUser() {
     busy = 'add';
     try {
-      const list = await apiPost('/api/users', { username: newUser.trim(), password: newPass, role: newRole });
-      newUser = ''; newPass = ''; newRole = 'user';
+      const list = await apiPost('/api/users', { username: newUser.trim(), password: newPass, role: newRole, language: newLang });
+      newUser = ''; newPass = ''; newRole = 'user'; newLang = 'en';
       onChange(list);
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
@@ -51,11 +51,14 @@
     {/each}
   </div>
   <form class="user-form" on:submit|preventDefault={addUser}>
-    <input class="vl-input" placeholder="Nome de usuário" bind:value={newUser} required />
-    <input class="vl-input" type="password" placeholder="Senha (mínimo 3 caracteres)" bind:value={newPass} autocomplete="new-password" required />
-    <select class="vl-input" bind:value={newRole}>
-      <option value="user">Usuário</option>
-      <option value="admin">Administrador</option>
+    <input class="vl-input" placeholder={$t('users.username')} bind:value={newUser} required />
+    <input class="vl-input" type="password" placeholder={$t('users.password')} bind:value={newPass} autocomplete="new-password" required />
+    <select class="vl-input" bind:value={newRole} aria-label={$t('settings.users.role')}>
+      <option value="user">{$t('role.user')}</option>
+      <option value="admin">{$t('role.admin')}</option>
+    </select>
+    <select class="vl-input" bind:value={newLang} aria-label={$t('settings.language')}>
+      {#each Object.entries(LANGUAGES) as [code, name]}<option value={code}>{name}</option>{/each}
     </select>
     <button class="vl-btn vl-btn-primary" type="submit" disabled={!!busy}>{#if busy === 'add'}<Loading inline />{:else}<Plus size={14} />{/if} {$t('settings.users.add')}</button>
   </form>
