@@ -60,6 +60,7 @@ class AccessTest(unittest.TestCase):
             ("POST", "/api/widgets"), ("POST", "/api/auth/totp/setup"), ("POST", "/api/auth/totp/enable"),
             ("POST", "/api/auth/totp/disable"), ("PUT", "/api/widgets/order"), ("PUT", "/api/widgets/{widget_id}/place"),
             ("PUT", "/api/widgets/{widget_id}/note"), ("PUT", "/api/widgets/{widget_id}/span"),
+            ("PUT", "/api/widgets/{widget_id}/tasks"),
             ("DELETE", "/api/widgets/{widget_id}"),
             ("PUT", "/api/home-layout"),
         })
