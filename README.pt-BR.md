@@ -201,4 +201,4 @@ Veja [Atualizar o VerticeLab](docs/GUIA_PRODUCAO.md#7-atualizar-o-verticelab), n
 - [Testes de ponta a ponta](e2e/README.md)
 
 ## Licença
-[GNU AGPL-3.0](LICENSE). Você pode usar, modificar e vender o VerticeLab. Se distribuir uma versão modificada ou oferecê-la em rede, precisa disponibilizar o código dela sob a mesma licença.
+[MIT](LICENSE). Você pode usar, copiar, modificar e vender o VerticeLab, inclusive em produtos fechados, desde que mantenha o aviso de copyright e a licença.
