@@ -4581,6 +4581,10 @@ def auth_login(req: LoginRequest, request: Request, response: Response, tasks: B
         _log_activity("auth", f"login falhou para '{username[:40]}' de {ip}")
         raise HTTPException(status_code=401, detail="Usuário ou senha inválidos.")
     authn.clear_failures(ip)
+    if authn.totp_enabled(user["username"]):
+        # Senha certa, mas falta o código do app: nenhuma sessão ainda.
+        _log_activity("auth", f"senha aceita para {user['username']}, aguardando segundo fator ({ip})")
+        return {"status": "totp_required", "pending": authn.create_pending_login(user["username"])}
     token = authn.create_session(user["username"])
     response.set_cookie(
         authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
@@ -4588,6 +4592,78 @@ def auth_login(req: LoginRequest, request: Request, response: Response, tasks: B
     _log_activity("auth", f"login de {user['username']} ({ip})")
     tasks.add_task(_sync_panels, user["username"], req.password)
     return user
+
+
+class TotpLoginRequest(BaseModel):
+    pending: str = Field(max_length=200)
+    code: str = Field(max_length=32)
+
+
+class TotpCodeRequest(BaseModel):
+    code: str = Field(max_length=32)
+
+
+class TotpDisableRequest(BaseModel):
+    password: str = Field(max_length=500)
+
+
+@app.post("/api/auth/login/totp")
+def auth_login_totp(req: TotpLoginRequest, request: Request, response: Response):
+    """Segunda etapa do login de uma conta com segundo fator. Aceita código do app ou de recuperação."""
+    ip = _client_ip(request)
+    if authn.is_locked(ip):
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Aguarde 5 minutos.")
+    username = authn.take_pending_login(req.pending, req.code)
+    if not username:
+        authn.register_failure(ip)
+        _log_activity("auth", f"segundo fator recusado ({ip})")
+        raise HTTPException(status_code=401, detail="Código inválido ou expirado. Volte e entre de novo.")
+    authn.clear_failures(ip)
+    token = authn.create_session(username)
+    response.set_cookie(
+        authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
+    )
+    _log_activity("auth", f"login de {username} com segundo fator ({ip})")
+    record = authn.get_user(username) or {}
+    return {"username": username, "must_change_password": bool(record.get("must_change_password")), "role": authn.user_role(record)}
+
+
+@app.get("/api/auth/totp")
+def auth_totp_status(request: Request):
+    user = _require_session(request)
+    return {"enabled": authn.totp_enabled(user["username"])}
+
+
+@app.post("/api/auth/totp/setup")
+def auth_totp_setup(request: Request):
+    user = _require_session(request)
+    try:
+        secret, uri = authn.totp_begin_setup(user["username"])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"secret": secret, "uri": uri}
+
+
+@app.post("/api/auth/totp/enable")
+def auth_totp_enable(req: TotpCodeRequest, request: Request):
+    user = _require_session(request)
+    try:
+        recovery = authn.totp_confirm_setup(user["username"], req.code)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("auth", f"segundo fator ativado para {user['username']}")
+    return {"recovery_codes": recovery}
+
+
+@app.post("/api/auth/totp/disable")
+def auth_totp_disable(req: TotpDisableRequest, request: Request):
+    user = _require_session(request)
+    try:
+        authn.totp_disable(user["username"], req.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("auth", f"segundo fator desativado para {user['username']}")
+    return {"status": "ok"}
 
 
 @app.get("/api/auth/me")

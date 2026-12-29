@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+import totp as _totp
+
 AUTH_FILE = Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))
 SESSIONS_FILE = Path(os.getenv("VERTICELAB_SESSIONS_FILE", "/var/lib/verticelab/sessions.json"))
 SESSION_COOKIE = "vl_session"
@@ -435,3 +437,123 @@ def confirm_recovery(username: str, code: str, new_password: str) -> None:
         for key in [k for k, (u, _) in _sessions.items() if u == username]:
             _sessions.pop(key, None)
         _save_sessions()
+
+
+# ---------- Segundo fator (TOTP), opcional por conta ----------
+# A conta guarda "totp" só depois de confirmar o primeiro código. Antes disso, o segredo fica em
+# "totp_pending". Os códigos de recuperação são guardados em hash (scrypt), uso único.
+PENDING_TTL = 300  # segundos entre a senha certa e o código do app
+PENDING_MAX_ATTEMPTS = 5
+RECOVERY_CODES = 8
+_pending_login: dict[str, dict] = {}  # sha256(token) -> {"user", "expires", "attempts"}
+
+
+def totp_enabled(username: str) -> bool:
+    user = get_user(username)
+    return bool(user and user.get("totp"))
+
+
+def totp_begin_setup(username: str) -> tuple[str, str]:
+    """Gera um segredo novo, ainda não ativo. Devolve (segredo, endereço otpauth)."""
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(username)
+        if user is None:
+            raise KeyError(username)
+        if user.get("totp"):
+            raise ValueError("O segundo fator já está ativo nesta conta.")
+        secret = _totp.generate_secret()
+        user["totp_pending"] = secret
+        _write_store(store)
+    return secret, _totp.otpauth_uri(secret, username)
+
+
+def totp_confirm_setup(username: str, code: str) -> list[str]:
+    """Ativa o segundo fator se o código bater com o segredo pendente. Devolve os códigos de recuperação
+    uma única vez; depois só o hash fica guardado."""
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(username)
+        if user is None:
+            raise KeyError(username)
+        secret = user.get("totp_pending")
+        if not secret:
+            raise ValueError("Comece a configuração antes de confirmar o código.")
+        counter = _totp.verify(secret, code)
+        if counter is None:
+            raise ValueError("Código inválido. Confira o horário do celular e tente de novo.")
+        recovery = [secrets.token_hex(4) + "-" + secrets.token_hex(4) for _ in range(RECOVERY_CODES)]
+        user["totp"] = {
+            "secret": secret,
+            "last_counter": counter,
+            "recovery": [hash_password(code_) for code_ in recovery],
+        }
+        user.pop("totp_pending", None)
+        _write_store(store)
+    return recovery
+
+
+def totp_disable(username: str, password: str) -> None:
+    """Desativa o segundo fator. Pede a senha atual, para que uma sessão roubada não desligue a proteção."""
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(username)
+        if user is None:
+            raise KeyError(username)
+        if not verify_password(password, user["password"]):
+            raise ValueError("Senha atual incorreta.")
+        user.pop("totp", None)
+        user.pop("totp_pending", None)
+        _write_store(store)
+
+
+def check_second_factor(username: str, code: str) -> bool:
+    """Aceita um código do app (uma vez só) ou um código de recuperação (uma vez só)."""
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(username)
+        totp_data = (user or {}).get("totp")
+        if not totp_data:
+            return False
+        counter = _totp.verify(totp_data["secret"], code, last_counter=int(totp_data.get("last_counter", -1)))
+        if counter is not None:
+            totp_data["last_counter"] = counter
+            _write_store(store)
+            return True
+        clean = (code or "").strip().lower()
+        for index, stored in enumerate(totp_data.get("recovery", [])):
+            if clean and verify_password(clean, stored):
+                del totp_data["recovery"][index]
+                _write_store(store)
+                return True
+        return False
+
+
+def create_pending_login(username: str) -> str:
+    """Token de uma etapa, enquanto a senha já foi aceita e falta o código do app."""
+    token = secrets.token_urlsafe(32)
+    now = time.time()
+    with _lock:
+        for key in [k for k, v in _pending_login.items() if v["expires"] <= now]:
+            _pending_login.pop(key, None)
+        _pending_login[_key(token)] = {"user": username, "expires": now + PENDING_TTL, "attempts": 0}
+    return token
+
+
+def take_pending_login(token: Optional[str], code: str) -> Optional[str]:
+    """Confere o código no token de uma etapa. Devolve o usuário se valer, e apaga o token."""
+    if not token:
+        return None
+    with _lock:
+        item = _pending_login.get(_key(token))
+        if not item or item["expires"] <= time.time():
+            _pending_login.pop(_key(token), None)
+            return None
+        username = item["user"]
+        if check_second_factor(username, code):
+            _pending_login.pop(_key(token), None)
+            return username
+        item["attempts"] += 1
+        if item["attempts"] >= PENDING_MAX_ATTEMPTS:
+            _pending_login.pop(_key(token), None)
+        return None
