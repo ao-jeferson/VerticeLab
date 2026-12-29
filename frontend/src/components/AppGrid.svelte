@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../lib/i18n.js';
   // Grade de apps com filtro por nome e estado, modo compacto e grupos (containers com nome).
   // Organizar: arrastar cards entre grupos e reordenar grupos; setas e campo Grupo servem ao teclado.
   import { onMount } from 'svelte';
