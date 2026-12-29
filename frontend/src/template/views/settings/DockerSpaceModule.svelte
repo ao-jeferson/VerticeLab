@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   import { onMount } from 'svelte';
   import { HardDrive } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -36,16 +37,16 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><HardDrive size={16} /> Espaço do Docker</h3></div>
+  <div class="panel-head"><h3><HardDrive size={16} /> {$t('docker.title')}</h3></div>
   {#if failed}
-    <p class="msg-error" role="alert">Não foi possível ler o espaço usado pelo Docker.</p>
-    <div><button class="vl-btn" on:click={load}>Tentar de novo</button></div>
+    <p class="msg-error" role="alert">{$t('docker.error')}</p>
+    <div><button class="vl-btn" on:click={load}>{$t('common.retry')}</button></div>
   {:else if !usage}
-    <Loading inline text="Calculando o espaço usado…" />
+    <Loading inline text={$t('docker.calculating')} />
   {:else}
     <p>As imagens ocupam {size(usage.total)}. Volumes e containers não são apagados, nem os parados.</p>
     <ul>
-      <li><span>Cache de build</span><span class="muted">{size(usage.cache)}</span></li>
+      <li><span>{$t('docker.buildCache')}</span><span class="muted">{size(usage.cache)}</span></li>
       <li><span>Sobras de imagens antigas ({usage.leftovers.count})</span><span class="muted">{size(usage.leftovers.size)}</span></li>
       <li>
         <label><input type="checkbox" bind:checked={unusedImages} disabled={!usage.unused.length} /> Imagens que nenhum container usa ({usage.unused.length})</label>
@@ -53,22 +54,22 @@
       </li>
     </ul>
     {#if usage.unused.length}
-      <details><summary>Ver imagens sem uso</summary>
+      <details><summary>{$t('docker.unusedImages')}</summary>
         <ul class="images">{#each usage.unused as i (i.name)}<li><span>{i.name}</span><span class="muted">{size(i.size)}</span></li>{/each}</ul>
       </details>
     {/if}
     {#if message}<p class="msg-ok" role="status">{message}</p>{/if}
-    <div><button class="vl-btn" on:click={() => { asking = true; error = ''; message = ''; }}>Limpar</button></div>
+    <div><button class="vl-btn" on:click={() => { asking = true; error = ''; message = ''; }}>{$t('common.clean')}</button></div>
   {/if}
 </div>
 
 {#if asking}
   <PasswordDialog
-    title="Limpar o Docker"
+    title={$t('docker.clean')}
     text={unusedImages
-      ? 'Apaga o cache, as sobras e as imagens sem uso. Voltar um app a uma versão antiga vai baixar a imagem de novo. Imagens criadas neste servidor precisam ser recriadas.'
-      : 'Apaga o cache de build e as sobras de imagens antigas. A próxima atualização do painel demora mais.'}
-    button="Limpar agora" {busy} {error} onConfirm={clean} onCancel={() => (asking = false)} />
+      ? $t('docker.cleanHelp')
+      : $t('docker.buildHelp')}
+    button={$t('clean.now')} {busy} {error} onConfirm={clean} onCancel={() => (asking = false)} />
 {/if}
 
 <style>

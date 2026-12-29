@@ -62,3 +62,12 @@ test('IP repetido aparece como duplicado; IP vazio não conta', () => {
   ]);
   assert.deepEqual([...dups], ['192.168.0.10']);
 });
+
+import { portCount } from './network-diagram.js';
+
+test('fileira de portas tem 8, 16 ou 24 conforme a maior porta usada', () => {
+  const sw = dev('switch', '', 'switch');
+  assert.equal(portCount([sw], sw), 8);
+  assert.equal(portCount([sw, { ...dev('aaaaaa', 'switch'), port: 9 }], sw), 16);
+  assert.equal(portCount([sw, { ...dev('aaaaaa', 'switch'), port: 40 }], sw), 24);
+});
