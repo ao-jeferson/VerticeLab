@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 TMP = tempfile.TemporaryDirectory()
 os.environ["VERTICELAB_HOST_INFRA"] = str(Path(TMP.name) / "VerticeLab" / "infra")
 os.environ["VERTICELAB_DATA_DIR"] = str(Path(TMP.name) / "dados")
+(Path(TMP.name) / "dados").mkdir(parents=True, exist_ok=True)
 
 import panel_update  # noqa: E402
 import panel_updater  # noqa: E402
