@@ -1,6 +1,6 @@
 # VerticeLab
 
-**Idioma:** [English](README.md) · Português (Brasil)
+**Idioma:** [English](README.md)  ·  **Site:** https://www.hadestech.com.br/verticelab · Português (Brasil)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**.
 
