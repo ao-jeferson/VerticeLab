@@ -49,6 +49,8 @@ class Device(BaseModel):
 
 class Options(BaseModel):
     env: list[EnvVar] = []
+    # "panel": a senha do VerticeLab também entra no app (só apps em app_login.LOGIN_VARS). "own": login próprio do app.
+    login_mode: Literal["panel", "own"] = "own"
     host_port: Optional[int] = Field(default=None, ge=1, le=65535)  # sem domínio; None escolhe uma livre
     ports: list[Port] = []  # além da porta principal
     host_folders: list[HostFolder] = []

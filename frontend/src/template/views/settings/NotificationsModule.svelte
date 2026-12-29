@@ -60,7 +60,7 @@
     finally { busy = ''; }
   }
 
-  // {$t('notif.user')} comum só ativa o push do próprio navegador: os canais são do administrador.
+  // Usuário comum só ativa o push do próprio navegador: os canais são do administrador.
   $: if ($isAdmin && !cfg) { loading = true; load(); }
 </script>
 
