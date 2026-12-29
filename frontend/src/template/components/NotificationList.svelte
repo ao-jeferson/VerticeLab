@@ -40,9 +40,8 @@
         {#if removable.length > 1 && removable.includes(n)}<input type="checkbox" aria-label={`Marcar ${n.text}`} value={n.id} bind:group={selected} disabled={busy} />{/if}
         <span class="notif-icon" aria-hidden="true"><svelte:component this={ICONS[type] ?? Info} size={14} /></span>
         <span class="notif-body">
-          <span class="notif-type">{TYPE_LABELS[type] ?? 'Informação'}</span>
           <span class="notif-text">{n.text}</span>
-          {#if n.time}<time>{formatWhen(n.time)}</time>{/if}
+          <span class="notif-meta">{TYPE_LABELS[type] ?? 'Informação'}{n.time ? ` · ${formatWhen(n.time)}` : ''}</span>
         </span>
         <button type="button" class="vl-icon-btn" aria-expanded={!!open[n.id]} aria-controls={`det-${n.id}`} aria-label={`Ver detalhes: ${n.text}`} title="Detalhes" on:click={() => toggle(n.id)}>
           <ChevronDown size={14} class={open[n.id] ? 'turn' : ''} />
@@ -72,9 +71,8 @@
   .notif-row input { flex: none; margin: 4px 0 0; }
   .notif-icon { flex: none; margin-top: 2px; color: var(--tone, var(--vl-text-dim)); }
   .notif-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .notif-type { font-size: 11px; font-weight: 600; color: var(--tone, var(--vl-text-dim)); text-transform: uppercase; letter-spacing: 0.04em; }
   .notif-text { overflow-wrap: anywhere; color: var(--vl-text); }
-  .notif-body time { font-size: 11px; color: var(--vl-text-dim); }
+  .notif-meta { font-size: 11px; color: var(--tone, var(--vl-text-dim)); }
   :global(.notif-row .turn) { transform: rotate(180deg); }
   .notif-detail { margin: 8px 0 2px; display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; font-size: 12px; }
   .notif-detail dt { color: var(--vl-text-dim); }
