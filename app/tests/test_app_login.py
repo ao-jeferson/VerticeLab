@@ -46,6 +46,11 @@ class LoginIntegradoTest(unittest.TestCase):
         self.assertEqual(app_login.secret_env("vikunja", "segredo-x", "admin"), [])
         self.assertEqual(app_login.register_url("vikunja"), "http://vikunja:3456/api/v1/register")
 
+    def test_modo_atual_vem_das_variaveis_do_app(self):
+        self.assertEqual(app_login.mode_of("grafana", ["GF_SECURITY_ADMIN_PASSWORD"]), "panel")
+        self.assertEqual(app_login.mode_of("grafana", ["OUTRA"]), "own")
+        self.assertEqual(app_login.mode_of("vikunja", []), "own")
+
     def test_padrao_e_login_proprio(self):
         self.assertEqual(app_options.Options().login_mode, "own")
 

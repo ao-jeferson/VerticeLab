@@ -2960,6 +2960,9 @@ def app_install_options(name: str, request: Request):
     path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
     _ensure_apps_repo()
     current = app_options.read(path.read_text(encoding="utf-8"), name, _app_details(name).get("volumes", []), DOMAIN) if path.exists() else None
+    if current:
+        # O formulário reabre com o login atual: "panel" se a senha do VerticeLab está nas variáveis do app.
+        current["options"]["login_mode"] = app_login.mode_of(name, [e.get("name", "") for e in current["options"]["env"]])
     return {"published": current is not None, "current": current}
 
 
