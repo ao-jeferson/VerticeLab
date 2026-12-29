@@ -94,6 +94,10 @@ import registry
 import setup_store as setupdb
 import shortcuts
 import api.clima as clima
+from komodo_cliente import (  # cliente da API do Komodo, em app/komodo_cliente.py
+    KOMODO_API_KEY, KOMODO_API_SECRET, KOMODO_API_URL, KOMODO_SYNC_NAME,
+    _komodo_call, _komodo_call_sync, _komodo_configured, _komodo_headers,
+)
 import api.inicio as inicio
 from api.deps import (  # helpers de sessão, admin, atividade e cache (app/api/deps.py)
     _TTL_CACHE, _cached_async, _cached_sync, _is_error_payload, _ttl_get,
@@ -659,65 +663,6 @@ def get_system_sensors():
 # ---------- Komodo: cliente da API (X-API-KEY / X-API-SECRET) ----------
 # Paths documentados: POST {url}/read/<Tipo> e POST {url}/execute/<Tipo>, corpo = parâmetros.
 # Tipos usados: GetVersion, ListStacks (read) e DeployStack (execute).
-KOMODO_API_URL = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120").rstrip("/")
-KOMODO_API_KEY = os.getenv("KOMODO_API_KEY", "")
-KOMODO_API_SECRET = os.getenv("KOMODO_API_SECRET", "")
-KOMODO_SYNC_NAME = os.getenv("KOMODO_SYNC_NAME", "").strip()
-
-
-def _komodo_headers() -> Optional[dict]:
-    """API key do infra/.env, que o painel cria ou troca sem reiniciar; sem ela, a do ambiente."""
-    key, secret = admin_sync.stored_komodo_credentials()
-    if not (key and secret):
-        key, secret = KOMODO_API_KEY, KOMODO_API_SECRET
-    if not (key and secret):
-        return None
-    return {"X-API-KEY": key, "X-API-SECRET": secret}
-
-
-def _komodo_configured() -> bool:
-    return _komodo_headers() is not None
-
-
-async def _komodo_call(kind: str, type_name: str, params: Optional[dict] = None):
-    if kind not in ("read", "execute"):
-        raise ValueError("kind inválido")
-    if not _komodo_configured():
-        raise HTTPException(status_code=503, detail="Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET no infra/.env")
-    headers = _komodo_headers()
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            r = await client.post(f"{KOMODO_API_URL}/{kind}/{type_name}", headers=headers, json=params or {})
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Komodo inacessível em {KOMODO_API_URL}: {exc}")
-    if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"Komodo {type_name} falhou: HTTP {r.status_code} {r.text[:200]}")
-    try:
-        return r.json()
-    except Exception:
-        return r.text
-
-
-def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
-    """Mesma chamada de _komodo_call, para endpoints síncronos (publish usa git via subprocess)."""
-    if kind not in ("read", "execute"):
-        raise ValueError("kind inválido")
-    if not _komodo_configured():
-        raise HTTPException(status_code=503, detail="Komodo sem credenciais (KOMODO_API_KEY / KOMODO_API_SECRET)")
-    headers = _komodo_headers()
-    try:
-        with httpx.Client(timeout=15.0) as client:
-            r = client.post(f"{KOMODO_API_URL}/{kind}/{type_name}", headers=headers, json=params or {})
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Komodo inacessível em {KOMODO_API_URL}: {exc}")
-    if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"{type_name}: HTTP {r.status_code} {r.text[:200]}")
-    try:
-        return r.json()
-    except Exception:
-        return r.text
-
-
 def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = None, server: str = "") -> tuple[list[str], str]:
     """Após o push: RunSync, se KOMODO_SYNC_NAME estiver definido; senão, registra o app como Stack.
     Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo.
@@ -2780,6 +2725,22 @@ def import_apply(req: ImportRequest, request: Request):
     return {"publicados": published, "falhas": failed}
 
 
+def _build_host_stacks() -> dict:
+    """Pastas de stack no host que têm compose.yaml. Vazio se o host não puder ser lido."""
+    script = 'for d in "$1"/*/; do [ -f "$d/compose.yaml" ] && basename "$d"; done; exit 0'
+    try:
+        result = host_helper.run(
+            ["sh", "-c", script, "sh", "/srv/stacks/stacks"],
+            timeout=60,
+            cap_add=("DAC_READ_SEARCH",),
+            volumes={"/srv/stacks": {"bind": "/srv/stacks", "mode": "ro"}},
+        )
+    except Exception:
+        return {"nomes": []}
+    nomes = [n for n in result.stdout.split() if app_removal.APP_ID_RE.fullmatch(n)]
+    return {"nomes": nomes}
+
+
 @app.get("/api/apps")
 def list_apps():
     """Apps conhecidos: pastas de stacks no repositório GitOps e containers rodando no Docker.
@@ -2790,11 +2751,9 @@ def list_apps():
     running = {c["name"]: c for c in containers}
     apps: dict[str, dict] = {}
 
-    stacks_dir = REPO_DIR / APPS_DIR
-    if stacks_dir.is_dir():
-        for folder in sorted(stacks_dir.iterdir()):
-            if (folder / "docker-compose.yml").exists():
-                apps[folder.name] = {"name": folder.name, "source": "git"}
+    # Stacks que o Komodo gravou no servidor (/srv/stacks/stacks), lidos do host: não do clone dentro do painel.
+    for nome in _cached_sync("host_stacks", 30, _build_host_stacks).get("nomes", []):
+        apps[nome] = {"name": nome, "source": "git"}
 
     # Containers entram pelo próprio nome: é com ele que /api/apps/{name}/gitops acha o container.
     for c in containers:
