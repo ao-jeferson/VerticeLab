@@ -3195,8 +3195,6 @@ def _commit_and_push(message: str) -> None:
 def _validate_publish_request(req: PublishRequest) -> None:
     if req.options and req.options.login_mode == "panel" and not app_login.supports(req.app_id):
         raise HTTPException(status_code=400, detail="Este app não tem login que aceite a senha do VerticeLab. Escolha o login próprio.")
-    if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
-        raise HTTPException(status_code=400, detail="O Authelia não está ligado neste servidor, e o app não abriria. Escolha o acesso sem login.")
     # app_id vira nome de pasta (App/<app_id>) e de container: aceita só o padrão seguro.
     if not PUBLISH_ID_RE.fullmatch(req.app_id):
         raise HTTPException(status_code=400, detail="Identificador de app inválido")
@@ -3656,6 +3654,11 @@ def _check_variables(req: PublishRequest, compose: str, checked: dict) -> None:
 @app.post("/api/publish")
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
+    authelia_note = ""
+    if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
+        # O Authelia nunca impede a instalação: sem ele ligado, o app sai sem a proteção, com aviso.
+        req.auth_mode = "public"
+        authelia_note = "O Authelia não está ligado: o app foi publicado sem o login dele. Ligue o Authelia para proteger o acesso."
     if req.options and req.options.login_mode == "panel":
         _confirm_admin(request, req.login_password or "")  # só o administrador digitando a senha dele entra no app
         try:
@@ -3727,7 +3730,9 @@ def publish_app(req: PublishRequest, request: Request):
         msg += ". Sem domínio, o app abre direto pela porta"
     if folder_warning:
         msg += f". {folder_warning}"
-    return {"status": "published", "folder_warning": folder_warning, "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id}
+    if authelia_note:
+        msg = f"{msg}. {authelia_note}"
+    return {"status": "published", "folder_warning": folder_warning, "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id, "aviso": authelia_note}
 
 
 # ---------- Versões imutáveis dos apps (Git) ----------
