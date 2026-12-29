@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { Plus, Trash2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
-  import { layoutDiagram, groupColors, SPEED_WIDTH, NODE_W, NODE_H, GAP_X, GAP_Y } from '../../../lib/network-diagram.js';
+  import { layoutDiagram, groupColors, duplicateIps, SPEED_WIDTH, NODE_W, NODE_H, GAP_X, GAP_Y } from '../../../lib/network-diagram.js';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -17,12 +17,14 @@
   let saved = '[]';
   let busy = false;
   let selected = '';
+  let view = 'mapa';
   let draft = { name: '', kind: 'computer', ip: '', parent: '', group: '', speed: '', note: '' };
 
   $: layout = layoutDiagram(devices);
   $: colors = groupColors(devices);
   $: groups = [...colors.keys()];
   $: dirty = JSON.stringify(devices) !== saved;
+  $: dupIps = duplicateIps(devices);
   $: picked = devices.find((d) => d.id === selected) ?? null;
   $: usedKinds = [...new Set(devices.map((d) => d.kind))];
   $: nameOf = Object.fromEntries(devices.map((d) => [d.id, d.name]));
@@ -159,6 +161,29 @@
   {/if}
 
   {#if devices.length}
+    <div class="views" role="tablist" aria-label="Como ver">
+      <button type="button" role="tab" aria-selected={view === 'mapa'} class:active={view === 'mapa'} on:click={() => (view = 'mapa')}>Mapa</button>
+      <button type="button" role="tab" aria-selected={view === 'inventario'} class:active={view === 'inventario'} on:click={() => (view = 'inventario')}>Inventário</button>
+    </div>
+
+    {#if view === 'inventario'}
+      {#if dupIps.size}<p class="warn" role="alert">IP repetido: {[...dupIps].join(', ')}. Dois aparelhos não podem usar o mesmo endereço.</p>{/if}
+      <table class="inventory">
+        <thead><tr><th>Nome</th><th>Tipo</th><th>IP</th><th>Grupo</th><th>Depende de</th><th>Cabo</th></tr></thead>
+        <tbody>
+          {#each devices as d (d.id)}
+            <tr class:dup={d.ip && dupIps.has(d.ip)}>
+              <td>{d.name}</td>
+              <td>{kinds[d.kind] ?? d.kind}</td>
+              <td>{d.ip || '—'}</td>
+              <td>{d.group || '—'}</td>
+              <td>{d.parent ? nameOf[d.parent] ?? '—' : 'Ninguém (topo)'}</td>
+              <td>{d.speed || '—'}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {:else}
     <div class="diagram" role="img" aria-label="Diagrama com {devices.length} dispositivo(s)">
       <svg viewBox="0 0 {width} {height}" width={width} height={height}>
         {#each layout.edges as e (e.from + e.to)}
@@ -198,7 +223,8 @@
       {#each SPEEDS.filter((s) => devices.some((d) => d.speed === s)) as s (s)}<span><b class="line" style="height: {widthOf(s)}px"></b>{s}</span>{/each}
     </div>
 
-    {#if picked}
+    {/if}
+    {#if picked && view === 'mapa'}
       <dl class="detail" aria-live="polite">
         <div><dt>Nome</dt><dd>{picked.name}</dd></div>
         <div><dt>Tipo</dt><dd>{kinds[picked.kind] ?? picked.kind}</dd></div>
@@ -227,6 +253,14 @@
   .devices .kind { color: var(--vl-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pick { margin: 0; }
   .diagram { overflow-x: auto; }
+  .views { display: flex; gap: 6px; }
+  .views button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--vl-border); background: none; color: var(--vl-text-muted); cursor: pointer; }
+  .views button.active { background: var(--vl-accent-soft); color: var(--vl-accent-text); font-weight: 600; }
+  .warn { margin: 0; font-size: 13px; color: var(--vl-red); }
+  .inventory { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .inventory th, .inventory td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--vl-border); }
+  .inventory th { color: var(--vl-text-muted); font-weight: 600; font-size: 12px; }
+  .inventory tr.dup td { color: var(--vl-red); font-weight: 600; }
   svg { display: block; max-width: 100%; height: auto; }
   .link { fill: none; stroke: var(--vl-text-muted); stroke-width: 1.5; }
   .speed { font-size: 10px; fill: var(--vl-text-muted); }

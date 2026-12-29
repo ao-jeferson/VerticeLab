@@ -49,3 +49,16 @@ test('lista vazia tem uma coluna e um nível', () => {
   const r = layoutDiagram([]);
   assert.deepEqual([r.nodes, r.edges, r.columns, r.levels], [[], [], 1, 1]);
 });
+
+import { duplicateIps } from './network-diagram.js';
+
+test('IP repetido aparece como duplicado; IP vazio não conta', () => {
+  const dups = duplicateIps([
+    { ...dev('aaaaaa'), ip: '192.168.0.10' },
+    { ...dev('bbbbbb'), ip: '192.168.0.10' },
+    { ...dev('cccccc'), ip: '192.168.0.11' },
+    { ...dev('dddddd'), ip: '' },
+    { ...dev('eeeeee'), ip: '' },
+  ]);
+  assert.deepEqual([...dups], ['192.168.0.10']);
+});
