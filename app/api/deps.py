@@ -81,3 +81,20 @@ def _cached_sync(key: str, ttl: float, producer):
 def _invalidate(*keys: str) -> None:
     for key in keys:
         _TTL_CACHE.pop(key, None)
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "desconhecido"
+
+
+def _confirm_admin(request: Request, password: str) -> dict:
+    """Administrador que digitou a própria senha agora. Conta como login para o bloqueio de tentativas."""
+    actor = _require_admin(request)
+    ip = _client_ip(request)
+    if authn.is_locked(ip):
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Aguarde 5 minutos.")
+    if not authn.check_credentials(actor["username"], password):
+        authn.register_failure(ip)
+        raise HTTPException(status_code=403, detail="Senha incorreta.")
+    authn.clear_failures(ip)
+    return actor
