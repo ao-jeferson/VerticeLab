@@ -14,6 +14,15 @@ Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas 
 - **Backup (Kopia):** backup criptografado e deduplicado, com UI web e, no painel, agenda e restauração por app.
 - **Atualizações (Renovate):** Pull Requests automáticos no GitHub para novas versões de imagens.
 
+## Novidades na 4.7.1
+
+As notas completas estão no [CHANGELOG](CHANGELOG.md) e na seção **Notas de versão** de Configurações > Servidor.
+
+- **A atualização do painel não trava mais a tela:** ao confirmar, a tela mostra o progresso e só libera quando o painel novo responde. Se a troca falhar, mostra o erro e volta sozinha.
+- **Alterações pendentes do GitOps não bloqueiam a atualização:** o atualizador salva antes de avançar. A cópia do diff fica em `gitops-pendente/` no volume de dados, e o commit vai para uma branch local `feature/salvar-gitops-<data>`, sem envio. Nada é apagado.
+
+Limites conhecidos na 4.7.1: a versão ainda não foi conferida numa VM.
+
 ## Novidades na 4.7.0
 
 Candidata 4.7.0-rc.1. As notas completas estão no [CHANGELOG](CHANGELOG.md) e na seção **Notas de versão** de Configurações > Servidor.
