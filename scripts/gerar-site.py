@@ -125,7 +125,7 @@ def pagina_versoes(versoes, modelo):
 <p class="sub">Gerado automaticamente a partir do CHANGELOG do repositório, a cada release.</p>
 {corpo}
 </main>
-<footer><div class="wrap"><a href="index.html">VerticeLab</a> · <a href="https://www.hadestech.com.br/verticelab">hadestech.com.br/verticelab</a> · Licença AGPL-3.0</div></footer>
+<footer><div class="wrap"><a href="index.html">VerticeLab</a> · Produto open source da HadesTech · <a href="https://www.hadestech.com.br/verticelab">hadestech.com.br/verticelab</a> · Licença AGPL-3.0</div></footer>
 </body>
 </html>
 """
