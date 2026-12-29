@@ -25,6 +25,9 @@
   // Arrastar: posição em curso (antes de soltar) e o aparelho que está sendo arrastado.
   let livePos = {};
   let drag = null;
+  // Ligar: arrastar a alça de um aparelho até outro faz do outro o seu pai.
+  let linkFrom = '';
+  let linkPos = null;
   let draft = { name: '', kind: 'computer', ip: '', parent: '', group: '', speed: '', port: '', trunk: false, note: '' };
 
   $: layout = layoutDiagram(devices);
@@ -115,7 +118,17 @@
     drag = { id: n.id, dx: p.x - pos[n.id].x, dy: p.y - pos[n.id].y, moved: false };
   }
 
+  function startLink(e, n) {
+    e.stopPropagation();
+    linkFrom = n.id;
+    linkPos = svgPoint(e);
+  }
+
   function moveDrag(e) {
+    if (linkFrom) {
+      linkPos = svgPoint(e);
+      return;
+    }
     if (!drag) return;
     const p = svgPoint(e);
     drag.moved = true;
@@ -123,7 +136,16 @@
   }
 
   // Ao soltar, a posição vai para a lista; salvar é um passo à parte.
-  function endDrag() {
+  function endDrag(e) {
+    if (linkFrom) {
+      const target = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-id]')?.dataset?.id;
+      if (target && target !== linkFrom && candidates(linkFrom).some((c) => c.id === target)) {
+        patch(linkFrom, { parent: target });
+      }
+      linkFrom = '';
+      linkPos = null;
+      return;
+    }
     if (!drag) return;
     if (drag.moved) {
       const q = livePos[drag.id];
@@ -304,9 +326,14 @@
             {/if}
           {/if}
         {/each}
+        {#if linkFrom && pos[linkFrom] && linkPos}
+          {@const from = layout.nodes.find((n) => n.id === linkFrom)}
+          <line class="link-preview" x1={pos[linkFrom].x + NODE_W / 2} y1={pos[linkFrom].y + (from?.height ?? NODE_H)} x2={linkPos.x} y2={linkPos.y} />
+        {/if}
         {#each layout.nodes as n (n.id)}
-          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" on:pointerdown={(e) => startDrag(e, n)} on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
+          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" data-id={n.id} on:pointerdown={(e) => startDrag(e, n)} on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
             <rect width={NODE_W} height={n.height} rx="10" style="stroke: {colorOf(n.group)}" />
+            <circle class="handle" cx={NODE_W / 2} cy={n.height} r="6" role="button" tabindex="-1" aria-label="Ligar {n.name} a outro aparelho" on:pointerdown={(e) => startLink(e, n)} />
             <text x="12" y="26" class="title">{short(n.name)}</text>
             <text x="12" y="46" class="sub">{kinds[n.kind] ?? n.kind}{n.ip ? ` · ${ipText(n.ip)}` : ''}</text>
             {#if n.ports}
@@ -394,6 +421,8 @@
   .check { flex-direction: row !important; align-items: center; gap: 6px !important; }
   .node rect { fill: var(--vl-surface); stroke: var(--vl-border); stroke-width: 1.5; }
   .node { cursor: grab; touch-action: none; }
+  .handle { fill: var(--vl-accent); stroke: var(--vl-surface); stroke-width: 2; cursor: crosshair; }
+  .link-preview { stroke: var(--vl-accent); stroke-width: 2; stroke-dasharray: 4 3; pointer-events: none; }
   .node:active { cursor: grabbing; }
   .node:focus-visible rect { outline: 2px solid var(--vl-accent); }
   .node.selected rect { stroke-width: 2.5; }
