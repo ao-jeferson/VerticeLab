@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { Plus, Trash2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
-  import { layoutDiagram, groupColors, duplicateIps, SPEED_WIDTH, NODE_W, NODE_H, GAP_X, GAP_Y } from '../../../lib/network-diagram.js';
+  import { layoutDiagram, groupColors, duplicateIps, SPEED_WIDTH, NODE_W, NODE_H, GAP_X, GAP_Y, PORT_ROW_H, PORT_STEP } from '../../../lib/network-diagram.js';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -86,6 +86,20 @@
 
   function patch(id, changes) {
     devices = devices.map((d) => (d.id === id ? { ...d, ...changes } : d));
+  }
+
+  // Porta usada de um switch?
+  function portUsed(switchId, port) {
+    return devices.some((d) => d.parent === switchId && d.port === port);
+  }
+
+  // Ponto de saída do cabo: a porta do switch, quando o aparelho tem porta; senão a base do nó.
+  function portStart(parentNode, port, a) {
+    if (parentNode?.kind === 'switch' && port) {
+      const idx = port - 1;
+      return { x: a.x + 12 + (idx % 12) * PORT_STEP + 6, y: a.y + NODE_H + 2 + Math.floor(idx / 12) * PORT_ROW_H + 12 };
+    }
+    return { x: a.x + NODE_W / 2, y: a.y + (parentNode?.height ?? NODE_H) };
   }
 
   // Posição do ponteiro dentro do mapa (já descontando a escala da tela).
@@ -273,9 +287,10 @@
           {@const a = pos[e.from]}
           {@const b = pos[e.to]}
           {@const parentNode = layout.nodes.find((n) => n.id === e.from)}
+          {@const start = portStart(parentNode, e.port, a)}
           {#if a && b}
             <path
-              d="M {a.x + NODE_W / 2} {a.y + parentNode.height} V {(a.y + parentNode.height + b.y) / 2} H {b.x + NODE_W / 2} V {b.y}"
+              d="M {start.x} {start.y} V {(start.y + b.y) / 2} H {b.x + NODE_W / 2} V {b.y}"
               class="link"
               class:trunk={e.trunk}
               style="stroke: {colorOf(e.group)}; stroke-width: {widthOf(e.speed)}"
@@ -293,6 +308,14 @@
             <rect width={NODE_W} height={n.height} rx="10" style="stroke: {colorOf(n.group)}" />
             <text x="12" y="26" class="title">{short(n.name)}</text>
             <text x="12" y="46" class="sub">{kinds[n.kind] ?? n.kind}{n.ip ? ` · ${ipText(n.ip)}` : ''}</text>
+            {#if n.ports}
+              {#each Array.from({ length: n.ports }, (_, k) => k + 1) as p (p)}
+                <g transform="translate({12 + ((p - 1) % 12) * PORT_STEP} {NODE_H + 2 + Math.floor((p - 1) / 12) * PORT_ROW_H})">
+                  <rect width="12" height="12" rx="2" class="port-box" class:used={portUsed(n.id, p)} />
+                  <text x="6" y="9" class="port-num">{p}</text>
+                </g>
+              {/each}
+            {/if}
             {#each n.inside as item, i (item.id)}
               <g transform="translate({12 + (i % 2) * 86} {NODE_H + 4 + Math.floor(i / 2) * 18})">
                 <rect width="82" height="15" rx="4" class="chip kind-{item.kind}" />
@@ -363,6 +386,9 @@
   .link { fill: none; stroke: var(--vl-text-muted); stroke-width: 1.5; }
   .speed { font-size: 10px; fill: var(--vl-text-muted); }
   .port { font-size: 10px; fill: var(--vl-text); font-weight: 600; }
+  .port-box { fill: var(--vl-surface-hover); stroke: var(--vl-border); }
+  .port-box.used { fill: var(--vl-accent-soft); stroke: var(--vl-accent); }
+  .port-num { font-size: 8px; fill: var(--vl-text-muted); text-anchor: middle; }
   .link.trunk { stroke-dasharray: 6 4; }
   .check { flex-direction: row !important; align-items: center; gap: 6px !important; }
   .node rect { fill: var(--vl-surface); stroke: var(--vl-border); stroke-width: 1.5; }
