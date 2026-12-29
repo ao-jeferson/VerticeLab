@@ -70,7 +70,7 @@
   </div>
 
   {#if apps.length}
-    <AppGrid {apps} />
+    <AppGrid {apps} forceCompact />
   {:else if $installedApps.loading}
     <Loading text="Carregando aplicações…" />
   {:else}
