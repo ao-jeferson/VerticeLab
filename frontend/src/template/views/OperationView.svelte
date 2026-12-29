@@ -9,6 +9,7 @@
   import PlatformStack from '../../components/PlatformStack.svelte';
   import ContainerShortcuts from '../../components/ContainerShortcuts.svelte';
   import Loading from '../../components/Loading.svelte';
+  import { apiPost } from '../../lib/api.js';
 
   // Tudo vem de APIs reais: /api/system, /api/containers, /api/alerts, /api/history, /api/network e /api/backups.
   // Ainda é um host só: o layout de vários hosts entra quando a API listar mais de um.
@@ -49,6 +50,25 @@
   function fmtSize(bytes) {
     if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
     return `${Math.round(bytes / 1e6)} MB`;
+  }
+
+  let restoreOpen = false;
+  let restorePwd = '';
+  let restoreMsg = '';
+  let restoring = false;
+  async function doRestore() {
+    restoring = true;
+    restoreMsg = '';
+    try {
+      const r = await apiPost('/api/backups/restore', { name: lastBackup.name, password: restorePwd });
+      restoreMsg = r.message || 'Configuração restaurada.';
+      restoreOpen = false;
+    } catch (e) {
+      restoreMsg = e.message || 'Não foi possível restaurar.';
+    } finally {
+      restorePwd = '';
+      restoring = false;
+    }
   }
 
   function openContainer(name) {
@@ -254,8 +274,20 @@
           </div>
         </div>
         <div class="backup-actions">
-          <button type="button" class="vl-btn" disabled title="Restaurar sobrescreve a configuração do VerticeLab. Ainda não há uma rota segura para isso."><RotateCcw size={14} /> Restaurar backup</button>
-          <small class="restore-note">Desligado: restaurar sobrescreve a configuração e ainda não há rota segura.</small>
+          {#if !restoreOpen}
+            <button type="button" class="vl-btn" disabled={!lastBackup} on:click={() => { restoreOpen = true; restoreMsg = ''; }}><RotateCcw size={14} /> Restaurar backup</button>
+            <small class="restore-note">Restaura os usuários e senhas do último backup. A configuração atual fica guardada antes.</small>
+          {:else}
+            <form class="restore-form" on:submit|preventDefault={doRestore}>
+              <small>Confirme com a sua senha para restaurar <strong>{lastBackup?.name}</strong>.</small>
+              <input type="password" autocomplete="current-password" bind:value={restorePwd} placeholder="Sua senha" required />
+              <div class="restore-buttons">
+                <button type="submit" class="vl-btn" disabled={restoring || !restorePwd}>{restoring ? 'Restaurando…' : 'Restaurar'}</button>
+                <button type="button" class="vl-btn" on:click={() => { restoreOpen = false; restorePwd = ''; }}>Cancelar</button>
+              </div>
+              {#if restoreMsg}<small class="restore-msg">{restoreMsg}</small>{/if}
+            </form>
+          {/if}
         </div>
       </div>
     </aside>
@@ -352,6 +384,10 @@
   .backup-grid small { font-size: 11px; color: var(--vl-text-dim); overflow-wrap: anywhere; }
   .backup-actions { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
   .restore-note { font-size: 11px; color: var(--vl-text-dim); }
+  .restore-form { display: flex; flex-direction: column; gap: 8px; }
+  .restore-form input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vl-border); background: var(--vl-inset); color: inherit; font: inherit; }
+  .restore-buttons { display: flex; gap: 8px; }
+  .restore-msg { color: var(--vl-red); }
   .hw-fan { display: inline-flex; align-items: center; gap: 5px; }
 
   @media (max-width: 1100px) {
