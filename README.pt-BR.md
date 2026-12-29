@@ -12,6 +12,19 @@ Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas 
 - **Backup (Kopia):** backup criptografado e deduplicado, com UI web e, no painel, agenda e restauração por app.
 - **Atualizações (Renovate):** Pull Requests automáticos no GitHub para novas versões de imagens.
 
+## Novidades na 4.7.0
+
+Candidata 4.7.0-rc.1. As notas completas estão no [CHANGELOG](CHANGELOG.md) e na seção **Notas de versão** de Configurações > Servidor.
+
+- **Início que você organiza:** arraste os widgets com o botão Arrastar e escolha se cada um ocupa a linha inteira ou uma coluna. A ordem e a largura ficam salvas na conta.
+- **Widgets novos:** relógio, contagem regressiva, feed RSS, cartões de uma lista do Trello, status do Uptime Kuma e servidor Minecraft.
+- **Loja:** escolha dos volumes de instalação e de dados, socket do Docker quando o app pedir, favoritos, instalação de stacks integradas de uma vez e atualização de todos os apps com prévia.
+- **Idiomas:** português (Brasil), inglês e espanhol. Contas novas começam em inglês.
+- **Conexões com provedores de IA:** teste, lista de modelos e estado de cada conexão.
+- **Diagnóstico:** um app que não responde mostra o motivo.
+
+Limites conhecidos na 4.7.0-rc.1: a candidata ainda não foi conferida numa VM, e o widget da última versão do GitHub não entrou.
+
 ## Fluxo de uma mudança
 
 ```mermaid
