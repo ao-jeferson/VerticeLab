@@ -1,6 +1,6 @@
 <script>
   // Adiciona, ordena e remove os widgets do Início. Com city, só troca a cidade daquele widget.
-  import { ArrowDown, ArrowUp, Clock, CloudSun, Container, Hourglass, Activity, CalendarDays, Gamepad2, ListTodo, Maximize2, Minimize2, Rss, StickyNote, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, Clock, CloudSun, Container, Hourglass, Activity, CalendarDays, Gamepad2, ListTodo, Tag, Maximize2, Minimize2, Rss, StickyNote, Trash2 } from 'lucide-svelte';
   import Modal from '../Modal.svelte';
   import CityPicker from './CityPicker.svelte';
   import { apiPost } from '../../lib/api.js';
@@ -17,6 +17,8 @@
   let feedTitle = '';
   let trelloTitle = '';
   let trelloList = '';
+  let githubTitle = '';
+  let githubRepo = '';
   let removing = null;
   let busy = false;
   let error = '';
@@ -29,7 +31,7 @@
     ['service', 'Serviços', $routes.data?.routes ?? []],
   ];
 
-  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['feed', 'Feed RSS', Rss], ['minecraft', 'Servidor Minecraft', Gamepad2], ['trello', 'Trello: cartões de uma lista', ListTodo], ['uptime-kuma', 'Status (Uptime Kuma)', Activity], ['calendar', 'Calendário (.ics)', CalendarDays], ['status', 'Container ou serviço', Container]];
+  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['feed', 'Feed RSS', Rss], ['minecraft', 'Servidor Minecraft', Gamepad2], ['trello', 'Trello: cartões de uma lista', ListTodo], ['uptime-kuma', 'Status (Uptime Kuma)', Activity], ['calendar', 'Calendário (.ics)', CalendarDays], ['github', 'GitHub: última versão', Tag], ['status', 'Container ou serviço', Container]];
   const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.kind === 'clock' ? 'Relógio' : w.title || (w.kind === 'notes' ? 'Bloco de notas' : 'Contagem'));
   const icon = (w) => ADD.find(([kind]) => kind === w.kind)?.[2] ?? Container;
 
@@ -95,6 +97,14 @@
           <input class="vl-input" aria-label="ID da lista do Trello" placeholder="ID da lista (24 caracteres)" bind:value={trelloList} />
           <small class="muted">A chave e o token do Trello ficam em Configurações &gt; Variáveis &gt; Chaves e credenciais.</small>
           <button class="vl-btn vl-btn-primary" disabled={busy || !trelloList.trim()}>Criar widget do Trello</button>
+        </form>
+      {/if}
+      {#if adding === 'github'}
+        <form on:submit|preventDefault={() => add({ kind: 'github', title: githubTitle, target: githubRepo })}>
+          <input class="vl-input" aria-label="Nome do widget" maxlength="60" placeholder="Ex.: Versão do VerticeLab" bind:value={githubTitle} />
+          <input class="vl-input" aria-label="Repositório do GitHub" placeholder="dono/repositório" bind:value={githubRepo} />
+          <small class="muted">Repositórios públicos não precisam de chave. Um token opcional fica em Configurações &gt; Variáveis &gt; Chaves e credenciais (github_widget_token).</small>
+          <button class="vl-btn vl-btn-primary" disabled={busy || !githubRepo.trim()}>Criar widget do GitHub</button>
         </form>
       {/if}
       {#if adding === 'countdown'}

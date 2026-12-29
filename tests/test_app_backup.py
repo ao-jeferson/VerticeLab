@@ -221,3 +221,20 @@ class KopiaTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SameDiskTest(unittest.TestCase):
+    """Uma união mergerfs conta todos os discos dos volumes que a formam (Discos: pedido do cartão #8)."""
+
+    VOLUMES = [
+        {"mount": "/", "source": "/dev/sda2", "fs": "ext4", "disks": ["sda"]},
+        {"mount": "/srv/disco1", "source": "/dev/sdb1", "fs": "ext4", "disks": ["sdb"]},
+        {"mount": "/srv/disco2", "source": "/dev/sdc1", "fs": "ext4", "disks": ["sdc"]},
+        {"mount": "/srv/uniao", "source": "/srv/disco1:/srv/disco2", "fs": "mergerfs", "disks": []},
+    ]
+
+    def test_union_counts_every_branch_disk(self):
+        with mock.patch.object(app_backup.host_disks, "install_volumes", return_value=self.VOLUMES):
+            self.assertEqual(app_backup._disks_of("/srv/uniao/app"), {"sdb", "sdc"})
+            self.assertEqual(app_backup._disks_of("/srv/disco1/backups"), {"sdb"})
+            self.assertEqual(app_backup._disks_of("/home/x"), {"sda"})

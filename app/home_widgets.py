@@ -13,6 +13,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+import github_release
 import trello
 
 FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "home-widgets.json"
@@ -125,6 +126,8 @@ def add(owner: str, kind: str, title: str = "", target: str = "", place: dict | 
         item.update(url=_url(target), title=_title(title[:MAX_TITLE]) or "Feed")
     elif kind == "countdown":
         item.update(title=_title(title) or "Contagem", target=_when(target))
+    elif kind == "github":
+        item.update(target=github_release.check_repo(target), title=_title(title) or "Versão")
     elif kind == "trello":
         item.update(target=trello.check_list_id(target), title=_title(title) or "Trello")
     elif kind in TARGET_KINDS and target.strip():
