@@ -1,6 +1,6 @@
 // Seções de Configurações. A tela e a busca (Ctrl+K) leem esta lista.
 // items: blocos de cada seção que a busca também encontra. title é o título do bloco na tela; words, outras palavras.
-import { Bell, Container, DatabaseBackup, KeyRound, LayoutGrid, Network, ShieldCheck, SlidersHorizontal, Users, ArrowDownToLine } from 'lucide-svelte';
+import { ArrowUpCircle, Bell, Container, DatabaseBackup, KeyRound, LayoutGrid, Network, ShieldCheck, SlidersHorizontal, Users, ArrowDownToLine } from 'lucide-svelte';
 
 export const SETTINGS_SECTIONS = [
   { id: 'geral', icon: SlidersHorizontal, items: [
@@ -18,6 +18,9 @@ export const SETTINGS_SECTIONS = [
   { id: 'backup', icon: DatabaseBackup, admin: true, items: [
     { title: 'Backup dos apps', words: 'kopia cópia restaurar agenda destino' },
     { title: 'Chave de recuperação', words: 'senha backup kopia' },
+  ] },
+  { id: 'atualizar-apps', icon: ArrowUpCircle, admin: true, items: [
+    { title: 'Atualizar todos os apps', words: 'versão nova atualizar todos containers lote prévia confirmar backup' },
   ] },
   { id: 'variaveis', icon: KeyRound, admin: true, items: [{ title: 'Chaves e credenciais', words: 'chave credencial token senha api segredo github ver alterar' }, { title: 'Endereços na Cloudflare', words: 'token api túnel dns domínio' }, { title: 'Variáveis de ambiente', words: 'env token segredo domínio versão' }] },
   { id: 'avancadas', icon: ArrowDownToLine, admin: true, items: [

@@ -20,6 +20,12 @@ class Run(BaseModel):
     accept_data_loss: bool = False
 
 
+class BatchRun(BaseModel):
+    # apps: a lista que a pessoa confirmou na prévia. accept_data_loss: os que ela aceitou perder dados dentro do container.
+    apps: list[str]
+    accept_data_loss: list[str] = []
+
+
 def _run(fn, *args):
     try:
         return fn(*args)
@@ -39,6 +45,23 @@ def router(require_admin: Callable, refuse_if_busy: Callable[[str], None]) -> AP
     def overview():
         # Qualquer pessoa com sessão: o Início mostra o aviso. Só diz quais apps têm versão nova.
         return _run(app_update.overview)
+
+    # Antes de /{name}: "batch" não é nome de app.
+    @api.get("/batch")
+    def batch_overview(request: Request):
+        require_admin(request)
+        return _run(app_update.batch_preview)
+
+    @api.post("/batch")
+    def batch_run(req: BatchRun, request: Request):
+        actor = require_admin(request)
+        for name in req.apps:
+            refuse_if_busy(name)
+        try:
+            _run(app_update.batch_request, req.apps, req.accept_data_loss, actor["username"])
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+        return app_backup.status()
 
     @api.get("/{name}")
     def detail(name: str, request: Request):

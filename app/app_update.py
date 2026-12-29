@@ -219,6 +219,65 @@ def request(app: str, major: bool, accept_data_loss: bool, actor: str) -> None:
     app_backup.enqueue(app, "update", lambda: _run(app, actor, major, accept_data_loss))
 
 
+# ---------- atualizar todos de uma vez ----------
+
+def batch_preview() -> dict:
+    """Apps com versão nova que o botão Atualizar todos pode levar, com o que muda e o que está em risco. Não muda nada.
+
+    Só versão do mesmo nível: versão principal fica de fora, como no automático. Um app que falhou nesta versão
+    aparece marcado e não entra. Dados dentro do container aparecem em `unsafe`: só entram se a pessoa aceitar.
+    """
+    state = _load()
+    rows = []
+    for app in sorted(_git.images()):
+        saved = state["apps"].get(app, {})
+        if not _view(saved)["available"]:
+            continue
+        row: dict = {"app": app, "changes": [], "unsafe": [], "failed_before": False, "error": ""}
+        try:
+            d = detail(app)
+        except Exception as exc:
+            rows.append({**row, "error": _text(exc)})
+            continue
+        changes = [{"service": s["service"], "from": s["tag"], "to": _target(s, False)["tag"]}
+                   for s in d["services"] if _target(s, False)]
+        # Só versão principal nova: o botão de lote não leva, como não leva o automático.
+        if not changes:
+            continue
+        row.update(changes=changes, unsafe=d["unsafe"], failed_before=d["failed_before"])
+        rows.append(row)
+    return {"apps": rows}
+
+
+def plan_batch(rows: dict[str, dict], confirmed: list[str], accept: list[str]) -> list[str]:
+    """Quais apps levar, na ordem do nome. Recusa o que a prévia não mostrou, o que já falhou e o que tem
+    dados em risco sem aceite. Só vale o que a pessoa confirmou: apps novos que aparecerem depois ficam de fora."""
+    if not confirmed:
+        raise ValueError("Escolha pelo menos um app.")
+    extra = sorted(set(accept) - set(confirmed))
+    if extra:
+        raise ValueError(f"{extra[0]} está na lista de dados aceitos, mas não foi confirmado.")
+    for app in sorted(set(confirmed)):
+        row = rows.get(app)
+        if row is None:
+            raise ValueError(f"{app} não tem versão nova agora. Atualize a prévia.")
+        if row["error"]:
+            raise ValueError(f"{app} não pode ser verificado agora: {row['error']}.")
+        if row["failed_before"]:
+            raise ValueError(f"{app} já falhou nesta versão e o app voltou à anterior. Não entra em lote.")
+        if row["unsafe"] and app not in accept:
+            raise ValueError(f"{app} tem dados dentro do container. Confirme a perda desses dados para atualizar.")
+    return sorted(set(confirmed))
+
+
+def batch_request(confirmed: list[str], accept: list[str], actor: str) -> list[str]:
+    rows = {r["app"]: r for r in batch_preview()["apps"]}
+    chosen = plan_batch(rows, confirmed, accept)
+    for app in chosen:
+        request(app, False, app in accept, actor)
+    return chosen
+
+
 def _result(app: str, state: str, message: str, change: str = "", **values) -> None:
     last = {"state": state, "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "message": message, "change": change}
     _update_app(app, last=last, **values)
