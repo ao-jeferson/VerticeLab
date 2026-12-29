@@ -1,0 +1,45 @@
+# Publica o site do VerticeLab no GitHub Pages. Roda a cada release publicado
+# e quando muda o modelo do site, o CHANGELOG ou o gerador.
+name: Site do VerticeLab
+on:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - scripts/gerar-site.py
+      - CHANGELOG.md
+      - README.md
+      - README.pt-BR.md
+      - .github/workflows/site.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Gerar o site
+        run: python3 scripts/gerar-site.py _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - id: publicacao
+        uses: actions/deploy-pages@v4
