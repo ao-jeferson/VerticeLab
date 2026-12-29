@@ -14,6 +14,18 @@ Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas 
 - **Backup (Kopia):** backup criptografado e deduplicado, com UI web e, no painel, agenda e restauração por app.
 - **Atualizações (Renovate):** Pull Requests automáticos no GitHub para novas versões de imagens.
 
+## Novidades na 4.8.0
+
+As notas completas estão no [CHANGELOG](CHANGELOG.md) e na seção **Notas de versão** de Configurações > Servidor.
+
+- **Início:** widget de tarefas de um projeto do Vikunja; altura do widget salva por conta; toque longo para mover, lixeira e menu do botão direito.
+- **Loja:** detalhes e instalação em uma página só; ícones nas stacks; a estrela fica dentro do cartão.
+- **Apps:** seção de drift no painel do app, com três ações; ícones quadrados e maiores, com opção Discreto; ordenação clicável na tabela de pastas.
+- **Configurações:** menu agrupado por tema; seção de credenciais; ferramentas integradas opcionais; visão geral com o layout do print.
+- **Login:** pgAdmin com o e-mail do VerticeLab; Vikunja com conta pela API; o Authelia não bloqueia mais a instalação.
+
+Limites conhecidos na 4.8.0: a versão ainda não foi conferida numa VM, e o Vikunja e as cotações foram testados só com APIs simuladas.
+
 ## Novidades na 4.7.1
 
 As notas completas estão no [CHANGELOG](CHANGELOG.md) e na seção **Notas de versão** de Configurações > Servidor.
