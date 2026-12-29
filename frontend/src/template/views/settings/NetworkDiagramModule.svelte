@@ -14,6 +14,10 @@
   let saved = '[]';
   let busy = false;
   let draft = { name: '', kind: 'computer', ip: '', parent: '', note: '' };
+  let selected = '';
+
+  $: picked = devices.find((d) => d.id === selected) ?? null;
+  $: usedKinds = [...new Set(devices.map((d) => d.kind))];
 
   $: layout = layoutDiagram(devices);
   $: dirty = JSON.stringify(devices) !== saved;
@@ -48,6 +52,7 @@
 
   // Quem dependia do dispositivo removido sobe para o topo, para não sumir do diagrama.
   function remove(id) {
+    if (selected === id) selected = '';
     devices = devices.filter((d) => d.id !== id).map((d) => (d.parent === id ? { ...d, parent: '' } : d));
   }
 
@@ -147,7 +152,7 @@
           />
         {/each}
         {#each layout.nodes as n (n.id)}
-          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}">
+          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
             <rect width={NODE_W} height={NODE_H} rx="10" />
             <text x="12" y="26" class="title">{short(n.name)}</text>
             <text x="12" y="46" class="sub">{kinds[n.kind] ?? n.kind}{n.ip ? ` · ${n.ip}` : ''}</text>
@@ -155,6 +160,20 @@
         {/each}
       </svg>
     </div>
+
+    <div class="legend" aria-label="Legenda">
+      {#each usedKinds as k (k)}<span class="kind-{k}"><i></i>{kinds[k] ?? k}</span>{/each}
+    </div>
+
+    {#if picked}
+      <dl class="detail" aria-live="polite">
+        <div><dt>Nome</dt><dd>{picked.name}</dd></div>
+        <div><dt>Tipo</dt><dd>{kinds[picked.kind] ?? picked.kind}</dd></div>
+        <div><dt>IP</dt><dd>{picked.ip || '—'}</dd></div>
+        <div><dt>Depende de</dt><dd>{picked.parent ? nameOf[picked.parent] ?? '—' : 'Ninguém (topo)'}</dd></div>
+        {#if picked.note}<div><dt>Observação</dt><dd>{picked.note}</dd></div>{/if}
+      </dl>
+    {/if}
   {/if}
 </section>
 
@@ -178,7 +197,18 @@
   .node rect { fill: var(--vl-surface); stroke: var(--vl-border); stroke-width: 1.5; }
   .node .title { font-size: 14px; font-weight: 600; fill: var(--vl-text); }
   .node .sub { font-size: 11px; fill: var(--vl-text-muted); }
+  .node { cursor: pointer; }
+  .node:focus-visible rect { outline: 2px solid var(--vl-accent); }
+  .node.selected rect { stroke: var(--vl-accent); stroke-width: 2.5; }
   .node.kind-internet rect, .node.kind-modem rect { stroke: var(--vl-accent); }
+  .node.kind-server rect { fill: var(--vl-accent-soft); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--vl-text-muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--vl-border); background: var(--vl-surface); }
+  .legend .kind-internet i, .legend .kind-modem i { border-color: var(--vl-accent); }
+  .detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 0; font-size: 13px; }
+  .detail dt { font-size: 12px; color: var(--vl-text-muted); }
+  .detail dd { margin: 2px 0 0; }
   @media (max-width: 700px) {
     .devices li { grid-template-columns: minmax(0, 1fr) auto; }
     .devices .kind, .devices .pick { grid-column: 1 / -1; }
