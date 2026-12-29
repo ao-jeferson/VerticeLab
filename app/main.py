@@ -72,6 +72,8 @@ import release_notes
 import komodo_setup
 import metrics
 import notify
+import ai_connections
+import ai_providers
 import weekly_summary
 from datetime import datetime
 import update_api
@@ -2039,6 +2041,69 @@ def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
 
 
 # ---------- Notificações: canais e alertas periódicos ----------
+
+class AiConnectionIn(BaseModel):
+    name: Optional[str] = None
+    kind: Optional[str] = None
+    base_url: Optional[str] = None
+    model: Optional[str] = None
+    api_key: Optional[str] = None  # ausente ou null mantém; "" remove; texto troca
+
+
+@app.get("/api/ai/connections")
+def ai_connections_list(request: Request):
+    _require_admin(request)
+    return ai_connections.public_view()
+
+
+@app.post("/api/ai/connections")
+def ai_connections_create(req: AiConnectionIn, request: Request):
+    _require_admin(request)
+    try:
+        view = ai_connections.create(req.model_dump(exclude_none=True))
+    except ai_providers.ConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("IA", f"conexão {view['name']} criada")
+    return ai_connections.check(view["id"])
+
+
+@app.put("/api/ai/connections/{conn_id}")
+def ai_connections_update(conn_id: str, req: AiConnectionIn, request: Request):
+    _require_admin(request)
+    try:
+        view = ai_connections.update(conn_id, req.model_dump(exclude_unset=True))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Conexão não encontrada.")
+    except ai_providers.ConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("IA", f"conexão {view['name']} alterada")
+    return ai_connections.check(view["id"])
+
+
+@app.delete("/api/ai/connections/{conn_id}")
+def ai_connections_delete(conn_id: str, request: Request):
+    _require_admin(request)
+    try:
+        ai_connections.delete(conn_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Conexão não encontrada.")
+    _log_activity("IA", "conexão removida")
+    return {"status": "ok"}
+
+
+@app.post("/api/ai/connections/{conn_id}/check")
+def ai_connections_check(conn_id: str, request: Request):
+    _require_admin(request)
+    try:
+        return ai_connections.check(conn_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Conexão não encontrada.")
+
+
+@app.on_event("startup")
+def start_ai_connections_loop():
+    threading.Thread(target=ai_connections.run_loop, daemon=True, name="ai-connections").start()
+
 
 class NotifyUpdate(BaseModel):
     enabled: Optional[bool] = None
