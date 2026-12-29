@@ -1998,6 +1998,23 @@
         "title": "WidgetCreate",
         "type": "object"
       },
+      "WidgetHeight": {
+        "properties": {
+          "height": {
+            "enum": [
+              "normal",
+              "alto"
+            ],
+            "title": "Height",
+            "type": "string"
+          }
+        },
+        "required": [
+          "height"
+        ],
+        "title": "WidgetHeight",
+        "type": "object"
+      },
       "WidgetNote": {
         "properties": {
           "rev": {
@@ -9126,6 +9143,54 @@
           }
         },
         "summary": "Widgets Github"
+      }
+    },
+    "/api/widgets/{widget_id}/height": {
+      "put": {
+        "description": "Altura do widget no Início: normal ou alto (com rolagem).",
+        "operationId": "widgets_height_api_widgets__widget_id__height_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "widget_id",
+            "required": true,
+            "schema": {
+              "title": "Widget Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetHeight"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Widgets Height"
       }
     },
     "/api/widgets/{widget_id}/minecraft": {
