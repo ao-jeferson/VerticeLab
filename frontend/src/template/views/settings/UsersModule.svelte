@@ -44,7 +44,7 @@
         </div>
         {#if me && me.username !== u.username}
           <button class="vl-btn vl-btn-ghost vl-btn-sm" disabled={!!busy} on:click={() => removeUser(u.username)}>
-            {#if busy === `rm:${u.username}`}<Loading inline />{:else}<Trash2 size={14} />{/if} {$t('settings.users.remove')}
+            {#if busy === `rm:${u.username}`}<Loading inline />{:else}<Trash2 size={14} />{/if} ${$t('settings.users.remove')}
           </button>
         {/if}
       </div>
