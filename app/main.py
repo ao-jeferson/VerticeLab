@@ -93,8 +93,10 @@ from version import COMMIT, VERSION
 import registry
 import setup_store as setupdb
 import shortcuts
+import api.clima as clima
 import api.inicio as inicio
-from api.deps import (  # helpers de sessão, admin e atividade (app/api/deps.py)
+from api.deps import (  # helpers de sessão, admin, atividade e cache (app/api/deps.py)
+    _TTL_CACHE, _cached_async, _cached_sync, _is_error_payload, _ttl_get,
     ADMIN_ACTIVITY, HISTORY, HOST_ACTIVITY, _is_admin, _log_activity, _require_admin, _require_session,
 )
 import terminal
@@ -103,6 +105,7 @@ from suggestions import pick_suggestions
 
 app = FastAPI(title="VerticeLab")
 app.include_router(inicio.router)  # /api/todos e /api/shortcuts, em app/api/inicio.py
+app.include_router(clima.router)  # /api/weather, em app/api/clima.py
 
 DOMAIN = os.getenv("DOMAIN", "seudominio.com")
 GIT_REPO_URL = os.getenv("GIT_REPO_URL", "")
@@ -334,41 +337,6 @@ def update_admin_config(cfg: AdminConfigUpdate):
     os.environ["WEBHOOK_URL"] = cfg.webhook_url.strip()
     RUNTIME_CONFIG_FILE.write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
     return {"status": "saved", "message": "Configurações atualizadas com sucesso."}
-
-
-# ---------- cache TTL (evita refazer chamadas externas e leituras caras a cada requisição) ----------
-_TTL_CACHE: dict[str, tuple[float, object]] = {}
-
-
-def _ttl_get(key: str, ttl: float):
-    item = _TTL_CACHE.get(key)
-    if item and (time.time() - item[0]) < ttl:
-        return item[1]
-    return None
-
-
-def _is_error_payload(value) -> bool:
-    return isinstance(value, dict) and bool(value.get("error"))
-
-
-async def _cached_async(key: str, ttl: float, producer):
-    hit = _ttl_get(key, ttl)
-    if hit is not None:
-        return hit
-    value = await producer()
-    if not _is_error_payload(value):
-        _TTL_CACHE[key] = (time.time(), value)
-    return value
-
-
-def _cached_sync(key: str, ttl: float, producer):
-    hit = _ttl_get(key, ttl)
-    if hit is not None:
-        return hit
-    value = producer()
-    if not _is_error_payload(value):
-        _TTL_CACHE[key] = (time.time(), value)
-    return value
 
 
 def _invalidate(*keys: str) -> None:
@@ -686,28 +654,6 @@ def get_app_metrics(name: str, period: Literal["24h", "7d"] = "24h"):
 def get_system_sensors():
     sensors = host_info.all_sensors()
     return {"sensors": sensors + host_disks.smart_sensors(sensors)}
-
-
-async def _fetch_weather(city: str) -> dict:
-    try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
-            r = await client.get(f"https://wttr.in/{city}?format=j1")
-            r.raise_for_status()
-            cur = r.json()["current_condition"][0]
-            return {
-                "city": city,
-                "temp_c": cur["temp_C"],
-                "desc": cur["weatherDesc"][0]["value"],
-                "humidity": cur["humidity"],
-            }
-    except Exception as exc:
-        return {"city": city, "error": str(exc)}
-
-
-@app.get("/api/weather")
-async def get_weather(city: str = Query("Sao Paulo")):
-    # Clima muda devagar: 10 min por cidade.
-    return await _cached_async(f"weather:{city}", 600, lambda: _fetch_weather(city))
 
 
 # ---------- Komodo: cliente da API (X-API-KEY / X-API-SECRET) ----------

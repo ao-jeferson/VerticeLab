@@ -3,6 +3,7 @@
 Antes morava no main.py. O main reexporta estes nomes, então as rotas não mudam.
 """
 import sqlite3
+import time
 
 from fastapi import HTTPException, Request
 
@@ -40,3 +41,38 @@ def _require_admin(request: Request) -> dict:
     if not _is_admin(request):
         raise HTTPException(status_code=403, detail="Só administradores alteram isto.")
     return actor
+
+
+# ---------- cache TTL (evita refazer chamadas externas e leituras caras a cada requisição) ----------
+_TTL_CACHE: dict[str, tuple[float, object]] = {}
+
+
+def _ttl_get(key: str, ttl: float):
+    item = _TTL_CACHE.get(key)
+    if item and (time.time() - item[0]) < ttl:
+        return item[1]
+    return None
+
+
+def _is_error_payload(value) -> bool:
+    return isinstance(value, dict) and bool(value.get("error"))
+
+
+async def _cached_async(key: str, ttl: float, producer):
+    hit = _ttl_get(key, ttl)
+    if hit is not None:
+        return hit
+    value = await producer()
+    if not _is_error_payload(value):
+        _TTL_CACHE[key] = (time.time(), value)
+    return value
+
+
+def _cached_sync(key: str, ttl: float, producer):
+    hit = _ttl_get(key, ttl)
+    if hit is not None:
+        return hit
+    value = producer()
+    if not _is_error_payload(value):
+        _TTL_CACHE[key] = (time.time(), value)
+    return value
