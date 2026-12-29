@@ -53,6 +53,7 @@ import home_layout
 import feeds
 import home_widgets
 import minecraft
+import trello
 import importer
 import host_admin
 import host_disks
@@ -2494,7 +2495,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2604,6 +2605,17 @@ async def widgets_minecraft(widget_id: str, request: Request):
     if item["kind"] != "minecraft":
         raise HTTPException(status_code=404, detail="Este widget não mostra um servidor Minecraft.")
     return await minecraft.status(item["target"])
+
+@app.get("/api/widgets/{widget_id}/trello")
+async def widgets_trello(widget_id: str, request: Request):
+    """A lista vem do widget salvo. Chave e token ficam no servidor."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "trello":
+        raise HTTPException(status_code=404, detail="Este widget não mostra o Trello.")
+    try:
+        return await trello.cards(item["target"])
+    except trello.TrelloError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
 
 
 @app.put("/api/widgets/{widget_id}/place")

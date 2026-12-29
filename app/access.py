@@ -24,7 +24,7 @@ USER_ROUTES = {
         "/api/alerts", "/api/alerts/history",
         "/api/wallpapers", "/api/wallpapers/{}",
         "/api/notifications/push/key",
-        "/api/widgets", "/api/widgets/places", "/api/widgets/{}/weather", "/api/widgets/{}/feed", "/api/widgets/{}/minecraft", "/api/home-layout",
+        "/api/widgets", "/api/widgets/places", "/api/widgets/{}/weather", "/api/widgets/{}/feed", "/api/widgets/{}/minecraft", "/api/widgets/{}/trello", "/api/home-layout",
     ),
     # Só o que é da própria conta: senha, idioma, papel de parede, widgets e layout do Início e o push deste navegador.
     "POST": ("/api/auth/password", "/api/auth/language", "/api/wallpapers", "/api/notifications/push/subscribe",

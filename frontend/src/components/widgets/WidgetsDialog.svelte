@@ -1,6 +1,6 @@
 <script>
   // Adiciona, ordena e remove os widgets do Início. Com city, só troca a cidade daquele widget.
-  import { ArrowDown, ArrowUp, Clock, CloudSun, Container, Hourglass, Gamepad2, Maximize2, Minimize2, Rss, StickyNote, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, Clock, CloudSun, Container, Hourglass, Gamepad2, ListTodo, Maximize2, Minimize2, Rss, StickyNote, Trash2 } from 'lucide-svelte';
   import Modal from '../Modal.svelte';
   import CityPicker from './CityPicker.svelte';
   import { apiPost } from '../../lib/api.js';
@@ -15,6 +15,8 @@
   let countdownWhen = '';
   let feedUrl = '';
   let feedTitle = '';
+  let trelloTitle = '';
+  let trelloList = '';
   let removing = null;
   let busy = false;
   let error = '';
@@ -27,7 +29,7 @@
     ['service', 'Serviços', $routes.data?.routes ?? []],
   ];
 
-  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['feed', 'Feed RSS', Rss], ['minecraft', 'Servidor Minecraft', Gamepad2], ['status', 'Container ou serviço', Container]];
+  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['feed', 'Feed RSS', Rss], ['minecraft', 'Servidor Minecraft', Gamepad2], ['trello', 'Trello: cartões de uma lista', ListTodo], ['status', 'Container ou serviço', Container]];
   const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.kind === 'clock' ? 'Relógio' : w.title || (w.kind === 'notes' ? 'Bloco de notas' : 'Contagem'));
   const icon = (w) => ADD.find(([kind]) => kind === w.kind)?.[2] ?? Container;
 
@@ -87,6 +89,14 @@
         {/each}
       </div>
       {#if full}<p>Você chegou ao limite de {list.length} widgets. Remova um para adicionar outro.</p>{/if}
+      {#if adding === 'trello'}
+        <form on:submit|preventDefault={() => add({ kind: 'trello', title: trelloTitle, target: trelloList })}>
+          <input class="vl-input" aria-label="Nome do widget" maxlength="60" placeholder="Ex.: Tarefas da semana" bind:value={trelloTitle} />
+          <input class="vl-input" aria-label="ID da lista do Trello" placeholder="ID da lista (24 caracteres)" bind:value={trelloList} />
+          <small class="muted">A chave e o token do Trello ficam em Configurações &gt; Variáveis &gt; Chaves e credenciais.</small>
+          <button class="vl-btn vl-btn-primary" disabled={busy || !trelloList.trim()}>Criar widget do Trello</button>
+        </form>
+      {/if}
       {#if adding === 'countdown'}
         <form on:submit|preventDefault={() => add({ kind: 'countdown', title: countdownTitle, target: countdownWhen })}>
           <input class="vl-input" aria-label="Nome da contagem" maxlength="60" placeholder="Ex.: Férias" bind:value={countdownTitle} />
