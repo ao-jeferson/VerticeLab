@@ -15,6 +15,7 @@ Versão de organização interna e da tela de Servidor. Nada muda na instalaçã
 
 ### Antes de atualizar
 - **Atualize pela tela Configurações > Servidor**, como nas versões anteriores. Não precisa de passo manual.
+- **Quem está na 4.6.0 ou antes:** siga a instrução da 4.7.1 (atualização pelo terminal, uma vez).
 - **Nada muda nos apps nem nos dados.** As rotas internas de `/api/host/*` foram reorganizadas, sem mudança de endereço para quem usa o painel.
 
 ### Limitações conhecidas
