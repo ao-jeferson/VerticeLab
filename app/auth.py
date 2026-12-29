@@ -220,7 +220,7 @@ def _check_new_account(username: str, password: str) -> None:
         raise ValueError("A senha não pode ser igual ao usuário.")
 
 
-def create_first_admin(username: str, password: str) -> None:
+def create_first_admin(username: str, password: str, language: str = "en") -> None:
     """Troca o usuário padrão pelo administrador escolhido no assistente.
 
     Só funciona uma vez, enquanto is_first_run() for verdadeiro. Levanta PermissionError
@@ -237,6 +237,7 @@ def create_first_admin(username: str, password: str) -> None:
                 "role": "admin",
                 "must_change_password": False,
                 "created_at": int(time.time()),
+                "language": check_language(language),
             }
         }
         _write_store(store)
@@ -246,7 +247,13 @@ def create_first_admin(username: str, password: str) -> None:
         _save_sessions()
 
 
-def replace_first_admin(current_username: str, current: str, username: str, password: str) -> None:
+def check_language(language: str) -> str:
+    if language not in SUPPORTED_LANGUAGES:
+        raise ValueError("Idioma não suportado.")
+    return language
+
+
+def replace_first_admin(current_username: str, current: str, username: str, password: str, language: str = "") -> None:
     """Corrige o administrador ainda dentro do assistente. Pede a senha atual e derruba as sessões dele."""
     _check_new_account(username, password)
     with _lock:
@@ -256,7 +263,9 @@ def replace_first_admin(current_username: str, current: str, username: str, pass
             raise PermissionError("Administrador já criado.")
         if not verify_password(current, user["password"]):
             raise ValueError("Senha atual incorreta.")
-        store["users"] = {username: {**user, "password": hash_password(password)}}
+        store["users"] = {
+            username: {**user, "password": hash_password(password), "language": check_language(language) if language else user.get("language", LEGACY_LANGUAGE)}
+        }
         _write_store(store)
         for key in [k for k, (u, _) in _sessions.items() if u == current_username]:
             _sessions.pop(key, None)
@@ -285,8 +294,10 @@ def clear_failures(ip: str) -> None:
 _sessions.update(_load_sessions())
 
 
-SUPPORTED_LANGUAGES = {"pt-BR": "Português (Brasil)", "en": "English"}
-DEFAULT_LANGUAGE = "pt-BR"
+SUPPORTED_LANGUAGES = {"en": "English", "pt-BR": "Português (Brasil)", "es": "Español"}
+# Contas novas começam em inglês; contas antigas, sem o campo, continuam em português.
+DEFAULT_LANGUAGE = "en"
+LEGACY_LANGUAGE = "pt-BR"
 ROLES = {"admin", "user"}
 
 
@@ -309,7 +320,7 @@ def list_users() -> list[dict]:
         {
             "username": name,
             "role": user_role(data),
-            "language": data.get("language", DEFAULT_LANGUAGE),
+            "language": data.get("language", LEGACY_LANGUAGE),
             "created_at": data.get("created_at"),
             "must_change_password": bool(data.get("must_change_password")),
         }
@@ -317,7 +328,7 @@ def list_users() -> list[dict]:
     ]
 
 
-def create_user(username: str, password: str, role: str) -> None:
+def create_user(username: str, password: str, role: str, language: str = "en") -> None:
     if not USERNAME_RE.match(username):
         raise ValueError("Usuário: de 3 a 32 caracteres, letras, números, ponto, traço ou underline.")
     if len(password) < MIN_PASSWORD_LEN:
@@ -333,6 +344,7 @@ def create_user(username: str, password: str, role: str) -> None:
             "role": role,
             "must_change_password": False,
             "created_at": int(time.time()),
+            "language": check_language(language),
         }
         _write_store(store)
 
@@ -357,8 +369,7 @@ def delete_user(username: str, actor: str) -> None:
 
 
 def set_language(username: str, language: str) -> None:
-    if language not in SUPPORTED_LANGUAGES:
-        raise ValueError("Idioma não suportado.")
+    check_language(language)
     with _lock:
         store = _read_store()
         if username not in store["users"]:
