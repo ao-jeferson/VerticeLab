@@ -47,7 +47,7 @@
       <ul class="highlights">
         {#each items as item}
           <li>
-            <p>{pick(item.text, $locale)}</p>
+            <div class="vl-md">{@html renderNotes(pick(item.text, $locale))}</div>
             {#if item.route}
               <button type="button" class="vl-btn go" on:click={() => go(item)}>
                 {ui.go}: {pick(item.place, $locale)}
@@ -64,7 +64,7 @@
     {#if notes}
       <details class="notes-box">
         <summary>{ui.notes}</summary>
-        <div class="notes">{@html renderNotes(notes)}</div>
+        <div class="notes vl-md">{@html renderNotes(notes)}</div>
       </details>
     {/if}
     <div class="footer">
@@ -77,13 +77,12 @@
   .version { margin: 0 0 12px; color: var(--vl-muted); font-size: 13px; }
   .highlights { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
   .highlights li { padding: 12px 14px; border: 1px solid var(--vl-border); border-radius: 12px; }
-  .highlights p { margin: 0 0 8px; }
+  .highlights :global(p) { margin: 0 0 8px; }
   .go, .place { font-size: 13px; }
   .place { color: var(--vl-muted); }
   .notes-box { margin-top: 16px; }
   .notes-box summary { cursor: pointer; font-weight: 600; }
   .notes { margin-top: 10px; font-size: 13px; }
-  .notes :global(h4) { margin: 12px 0 6px; font-size: 14px; }
-  .notes :global(ul) { margin: 0 0 8px; padding-left: 20px; }
+  .highlights :global(.vl-md) { margin-bottom: 0; }
   .footer { display: flex; justify-content: flex-end; margin-top: 18px; }
 </style>
