@@ -1,11 +1,55 @@
 <script>
-  import { GitPullRequest, FolderGit2, AlertTriangle } from 'lucide-svelte';
+  import { GitPullRequest, FolderGit2, AlertTriangle, ArrowLeft, ArrowRight } from 'lucide-svelte';
   import { readable } from 'svelte/store';
   import { apps, appGitops } from '../../lib/live.js';
+  import { api, apiPost } from '../../lib/api.js';
 
   let chosen = null;
   $: selected = chosen ?? $apps.data?.apps?.[0]?.name ?? null;
   $: detail = selected ? appGitops(selected) : readable({ data: null, error: null, loading: false });
+
+  // Versões do app: cada uma é um commit em App/<app>/docker-compose.yml.
+  let versions = null, versionsError = '', versionMsg = '', versionBusy = false;
+  $: if (selected) { versionMsg = ''; loadVersions(selected); }
+
+  async function loadVersions(name) {
+    versions = null; versionsError = '';
+    try {
+      const r = await api(`/api/apps/${encodeURIComponent(name)}/versions`);
+      if (name === selected) versions = r;
+    } catch (e) {
+      if (name !== selected) return;
+      versionsError = e.status === 404 ? 'App sem histórico no Git.'
+        : e.status === 409 ? 'Repositório GitOps ainda não configurado.'
+        : 'Não foi possível ler as versões deste app.';
+    }
+  }
+
+  async function moveVersion(direction) {
+    const forward = direction === 'forward';
+    const msg = `${forward ? 'Avançar' : 'Voltar'} ${selected} para a versão ${forward ? 'seguinte' : 'anterior'}? Isso cria um commit novo no Git e envia ao Komodo.`;
+    if (!confirm(msg)) return;
+    await runVersion(() => apiPost(`/api/apps/${encodeURIComponent(selected)}/history/${direction}`, {}));
+  }
+
+  async function applyVersion(sha) {
+    if (!confirm(`Aplicar a versão ${sha.slice(0, 7)} de ${selected}? Isso cria um commit novo no Git e envia ao Komodo.`)) return;
+    await runVersion(() => apiPost(`/api/apps/${encodeURIComponent(selected)}/versions/${sha}/apply`, {}));
+  }
+
+  async function runVersion(action) {
+    const app = selected;
+    versionBusy = true; versionMsg = '';
+    try {
+      const r = await action();
+      versionMsg = r.message;
+    } catch (e) {
+      versionMsg = e.message;
+    } finally {
+      versionBusy = false;
+    }
+    if (app === selected) await loadVersions(app);
+  }
   $: d = $detail.data;
   $: runtime = d?.runtime ?? null;
   $: drift = d?.drift ?? null;
@@ -144,6 +188,44 @@
           {/if}
         </div>
       </div>
+    </div>
+
+    <div class="panel vl-glass">
+      <div class="panel-head">
+        <h3>Versões</h3>
+        <span class="panel-meta">Cada versão é um commit no Git. Voltar ou aplicar cria um commit novo.</span>
+      </div>
+      {#if versionsError}
+        <p class="muted">{versionsError}</p>
+      {:else if !versions}
+        <p class="muted">Carregando versões…</p>
+      {:else}
+        <div class="version-actions">
+          <button class="vl-btn vl-btn-secondary" disabled={!versions.can_back || versionBusy} on:click={() => moveVersion('back')}>
+            <ArrowLeft size={14} /> Voltar
+          </button>
+          <button class="vl-btn vl-btn-secondary" disabled={!versions.can_forward || versionBusy} on:click={() => moveVersion('forward')}>
+            Avançar <ArrowRight size={14} />
+          </button>
+        </div>
+        {#if versionMsg}
+          <p class="version-msg" role="status">{versionMsg}</p>
+        {/if}
+        <ul class="version-list">
+          {#each versions.versions as v (v.sha)}
+            <li class="version-item" class:current={v.current}>
+              <div class="version-text">
+                <code>{v.sha.slice(0, 7)}</code>
+                <strong>{v.subject}</strong>
+                <div class="tl-meta">{v.at}{v.current ? ' · versão atual' : ''}</div>
+              </div>
+              {#if !v.current}
+                <button class="vl-btn vl-btn-ghost vl-btn-sm" disabled={versionBusy} on:click={() => applyVersion(v.sha)}>Aplicar</button>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </div>
   {/if}
 </section>
@@ -363,6 +445,48 @@
   .res-desc {
     font-size: 11.5px;
     color: var(--vl-text-muted);
+  }
+
+  .version-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .version-msg {
+    margin: 0;
+    font-size: 13px;
+    color: var(--vl-text-muted);
+  }
+
+  .version-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .version-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--vl-border, rgba(255, 255, 255, 0.08));
+  }
+
+  .version-item.current {
+    border-color: var(--vl-accent);
+  }
+
+  .version-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 
   @media (max-width: 1200px) {
