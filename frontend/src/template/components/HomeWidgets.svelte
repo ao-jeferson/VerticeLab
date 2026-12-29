@@ -18,10 +18,11 @@
   import LinkWidget from '../../components/widgets/LinkWidget.svelte';
   import TasksWidget from '../../components/widgets/TasksWidget.svelte';
   import PomodoroWidget from '../../components/widgets/PomodoroWidget.svelte';
+  import ImageWidget from '../../components/widgets/ImageWidget.svelte';
   import GithubWidget from '../../components/widgets/GithubWidget.svelte';
   import CountdownWidget from '../../components/widgets/CountdownWidget.svelte';
 
-  const KINDS = { weather: WeatherWidget, notes: NotesWidget, clock: ClockWidget, countdown: CountdownWidget, feed: FeedWidget, minecraft: MinecraftWidget, trello: TrelloWidget, 'uptime-kuma': UptimeKumaWidget, calendar: CalendarWidget, github: GithubWidget, link: LinkWidget, tasks: TasksWidget, pomodoro: PomodoroWidget };
+  const KINDS = { weather: WeatherWidget, notes: NotesWidget, clock: ClockWidget, countdown: CountdownWidget, feed: FeedWidget, minecraft: MinecraftWidget, trello: TrelloWidget, 'uptime-kuma': UptimeKumaWidget, calendar: CalendarWidget, github: GithubWidget, link: LinkWidget, tasks: TasksWidget, pomodoro: PomodoroWidget, image: ImageWidget };
   // Uma leitura que falha zera data: sem isto, a nota sumiria enquanto a pessoa digita.
   let list = null;
   $: if ($widgets.data) list = $widgets.data.widgets;
