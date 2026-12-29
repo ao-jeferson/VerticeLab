@@ -2527,6 +2527,10 @@ class WidgetTasks(BaseModel):
     items: list[WidgetTask] = Field(max_length=home_widgets.MAX_TASKS)
 
 
+class WidgetHeight(BaseModel):
+    height: Literal["normal", "alto"]
+
+
 class WidgetOrder(BaseModel):
     ids: list[str] = Field(max_length=home_widgets.LIMIT)
 
@@ -2688,6 +2692,12 @@ def widgets_place(widget_id: str, req: WidgetPlace, request: Request):
 @app.put("/api/widgets/{widget_id}/tasks")
 def widgets_tasks(widget_id: str, req: WidgetTasks, request: Request):
     return _widget_call(home_widgets.set_tasks, _require_session(request)["username"], widget_id, [t.model_dump() for t in req.items])
+
+
+@app.put("/api/widgets/{widget_id}/height")
+def widgets_height(widget_id: str, req: WidgetHeight, request: Request):
+    """Altura do widget no Início: normal ou alto (com rolagem)."""
+    return _widget_call(home_widgets.set_height, _require_session(request)["username"], widget_id, req.height)
 
 
 @app.put("/api/widgets/{widget_id}/span")

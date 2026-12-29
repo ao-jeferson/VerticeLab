@@ -1,7 +1,7 @@
 <script>
   // Widgets do Início, da conta de quem entrou. Adicionar, ordenar e remover ficam em WidgetsDialog.
   import { onDestroy, onMount } from 'svelte';
-  import { SlidersHorizontal, Plus, Trash2, Maximize2, ArrowUpToLine } from 'lucide-svelte';
+  import { SlidersHorizontal, Plus, Trash2, Maximize2, ArrowUpToLine, StretchVertical } from 'lucide-svelte';
   import { widgets } from '../../lib/live.js';
   import { apiPost } from '../../lib/api.js';
   import { moveLocalWidgets } from '../../lib/prefs.js';
@@ -89,6 +89,10 @@
     closeMenu();
     return change(`/api/widgets/${widget.id}/span`, { span: (widget.span ?? 1) === 2 ? 1 : 2 });
   }
+  function toggleHeight(widget) {
+    closeMenu();
+    return change(`/api/widgets/${widget.id}/height`, { height: widget.height === 'alto' ? 'normal' : 'alto' }, 'PUT');
+  }
   function moveToTop(widget) {
     closeMenu();
     if (!list) return;
@@ -139,7 +143,7 @@
   {#if saveError}<p role="alert">{saveError}</p>{/if}
   <div class="widgets">
     {#each list as widget (widget.id)}
-      <div class="cell" class:full={widget.span === 2} class:arranging class:dragging={dragId === widget.id}
+      <div class="cell" class:full={widget.span === 2} class:tall={widget.height === 'alto'} class:arranging class:dragging={dragId === widget.id}
         draggable={arranging} role={arranging ? 'listitem' : undefined} aria-label={arranging ? 'Widget, arraste para trocar de lugar' : undefined}
         on:pointerdown={(e) => startHold(e, widget.id)} on:pointerup={cancelHold} on:pointerleave={cancelHold}
         on:pointermove={(e) => e.buttons === 0 && cancelHold()} on:contextmenu={(e) => openMenu(e, widget.id)}
@@ -161,6 +165,7 @@
   {#if target}
     <div class="widget-menu vl-overlay" role="menu" style="left: {Math.min(menu.x, window.innerWidth - 220)}px; top: {Math.min(menu.y, window.innerHeight - 180)}px">
       <button type="button" role="menuitem" on:click={() => toggleWidth(target)}><Maximize2 size={14} /> {(target.span ?? 1) === 2 ? 'Voltar a uma coluna' : 'Ocupar a linha inteira'}</button>
+      <button type="button" role="menuitem" on:click={() => toggleHeight(target)}><StretchVertical size={14} /> {target.height === 'alto' ? 'Altura normal' : 'Deixar mais alto (com rolagem)'}</button>
       {#if list[0]?.id !== target.id}<button type="button" role="menuitem" on:click={() => moveToTop(target)}><ArrowUpToLine size={14} /> Mover para o topo</button>{/if}
       <button type="button" role="menuitem" class="danger" on:click={() => remove(target)}><Trash2 size={14} /> {pendingRemove === target.id ? 'Confirmar remoção' : 'Remover do Início'}</button>
     </div>
@@ -181,6 +186,7 @@
   .cell { display: flex; min-width: 0; }
   .cell > :global(*) { flex: 1; min-width: 0; }
   .cell.full { grid-column: 1 / -1; }
+  .cell.tall { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
   .cell { position: relative; }
   .cell.arranging { cursor: grab; outline: 1px dashed var(--vl-border-strong); outline-offset: 4px; border-radius: 14px; }
   .cell.arranging :global(*) { pointer-events: none; }

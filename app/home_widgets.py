@@ -229,6 +229,21 @@ def set_tasks(owner: str, widget_id: str, tasks: list[dict]) -> dict:
     return item
 
 
+HEIGHTS = ("normal", "alto")
+
+
+def set_height(owner: str, widget_id: str, height: str) -> dict:
+    """normal: a altura do conteúdo. alto: limite de altura com rolagem dentro do widget."""
+    if height not in HEIGHTS:
+        raise ValueError("A altura pode ser normal ou alto.")
+    with _lock:
+        data = _read()
+        item = _find(data.get(owner, []), widget_id)
+        item["height"] = height
+        _write(data)
+    return item
+
+
 def reorder(owner: str, ids: list[str]) -> list[dict]:
     """Quem não estiver em ids, por ter sido criado em outro aparelho, fica no fim."""
     rank = {widget_id: i for i, widget_id in enumerate(ids)}
