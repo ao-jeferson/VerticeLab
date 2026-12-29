@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   import { Bell, Send, Save } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import { isAdmin } from '../../../lib/live.js';
@@ -47,13 +48,13 @@
     busy = 'save:push';
     try {
       const permission = await Notification.requestPermission();
-      if (permission !== 'granted') throw new Error('Permissão de notificações negada no navegador.');
+      if (permission !== 'granted') throw new Error($t('notif.denied'));
       const reg = await navigator.serviceWorker.register('/sw.js');
       const { public_key } = await api('/api/notifications/push/key');
       const key = Uint8Array.from(atob(public_key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       await apiPost('/api/notifications/push/subscribe', sub.toJSON());
-      onInfo('Este navegador recebe notificações push.');
+      onInfo($t('notif.pushOn'));
       if ($isAdmin) await load();
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
@@ -64,77 +65,77 @@
 </script>
 
 <div class="panel vl-glass wide">
-  <div class="panel-head"><h3><Bell size={16} /> Canais de notificação</h3></div>
-  <p class="muted">Os alertas do painel são enviados para os canais ligados. O teste usa o que já foi salvo.</p>
+  <div class="panel-head"><h3><Bell size={16} /> {$t('notif.channels')}</h3></div>
+  <p class="muted">{$t('notif.channelsHelp')}</p>
 
-  {#if loading}<Loading text="Carregando canais…" />{/if}
+  {#if loading}<Loading text={$t('notif.loading')} />{/if}
   <div class="channels">
     {#if $isAdmin}
     <section class="channel">
       <h4>ntfy</h4>
-      <label class="check"><input type="checkbox" bind:checked={nt.enabled} /> Ligado</label>
+      <label class="check"><input type="checkbox" bind:checked={nt.enabled} /> {$t('notif.on')}</label>
       <label class="field">Servidor
         <input class="vl-input" type="url" bind:value={nt.server} placeholder="https://ntfy.sh" />
       </label>
-      <label class="field">Tópico
-        <input class="vl-input" bind:value={nt.topic} placeholder="um nome difícil de adivinhar" autocomplete="off" />
+      <label class="field">{$t('notif.topic')}
+        <input class="vl-input" bind:value={nt.topic} placeholder={$t('notif.ntfyHint')} autocomplete="off" />
       </label>
       <label class="field">Token de acesso
-        <input class="vl-input" type="password" bind:value={nt.token} placeholder={cfg?.ntfy.has_token ? 'Já salvo. Deixe em branco para manter.' : 'só se o tópico for protegido'} autocomplete="off" />
+        <input class="vl-input" type="password" bind:value={nt.token} placeholder={cfg?.ntfy.has_token ? $t('notif.savedKeep') : 'só se o tópico for protegido'} autocomplete="off" />
       </label>
-      <p class="muted">No ntfy.sh sem token, quem souber o tópico lê os avisos.</p>
+      <p class="muted">{$t('notif.ntfyWarn')}</p>
       <div class="actions">
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('ntfy', nt)}>{#if busy === 'save:ntfy'}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>
-        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('ntfy')}>{#if busy === 'ntfy'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('ntfy')}>{#if busy === 'ntfy'}<Loading inline text={$t('common.sending')} />{:else}<Send size={14} /> Testar{/if}</button>
       </div>
     </section>
 
     <section class="channel">
       <h4>Telegram</h4>
-      <label class="check"><input type="checkbox" bind:checked={tg.enabled} /> Ligado</label>
+      <label class="check"><input type="checkbox" bind:checked={tg.enabled} /> {$t('notif.on')}</label>
       <label class="field">Token do bot
-        <input class="vl-input" type="password" bind:value={tg.bot_token} placeholder={cfg?.telegram.has_token ? 'Já salvo. Deixe em branco para manter.' : 'Token do BotFather'} autocomplete="off" />
+        <input class="vl-input" type="password" bind:value={tg.bot_token} placeholder={cfg?.telegram.has_token ? $t('notif.savedKeep') : $t('notif.botfather')} autocomplete="off" />
       </label>
       <label class="field">Chat ID
-        <input class="vl-input" bind:value={tg.chat_id} placeholder="ex.: 123456789" />
+        <input class="vl-input" bind:value={tg.chat_id} placeholder={$t('notif.exChat')} />
       </label>
       <div class="actions">
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('telegram', tg)}>{#if busy === 'save:telegram'}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>
-        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('telegram')}>{#if busy === 'telegram'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('telegram')}>{#if busy === 'telegram'}<Loading inline text={$t('common.sending')} />{:else}<Send size={14} /> Testar{/if}</button>
       </div>
     </section>
 
     <section class="channel">
       <h4>MQTT</h4>
-      <label class="check"><input type="checkbox" bind:checked={mq.enabled} /> Ligado</label>
+      <label class="check"><input type="checkbox" bind:checked={mq.enabled} /> {$t('notif.on')}</label>
       <label class="field">Broker
-        <input class="vl-input" bind:value={mq.host} placeholder="ex.: broker.local" />
+        <input class="vl-input" bind:value={mq.host} placeholder={$t('notif.exBroker')} />
       </label>
       <div class="pair">
-        <label class="field">Porta <input class="vl-input" type="number" bind:value={mq.port} /></label>
-        <label class="field">Tópico <input class="vl-input" bind:value={mq.topic} /></label>
+        <label class="field">{$t('notif.port')} <input class="vl-input" type="number" bind:value={mq.port} /></label>
+        <label class="field">{$t('notif.topic')} <input class="vl-input" bind:value={mq.topic} /></label>
       </div>
-      <label class="field">Usuário <input class="vl-input" bind:value={mq.username} autocomplete="off" /></label>
+      <label class="field">{$t('notif.user')} <input class="vl-input" bind:value={mq.username} autocomplete="off" /></label>
       <label class="field">Senha
-        <input class="vl-input" type="password" bind:value={mq.password} placeholder={cfg?.mqtt.has_password ? 'Já salva. Deixe em branco para manter.' : 'opcional'} autocomplete="new-password" />
+        <input class="vl-input" type="password" bind:value={mq.password} placeholder={cfg?.mqtt.has_password ? $t('notif.savedKeepF') : 'opcional'} autocomplete="new-password" />
       </label>
       <div class="actions">
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('mqtt', mq)}>{#if busy === 'save:mqtt'}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>
-        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('mqtt')}>{#if busy === 'mqtt'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('mqtt')}>{#if busy === 'mqtt'}<Loading inline text={$t('common.sending')} />{:else}<Send size={14} /> Testar{/if}</button>
       </div>
     </section>
     {/if}
 
     <section class="channel">
-      <h4>Push (este navegador)</h4>
+      <h4>{$t('notif.pushThis')}</h4>
       {#if pushSupported}
         <p class="muted">{cfg ? `${cfg.push.subscriptions} navegador(es) inscrito(s).` : ''}</p>
         <div class="actions">
           <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={enablePush}>{#if busy === 'save:push'}<Loading inline />{:else}<Bell size={14} />{/if} Ativar push neste navegador</button>
-          {#if $isAdmin}<button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('push')}>{#if busy === 'push'}<Loading inline text="Enviando…" />{:else}<Send size={14} /> Testar{/if}</button>{/if}
+          {#if $isAdmin}<button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('push')}>{#if busy === 'push'}<Loading inline text={$t('common.sending')} />{:else}<Send size={14} /> Testar{/if}</button>{/if}
         </div>
       {:else}
-        <p class="muted">Este navegador não oferece push. Use HTTPS ou localhost.</p>
+        <p class="muted">{$t('notif.pushNo')}</p>
       {/if}
     </section>
   </div>

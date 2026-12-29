@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../lib/i18n.js';
   import { LogOut, UserCircle } from 'lucide-svelte';
   import PasswordForm from './PasswordForm.svelte';
   export let me = null;
@@ -13,14 +14,14 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><UserCircle size={16} /> Conta e sessão</h3></div>
+  <div class="panel-head"><h3><UserCircle size={16} /> {$t('session.title')}</h3></div>
   {#if me}
-    <p class="muted">Conectado como <strong>{me.username}</strong> · {me.role === 'admin' ? 'Administrador' : 'Usuário'}</p>
+    <p class="muted">{$t('session.connectedAs')} <strong>{me.username}</strong> · {me.role === 'admin' ? $t('role.admin') : $t('role.user')}</p>
   {:else}
-    <p class="muted">Sem sessão.</p>
+    <p class="muted">{$t('session.none')}</p>
   {/if}
   {#if me}<PasswordForm {me} />{/if}
-  <button class="vl-btn" on:click={logout}><LogOut size={14} /> Encerrar sessão</button>
+  <button class="vl-btn" on:click={logout}><LogOut size={14} /> {$t('session.end')}</button>
 </div>
 
 <style>

@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../lib/i18n.js';
   import { GitPullRequest, FolderGit2, AlertTriangle, SlidersHorizontal } from 'lucide-svelte';
   import { readable } from 'svelte/store';
   import { apps, appGitops, containers, installedApps, isAdmin } from '../../lib/live.js';
@@ -31,6 +32,15 @@
     ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: formatWhen(c.date), ok: true })),
   ];
   $: lastDeploy = d?.last_deploy ?? null;
+  // Containers do app agrupados por papel: app, banco, auxiliares e proxy.
+  const ROLES = [
+    ['app', $t('apps.role.app')],
+    ['banco', $t('apps.role.db')],
+    ['auxiliar', $t('apps.role.aux')],
+    ['proxy', $t('apps.role.proxy')],
+  ];
+  $: members = d?.containers ?? (runtime ? [{ ...runtime, role: 'app' }] : []);
+  $: resourceGroups = ROLES.map(([role, label]) => ({ label, items: members.filter((c) => c.role === role) })).filter((g) => g.items.length);
   $: panelApp = ($installedApps.data ?? []).find((a) => a.id === selected) ?? appOfContainer($installedApps.data ?? [], selected);
   let removedMsg = '', removedTone = 'ok';
   async function onRemoved(r) {
@@ -44,9 +54,9 @@
 <section class="page">
   {#if removedMsg}<p class="removed {removedTone}" role="status">{removedMsg}</p>{/if}
   {#if !$apps.data}
-    {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text="Carregando apps…" />{/if}
+    {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text={$t('apps.loading')} />{/if}
   {:else if !selected}
-    <p class="muted">Nenhum app encontrado. Instale um pela Loja ou confira o endereço do repositório de apps em Configurações → Domínio e chaves.</p>
+    <p class="muted">{$t('apps.none')}</p>
   {:else}
     <div class="app-hero vl-glass">
       <div class="hero-left">
@@ -55,19 +65,19 @@
           <div class="hero-title">
             <h1>{isPlatform ? 'VerticeLab' : selected}</h1>
             {#if isPlatform}
-              {#if platform}<span class="vl-badge" class:vl-badge-green={platform.ok} class:vl-badge-red={!platform.ok}>{platform.ok ? 'Rodando' : 'Incompleta'}</span>{/if}
+              {#if platform}<span class="vl-badge" class:vl-badge-green={platform.ok} class:vl-badge-red={!platform.ok}>{platform.ok ? $t('status.running') : $t('apps.incomplete')}</span>{/if}
             {:else if runtime}
               <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(runtime.status)}</span>
             {:else}
-              <span class="vl-badge">não está rodando</span>
+              <span class="vl-badge">{$t('apps.notRunning')}</span>
             {/if}
           </div>
-          <p>{isPlatform ? 'O próprio painel e os serviços dele' : ''}{d?.git?.app_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
+          <p>{isPlatform ? $t('apps.platformSub') : ''}{d?.git?.app_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
         </div>
       </div>
       <div class="hero-actions">
-        {#if panelApp}<button type="button" class="vl-btn" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={14} /> Controlar</button>{/if}
-        <select class="vl-input" aria-label="App" value={selected} on:change={(e) => (chosen = e.currentTarget.value)}>
+        {#if panelApp}<button type="button" class="vl-btn" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={14} /> {$t('apps.control')}</button>{/if}
+        <select class="vl-input" aria-label={$t('apps.role.app')} value={selected} on:change={(e) => (chosen = e.currentTarget.value)}>
           {#each choices.others as a}
             <option value={a.name}>{a.name}{a.source === 'docker' ? ' (sem repositório)' : ''}</option>
           {/each}
@@ -78,19 +88,19 @@
 
     {#if isPlatform}
       <div class="panel vl-glass">
-        {#if platform}<PlatformStack stack={platform} />{:else}<Loading text="Carregando containers…" />{/if}
+        {#if platform}<PlatformStack stack={platform} />{:else}<Loading text={$t('apps.loadingContainers')} />{/if}
       </div>
     {:else}
     <div class="meta-grid">
       <div class="meta-card vl-glass">
-        <div class="meta-label">ROTA</div>
+        <div class="meta-label">{$t('apps.route')}</div>
         <div class="meta-value">{runtime?.url?.replace(/^https?:\/\//, '') || '—'}</div>
         <div class="meta-sub">{runtime?.networks?.join(', ') || 'sem rede'}</div>
       </div>
       <div class="meta-card vl-glass">
-        <div class="meta-label">COMMIT</div>
+        <div class="meta-label">{$t('apps.commit')}</div>
         <div class="meta-value">{d?.git?.last_commit?.hash ?? '—'}</div>
-        <div class="meta-sub">{d?.git?.last_commit?.message ?? (d?.git?.app_exists ? 'Sem commits nesta pasta' : 'App ausente no repositório')}</div>
+        <div class="meta-sub">{d?.git?.last_commit?.message ?? (d?.git?.app_exists ? $t('apps.noCommits') : $t('apps.missingInRepo'))}</div>
       </div>
       <div class="meta-card vl-glass">
         <div class="meta-label">BRANCH</div>
@@ -98,19 +108,19 @@
         <div class="meta-sub">{d?.git?.synced ? 'sincronizado' : 'repositório não sincronizado'}</div>
       </div>
       <div class="meta-card vl-glass">
-        <div class="meta-label">ÚLTIMO DEPLOY</div>
+        <div class="meta-label">{$t('apps.lastDeploy')}</div>
         <div class="meta-value">{lastDeploy ? formatWhen(lastDeploy.time) : '—'}</div>
-        <div class="meta-sub">{lastDeploy?.detail ?? 'Nenhum deploy registrado nesta sessão'}</div>
+        <div class="meta-sub">{lastDeploy?.detail ?? $t('apps.noDeploy')}</div>
       </div>
       <div class="meta-card vl-glass">
-        <div class="meta-label">IMAGEM</div>
+        <div class="meta-label">{$t('apps.image')}</div>
         <div class="meta-value">{runtime?.image ?? '—'}</div>
         <div class="meta-sub">{runtime ? `container ${runtime.name}` : 'sem container'}</div>
       </div>
       <div class="meta-card vl-glass">
         <div class="meta-label">DRIFT</div>
-        <div class="meta-value">{drift?.state === 'deploying' ? 'atualizando' : drift?.state ?? '—'}</div>
-        <div class="meta-sub">{drift?.reason || (drift?.state === 'ok' ? 'Container igual ao Git' : '')}</div>
+        <div class="meta-value">{drift?.state === 'deploying' ? $t('apps.updating') : drift?.state ?? '—'}</div>
+        <div class="meta-sub">{drift?.reason || (drift?.state === 'ok' ? $t('apps.sameAsGit') : '')}</div>
       </div>
     </div>
 
@@ -119,12 +129,12 @@
         <div class="drift-left">
           <AlertTriangle size={20} color="var(--vl-amber)" />
           <div>
-            <div class="drift-title">Drift detectado em {selected}</div>
+            <div class="drift-title">{$t('apps.driftDetected')} {selected}</div>
             <div class="drift-sub">
               {#each drift.items as it}
-                {it.field}: Git <b>{statusLabel(it.git)}</b> ≠ execução <b>{statusLabel(it.running)}</b>.
+                {it.field}: Git <b>{statusLabel(it.git)}</b> {$t('apps.notRunningMark')} <b>{statusLabel(it.running)}</b>.
               {/each}
-              {#if $isAdmin}Para voltar ao que está no Git, use Reaplicar na versão atual.{/if}
+              {#if $isAdmin}{$t('apps.driftHelp')}{/if}
             </div>
           </div>
         </div>
@@ -143,8 +153,8 @@
     <div class="split-grid">
       <div class="panel vl-glass">
         <div class="panel-head">
-          <h3>Linha do tempo</h3>
-          <span class="panel-meta">Commits no Git e ações registradas</span>
+          <h3>{$t('apps.timeline')}</h3>
+          <span class="panel-meta">{$t('apps.timelineSub')}</span>
         </div>
         <div class="timeline">
           {#each timeline as item}
@@ -159,28 +169,31 @@
               </div>
             </div>
           {:else}
-            <p class="muted">Sem histórico para este app.</p>
+            <p class="muted">{$t('apps.noHistory')}</p>
           {/each}
         </div>
       </div>
 
       <div class="panel vl-glass">
         <div class="panel-head">
-          <h3>Recursos</h3>
-          <span class="panel-meta">Containers do app</span>
+          <h3>{$t('apps.resources')}</h3>
+          <span class="panel-meta">{$t('apps.containers')}</span>
         </div>
         <div class="res-list">
-          {#if runtime}
-            <div class="res-item">
-              <div>
-                <div class="res-name">{runtime.name}</div>
-                <div class="res-desc">{runtime.image}</div>
+          {#each resourceGroups as group}
+            <h4 class="res-group">{group.label}</h4>
+            {#each group.items as c}
+              <div class="res-item">
+                <div>
+                  <div class="res-name">{c.name}</div>
+                  <div class="res-desc">{c.image}</div>
+                </div>
+                <span class="vl-badge {c.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(c.status)}</span>
               </div>
-              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(runtime.status)}</span>
-            </div>
+            {/each}
           {:else}
             <p class="muted">Nenhum container encontrado para {selected}.</p>
-          {/if}
+          {/each}
         </div>
       </div>
     </div>
@@ -395,6 +408,19 @@
     border-radius: 10px;
     background: var(--vl-inset);
     border: 1px solid var(--vl-border);
+  }
+
+  .res-group {
+    margin: 6px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--vl-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .res-group:first-child {
+    margin-top: 0;
   }
 
   .res-name {

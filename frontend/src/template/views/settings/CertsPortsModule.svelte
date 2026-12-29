@@ -4,6 +4,14 @@
   import { api } from '../../../lib/api.js';
   import { dateText } from '../../../lib/release-notes.js';
   import Loading from '../../../components/Loading.svelte';
+  import { installedApps } from '../../../lib/live.js';
+  import { appOfContainer } from '../../../lib/apps.js';
+
+  // Mesmo nome que a tela de apps mostra; sem app instalado, vale o nome do container, e 'sistema' para o SO.
+  const donoText = (dono, apps) => {
+    if (dono === 'sistema') return 'sistema';
+    return appOfContainer(apps ?? [], dono)?.name ?? dono;
+  };
 
   let data = null;
   let loading = true;
@@ -53,7 +61,14 @@
     {/if}
     <h4>Portas em escuta no servidor</h4>
     {#if data.portas.length}
-      <p class="portas">{data.portas.join(' · ')}</p>
+      <div class="portas">
+        {#each data.donos ?? data.portas.map((porta) => ({ porta, dono: 'sistema' })) as p (p.porta)}
+          <span class="porta">
+            <strong>{p.porta}</strong>
+            <span class="dono" class:sistema={p.dono === 'sistema'}>{donoText(p.dono, $installedApps.data)}</span>
+          </span>
+        {/each}
+      </div>
     {:else}
       <p class="muted">Nenhuma porta encontrada.</p>
     {/if}
@@ -66,7 +81,11 @@
 <style>
   h4 { margin: 0.5rem 0 0.25rem; font-size: 14px; }
   .lista { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
-  .portas { font-family: ui-monospace, monospace; overflow-wrap: anywhere; margin: 0; }
+  .portas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .porta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 10px; border-radius: 8px; background: var(--vl-inset); border: 1px solid var(--vl-border); min-width: 0; max-width: 100%; }
+  .porta strong { font-family: ui-monospace, monospace; font-weight: 600; }
+  .dono { color: var(--vl-text-muted); overflow-wrap: anywhere; }
+  .dono.sistema { font-style: italic; }
   .muted { font-size: 13px; color: var(--vl-text-muted); margin: 0; }
   .msg-warn { color: var(--vl-amber); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

@@ -218,10 +218,16 @@ def _check_folder(location: str) -> None:
         raise ValueError(f"{location} não é uma pasta.")
 
 
-def _disks_of(path: str) -> set[str]:
-    owner = max((v for v in host_disks.host_volumes() if app_folders._inside(path, v["mount"]) or v["mount"] == "/"),
+def _disks_of(path: str, depth: int = 0) -> set[str]:
+    """Discos físicos onde o caminho pode estar. Uma união mergerfs espalha os arquivos pelos discos dela:
+    conta todos (é conservador: avisa se qualquer um for o mesmo disco do backup)."""
+    owner = max((v for v in host_disks.install_volumes() if app_folders._inside(path, v["mount"]) or v["mount"] == "/"),
                 key=lambda v: len(v["mount"]), default=None)
-    return set(owner["disks"]) if owner else set()
+    if owner is None:
+        return set()
+    if owner["fs"] == "mergerfs" and depth < 4:
+        return set().union(*(_disks_of(branch, depth + 1) for branch in owner["source"].split(":")))
+    return set(owner["disks"])
 
 
 # ---------- pastas de cada app ----------

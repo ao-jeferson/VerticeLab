@@ -60,6 +60,34 @@ def measure(path: str) -> int | None:
     return int(first) if first.isdigit() else None
 
 
+TOP_FILES = 20
+# Lista só o caminho e o tamanho, do maior para o menor. Não lê nem altera nada dentro da pasta.
+TOP_SCRIPT = r'find "/host$1" -xdev -type f -printf "%s\t%p\n" 2>/dev/null | sort -rn | head -n "$2"; exit 0'
+
+
+def known(path: str) -> bool:
+    """Só pastas da última soma completa podem ser listadas: o pedido não escolhe caminhos livres no host."""
+    return any(f["path"] == path for entry in _state["apps"] for f in entry["folders"])
+
+
+def top_files(path: str, count: int = TOP_FILES) -> list[dict]:
+    """Os maiores arquivos da pasta. Levanta TimeoutError no prazo e ValueError se a pasta não foi somada."""
+    if not known(path):
+        raise ValueError("Esta pasta não está na última soma. Some por app de novo e tente.")
+    result = host_helper.run(
+        ["nice", "-n", "19", "ionice", "-c", "3", "sh", "-c", TOP_SCRIPT, "sh", path, str(count)],
+        timeout=FOLDER_TIMEOUT,
+        cap_add=("DAC_READ_SEARCH",),
+        volumes={"/": {"bind": "/host", "mode": "ro"}},
+    )
+    files = []
+    for line in result.stdout.splitlines():
+        size, sep, full = line.partition("\t")
+        if sep and size.isdigit():
+            files.append({"path": full.removeprefix("/host"), "size": int(size)})
+    return files
+
+
 def _scan(roots: dict[str, set[str]]) -> None:
     apps: dict[tuple[str, ...], dict] = {}
     error = ""

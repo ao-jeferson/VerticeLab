@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+import totp as _totp
+
 AUTH_FILE = Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))
 SESSIONS_FILE = Path(os.getenv("VERTICELAB_SESSIONS_FILE", "/var/lib/verticelab/sessions.json"))
 SESSION_COOKIE = "vl_session"
@@ -220,7 +222,7 @@ def _check_new_account(username: str, password: str) -> None:
         raise ValueError("A senha não pode ser igual ao usuário.")
 
 
-def create_first_admin(username: str, password: str) -> None:
+def create_first_admin(username: str, password: str, language: str = "en") -> None:
     """Troca o usuário padrão pelo administrador escolhido no assistente.
 
     Só funciona uma vez, enquanto is_first_run() for verdadeiro. Levanta PermissionError
@@ -237,6 +239,7 @@ def create_first_admin(username: str, password: str) -> None:
                 "role": "admin",
                 "must_change_password": False,
                 "created_at": int(time.time()),
+                "language": check_language(language),
             }
         }
         _write_store(store)
@@ -246,7 +249,13 @@ def create_first_admin(username: str, password: str) -> None:
         _save_sessions()
 
 
-def replace_first_admin(current_username: str, current: str, username: str, password: str) -> None:
+def check_language(language: str) -> str:
+    if language not in SUPPORTED_LANGUAGES:
+        raise ValueError("Idioma não suportado.")
+    return language
+
+
+def replace_first_admin(current_username: str, current: str, username: str, password: str, language: str = "") -> None:
     """Corrige o administrador ainda dentro do assistente. Pede a senha atual e derruba as sessões dele."""
     _check_new_account(username, password)
     with _lock:
@@ -256,7 +265,9 @@ def replace_first_admin(current_username: str, current: str, username: str, pass
             raise PermissionError("Administrador já criado.")
         if not verify_password(current, user["password"]):
             raise ValueError("Senha atual incorreta.")
-        store["users"] = {username: {**user, "password": hash_password(password)}}
+        store["users"] = {
+            username: {**user, "password": hash_password(password), "language": check_language(language) if language else user.get("language", LEGACY_LANGUAGE)}
+        }
         _write_store(store)
         for key in [k for k, (u, _) in _sessions.items() if u == current_username]:
             _sessions.pop(key, None)
@@ -285,8 +296,10 @@ def clear_failures(ip: str) -> None:
 _sessions.update(_load_sessions())
 
 
-SUPPORTED_LANGUAGES = {"pt-BR": "Português (Brasil)", "en": "English"}
-DEFAULT_LANGUAGE = "pt-BR"
+SUPPORTED_LANGUAGES = {"en": "English", "pt-BR": "Português (Brasil)", "es": "Español"}
+# Contas novas começam em inglês; contas antigas, sem o campo, continuam em português.
+DEFAULT_LANGUAGE = "en"
+LEGACY_LANGUAGE = "pt-BR"
 ROLES = {"admin", "user"}
 
 
@@ -309,7 +322,7 @@ def list_users() -> list[dict]:
         {
             "username": name,
             "role": user_role(data),
-            "language": data.get("language", DEFAULT_LANGUAGE),
+            "language": data.get("language", LEGACY_LANGUAGE),
             "created_at": data.get("created_at"),
             "must_change_password": bool(data.get("must_change_password")),
         }
@@ -317,7 +330,7 @@ def list_users() -> list[dict]:
     ]
 
 
-def create_user(username: str, password: str, role: str) -> None:
+def create_user(username: str, password: str, role: str, language: str = "en") -> None:
     if not USERNAME_RE.match(username):
         raise ValueError("Usuário: de 3 a 32 caracteres, letras, números, ponto, traço ou underline.")
     if len(password) < MIN_PASSWORD_LEN:
@@ -333,6 +346,7 @@ def create_user(username: str, password: str, role: str) -> None:
             "role": role,
             "must_change_password": False,
             "created_at": int(time.time()),
+            "language": check_language(language),
         }
         _write_store(store)
 
@@ -357,8 +371,7 @@ def delete_user(username: str, actor: str) -> None:
 
 
 def set_language(username: str, language: str) -> None:
-    if language not in SUPPORTED_LANGUAGES:
-        raise ValueError("Idioma não suportado.")
+    check_language(language)
     with _lock:
         store = _read_store()
         if username not in store["users"]:
@@ -424,3 +437,123 @@ def confirm_recovery(username: str, code: str, new_password: str) -> None:
         for key in [k for k, (u, _) in _sessions.items() if u == username]:
             _sessions.pop(key, None)
         _save_sessions()
+
+
+# ---------- Segundo fator (TOTP), opcional por conta ----------
+# A conta guarda "totp" só depois de confirmar o primeiro código. Antes disso, o segredo fica em
+# "totp_pending". Os códigos de recuperação são guardados em hash (scrypt), uso único.
+PENDING_TTL = 300  # segundos entre a senha certa e o código do app
+PENDING_MAX_ATTEMPTS = 5
+RECOVERY_CODES = 8
+_pending_login: dict[str, dict] = {}  # sha256(token) -> {"user", "expires", "attempts"}
+
+
+def totp_enabled(username: str) -> bool:
+    user = get_user(username)
+    return bool(user and user.get("totp"))
+
+
+def totp_begin_setup(username: str) -> tuple[str, str]:
+    """Gera um segredo novo, ainda não ativo. Devolve (segredo, endereço otpauth)."""
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(username)
+        if user is None:
+            raise KeyError(username)
+        if user.get("totp"):
+            raise ValueError("O segundo fator já está ativo nesta conta.")
+        secret = _totp.generate_secret()
+        user["totp_pending"] = secret
+        _write_store(store)
+    return secret, _totp.otpauth_uri(secret, username)
+
+
+def totp_confirm_setup(username: str, code: str) -> list[str]:
+    """Ativa o segundo fator se o código bater com o segredo pendente. Devolve os códigos de recuperação
+    uma única vez; depois só o hash fica guardado."""
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(username)
+        if user is None:
+            raise KeyError(username)
+        secret = user.get("totp_pending")
+        if not secret:
+            raise ValueError("Comece a configuração antes de confirmar o código.")
+        counter = _totp.verify(secret, code)
+        if counter is None:
+            raise ValueError("Código inválido. Confira o horário do celular e tente de novo.")
+        recovery = [secrets.token_hex(4) + "-" + secrets.token_hex(4) for _ in range(RECOVERY_CODES)]
+        user["totp"] = {
+            "secret": secret,
+            "last_counter": counter,
+            "recovery": [hash_password(code_) for code_ in recovery],
+        }
+        user.pop("totp_pending", None)
+        _write_store(store)
+    return recovery
+
+
+def totp_disable(username: str, password: str) -> None:
+    """Desativa o segundo fator. Pede a senha atual, para que uma sessão roubada não desligue a proteção."""
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(username)
+        if user is None:
+            raise KeyError(username)
+        if not verify_password(password, user["password"]):
+            raise ValueError("Senha atual incorreta.")
+        user.pop("totp", None)
+        user.pop("totp_pending", None)
+        _write_store(store)
+
+
+def check_second_factor(username: str, code: str) -> bool:
+    """Aceita um código do app (uma vez só) ou um código de recuperação (uma vez só)."""
+    with _lock:
+        store = _read_store()
+        user = store["users"].get(username)
+        totp_data = (user or {}).get("totp")
+        if not totp_data:
+            return False
+        counter = _totp.verify(totp_data["secret"], code, last_counter=int(totp_data.get("last_counter", -1)))
+        if counter is not None:
+            totp_data["last_counter"] = counter
+            _write_store(store)
+            return True
+        clean = (code or "").strip().lower()
+        for index, stored in enumerate(totp_data.get("recovery", [])):
+            if clean and verify_password(clean, stored):
+                del totp_data["recovery"][index]
+                _write_store(store)
+                return True
+        return False
+
+
+def create_pending_login(username: str) -> str:
+    """Token de uma etapa, enquanto a senha já foi aceita e falta o código do app."""
+    token = secrets.token_urlsafe(32)
+    now = time.time()
+    with _lock:
+        for key in [k for k, v in _pending_login.items() if v["expires"] <= now]:
+            _pending_login.pop(key, None)
+        _pending_login[_key(token)] = {"user": username, "expires": now + PENDING_TTL, "attempts": 0}
+    return token
+
+
+def take_pending_login(token: Optional[str], code: str) -> Optional[str]:
+    """Confere o código no token de uma etapa. Devolve o usuário se valer, e apaga o token."""
+    if not token:
+        return None
+    with _lock:
+        item = _pending_login.get(_key(token))
+        if not item or item["expires"] <= time.time():
+            _pending_login.pop(_key(token), None)
+            return None
+        username = item["user"]
+        if check_second_factor(username, code):
+            _pending_login.pop(_key(token), None)
+            return username
+        item["attempts"] += 1
+        if item["attempts"] >= PENDING_MAX_ATTEMPTS:
+            _pending_login.pop(_key(token), None)
+        return None

@@ -5,7 +5,8 @@
   // Cloudflare, Komodo e Kopia com o domínio e o token salvos aqui.
   import { createEventDispatcher, onDestroy } from 'svelte';
   import { api, apiPost } from '../lib/api.js';
-  import { t } from '../lib/i18n.js';
+  import { OPTIONAL_TOOLS, installOptionalTools } from '../lib/optional-tools.js';
+  import { t, locale, setLocale, LANGUAGES } from '../lib/i18n.js';
   import { tunnelView } from '../lib/tunnel.js';
   import VersionTag from './VersionTag.svelte';
   import BrandMark from './BrandMark.svelte';
@@ -21,12 +22,12 @@
     if (!confirm($t('wizard.restart.confirm'))) return;
     busy = true;
     try {
-      await apiPost('/api/setup/reset', { confirm: 'RESETAR' });
+      await apiPost('/api/setup/reset', { confirm: $t('wiz.resetWord') });
       dispatch('reset');
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
-  const STEPS = ['Administrador', 'Acesso', 'Repositório', 'Token', 'Concluir'];
+  const STEPS = [$t('wiz.step.admin'), $t('wiz.step.access'), $t('wiz.step.repo'), $t('wiz.step.token'), $t('wiz.step.finish')];
 
   // Retoma na primeira etapa que falta, com o que já foi salvo (tokens não voltam da API).
   const saved = status?.saved || {};
@@ -44,7 +45,7 @@
   function fail(e) {
     // Sessão perdida no meio do assistente: quem controla a tela mostra o login e volta para cá.
     if (e.status === 401) { dispatch('login'); return; }
-    err = e.message || 'Algo deu errado. Tente de novo.';
+    err = e.message || $t('wiz.error.generic');
   }
 
   // Últimos valores gravados: sair de uma etapa sem salvar descarta o que foi digitado nela.
@@ -109,16 +110,16 @@
       const s = await api('/api/setup/status').catch(() => null);
       if (s?.boot_id && s.boot_id !== bootId) return;
     }
-    throw new Error('A configuração foi concluída, mas o painel ainda não voltou. Recarregue a página em instantes.');
+    throw new Error($t('wiz.error.notBack'));
   }
 
   async function saveAccount() {
     err = '';
-    if (next !== repeat) { err = 'As senhas não conferem.'; return; }
+    if (next !== repeat) { err = $t('wiz.error.passwords'); return; }
     busy = true;
     try {
       // Cria o administrador e já abre a sessão: as próximas etapas usam o cookie.
-      await apiPost('/api/setup/account', { username: adminUser.trim(), password: next, current });
+      await apiPost('/api/setup/account', { username: adminUser.trim(), password: next, current, language: $locale });
       current = next = repeat = '';
       hasAccount = true;
       advance(1);
@@ -130,7 +131,7 @@
     err = '';
     const d = domain.trim().toLowerCase();
     // Domínio em branco: acesso só pelo IP.
-    if (d && !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)) { err = 'Informe um domínio válido, como exemplo.com, ou deixe em branco.'; return; }
+    if (d && !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)) { err = $t('wiz.error.domain'); return; }
     busy = true;
     try {
       await apiPost('/api/setup/domain', { domain: d, exposure: d ? exposure : 'local', cloudflare_tunnel_token: tunnelToken.trim(), acme_email: acmeEmail.trim() });
@@ -150,7 +151,7 @@
   async function saveRepo() {
     err = '';
     const url = repoUrl.trim();
-    if (!/^https:\/\/\S+$/.test(url)) { err = 'Informe a URL HTTPS do repositório, como https://github.com/usuario/repo.git.'; return; }
+    if (!/^https:\/\/\S+$/.test(url)) { err = $t('wiz.error.repoUrl'); return; }
     busy = true;
     try {
       const r = await apiPost('/api/setup/config', { repo_url: url, branch: branch.trim() || 'main', git_user_email: gitEmail.trim(), forget_token: true });
@@ -185,8 +186,8 @@
   // Na etapa Acesso entram só os IPs; na última, os links da configuração salva.
   $: if ((step === 1 || step === 4) && !finished) loadAccess();
   $: accessText = access
-    ? ['VerticeLab: endereços de acesso', '', 'Rede local', ...access.local.map((l) => `${l.name}: ${l.url}`),
-       '', 'Público', ...access.public.map((l) => `${l.name}: ${l.url}`), access.public_note].join('\n').trim() + '\n'
+    ? [$t('wiz.access.title'), '', $t('wiz.access.local'), ...access.local.map((l) => `${l.name}: ${l.url}`),
+       '', $t('wiz.access.public'), ...access.public.map((l) => `${l.name}: ${l.url}`), access.public_note].join('\n').trim() + '\n'
     : '';
 
   async function copyAccess() {
@@ -227,7 +228,7 @@
 
   async function openDomain() {
     if (!kept.domain.trim()) return;
-    progress = { phase: 'Conferindo o endereço do painel no domínio', services: [] };
+    progress = { phase: $t('wiz.checkingDomain'), services: [] };
     const deadline = Date.now() + 25000;
     do {
       await readPanel();
@@ -247,34 +248,42 @@
     location.replace(panelUrl);
   }
 
+  let optionalPick = [];
+
   async function finish() {
     if (busy) return;
     err = '';
     busy = finishing = true;
-    progress = { phase: 'Baixando e iniciando os serviços', services: [] };
+    progress = { phase: $t('wiz.startingServices'), services: [] };
     watchProgress();
     try {
       const r = await apiPost('/api/setup/complete', {});
       finishing = false;
       notes = r.warnings || [];
-      if (!r.restarting) notes = [...notes, 'O painel não pôde ser reiniciado. Rode o install.sh de novo no servidor.'];
+      if (!r.restarting) notes = [...notes, $t('wiz.error.restart')];
       else {
-        progress = { ...progress, phase: 'Reiniciando o painel' };
+        progress = { ...progress, phase: $t('wiz.restarting') };
         try {
           await waitRestart(r.boot_id);
           await openDomain();
         } catch (e) { notes = [...notes, e.message]; }
       }
+      if (optionalPick.length) {
+        try {
+          const res = await installOptionalTools(optionalPick);
+          if (res.stopped) notes = [...notes, `Ferramenta opcional ${res.at}: ${res.stopped}. Instale pela Configurações.`];
+        } catch (e) { notes = [...notes, `Ferramentas opcionais: ${e.message}`]; }
+      }
       if (panelUrl) {
         if (panelOpen && !notes.length) { await enter(); return; }
-        if (!panelOpen) notes = [...notes, `${panelUrl} ainda não abre. ${exposure === 'tunnel' ? 'Publique esse endereço no túnel, na Cloudflare, com o serviço http://verticelab-traefik:80.' : 'Confira se o DNS aponta para este servidor e se as portas 80 e 443 chegam a ele. O certificado pode levar alguns minutos.'} Até lá, entre pelo IP.`];
+        if (!panelOpen) notes = [...notes, `${panelUrl} ainda não abre. ${exposure === 'tunnel' ? `${$t('wiz.tunnel.publish')} http://verticelab-traefik:80.` : $t('wiz.dnsHelp')} Até lá, entre pelo IP.`];
       }
       // Sem nada a avisar, vai direto para o login.
       if (notes.length) finished = true;
       else dispatch('done');
     } catch (e) {
       if (e.status) fail(e);
-      else err = 'A conexão com o painel caiu durante a conclusão. Tente de novo.';
+      else err = $t('wiz.error.connection');
     } finally { busy = finishing = false; }
   }
 </script>
@@ -289,8 +298,8 @@
   </header>
   {#if !finished}<button class="wiz-restart" type="button" on:click={restart} disabled={busy}>{$t('wizard.restart')}</button>{/if}
 
-  <h1 class="wiz-title">{finished ? 'Instalação concluída' : STEPS[step]}</h1>
-  <ol class="wiz-steps" aria-label="Etapas do assistente">
+  <h1 class="wiz-title">{finished ? $t('wiz.done') : STEPS[step]}</h1>
+  <ol class="wiz-steps" aria-label={$t('wiz.stepsLabel')}>
     {#each STEPS as label, i}
       <li class:done={i !== step && i <= reached} class:active={i === step} aria-current={i === step ? 'step' : undefined}>
         <span class="wiz-dot"></span>
@@ -303,97 +312,102 @@
 
   {#if step === 0}
     <form class="wiz-form" on:submit|preventDefault={saveAccount}>
-      {#if hasAccount}<p class="muted">O administrador já existe. Para trocar o usuário ou a senha, informe também a senha atual.</p>{:else}
-      <p class="muted">Crie o administrador do painel. Esta conta entra no VerticeLab depois da configuração. A mesma senha vale no Komodo e no Kopia, com o usuário <strong>admin</strong>.</p>{/if}
-      <label class="field">Usuário <input class="vl-input" bind:value={adminUser} autocomplete="username" required /></label>
-      {#if hasAccount}<label class="field">Senha atual <input class="vl-input" type="password" bind:value={current} autocomplete="current-password" required /></label>{/if}
-      <label class="field">{hasAccount ? 'Senha nova' : 'Senha'} <input class="vl-input" type="password" bind:value={next} autocomplete="new-password" required /></label>
-      <label class="field">Confirmar senha <input class="vl-input" type="password" bind:value={repeat} autocomplete="new-password" required /></label>
+      {#if hasAccount}<p class="muted">{$t('wiz.admin.exists')}</p>{:else}
+      <p class="muted">{$t('wiz.admin.help')} <strong>admin</strong>.</p>{/if}
+      <label class="field">{$t('wizard.language')}
+        <select class="vl-input" value={$locale} on:change={(e) => setLocale(e.currentTarget.value)} disabled={busy}>
+          {#each Object.entries(LANGUAGES) as [code, name]}<option value={code}>{name}</option>{/each}
+        </select>
+      </label>
+      <label class="field">{$t('wiz.admin.user')} <input class="vl-input" bind:value={adminUser} autocomplete="username" required /></label>
+      {#if hasAccount}<label class="field">{$t('wiz.admin.current')} <input class="vl-input" type="password" bind:value={current} autocomplete="current-password" required /></label>{/if}
+      <label class="field">{hasAccount ? $t('wiz.admin.new') : $t('wiz.admin.password')} <input class="vl-input" type="password" bind:value={next} autocomplete="new-password" required /></label>
+      <label class="field">{$t('wiz.admin.confirm')} <input class="vl-input" type="password" bind:value={repeat} autocomplete="new-password" required /></label>
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}{hasAccount ? 'Salvar administrador' : 'Criar administrador'}{/if}</button>
-      {#if hasAccount}<button class="vl-btn wiz-prev" type="button" on:click={() => goTo(1)} disabled={busy}>Manter como está</button>{/if}
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text={$t('wiz.saving')} />{:else}{hasAccount ? $t('wiz.admin.save') : $t('wiz.admin.create')}{/if}</button>
+      {#if hasAccount}<button class="vl-btn wiz-prev" type="button" on:click={() => goTo(1)} disabled={busy}>{$t('wiz.keep')}</button>{/if}
     </form>
 
   {:else if step === 1 && linking}
     <div class="wiz-form">
       <div class="tunnel {view.tone}" role="status">
-        <h2>Cloudflare Tunnel</h2>
-        {#if busy}<Loading text="Baixando e ligando o conector…" />
+        <h2>{$t('wiz.tunnel.name')}</h2>
+        {#if busy}<Loading text={$t('wiz.tunnel.connecting')} />
         {:else if view.tone === 'wait'}<Loading text={view.text} />
         {:else}<p><span class="wiz-dot"></span>{view.text}</p>{/if}
         {#if view.tone === 'ok'}
-          <p class="muted">Volte à página do túnel na Cloudflare e clique em Continue. Depois, publique lá <strong>vertice.{domain.trim()}</strong>, <strong>komodo.{domain.trim()}</strong> e <strong>kopia.{domain.trim()}</strong>, todos com o serviço <code>http://verticelab-traefik:80</code>. Eles abrem quando este assistente for concluído.</p>
+          <p class="muted">{$t('wiz.tunnel.back')} <strong>vertice.{domain.trim()}</strong>, <strong>komodo.{domain.trim()}</strong> {$t('wiz.tunnel.and')} <strong>kopia.{domain.trim()}</strong>{$t('wiz.tunnel.allWith')} <code>http://verticelab-traefik:80</code>. Eles abrem quando este assistente for concluído.</p>
         {:else}
-          <p class="muted">Deixe a página do túnel aberta na Cloudflare. Ela avisa quando este servidor conectar.</p>
+          <p class="muted">{$t('wiz.tunnel.keepOpen')}</p>
         {/if}
       </div>
       {#if !busy}
-        {#if view.tone === 'error' || view.tone === 'warn'}<button class="vl-btn" type="button" on:click={connectTunnel}>Tentar de novo</button>{/if}
-        <button class="vl-btn vl-btn-lg wiz-submit" class:vl-btn-primary={view.tone === 'ok'} type="button" on:click={() => { linking = false; advance(2); }}>{view.tone === 'ok' ? 'Continuar' : 'Continuar sem esperar'}</button>
-        <button class="vl-btn wiz-prev" type="button" on:click={() => (linking = false)}>Alterar</button>
+        {#if view.tone === 'error' || view.tone === 'warn'}<button class="vl-btn" type="button" on:click={connectTunnel}>{$t('common.retry')}</button>{/if}
+        <button class="vl-btn vl-btn-lg wiz-submit" class:vl-btn-primary={view.tone === 'ok'} type="button" on:click={() => { linking = false; advance(2); }}>{view.tone === 'ok' ? $t('common.continue') : $t('wiz.continueNoWait')}</button>
+        <button class="vl-btn wiz-prev" type="button" on:click={() => (linking = false)}>{$t('common.change')}</button>
       {/if}
     </div>
 
   {:else if step === 1}
     <form class="wiz-form" on:submit|preventDefault={saveDomain}>
-      <p class="muted">O domínio é opcional. Em branco, o painel, o Komodo e os apps abrem pelo IP do servidor, e o Kopia fica sem endereço. Com um domínio, o painel, o Komodo e o Kopia ficam em subdomínios dele.</p>
+      <p class="muted">{$t('wiz.domain.help')}</p>
       <dl class="ips">
-        <div><dt>IP na rede local</dt><dd>{#if access}{access.lan_ip || location.hostname}{:else}<Loading inline text="Consultando…" />{/if}</dd></div>
-        <div><dt>IP público</dt><dd>{#if access}{access.wan_ip || 'Não foi possível descobrir agora'}{:else}<Loading inline text="Consultando…" />{/if}</dd></div>
+        <div><dt>{$t('wiz.ip.local')}</dt><dd>{#if access}{access.lan_ip || location.hostname}{:else}<Loading inline text={$t('wiz.querying')} />{/if}</dd></div>
+        <div><dt>{$t('wiz.ip.public')}</dt><dd>{#if access}{access.wan_ip || $t('wiz.ip.unknown')}{:else}<Loading inline text={$t('wiz.querying')} />{/if}</dd></div>
       </dl>
-      <label class="field">Domínio (opcional) <input class="vl-input" bind:value={domain} on:input={() => (err = '')} placeholder="exemplo.com" /></label>
+      <label class="field">{$t('wiz.domain.label')} <input class="vl-input" bind:value={domain} on:input={() => (err = '')} placeholder="exemplo.com" /></label>
       {#if domain.trim()}
       <fieldset class="exposure">
-        <legend>Como o domínio chega até aqui</legend>
-        <label class="radio"><input type="radio" bind:group={exposure} value="tunnel" /> Cloudflare Tunnel (sem abrir portas)</label>
-        <label class="radio"><input type="radio" bind:group={exposure} value="direct" /> Acesso direto (portas 80 e 443 abertas, HTTPS automático)</label>
+        <legend>{$t('wiz.domain.route')}</legend>
+        <label class="radio"><input type="radio" bind:group={exposure} value="tunnel" /> {$t('wiz.domain.tunnel')}</label>
+        <label class="radio"><input type="radio" bind:group={exposure} value="direct" /> {$t('wiz.domain.direct')}</label>
       </fieldset>
       {#if exposure === 'tunnel'}
-        <label class="field">Token do túnel Cloudflare <input class="vl-input" type="password" bind:value={tunnelToken} autocomplete="off" placeholder="opcional" /></label>
+        <label class="field">{$t('wiz.tunnel.token')} <input class="vl-input" type="password" bind:value={tunnelToken} autocomplete="off" placeholder={$t('common.optional')} /></label>
         {#if hasTunnelToken}<p class="muted">Já existe um token salvo{tunnel === 'connected' ? ', e o túnel está conectado' : ''}. Deixe em branco para manter.</p>{/if}
-        <p class="muted">Na Cloudflare, abra Networking → Tunnels, crie um túnel e escolha Docker. Copie o comando que aparece e cole aqui inteiro: o token é tirado dele. Ao salvar, este servidor conecta e a página da Cloudflare segue adiante.</p>
-        <p class="muted">Sem o token, só o painel abre, e apenas na rede local, pela porta 8000.</p>
+        <p class="muted">{$t('wiz.tunnel.help')} adiante.</p>
+        <p class="muted">{$t('wiz.tunnel.noToken')}</p>
       {:else}
-        <label class="field">E-mail para o certificado <input class="vl-input" type="email" bind:value={acmeEmail} autocomplete="email" placeholder="opcional" /></label>
-        <p class="muted">O DNS do domínio precisa apontar para este servidor, e as portas 80 e 443 do roteador precisam chegar aqui. Os certificados são emitidos pelo Let's Encrypt.</p>
+        <label class="field">{$t('wiz.acme.label')} <input class="vl-input" type="email" bind:value={acmeEmail} autocomplete="email" placeholder={$t('common.optional')} /></label>
+        <p class="muted">{$t('wiz.acme.help')}</p>
       {/if}
       {/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}{!domain.trim() ? 'Continuar sem domínio, só com o IP' : exposure === 'tunnel' && (tunnelToken.trim() || (hasTunnelToken && tunnel !== 'connected')) ? 'Salvar e conectar' : 'Salvar domínio'}{/if}</button>
-      <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(0)} disabled={busy}>Voltar</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text={$t('wiz.saving')} />{:else}{!domain.trim() ? $t('wiz.domain.skip') : exposure === 'tunnel' && (tunnelToken.trim() || (hasTunnelToken && tunnel !== 'connected')) ? $t('wiz.domain.saveConnect') : $t('wiz.domain.save')}{/if}</button>
+      <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(0)} disabled={busy}>{$t('common.back')}</button>
     </form>
 
   {:else if step === 2}
     <form class="wiz-form" on:submit|preventDefault={saveRepo}>
-      <p class="muted">Repositório GitOps que guarda o estado dos apps. Use uma URL HTTPS.</p>
-      <label class="field">URL do repositório <input class="vl-input" bind:value={repoUrl} placeholder="https://github.com/usuario/repo.git" required /></label>
-      <label class="field">Branch <input class="vl-input" bind:value={branch} /></label>
-      <label class="field">E-mail para os commits <input class="vl-input" type="email" bind:value={gitEmail} placeholder="opcional" /></label>
+      <p class="muted">{$t('wiz.repo.help')}</p>
+      <label class="field">{$t('wiz.repo.url')} <input class="vl-input" bind:value={repoUrl} placeholder="https://github.com/usuario/repo.git" required /></label>
+      <label class="field">{$t('wiz.repo.branch')} <input class="vl-input" bind:value={branch} /></label>
+      <label class="field">{$t('wiz.repo.email')} <input class="vl-input" type="email" bind:value={gitEmail} placeholder={$t('common.optional')} /></label>
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}Salvar repositório{/if}</button>
-      <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(1)} disabled={busy}>Voltar</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text={$t('wiz.saving')} />{:else}Salvar repositório{/if}</button>
+      <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(1)} disabled={busy}>{$t('common.back')}</button>
     </form>
 
   {:else if step === 3}
     <form class="wiz-form" on:submit|preventDefault={saveToken}>
-      <p class="muted">O token (PAT) é a chave que deixa o VerticeLab ler e publicar no repositório. Fica guardado no banco e não é exibido de volta.</p>
+      <p class="muted">{$t('wiz.token.help')}</p>
       <ol class="wiz-list muted">
-        <li>No GitHub, abra Settings → Developer settings → Personal access tokens → Fine-grained tokens.</li>
-        <li>Clique em Generate new token e escolha só o repositório GitOps.</li>
-        <li>Em Repository permissions → Contents, marque Read and write.</li>
-        <li>Gere o token e cole aqui. Ele começa com github_pat_.</li>
+        <li>{$t('wiz.token.step1')}</li>
+        <li>{$t('wiz.token.step2')}</li>
+        <li>{$t('wiz.token.step3')}</li>
+        <li>{$t('wiz.token.step4')}</li>
       </ol>
-      <label class="field">Token <input class="vl-input" type="password" bind:value={token} autocomplete="off" placeholder="opcional agora" /></label>
-      {#if steps.github_token}<p class="muted">Já existe um token salvo. Deixe em branco para manter.</p>{/if}
+      <label class="field">{$t('wiz.token.label')} <input class="vl-input" type="password" bind:value={token} autocomplete="off" placeholder={$t('wiz.token.optionalNow')} /></label>
+      {#if steps.github_token}<p class="muted">{$t('wiz.token.saved')}</p>{/if}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text="Conferindo o repositório…" />{:else}{token.trim() ? 'Salvar token' : steps.github_token ? 'Manter token salvo' : 'Continuar sem token'}{/if}</button>
-      <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(2)} disabled={busy}>Voltar</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text={$t('wiz.repo.checking')} />{:else}{token.trim() ? $t('wiz.token.save') : steps.github_token ? $t('wiz.token.keep') : $t('wiz.token.skip')}{/if}</button>
+      <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(2)} disabled={busy}>{$t('common.back')}</button>
     </form>
 
   {:else}
     <div class="wiz-form">
       {#if finished}
-      <p class="muted">Os serviços estão no ar. Leia o aviso abaixo e guarde os endereços antes de entrar.</p>
+      <p class="muted">{$t('wiz.finish.up')}</p>
       {:else if busy}
       <div class="progress">
         <Loading text={progress.phase} />
@@ -402,41 +416,48 @@
             <li class={s.state}><span class="wiz-dot"></span>{s.label}<span class="state">{STATE_TEXT[s.state]}</span></li>
           {/each}
         </ul>
-        <p class="muted">Na primeira vez, baixar os serviços pode levar alguns minutos. Não feche esta página.</p>
+        <p class="muted">{$t('wiz.finish.wait')}</p>
       </div>
       {:else}
-      <p class="muted">Guarde os endereços abaixo. Ao concluir, os serviços sobem, o painel confere cada um e abre o login.</p>
+      <p class="muted">{$t('wiz.finish.save')}</p>
+      <fieldset class="optional">
+        <legend>Ferramentas integradas (opcionais)</legend>
+        <p class="muted">Instaladas pela mesma Loja, sem login compartilhado: cada uma cria a própria conta.</p>
+        {#each OPTIONAL_TOOLS as tool (tool.id)}
+          <label class="radio"><input type="checkbox" value={tool.id} bind:group={optionalPick} disabled={busy} /> {tool.name}: {tool.summary}</label>
+        {/each}
+      </fieldset>
       <ul class="wiz-list">
         <li>Domínio: {domain.trim().toLowerCase() || 'sem domínio, acesso pelo IP'}</li>
-        {#if hasTunnelToken}<li>Cloudflare Tunnel: {tunnel === 'connected' ? 'conectado' : tunnel ? 'sem conexão com a Cloudflare agora' : 'verificando'}</li>
-        {:else if domain.trim() && exposure === 'tunnel'}<li>Cloudflare Tunnel: sem token</li>{/if}
-        <li>Repositório: {repoUrl.trim() || 'salvo'} ({branch.trim() || 'main'})</li>
-        <li>Token do GitHub: {steps.github_token ? 'salvo' : 'não configurado'}</li>
+        {#if hasTunnelToken}<li>{$t('wiz.tunnel.name')}: {tunnel === 'connected' ? 'conectado' : tunnel ? 'sem conexão com a Cloudflare agora' : 'verificando'}</li>
+        {:else if domain.trim() && exposure === 'tunnel'}<li>{$t('wiz.finish.noToken')}</li>{/if}
+        <li>{$t('wiz.step.repo')}: {repoUrl.trim() || 'salvo'} ({branch.trim() || 'main'})</li>
+        <li>{$t('wiz.token.github')}: {steps.github_token ? $t('wiz.token.stored') : $t('wiz.token.notSet')}</li>
       </ul>
       {/if}
       {#if access}
         <div class="access">
-          <h2>Rede local</h2>
+          <h2>{$t('wiz.access.local')}</h2>
           {#each access.local as l}<p>{l.name}: <a href={l.url} target="_blank" rel="noreferrer">{l.url}</a></p>{/each}
           {#if !access.local.length}<p class="muted">Use o endereço que está aberto agora: {location.origin}</p>{/if}
-          <h2>Público</h2>
+          <h2>{$t('wiz.access.public')}</h2>
           {#each access.public as l}<p>{l.name}: <a href={l.url} target="_blank" rel="noreferrer">{l.url}</a></p>{/each}
           {#if access.public_note}<p class="muted">{access.public_note}</p>{/if}
           <div class="access-actions">
-            <button class="vl-btn" type="button" on:click={copyAccess}>{copied ? 'Copiado' : 'Copiar endereços'}</button>
-            <button class="vl-btn" type="button" on:click={downloadAccess}>Baixar em .txt</button>
+            <button class="vl-btn" type="button" on:click={copyAccess}>{copied ? $t('common.copied') : $t('wiz.finish.copy')}</button>
+            <button class="vl-btn" type="button" on:click={downloadAccess}>{$t('wiz.finish.download')}</button>
           </div>
         </div>
       {/if}
       {#if warning && !finished}<p class="wiz-warning" role="status">{warning}</p>{/if}
-      {#if finished && panelOpen}<p class="tunnel ok" role="status"><span><span class="wiz-dot"></span>{panelUrl} já abre o painel.</span></p>{/if}
+      {#if finished && panelOpen}<p class="tunnel ok" role="status"><span><span class="wiz-dot"></span>{panelUrl} {$t('wiz.panelOpens')}</span></p>{/if}
       {#each notes as note}<p class="wiz-warning" role="status">{note}</p>{/each}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
       {#if finished}
-        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={enter}>{panelOpen ? `Abrir ${panelUrl.replace('https://', '')}` : 'Entrar pelo IP'}</button>
+        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={enter}>{panelOpen ? `Abrir ${panelUrl.replace('https://', '')}` : $t('wiz.finish.byIp')}</button>
       {:else}
-        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={finish} disabled={busy}>{#if busy}<Loading inline text="Configurando…" />{:else}{err ? 'Tentar de novo' : 'Concluir configuração'}{/if}</button>
-        {#if !busy}<button class="vl-btn wiz-prev" type="button" on:click={() => goTo(3)}>Voltar</button>{/if}
+        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={finish} disabled={busy}>{#if busy}<Loading inline text={$t('wiz.finish.configuring')} />{:else}{err ? $t('common.retry') : $t('wiz.finishSetup')}{/if}</button>
+        {#if !busy}<button class="vl-btn wiz-prev" type="button" on:click={() => goTo(3)}>{$t('common.back')}</button>{/if}
       {/if}
     </div>
   {/if}
@@ -445,6 +466,8 @@
 
 <style>
   .wiz-mark { color: var(--vl-accent); }
+  .optional { border: 0; padding: 0; margin: 4px 0; display: flex; flex-direction: column; gap: 6px; }
+  .optional legend { font-size: 13px; color: var(--vl-text-muted); margin-bottom: 4px; }
   .exposure { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .exposure legend { font-size: 13px; color: var(--vl-text-muted); margin-bottom: 4px; }
   .radio { display: flex; gap: 8px; align-items: center; font-size: 14px; }

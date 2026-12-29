@@ -57,8 +57,11 @@ class AccessTest(unittest.TestCase):
         self.assertEqual(writes, {
             ("POST", "/api/auth/password"), ("POST", "/api/auth/language"), ("POST", "/api/wallpapers"),
             ("DELETE", "/api/wallpapers/{key}"), ("POST", "/api/notifications/push/subscribe"),
-            ("POST", "/api/widgets"), ("PUT", "/api/widgets/order"), ("PUT", "/api/widgets/{widget_id}/place"),
-            ("PUT", "/api/widgets/{widget_id}/note"), ("DELETE", "/api/widgets/{widget_id}"),
+            ("POST", "/api/widgets"), ("POST", "/api/auth/totp/setup"), ("POST", "/api/auth/totp/enable"),
+            ("POST", "/api/auth/totp/disable"), ("PUT", "/api/widgets/order"), ("PUT", "/api/widgets/{widget_id}/place"),
+            ("PUT", "/api/widgets/{widget_id}/note"), ("PUT", "/api/widgets/{widget_id}/span"),
+            ("PUT", "/api/widgets/{widget_id}/tasks"),
+            ("DELETE", "/api/widgets/{widget_id}"),
             ("PUT", "/api/home-layout"),
         })
 

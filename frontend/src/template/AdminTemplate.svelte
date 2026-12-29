@@ -21,6 +21,7 @@
   import SearchDialog from '../components/SearchDialog.svelte';
   import ShortcutForm from '../components/ShortcutForm.svelte';
   import WidgetsDialog from '../components/widgets/WidgetsDialog.svelte';
+  import WhatsNewModal from '../components/WhatsNewModal.svelte';
 
   let isSmallScreen = false;
 
@@ -141,6 +142,9 @@
         </main>
       </div>
     </div>
+  {/if}
+  {#if !bare}
+    <WhatsNewModal />
   {/if}
   {#if !bare && $hostDetail === 'sensors'}
     <SensorsDetail onClose={() => hostDetail.set(null)} />

@@ -54,9 +54,3 @@ test('troca o idioma da conta e volta', async ({ page }) => {
   }
   await expect(page.getByRole('heading', { name: 'Configurações', level: 1 })).toBeVisible();
 });
-
-test('a tela de componentes abre', async ({ page }) => {
-  await abrirInicio(page);
-  await irPara(page, 'UI Kit');
-  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
-});

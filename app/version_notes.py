@@ -25,6 +25,17 @@ def _service(service: dict) -> dict:
     }
 
 
+def _pairs(env) -> dict[str, str]:
+    """Variáveis e valores, nas duas formas que o compose aceita (mapa ou lista KEY=VALOR)."""
+    if isinstance(env, dict):
+        return {str(k): "" if v is None else str(v) for k, v in env.items()}
+    pairs = {}
+    for item in env or []:
+        key, _, value = str(item).partition("=")
+        pairs[key] = value
+    return pairs
+
+
 def _services(compose: str) -> dict[str, dict]:
     try:
         return {str(n): _service(s) for n, s in app_options.services(compose).items() if isinstance(s, dict)}
@@ -50,8 +61,9 @@ def changes(before: str, after: str) -> list[str]:
         for kind in ("variável", "pasta", "porta"):
             found += [f"Entra a {kind} {item}{where}" for item in sorted(b[kind] - a[kind])]
             found += [f"Sai a {kind} {item}{where}" for item in sorted(a[kind] - b[kind])]
-        if a["variável"] == b["variável"] and a["valores"] != b["valores"]:
-            found.append(f"Muda o valor de variáveis{where}")
+        before, after = _pairs(a["valores"]), _pairs(b["valores"])
+        found += [f"Muda o valor da variável {key}{where}"
+                  for key in sorted(before.keys() & after.keys()) if before[key] != after[key]]
         if a["endereço"] != b["endereço"]:
             found.append(f"Muda o endereço{where}")
         if len(found) == size and a["resto"] != b["resto"]:

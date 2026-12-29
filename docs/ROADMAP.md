@@ -22,7 +22,7 @@ O detalhe de cada item está na v4.0.0, no `CHANGELOG.md`. "Conferido" quer dize
 - [x] **Remover app:** com os dados preservados por padrão. Conferido.
 - [x] **Administração do servidor:** nome, fuso, atualizações, serviços, logs e espaço. Conferido, menos instalar atualizações, reiniciar e desligar.
 - [x] **Sensores, discos e SMART:** falta conferir sensores e SMART em um servidor físico.
-- [x] **Aparência e UI Kit:** contraste automático, papel de parede próprio e componentes para copiar. Conferido.
+- [x] **Aparência:** contraste automático e papel de parede próprio. Conferido. (UI Kit removido em feature/organizar-modulos.)
 - [x] **Painel inteiro no celular:** conferido no navegador; falta um aparelho real.
 - [x] **Abrir e controlar apps:** iniciar, parar, reiniciar, uso, logs e terminal no painel lateral. Conferido.
 - [x] **Busca com Ctrl+K** e atalhos externos. Conferido.

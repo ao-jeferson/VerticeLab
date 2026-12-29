@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../lib/i18n.js';
   // Grade de apps com filtro por nome e estado, modo compacto e grupos (containers com nome).
   // Organizar: arrastar cards entre grupos e reordenar grupos; setas e campo Grupo servem ao teclado.
   import { onMount } from 'svelte';
@@ -11,8 +12,10 @@
   import { addGroup, groupOf, moveGroup, nudgeGroup, nudgeInSection, placeApp, removeGroup, renameGroup, sectionsFor } from '../lib/layout.js';
   import { homeLayout, layoutError, changeLayout, loadLayout } from '../lib/home-layout.js';
   export let apps;
+  // Início usa sempre o modo compacto, para caber sem rolar; a tela de Apps segue a preferência.
+  export let forceCompact = false;
 
-  const FILTERS = [['todos', 'Todos'], ['running', 'Rodando'], ['stopped', 'Parados'], ['unresponsive', 'Não respondem'], ['update', 'Versão nova'], ['external', 'Atalhos']];
+  const FILTERS = [['todos', $t('filter.all')], ['running', $t('status.running')], ['stopped', $t('filter.stopped')], ['unresponsive', $t('filter.unresponsive')], ['update', $t('filter.update')], ['external', $t('filter.shortcuts')]];
   let query = '';
   let state = 'todos';
   let organizing = false;
@@ -24,7 +27,7 @@
 
   onMount(loadLayout);
 
-  $: compact = $prefs.compactApps;
+  $: compact = forceCompact || !!$prefs.compactApps;
   $: collapsed = new Set($prefs.collapsedGroups ?? []);
   // Recolher vale só fora de Organizar; em Organizar o grupo sempre aparece aberto, para receber arrasto.
   const isFolded = (s) => !organizing && !!s.id && collapsed.has(s.id);
@@ -84,42 +87,42 @@
 </script>
 
 <div class="tools">
-  <input class="vl-input" type="search" placeholder="Filtrar apps" aria-label="Filtrar apps" bind:value={query} />
-  <div class="chips" role="group" aria-label="Estado dos apps">
+  <input class="vl-input" type="search" placeholder={$t('grid.filter')} aria-label={$t('grid.filter')} bind:value={query} />
+  <div class="chips" role="group" aria-label={$t('grid.status')}>
     {#each FILTERS as [id, label]}
       {#if id === 'todos' || count(id)}
         <button type="button" class="chip" class:active={state === id} aria-pressed={state === id} on:click={() => (state = id)}>{label} <span>{count(id)}</span></button>
       {/if}
     {/each}
   </div>
-  <button type="button" class="vl-btn vl-btn-sm" aria-pressed={organizing} on:click={() => (organizing = !organizing)}><GripVertical size={14} /> {organizing ? 'Pronto' : 'Organizar apps'}</button>
-  {#if $me.data?.role === 'admin'}<button type="button" class="vl-btn vl-btn-sm" on:click={() => shortcutForm.set(true)}><Link2 size={14} /> Novo atalho</button>{/if}
-  <button type="button" class="vl-btn vl-btn-sm" aria-pressed={!!compact} on:click={() => prefs.update((p) => ({ ...p, compactApps: !p.compactApps }))}>
+  <button type="button" class="vl-btn vl-btn-sm" aria-pressed={organizing} on:click={() => (organizing = !organizing)}><GripVertical size={14} /> {organizing ? $t('common.done') : $t('grid.organize')}</button>
+  {#if $me.data?.role === 'admin'}<button type="button" class="vl-btn vl-btn-sm" on:click={() => shortcutForm.set(true)}><Link2 size={14} /> {$t('grid.newShortcut')}</button>{/if}
+  {#if !forceCompact}  <button type="button" class="vl-btn vl-btn-sm" aria-pressed={!!compact} on:click={() => prefs.update((p) => ({ ...p, compactApps: !p.compactApps }))}>
     {#if compact}<LayoutGrid size={14} /> Cartões{:else}<List size={14} /> Compacto{/if}
-  </button>
+  </button>{/if}
 </div>
 
 {#if organizing}
   <div class="group-tools">
     <form class="new-group" on:submit|preventDefault={createGroup}>
-      <input class="vl-input" type="text" maxlength="40" placeholder="Nome do grupo" aria-label="Nome do novo grupo" bind:value={newName} />
-      <button type="submit" class="vl-btn vl-btn-sm" disabled={!newName.trim()}><FolderPlus size={14} /> Criar grupo</button>
+      <input class="vl-input" type="text" maxlength="40" placeholder={$t('grid.groupName')} aria-label={$t('grid.newGroupName')} bind:value={newName} />
+      <button type="submit" class="vl-btn vl-btn-sm" disabled={!newName.trim()}><FolderPlus size={14} /> {$t('grid.createGroup')}</button>
     </form>
-    <p>Arraste um card para outro lugar ou para um grupo. Quem usa teclado pode usar as setas e o campo Grupo. A ordem fica salva na sua conta.</p>
+    <p>{$t('grid.dragHelp')}</p>
   </div>
 {/if}
 {#if $layoutError}<p class="error" role="alert">{$layoutError}</p>{/if}
 
 <div class="sections">
   {#each visible as s (s.id ?? 'sem-grupo')}
-    <section class="section" class:dragging={dragGroup === s.id} aria-label={s.name ?? 'Sem grupo'}
+    <section class="section" class:dragging={dragGroup === s.id} aria-label={s.name ?? $t('grid.noGroup')}
       on:dragover|preventDefault on:drop|preventDefault={() => dropOnSection(s)}>
       {#if s.id || organizing}
-        <div class="section-head" role="group" aria-label={s.name ?? 'Sem grupo'} draggable={organizing && !!s.id}
+        <div class="section-head" role="group" aria-label={s.name ?? $t('grid.noGroup')} draggable={organizing && !!s.id}
           on:dragstart={() => (dragGroup = s.id)} on:dragend={() => (dragGroup = null)}
           on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnHeader(s)}>
           {#if s.id && !organizing}
-            <button type="button" class="fold" aria-expanded={!isFolded(s)} aria-label={`${isFolded(s) ? 'Expandir' : 'Recolher'} grupo ${s.name}`} on:click={() => toggleCollapsed(s.id)}>
+            <button type="button" class="fold" aria-expanded={!isFolded(s)} aria-label={`${isFolded(s) ? $t('grid.expand') : $t('grid.collapse')} grupo ${s.name}`} on:click={() => toggleCollapsed(s.id)}>
               {#if isFolded(s)}<ChevronRight size={16} />{:else}<ChevronDown size={16} />{/if}
             </button>
           {/if}
@@ -128,7 +131,7 @@
               bind:value={renameText} on:blur={() => finishRename(s)}
               on:keydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') renamingId = null; }} />
           {:else}
-            <h3>{s.name ?? 'Sem grupo'}</h3>
+            <h3>{s.name ?? $t('grid.noGroup')}</h3>
           {/if}
           {#if organizing && s.id}
             <div class="group-actions">
@@ -152,7 +155,7 @@
                 <div class="move">
                   <select class="vl-input" aria-label={`Grupo de ${app.name}`} value={groupOf($homeLayout, app.key) ?? ''}
                     on:change={(e) => changeLayout(placeApp($homeLayout, app.key, e.currentTarget.value || null, null))}>
-                    <option value="">Sem grupo</option>
+                    <option value="">{$t('grid.noGroup')}</option>
                     {#each $homeLayout.groups as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
                   </select>
                   <button type="button" class="vl-icon-btn" aria-label={`Subir ${app.name}`} disabled={i === 0} on:click={() => changeLayout(nudgeInSection($homeLayout, app.key, -1, keysOf(s), s.id))}><ArrowUp size={16} /></button>
@@ -165,11 +168,11 @@
           {/each}
         </div>
       {:else if organizing && s.id}
-        <p class="empty-group">Arraste apps para cá.</p>
+        <p class="empty-group">{$t('grid.dropHere')}</p>
       {/if}
     </section>
   {:else}
-    <p>Nenhum app encontrado com este filtro.</p>
+    <p>{$t('grid.noMatch')}</p>
   {/each}
 </div>
 

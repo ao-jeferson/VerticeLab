@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../lib/i18n.js';
   import { Cpu, MemoryStick, Container, Clock, RefreshCw, Plus, Thermometer, ArrowRight, DatabaseBackup, HardDrive } from 'lucide-svelte';
   import { system, containers, routes, appBackups, installedApps, isAdmin } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
@@ -18,11 +19,11 @@
   $: running = $containers.data ? ($containers.data.containers || []).filter((c) => c.status === 'running').length : null;
 
   $: kpis = [
-    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model} · ${s.cpu_cores} núcleos` : 'Sem dados do host', pct: s?.cpu_percent_est ?? 0, icon: Cpu },
-    { label: 'MEMÓRIA', value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : 'Sem dados do host', pct: memPercent, icon: MemoryStick },
-    { label: 'TEMPERATURA', value: s?.temp_c != null ? `${s.temp_c} °C` : '—', sub: !s ? 'Sem dados do host' : s.temp_c != null ? 'Processador · ver sensores' : 'Processador sem sensor · ver sensores', pct: s?.temp_c ?? 0, icon: Thermometer, detail: 'sensors' },
-    { label: 'CONTAINERS', value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : 0, icon: Container },
-    { label: 'UPTIME', value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : 'Sem dados do host', pct: 0, icon: Clock },
+    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model ?? $t('home.cpu')} · ${s.cpu_cores ?? '—'} núcleos` : $t('host.noData'), pct: s ? (s.cpu_percent_est ?? 0) : null, icon: Cpu },
+    { label: $t('home.memory'), value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : $t('host.noData'), pct: memPercent, icon: MemoryStick },
+    { label: $t('home.temperature'), value: s?.temp_c != null ? `${s.temp_c} °C` : '—', sub: !s ? $t('host.noData') : s.temp_c != null ? $t('home.cpuSeeSensors') : $t('home.cpuNoSensor'), pct: s?.temp_c != null ? Math.min(100, s.temp_c) : null, icon: Thermometer, detail: 'sensors' },
+    { label: $t('home.containers'), value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : null, icon: Container },
+    { label: $t('home.uptime'), value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : $t('host.noData'), pct: null, icon: Clock },
   ];
 
   $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
@@ -32,11 +33,11 @@
 <section class="page">
   <div class="page-header">
     <div>
-      <h1>Início</h1>
-      <p>Visão geral do host e das aplicações publicadas.</p>
+      <h1>{$t('nav.home')}</h1>
+      <p>{$t('home.subtitle')}</p>
     </div>
     <div class="header-actions">
-      <button class="vl-btn" on:click={() => location.reload()}><RefreshCw size={14} /> Atualizar</button>
+      <button class="vl-btn" on:click={() => location.reload()}><RefreshCw size={14} /> {$t('common.refresh')}</button>
     </div>
   </div>
 
@@ -55,8 +56,8 @@
         </div>
         <div class="kpi-value">{kpi.value}</div>
         <div class="kpi-sub">{kpi.sub}</div>
-        <div class="kpi-bar">
-          <div class="kpi-bar-fill" style="width: {kpi.pct}%"></div>
+        <div class="kpi-bar" class:kpi-bar-idle={kpi.pct == null}>
+          <div class="kpi-bar-fill" style="width: {kpi.pct ?? 0}%"></div>
         </div>
       </svelte:element>
     {/each}
@@ -65,16 +66,16 @@
   <HomeWidgets />
 
   <div class="section-head">
-    <h2>Aplicações</h2>
-    <button class="link-muted link-btn" type="button" on:click={() => activeRoute.set('gitops')}>Ver todas <ArrowRight size={14} /></button>
+    <h2>{$t('home.apps')}</h2>
+    <button class="link-muted link-btn" type="button" on:click={() => activeRoute.set('gitops')}>{$t('home.seeAll')} <ArrowRight size={14} /></button>
   </div>
 
   {#if apps.length}
-    <AppGrid {apps} />
+    <AppGrid {apps} forceCompact />
   {:else if $installedApps.loading}
-    <Loading text="Carregando aplicações…" />
+    <Loading text={$t('home.loadingApps')} />
   {:else}
-    <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : 'Nenhum app com endereço para abrir. Instale o primeiro pela Loja.'}</p>
+    <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : $t('home.noAppsAddress')}</p>
   {/if}
   {#if $routes.data?.error}<p class="muted">Traefik indisponível, então os apps com domínio podem não aparecer: {$routes.data.error}</p>{/if}
 
@@ -83,38 +84,38 @@
   <div class="bottom-grid">
     {#if $isAdmin}<div class="bottom-card vl-glass install-card">
       <div class="install-icon"><Plus size={22} /></div>
-      <div class="install-title">Instalar app</div>
-      <div class="install-sub">Procurar um app no catálogo</div>
-      <button class="link-accent link-btn" type="button" on:click={() => activeRoute.set('loja')}>Abrir a Loja <ArrowRight size={14} /></button>
+      <div class="install-title">{$t('top.installApp')}</div>
+      <div class="install-sub">{$t('home.searchCatalog')}</div>
+      <button class="link-accent link-btn" type="button" on:click={() => activeRoute.set('loja')}>{$t('home.openStore')} <ArrowRight size={14} /></button>
     </div>{/if}
 
     <div class="bottom-card vl-glass">
       <div class="card-head">
-        <span class="card-title"><DatabaseBackup size={16} /> Backup</span>
+        <span class="card-title"><DatabaseBackup size={16} /> {$t('home.backup')}</span>
         {#if backup}<span class="vl-badge vl-badge-{backup.tone}">{backup.badge}</span>{/if}
       </div>
       {#if backup}
         <div class="backup-main">{backup.title}</div>
         <div class="backup-meta">{backup.text}</div>
       {:else}
-        <div class="backup-meta">{$appBackups.loading ? 'Lendo os backups…' : 'Situação dos backups indisponível.'}</div>
+        <div class="backup-meta">{$appBackups.loading ? $t('home.readingBackups') : $t('home.backupsUnavailable')}</div>
       {/if}
-      {#if backup}<button class="link-accent link-btn" type="button" on:click={() => { settingsSection.set('backup'); activeRoute.set('configuracoes'); }}>Ver os backups <ArrowRight size={14} /></button>{/if}
+      {#if backup}<button class="link-accent link-btn" type="button" on:click={() => { settingsSection.set('backup'); activeRoute.set('configuracoes'); }}>{$t('home.seeBackups')} <ArrowRight size={14} /></button>{/if}
     </div>
 
     <button type="button" class="bottom-card vl-glass storage-card" on:click={() => hostDetail.set('storage')}>
       <span class="card-head">
-        <span class="card-title"><HardDrive size={16} /> Armazenamento</span>
-        <span class="card-meta">ver detalhes</span>
+        <span class="card-title"><HardDrive size={16} /> {$t('home.storage')}</span>
+        <span class="card-meta">{$t('home.seeDetails')}</span>
       </span>
       {#each s?.disks ?? [] as d}
         <span class="disk">
           <span class="disk-line"><span class="disk-name">{d.model || d.type} · {d.device}</span> <b>{d.percent != null ? `${d.percent}%` : '—'}</b></span>
           <span class="kpi-bar"><span class="kpi-bar-fill" class:full={fullVolumes([d], 85).length} style="width: {d.percent ?? 0}%"></span></span>
-          <span class="disk-sub">{d.percent != null ? `${d.used_gb} de ${d.total_gb} GB` : s.disks_loading ? 'Lendo a ocupação…' : d.volumes.length ? 'Ocupação indisponível' : `${d.size_gb} GB, sem volume montado`}</span>
+          <span class="disk-sub">{d.percent != null ? `${d.used_gb} de ${d.total_gb} GB` : s.disks_loading ? $t('home.readingUsage') : d.volumes.length ? $t('home.usageUnavailable') : `${d.size_gb} GB, sem volume montado`}</span>
         </span>
       {:else}
-        <span class="disk-sub">{#if $system.loading}<Loading inline text="Lendo os discos…" />{:else}Nenhum disco encontrado.{/if}</span>
+        <span class="disk-sub">{#if $system.loading}<Loading inline text={$t('home.readingDisks')} />{:else}Nenhum disco encontrado.{/if}</span>
       {/each}
     </button>
   </div>
@@ -219,6 +220,11 @@
   .kpi-bar-fill {
     height: 100%;
     background: var(--vl-accent);
+  }
+
+  /* Sem medida para mostrar: a trilha some, mas o cartão mantém a altura das irmãs. */
+  .kpi-bar-idle {
+    visibility: hidden;
   }
 
   .section-head {

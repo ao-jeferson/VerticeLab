@@ -49,6 +49,8 @@ class Device(BaseModel):
 
 class Options(BaseModel):
     env: list[EnvVar] = []
+    # "panel": a senha do VerticeLab também entra no app (só apps em app_login.LOGIN_VARS). "own": login próprio do app.
+    login_mode: Literal["panel", "own"] = "own"
     host_port: Optional[int] = Field(default=None, ge=1, le=65535)  # sem domínio; None escolhe uma livre
     ports: list[Port] = []  # além da porta principal
     host_folders: list[HostFolder] = []
@@ -61,6 +63,8 @@ class Options(BaseModel):
     devices: list[Device] = []
     capabilities: list[str] = []
     privileged: bool = False
+    # Socket do Docker (/var/run/docker.sock): dá controle total do servidor. Só quando o app pede.
+    docker_socket: bool = False
 
 
 def _path(path: str) -> str:
@@ -92,6 +96,8 @@ def check(opts: Options) -> None:
     targets = [_path(f.container) for f in opts.host_folders]
     if len(set(targets)) < len(targets):
         raise ValueError("Duas pastas do servidor apontam para a mesma pasta do container")
+    if opts.docker_socket and DOCKER_SOCKET in targets:
+        raise ValueError(f"A pasta {DOCKER_SOCKET} já é o socket do Docker: use a opção de socket, não uma pasta")
     for device in opts.devices:
         for path in filter(None, (device.host.strip(), device.container.strip())):
             if not DEVICE_RE.fullmatch(path) or ".." in path.split("/"):
@@ -134,10 +140,16 @@ def env_lines(opts: Options) -> str:
     return "    environment:\n" + "".join(rows)
 
 
+DOCKER_SOCKET = "/var/run/docker.sock"
+
+
 def folder_lines(opts: Options) -> str:
-    return "".join(
+    lines = "".join(
         f"      - {_q(_path(f.host) + ':' + _path(f.container) + (':ro' if f.read_only else ''))}\n" for f in opts.host_folders
     )
+    if opts.docker_socket:
+        lines += f"      - {_q(DOCKER_SOCKET + ':' + DOCKER_SOCKET)}\n"
+    return lines
 
 
 def port_lines(opts: Options) -> str:
@@ -330,12 +342,14 @@ def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optio
             ports.append({"host": int(host), "container": int(container), "protocol": "udp" if protocol == "udp" else "tcp", "ip": ip})
     main = None if routed or not ports else ports.pop(0)
 
-    data, folders = list(known), []
+    data, folders, socket = list(known), [], False
     for item in service.get("volumes") or []:
         host, target, read_only = mount(item)
         target = _path(target)
         if host.startswith(f"{app_data.STACKS_DIR}/{app_id}/"):
             data += [] if target in data else [target]
+        elif host.startswith("/") and _path(host) == DOCKER_SOCKET and target == DOCKER_SOCKET:
+            socket = True  # volta como opção própria, e não como pasta
         elif host.startswith("/"):
             folders.append({"host": _plain(_path(host)), "container": _plain(target), "read_only": read_only})
     mounted = {f["container"] for f in folders}
@@ -365,5 +379,6 @@ def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optio
             "devices": [{"host": p[0], "container": p[1] if len(p) > 1 else ""} for p in (str(d).split(":") for d in service.get("devices") or [])],
             "capabilities": [str(c) for c in service.get("cap_add") or [] if str(c) in CAPABILITIES],
             "privileged": bool(service.get("privileged")),
+            "docker_socket": socket,
         },
     }

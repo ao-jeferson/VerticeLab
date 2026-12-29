@@ -1,0 +1,144 @@
+# Plano: eliminar Python onde der e modularizar a API REST
+
+Fase 1 (inventário e plano). Nenhum código de comportamento foi trocado neste PR.
+O painel, as rotas e as imagens de produção continuam como estão.
+
+## 1. Estado atual (levantado em 2026-12-29)
+
+| Item | Quantidade / situação |
+|---|---|
+| Arquivos `.py` em `app/` (fora de testes) | ~18 mil linhas |
+| `app/main.py` | 5.360 linhas, cerca de 190 rotas HTTP e WebSocket num arquivo só |
+| Testes Python | 45 arquivos (`app/tests/` 21, `tests/` 24), rodados com `unittest` |
+| Imagem do backend | `app/Dockerfile`: `python:3.12-slim`, usada por `infra/docker-compose.yml` |
+| Dependências Python | fastapi, uvicorn, docker, httpx, pyyaml, psycopg, paho-mqtt, pywebpush, bcrypt |
+| Backend em Rust | `backend-rs/` (Axum + bollard), 1.422 linhas, **14 rotas** |
+| Imagem Rust | `Dockerfile.rust`, **não referenciada** por `infra/`, CI nem `release.yml` |
+| CI | `testes.yml` roda só `python -m unittest` e o frontend (`npm test`, `npm run build`) |
+| Frontend | Svelte em `frontend/`, compilado para `static` e servido pelo próprio backend |
+
+Duas observações:
+
+1. **O Rust existe, mas não está ligado.** `backend-rs` já cobre saúde, login/sessão/senha,
+   métricas do sistema, armazenamento, contêineres (listar, logs, ações), catálogo,
+   publicação e o fluxo `/api/stream`. O comentário de `backend-rs/src/auth.rs` diz que o
+   login é compatível com `app/auth.py` (mesmo `auth.json`, mesmo formato `scrypt$n$r$p$salt$hash`).
+   Ou seja, a base de autenticação já é compartilhável entre as duas linguagens.
+2. **Python 3.12 na imagem, 3.13 no CI.** Não quebra nada hoje, mas convém alinhar numa etapa própria.
+
+## 2. Classificação do Python atual
+
+### (a) Pode virar Rust sem mudar comportamento
+
+Módulos sem estado próprio ou com lógica pura, cujo resultado pode ser conferido byte a byte
+contra a versão Python:
+
+- `metrics.py`, `disk_usage.py`, `host_info.py`, `host_disks.py` (leitura de `smartctl`, `df`)
+- `catalog.py`, `image_ref.py`, `compose_images.py`, `compose_check.py`
+- `version.py`, `version_notes.py`, `release_notes.py`, `github_release.py`
+- `totp.py`, `shortcuts.py`, `home_layout.py`, `home_widgets.py`
+- `calendar_ics.py`, `feeds.py`, `weather.py`, `network_diagram.py`
+- `history.py` (SQLite), `config_history.py`
+
+Já existe em Rust, falta só paridade de rota: saúde, auth, sistema, armazenamento,
+contêineres, catálogo, publicar, stream.
+
+### (b) Fica em Python por dependência ou custo
+
+- `panel_update.py` e `panel_updater.py`: o atualizador do próprio painel. Reescrever o
+  mecanismo que troca a versão do painel é o maior risco do projeto. Só muda por último,
+  e com a versão antiga ainda capaz de voltar sozinha.
+- `alerts.py` com `paho-mqtt` e `notify.py` com `pywebpush`: bibliotecas maduras em Python.
+  Em Rust seriam crates novos (rumqttc, web-push). Trocar só se houver motivo concreto.
+- `komodo_setup.py`, `kopia.py`, `app_backup.py` (886 linhas): dependem da API do Komodo e do
+  Kopia e de muitos casos de borda. Ficam até a API REST deles estar isolada.
+- `importer.py`, `infra_apply.py`, `admin_sync.py`: mexem em git, ssh e arquivos de
+  configuração. Reescrever sem cobertura de teste aumenta o risco.
+- `psycopg`: só se algum módulo ainda usar Postgres diretamente. Confirmar antes de decidir.
+
+### (c) Precisa de API REST própria antes de mexer
+
+Hoje essas áreas dependem de `main.py` e de funções internas. Precisam virar um módulo com
+contrato (rota, entrada, saída) antes de qualquer troca de linguagem:
+
+- **Apps** (22 rotas em `/api/apps/*`): controle, atualização, remoção, endereço, rota, opções,
+  proteção, backup, dados, ícones, diagnóstico. É o bloco mais pesado.
+- **Host** (36 rotas em `/api/host/*`): discos, arquivos, certificados, logs, rede, órfãos,
+  armazenamento, união de discos.
+- **Arquivos** (`files_api.py`, `files_agent.py`) e **terminal** (WebSocket).
+- **Setup, importação e servidores** (`setup`, `import`, `servidores`, `multihost`).
+- **Usuários, grupos, permissões** (`access.py`, `users`, `groups`, `credentials`).
+- **Widgets e alertas** (`widgets`, `alerts`, `notifications`, `ai`).
+- **Komodo, Cloudflare, DNS, Trello, Uptime Kuma**.
+
+## 3. Divisão proposta em módulos com API versionada
+
+Hoje tudo é `/api/...` num só app. A proposta é dividir **por domínio**, mantendo os
+caminhos atuais (o painel não muda):
+
+```
+app/api/
+  auth/        login, sessão, senha, 2FA            -> /api/auth/*
+  system/      saúde, métricas, sistema             -> /api/system, /api/health
+  host/        discos, arquivos, rede, logs         -> /api/host/*
+  apps/        ciclo de vida dos apps               -> /api/apps/*
+  containers/  contêineres e stream                 -> /api/containers/*, /api/stream
+  files/       arquivos do servidor e terminal      -> /api/files/*, /api/terminal
+  setup/       assistente e importação              -> /api/setup/*, /api/import/*
+  access/      usuários, grupos, credenciais        -> /api/users, /api/groups, /api/credentials
+  home/        widgets, alertas, atalhos, notas     -> /api/widgets, /api/alerts, ...
+```
+
+Passos de código, sem trocar linguagem ainda:
+
+1. Cada domínio vira um `APIRouter` do FastAPI em `app/api/<domínio>.py`. `main.py` só monta os routers.
+2. Versão de contrato: manter `/api/*` como está e acrescentar `/api/v1/*` como alias
+   nas rotas novas. A rota antiga continua até o painel migrar.
+3. Gerar um **snapshot do contrato** (OpenAPI em `docs/api-contrato.json`) e comparar em CI.
+   Qualquer rota que sumir ou mudar de formato falha o teste.
+
+O painel (Svelte) só fala com `/api`. Desacoplar significa que ele não importa nada do backend,
+e o contrato do snapshot é a única fronteira.
+
+## 4. Ordem das etapas
+
+| Etapa | O que muda | Risco | O que testar antes |
+|---|---|---|---|
+| E0 | Este documento (Fase 1) | nenhum | revisão |
+| E1 | Snapshot do contrato OpenAPI em CI | baixo | o snapshot precisa bater com o atual |
+| E2 | Separar `main.py` em routers por domínio, mesmos caminhos | médio (muitas linhas) | `tests/test_access.py` (percorre todas as rotas), suíte inteira, snapshot E1 |
+| E3 | Alinhar Python do CI e da imagem (3.12 ou 3.13) | baixo | suíte completa nas duas versões |
+| E4 | Paridade de teste das 14 rotas do `backend-rs` com a versão Python (JSON igual) | baixo | teste de contrato: mesma entrada, mesma saída |
+| E5 | Migrar a área (a) para Rust, uma por vez, atrás do mesmo caminho | médio | teste comparando Python e Rust na mesma requisição |
+| E6 | Ligar `Dockerfile.rust` como imagem opcional (variável de ambiente, sem trocar o padrão) | médio | subir a imagem numa VM descartável |
+| E7 | Trocar o padrão para Rust só depois de uma release inteira com as duas versões | alto | atualização real no homelab, com volta automática |
+| E8 | Áreas (b) e (c), só depois que cada uma tiver API própria e testes | alto | caso a caso |
+
+Nada entra em E5 sem o aval do coordenador (pedido da própria nota de planejamento).
+
+## 5. Riscos principais
+
+- **Atualizador do painel (`panel_update*`)**: se a troca quebrar a atualização, o servidor
+  fica preso. Fica por último e precisa de volta automática testada.
+- **Sessões e `auth.json`**: os dois backends precisam ler e gravar o mesmo arquivo sem
+  trocar formato. A compatibilidade de senha já existe; a de sessão precisa ser conferida.
+- **Docker e Komodo**: `bollard` (Rust) e `docker` (Python) falam com o mesmo socket. Comportamento
+  de erro e de timeout pode diferir. Conferir em ação real antes de trocar.
+- **WebSocket e stream** (`/api/stream`, terminal): o Rust já tem stream; o terminal não.
+- **Caminhos de dados**: `VERTICELAB_DATA_DIR`, `VERTICELAB_AUTH_FILE`, `VERTICELAB_SESSIONS_FILE`
+  precisam ser respeitados pelas duas versões.
+- **Homelab de produção**: só muda por release do próprio VerticeLab, nunca por comando manual.
+
+## 6. O que não quebra o painel
+
+- Caminhos `/api/*` ficam os mesmos em todas as etapas até a troca explícita.
+- O frontend continua sendo compilado para `static` e servido pelo backend.
+- Nenhuma etapa altera a tela; qualquer mudança visível sai em PR próprio.
+
+## 7. O que não foi conferido neste PR
+
+- Não foi rodada a suíte Python nem o `backend-rs` (só leitura de código).
+- Não foi testado contra o Komodo, o Kopia nem a VM real.
+- A lista de rotas por domínio é uma contagem pelos prefixos de `main.py`; a lista exata sai
+  do snapshot da etapa E1.
+- Testes na VM não bloqueiam a entrega: o que não rodou aqui fica registrado no PR.

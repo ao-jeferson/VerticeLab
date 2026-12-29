@@ -162,6 +162,25 @@ def remove_server(ref: str) -> None:
             _call(client, "write", "DeleteServer", {"id": server["id"]})
 
 
+def list_remote_containers() -> list[dict]:
+    """Containers dos outros servidores cadastrados, lidos pelo periphery deles. Só leitura.
+    O servidor deste host fica de fora: a lista local vem do Docker do próprio painel."""
+    import multihost
+
+    with _lock:
+        with _client(*_ensure_key()) as client:
+            servers = _call(client, "read", "ListServers", {})
+            remote = {
+                s["id"]: s.get("name", "")
+                for s in servers
+                if s.get("id") and (s.get("info") or {}).get("address", "").rstrip("/") != PERIPHERY_ADDRESS
+            }
+            if not remote:
+                return []
+            items = _call(client, "read", "ListAllDockerContainers", {"servers": list(remote)})
+    return multihost.normalize(items, remote)
+
+
 def _wait_server(client: httpx.Client, server_id: str, seconds: float) -> None:
     deadline = time.monotonic() + seconds
     while True:

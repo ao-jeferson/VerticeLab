@@ -61,5 +61,34 @@ def portas() -> list[int]:
     return sorted(host_net.listening_ports())
 
 
+def donos_das_portas(escuta: set[int], publicadas: dict[int, str]) -> list[dict]:
+    """Cada porta em escuta com quem a usa: o nome do container que a publica, ou 'sistema'.
+
+    `publicadas`: porta do host -> nome do container. Função pura, para testar sem Docker.
+    """
+    return [{"porta": p, "dono": publicadas.get(p, "sistema")} for p in sorted(escuta)]
+
+
+def publicadas_por_container() -> dict[int, str]:
+    """Portas do host publicadas por containers, lidas do Docker. Vazio se o Docker não responder."""
+    try:
+        import docker
+
+        donos: dict[int, str] = {}
+        for c in docker.from_env().containers.list(all=True):
+            for bindings in (c.ports or {}).values():
+                for b in bindings or []:
+                    if b.get("HostPort", "").isdigit():
+                        donos.setdefault(int(b["HostPort"]), c.name.lstrip("/"))
+        return donos
+    except Exception:
+        return {}
+
+
 def estado() -> dict:
-    return {"certificados": certificados(), "portas": portas()}
+    escuta = host_net.listening_ports()
+    return {
+        "certificados": certificados(),
+        "portas": sorted(escuta),
+        "donos": donos_das_portas(escuta, publicadas_por_container()),
+    }

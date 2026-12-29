@@ -9,6 +9,7 @@ export const THEME_DEFAULTS = {
   wallpaperId: 'green-coupe',
   blur: 14,
   transparency: 72,
+  iconStyle: 'square', // 'round' (ícone pequeno e discreto) | 'square' (quadrado e maior)
 };
 
 const within = (v, min, max, fallback) => (Number.isFinite(v) && v >= min && v <= max ? v : fallback);
@@ -23,6 +24,7 @@ export function sanitizeTheme(raw) {
     wallpaperId: typeof r.wallpaperId === 'string' && /^[a-z0-9:-]{1,80}$/.test(r.wallpaperId) ? r.wallpaperId : d.wallpaperId,
     blur: within(r.blur, 0, 24, d.blur),
     transparency: within(r.transparency, 35, 95, d.transparency),
+    iconStyle: ['round', 'square'].includes(r.iconStyle) ? r.iconStyle : d.iconStyle,
   };
 }
 

@@ -152,6 +152,20 @@ def host_volumes() -> list[dict]:
     return list(volumes.values())
 
 
+def install_volumes() -> list[dict]:
+    """Volumes onde um app pode guardar dados: os de host_volumes() e as uniões mergerfs."""
+    found = {v["mount"]: v for v in host_volumes()}
+    for line in _text(HOST_PROC / "1/mountinfo").splitlines():
+        left, _, right = line.partition(" - ")
+        fields, tail = left.split(), right.split()
+        if len(fields) < 5 or len(tail) < 2 or tail[0] != "fuse.mergerfs":
+            continue
+        mount = re.sub(r"\\(\d{3})", lambda m: chr(int(m[1], 8)), fields[4])
+        found.setdefault(mount, {"mount": mount, "source": tail[1], "fs": "mergerfs", "disks": [],
+                                 "read_only": len(tail) > 2 and tail[2].split(",")[0] == "ro"})
+    return sorted(found.values(), key=lambda v: v["mount"])
+
+
 def _read_usage() -> dict:
     mounts = [v["mount"] for v in host_volumes()]
     if not mounts:
@@ -185,9 +199,26 @@ def storage() -> dict:
     """Discos com seus volumes. O disco do sistema vem primeiro."""
     usage = _usage.get() or {}
     volumes = host_volumes()
+    # Uma união mergerfs é uma unidade só: os discos dos volumes que ela junta somem da lista e entram nela.
+    branch_of: dict[str, str] = {}
+    union_units = []
+    for union in (v for v in install_volumes() if v["fs"] == "mergerfs"):
+        branches = [v for v in volumes if v["mount"] in union["source"].split(":")]
+        if not branches:
+            continue
+        for v in branches:
+            branch_of[v["mount"]] = union["mount"]
+        sizes = [usage[v["mount"]] for v in branches if v["mount"] in usage]
+        disks_of_union = sorted({d for v in branches for d in v["disks"]})
+        volume = {"mount": union["mount"], "source": union["source"], "fs": "mergerfs", "disks": disks_of_union,
+                  "read_only": union["read_only"], **_amounts(sizes)}
+        union_units.append({"device": union["mount"], "model": "", "type": "União mergerfs", "size_gb": volume["total_gb"],
+                            "mount": union["mount"], **_amounts(sizes), "volumes": [volume]})
     disks = []
     for disk in physical_disks():
         own = sorted((v for v in volumes if disk["device"] in v["disks"]), key=lambda v: v["mount"])
+        if own and all(v["mount"] in branch_of for v in own):
+            continue
         disks.append({
             **disk,
             "mount": own[0]["mount"] if own else disk["device"],
@@ -205,6 +236,7 @@ def storage() -> dict:
         amounts = _amounts([[used + avail, used, avail]] if sizes else [])
         disks.append({"device": pool, "model": "", "type": "Pool ZFS", "size_gb": amounts["total_gb"],
                       "mount": pool, **amounts, "volumes": []})
+    disks += union_units
     disks.sort(key=lambda d: d["mount"] != "/")
     return {"disks": disks, "error": _usage.error, "loading": _usage.value is None and not _usage.error}
 

@@ -12,6 +12,7 @@ PUBLIC_PATHS = {
     "/api/setup/status", "/api/setup/account",
     "/api/setup/reset", "/api/setup/public-address",
     "/api/auth/recover/request", "/api/auth/recover/confirm",
+    "/api/auth/login/totp",
 }
 
 USER_ROUTES = {
@@ -24,12 +25,12 @@ USER_ROUTES = {
         "/api/alerts", "/api/alerts/history",
         "/api/wallpapers", "/api/wallpapers/{}",
         "/api/notifications/push/key",
-        "/api/widgets", "/api/widgets/places", "/api/widgets/{}/weather", "/api/home-layout",
+        "/api/widgets", "/api/widgets/places", "/api/auth/totp", "/api/widgets/{}/weather", "/api/widgets/{}/feed", "/api/widgets/{}/minecraft", "/api/widgets/{}/trello", "/api/widgets/{}/github", "/api/widgets/{}/uptime-kuma", "/api/widgets/{}/calendar", "/api/widgets/{}/rates", "/api/widgets/{}/vikunja", "/api/home-layout",
     ),
     # Só o que é da própria conta: senha, idioma, papel de parede, widgets e layout do Início e o push deste navegador.
     "POST": ("/api/auth/password", "/api/auth/language", "/api/wallpapers", "/api/notifications/push/subscribe",
-             "/api/widgets"),
-    "PUT": ("/api/widgets/order", "/api/widgets/{}/place", "/api/widgets/{}/note", "/api/home-layout"),
+             "/api/widgets", "/api/auth/totp/setup", "/api/auth/totp/enable", "/api/auth/totp/disable"),
+    "PUT": ("/api/widgets/order", "/api/widgets/{}/place", "/api/widgets/{}/note", "/api/widgets/{}/span", "/api/widgets/{}/tasks", "/api/home-layout"),
     "DELETE": ("/api/wallpapers/{}", "/api/widgets/{}"),
 }
 

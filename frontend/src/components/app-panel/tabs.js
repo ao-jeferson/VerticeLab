@@ -12,9 +12,11 @@ import ChartsTab from './ChartsTab.svelte';
 import OverviewTab from './OverviewTab.svelte';
 import TerminalTab from './TerminalTab.svelte';
 import UpdateTab from './UpdateTab.svelte';
+import DiagnosisTab from './DiagnosisTab.svelte';
 
 export const TABS = [
   { id: 'geral', label: 'Geral', component: OverviewTab, show: () => true },
+  { id: 'diagnostico', label: 'Diagnóstico', component: DiagnosisTab, show: (app) => app.containers.length > 0 && !app.platform },
   { id: 'graficos', label: 'Gráficos', component: ChartsTab },
   { id: 'logs', label: 'Logs', component: LogsTab, admin: true },
   { id: 'acesso', label: 'Acesso', component: AccessTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform && app.links.some((c) => /^https:\/\/[^:/]+(\/|$)/.test(c.url)) },

@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../lib/i18n.js';
   import {
     Search,
     Bell,
@@ -41,23 +42,23 @@
 <header class="topbar vl-raised">
   <button type="button" class="search-box" aria-keyshortcuts="Control+K Meta+K" on:click={() => searchOpen.set(true)}>
     <Search size={15} />
-    <span>Buscar apps, ações e ajustes</span>
+    <span>{$t('top.search')}</span>
     <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
   </button>
 
   <div class="topbar-right">
     <div class="status-pill">
       <span class="vl-dot {$system.error ? 'vl-dot-red' : 'vl-dot-green'}"></span>
-      <span>{s ? `${s.hostname || 'Host'} ${$system.error ? '' : 'saudável'}` : 'Sem dados do host'}</span>
+      <span>{s ? `${s.hostname || 'Host'} ${$system.error ? '' : $t('host.healthy')}` : $t('host.noData')}</span>
     </div>
 
     <div class="quick-metrics">
       <span><Cpu size={13} /> {s ? `${s.cpu_percent_est ?? 0}%` : '—'}</span>
       <span><MemoryStick size={13} /> {memPercent !== null ? `${memPercent}%` : '—'}</span>
-      <button type="button" title={s && s.temp_c == null ? 'Processador sem sensor de temperatura. Ver todos os sensores' : 'Ver todos os sensores'} on:click={() => hostDetail.set('sensors')}>
+      <button type="button" title={s && s.temp_c == null ? $t('top.noTempSensor') : $t('top.seeSensors')} on:click={() => hostDetail.set('sensors')}>
         <Thermometer size={13} /> {s && s.temp_c != null ? `${s.temp_c}°C` : '—'}
       </button>
-      <button type="button" title="Ver todos os discos" on:click={() => hostDetail.set('storage')}>
+      <button type="button" title={$t('top.seeDisks')} on:click={() => hostDetail.set('storage')}>
         <HardDrive size={13} /> {s?.disks?.[0]?.percent != null ? `${s.disks[0].percent}%` : '—'}
       </button>
       <span><Clock size={13} /> {formatUptime(s?.uptime_seconds)}</span>
@@ -74,8 +75,8 @@
     <button
       class="vl-icon-btn"
       on:click={toggleMobilePreview}
-      title="Ver como fica no celular"
-      aria-label="Ver como fica no celular"
+      title={$t('top.phonePreview')}
+      aria-label={$t('top.phonePreview')}
     >
       <Smartphone size={16} />
     </button>
@@ -87,7 +88,7 @@
 
     {#if $isAdmin}<button class="vl-btn vl-btn-primary" on:click={() => activeRoute.set('loja')} title="Instalar um app da Loja">
       <Plus size={15} />
-      <span>Instalar app</span>
+      <span>{$t('top.installApp')}</span>
     </button>{/if}
   </div>
 </header>

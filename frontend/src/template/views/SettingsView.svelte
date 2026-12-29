@@ -7,15 +7,19 @@
   import UsersModule from './settings/UsersModule.svelte';
   import ServicesModule from './settings/ServicesModule.svelte';
   import WidgetsModule from './settings/WidgetsModule.svelte';
+  import NetworkDiagramModule from './settings/NetworkDiagramModule.svelte';
   import NotificationsModule from './settings/NotificationsModule.svelte';
   import AlertRulesModule from './settings/AlertRulesModule.svelte';
   import CloudflareModule from './settings/CloudflareModule.svelte';
   import EnvModule from './settings/EnvModule.svelte';
+  import CredentialsModule from './settings/CredentialsModule.svelte';
   import BackupModule from './settings/BackupModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
+  import OptionalToolsModule from './settings/OptionalToolsModule.svelte';
   import ImportModule from './settings/ImportModule.svelte';
-  import { SETTINGS_SECTIONS } from '../settings-sections.js';
+  import AppUpdatesAllModule from './settings/AppUpdatesAllModule.svelte';
+  import { SETTINGS_SECTIONS, SETTINGS_GROUPS } from '../settings-sections.js';
   import { settingsSection } from '../store.js';
 
   let users = [];
@@ -37,6 +41,14 @@
   }
 
   $: sections = SETTINGS_SECTIONS.filter((s) => !s.admin || me?.role === 'admin');
+  // Menu por grupos: cada seção visível cai no seu grupo; o que não tiver grupo vai para 'Outros'.
+  $: grouped = (() => {
+    const placed = new Set(SETTINGS_GROUPS.flatMap((g) => g.ids));
+    const rest = sections.filter((s) => !placed.has(s.id));
+    const list = SETTINGS_GROUPS.map((g) => ({ title: g.title, sections: sections.filter((s) => g.ids.includes(s.id)) }));
+    if (rest.length) list.push({ title: 'Outros', sections: rest });
+    return list.filter((g) => g.sections.length);
+  })();
   $: current = sections.some((s) => s.id === $settingsSection) ? $settingsSection : 'geral';
 
   function open(id) {
@@ -58,10 +70,13 @@
 
   <div class="settings-layout">
     <nav class="sections vl-glass" aria-label={$t('settings.title')}>
-      {#each sections as s (s.id)}
-        <button type="button" class:active={current === s.id} aria-current={current === s.id ? 'page' : undefined} on:click={() => open(s.id)}>
-          <svelte:component this={s.icon} size={15} /> {$t(`settings.section.${s.id}`)}
-        </button>
+      {#each grouped as g (g.title)}
+        <h3 class="group-title">{g.title}</h3>
+        {#each g.sections as s (s.id)}
+          <button type="button" class:active={current === s.id} aria-current={current === s.id ? 'page' : undefined} on:click={() => open(s.id)}>
+            <svelte:component this={s.icon} size={15} /> {$t(`settings.section.${s.id}`)}
+          </button>
+        {/each}
       {/each}
     </nav>
 
@@ -76,15 +91,22 @@
         <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
       {:else if current === 'servicos'}
         <ServicesModule />
+      {:else if current === 'rede'}
+        <NetworkDiagramModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'widgets'}
         <WidgetsModule onError={(m) => (err = m)} />
       {:else if current === 'notificacoes'}
         <NotificationsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         {#if me?.role === 'admin'}<AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />{/if}
+      {:else if current === 'ferramentas'}
+        <OptionalToolsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'backup'}
         <BackupModule />
+      {:else if current === 'atualizar-apps'}
+        <AppUpdatesAllModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'variaveis'}
         <CloudflareModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+        <CredentialsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'administracao'}
         <HostModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
@@ -103,6 +125,8 @@
   .settings-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: start; }
   .sections { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--vl-radius-lg); position: sticky; top: 84px; }
   .sections button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--vl-text-muted); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer; }
+  .group-title { margin: 10px 12px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--vl-text-muted); }
+  .group-title:first-child { margin-top: 2px; }
   .sections button:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
   .sections button.active { background: var(--vl-accent-soft); color: var(--vl-accent-text); font-weight: 600; }
   .section-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -115,5 +139,7 @@
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .settings-layout { grid-template-columns: minmax(0, 1fr); }
   :global(.mobile-shell) .sections { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+  /* No celular o menu continua plano: os títulos dos grupos quebrariam a grade de 3 colunas. */
+  :global(.mobile-shell) .group-title { display: none; }
   :global(.mobile-shell) .sections button { flex-direction: column; justify-content: center; gap: 5px; min-height: 56px; padding: 8px 2px; font-size: 12px; }
 </style>

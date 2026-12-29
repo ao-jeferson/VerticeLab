@@ -1,5 +1,82 @@
 # Changelog
 
+## v4.7.1 — 29/12/2026
+
+Correção da atualização do painel: a tela não trava mais na troca da versão, e alterações pendentes do GitOps não bloqueiam a atualização.
+
+### Resumo
+- **Atualização do painel não trava mais a tela:** ao confirmar, a tela mostra o progresso e só libera quando o painel novo responde. Se a troca falhar, mostra o erro e a volta automática.
+- **Alterações pendentes do GitOps não bloqueiam a atualização:** o atualizador salva antes de avançar. A cópia do diff fica em `gitops-pendente/` no volume de dados, e o commit vai para uma branch local `feature/salvar-gitops-<data>`, sem envio. Nada é apagado.
+
+### Antes de atualizar
+- **Quem está na 4.7.0 ou depois:** atualize pela tela Configurações > Servidor, como nas versões anteriores.
+- **Quem está na 4.6.0:** a trava só some quando o atualizador novo rodar. Atualize pelo terminal uma vez, no servidor: `cd ~/VerticeLab && git stash && git pull && sudo bash install.sh`. Depois disso, as próximas atualizações voltam a sair pela tela.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** a troca de container e a volta automática seguem sem teste de ponta a ponta. A verificação automática cobre o salvamento das alterações do GitOps e o build do painel.
+- **Administração:** as portas em escuta aparecem em faixas separadas, sem sair da tela no celular (PR #257, nesta versão).
+
+## v4.7.0 — 29/12/2026
+
+Versão candidata. Traz um Início que você organiza (arrastar, largura, cards compactos), widgets novos, uma Loja com mais opções de instalação, atualização de todos os apps de uma vez, idiomas e conexões de IA.
+
+### Resumo
+
+**Início**
+- **Arrastar widgets:** o botão Arrastar troca a posição dos widgets com o mouse. A ordem fica salva na conta e vale em todos os aparelhos.
+- **Largura dos widgets:** em Organizar, cada widget ocupa a linha inteira ou uma coluna.
+- **Cards compactos de apps:** a tela Início mostra os apps em cards menores.
+- **Alerta compacto no celular:** mostra o primeiro aviso e conta os demais.
+
+**Widgets**
+- **Relógio:** hora, data e dia da semana, no fuso do aparelho.
+- **Contagem regressiva:** quantos dias faltam para uma data e hora escolhidas, e depois mostra "Chegou".
+- **Feed RSS:** as últimas notícias de um endereço de feed.
+- **Trello:** cartões de uma lista.
+- **Uptime Kuma:** status dos monitores.
+- **Servidor Minecraft:** status do servidor.
+- **Calendário (.ics):** próximos eventos de um calendário publicado em formato .ics.
+
+**Loja**
+- **Volumes:** escolha onde instalar o app e onde ficam os dados.
+- **Socket do Docker:** opção de montar o socket quando o app pedir.
+- **Favoritos:** fixe apps e filtre por eles.
+- **Cópia com sufixo 2:** instalar de novo cria uma cópia com nome novo, sem sobrescrever a primeira.
+- **Stacks integradas:** instale um conjunto de apps de uma vez, com aba de sugestões.
+- **Containers agrupados:** os containers de um app aparecem juntos, e os ícones aparecem no Início.
+
+**Apps**
+- **Atualizar todos:** atualiza todos os apps de uma vez, com prévia e confirmação.
+- **Diagnóstico:** um app que não responde mostra por que, para você agir sem adivinhar.
+- **Logs:** copie o log do app ou abra-o em janela própria.
+
+**Servidor**
+- **Rede:** diagrama de rede e de dispositivos em Configurações > Rede.
+- **Arquivos:** o detalhe de cada pasta mostra os maiores arquivos.
+
+**IA**
+- **Conexões com provedores:** teste a conexão, veja os modelos e o estado de cada uma. A checagem roda de tempos em tempos.
+
+**Idiomas**
+- **Português (Brasil), inglês e espanhol.** O assistente pergunta o idioma no primeiro passo.
+
+**Segurança**
+- **Chaves e credenciais:** módulo em Configuração para ver e gerenciar as chaves e credenciais, sem mostrar segredos em texto aberto.
+
+**Site**
+- **Site público:** as fontes do site do VerticeLab entram no repositório, com publicação pelo GitHub Pages.
+
+### Antes de atualizar
+- **Atualize pela tela Configurações > Servidor**, como nas versões anteriores.
+- **Idioma:** contas antigas sem idioma salvo continuam em português. Contas novas começam em inglês.
+- **Layout do Início:** o layout que você já organizou continua valendo. Arrastar e largura são opcionais.
+
+### Limitações conhecidas
+- **Não conferida numa VM:** esta versão foi verificada com a bateria automática de testes (backend e painel) e com o build do painel. A instalação limpa na VM ainda falta.
+- **Widget do GitHub:** a última versão de um repositório ainda não entrou nesta versão.
+- **Widgets RSS, Minecraft, Uptime Kuma e Calendário:** feitos com testes e CI verdes, sem teste contra serviço real nem na VM. Conferir pelo update do homelab.
+- **Comparar variáveis do infra:** ainda não entrou nesta versão.
+
 ## Não lançado
 
 ## v4.6.0 — 28/12/2026

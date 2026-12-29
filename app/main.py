@@ -8,21 +8,19 @@ import socket
 import sqlite3
 import subprocess
 import tarfile
-import tempfile
 import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal, Optional
-from urllib.parse import quote, urlparse
+from urllib.parse import urlparse
 
 import docker
 import httpx
 import yaml
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -32,6 +30,7 @@ import alerts
 import app_address
 import app_backup
 import app_data
+import app_login
 import app_options
 import app_problems
 import app_protection
@@ -39,6 +38,7 @@ import app_route
 import compose_check
 import compose_images
 import app_control
+import app_diagnosis
 import app_icons
 import catalog
 import cloudflare_api
@@ -46,15 +46,25 @@ import app_removal
 import app_update
 import backup_api
 import config_history
+import credentials
 from deploys import DeployTracker
 import disk_usage
 import history
 import home_layout
+import feeds
 import home_widgets
+import minecraft
+import github_release
+import trello
+import uptime_kuma
+import calendar_ics
+import rates
+import vikunja
 import importer
 import host_admin
 import host_disks
 import host_files
+import files_api
 import host_union
 import host_helper
 import host_info
@@ -63,6 +73,7 @@ import host_checks as host_checks_mod
 import host_logs
 import host_orphans
 import host_net
+import network_diagram
 import image_ref
 import infra_apply
 import panel_update
@@ -70,6 +81,8 @@ import release_notes
 import komodo_setup
 import metrics
 import notify
+import ai_connections
+import ai_providers
 import weekly_summary
 from datetime import datetime
 import update_api
@@ -80,11 +93,26 @@ from version import COMMIT, VERSION
 import registry
 import setup_store as setupdb
 import shortcuts
+import api.clima as clima
+import api.komodo as komodo_api
+from komodo_cliente import (  # cliente da API do Komodo, em app/komodo_cliente.py
+    KOMODO_API_KEY, KOMODO_API_SECRET, KOMODO_API_URL, KOMODO_SYNC_NAME,
+    _komodo_call, _komodo_call_sync, _komodo_configured, _komodo_headers,
+)
+import api.inicio as inicio
+from api.deps import (  # helpers de sessão, admin, atividade, cache (app/api/deps.py)
+    _invalidate,
+    _TTL_CACHE, _cached_async, _cached_sync, _is_error_payload, _ttl_get,
+    ADMIN_ACTIVITY, HISTORY, HOST_ACTIVITY, _is_admin, _log_activity, _require_admin, _require_session,
+)
 import terminal
 import version_notes
 from suggestions import pick_suggestions
 
 app = FastAPI(title="VerticeLab")
+app.include_router(inicio.router)  # /api/todos e /api/shortcuts, em app/api/inicio.py
+app.include_router(clima.router)  # /api/weather, em app/api/clima.py
+app.include_router(komodo_api.router)  # /api/komodo/* e /api/deploys/*, em app/api/komodo.py
 
 DOMAIN = os.getenv("DOMAIN", "seudominio.com")
 GIT_REPO_URL = os.getenv("GIT_REPO_URL", "")
@@ -228,21 +256,12 @@ class PublishRequest(BaseModel):
     accept_data_loss: bool = False
     options: Optional[app_options.Options] = None  # None: chamada antiga, sem as opções de instalação
     accept_image: bool = False  # imagem que o registro não mostrou, como uma privada
+    login_password: Optional[str] = None  # senha do VerticeLab, só com login_mode "panel"; não é gravada nem registrada
     accept_risks: bool = False  # acesso amplo ao servidor (app_options.risks)
+    install_volume: str = ""  # volume do servidor onde o app fica; vazio é /srv/stacks
+    data_volume: Optional[str] = None  # volume dos dados; None segue o de instalação
 
 
-HISTORY = history.History(history.DB_FILE)
-HOST_ACTIVITY = "servidor"  # só administradores veem, como o registro em Administração
-# Também escondidos de usuário comum: trazem nomes de contas, IPs e o que foi digitado no login.
-ADMIN_ACTIVITY = (HOST_ACTIVITY, "auth", "autenticação", "usuários", "setup", "configuração", "terminal", "notificações")
-
-
-def _log_activity(action: str, detail: str):
-    try:
-        HISTORY.add_activity(action, detail)
-    except sqlite3.Error as exc:
-        # Disco cheio, por exemplo: a ação já aconteceu e não pode falhar por causa do registro.
-        print(f"[historico] não gravou {action}: {exc}", flush=True)
 
 
 def _log_host_action(entry: dict) -> None:
@@ -325,46 +344,6 @@ def update_admin_config(cfg: AdminConfigUpdate):
     os.environ["WEBHOOK_URL"] = cfg.webhook_url.strip()
     RUNTIME_CONFIG_FILE.write_text(cfg.model_dump_json(indent=2), encoding="utf-8")
     return {"status": "saved", "message": "Configurações atualizadas com sucesso."}
-
-
-# ---------- cache TTL (evita refazer chamadas externas e leituras caras a cada requisição) ----------
-_TTL_CACHE: dict[str, tuple[float, object]] = {}
-
-
-def _ttl_get(key: str, ttl: float):
-    item = _TTL_CACHE.get(key)
-    if item and (time.time() - item[0]) < ttl:
-        return item[1]
-    return None
-
-
-def _is_error_payload(value) -> bool:
-    return isinstance(value, dict) and bool(value.get("error"))
-
-
-async def _cached_async(key: str, ttl: float, producer):
-    hit = _ttl_get(key, ttl)
-    if hit is not None:
-        return hit
-    value = await producer()
-    if not _is_error_payload(value):
-        _TTL_CACHE[key] = (time.time(), value)
-    return value
-
-
-def _cached_sync(key: str, ttl: float, producer):
-    hit = _ttl_get(key, ttl)
-    if hit is not None:
-        return hit
-    value = producer()
-    if not _is_error_payload(value):
-        _TTL_CACHE[key] = (time.time(), value)
-    return value
-
-
-def _invalidate(*keys: str) -> None:
-    for key in keys:
-        _TTL_CACHE.pop(key, None)
 
 
 def _deploy_done(update_id: str) -> bool:
@@ -679,116 +658,9 @@ def get_system_sensors():
     return {"sensors": sensors + host_disks.smart_sensors(sensors)}
 
 
-TODOS_FILE = Path("/tmp/verticelab-todos.json")
-
-
-class TodoItem(BaseModel):
-    text: str
-    done: bool = False
-
-
-@app.get("/api/todos")
-def get_todos():
-    if not TODOS_FILE.exists():
-        default = [
-            {"text": "Configurar Webhook GitHub → Komodo", "done": False},
-            {"text": "Proteger rotas no Cloudflare Access", "done": False},
-            {"text": "Agendar backup no Kopia", "done": False},
-        ]
-        TODOS_FILE.write_text(json.dumps(default), encoding="utf-8")
-    return {"todos": json.loads(TODOS_FILE.read_text(encoding="utf-8"))}
-
-
-@app.post("/api/todos")
-def save_todos(items: list[TodoItem]):
-    TODOS_FILE.write_text(json.dumps([i.model_dump() for i in items], indent=2), encoding="utf-8")
-    return {"status": "ok"}
-
-
-async def _fetch_weather(city: str) -> dict:
-    try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
-            r = await client.get(f"https://wttr.in/{city}?format=j1")
-            r.raise_for_status()
-            cur = r.json()["current_condition"][0]
-            return {
-                "city": city,
-                "temp_c": cur["temp_C"],
-                "desc": cur["weatherDesc"][0]["value"],
-                "humidity": cur["humidity"],
-            }
-    except Exception as exc:
-        return {"city": city, "error": str(exc)}
-
-
-@app.get("/api/weather")
-async def get_weather(city: str = Query("Sao Paulo")):
-    # Clima muda devagar: 10 min por cidade.
-    return await _cached_async(f"weather:{city}", 600, lambda: _fetch_weather(city))
-
-
 # ---------- Komodo: cliente da API (X-API-KEY / X-API-SECRET) ----------
 # Paths documentados: POST {url}/read/<Tipo> e POST {url}/execute/<Tipo>, corpo = parâmetros.
 # Tipos usados: GetVersion, ListStacks (read) e DeployStack (execute).
-KOMODO_API_URL = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120").rstrip("/")
-KOMODO_API_KEY = os.getenv("KOMODO_API_KEY", "")
-KOMODO_API_SECRET = os.getenv("KOMODO_API_SECRET", "")
-KOMODO_SYNC_NAME = os.getenv("KOMODO_SYNC_NAME", "").strip()
-
-
-def _komodo_headers() -> Optional[dict]:
-    """API key do infra/.env, que o painel cria ou troca sem reiniciar; sem ela, a do ambiente."""
-    key, secret = admin_sync.stored_komodo_credentials()
-    if not (key and secret):
-        key, secret = KOMODO_API_KEY, KOMODO_API_SECRET
-    if not (key and secret):
-        return None
-    return {"X-API-KEY": key, "X-API-SECRET": secret}
-
-
-def _komodo_configured() -> bool:
-    return _komodo_headers() is not None
-
-
-async def _komodo_call(kind: str, type_name: str, params: Optional[dict] = None):
-    if kind not in ("read", "execute"):
-        raise ValueError("kind inválido")
-    if not _komodo_configured():
-        raise HTTPException(status_code=503, detail="Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET no infra/.env")
-    headers = _komodo_headers()
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            r = await client.post(f"{KOMODO_API_URL}/{kind}/{type_name}", headers=headers, json=params or {})
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Komodo inacessível em {KOMODO_API_URL}: {exc}")
-    if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"Komodo {type_name} falhou: HTTP {r.status_code} {r.text[:200]}")
-    try:
-        return r.json()
-    except Exception:
-        return r.text
-
-
-def _komodo_call_sync(kind: str, type_name: str, params: Optional[dict] = None):
-    """Mesma chamada de _komodo_call, para endpoints síncronos (publish usa git via subprocess)."""
-    if kind not in ("read", "execute"):
-        raise ValueError("kind inválido")
-    if not _komodo_configured():
-        raise HTTPException(status_code=503, detail="Komodo sem credenciais (KOMODO_API_KEY / KOMODO_API_SECRET)")
-    headers = _komodo_headers()
-    try:
-        with httpx.Client(timeout=15.0) as client:
-            r = client.post(f"{KOMODO_API_URL}/{kind}/{type_name}", headers=headers, json=params or {})
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Komodo inacessível em {KOMODO_API_URL}: {exc}")
-    if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"{type_name}: HTTP {r.status_code} {r.text[:200]}")
-    try:
-        return r.json()
-    except Exception:
-        return r.text
-
-
 def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = None, server: str = "") -> tuple[list[str], str]:
     """Após o push: RunSync, se KOMODO_SYNC_NAME estiver definido; senão, registra o app como Stack.
     Por fim, pede o deploy. Devolve os avisos e o id do deploy, que roda em segundo plano no Komodo.
@@ -824,85 +696,6 @@ def _komodo_sync_and_deploy(app_id: str, secrets: Optional[dict[str, str]] = Non
         warnings.append(f"DeployStack: {e.detail}")
     _invalidate("komodo_stacks")
     return warnings, update_id
-
-
-# Deploy interrompido pela limpeza de imagens do Komodo -> id da segunda e última tentativa.
-DEPLOY_RETRIES: dict[str, str] = {}
-
-
-@app.get("/api/deploys/{update_id}")
-async def deploy_status(update_id: str):
-    """Andamento de um deploy pedido ao Komodo: running, ok ou failed, com o motivo da falha."""
-    if not re.fullmatch(r"[0-9a-f]{24}", update_id):
-        raise HTTPException(status_code=400, detail="Deploy inválido.")
-    update = await _komodo_call("read", "GetUpdate", {"id": DEPLOY_RETRIES.get(update_id, update_id)})
-    if update.get("status") != "Complete":
-        return {"state": "running", "error": ""}
-    if update_id not in DEPLOY_RETRIES and komodo_setup.interrupted_by_prune(update):
-        # Marca antes de pedir: outra aba consultando o mesmo deploy não pede de novo.
-        DEPLOY_RETRIES[update_id] = update_id
-        again = await _komodo_call("execute", "DeployStack", {"stack": update["target"]["id"]})
-        new_id = (again.get("_id") or {}).get("$oid")
-        if new_id:
-            DEPLOY_RETRIES[update_id] = new_id
-            return {"state": "running", "error": ""}
-    _invalidate("containers")
-    if update.get("success"):
-        return {"state": "ok", "error": ""}
-    return {"state": "failed", "error": komodo_setup.failure_reason(update)}
-
-
-@app.get("/api/komodo/status")
-async def get_komodo_status():
-    if not _komodo_configured():
-        raise HTTPException(status_code=503, detail="Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET no infra/.env")
-    version = await _komodo_call("read", "GetVersion")
-    return {"installed": True, "url": KOMODO_API_URL, "status": "online", "version": version}
-
-
-async def _fetch_komodo_stacks() -> dict:
-    version = await _komodo_call("read", "GetVersion")
-    raw = await _komodo_call("read", "ListStacks", {})
-    items = raw if isinstance(raw, list) else (raw.get("stacks", []) if isinstance(raw, dict) else [])
-    stacks = []
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        info = item.get("info") or {}
-        stacks.append({
-            "name": item.get("name") or item.get("id") or "?",
-            "server": info.get("server_id") or item.get("server") or "",
-            "state": info.get("state") or item.get("state") or "",
-        })
-    return {"version": version, "stacks": stacks}
-
-
-@app.get("/api/komodo/stacks")
-async def get_komodo_stacks():
-    # Lista de stacks do Komodo: 30 s. Erros não entram no cache.
-    # Leitura degrada com estado honesto: sem credenciais ou com o Komodo
-    # inacessível, responde available=False em vez de 503, para a tela Casa
-    # não quebrar nem poluir o console. Deploy e status seguem estritos.
-    if not _komodo_configured():
-        return {"available": False, "stacks": [],
-                "message": "Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET no infra/.env"}
-    try:
-        data = await _cached_async("komodo_stacks", 30, _fetch_komodo_stacks)
-    except HTTPException as exc:
-        if exc.status_code in (502, 503):
-            return {"available": False, "stacks": [], "message": str(exc.detail)}
-        raise
-    return {"available": True, **data}
-
-
-@app.post("/api/komodo/stacks/{name}/deploy")
-async def deploy_komodo_stack(name: str):
-    if not CONTAINER_NAME_RE.match(name):
-        raise HTTPException(status_code=400, detail="Nome de app inválido")
-    result = await _komodo_call("execute", "DeployStack", {"stack": name})
-    _invalidate("komodo_stacks")
-    _log_activity("komodo", f"Deploy de {name} enviado ao Komodo")
-    return {"status": "ok", "message": f"Deploy de {name} enviado ao Komodo.", "update": result}
 
 
 async def _fetch_wan_ip() -> str:
@@ -1118,6 +911,7 @@ def _build_containers():
                     "health": app_control.health(c.attrs),
                     "icon": app_icons.icon_id(c.name, c.attrs["Config"]["Image"], icon_ids, icon_images),
                     "finished": app_control.finished(c.attrs, c.status),
+                    "service": c.labels.get("com.docker.compose.service", ""),
                 }
                 for c in containers
                 if host_helper.LABEL not in c.labels
@@ -1264,39 +1058,6 @@ def app_usage(name: str):
         raise HTTPException(status_code=502, detail=f"Docker indisponível: {exc}")
 
 
-# ---------- Atalhos externos do Início ----------
-class ShortcutCreate(BaseModel):
-    name: str
-    url: str
-
-
-@app.get("/api/shortcuts")
-def list_shortcuts():
-    return {"shortcuts": shortcuts.read()}
-
-
-@app.post("/api/shortcuts")
-def create_shortcut(req: ShortcutCreate, request: Request):
-    actor = _require_admin(request)
-    try:
-        item = shortcuts.add(req.name, req.url)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    _log_activity("atalho", f"{item['name']} criado por {actor['username']}")
-    return item
-
-
-@app.delete("/api/shortcuts/{item_id}")
-def delete_shortcut(item_id: str, request: Request):
-    actor = _require_admin(request)
-    try:
-        name = shortcuts.remove(item_id)
-    except KeyError:
-        raise HTTPException(status_code=404, detail="Este atalho já foi removido.")
-    _log_activity("atalho", f"{name} removido por {actor['username']}")
-    return {"message": f"Atalho {name} removido."}
-
-
 # ---------- Variáveis de ambiente (infra/.env) ----------
 ENV_LOCKED_KEYS = {admin_sync.INSTALLED_AT_KEY, "VERTICELAB_HOST_INFRA"}
 ENV_SECRET_HINTS = ("PASSWORD", "SECRET", "TOKEN", "PASSKEY", "API_KEY")
@@ -1314,6 +1075,69 @@ class EnvRecreate(BaseModel):
 
 def _env_is_secret(key: str) -> bool:
     return any(hint in key for hint in ENV_SECRET_HINTS)
+
+
+class CredentialSave(BaseModel):
+    value: str = ""  # vazio apaga o valor salvo
+    label: str = ""  # só para credencial nova
+
+
+class CredentialReveal(BaseModel):
+    password: str
+
+
+def _credential_error(exc: ValueError) -> HTTPException:
+    return HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/credentials")
+def credentials_list(request: Request):
+    _require_admin(request)
+    return {"items": _db(credentials.list_items)}
+
+
+@app.post("/api/credentials/{name}/reveal")
+def credentials_reveal(name: str, req: CredentialReveal, request: Request):
+    actor = _confirm_admin(request, req.password)
+    try:
+        credentials.check_name(name)
+    except ValueError as exc:
+        raise _credential_error(exc)
+    value = _db(credentials.reveal, name)
+    # O registro guarda quem viu, nunca o valor.
+    _log_activity("configuração", f"credencial {name} visualizada por {actor['username']}")
+    return {"name": name, "value": value}
+
+
+@app.put("/api/credentials/{name}")
+def credentials_save(name: str, req: CredentialSave, request: Request):
+    actor = _require_admin(request)
+    try:
+        value = credentials.validate(name, req.value, req.label)
+    except ValueError as exc:
+        raise _credential_error(exc)
+    meta = _db(credentials.save, name, value, req.label, actor["username"])
+    if name == "github_token":
+        # O token também vale para o infra/.env, que o próprio painel lê ao reiniciar.
+        admin_sync._update_env({"GITHUB_TOKEN": value})
+        _load_platform_config()
+    action = "apagada" if not value else "alterada"
+    _log_activity("configuração", f"credencial {name} {action} por {actor['username']} (valor não registrado)")
+    return {"name": name, "has_value": bool(value), "updated_by": meta["updated_by"], "updated_at": meta["updated_at"]}
+
+
+@app.delete("/api/credentials/{name}")
+def credentials_delete(name: str, request: Request):
+    actor = _require_admin(request)
+    if name in credentials.BUILTIN:
+        raise HTTPException(status_code=400, detail="Credencial embutida: só é possível limpar o valor.")
+    try:
+        credentials.check_name(name)
+    except ValueError as exc:
+        raise _credential_error(exc)
+    _db(credentials.delete, name)
+    _log_activity("configuração", f"credencial {name} apagada por {actor['username']}")
+    return {"status": "deleted"}
 
 
 def _mirror_env_to_git(message: str) -> None:
@@ -1489,6 +1313,29 @@ def get_network_settings():
     }
 
 
+class NetworkDiagramUpdate(BaseModel):
+    devices: list[dict]
+
+
+@app.get("/api/network/diagram")
+def get_network_diagram(request: Request):
+    _require_session(request)
+    devices = network_diagram.load(_db(setupdb.get_config).get("network_diagram"))
+    return {"devices": devices, "kinds": network_diagram.KINDS}
+
+
+@app.put("/api/network/diagram")
+def put_network_diagram(body: NetworkDiagramUpdate, request: Request):
+    _require_admin(request)
+    try:
+        devices = network_diagram.validate(body.devices)
+    except network_diagram.DiagramError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _db(setupdb.set_config, {"network_diagram": network_diagram.dump(devices)})
+    _log_activity("rede", f"diagrama de rede com {len(devices)} dispositivo(s)")
+    return {"devices": devices}
+
+
 # --- Administração do host (ações fixas, ver host_admin.py) ---
 
 class HostnameUpdate(BaseModel):
@@ -1658,6 +1505,20 @@ def host_disk_usage_start(request: Request):
         print(f"[espaço] Docker indisponível: {exc}", flush=True)
         raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
     return disk_usage.view()
+
+
+@app.get("/api/host/disk-usage/files")
+def host_disk_usage_files(request: Request, path: str):
+    _require_admin(request)
+    try:
+        return {"path": path, "files": disk_usage.top_files(path)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except TimeoutError:
+        raise HTTPException(status_code=504, detail="A pasta é grande demais para listar agora. Tente de novo depois.")
+    except docker.errors.DockerException as exc:
+        print(f"[espaço] Docker indisponível: {exc}", flush=True)
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
 
 
 @app.get("/api/host/docker")
@@ -1843,209 +1704,10 @@ def host_power(req: PowerRequest, request: Request):
     return _host_action(done, host_admin.power, actor["username"], req.action)
 
 
-# --- Arquivos do servidor (só administradores, ver host_files.py) ---
-
-class FileRoots(HostConfirm):
-    roots: list[str]
-
-
-class FileContent(BaseModel):
-    path: str
-    content: str
-    version: Optional[str] = None  # None grava por cima, depois de a pessoa confirmar
-
-
-class FileCreate(BaseModel):
-    path: str
-    kind: Literal["file", "dir"]
-
-
-class FileRename(BaseModel):
-    path: str
-    name: str
-
-
-class FileDelete(BaseModel):
-    path: str
-    confirm: str  # nome do item, para um pedido errado não apagar outra coisa
-
-
+# Arquivos do servidor: rotas em files_api.py; o erro de arquivo vale para o app inteiro.
 @app.exception_handler(host_files.FilesError)
 def files_error(request: Request, exc: host_files.FilesError):
     return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=exc.status)
-
-
-def _file_change(actor: dict, action: str, fn, *args):
-    """Registra na auditoria o que mudou no servidor e o que falhou."""
-    try:
-        result = fn(*args)
-    except host_files.FilesError as exc:
-        host_admin.record(actor["username"], action, f"falhou: {exc}")
-        raise
-    host_admin.record(actor["username"], action, "aceito")
-    return result
-
-
-@app.get("/api/files/roots")
-def files_roots(request: Request):
-    _require_admin(request)
-    return {"roots": host_files.roots(), "bases": host_files.BASES, "upload_limit": host_files.UPLOAD_LIMIT}
-
-
-@app.put("/api/files/roots")
-def files_set_roots(req: FileRoots, request: Request):
-    actor = _confirm_admin(request, req.password)
-    action = f"liberar pastas em Arquivos: {', '.join(req.roots) or 'nenhuma'}"
-    return {"roots": _file_change(actor, action, host_files.set_roots, req.roots)}
-
-
-@app.get("/api/files")
-def files_list(path: str, request: Request):
-    _require_admin(request)
-    return host_files.list_dir(path)
-
-
-@app.get("/api/files/size")
-def files_size(path: str, request: Request):
-    _require_admin(request)
-    return host_files.tree_size(path)
-
-
-@app.get("/api/files/duplicates")
-def files_duplicates(path: str, request: Request):
-    _require_admin(request)
-    return host_files.duplicates(path)
-
-
-@app.get("/api/files/content")
-def files_read(path: str, request: Request):
-    _require_admin(request)
-    return host_files.read_text(path)
-
-
-@app.put("/api/files/content")
-def files_write(req: FileContent, request: Request):
-    actor = _require_admin(request)
-    return _file_change(actor, f"editar arquivo {req.path}", host_files.write_text, req.path, req.content, req.version)
-
-
-@app.post("/api/files/create")
-def files_create(req: FileCreate, request: Request):
-    actor = _require_admin(request)
-    action = f"criar {'pasta' if req.kind == 'dir' else 'arquivo'} {req.path}"
-    return {"path": _file_change(actor, action, host_files.create, req.path, req.kind)}
-
-
-# O conteúdo vem de fora do painel: o navegador não pode adivinhar o tipo nem rodar nada dele.
-UNTRUSTED_HEADERS = {
-    "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; sandbox",
-    "Cache-Control": "no-store",
-}
-
-
-@app.get("/api/files/image")
-def files_image(path: str, request: Request):
-    _require_admin(request)
-    data, media_type = host_files.image(path)
-    return Response(data, media_type=media_type, headers=UNTRUSTED_HEADERS)
-
-
-class FileDownload(StreamingResponse):
-    """Fecha o conteúdo mesmo se a pessoa cancelar o download: isso remove o container auxiliar."""
-
-    def __init__(self, content, **options):
-        super().__init__(content, **options)
-        self.content = content
-
-    async def __call__(self, scope, receive, send) -> None:
-        try:
-            await super().__call__(scope, receive, send)
-        finally:
-            # Em outra thread, sem esperar: uma requisição cancelada não pode mais usar await.
-            threading.Thread(target=self.content.close, daemon=True).start()
-
-
-@app.get("/api/files/download")
-def files_download(path: str, request: Request):
-    actor = _require_admin(request)
-    size, content = _file_change(actor, f"baixar arquivo {path}", host_files.download, path)
-    name = quote(path.rsplit("/", 1)[-1], safe="")
-    headers = {**UNTRUSTED_HEADERS, "Content-Length": str(size), "Content-Disposition": f"attachment; filename*=UTF-8''{name}"}
-    return FileDownload(content, media_type="application/octet-stream", headers=headers)
-
-
-@app.put("/api/files/upload")
-async def files_upload(path: str, request: Request, overwrite: bool = False):
-    """O corpo é o próprio arquivo. Fica em disco no container só até ir para o servidor."""
-    actor = await run_in_threadpool(_require_admin, request)
-    host_files.allowed(path, inside=True)
-    size = 0
-    with tempfile.TemporaryFile() as spool:
-        async for chunk in request.stream():
-            size += len(chunk)
-            if size > host_files.UPLOAD_LIMIT:
-                raise HTTPException(status_code=413, detail="O painel envia arquivos de até 1 GB.")
-            await run_in_threadpool(spool.write, chunk)
-        spool.seek(0)
-        action = f"{'substituir' if overwrite else 'enviar'} arquivo {path}"
-        await run_in_threadpool(_file_change, actor, action, host_files.upload, path, spool, size, overwrite)
-    return {"status": "ok"}
-
-
-@app.post("/api/files/rename")
-def files_rename(req: FileRename, request: Request):
-    actor = _require_admin(request)
-    return {"path": _file_change(actor, f"renomear {req.path} para {req.name}", host_files.rename, req.path, req.name)}
-
-
-@app.post("/api/files/delete")
-def files_delete(req: FileDelete, request: Request):
-    actor = _require_admin(request)
-    if req.confirm != req.path.rsplit("/", 1)[-1]:
-        raise HTTPException(status_code=400, detail="Confirme o nome do item que será apagado.")
-    _file_change(actor, f"apagar {req.path}", host_files.delete, req.path)
-    return {"status": "ok"}
-
-
-class FileCopy(BaseModel):
-    path: str
-    dest_dir: str
-    move: bool = False
-    confirm: str = ""  # nome do arquivo, exigido só ao mover, como no apagar
-
-
-@app.post("/api/files/copy")
-def files_copy(req: FileCopy, request: Request):
-    actor = _require_admin(request)
-    name = req.path.rsplit("/", 1)[-1]
-    if req.move and req.confirm != name:
-        raise HTTPException(status_code=400, detail="Confirme o nome do arquivo que será movido.")
-    verb = "mover" if req.move else "copiar"
-    result = _file_change(actor, f"{verb} {req.path} para {req.dest_dir}", host_files.copy, req.path, req.dest_dir, req.move)
-    return {"status": "ok", "path": result}
-
-
-class FileDeleteMany(BaseModel):
-    paths: list[str]
-    confirm: str  # quantidade de itens, para um pedido errado não apagar outra coisa
-
-
-@app.post("/api/files/delete-many")
-def files_delete_many(req: FileDeleteMany, request: Request):
-    actor = _require_admin(request)
-    if not 1 <= len(req.paths) <= 50:
-        raise HTTPException(status_code=400, detail="Escolha de 1 a 50 itens.")
-    if req.confirm != str(len(req.paths)):
-        raise HTTPException(status_code=400, detail="Confirme a quantidade de itens que será apagada.")
-    deleted, failed = 0, []
-    for path in req.paths:
-        try:
-            _file_change(actor, f"apagar {path}", host_files.delete, path)
-            deleted += 1
-        except host_files.FilesError as exc:
-            failed.append({"path": path, "error": str(exc)})
-    return {"status": "ok", "deleted": deleted, "failed": failed}
 
 
 BACKUP_DIR = Path(os.getenv("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"))
@@ -2134,6 +1796,69 @@ def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
 
 # ---------- Notificações: canais e alertas periódicos ----------
 
+class AiConnectionIn(BaseModel):
+    name: Optional[str] = None
+    kind: Optional[str] = None
+    base_url: Optional[str] = None
+    model: Optional[str] = None
+    api_key: Optional[str] = None  # ausente ou null mantém; "" remove; texto troca
+
+
+@app.get("/api/ai/connections")
+def ai_connections_list(request: Request):
+    _require_admin(request)
+    return ai_connections.public_view()
+
+
+@app.post("/api/ai/connections")
+def ai_connections_create(req: AiConnectionIn, request: Request):
+    _require_admin(request)
+    try:
+        view = ai_connections.create(req.model_dump(exclude_none=True))
+    except ai_providers.ConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("IA", f"conexão {view['name']} criada")
+    return ai_connections.check(view["id"])
+
+
+@app.put("/api/ai/connections/{conn_id}")
+def ai_connections_update(conn_id: str, req: AiConnectionIn, request: Request):
+    _require_admin(request)
+    try:
+        view = ai_connections.update(conn_id, req.model_dump(exclude_unset=True))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Conexão não encontrada.")
+    except ai_providers.ConfigError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("IA", f"conexão {view['name']} alterada")
+    return ai_connections.check(view["id"])
+
+
+@app.delete("/api/ai/connections/{conn_id}")
+def ai_connections_delete(conn_id: str, request: Request):
+    _require_admin(request)
+    try:
+        ai_connections.delete(conn_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Conexão não encontrada.")
+    _log_activity("IA", "conexão removida")
+    return {"status": "ok"}
+
+
+@app.post("/api/ai/connections/{conn_id}/check")
+def ai_connections_check(conn_id: str, request: Request):
+    _require_admin(request)
+    try:
+        return ai_connections.check(conn_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Conexão não encontrada.")
+
+
+@app.on_event("startup")
+def start_ai_connections_loop():
+    threading.Thread(target=ai_connections.run_loop, daemon=True, name="ai-connections").start()
+
+
 class NotifyUpdate(BaseModel):
     enabled: Optional[bool] = None
     bot_token: Optional[str] = None
@@ -2147,16 +1872,6 @@ class NotifyUpdate(BaseModel):
     token: Optional[str] = None
 
 
-def _is_admin(request: Request) -> bool:
-    actor = _require_session(request)
-    return authn.user_role(authn.get_user(actor["username"]) or {}) == "admin"
-
-
-def _require_admin(request: Request) -> dict:
-    actor = _require_session(request)
-    if not _is_admin(request):
-        raise HTTPException(status_code=403, detail="Só administradores alteram isto.")
-    return actor
 
 
 @app.get("/api/notifications/channels")
@@ -2521,7 +2236,7 @@ class WidgetPlace(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service"]
+    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link", "tasks", "pomodoro", "image", "alerts", "rates", "qrcode", "vikunja"]
     title: str = ""
     target: str = ""
     place: Optional[WidgetPlace] = None
@@ -2531,6 +2246,24 @@ class WidgetNote(BaseModel):
     rev: int
     title: str = ""
     text: str = ""
+
+
+class WidgetSpan(BaseModel):
+    span: Literal[1, 2]
+
+
+class WidgetTask(BaseModel):
+    id: str = Field(max_length=40)
+    text: str = Field(max_length=400)
+    done: bool = False
+
+
+class WidgetTasks(BaseModel):
+    items: list[WidgetTask] = Field(max_length=home_widgets.MAX_TASKS)
+
+
+class WidgetHeight(BaseModel):
+    height: int = Field(ge=0, le=home_widgets.MAX_HEIGHT)
 
 
 class WidgetOrder(BaseModel):
@@ -2608,9 +2341,116 @@ async def widgets_weather(widget_id: str, request: Request):
         raise HTTPException(status_code=502, detail=str(exc))
 
 
+@app.get("/api/widgets/{widget_id}/feed")
+async def widgets_feed(widget_id: str, request: Request):
+    """O endereço vem do widget salvo, não da requisição."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "feed":
+        raise HTTPException(status_code=404, detail="Este widget não mostra um feed.")
+    try:
+        return await feeds.read(item["url"])
+    except feeds.FeedError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/minecraft")
+async def widgets_minecraft(widget_id: str, request: Request):
+    """O endereço vem do widget salvo, não da requisição."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "minecraft":
+        raise HTTPException(status_code=404, detail="Este widget não mostra um servidor Minecraft.")
+    return await minecraft.status(item["target"])
+
+@app.get("/api/widgets/{widget_id}/rates")
+async def widgets_rates(widget_id: str, request: Request):
+    """Cotações da PTAX (dólar, euro e libra). Não depende de nada do widget salvo."""
+    _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    try:
+        return await rates.latest()
+    except rates.RatesError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/calendar")
+async def widgets_calendar(widget_id: str, request: Request):
+    """O endereço do calendário vem do widget salvo, não da requisição."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "calendar":
+        raise HTTPException(status_code=404, detail="Este widget não mostra um calendário.")
+    try:
+        return await calendar_ics.read(item["url"])
+    except calendar_ics.CalendarError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/uptime-kuma")
+async def widgets_uptime_kuma(widget_id: str, request: Request):
+    """O endereço da página vem do widget salvo, não da requisição."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "uptime-kuma":
+        raise HTTPException(status_code=404, detail="Este widget não mostra uma página de status.")
+    try:
+        return await uptime_kuma.status(item["url"])
+    except uptime_kuma.KumaError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/github")
+async def widgets_github(widget_id: str, request: Request):
+    """O repositório vem do widget salvo. O token, se houver, fica no servidor."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "github":
+        raise HTTPException(status_code=404, detail="Este widget não mostra versões do GitHub.")
+    try:
+        return await github_release.latest(item["target"])
+    except github_release.GithubError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/vikunja")
+async def widgets_vikunja(widget_id: str, request: Request):
+    """O endereço do projeto vem do widget salvo. O token fica no servidor."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "vikunja":
+        raise HTTPException(status_code=404, detail="Este widget não mostra tarefas do Vikunja.")
+    try:
+        return await vikunja.tasks(item["url"])
+    except vikunja.VikunjaError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/api/widgets/{widget_id}/trello")
+async def widgets_trello(widget_id: str, request: Request):
+    """A lista vem do widget salvo. Chave e token ficam no servidor."""
+    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
+    if item["kind"] != "trello":
+        raise HTTPException(status_code=404, detail="Este widget não mostra o Trello.")
+    try:
+        return await trello.cards(item["target"])
+    except trello.TrelloError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
 @app.put("/api/widgets/{widget_id}/place")
 def widgets_place(widget_id: str, req: WidgetPlace, request: Request):
     return _widget_call(home_widgets.set_place, _require_session(request)["username"], widget_id, req.model_dump())
+
+
+@app.put("/api/widgets/{widget_id}/tasks")
+def widgets_tasks(widget_id: str, req: WidgetTasks, request: Request):
+    return _widget_call(home_widgets.set_tasks, _require_session(request)["username"], widget_id, [t.model_dump() for t in req.items])
+
+
+@app.put("/api/widgets/{widget_id}/span")
+def widgets_span(widget_id: str, req: WidgetSpan, request: Request):
+    """Largura do widget no Início: 1 (normal) ou 2 (linha inteira)."""
+    return _widget_call(home_widgets.set_span, _require_session(request)["username"], widget_id, req.span)
+
+
+@app.put("/api/widgets/{widget_id}/height")
+def widgets_height(widget_id: str, req: WidgetHeight, request: Request):
+    """Altura do widget no Início, em px; 0 volta a automática. O conteúdo rola quando passa dela."""
+    return _widget_call(home_widgets.set_height, _require_session(request)["username"], widget_id, req.height)
 
 
 @app.put("/api/widgets/{widget_id}/note")
@@ -2804,6 +2644,22 @@ def import_apply(req: ImportRequest, request: Request):
     return {"publicados": published, "falhas": failed}
 
 
+def _build_host_stacks() -> dict:
+    """Pastas de stack no host que têm compose.yaml. Vazio se o host não puder ser lido."""
+    script = 'for d in "$1"/*/; do [ -f "$d/compose.yaml" ] && basename "$d"; done; exit 0'
+    try:
+        result = host_helper.run(
+            ["sh", "-c", script, "sh", "/srv/stacks/stacks"],
+            timeout=60,
+            cap_add=("DAC_READ_SEARCH",),
+            volumes={"/srv/stacks": {"bind": "/srv/stacks", "mode": "ro"}},
+        )
+    except Exception:
+        return {"nomes": []}
+    nomes = [n for n in result.stdout.split() if app_removal.APP_ID_RE.fullmatch(n)]
+    return {"nomes": nomes}
+
+
 @app.get("/api/apps")
 def list_apps():
     """Apps conhecidos: pastas de stacks no repositório GitOps e containers rodando no Docker.
@@ -2814,11 +2670,9 @@ def list_apps():
     running = {c["name"]: c for c in containers}
     apps: dict[str, dict] = {}
 
-    stacks_dir = REPO_DIR / APPS_DIR
-    if stacks_dir.is_dir():
-        for folder in sorted(stacks_dir.iterdir()):
-            if (folder / "docker-compose.yml").exists():
-                apps[folder.name] = {"name": folder.name, "source": "git"}
+    # Stacks que o Komodo gravou no servidor (/srv/stacks/stacks), lidos do host: não do clone dentro do painel.
+    for nome in _cached_sync("host_stacks", 30, _build_host_stacks).get("nomes", []):
+        apps[nome] = {"name": nome, "source": "git"}
 
     # Containers entram pelo próprio nome: é com ele que /api/apps/{name}/gitops acha o container.
     for c in containers:
@@ -2849,6 +2703,22 @@ def app_gitops(name: str):
     # Mesmo cache de 5 s de /api/containers: listar o Docker sem cache leva ~27 s com 100+ containers.
     containers = _cached_sync("containers", 5, _build_containers).get("containers", [])
     running = next((c for c in containers if c["name"] == name), None)
+    # Todos os containers do app (o projeto do Compose), com o papel de cada um para a tela agrupar.
+    members = [c for c in containers if c["project"] == name]
+    if running and running not in members:
+        members.append(running)
+    resources = sorted(
+        (
+            {
+                "name": c["name"],
+                "image": c["image"],
+                "status": c["status"],
+                "role": app_control.container_role(c["name"], name, c.get("service", ""), c["image"]),
+            }
+            for c in members
+        ),
+        key=lambda c: (app_control.ROLE_ORDER.index(c["role"]), c["name"]),
+    )
 
     commits: list[dict] = []
     commits_error = ""
@@ -2902,6 +2772,7 @@ def app_gitops(name: str):
             "error": commits_error,
         },
         "runtime": running,
+        "containers": resources,
         "drift": drift,
         "timeline": {"commits": commits, "activity": activity},
         "last_deploy": last_deploy,
@@ -2924,6 +2795,26 @@ def app_compose(name: str, request: Request):
     return {"app": name, "compose": text, "port": current.get("port") or 80}
 
 
+@app.get("/api/apps/{name}/diagnosis")
+async def app_diagnosis_view(name: str, request: Request):
+    """Por que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada."""
+    _require_session(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
+    routes = (await get_traefik_routes()).get("routes", [])
+    update_available = False
+    try:
+        update_available = any(a["app"] == name and a["available"] for a in app_update.overview()["apps"])
+    except Exception:
+        pass  # Sem o repositório de apps, o diagnóstico segue sem o aviso de versão.
+    try:
+        facts = await run_in_threadpool(lambda: app_diagnosis.gather(docker.from_env(), name, routes, update_available))
+    except docker.errors.DockerException as exc:
+        print(f"[diagnóstico] Docker: {exc}", flush=True)
+        raise HTTPException(status_code=502, detail="Não foi possível falar com o Docker.")
+    return app_diagnosis.diagnose(facts)
+
+
 @app.get("/api/apps/{name}/options")
 def app_install_options(name: str, request: Request):
     """Opções do app já publicado, para a Loja abrir o formulário como ele está hoje."""
@@ -2933,6 +2824,9 @@ def app_install_options(name: str, request: Request):
     path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
     _ensure_apps_repo()
     current = app_options.read(path.read_text(encoding="utf-8"), name, _app_details(name).get("volumes", []), DOMAIN) if path.exists() else None
+    if current:
+        # O formulário reabre com o login atual: "panel" se a senha do VerticeLab está nas variáveis do app.
+        current["options"]["login_mode"] = app_login.mode_of(name, [e.get("name", "") for e in current["options"]["env"]])
     return {"published": current is not None, "current": current}
 
 
@@ -3073,8 +2967,8 @@ def _commit_and_push(message: str) -> None:
 
 
 def _validate_publish_request(req: PublishRequest) -> None:
-    if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
-        raise HTTPException(status_code=400, detail="O Authelia não está ligado neste servidor, e o app não abriria. Escolha o acesso sem login.")
+    if req.options and req.options.login_mode == "panel" and not app_login.supports(req.app_id):
+        raise HTTPException(status_code=400, detail="Este app não tem login que aceite a senha do VerticeLab. Escolha o login próprio.")
     # app_id vira nome de pasta (App/<app_id>) e de container: aceita só o padrão seguro.
     if not PUBLISH_ID_RE.fullmatch(req.app_id):
         raise HTTPException(status_code=400, detail="Identificador de app inválido")
@@ -3096,6 +2990,28 @@ def _validate_publish_request(req: PublishRequest) -> None:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+def _data_root(req: PublishRequest) -> str:
+    """Pasta dos dados do app. Só aceita volume que existe e pode ser escrito."""
+    install = req.install_volume or ""
+    data = install if req.data_volume is None else req.data_volume
+    known = {v["mount"]: v for v in host_disks.install_volumes()}
+    for volume in {install, data} - {"", "/"}:
+        if volume not in known:
+            raise HTTPException(status_code=400, detail=f"O volume {volume} não está disponível neste servidor.")
+        if known[volume]["read_only"]:
+            raise HTTPException(status_code=400, detail=f"O volume {volume} está só para leitura.")
+    return app_data.root_for(data)
+
+
+@app.get("/api/host/volumes")
+def host_volumes_view(request: Request):
+    _require_admin(request)
+    try:
+        return {"volumes": host_disks.install_volumes()}
+    except OSError:
+        raise HTTPException(status_code=502, detail="Não foi possível ler os volumes do servidor.")
+
+
 def _data_folders(req: PublishRequest) -> list[str]:
     folders = app_data.clean(req.volumes if req.volumes is not None else _known_app(req.app_id).get("volumes", DEFAULT_VOLUMES))
     # Pasta do servidor escolhida pela pessoa ocupa o lugar da pasta de dados.
@@ -3109,8 +3025,7 @@ def _kept_mounts(req: PublishRequest) -> dict[str, str]:
     if req.options is None:
         return current
     chosen = {f.container.strip().rstrip("/") for f in req.options.host_folders}
-    own = f"{app_data.STACKS_DIR}/{req.app_id}/"
-    return {path: host for path, host in current.items() if host.startswith(own) and path not in chosen}
+    return {path: host for path, host in current.items() if app_data.is_own(host, req.app_id) and path not in chosen}
 
 
 def _published_mounts(app_id: str) -> dict[str, str]:
@@ -3297,7 +3212,7 @@ def _build_app_compose(req: PublishRequest) -> str:
       - "{_app_host_port(req)}:{_direct_container_port(req)}"
 {app_options.port_lines(opts)}"""
     network = "    network_mode: host\n" if on_host else f"    networks:\n{app_nets}\n"
-    folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req))
+    folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req), _data_root(req))
     volumes = "".join(f"      - {host}:{path}\n" for path, host in folders.items()) + app_options.folder_lines(opts)
     volumes_block = f"    volumes:\n{volumes}" if volumes else ""
     if req.custom_compose:
@@ -3398,7 +3313,7 @@ def preview_publish(req: PublishRequest):
     compose = _build_app_compose(req)
     checked = _check_compose(req, compose)
     if checked["errors"]:
-        return {"compose": compose, "data_warning": None, "risks": [], "images": [], **checked}
+        return {"compose": compose, "data_warning": None, "risks": [], "images": [], "changes": [], **checked}
     client = _registry_client()
     images = compose_check.images(compose)
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -3408,8 +3323,18 @@ def preview_publish(req: PublishRequest):
         "data_warning": _publish_data_warning(req),
         "risks": app_options.risks(compose, req.app_id),
         "images": states,
+        "changes": _publish_changes(req.app_id, compose),
         **checked,
     }
+
+
+def _publish_changes(app_id: str, compose: str) -> list[str]:
+    """O que muda em relação ao compose gravado no Git, para a pessoa ver antes de aplicar. App novo não tem versão anterior."""
+    try:
+        current = _run_git(["show", f"HEAD:{APPS_DIR}/{app_id}/docker-compose.yml"], cwd=REPO_DIR)
+    except HTTPException:
+        return []
+    return version_notes.changes(current, compose)
 
 
 def _network_exists(name: str) -> bool:
@@ -3500,9 +3425,32 @@ def _check_variables(req: PublishRequest, compose: str, checked: dict) -> None:
     checked["variables"] = [{"name": name, "required": needed} for name, needed in wanted.items()]
 
 
+def _create_app_account(app_id: str, username: str, password: str) -> None:
+    problem = app_login.create_account(app_id, username, password)
+    _log_activity("login", f"{app_id}: " + (problem or "conta do administrador criada com o login do VerticeLab"))
+
+
 @app.post("/api/publish")
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
+    authelia_note = ""
+    if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
+        # O Authelia nunca impede a instalação: sem ele ligado, o app sai sem a proteção, com aviso.
+        req.auth_mode = "public"
+        authelia_note = "O Authelia não está ligado: o app foi publicado sem o login dele. Ligue o Authelia para proteger o acesso."
+    if req.options and req.options.login_mode == "panel":
+        actor = _confirm_admin(request, req.login_password or "")  # só o administrador digitando a senha dele entra no app
+        try:
+            req.options.env = [*req.options.env, *app_login.secret_env(req.app_id, req.login_password or "", actor["username"])]
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        if req.app_id in app_login.REGISTER_APPS:
+            # Em segundo plano: o container ainda não está no ar quando o painel responde. A senha fica só na memória.
+            threading.Thread(
+                target=_create_app_account,
+                args=(req.app_id, actor["username"], req.login_password or ""),
+                daemon=True,
+            ).start()
     _refuse_during_backup(req.app_id)
     with _repo_lock:
         # Antes de montar o compose: a escolha da porta olha os apps já publicados no repositório.
@@ -3568,7 +3516,9 @@ def publish_app(req: PublishRequest, request: Request):
         msg += ". Sem domínio, o app abre direto pela porta"
     if folder_warning:
         msg += f". {folder_warning}"
-    return {"status": "published", "folder_warning": folder_warning, "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id}
+    if authelia_note:
+        msg = f"{msg}. {authelia_note}"
+    return {"status": "published", "folder_warning": folder_warning, "message": msg, "url": url, "komodo_warnings": komodo_warnings, "update_id": update_id, "aviso": authelia_note}
 
 
 # ---------- Versões imutáveis dos apps (Git) ----------
@@ -3794,6 +3744,44 @@ def app_redeploy(name: str, request: Request, req: ApplyVersionRequest = ApplyVe
     return {"status": "ok", "message": message, "update_id": update_id}
 
 
+@app.post("/api/apps/{name}/drift/save")
+def app_drift_save(name: str, request: Request):
+    """Grava o drift atual num branch feature/ com marca de atenção. Não mexe no branch principal nem apaga nada."""
+    actor = _require_admin(request)
+    _app_repo_ready(name)
+    _refuse_during_backup(name)
+    with DEPLOYS.preparing(name), _repo_lock:
+        _sync_apps_repo()
+        if not (REPO_DIR / APPS_DIR / name / "docker-compose.yml").exists():
+            raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
+        drift = app_gitops(name)["drift"]
+        if drift.get("state") != "drift":
+            raise HTTPException(status_code=409, detail="Não há drift neste app para salvar.")
+        branch = f"feature/drift-{name}-{time.strftime('%Y%m%d-%H%M%S')}"
+        note = REPO_DIR / APPS_DIR / name / "ATENCAO-DRIFT.md"
+        lines = [
+            f"# ATENÇÃO: drift de {name}",
+            "",
+            f"Salvo em {time.strftime('%Y-%m-%d %H:%M:%S')} por {actor['username']}.",
+            "Este branch não é o principal: o estado abaixo foi visto no container e não foi aplicado.",
+            "",
+            "Diferenças entre o Git e o container:",
+        ]
+        lines += [f"- {it['field']}: Git {it['git']}, container {it['running']}" for it in drift.get("items", [])]
+        note.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        try:
+            _run_git(["checkout", "-B", branch], cwd=REPO_DIR)
+            _run_git(["add", str(note.relative_to(REPO_DIR))], cwd=REPO_DIR)
+            _commit(f"[ATENÇÃO] Drift de {name}: estado atual salvo para revisão")
+            _run_git(["push", "-u", "origin", branch], cwd=REPO_DIR)
+        except HTTPException as exc:
+            raise HTTPException(status_code=502, detail=f"Não foi possível enviar o branch. {exc.detail}")
+        finally:
+            subprocess.run(["git", "checkout", "-f", GIT_BRANCH], cwd=str(REPO_DIR), capture_output=True)
+    _log_activity("app", f"{name}: drift salvo em {branch} com atenção")
+    return {"status": "ok", "branch": branch, "message": f"Estado salvo em {branch}, com marca de atenção. O branch principal não mudou."}
+
+
 @app.post("/api/apps/{name}/history/{direction}")
 def app_history_move(name: str, direction: str, request: Request, req: ApplyVersionRequest = ApplyVersionRequest()):
     """Voltar (versão mais antiga) ou avançar (mais nova) no histórico, aplicando a versão alvo."""
@@ -3878,6 +3866,7 @@ def _version_of_backup(app: str, backup: dict, actor: str) -> str:
 
 
 app.include_router(backup_api.router(_require_admin, _confirm_admin, _version_of_backup))
+app.include_router(files_api.router(_require_admin, _confirm_admin))
 
 
 class _AppsGit:
@@ -3980,6 +3969,15 @@ class ServerCreate(BaseModel):
 def list_servers_route():
     try:
         return {"servers": komodo_setup.list_servers()}
+    except (admin_sync.KomodoError, httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+
+
+@app.get("/api/servidores/containers")
+def remote_containers_route():
+    # Só leitura, pelo Komodo. Os containers deste host vêm de /api/containers.
+    try:
+        return {"containers": komodo_setup.list_remote_containers()}
     except (admin_sync.KomodoError, httpx.HTTPError, RuntimeError) as exc:
         raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
 
@@ -4448,6 +4446,10 @@ def auth_login(req: LoginRequest, request: Request, response: Response, tasks: B
         _log_activity("auth", f"login falhou para '{username[:40]}' de {ip}")
         raise HTTPException(status_code=401, detail="Usuário ou senha inválidos.")
     authn.clear_failures(ip)
+    if authn.totp_enabled(user["username"]):
+        # Senha certa, mas falta o código do app: nenhuma sessão ainda.
+        _log_activity("auth", f"senha aceita para {user['username']}, aguardando segundo fator ({ip})")
+        return {"status": "totp_required", "pending": authn.create_pending_login(user["username"])}
     token = authn.create_session(user["username"])
     response.set_cookie(
         authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
@@ -4455,6 +4457,78 @@ def auth_login(req: LoginRequest, request: Request, response: Response, tasks: B
     _log_activity("auth", f"login de {user['username']} ({ip})")
     tasks.add_task(_sync_panels, user["username"], req.password)
     return user
+
+
+class TotpLoginRequest(BaseModel):
+    pending: str = Field(max_length=200)
+    code: str = Field(max_length=32)
+
+
+class TotpCodeRequest(BaseModel):
+    code: str = Field(max_length=32)
+
+
+class TotpDisableRequest(BaseModel):
+    password: str = Field(max_length=500)
+
+
+@app.post("/api/auth/login/totp")
+def auth_login_totp(req: TotpLoginRequest, request: Request, response: Response):
+    """Segunda etapa do login de uma conta com segundo fator. Aceita código do app ou de recuperação."""
+    ip = _client_ip(request)
+    if authn.is_locked(ip):
+        raise HTTPException(status_code=429, detail="Muitas tentativas. Aguarde 5 minutos.")
+    username = authn.take_pending_login(req.pending, req.code)
+    if not username:
+        authn.register_failure(ip)
+        _log_activity("auth", f"segundo fator recusado ({ip})")
+        raise HTTPException(status_code=401, detail="Código inválido ou expirado. Volte e entre de novo.")
+    authn.clear_failures(ip)
+    token = authn.create_session(username)
+    response.set_cookie(
+        authn.SESSION_COOKIE, token, max_age=authn.SESSION_TTL, httponly=True, samesite="strict", path="/"
+    )
+    _log_activity("auth", f"login de {username} com segundo fator ({ip})")
+    record = authn.get_user(username) or {}
+    return {"username": username, "must_change_password": bool(record.get("must_change_password")), "role": authn.user_role(record)}
+
+
+@app.get("/api/auth/totp")
+def auth_totp_status(request: Request):
+    user = _require_session(request)
+    return {"enabled": authn.totp_enabled(user["username"])}
+
+
+@app.post("/api/auth/totp/setup")
+def auth_totp_setup(request: Request):
+    user = _require_session(request)
+    try:
+        secret, uri = authn.totp_begin_setup(user["username"])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"secret": secret, "uri": uri}
+
+
+@app.post("/api/auth/totp/enable")
+def auth_totp_enable(req: TotpCodeRequest, request: Request):
+    user = _require_session(request)
+    try:
+        recovery = authn.totp_confirm_setup(user["username"], req.code)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("auth", f"segundo fator ativado para {user['username']}")
+    return {"recovery_codes": recovery}
+
+
+@app.post("/api/auth/totp/disable")
+def auth_totp_disable(req: TotpDisableRequest, request: Request):
+    user = _require_session(request)
+    try:
+        authn.totp_disable(user["username"], req.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _log_activity("auth", f"segundo fator desativado para {user['username']}")
+    return {"status": "ok"}
 
 
 @app.get("/api/auth/me")
@@ -4467,7 +4541,7 @@ def auth_me(request: Request):
         "username": user["username"],
         "must_change_password": user["must_change_password"],
         "role": authn.user_role(record),
-        "language": record.get("language", authn.DEFAULT_LANGUAGE),
+        "language": record.get("language", authn.LEGACY_LANGUAGE),
     }
 
 
@@ -4551,11 +4625,6 @@ def _apply_pending_config() -> None:
     infra_apply.recreate_ui()
 
 
-def _require_session(request: Request) -> dict:
-    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
-    if not user:
-        raise HTTPException(status_code=401, detail="Não autenticado.")
-    return user
 
 
 def _db(fn, *args):
@@ -4593,6 +4662,7 @@ class SetupAccountRequest(BaseModel):
     username: str
     password: str
     current: str = ""  # senha atual, para corrigir a conta ao voltar à primeira etapa
+    language: str = ""  # idioma escolhido no início do assistente (vazio: inglês)
 
 
 @app.get("/api/setup/status")
@@ -4623,12 +4693,12 @@ def setup_create_account(req: SetupAccountRequest, request: Request, response: R
     previous = ""
     try:
         if authn.is_first_run():
-            authn.create_first_admin(username, req.password)
+            authn.create_first_admin(username, req.password, req.language or authn.DEFAULT_LANGUAGE)
         else:
             actor = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
             if not actor or not _is_admin(request):
                 raise PermissionError
-            authn.replace_first_admin(actor["username"], req.current, username, req.password)
+            authn.replace_first_admin(actor["username"], req.current, username, req.password, req.language)
             previous = req.current
     except PermissionError:
         raise HTTPException(status_code=409, detail="Administrador já criado. Entre no painel.")
@@ -5050,6 +5120,7 @@ class UserCreateRequest(BaseModel):
     username: str
     password: str
     role: str = "user"
+    language: str = ""  # vazio: inglês, o idioma padrão de conta nova
 
 
 class LanguageRequest(BaseModel):
@@ -5068,7 +5139,7 @@ def users_create(req: UserCreateRequest, request: Request):
     if authn.user_role(authn.get_user(actor["username"]) or {}) != "admin":
         raise HTTPException(status_code=403, detail="Só administradores criam usuários.")
     try:
-        authn.create_user(req.username.strip(), req.password, req.role)
+        authn.create_user(req.username.strip(), req.password, req.role, req.language or authn.DEFAULT_LANGUAGE)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     _log_activity("usuários", f"usuário criado: {req.username.strip()} ({req.role})")

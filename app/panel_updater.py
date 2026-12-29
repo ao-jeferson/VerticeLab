@@ -137,13 +137,61 @@ def _saudavel(versao: str) -> bool:
     return False
 
 
+def _pendentes() -> list[str]:
+    """Arquivos rastreados com alteração que o Git ainda não tem num commit."""
+    res = _run([*GIT, "status", "--porcelain", "--untracked-files=no"])
+    if res.returncode != 0:
+        raise Falha(f"não consegui ler o Git: {_erro_de(res)}")
+    return [linha[3:] for linha in res.stdout.splitlines() if linha.strip()]
+
+
+def _salva_pendentes(arquivos: list[str], tag: str) -> dict:
+    """Guarda as alterações pendentes antes de avançar: cópia do diff no volume de dados e commit numa branch de salvamento.
+    Nada é apagado. Se o commit falhar, levanta Falha e o clone não sai do lugar."""
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    pasta = DATA / "gitops-pendente"
+    pasta.mkdir(parents=True, exist_ok=True)
+    diff = _run([*GIT, "diff", "HEAD", "--binary"])
+    if diff.returncode != 0:
+        raise Falha(f"não consegui copiar as alterações pendentes: {_erro_de(diff)}")
+    copia = pasta / f"{stamp}.diff"
+    copia.write_text(diff.stdout)
+    original = _run([*GIT, "rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
+    sha_original = _run([*GIT, "rev-parse", "HEAD"]).stdout.strip()
+    branch = f"feature/salvar-gitops-{stamp}"
+    autor = ["-c", "user.name=VerticeLab", "-c", "user.email=verticelab@localhost"]
+
+    def volta() -> None:
+        if original and original != "HEAD":
+            _run([*GIT, "switch", original])
+        else:
+            _run([*GIT, "switch", "--detach", sha_original])
+
+    if _run([*GIT, "switch", "-c", branch]).returncode != 0:
+        raise Falha(f"não consegui criar a branch {branch} para salvar as alterações")
+    try:
+        add = _run([*GIT, "add", "-u"])
+        if add.returncode != 0:
+            raise Falha(f"não consegui preparar as alterações para salvar: {_erro_de(add)}")
+        res = _run([*GIT, *autor, "commit", "-q", "-m", f"Salvar alterações pendentes antes da atualização para {tag}"])
+        if res.returncode != 0:
+            raise Falha(f"não consegui salvar as alterações no commit: {_erro_de(res)}")
+        sha = _run([*GIT, "rev-parse", "--short", "HEAD"]).stdout.strip()
+    except Falha:
+        volta()
+        raise
+    volta()
+    return {"branch": branch, "commit": sha, "arquivos": arquivos, "copia": str(copia), "quando": _agora()}
+
+
 def _git_atualiza(tag: str) -> tuple[str, str]:
-    """Avança o clone até a tag. Devolve (commit antigo, commit da tag). Recusa tudo que não seja avanço limpo."""
-    sujo = _run([*GIT, "status", "--porcelain", "--untracked-files=no"])
-    if sujo.returncode != 0:
-        raise Falha(f"não consegui ler o Git: {_erro_de(sujo)}")
-    if sujo.stdout.strip():
-        raise Falha("a pasta do VerticeLab tem alterações não salvas no Git. Salve ou desfaça antes de atualizar.")
+    """Avança o clone até a tag. Devolve (commit antigo, commit da tag). Alterações pendentes do GitOps são salvas antes."""
+    pendentes = _pendentes()
+    if pendentes:
+        _passo(f"Salvando {len(pendentes)} alteração(ões) pendente(s) do GitOps antes de atualizar")
+        ESTADO["salvo"] = _salva_pendentes(pendentes, tag)
+        _salva()
+        _passo(f"Alterações salvas na branch {ESTADO['salvo']['branch']} (commit {ESTADO['salvo']['commit']})")
     antigo = _run([*GIT, "rev-parse", "HEAD"]).stdout.strip()
     busca = _run([*GIT, "fetch", "--tags", "--quiet", "origin"], timeout=300)
     if busca.returncode != 0:
