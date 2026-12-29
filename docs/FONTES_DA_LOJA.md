@@ -26,3 +26,16 @@ Começar por Dokploy e Coolify: a licença permite o uso com o aviso de copyrigh
 - **Coolify:** `templates/compose/<app>.yaml`. Descrição, categoria, logo e porta ficam em comentários no início. Variáveis `SERVICE_URL_*`, `SERVICE_USER_*` e `SERVICE_PASSWORD_*` são geradas pelo Coolify, e o VerticeLab teria de gerá-las.
 - **Nos dois:** o Authentik, usado como amostra, não tem `container_name`. No Dokploy ele usa volume nomeado, e no Coolify, pasta relativa. O VerticeLab exige um serviço com o id do app, `container_name` igual e dados em `/srv/stacks/<app>` ([CRITERIOS.md](CRITERIOS.md)).
 - **Repetidos:** os nomes variam entre as fontes (`actual-budget` e `actualbudget`). Comparar sem hífen, ponto nem maiúsculas junta esses casos, mas não os apps com nomes diferentes.
+
+## Fonte oficial do Vikunja
+
+O Vikunja é um app integrado do homelab (ferramenta opcional de tarefas, também usada pela IA). A ficha fica no verticelab-catalogo, em `fontes/curados.json`, e a imagem vem da fonte oficial abaixo, sem cópia de código.
+
+| Item | Valor |
+|---|---|
+| Imagem | `vikunja/vikunja` (Docker Hub, usada como publicada pelo projeto) |
+| Código | `go-vikunja/vikunja` no GitHub (repositório oficial do projeto) |
+| Licença | AGPL-3.0, a conferir no repositório oficial |
+| Compose | escrito à mão no catálogo, sem cópia de compose de terceiros |
+
+A licença está marcada "a conferir" porque o repositório oficial não pôde ser lido nesta sessão. Quem alterar a ficha deve confirmá-la antes de redistribuir qualquer parte do código.
