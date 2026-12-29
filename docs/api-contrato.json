@@ -1965,7 +1965,8 @@
               "pomodoro",
               "image",
               "alerts",
-              "rates"
+              "rates",
+              "qrcode"
             ],
             "title": "Kind",
             "type": "string"
