@@ -97,6 +97,7 @@ import setup_store as setupdb
 import shortcuts
 import api.clima as clima
 import api.host as host_api
+import api.dns as dns_api
 import api.komodo as komodo_api
 from komodo_cliente import (  # cliente da API do Komodo, em app/komodo_cliente.py
     KOMODO_API_KEY, KOMODO_API_SECRET, KOMODO_API_URL, KOMODO_SYNC_NAME,
@@ -118,6 +119,7 @@ app.include_router(inicio.router)  # /api/todos e /api/shortcuts, em app/api/ini
 app.include_router(clima.router)  # /api/weather, em app/api/clima.py
 app.include_router(komodo_api.router)  # /api/komodo/* e /api/deploys/*, em app/api/komodo.py
 app.include_router(host_api.router)  # /api/host/*, em app/api/host.py
+app.include_router(dns_api.router)  # /api/dns/status, em app/api/dns.py
 
 DOMAIN = os.getenv("DOMAIN", "seudominio.com")
 GIT_REPO_URL = os.getenv("GIT_REPO_URL", "")
@@ -732,23 +734,6 @@ async def get_network_info():
     }
 
 
-async def _fetch_dns_status() -> dict:
-    dns_url = os.getenv("DNS_API_URL", "")
-    dns_type = os.getenv("DNS_TYPE", "adguard")
-    if not dns_url:
-        return {"configured": False, "type": dns_type, "status": "Não configurado (defina DNS_API_URL)"}
-    try:
-        async with httpx.AsyncClient(timeout=2.5) as client:
-            endpoint = f"{dns_url}/control/status" if dns_type == "adguard" else f"{dns_url}/admin/api.php?summary"
-            r = await client.get(endpoint)
-            return {"configured": True, "type": dns_type, "status": "online" if r.status_code < 400 else f"HTTP {r.status_code}"}
-    except Exception as exc:
-        return {"configured": True, "type": dns_type, "status": f"offline ({exc})"}
-
-
-@app.get("/api/dns/status")
-async def get_dns_status():
-    return await _cached_async("dns", 30, _fetch_dns_status)
 
 
 @app.get("/api/containers/{name}/logs")
