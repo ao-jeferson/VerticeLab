@@ -15,7 +15,7 @@
 </script>
 
 <aside class="sidebar vl-glass">
-  <button class="brand" type="button" aria-label="Ir para o Início" on:click={() => activeRoute.set('inicio')}>
+  <button class="brand" type="button" aria-label={$t('nav.goHome')} on:click={() => activeRoute.set('inicio')}>
     <div class="brand-logo"><BrandMark size={24} /></div>
     <div>
       <div class="brand-title">VerticeLab</div>
@@ -45,10 +45,10 @@
         <Server size={16} />
         <span class="host-name">{$system.data?.hostname || 'Host'}</span>
       </div>
-      <div class="host-meta">{$system.data?.cpu_model ?? 'Sem dados do host'}</div>
+      <div class="host-meta">{$system.data?.cpu_model ?? $t('host.noData')}</div>
       <div class="host-status">
         <span class="vl-dot {$system.error ? 'vl-dot-red' : 'vl-dot-green'}"></span>
-        <span>{$system.error ? 'Métricas indisponíveis' : 'Host respondendo'}</span>
+        <span>{$system.error ? $t('host.metricsUnavailable') : $t('host.responding')}</span>
       </div>
       <div class="host-bar">
         <div class="host-bar-fill" style="width: {memPercent}%"></div>
@@ -59,11 +59,11 @@
       <span>VerticeLab v{$health.data?.version ?? '—'}</span>
     </div>
 
-    <button class="user-card" type="button" aria-label="Abrir sessão e usuários" on:click={() => { settingsSection.set('geral'); activeRoute.set('configuracoes'); }}>
+    <button class="user-card" type="button" aria-label={$t('sidebar.openSession')} on:click={() => { settingsSection.set('geral'); activeRoute.set('configuracoes'); }}>
       <div class="avatar">{($me.data?.username ?? '?').slice(0, 2).toUpperCase()}</div>
       <div class="user-info">
         <div class="user-name">{$me.data?.username ?? '—'}</div>
-        <div class="user-role">{$me.data?.role === 'admin' ? 'Administrador' : 'Usuário'}</div>
+        <div class="user-role">{$me.data?.role === 'admin' ? $t('role.admin') : $t('role.user')}</div>
       </div>
       <ChevronRight size={16} />
     </button>
