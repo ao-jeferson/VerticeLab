@@ -39,3 +39,17 @@ O Vikunja é um app integrado do homelab (ferramenta opcional de tarefas, també
 | Compose | escrito à mão no catálogo, sem cópia de compose de terceiros |
 
 A licença está marcada "a conferir" porque o repositório oficial não pôde ser lido nesta sessão. Quem alterar a ficha deve confirmá-la antes de redistribuir qualquer parte do código.
+
+## Fonte oficial do OpenTodo
+
+O OpenTodo é o app de tarefas do homelab, no lugar do Todoist. A ficha fica no verticelab-catalogo, em `fontes/curados.json`, e usa só a imagem publicada pelo próprio projeto.
+
+| Item | Valor |
+|---|---|
+| Imagem | `ghcr.io/opentodoapp/opentodo:stable`, do `docker-compose.yml` do repositório oficial |
+| Código | [OpenTodoApp/opentodo](https://github.com/OpenTodoApp/opentodo), conferido no commit `f947a7a` |
+| Licença | AGPL-3.0 (arquivo `LICENSE` do repositório) |
+| Compose | escrito à mão no catálogo a partir do compose oficial; nenhum arquivo copiado |
+| Imagens | duas capturas do repositório oficial, referenciadas por URL, sem cópia |
+
+Ao atualizar a ficha, conferir de novo o commit e a licença no repositório oficial.
