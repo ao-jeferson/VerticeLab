@@ -14,7 +14,7 @@ Correção da atualização do painel: a tela não trava mais na troca da versã
 
 ### Limitações conhecidas
 - **Não conferida numa VM:** a troca de container e a volta automática seguem sem teste de ponta a ponta. A verificação automática cobre o salvamento das alterações do GitOps e o build do painel.
-- **Não entrou nesta versão:** a tela Administração com portas em chips (PR #257) segue aberta, com conflito.
+- **Administração:** as portas em escuta aparecem em faixas separadas, sem sair da tela no celular (PR #257, nesta versão).
 
 ## v4.7.0 — 29/12/2026
 
