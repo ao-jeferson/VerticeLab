@@ -4,6 +4,12 @@
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
+  import SortHeader from '../../../components/SortHeader.svelte';
+  import { sortRows } from '../../../lib/sort.js';
+
+  // Pastas: ordenadas por nome, por padrão. Datas e tamanhos começam do maior/mais recente.
+  const FOLDER_KINDS = { name: 'text', owner: 'text', perms: 'text', modified: 'date', size: 'number' };
+  let folderSort = { key: 'name', dir: 'asc' };
 
   export let onDone = () => {};
 
@@ -31,6 +37,8 @@
     finally { busy = false; }
   }
 
+  $: folders = sortRows(data?.folders ?? [], folderSort, FOLDER_KINDS);
+
   onMount(load);
 </script>
 
@@ -47,9 +55,15 @@
       <p class="muted">Nenhuma pasta de app ainda.</p>
     {:else}
       <table>
-        <thead><tr><th>Pasta</th><th>Dono</th><th>Permissões</th><th>Modificada</th><th>Tamanho</th></tr></thead>
+        <thead><tr>
+          <SortHeader label="Pasta" key="name" sort={folderSort} onSort={(n) => (folderSort = n)} />
+          <SortHeader label="Dono" key="owner" sort={folderSort} onSort={(n) => (folderSort = n)} />
+          <SortHeader label="Permissões" key="perms" sort={folderSort} onSort={(n) => (folderSort = n)} />
+          <SortHeader label="Modificada" key="modified" first="desc" sort={folderSort} onSort={(n) => (folderSort = n)} />
+          <SortHeader label="Tamanho" key="size" first="desc" sort={folderSort} onSort={(n) => (folderSort = n)} />
+        </tr></thead>
         <tbody>
-          {#each data.folders as f (f.name)}
+          {#each folders as f (f.name)}
             <tr><td>{f.name}</td><td>{f.owner}</td><td>{f.perms}</td><td>{when(f.modified)}</td><td>{size(f.size)}</td></tr>
           {/each}
         </tbody>
