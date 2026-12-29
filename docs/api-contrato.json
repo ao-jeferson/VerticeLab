@@ -4002,6 +4002,44 @@
         "summary": "App Diff"
       }
     },
+    "/api/apps/{name}/drift/save": {
+      "post": {
+        "description": "Grava o drift atual num branch feature/ com marca de atenção. Não mexe no branch principal nem apaga nada.",
+        "operationId": "app_drift_save_api_apps__name__drift_save_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "App Drift Save"
+      }
+    },
     "/api/apps/{name}/gitops": {
       "get": {
         "operationId": "app_gitops_api_apps__name__gitops_get",
