@@ -75,3 +75,10 @@ export function layoutDiagram(devices) {
     Math.max(NODE_H, ...nodes.filter((n) => n.y === lv).map((n) => n.height)));
   return { nodes, edges, columns: Math.max(nextColumn, 1), levels, levelHeights };
 }
+
+// IPs que aparecem em mais de um aparelho: conflito que o inventário precisa avisar.
+export function duplicateIps(devices) {
+  const count = new Map();
+  for (const d of devices) if (d.ip) count.set(d.ip, (count.get(d.ip) ?? 0) + 1);
+  return new Set([...count].filter(([, n]) => n > 1).map(([ip]) => ip));
+}
