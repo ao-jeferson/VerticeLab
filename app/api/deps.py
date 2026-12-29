@@ -76,3 +76,8 @@ def _cached_sync(key: str, ttl: float, producer):
     if not _is_error_payload(value):
         _TTL_CACHE[key] = (time.time(), value)
     return value
+
+
+def _invalidate(*keys: str) -> None:
+    for key in keys:
+        _TTL_CACHE.pop(key, None)
