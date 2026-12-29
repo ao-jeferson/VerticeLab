@@ -36,7 +36,7 @@
       password = '';
       dispatch('login');
     } catch (e) {
-      error = 'Usuário ou senha inválidos, ou muitas tentativas. Aguarde e tente de novo.';
+      error = $t('login.invalid');
     } finally {
       busy = false;
     }
@@ -56,16 +56,16 @@
       <div class="brand-logo"><BrandMark size={26} /></div>
       <div>
         <h1>VerticeLab</h1>
-        <p>Acesse o painel do seu homelab</p>
+        <p>{$t('login.subtitle')}</p>
       </div>
     </div>
 
     {#if resuming}
       <div class="resume-note">
-        <p>A configuração deste servidor começou e não foi concluída. Entre com o administrador já criado para continuar.</p>
+        <p>{$t('login.setupIncomplete')}</p>
         <details>
-          <summary>Não tenho essa conta</summary>
-          <p>Para recomeçar pela criação do administrador, rode no servidor e recarregue a página:</p>
+          <summary>{$t('login.noAccount')}</summary>
+          <p>{$t('login.restartHelp')}</p>
           <code>docker exec verticelab-ui python -c "import auth; auth.reset_store()" && docker restart verticelab-ui</code>
         </details>
       </div>
@@ -73,7 +73,7 @@
 
     <form class="login-form" on:submit|preventDefault={handleLogin}>
       <label class="field">
-        <span>Usuário</span>
+        <span>{$t('login.user')}</span>
         <div class="input-icon">
           <User size={16} />
           <input class="vl-input" type="text" bind:value={username} placeholder="admin" />
@@ -81,7 +81,7 @@
       </label>
 
       <label class="field">
-        <span>Senha</span>
+        <span>{$t('login.password')}</span>
         <div class="input-icon">
           <Lock size={16} />
           <input class="vl-input" type="password" bind:value={password} placeholder="••••••••" />
@@ -91,19 +91,19 @@
       <div class="login-opts">
         <label class="check-row">
           <input type="checkbox" bind:checked={remember} />
-          <span>Manter conectado</span>
+          <span>{$t('login.remember')}</span>
         </label>
-        <button class="link-plain" type="button" on:click={() => (recovering = true)}>Esqueceu?</button>
+        <button class="link-plain" type="button" on:click={() => (recovering = true)}>{$t('login.forgot')}</button>
       </div>
 
 
       {#if error}<p role="alert" class="login-error">{error}</p>{/if}
 
       <button type="submit" class="vl-btn vl-btn-primary vl-btn-lg full-btn" disabled={busy}>
-        {#if busy}<Loading inline text="Entrando…" />{:else}<LogIn size={16} /> Entrar no painel{/if}
+        {#if busy}<Loading inline text={$t('login.signingIn')} />{:else}<LogIn size={16} /> {$t('login.submit')}{/if}
       </button>
     </form>
-    {#if panelUrl}<p class="domain">Este painel também abre com HTTPS em <a href={panelUrl}>{panelUrl.replace('https://', '')}</a>.</p>{/if}
+    {#if panelUrl}<p class="domain">{$t('login.httpsAlso')} <a href={panelUrl}>{panelUrl.replace('https://', '')}</a>.</p>{/if}
     <VersionTag />
   </div>
 </div>
