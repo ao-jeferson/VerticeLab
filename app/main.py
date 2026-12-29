@@ -4095,6 +4095,15 @@ def list_servers_route():
         raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
 
 
+@app.get("/api/servidores/containers")
+def remote_containers_route():
+    # Só leitura, pelo Komodo. Os containers deste host vêm de /api/containers.
+    try:
+        return {"containers": komodo_setup.list_remote_containers()}
+    except (admin_sync.KomodoError, httpx.HTTPError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc) or "Komodo indisponível")
+
+
 @app.post("/api/servidores")
 def add_server_route(req: ServerCreate):
     try:
