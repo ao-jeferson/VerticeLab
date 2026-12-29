@@ -15,10 +15,12 @@ B = "services:\n  app:\n    image: x/app:2\n    environment:\n      TZ: b\n     
 
 
 class VersionNotesTest(unittest.TestCase):
-    def test_mudancas_sem_valor_de_variavel(self):
+    def test_mudancas_nomeiam_variavel_sem_mostrar_valor(self):
         found = notes.changes(A, B)
         self.assertEqual(found, ["Entra o serviço app-db (postgres:16)", "Imagem em app: x/app:1 passa a x/app:2",
-                                 "Entra a pasta /data em app", "Muda o valor de variáveis em app"])
+                                 "Entra a pasta /data em app", "Muda o valor da variável SENHA em app",
+                                 "Muda o valor da variável TZ em app"])
+        self.assertFalse(any(v in item for item in found for v in ("segredo", "outro")))
         self.assertEqual(notes.changes(A, A), [])
         self.assertEqual(notes.changes("services: [", A), ["Entra o serviço app (x/app:1)"])
 
