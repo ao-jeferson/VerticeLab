@@ -76,6 +76,10 @@ class _LoginPageState extends State<LoginPage> {
   bool _busy = false;
   String? _error;
   bool _insecure = false;
+  // Segundo fator: o pedido pendente fica só na memória, nunca no armazenamento seguro.
+  String? _pending;
+  final _code = TextEditingController();
+  VerticeApi? _apiPending;
 
   @override
   void initState() {
@@ -97,13 +101,17 @@ class _LoginPageState extends State<LoginPage> {
     try {
       final address = parseServerAddress(_server.text);
       final api = VerticeApi(address);
-      final token = await api.login(_user.text.trim(), _password.text);
-      await _storage.write(key: _keyServer, value: address.base.toString());
-      await _storage.write(key: _keySession, value: token);
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => AppsPage(api: VerticeApi(address, session: token))),
-      );
+      final result = await api.login(_user.text.trim(), _password.text);
+      if (result.pending != null) {
+        // Senha certa: falta o código do app. A senha não fica guardada.
+        setState(() {
+          _pending = result.pending;
+          _apiPending = api;
+          _password.clear();
+        });
+        return;
+      }
+      await _finish(address, result.token!);
     } on FormatException catch (e) {
       setState(() => _error = e.message);
     } on ApiException catch (e) {
@@ -115,16 +123,91 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _finish(ServerAddress address, String token) async {
+    await _storage.write(key: _keyServer, value: address.base.toString());
+    await _storage.write(key: _keySession, value: token);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => AppsPage(api: VerticeApi(address, session: token))),
+    );
+  }
+
+  Future<void> _sendCode() async {
+    final api = _apiPending;
+    final pending = _pending;
+    if (api == null || pending == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final token = await api.loginTotp(pending, _code.text);
+      await _finish(api.server, token);
+    } on ApiException catch (e) {
+      setState(() {
+        _error = e.message;
+        // Pedido expirado ou usado: volta ao início, para entrar de novo com a senha.
+        if (e.status == 401) {
+          _pending = null;
+          _apiPending = null;
+          _code.clear();
+        }
+      });
+    } catch (_) {
+      setState(() => _error = 'Não deu para falar com o servidor. Confira o endereço e a rede.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _backToStart() {
+    setState(() {
+      _pending = null;
+      _apiPending = null;
+      _code.clear();
+      _error = null;
+    });
+  }
+
   @override
   void dispose() {
     _server.dispose();
     _user.dispose();
     _password.dispose();
+    _code.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_pending != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Segundo fator')),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: ListView(
+            children: [
+              const Text('Digite o código de 6 dígitos do seu app de autenticação. Também vale um código de recuperação.'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _code,
+                keyboardType: TextInputType.number,
+                autocorrect: false,
+                decoration: const InputDecoration(labelText: 'Código'),
+              ),
+              const SizedBox(height: 16),
+              if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _busy ? null : _sendCode,
+                child: Text(_busy ? 'Confirmando…' : 'Confirmar'),
+              ),
+              TextButton(onPressed: _busy ? null : _backToStart, child: const Text('Voltar')),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Entrar no VerticeLab')),
       body: Padding(
