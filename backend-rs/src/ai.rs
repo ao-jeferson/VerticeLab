@@ -60,6 +60,16 @@ pub async fn check(http: &reqwest::Client, cfg: &AiConfig) -> Result<usize, Stri
     Ok(body.get("data").and_then(|d| d.as_array()).map(|a| a.len()).unwrap_or(0))
 }
 
+/// Situação da conexão para a tela. Nunca devolve a chave: só diz se ela existe.
+pub fn status_json(cfg: &AiConfig) -> serde_json::Value {
+    serde_json::json!({
+        "enabled": cfg.enabled,
+        "base_url": cfg.base_url,
+        "model": cfg.model,
+        "has_key": !cfg.api_key.is_empty(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,6 +95,14 @@ mod tests {
     fn recusa_outro_esquema() {
         assert!(endpoint("file:///etc/passwd", "models").is_err());
         assert!(endpoint("ftp://x", "models").is_err());
+    }
+
+    #[test]
+    fn status_nunca_mostra_a_chave() {
+        let cfg = AiConfig { enabled: true, base_url: "http://x/v1".into(), api_key: "segredo-123".into(), model: "m".into() };
+        let texto = status_json(&cfg).to_string();
+        assert!(!texto.contains("segredo-123"));
+        assert!(texto.contains("\"has_key\":true"));
     }
 
     #[tokio::test]

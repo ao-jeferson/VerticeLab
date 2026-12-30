@@ -124,6 +124,8 @@ async fn main() {
 
     let app = Router::new()
         .route("/api/health", get(health))
+        .route("/api/ai/status", get(ai_status))
+        .route("/api/ai/test", post(ai_test))
         .route("/api/system", get(system_metrics))
         .route("/api/storage", get(storage))
         .route("/api/containers", get(list_containers))
@@ -206,6 +208,25 @@ async fn require_session(State(st): State<AppState>, mut req: Request, next: Nex
     }
     req.extensions_mut().insert(user);
     next.run(req).await
+}
+
+/// Só administrador. A chave nunca sai desta rota.
+async fn ai_status(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    Json(ai::status_json(&ai::AiConfig::from_env())).into_response()
+}
+
+/// Só administrador. Testa a conexão listando os modelos. Erros não incluem a chave.
+async fn ai_test(State(st): State<AppState>, Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    match ai::check(&st.http, &ai::AiConfig::from_env()).await {
+        Ok(modelos) => Json(json!({"ok": true, "modelos": modelos})).into_response(),
+        Err(motivo) => Json(json!({"ok": false, "motivo": motivo})).into_response(),
+    }
 }
 
 async fn health(State(st): State<AppState>) -> impl IntoResponse {
