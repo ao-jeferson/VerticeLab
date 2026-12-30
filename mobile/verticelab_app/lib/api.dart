@@ -126,6 +126,30 @@ class VerticeApi {
   }
 
   /// Lista de apps com estado. Sessão expirada vira ApiException com status 401.
+  /// Últimas linhas de log do container do app. Só admin: o servidor recusa outros usuários.
+  Future<String> appLogs(String name, {int tail = 200}) async {
+    final resp = await _client
+        .get(_uri('/api/containers/${Uri.encodeComponent(name)}/logs?tail=$tail'), headers: _headers)
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode == 403) {
+      throw const ApiException('Só o administrador vê os logs.', status: 403);
+    }
+    if (resp.statusCode == 404) {
+      throw const ApiException('Não encontrei o container deste app.', status: 404);
+    }
+    if (resp.statusCode != 200) {
+      throw ApiException('Não deu para ler os logs (${resp.statusCode}).', status: resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! Map || body['logs'] is! String) {
+      throw const ApiException('Resposta inesperada do servidor.');
+    }
+    return body['logs'] as String;
+  }
+
   /// Endereço do app no domínio, com o estado do teste feito pelo servidor. Só admin.
   /// state: none (sem domínio ou sem rota), ok, wrong (motivo em message) ou unknown.
   Future<AppAddress> appAddress(String name) async {
