@@ -3469,11 +3469,7 @@ def remove_app(name: str, req: RemoveAppRequest, request: Request):
 def disks_smart():
     # Mudanças gravadas de cada disco: um veredito que piorou e voltou ao normal continua visível.
     result, log = host_disks.smart(), HISTORY.smart_log()
-    return {**result, "disks": [
-        {**d, "changes": [{"time": history.iso(e["ts"]), "text": e["text"], "worse": bool(e["worse"])}
-                          for e in log if e["disk"] == alerts.disk_id(d)][:10]}
-        for d in result["disks"]
-    ]}
+    return {**result, "disks": alerts.smart_with_changes(result["disks"], log, history.iso)}
 
 
 class SmartTestRequest(BaseModel):

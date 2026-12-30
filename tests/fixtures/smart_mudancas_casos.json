@@ -1,0 +1,286 @@
+[
+  {
+    "nome": "sem mudancas",
+    "discos": [
+      {
+        "name": "sda",
+        "serial": "WD-ABC",
+        "model": "HD"
+      },
+      {
+        "name": "nvme0n1",
+        "serial": "",
+        "model": "NVMe"
+      },
+      {
+        "name": "sdb",
+        "serial": "",
+        "model": "Sem serial"
+      }
+    ],
+    "log": [],
+    "esperado": [
+      {
+        "name": "sda",
+        "serial": "WD-ABC",
+        "model": "HD",
+        "changes": []
+      },
+      {
+        "name": "nvme0n1",
+        "serial": "",
+        "model": "NVMe",
+        "changes": []
+      },
+      {
+        "name": "sdb",
+        "serial": "",
+        "model": "Sem serial",
+        "changes": []
+      }
+    ]
+  },
+  {
+    "nome": "mudancas por serial e por nome",
+    "discos": [
+      {
+        "name": "sda",
+        "serial": "WD-ABC",
+        "model": "HD"
+      },
+      {
+        "name": "nvme0n1",
+        "serial": "",
+        "model": "NVMe"
+      },
+      {
+        "name": "sdb",
+        "serial": "",
+        "model": "Sem serial"
+      }
+    ],
+    "log": [
+      {
+        "ts": 1767100000,
+        "disk": "WD-ABC",
+        "text": "setor realocado",
+        "worse": 1
+      },
+      {
+        "ts": 1767090000,
+        "disk": "nvme0n1",
+        "text": "temperatura normal",
+        "worse": 0
+      },
+      {
+        "ts": 1767080000,
+        "disk": "sdb",
+        "text": "voltou ao normal",
+        "worse": 0
+      }
+    ],
+    "esperado": [
+      {
+        "name": "sda",
+        "serial": "WD-ABC",
+        "model": "HD",
+        "changes": [
+          {
+            "time": "2025-12-30T13:06:40Z",
+            "text": "setor realocado",
+            "worse": true
+          }
+        ]
+      },
+      {
+        "name": "nvme0n1",
+        "serial": "",
+        "model": "NVMe",
+        "changes": [
+          {
+            "time": "2025-12-30T10:20:00Z",
+            "text": "temperatura normal",
+            "worse": false
+          }
+        ]
+      },
+      {
+        "name": "sdb",
+        "serial": "",
+        "model": "Sem serial",
+        "changes": [
+          {
+            "time": "2025-12-30T07:33:20Z",
+            "text": "voltou ao normal",
+            "worse": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "nome": "mais de dez mudancas corta em dez, mais recentes primeiro",
+    "discos": [
+      {
+        "name": "sda",
+        "serial": "WD-ABC",
+        "model": "HD"
+      },
+      {
+        "name": "nvme0n1",
+        "serial": "",
+        "model": "NVMe"
+      },
+      {
+        "name": "sdb",
+        "serial": "",
+        "model": "Sem serial"
+      }
+    ],
+    "log": [
+      {
+        "ts": 1767000000,
+        "disk": "WD-ABC",
+        "text": "mudanca 0",
+        "worse": 0
+      },
+      {
+        "ts": 1766999940,
+        "disk": "WD-ABC",
+        "text": "mudanca 1",
+        "worse": 1
+      },
+      {
+        "ts": 1766999880,
+        "disk": "WD-ABC",
+        "text": "mudanca 2",
+        "worse": 0
+      },
+      {
+        "ts": 1766999820,
+        "disk": "WD-ABC",
+        "text": "mudanca 3",
+        "worse": 1
+      },
+      {
+        "ts": 1766999760,
+        "disk": "WD-ABC",
+        "text": "mudanca 4",
+        "worse": 0
+      },
+      {
+        "ts": 1766999700,
+        "disk": "WD-ABC",
+        "text": "mudanca 5",
+        "worse": 1
+      },
+      {
+        "ts": 1766999640,
+        "disk": "WD-ABC",
+        "text": "mudanca 6",
+        "worse": 0
+      },
+      {
+        "ts": 1766999580,
+        "disk": "WD-ABC",
+        "text": "mudanca 7",
+        "worse": 1
+      },
+      {
+        "ts": 1766999520,
+        "disk": "WD-ABC",
+        "text": "mudanca 8",
+        "worse": 0
+      },
+      {
+        "ts": 1766999460,
+        "disk": "WD-ABC",
+        "text": "mudanca 9",
+        "worse": 1
+      },
+      {
+        "ts": 1766999400,
+        "disk": "WD-ABC",
+        "text": "mudanca 10",
+        "worse": 0
+      },
+      {
+        "ts": 1766999340,
+        "disk": "WD-ABC",
+        "text": "mudanca 11",
+        "worse": 1
+      }
+    ],
+    "esperado": [
+      {
+        "name": "sda",
+        "serial": "WD-ABC",
+        "model": "HD",
+        "changes": [
+          {
+            "time": "2025-12-29T09:20:00Z",
+            "text": "mudanca 0",
+            "worse": false
+          },
+          {
+            "time": "2025-12-29T09:19:00Z",
+            "text": "mudanca 1",
+            "worse": true
+          },
+          {
+            "time": "2025-12-29T09:18:00Z",
+            "text": "mudanca 2",
+            "worse": false
+          },
+          {
+            "time": "2025-12-29T09:17:00Z",
+            "text": "mudanca 3",
+            "worse": true
+          },
+          {
+            "time": "2025-12-29T09:16:00Z",
+            "text": "mudanca 4",
+            "worse": false
+          },
+          {
+            "time": "2025-12-29T09:15:00Z",
+            "text": "mudanca 5",
+            "worse": true
+          },
+          {
+            "time": "2025-12-29T09:14:00Z",
+            "text": "mudanca 6",
+            "worse": false
+          },
+          {
+            "time": "2025-12-29T09:13:00Z",
+            "text": "mudanca 7",
+            "worse": true
+          },
+          {
+            "time": "2025-12-29T09:12:00Z",
+            "text": "mudanca 8",
+            "worse": false
+          },
+          {
+            "time": "2025-12-29T09:11:00Z",
+            "text": "mudanca 9",
+            "worse": true
+          }
+        ]
+      },
+      {
+        "name": "nvme0n1",
+        "serial": "",
+        "model": "NVMe",
+        "changes": []
+      },
+      {
+        "name": "sdb",
+        "serial": "",
+        "model": "Sem serial",
+        "changes": []
+      }
+    ]
+  }
+]
