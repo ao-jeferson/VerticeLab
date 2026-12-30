@@ -292,6 +292,128 @@ pub fn gravaveis(disks: &[Value]) -> Vec<Value> {
     out
 }
 
+fn verdadeiro(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().map_or(false, |x| x != 0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+    }
+}
+
+/// Igual ao `d.get(k, default)` do Python: a chave ausente vale o default; presente vale o valor, mesmo nulo.
+fn campo(v: &Value, k: &str, default: Value) -> Value {
+    v.get(k).cloned().unwrap_or(default)
+}
+
+fn ou_vazio(v: &Value) -> Value {
+    if verdadeiro(v) { v.clone() } else { json!({}) }
+}
+
+fn mensagens(data: &Value) -> String {
+    data["smartctl"]["messages"]
+        .as_array()
+        .map(|a| a.iter().map(|m| m["string"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join(" "))
+        .unwrap_or_default()
+}
+
+fn self_test(data: &Value) -> Value {
+    let ata = ou_vazio(&data["ata_smart_data"]);
+    let status = ou_vazio(&ata["self_test"]["status"]);
+    let ata_last = data["ata_smart_self_test_log"]["standard"]["table"].as_array().and_then(|a| a.first()).cloned();
+    let nvme = data.get("nvme_self_test_log").cloned().filter(|v| !v.is_null());
+    let nvme_last = nvme.as_ref().and_then(|n| n["table"].as_array()).and_then(|a| a.first()).cloned();
+    let mut test = json!({"available": false, "running": false, "progress": null, "last": null});
+    if verdadeiro(&ata) {
+        test["available"] = json!(verdadeiro(&ata["capabilities"]["self_tests_supported"]));
+        let valor = status["value"].as_i64().unwrap_or(0);
+        let rodando = (valor >> 4) == 15;
+        test["running"] = json!(rodando);
+        if rodando {
+            let restante = campo(&status, "remaining_percent", json!(100)).as_i64().unwrap_or(100);
+            test["progress"] = json!(100 - restante);
+        }
+        if let Some(last) = ata_last.filter(verdadeiro) {
+            let resultado = ou_vazio(&last["status"]);
+            test["last"] = json!({
+                "passed": resultado["passed"].clone(),
+                "detail": campo(&resultado, "string", json!("")),
+                "hours": last["lifetime_hours"].clone(),
+            });
+        }
+    } else if nvme.is_some() || data.get("nvme_optional_admin_commands").is_some() {
+        let comandos = ou_vazio(&data["nvme_optional_admin_commands"]);
+        test["available"] = json!(verdadeiro(&campo(&comandos, "self_test", json!(nvme.is_some()))));
+        let operacao = ou_vazio(&nvme.clone().unwrap_or(Value::Null)["current_self_test_operation"]);
+        let rodando = verdadeiro(&operacao["value"]);
+        test["running"] = json!(rodando);
+        if rodando {
+            test["progress"] = nvme.clone().unwrap_or(Value::Null)["current_self_test_completion_percent"].clone();
+        }
+        if let Some(last) = nvme_last.filter(verdadeiro) {
+            let resultado = ou_vazio(&last["self_test_result"]);
+            test["last"] = json!({
+                "passed": resultado["value"].as_i64() == Some(0),
+                "detail": campo(&resultado, "string", json!("")),
+                "hours": last["power_on_hours"].clone(),
+            });
+        }
+    }
+    test
+}
+
+/// Igual a host_disks.parse_smart: estado, saúde, temperatura, contadores e o teste.
+pub fn parse_smart(codigo: i64, data: &Value) -> Value {
+    const STANDBY_CODE: i64 = 3;
+    if codigo == STANDBY_CODE {
+        return json!({"state": "standby"});
+    }
+    let health = ou_vazio(&data["nvme_smart_health_information_log"]);
+    let sup = &data["smart_support"];
+    let padrao = verdadeiro(&health) || verdadeiro(&data["smart_status"]);
+    let disponivel = if sup.get("available").is_some() {
+        verdadeiro(&sup["available"])
+    } else {
+        padrao
+    };
+    if !disponivel {
+        let msgs = mensagens(data);
+        let falhou = (codigo & 3) != 0 && !(msgs.contains("USB bridge") || msgs.contains("Unable to detect device type"));
+        return json!({"state": if falhou { "error" } else { "unsupported" }});
+    }
+    let mut raw: std::collections::HashMap<i64, Value> = Default::default();
+    if let Some(tabela) = data["ata_smart_attributes"]["table"].as_array() {
+        for a in tabela {
+            if let Some(id) = a["id"].as_i64() {
+                raw.insert(id, a["raw"]["value"].clone());
+            }
+        }
+    }
+    let r = |id: i64| raw.get(&id).cloned().unwrap_or(Value::Null);
+    let modelo = [&data["model_name"], &data["scsi_model_name"]]
+        .iter()
+        .find_map(|v| v.as_str().filter(|s| !s.is_empty()).map(String::from))
+        .unwrap_or_default();
+    json!({
+        "state": "ok",
+        "model": modelo,
+        "serial": data["serial_number"].clone(),
+        "firmware": data["firmware_version"].clone(),
+        "healthy": data["smart_status"]["passed"].clone(),
+        "temp_c": data["temperature"]["current"].clone(),
+        "power_on_hours": data["power_on_time"]["hours"].clone(),
+        "power_cycles": data["power_cycle_count"].clone(),
+        "reallocated": r(5),
+        "pending": r(197),
+        "uncorrectable": r(198),
+        "media_errors": health["media_errors"].clone(),
+        "wear_percent": health["percentage_used"].clone(),
+        "test": self_test(data),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -339,6 +461,20 @@ mod tests {
             assert_eq!(m["mem_used_gb"], esperado["mem_used_gb"], "{nome}: memória em uso");
             assert_eq!(m["mem_total_gb"], esperado["mem_total_gb"], "{nome}: memória total");
             fs::remove_dir_all(&raiz).ok();
+        }
+    }
+}
+
+#[cfg(test)]
+mod smart_tests {
+    use super::*;
+
+    #[test]
+    fn resumo_do_smart_bate_com_o_fixture_do_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/smart_host_casos.json")).unwrap();
+        for caso in casos {
+            let got = parse_smart(caso["codigo"].as_i64().unwrap(), &caso["dados"]);
+            assert_eq!(got, caso["esperado"], "{}", caso["nome"]);
         }
     }
 }
