@@ -98,6 +98,7 @@ import shortcuts
 import api.clima as clima
 import api.host as host_api
 import api.dns as dns_api
+import api.widgets as widgets_api
 import api.komodo as komodo_api
 from komodo_cliente import (  # cliente da API do Komodo, em app/komodo_cliente.py
     KOMODO_API_KEY, KOMODO_API_SECRET, KOMODO_API_URL, KOMODO_SYNC_NAME,
@@ -105,7 +106,7 @@ from komodo_cliente import (  # cliente da API do Komodo, em app/komodo_cliente.
 )
 import api.inicio as inicio
 from api.deps import (  # helpers de sessão, admin, atividade, cache (app/api/deps.py)
-    _client_ip, _confirm_admin,
+    _client_ip, _confirm_admin, _widget_call,
     _invalidate,
     _TTL_CACHE, _cached_async, _cached_sync, _is_error_payload, _ttl_get,
     ADMIN_ACTIVITY, HISTORY, HOST_ACTIVITY, _is_admin, _log_activity, _require_admin, _require_session,
@@ -120,6 +121,7 @@ app.include_router(clima.router)  # /api/weather, em app/api/clima.py
 app.include_router(komodo_api.router)  # /api/komodo/* e /api/deploys/*, em app/api/komodo.py
 app.include_router(host_api.router)  # /api/host/*, em app/api/host.py
 app.include_router(dns_api.router)  # /api/dns/status, em app/api/dns.py
+app.include_router(widgets_api.router)  # /api/widgets/*, em app/api/widgets.py
 
 DOMAIN = os.getenv("DOMAIN", "seudominio.com")
 GIT_REPO_URL = os.getenv("GIT_REPO_URL", "")
@@ -1868,60 +1870,6 @@ def wallpapers_delete(key: str, request: Request):
     return {"status": "ok"}
 
 
-# ---------- Widgets do Início: uma lista por usuário ----------
-class WidgetPlace(BaseModel):
-    name: str
-    region: str = ""
-    lat: float = Field(allow_inf_nan=False)
-    lon: float = Field(allow_inf_nan=False)
-
-
-class WidgetCreate(BaseModel):
-    kind: Literal["weather", "notes", "container", "service", "clock", "countdown", "feed", "minecraft", "trello", "uptime-kuma", "calendar", "github", "link", "tasks", "pomodoro", "image", "alerts", "rates", "qrcode", "vikunja"]
-    title: str = ""
-    target: str = ""
-    place: Optional[WidgetPlace] = None
-
-
-class WidgetNote(BaseModel):
-    rev: int
-    title: str = ""
-    text: str = ""
-
-
-class WidgetSpan(BaseModel):
-    span: Literal[1, 2]
-
-
-class WidgetTask(BaseModel):
-    id: str = Field(max_length=40)
-    text: str = Field(max_length=400)
-    done: bool = False
-
-
-class WidgetTasks(BaseModel):
-    items: list[WidgetTask] = Field(max_length=home_widgets.MAX_TASKS)
-
-
-class WidgetHeight(BaseModel):
-    height: int = Field(ge=0, le=home_widgets.MAX_HEIGHT)
-
-
-class WidgetOrder(BaseModel):
-    ids: list[str] = Field(max_length=home_widgets.LIMIT)
-
-
-def _widget_call(fn, *args):
-    try:
-        return fn(*args)
-    except KeyError:
-        raise HTTPException(status_code=404, detail="Este widget já foi removido.")
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except OSError:
-        raise HTTPException(status_code=507, detail="Não foi possível gravar no servidor. Confira o espaço em disco.")
-
-
 class HomeLayoutGroup(BaseModel):
     id: str = Field(max_length=40)
     name: str = Field(max_length=200)
@@ -1943,170 +1891,6 @@ def home_layout_put(req: HomeLayoutSave, request: Request):
     user = _require_session(request)["username"]
     groups = [g.model_dump() for g in req.groups]
     return _widget_call(home_layout.save, user, req.order, groups)
-
-
-@app.get("/api/widgets")
-def widgets_list(request: Request):
-    return {"widgets": home_widgets.read(_require_session(request)["username"]), "max_items": home_widgets.LIMIT}
-
-
-@app.post("/api/widgets")
-def widgets_create(req: WidgetCreate, request: Request):
-    user = _require_session(request)["username"]
-    return _widget_call(home_widgets.add, user, req.kind, req.title, req.target, req.place and req.place.model_dump())
-
-
-@app.put("/api/widgets/order")
-def widgets_order(req: WidgetOrder, request: Request):
-    return {"widgets": _widget_call(home_widgets.reorder, _require_session(request)["username"], req.ids)}
-
-
-@app.get("/api/widgets/places")
-async def widgets_places(request: Request, q: str = Query(min_length=2, max_length=100)):
-    _require_session(request)
-    try:
-        return {"places": await weather.places(q.strip())}
-    except weather.WeatherError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
-
-
-@app.get("/api/widgets/{widget_id}/weather")
-async def widgets_weather(widget_id: str, request: Request):
-    """A cidade vem do widget salvo, não da requisição."""
-    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
-    if item["kind"] != "weather":
-        raise HTTPException(status_code=404, detail="Este widget não mostra o tempo.")
-    try:
-        return await weather.forecast(item["place"]["lat"], item["place"]["lon"])
-    except weather.WeatherError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
-
-
-@app.get("/api/widgets/{widget_id}/feed")
-async def widgets_feed(widget_id: str, request: Request):
-    """O endereço vem do widget salvo, não da requisição."""
-    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
-    if item["kind"] != "feed":
-        raise HTTPException(status_code=404, detail="Este widget não mostra um feed.")
-    try:
-        return await feeds.read(item["url"])
-    except feeds.FeedError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
-
-
-@app.get("/api/widgets/{widget_id}/minecraft")
-async def widgets_minecraft(widget_id: str, request: Request):
-    """O endereço vem do widget salvo, não da requisição."""
-    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
-    if item["kind"] != "minecraft":
-        raise HTTPException(status_code=404, detail="Este widget não mostra um servidor Minecraft.")
-    return await minecraft.status(item["target"])
-
-@app.get("/api/widgets/{widget_id}/rates")
-async def widgets_rates(widget_id: str, request: Request):
-    """Cotações da PTAX (dólar, euro e libra). Não depende de nada do widget salvo."""
-    _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
-    try:
-        return await rates.latest()
-    except rates.RatesError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
-
-
-@app.get("/api/widgets/{widget_id}/calendar")
-async def widgets_calendar(widget_id: str, request: Request):
-    """O endereço do calendário vem do widget salvo, não da requisição."""
-    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
-    if item["kind"] != "calendar":
-        raise HTTPException(status_code=404, detail="Este widget não mostra um calendário.")
-    try:
-        return await calendar_ics.read(item["url"])
-    except calendar_ics.CalendarError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
-
-
-@app.get("/api/widgets/{widget_id}/uptime-kuma")
-async def widgets_uptime_kuma(widget_id: str, request: Request):
-    """O endereço da página vem do widget salvo, não da requisição."""
-    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
-    if item["kind"] != "uptime-kuma":
-        raise HTTPException(status_code=404, detail="Este widget não mostra uma página de status.")
-    try:
-        return await uptime_kuma.status(item["url"])
-    except uptime_kuma.KumaError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
-
-
-@app.get("/api/widgets/{widget_id}/github")
-async def widgets_github(widget_id: str, request: Request):
-    """O repositório vem do widget salvo. O token, se houver, fica no servidor."""
-    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
-    if item["kind"] != "github":
-        raise HTTPException(status_code=404, detail="Este widget não mostra versões do GitHub.")
-    try:
-        return await github_release.latest(item["target"])
-    except github_release.GithubError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
-
-
-@app.get("/api/widgets/{widget_id}/vikunja")
-async def widgets_vikunja(widget_id: str, request: Request):
-    """O endereço do projeto vem do widget salvo. O token fica no servidor."""
-    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
-    if item["kind"] != "vikunja":
-        raise HTTPException(status_code=404, detail="Este widget não mostra tarefas do Vikunja.")
-    try:
-        return await vikunja.tasks(item["url"])
-    except vikunja.VikunjaError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
-
-
-@app.get("/api/widgets/{widget_id}/trello")
-async def widgets_trello(widget_id: str, request: Request):
-    """A lista vem do widget salvo. Chave e token ficam no servidor."""
-    item = _widget_call(home_widgets.get, _require_session(request)["username"], widget_id)
-    if item["kind"] != "trello":
-        raise HTTPException(status_code=404, detail="Este widget não mostra o Trello.")
-    try:
-        return await trello.cards(item["target"])
-    except trello.TrelloError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
-
-
-@app.put("/api/widgets/{widget_id}/place")
-def widgets_place(widget_id: str, req: WidgetPlace, request: Request):
-    return _widget_call(home_widgets.set_place, _require_session(request)["username"], widget_id, req.model_dump())
-
-
-@app.put("/api/widgets/{widget_id}/tasks")
-def widgets_tasks(widget_id: str, req: WidgetTasks, request: Request):
-    return _widget_call(home_widgets.set_tasks, _require_session(request)["username"], widget_id, [t.model_dump() for t in req.items])
-
-
-@app.put("/api/widgets/{widget_id}/span")
-def widgets_span(widget_id: str, req: WidgetSpan, request: Request):
-    """Largura do widget no Início: 1 (normal) ou 2 (linha inteira)."""
-    return _widget_call(home_widgets.set_span, _require_session(request)["username"], widget_id, req.span)
-
-
-@app.put("/api/widgets/{widget_id}/height")
-def widgets_height(widget_id: str, req: WidgetHeight, request: Request):
-    """Altura do widget no Início, em px; 0 volta a automática. O conteúdo rola quando passa dela."""
-    return _widget_call(home_widgets.set_height, _require_session(request)["username"], widget_id, req.height)
-
-
-@app.put("/api/widgets/{widget_id}/note")
-def widgets_note(widget_id: str, req: WidgetNote, request: Request):
-    user = _require_session(request)["username"]
-    try:
-        return _widget_call(home_widgets.save_note, user, widget_id, req.rev, req.title, req.text)
-    except home_widgets.NoteConflict:
-        return JSONResponse({"detail": "Esta nota mudou em outro aparelho.", "code": "conflict"}, status_code=409)
-
-
-@app.delete("/api/widgets/{widget_id}")
-def widgets_delete(widget_id: str, request: Request):
-    _widget_call(home_widgets.remove, _require_session(request)["username"], widget_id)
-    return {"status": "ok"}
 
 
 # ---------- Recuperação de senha ----------
