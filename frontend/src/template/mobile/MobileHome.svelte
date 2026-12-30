@@ -22,26 +22,27 @@
   const today = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
 </script>
 
-<div>
+<div class="greet">
   <h1>Início</h1>
-  <p class="muted">{$me.data?.username ? `Olá, ${$me.data.username} · ` : ''}{today}</p>
+  <span class="muted">{today}</span>
 </div>
+<p class="muted hello">{$me.data?.username ? `Olá, ${$me.data.username}` : ''}</p>
 
 <section class="card vl-glass" aria-label="Servidor">
   <div class="host">
-    <Server size={18} />
-    <div>
+    <span class="host-icon"><Server size={22} /></span>
+    <div class="host-text">
       <strong>{s?.hostname || 'Host'}</strong>
-      <span class="vl-badge" class:vl-badge-green={!$system.error && !alerts.length} class:vl-badge-amber={!$system.error && alerts.length}>{$system.error ? 'indisponível' : alerts.length ? 'atenção' : 'ativo'}</span>
       <div class="muted">{s?.cpu_model ?? 'Sem dados do host'}</div>
     </div>
+    <span class="vl-badge" class:vl-badge-green={!$system.error && !alerts.length} class:vl-badge-amber={!$system.error && alerts.length}>{$system.error ? 'indisponível' : alerts.length ? 'atenção' : 'ativo'}</span>
   </div>
   <div class="metrics">
-    <div><span><Cpu size={14} /> CPU</span><strong>{s ? `${s.cpu_percent_est ?? 0}%` : '—'}</strong></div>
-    <div><span><MemoryStick size={14} /> RAM</span><strong>{s ? `${memPercent}%` : '—'}</strong></div>
-    <button type="button" on:click={() => hostDetail.set('sensors')}><span><Thermometer size={14} /> Temp.</span><strong>{s?.temp_c != null ? `${s.temp_c}°C` : 'Ver sensores'}</strong></button>
-    <div><span><Clock size={14} /> Ligado</span><strong>{formatUptime(s?.uptime_seconds)}</strong></div>
+    <div class="metric"><span><Cpu size={14} /> CPU</span><strong>{s ? `${s.cpu_percent_est ?? 0}%` : '—'}</strong><i class="bar bar-accent"><b style="width: {s ? Math.min(100, s.cpu_percent_est ?? 0) : 0}%"></b></i></div>
+    <div class="metric"><span><MemoryStick size={14} /> RAM</span><strong>{s ? `${memPercent}%` : '—'}</strong><i class="bar"><b style="width: {memPercent}%"></b></i></div>
+    <button type="button" class="metric" on:click={() => hostDetail.set('sensors')}><span><Thermometer size={14} /> Temp.</span><strong>{s?.temp_c != null ? `${s.temp_c}°C` : 'Ver sensores'}</strong><i class="bar bar-ok"><b style="width: {s?.temp_c != null ? Math.min(100, s.temp_c) : 0}%"></b></i></button>
   </div>
+  <div class="uptime"><Clock size={12} /> Ligado {formatUptime(s?.uptime_seconds)}</div>
   <!-- Alertas moram em Operação; aqui é só uma linha que leva até lá. -->
   {#if alerts.length}
     <button type="button" class="alert-line" on:click={() => activeRoute.set('operacao')}>
@@ -107,14 +108,25 @@
 </div>
 
 <style>
-  h1 { margin: 0; font-size: 24px; }
+  h1 { margin: 0; font-size: 28px; }
   h2 { margin: 0; font-size: 16px; }
   .muted { margin: 2px 0 0; font-size: 13px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; color: inherit; font: inherit; text-align: left; min-width: 0; }
   button { cursor: pointer; }
   .host { display: flex; align-items: center; gap: 10px; }
-  .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 8px; padding-top: 10px; border-top: 1px solid var(--vl-border); }
-  .metrics button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 10px; border-top: 1px solid var(--vl-border); }
+  .metric { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0 10px; border: 0; border-left: 1px solid var(--vl-border); background: none; color: inherit; font: inherit; text-align: left; }
+  .metric:first-child { padding-left: 0; border-left: 0; }
+  .uptime { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; color: var(--vl-text-muted); }
+  .host { display: flex; align-items: center; gap: 12px; }
+  .host-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--vl-inset); flex: none; }
+  .host-text { flex: 1; min-width: 0; }
+  .greet { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .hello { margin: 0; }
+  .bar { display: block; height: 4px; margin-top: 4px; border-radius: 4px; background: var(--vl-border); overflow: hidden; }
+  .bar b { display: block; height: 100%; background: var(--vl-text-muted); }
+  .bar-accent b { background: var(--vl-accent); }
+  .bar-ok b { background: var(--vl-green, #22c55e); }
   .metrics span { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--vl-text-muted); }
   .metrics strong { font-size: 16px; font-variant-numeric: tabular-nums; }
   .alert-line { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--vl-red); font: inherit; font-size: 13px; text-align: left; }
