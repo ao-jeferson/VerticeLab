@@ -12,7 +12,8 @@ O painel, as rotas e as imagens de produção continuam como estão.
 - [x] Porte Rust 2: última versão do GitHub em `backend-rs/src/github_release.rs` (validação do repositório, conversão, testes; token vem de fora até o módulo de credenciais ser portado)
 - [x] CI: job `rust` roda `cargo test --locked` (PR 334)
 - [x] Porte Rust 3: Uptime Kuma em `backend-rs/src/uptime_kuma.rs` (endereços da API, visão, cache de 60 s; testes)
-- [ ] Demais módulos de (a): feeds, calendar_ics, vikunja, trello,
+- [x] Porte Rust 4: Vikunja em `backend-rs/src/vikunja.rs` (endereço do projeto, prazo zerado, limite de 10 tarefas; testes; token de fora)
+- [ ] Demais módulos de (a): feeds, calendar_ics, trello,
   minecraft, version_notes, shortcuts, weather
 - [ ] Área (b): alerts (MQTT), notify (push)
 - [ ] Área (c): demais módulos e rotas de main.py
