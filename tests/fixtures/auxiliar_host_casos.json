@@ -1,0 +1,123 @@
+[
+ {
+  "nome": "uso dos volumes",
+  "chamada": "usage",
+  "criacao": {
+   "image": "sha256:imagem-do-painel",
+   "entrypoint": [
+    "python"
+   ],
+   "command": [
+    "-I",
+    "-c",
+    "\nimport json, os, sys\nout = {}\nfor path in sys.argv[1:]:\n    try:\n        s = os.statvfs(\"/host\" + path)\n    except OSError:\n        continue\n    out[path] = [s.f_blocks * s.f_frsize, (s.f_blocks - s.f_bfree) * s.f_frsize, s.f_bavail * s.f_frsize]\nprint(json.dumps(out))\n",
+    "/",
+    "/dados"
+   ],
+   "labels": {
+    "verticelab.helper": "<dono>"
+   },
+   "network_mode": "none",
+   "environment": {},
+   "mounts": [],
+   "tmpfs": {},
+   "read_only": true,
+   "security_opt": [
+    "no-new-privileges"
+   ],
+   "cap_drop": [
+    "ALL"
+   ],
+   "cap_add": [
+    "DAC_READ_SEARCH"
+   ],
+   "devices": [],
+   "volumes": {
+    "/": {
+     "bind": "/host",
+     "mode": "ro"
+    }
+   },
+   "pid_mode": null,
+   "privileged": false
+  }
+ },
+ {
+  "nome": "SMART de disco SATA em standby",
+  "chamada": "smartctl",
+  "criacao": {
+   "image": "sha256:imagem-do-painel",
+   "entrypoint": [
+    "smartctl"
+   ],
+   "command": [
+    "-j",
+    "-a",
+    "-n",
+    "standby,3",
+    "/dev/sda"
+   ],
+   "labels": {
+    "verticelab.helper": "<dono>"
+   },
+   "network_mode": "none",
+   "environment": {},
+   "mounts": [],
+   "tmpfs": {},
+   "read_only": true,
+   "security_opt": [
+    "no-new-privileges"
+   ],
+   "cap_drop": [
+    "ALL"
+   ],
+   "cap_add": [
+    "SYS_RAWIO"
+   ],
+   "devices": [
+    "/dev/sda:/dev/sda:rw"
+   ],
+   "volumes": {},
+   "pid_mode": null,
+   "privileged": false
+  }
+ },
+ {
+  "nome": "SMART de NVMe",
+  "chamada": "smartctl",
+  "criacao": {
+   "image": "sha256:imagem-do-painel",
+   "entrypoint": [
+    "smartctl"
+   ],
+   "command": [
+    "-j",
+    "-a",
+    "/dev/nvme0n1"
+   ],
+   "labels": {
+    "verticelab.helper": "<dono>"
+   },
+   "network_mode": "none",
+   "environment": {},
+   "mounts": [],
+   "tmpfs": {},
+   "read_only": true,
+   "security_opt": [
+    "no-new-privileges"
+   ],
+   "cap_drop": [
+    "ALL"
+   ],
+   "cap_add": [
+    "SYS_ADMIN"
+   ],
+   "devices": [
+    "/dev/nvme0n1:/dev/nvme0n1:rw"
+   ],
+   "volumes": {},
+   "pid_mode": null,
+   "privileged": false
+  }
+ }
+]
