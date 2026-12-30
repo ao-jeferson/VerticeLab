@@ -59,6 +59,7 @@ import github_release
 import trello
 import uptime_kuma
 import calendar_ics
+import avaliador
 import rates
 import vikunja
 import importer
@@ -1659,6 +1660,9 @@ def _alert_loop() -> None:
 
 @app.on_event("startup")
 def start_alert_loop():
+    if not avaliador.python_avalia():
+        print("[alertas] avaliados pelo Rust (VERTICELAB_AVALIADOR_ALERTAS)", flush=True)
+        return
     threading.Thread(target=_alert_loop, daemon=True, name="alert-loop").start()
 
 
