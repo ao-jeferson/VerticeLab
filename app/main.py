@@ -3812,6 +3812,20 @@ def legacy_index():
 AUTH_PASSWORD_CHANGE_PATHS = access.PASSWORD_CHANGE_PATHS  # em access_rules.json, junto com o Rust
 
 
+def _sso_session(request: Request) -> Optional[dict]:
+    """Sessão vinda do Authelia, quando ligado com domínio e o Traefik confirmou o pedido."""
+    name = authn.sso_user(
+        request.headers,
+        enabled=os.getenv("VERTICELAB_SSO", "") == "1",
+        has_domain=bool(DOMAIN) and DOMAIN != "seudominio.com",
+        secret=os.getenv("VERTICELAB_PROXY_SECRET", ""),
+    )
+    if not name:
+        return None
+    record = authn.get_user(name) or {}
+    return {"username": name, "must_change_password": bool(record.get("must_change_password")), "token": None}
+
+
 @app.middleware("http")
 async def require_session(request: Request, call_next):
     # O caminho vem do scope, o mesmo que escolhe a rota. request.url é montado com o cabeçalho Host,
@@ -3819,7 +3833,7 @@ async def require_session(request: Request, call_next):
     path = request.scope["path"]
     if not path.startswith("/api/") or path in access.PUBLIC_PATHS:
         return await call_next(request)
-    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE))
+    user = authn.user_from_token(request.cookies.get(authn.SESSION_COOKIE)) or _sso_session(request)
     if not user:
         return JSONResponse({"detail": "Não autenticado."}, status_code=401)
     if user["must_change_password"] and path not in AUTH_PASSWORD_CHANGE_PATHS:

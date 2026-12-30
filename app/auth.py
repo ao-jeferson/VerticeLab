@@ -146,6 +146,26 @@ def create_session(username: str) -> str:
     return token
 
 
+# Login pelo Authelia (SSO). Desligado por padrão. Só vale com domínio e com o segredo que o Traefik
+# acrescenta em cada pedido: sem o segredo, o cabeçalho de identidade é ignorado, porque qualquer um na
+# rede consegue enviar "Remote-User" pelo IP direto.
+SSO_USER_HEADER = "remote-user"
+SSO_PROXY_HEADER = "x-verticelab-proxy"
+
+
+def sso_user(headers, *, enabled: bool, has_domain: bool, secret: str) -> Optional[str]:
+    """Usuário que o Authelia confirmou. Só devolve nome de conta que já existe no painel."""
+    if not (enabled and has_domain and secret):
+        return None
+    given = headers.get(SSO_PROXY_HEADER, "")
+    if not hmac.compare_digest(given.encode("utf-8"), secret.encode("utf-8")):
+        return None
+    name = headers.get(SSO_USER_HEADER, "").strip()
+    if not name or get_user(name) is None:
+        return None
+    return name
+
+
 def user_from_token(token: Optional[str]) -> Optional[dict]:
     if not token:
         return None
