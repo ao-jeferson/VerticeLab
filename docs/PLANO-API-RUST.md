@@ -37,6 +37,10 @@ Rust na frente, Python atrás. Passos, um PR por passo:
    pelo fixture `trello_casos.json`, que cobre o ID da lista e os cartões; a chamada ao Trello fica de fora).
    Clima (`weather.rs`): previsão, cache de 15 min, lugares (`/api/widgets/places`), paridade pelo fixture
    `weather_casos.json` (montagem da previsão e lista de lugares; o Open-Meteo fica de fora).
+   Bloqueio de endereço (`app/safe_fetch.py` e `backend-rs/src/remote.rs`, os mesmos): recusa loopback, link-local,
+   Docker (172.16/12), não especificado, multicast e reservado; permite a rede local da casa e o CGNAT; conecta no IP
+   checado e repete a checagem em cada redirecionamento. Usado por feed e calendário. Paridade pelo fixture
+   `endereco_casos.json`. Minecraft não usa (o servidor pode ser um container); a resposta é só o status resumido.
    Falta: notas de versão e atalhos, alertas e push, e as rotas restantes do main.py (ver tabela).
    Regra de escrita: enquanto o Python atende /api/widgets, só ele escreve o arquivo; o Rust só passa a
    escrever quando o repasse deixar de mandar essas rotas ao Python (passo 4). Nunca os dois atendendo a mesma rota.
