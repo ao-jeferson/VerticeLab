@@ -1,0 +1,232 @@
+[
+  {
+    "nome": "sem arquivos",
+    "alertas": null,
+    "notificacoes": null,
+    "ajustes": {
+      "limits": {
+        "disk": 85,
+        "memory": 90,
+        "temp": 80
+      },
+      "enabled": {
+        "disk": true,
+        "memory": true,
+        "temp": true,
+        "app": true,
+        "service": true,
+        "smart": true,
+        "backup": true
+      },
+      "wait_minutes": 3,
+      "repeat_hours": 6,
+      "quiet": {
+        "enabled": false,
+        "start": "22:00",
+        "end": "07:00",
+        "timezone": "UTC"
+      },
+      "muted": {}
+    },
+    "canais": {
+      "ntfy": {
+        "enabled": false,
+        "server": "https://ntfy.sh",
+        "topic": "",
+        "token": ""
+      },
+      "telegram": {
+        "enabled": false,
+        "bot_token": "",
+        "chat_id": ""
+      },
+      "mqtt": {
+        "enabled": false,
+        "host": "",
+        "port": 1883,
+        "topic": "verticelab/alerts",
+        "username": "",
+        "password": ""
+      },
+      "push": {
+        "enabled": false,
+        "vapid_private": "",
+        "vapid_public": "",
+        "subscriptions": []
+      }
+    }
+  },
+  {
+    "nome": "arquivos vazios",
+    "alertas": "{}",
+    "notificacoes": "{}",
+    "ajustes": {
+      "limits": {
+        "disk": 85,
+        "memory": 90,
+        "temp": 80
+      },
+      "enabled": {
+        "disk": true,
+        "memory": true,
+        "temp": true,
+        "app": true,
+        "service": true,
+        "smart": true,
+        "backup": true
+      },
+      "wait_minutes": 3,
+      "repeat_hours": 6,
+      "quiet": {
+        "enabled": false,
+        "start": "22:00",
+        "end": "07:00",
+        "timezone": "UTC"
+      },
+      "muted": {}
+    },
+    "canais": {
+      "ntfy": {
+        "enabled": false,
+        "server": "https://ntfy.sh",
+        "topic": "",
+        "token": ""
+      },
+      "telegram": {
+        "enabled": false,
+        "bot_token": "",
+        "chat_id": ""
+      },
+      "mqtt": {
+        "enabled": false,
+        "host": "",
+        "port": 1883,
+        "topic": "verticelab/alerts",
+        "username": "",
+        "password": ""
+      },
+      "push": {
+        "enabled": false,
+        "vapid_private": "",
+        "vapid_public": "",
+        "subscriptions": []
+      }
+    }
+  },
+  {
+    "nome": "ajustes parciais",
+    "alertas": "{\"limits\": {\"disk\": 70}, \"quiet\": {\"enabled\": true, \"start\": \"23:00\"}, \"wait_minutes\": 5, \"muted\": {\"wiki\": 0}}",
+    "notificacoes": null,
+    "ajustes": {
+      "limits": {
+        "disk": 70,
+        "memory": 90,
+        "temp": 80
+      },
+      "enabled": {
+        "disk": true,
+        "memory": true,
+        "temp": true,
+        "app": true,
+        "service": true,
+        "smart": true,
+        "backup": true
+      },
+      "wait_minutes": 5,
+      "repeat_hours": 6,
+      "quiet": {
+        "enabled": true,
+        "start": "23:00",
+        "end": "07:00",
+        "timezone": "UTC"
+      },
+      "muted": {
+        "wiki": 0
+      }
+    },
+    "canais": {
+      "ntfy": {
+        "enabled": false,
+        "server": "https://ntfy.sh",
+        "topic": "",
+        "token": ""
+      },
+      "telegram": {
+        "enabled": false,
+        "bot_token": "",
+        "chat_id": ""
+      },
+      "mqtt": {
+        "enabled": false,
+        "host": "",
+        "port": 1883,
+        "topic": "verticelab/alerts",
+        "username": "",
+        "password": ""
+      },
+      "push": {
+        "enabled": false,
+        "vapid_private": "",
+        "vapid_public": "",
+        "subscriptions": []
+      }
+    }
+  },
+  {
+    "nome": "canais ligados",
+    "alertas": null,
+    "notificacoes": "{\"ntfy\": {\"enabled\": true, \"topic\": \"vl-teste\"}, \"telegram\": {\"enabled\": true, \"bot_token\": \"123:ABC-teste\", \"chat_id\": \"-100\"}, \"mqtt\": {\"enabled\": true, \"host\": \"broker.teste\", \"port\": 1884}}",
+    "ajustes": {
+      "limits": {
+        "disk": 85,
+        "memory": 90,
+        "temp": 80
+      },
+      "enabled": {
+        "disk": true,
+        "memory": true,
+        "temp": true,
+        "app": true,
+        "service": true,
+        "smart": true,
+        "backup": true
+      },
+      "wait_minutes": 3,
+      "repeat_hours": 6,
+      "quiet": {
+        "enabled": false,
+        "start": "22:00",
+        "end": "07:00",
+        "timezone": "UTC"
+      },
+      "muted": {}
+    },
+    "canais": {
+      "ntfy": {
+        "enabled": true,
+        "server": "https://ntfy.sh",
+        "topic": "vl-teste",
+        "token": ""
+      },
+      "telegram": {
+        "enabled": true,
+        "bot_token": "123:ABC-teste",
+        "chat_id": "-100"
+      },
+      "mqtt": {
+        "enabled": true,
+        "host": "broker.teste",
+        "port": 1884,
+        "topic": "verticelab/alerts",
+        "username": "",
+        "password": ""
+      },
+      "push": {
+        "enabled": false,
+        "vapid_private": "",
+        "vapid_public": "",
+        "subscriptions": []
+      }
+    }
+  }
+]

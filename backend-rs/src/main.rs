@@ -26,6 +26,7 @@ mod alertas_containers;
 mod alertas_rotas;
 mod alertas_host;
 mod alertas_backup;
+mod alertas_config;
 mod discos_host;
 mod auxiliar_host;
 mod notify;
