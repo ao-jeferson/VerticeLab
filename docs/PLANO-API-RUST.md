@@ -4,6 +4,30 @@ Fase 1 (inventário e plano). Nenhum código de comportamento foi trocado neste 
 O painel, as rotas e as imagens de produção continuam como estão.
 
 
+## 0a. Andamento do porte (atualizar a cada PR)
+
+- [x] E2 fatia 1: rotas de widgets em `app/api/widgets.py` (PR 331)
+- [x] Porte Rust 1: cotações PTAX em `backend-rs/src/rates.rs` (lógica e testes; rota
+  `/api/widgets/{id}/rates` ainda vai pelo Python até a fatia de widgets em Rust)
+- [x] Porte Rust 2: última versão do GitHub em `backend-rs/src/github_release.rs` (validação do repositório, conversão, testes; token vem de fora até o módulo de credenciais ser portado)
+- [x] CI: job `rust` roda `cargo test --locked` (PR 334)
+- [x] Porte Rust 3: Uptime Kuma em `backend-rs/src/uptime_kuma.rs` (endereços da API, visão, cache de 60 s; testes)
+- [x] Porte Rust 4: Vikunja em `backend-rs/src/vikunja.rs` (endereço do projeto, prazo zerado, limite de 10 tarefas; testes; token de fora)
+- [ ] Demais módulos de (a): feeds, calendar_ics, trello,
+  minecraft, version_notes, shortcuts, weather
+- [ ] Área (b): alerts (MQTT), notify (push)
+- [ ] Área (c): demais módulos e rotas de main.py
+- [ ] E3 alinhar Python enquanto houver; E6 ligar a imagem Rust; E7 troca do padrão
+
+## 0b. Forma de servir (decidida em 2026-12-30)
+
+Rust na frente, Python atrás. Passos, um PR por passo:
+1. [x] Repasse HTTP e WebSocket no Rust (`backend-rs/src/proxy.rs`), com testes; ainda não ligado.
+2. [ ] Sessão e permissões no Rust, com os casos de `tests/test_access.py`; caminho real, nunca Host.
+3. [ ] Rotas de widgets do Início ligadas no Rust, com teste de paridade contra o Python.
+4. [ ] Container com o Rust na frente e o Python atrás; `/api/health` e atualização pelo painel testados.
+5. [ ] Remover o Python dos widgets já servidos pelo Rust.
+
 ## 0. Decisão atual (Jeferson, 2026-12-30)
 
 Destino: **tudo o que hoje está em Python vira Rust**, sem exceção. Isso inclui a área (b)

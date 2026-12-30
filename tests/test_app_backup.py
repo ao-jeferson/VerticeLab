@@ -238,3 +238,43 @@ class SameDiskTest(unittest.TestCase):
             self.assertEqual(app_backup._disks_of("/srv/uniao/app"), {"sdb", "sdc"})
             self.assertEqual(app_backup._disks_of("/srv/disco1/backups"), {"sdb"})
             self.assertEqual(app_backup._disks_of("/home/x"), {"sda"})
+
+
+class MirrorSpaceTest(unittest.TestCase):
+    STATE = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"}}
+
+    def test_warns_before_copy_when_destination_is_too_small(self):
+        with mock.patch.object(app_backup, "_load", return_value=self.STATE), \
+                mock.patch.object(app_backup, "mirror_space", return_value=(1 * app_backup.GIB, 5 * app_backup.GIB)), \
+                mock.patch.object(app_backup, "_repository") as repo, \
+                mock.patch.object(app_backup, "_log"):
+            warning = app_backup._mirror()
+        repo.assert_not_called()
+        self.assertIn("não foi feita", warning)
+        self.assertIn("5.0 GB", warning)
+
+    def test_copies_when_it_fits(self):
+        with mock.patch.object(app_backup, "_load", return_value=self.STATE), \
+                mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 5 * app_backup.GIB)), \
+                mock.patch.object(app_backup, "_repository") as repo:
+            warning = app_backup._mirror()
+        repo.return_value.sync_to.assert_called_once_with("/mnt/ext")
+        self.assertEqual(warning, "")
+
+
+class MirrorPreviewTest(unittest.TestCase):
+    def test_lists_apps_by_last_good_size_without_target(self):
+        state = {"settings": {"mirror": "", "location": "/srv/backup"},
+                 "apps": {"a": {"last_ok": {"size": 10}}, "b": {"last_ok": {"size": 30}}, "c": {}}}
+        with mock.patch.object(app_backup, "_load", return_value=state):
+            preview = app_backup.mirror_preview()
+        self.assertEqual([a["app"] for a in preview["apps"]], ["b", "a", "c"])
+        self.assertEqual(preview["total"], 40)
+        self.assertIsNone(preview["free"])
+
+    def test_reports_why_destination_cannot_be_measured(self):
+        state = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"}, "apps": {}}
+        with mock.patch.object(app_backup, "_load", return_value=state), \
+                mock.patch.object(app_backup, "mirror_space", side_effect=OSError("sumiu")):
+            preview = app_backup.mirror_preview()
+        self.assertIn("sumiu", preview["error"])

@@ -3090,6 +3090,22 @@
         "summary": "Connect"
       }
     },
+    "/api/app-backups/mirror-preview": {
+      "get": {
+        "operationId": "mirror_preview_api_app_backups_mirror_preview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mirror Preview"
+      }
+    },
     "/api/app-backups/recovery-key": {
       "post": {
         "operationId": "recovery_key_api_app_backups_recovery_key_post",
