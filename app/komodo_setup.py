@@ -152,6 +152,47 @@ def list_servers() -> list[dict]:
     return out
 
 
+def servers_overview() -> list[dict]:
+    """Resumo de cada servidor para a Operação, só leitura: estado, uso, apps e containers.
+    Um servidor fora do ar sai com online=False e sem uso, sem derrubar os outros. Se a contagem
+    de containers falhar, `containers` vem None em vez de erro."""
+    servers = list_servers()
+    ids = [s["id"] for s in servers if s.get("id")]
+    counts: dict[str, dict] | None = {}
+    if ids:
+        try:
+            with _lock:
+                with _client(*_ensure_key()) as client:
+                    items = _call(client, "read", "ListAllDockerContainers", {"servers": ids})
+            for item in items if isinstance(items, list) else []:
+                if not isinstance(item, dict):
+                    continue
+                bucket = counts.setdefault(str(item.get("server_id") or ""), {"total": 0, "running": 0})
+                bucket["total"] += 1
+                if item.get("state") == "running":
+                    bucket["running"] += 1
+        except (KomodoError, httpx.HTTPError, RuntimeError):
+            counts = None
+    out = []
+    for s in servers:
+        state = s.get("state") or ""
+        online = state == "Ok"
+        stats = s.get("stats") if online else None
+        out.append({
+            "id": s["id"],
+            "name": s["name"],
+            "local": s["local"],
+            "state": state,
+            "online": online,
+            "cpu_perc": stats["cpu_perc"] if stats else None,
+            "mem_used_gb": stats["mem_used_gb"] if stats else None,
+            "mem_total_gb": stats["mem_total_gb"] if stats else None,
+            "apps": len(s.get("apps") or []),
+            "containers": (counts or {}).get(s["id"], {"total": 0, "running": 0}) if counts is not None else None,
+        })
+    return out
+
+
 def add_server(name: str, address: str) -> str:
     """Registra o periphery de outro servidor. Ele precisa usar a mesma passkey do Komodo Core.
     Devolve o id do servidor no Komodo."""
