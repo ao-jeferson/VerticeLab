@@ -1,6 +1,7 @@
 import { writable } from 'svelte/store';
 import { resolveTheme } from '../lib/contrast.js';
 import { loadTheme, saveTheme } from '../lib/theme-state.js';
+import { initialRoute } from '../lib/pwa.js';
 
 export const ACCENT_COLORS = [
   { id: 'rose', name: 'Romã', hex: '#E11D48' },
@@ -65,7 +66,10 @@ themeState.subscribe(saveTheme);
 export const resolvedTheme = writable(resolveTheme({ ...loadTheme(), extremes: null }));
 
 // Rota atual, a mesma no computador e no celular: as telas de nav.js e, só no celular, 'apps' e 'mais'.
-export const activeRoute = writable('inicio');
+// Atalho da PWA instalada (/?tela=apps) abre direto na tela pedida.
+export const activeRoute = writable(
+  typeof window === 'undefined' ? 'inicio' : initialRoute(window.location.search, window.matchMedia('(max-width: 768px)').matches),
+);
 export const gitopsApp = writable(null); // app a abrir em Apps & GitOps, quando se chega lá por outra tela
 // Detalhe do host aberto por cima da tela: 'sensors', 'storage' ou null.
 export const hostDetail = writable(null);
