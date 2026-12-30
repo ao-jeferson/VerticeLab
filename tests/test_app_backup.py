@@ -301,6 +301,30 @@ class MirrorWithMediaTest(unittest.TestCase):
         self.assertIn("5.0 GB", warning)
 
 
+class RecoverUndoTest(unittest.TestCase):
+    """Recuperação após queda: diário antigo (sem mídia) volta como antes; diário novo também devolve a mídia."""
+
+    STATE = {"settings": {"location": "/srv/backup", "mirror": ""}, "media": {"password": "senha-da-midia"}}
+
+    def test_diario_antigo_sem_midia_so_restaura_o_principal(self):
+        undo = {"root": "r1", "folders": [{"key": "a"}]}
+        with mock.patch.object(app_backup, "_repository") as repo, \
+                mock.patch.object(app_backup.kopia, "Repository") as media:
+            app_backup._undo_restore({"settings": self.STATE["settings"]}, undo)
+        repo.return_value.restore.assert_called_once_with("r1", [({"key": "a"}, {"key": "a"})])
+        media.assert_not_called()
+
+    def test_diario_novo_devolve_principal_e_midia(self):
+        undo = {"root": "r1", "folders": [{"key": "a"}],
+                "midia": {"root": "r2", "folders": [{"key": "m"}]}}
+        with mock.patch.object(app_backup, "_repository") as repo, \
+                mock.patch.object(app_backup.kopia, "Repository") as media:
+            app_backup._undo_restore(self.STATE, undo)
+        repo.return_value.restore.assert_called_once_with("r1", [({"key": "a"}, {"key": "a"})])
+        media.assert_called_once_with(app_backup.media_location("/srv/backup"), "senha-da-midia")
+        media.return_value.restore.assert_called_once_with("r2", [({"key": "m"}, {"key": "m"})])
+
+
 class MediaWriteTest(unittest.TestCase):
     """Escrita da mídia: sem marcação, nada muda (caminho de hoje). Com marcação, a pasta vai ao repositório próprio."""
 
