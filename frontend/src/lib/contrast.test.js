@@ -45,3 +45,19 @@ test('o véu só aumenta quando a imagem exige', () => {
   assert.equal(resolveTheme({ ...base, extremes: [[40, 40, 40], [5, 5, 5]] }).veilRaised, false);
   assert.equal(resolveTheme({ ...base, extremes: [[255, 255, 255], [5, 5, 5]] }).veilRaised, true);
 });
+
+test('foto clara, escura e mista: o texto secundário passa também nos tons intermediários', () => {
+  const photos = [
+    [[250, 250, 250], [225, 228, 235]],
+    [[12, 14, 18], [40, 44, 52]],
+    [[255, 255, 0], [0, 0, 255], [128, 128, 128]],
+  ];
+  for (const mode of ['dark', 'light'])
+    for (const extremes of photos)
+      for (const transparency of [35, 72]) {
+        const { vars, backgrounds } = resolveTheme({ mode, accent: '#E11D48', extremes, transparency, blur: 0 });
+        const all = [...backgrounds.pages, ...backgrounds.panels, ...backgrounds.insets, ...backgrounds.hovers];
+        for (const k of ['text', 'text-muted', 'text-dim'])
+          assert.ok(worst(toRgb(vars[`--vl-${k}`]), all) >= AA_TEXT, `${k} ${mode} ${JSON.stringify(extremes)}`);
+      }
+});

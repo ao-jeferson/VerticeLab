@@ -69,7 +69,11 @@ const rgba = (rgb, a) => `rgba(${rgb.map(Math.round).join(', ')}, ${a})`;
 export function resolveTheme({ mode, accent, textColor = '', transparency, blur, extremes = [] }) {
   const base = BASE[mode] ?? BASE.dark;
   const alpha = transparency / 100;
-  const pixels = extremes === null ? [[0, 0, 0], [255, 255, 255]] : extremes.length ? extremes : [base.bg];
+  // Foto real tem tons intermediários: além dos extremos, mede o ponto médio de cada par
+  // (claro-escuro, mistura) para que o texto secundário não caia num tom de meio.
+  const ends = extremes === null ? [[0, 0, 0], [255, 255, 255]] : extremes.length ? extremes : [base.bg];
+  const mids = ends.flatMap((a, i) => ends.slice(i + 1).map((b) => a.map((c, k) => (c + b[k]) / 2)));
+  const pixels = [...ends, ...mids];
 
   // O véu entre a imagem e o painel só escurece (ou clareia) mais quando a imagem exige.
   let veil = base.veil;
@@ -94,8 +98,10 @@ export function resolveTheme({ mode, accent, textColor = '', transparency, blur,
   const text = fix(custom || base.text, everywhere, AA_TEXT);
   // Com cor de fonte própria, os textos secundários são versões mais suaves dela.
   const softer = (amount) => toHex(over(base.surface, amount, toRgb(text)));
-  const muted = fix(custom ? softer(0.25) : base.muted, everywhere, AA_TEXT);
-  const dim = fix(custom ? softer(0.4) : base.dim, everywhere, AA_TEXT);
+  // Texto secundário é o mais fraco: ganha folga sobre o 4,5:1 para tons que a amostra não pega (foto real).
+  const SECONDARY = AA_TEXT + 0.5;
+  const muted = fix(custom ? softer(0.25) : base.muted, everywhere, SECONDARY);
+  const dim = fix(custom ? softer(0.4) : base.dim, everywhere, SECONDARY);
 
   const accentText = fix(accent, [...all, ...softOf(accentFill)], AA_TEXT);
 
