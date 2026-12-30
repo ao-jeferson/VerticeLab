@@ -9,10 +9,11 @@ use std::{
     collections::HashMap,
     fs,
     net::IpAddr,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Mutex,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
+use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
 pub const SESSION_COOKIE: &str = "vl_session";
@@ -61,9 +62,31 @@ pub struct SessionUser {
 
 pub struct Auth {
     path: PathBuf,
-    sessions: Mutex<HashMap<String, (String, Instant)>>,
+    sessions_path: PathBuf,
     failures: Mutex<HashMap<IpAddr, Vec<Instant>>>,
     write_lock: Mutex<()>,
+}
+
+fn epoch_now() -> f64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
+}
+
+/// Chave do arquivo de sessões: sha256 do token em hex, igual ao app/auth.py.
+fn session_key(token: &str) -> String {
+    format!("{:x}", Sha256::digest(token.as_bytes()))
+}
+
+/// Usuário da sessão no arquivo compartilhado (formato do Python: {sha256: [usuário, expira_em]}).
+fn session_username(path: &Path, token: &str) -> Option<String> {
+    if token.is_empty() {
+        return None;
+    }
+    let raw = fs::read_to_string(path).ok()?;
+    let value: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    let item = value.get(session_key(token))?.as_array()?;
+    let user = item.first()?.as_str()?;
+    let expires = item.get(1)?.as_f64()?;
+    (epoch_now() < expires).then(|| user.to_string())
 }
 
 fn now_secs() -> u64 {
@@ -120,10 +143,10 @@ pub fn authelia_scrypt_hash(password: &str) -> String {
 }
 
 impl Auth {
-    pub fn new(path: PathBuf) -> Self {
+    pub fn new(path: PathBuf, sessions_path: PathBuf) -> Self {
         Self {
             path,
-            sessions: Mutex::new(HashMap::new()),
+            sessions_path,
             failures: Mutex::new(HashMap::new()),
             write_lock: Mutex::new(()),
         }
@@ -198,25 +221,9 @@ impl Auth {
         }
     }
 
-    pub fn create_session(&self, username: &str) -> String {
-        let token = URL_SAFE_NO_PAD.encode(random_bytes::<32>());
-        let mut sessions = self.sessions.lock().unwrap();
-        let now = Instant::now();
-        sessions.retain(|_, (_, exp)| *exp > now);
-        sessions.insert(token.clone(), (username.to_string(), now + SESSION_TTL));
-        token
-    }
-
+    /// Sessão compartilhada com o Python: o Rust só lê o arquivo de sessões (o Python é o único que grava).
     pub fn user_from_token(&self, token: &str) -> Option<SessionUser> {
-        let username = {
-            let mut sessions = self.sessions.lock().unwrap();
-            let (user, exp) = sessions.get(token)?.clone();
-            if Instant::now() >= exp {
-                sessions.remove(token);
-                return None;
-            }
-            user
-        };
+        let username = session_username(&self.sessions_path, token)?;
         let store = self.read_store();
         let rec = store.users.get(&username)?;
         Some(SessionUser {
@@ -227,41 +234,6 @@ impl Auth {
         })
     }
 
-    pub fn destroy_session(&self, token: &str) {
-        self.sessions.lock().unwrap().remove(token);
-    }
-
-    /// Troca a senha. Erros são mensagens para o usuário (mesmas do Python).
-    pub fn change_password(&self, username: &str, current: &str, new: &str, keep_token: &str) -> Result<(), String> {
-        let _g = self.write_lock.lock().unwrap();
-        let mut store = self.read_store();
-        let user = store.users.get_mut(username).ok_or("Usuário não encontrado.")?;
-        if !verify_password(current, &user.password) {
-            return Err("Senha atual incorreta.".into());
-        }
-        if new.chars().count() < MIN_PASSWORD_LEN {
-            return Err(format!("A nova senha precisa ter pelo menos {MIN_PASSWORD_LEN} caracteres."));
-        }
-        if new == current {
-            return Err("A nova senha precisa ser diferente da atual.".into());
-        }
-        if new.to_lowercase() == username.to_lowercase() {
-            return Err("A senha não pode ser igual ao usuário.".into());
-        }
-        user.password = hash_password(new);
-        user.authelia_hash = Some(authelia_scrypt_hash(new));
-        user.must_change_password = false;
-        user.password_changed_at = Some(now_secs());
-        self.write_store(&store)?;
-        // Derruba as outras sessões desse usuário; a atual continua válida.
-        self.sessions
-            .lock()
-            .unwrap()
-            .retain(|t, (u, _)| u != username || t == keep_token);
-        Ok(())
-    }
-
-    /// Usuários com o hash do Authelia já gravado (entram no login único).
     pub fn authelia_users(&self) -> Vec<(String, String, bool)> {
         let store = self.read_store();
         let mut out: Vec<(String, String, bool)> = store
@@ -399,5 +371,22 @@ mod sso_tests {
         let python = include_str!("../../tests/test_sso_headers.py");
         assert!(python.contains("x-verticelab-proxy"), "cabeçalho do proxy mudou só de um lado");
         assert!(python.contains("remote-user"), "cabeçalho do usuário mudou só de um lado");
+    }
+
+    #[test]
+    fn le_sessao_gravada_pelo_python() {
+        // Chave = sha256 do token em hex, igual a hashlib.sha256 do app/auth.py.
+        let dir = std::env::temp_dir().join(format!("vl-sessoes-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("sessions.json");
+        let body = format!(r#"{{"OK": ["admin", {}], "EXP": ["velho", 1.0]}}"#, epoch_now() + 3600.0)
+            .replace("OK", "%OK%").replace("EXP", "%EXP%");
+        let body = body.replace("%OK%", "20fd0ba9f641280a22f72a1145a0892b225fb0b2fdd75a53ba4f83f4596c72ae").replace("%EXP%", "c4becb88b860f752aafaa1cbc50206bbf33dccff942214c13b5b3c32b2b2b3cc");
+        fs::write(&path, body).unwrap();
+        assert_eq!(session_username(&path, "token-de-teste").as_deref(), Some("admin"));
+        assert_eq!(session_username(&path, "token-expirado"), None);
+        assert_eq!(session_username(&path, "outro"), None);
+        assert_eq!(session_username(&path, ""), None);
+        let _ = fs::remove_dir_all(&dir);
     }
 }
