@@ -98,3 +98,14 @@ def _confirm_admin(request: Request, password: str) -> dict:
         raise HTTPException(status_code=403, detail="Senha incorreta.")
     authn.clear_failures(ip)
     return actor
+
+
+def _widget_call(fn, *args):
+    try:
+        return fn(*args)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Este widget já foi removido.")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except OSError:
+        raise HTTPException(status_code=507, detail="Não foi possível gravar no servidor. Confira o espaço em disco.")
