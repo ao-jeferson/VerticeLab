@@ -412,15 +412,8 @@ def _read_cpu_times() -> tuple[int, int]:
 
 def _read_memory() -> tuple[int, int]:
     """(em uso, total) em KB."""
-    total = available = 0
     meminfo = HOST_PROC / "meminfo"
-    if meminfo.exists():
-        for line in meminfo.read_text().splitlines():
-            if line.startswith("MemTotal:"):
-                total = int(line.split()[1])
-            elif line.startswith("MemAvailable:"):
-                available = int(line.split()[1])
-    return total - available, total
+    return host_info.memory_kb(meminfo.read_text() if meminfo.exists() else "")
 
 
 # Discos físicos: partições e discos virtuais de loop ficam de fora para não contar a mesma leitura duas vezes.
