@@ -22,6 +22,19 @@ class LoginResult {
   const LoginResult.challenge(this.pending) : token = null;
 }
 
+class AppAddress {
+  final String state;
+  final String url;
+  final String message;
+  const AppAddress({required this.state, required this.url, required this.message});
+
+  factory AppAddress.fromJson(Map<String, dynamic> json) => AppAddress(
+        state: json['state'] as String? ?? 'unknown',
+        url: json['url'] as String? ?? '',
+        message: json['message'] as String? ?? '',
+      );
+}
+
 class AppItem {
   final String name;
   final String source;
@@ -113,6 +126,28 @@ class VerticeApi {
   }
 
   /// Lista de apps com estado. Sessão expirada vira ApiException com status 401.
+  /// Endereço do app no domínio, com o estado do teste feito pelo servidor. Só admin.
+  /// state: none (sem domínio ou sem rota), ok, wrong (motivo em message) ou unknown.
+  Future<AppAddress> appAddress(String name) async {
+    final resp = await _client
+        .get(_uri('/api/apps/${Uri.encodeComponent(name)}/address'), headers: _headers)
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode == 403) {
+      throw const ApiException('Só o administrador vê o endereço.', status: 403);
+    }
+    if (resp.statusCode != 200) {
+      throw ApiException('Não deu para testar o endereço (${resp.statusCode}).', status: resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! Map) {
+      throw const ApiException('Resposta inesperada do servidor.');
+    }
+    return AppAddress.fromJson(Map<String, dynamic>.from(body));
+  }
+
   /// Inicia, para ou reinicia um app inteiro. Só admin; o servidor recusa outros.
   Future<String> appAction(String name, String action) async {
     assert(const {'start', 'stop', 'restart'}.contains(action));
