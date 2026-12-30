@@ -1,0 +1,17 @@
+name: Teste de restauração do Kopia
+
+# Confere que uma cópia feita com o formato atual do painel volta igual, com a versão fixa do Kopia.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  restauracao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cópia e restauração com o Kopia 0.23.1
+        run: ./scripts/teste-restauracao-kopia.sh
