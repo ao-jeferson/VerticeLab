@@ -67,3 +67,25 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod ao_vivo_tests {
+    //! Lê o app-backups.json de verdade (BACKUP_ESTADO; sem a variável, o caminho padrão do app) e escreve os alertas
+    //! em COMPARA_BACKUP para o job comparar com tests/comparar_backup_ao_vivo.py.
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn backup_estado_ao_vivo() {
+        let caminho = std::env::var("BACKUP_ESTADO").unwrap_or_else(|_| "/var/lib/verticelab/app-backups.json".to_string());
+        let texto = std::fs::read_to_string(&caminho).ok();
+        let mut alertas: Vec<Value> = alertas(texto.as_deref())
+            .iter()
+            .map(|a| json!({"key": a["key"], "app": a["app"], "text": a["text"]}))
+            .collect();
+        alertas.sort_by(|a, b| a["key"].as_str().cmp(&b["key"].as_str()));
+        if let Ok(saida) = std::env::var("COMPARA_BACKUP") {
+            std::fs::write(saida, Value::Array(alertas).to_string()).unwrap();
+        }
+    }
+}
