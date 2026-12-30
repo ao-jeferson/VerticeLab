@@ -21,6 +21,8 @@ mod github_release;
 mod uptime_kuma;
 #[allow(dead_code)] // a rota do Vikunja ainda não está ligada
 mod vikunja;
+#[allow(dead_code)] // o repasse ainda não está ligado ao servidor (passo 4)
+mod proxy;
 mod rates;
 mod publish;
 mod shortcuts;

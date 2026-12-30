@@ -19,6 +19,15 @@ O painel, as rotas e as imagens de produção continuam como estão.
 - [ ] Área (c): demais módulos e rotas de main.py
 - [ ] E3 alinhar Python enquanto houver; E6 ligar a imagem Rust; E7 troca do padrão
 
+## 0b. Forma de servir (decidida em 2026-12-30)
+
+Rust na frente, Python atrás. Passos, um PR por passo:
+1. [x] Repasse HTTP e WebSocket no Rust (`backend-rs/src/proxy.rs`), com testes; ainda não ligado.
+2. [ ] Sessão e permissões no Rust, com os casos de `tests/test_access.py`; caminho real, nunca Host.
+3. [ ] Rotas de widgets do Início ligadas no Rust, com teste de paridade contra o Python.
+4. [ ] Container com o Rust na frente e o Python atrás; `/api/health` e atualização pelo painel testados.
+5. [ ] Remover o Python dos widgets já servidos pelo Rust.
+
 ## 0. Decisão atual (Jeferson, 2026-12-30)
 
 Destino: **tudo o que hoje está em Python vira Rust**, sem exceção. Isso inclui a área (b)
