@@ -22,6 +22,27 @@ class LoginResult {
   const LoginResult.challenge(this.pending) : token = null;
 }
 
+class AppAlert {
+  final String kind;
+  final String app;
+  final String text;
+  final String started;
+  final String? ended;
+
+  const AppAlert({required this.kind, required this.app, required this.text, required this.started, this.ended});
+
+  bool get active => ended == null;
+
+  factory AppAlert.fromJson(Map<String, dynamic> json) => AppAlert(
+        kind: json['kind'] as String? ?? '',
+        app: json['app'] as String? ?? '',
+        text: json['text'] as String? ?? '',
+        // Alertas atuais trazem since; o histórico traz started/ended.
+        started: (json['started'] ?? json['since']) as String? ?? '',
+        ended: json['ended'] as String?,
+      );
+}
+
 class AppContainer {
   final String name;
   final String status;
@@ -154,6 +175,34 @@ class VerticeApi {
   }
 
   /// Lista de apps com estado. Sessão expirada vira ApiException com status 401.
+  /// Alertas que estão acontecendo agora. Só leitura.
+  Future<List<AppAlert>> alertsNow() async {
+    return _alertList('/api/alerts');
+  }
+
+  /// Histórico recente de alertas (mais novos primeiro). Só leitura.
+  Future<List<AppAlert>> alertHistory({int limit = 30}) async {
+    return _alertList('/api/alerts/history?limit=$limit');
+  }
+
+  Future<List<AppAlert>> _alertList(String path) async {
+    final resp = await _client.get(_uri(path), headers: _headers).timeout(const Duration(seconds: 20));
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode != 200) {
+      throw ApiException('Não deu para ler os alertas (${resp.statusCode}).', status: resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! Map || body['alerts'] is! List) {
+      throw const ApiException('Resposta inesperada do servidor.');
+    }
+    return (body['alerts'] as List)
+        .whereType<Map>()
+        .map((a) => AppAlert.fromJson(Map<String, dynamic>.from(a)))
+        .toList();
+  }
+
   /// Containers do app, do mesmo jeito que a tela do site agrupa (rota gitops, campo containers).
   Future<List<AppContainer>> appContainers(String name) async {
     final resp = await _client

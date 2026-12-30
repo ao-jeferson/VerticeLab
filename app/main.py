@@ -1552,42 +1552,26 @@ _smart_checked = 0.0
 _channel_errors: dict[str, str] = {}
 
 
-def _smart_alerts(now: float) -> tuple[list[dict], bool]:
-    """Grava o que mudou no SMART e devolve (discos com problema, se todos deram para ler)."""
+def _alert_conditions(settings: dict, now: float) -> tuple[list[dict], tuple[str, ...]]:
+    """(problemas de agora, tipos que não deu para ler). A composição é a de alerts.compose."""
     global _smart_checked
     read_at, disks = host_disks.smart_latest(SMART_CHECK_AGE)
-    if disks and read_at != _smart_checked:
-        if not alerts.smart_save(HISTORY, disks, now):
-            read_at = _smart_checked  # Tenta de novo no próximo ciclo.
-        _smart_checked = read_at
-    return alerts.smart_conditions(disks, HISTORY.smart_log(), now), alerts.smart_readable(disks)
-
-
-def _alert_conditions(settings: dict, now: float) -> tuple[list[dict], tuple[str, ...]]:
-    """(problemas de agora, tipos que não deu para ler)."""
-    unread = []
-    metrics = get_system_metrics()
-    if metrics["disks_loading"] or metrics["disks_error"]:
-        unread.append("disk")
-    if metrics["sampled_at"] is None:
-        unread.append("temp")
-    found = alerts.host_conditions(metrics, host_disks.writable_volumes(), settings["limits"])
-    containers = get_containers()
-    if containers.get("error"):
-        unread.append("app")
-    # Parado pelo backup não é problema: o app volta sozinho em seguida.
-    paused = app_backup.paused_apps()
-    apps = [a for a in alerts.app_conditions(containers["containers"]) if a["app"] not in paused]
-    routes = asyncio.run(_build_routes())
-    if routes.get("error"):
-        unread.append("service")
-    found += apps + alerts.service_conditions(routes["routes"], {a["app"] for a in apps} | paused) + app_backup.alerts()
-    smart, readable = _smart_alerts(now)
-    if not readable:
-        unread.append("smart")
-    found += smart
-    found = [c for c in found if settings["enabled"][c["kind"]] and not alerts.is_muted(settings["muted"], c["app"], now)]
-    return found, tuple(unread)
+    fresh = bool(disks) and read_at != _smart_checked
+    entrada = {
+        "metricas": get_system_metrics(),
+        "volumes": host_disks.writable_volumes(),
+        "containers": get_containers(),
+        # Parado pelo backup não é problema: o app volta sozinho em seguida.
+        "pausados": sorted(app_backup.paused_apps()),
+        "rotas": asyncio.run(_build_routes()),
+        "smart": disks,
+        "configuracao": settings,
+    }
+    found, unread, saved = alerts.compose(entrada, HISTORY, app_backup.alerts(), now, fresh)
+    if fresh:
+        # Se a gravação do SMART falhou, tenta de novo no próximo ciclo.
+        _smart_checked = read_at if saved else _smart_checked
+    return found, unread
 
 
 def _channel_failed(channel: str, error: str) -> None:

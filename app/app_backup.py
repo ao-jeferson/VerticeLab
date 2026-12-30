@@ -1069,19 +1069,32 @@ def due(state: dict, now: datetime) -> list[str]:
     ]
 
 
-def alerts() -> list[dict]:
-    """Apps com agenda cujo último backup falhou ou saiu incompleto, no formato de alerts.py."""
+def alerts_de_texto(texto: str | None) -> list[dict]:
+    """Alertas dos backups a partir do texto do app-backups.json (None: o arquivo ainda não existe)."""
+    if texto is None:
+        return []
     try:
-        state = _load()
-    except (OSError, ValueError):
+        state = json.loads(texto)
+    except ValueError:
         return [{"key": "backup:", "kind": "backup", "app": "", "text": "Não foi possível ler a agenda de backups"}]
     found = []
-    for app, a in state["apps"].items():
+    for app, a in state.get("apps", {}).items():
         last = a.get("last") or {}
         if FREQUENCIES.get(a.get("frequency", "off")) and last.get("state") in ("failed", "warning"):
             verb = "falhou" if last["state"] == "failed" else "saiu com aviso"
             found.append({"key": f"backup:{app}", "kind": "backup", "app": app, "text": f"Backup de {app} {verb}: {last['message']}"})
     return found
+
+
+def alerts() -> list[dict]:
+    """Apps com agenda cujo último backup falhou ou saiu incompleto, no formato de alerts.py."""
+    try:
+        texto = STATE_FILE.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        texto = None
+    except OSError:
+        return [{"key": "backup:", "kind": "backup", "app": "", "text": "Não foi possível ler a agenda de backups"}]
+    return alerts_de_texto(texto)
 
 
 def paused_apps() -> set[str]:
