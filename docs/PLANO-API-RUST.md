@@ -72,6 +72,8 @@ Rust na frente, Python atrás. Passos, um PR por passo:
   2. Leitura real do host pelo auxiliar: uso dos volumes (statvfs) e discos, com o mesmo container, `cap_add` e limites do Python (`host_disks._read_usage`). Sem isso o Rust não tem uso de disco para alertar. Feito no Rust: a configuração do container (`backend-rs/src/auxiliar_host.rs`, com fixture) e a execução pelo bollard, com prazo e remoção garantida. Os testes com Docker rodam no job de Rust (`testes.yml`, `--ignored`). Falta usar essa execução para a leitura de uso e de SMART no lugar do Python.
   3. Estado dos backups (`app_backup.alerts()` e `paused_apps()`): alertas e pausas em `backend-rs/src/alertas_backup.rs`, com fixture. Feito no Rust. Falta ler o `app-backups.json` e o job em memória no Rust (hoje o Python lê), o que vem junto com a troca do auxiliar.
   Até as três estarem prontas, escolher `rust` deixa o servidor sem alertas, por isso a chave segue em `False`.
+- Composição e comparação (PR 3): `alerts.compose` no Python e `compoe` no Rust juntam as mesmas fontes de uma leitura, com falhas e vazios. A comparação de 600 rodadas (`tests/fixtures/comparacao_laco_casos.json`, `comparacao_tests`) bate rodada a rodada, em envios e nos tipos não lidos.
+- Ainda falta para liberar a chave: a leitura ao vivo no Rust (Docker, Traefik, sensores, uso dos volumes e SMART pelo auxiliar, estado dos backups e pausas lidos do arquivo). Hoje a comparação roda sobre entradas gravadas, não sobre leituras ao vivo. Por isso a chave continua `False`.
 
 ## 0c. Rotas restantes do main.py, por módulo (rascunho)
 
