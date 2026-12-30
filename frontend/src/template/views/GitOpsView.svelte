@@ -134,7 +134,7 @@
       {#if runtime?.url}
         <div class="meta-card vl-glass">
           <div class="meta-label">Endereço</div>
-          <div class="meta-value addr">{runtime.url.replace(/^https?:\/\//, '')}</div>
+          <div class="meta-value addr">{runtime.url.replace(/^https?:\/\//, '').replace(/\./g, '.\u200B')}</div>
           <div class="meta-sub">{runtime.networks?.join(', ') || 'sem rede'}</div>
           <a class="vl-btn vl-btn-sm meta-action" href={runtime.url} target="_blank" rel="noopener"><ExternalLink size={13} /> Abrir endereço</a>
         </div>
@@ -158,11 +158,7 @@
           <div class="meta-sub">{runtime.name ? `container ${runtime.name}` : ''}</div>
         </div>
       {/if}
-    </div>
-
-    {#if d?.git?.last_commit || d?.git?.branch || (drift && drift.state !== 'ok')}
-      <div class="meta-grid git-grid">
-        {#if d?.git?.last_commit}
+      {#if d?.git?.last_commit}
           <div class="meta-card vl-glass">
             <div class="meta-label">{$t('apps.commit')}</div>
             <div class="meta-value">{d.git.last_commit.hash}</div>
@@ -171,20 +167,19 @@
         {/if}
         {#if d?.git?.branch}
           <div class="meta-card vl-glass">
-            <div class="meta-label">BRANCH</div>
+            <div class="meta-label">Branch</div>
             <div class="meta-value">{d.git.branch}</div>
             <div class="meta-sub">{d.git.synced ? 'sincronizado' : 'repositório não sincronizado'}</div>
           </div>
         {/if}
-        {#if drift && drift.state !== 'ok'}
+        {#if drift && drift.state !== 'ok' && drift.state !== 'drift'}
           <div class="meta-card vl-glass">
-            <div class="meta-label">DRIFT</div>
+            <div class="meta-label">Drift</div>
             <div class="meta-value">{drift.state === 'deploying' ? $t('apps.updating') : drift.state}</div>
             <div class="meta-sub">{drift.reason ?? ''}</div>
           </div>
         {/if}
-      </div>
-    {/if}
+    </div>
 
     {#if drift?.state === 'drift'}
       <div class="drift-banner vl-glass">
@@ -194,7 +189,7 @@
             <div class="drift-title">{$t('apps.driftDetected')} {selected}</div>
             <div class="drift-sub">
               {#each drift.items as it}
-                {it.field}: Git <b>{statusLabel(it.git)}</b> {$t('apps.notRunningMark')} <b>{statusLabel(it.running)}</b>.
+                {it.field}: Git <b>{statusLabel(it.git)}</b> {$t('apps.notRunningMark')} <b>{statusLabel(it.running)}</b>.{' '}
               {/each}
               {#if $isAdmin}{$t('apps.driftHelp')}{/if}
             </div>
@@ -206,6 +201,44 @@
     {#if d?.git?.error}
       <p class="muted">Erro ao ler o Git: {d.git.error}</p>
     {/if}
+
+    <div class="split-grid">
+      <div class="panel vl-glass">
+        <div class="panel-head">
+          <h3>{$t('apps.timeline')}</h3>
+          <button type="button" class="link-btn" on:click={() => (tab = 'versoes')}>Ver histórico completo →</button>
+        </div>
+        <div class="timeline">
+          {#each timeline.slice(0, 5) as item}
+            <div class="tl-item">
+              <span class="tl-dot" class:ok={item.ok}></span>
+              <div class="tl-body">
+                <div class="tl-top"><strong>{item.title}</strong><span class="tl-time">{item.time}</span></div>
+                <div class="tl-meta">{item.meta}</div>
+              </div>
+            </div>
+          {:else}
+            <p class="muted">{$t('apps.noHistory')}</p>
+          {/each}
+        </div>
+      </div>
+      <div class="panel vl-glass">
+        <div class="panel-head"><h3>{$t('apps.resources')}</h3><span class="panel-meta">{$t('apps.containers')}</span></div>
+        <div class="res-list">
+          {#each resourceGroups as group}
+            <h4 class="res-group">{group.label}</h4>
+            {#each group.items as c}
+              <div class="res-item">
+                <div><div class="res-name">{c.name}</div><div class="res-desc">{c.image}</div></div>
+                <span class="vl-badge {c.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(c.status)}</span>
+              </div>
+            {/each}
+          {:else}
+            <p class="muted">Nenhum container encontrado para {selected}.</p>
+          {/each}
+        </div>
+      </div>
+    </div>
 
     {#if d?.data_warning}<DataWarning name={selected} warning={d.data_warning} />{/if}
     {/if}
@@ -275,11 +308,11 @@
   .hero-actions select { min-width: 0; }
   :global(.mobile-shell) .hero-actions { width: 100%; }
   :global(.mobile-shell) .hero-actions select { display: none; }
-  .git-grid { margin-top: 12px; }
   .hero-actions .vl-btn { white-space: nowrap; }
   .detail-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--vl-border, rgba(127,127,127,.25)); }
   .detail-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; color: var(--vl-text-muted); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
   .detail-tab.active { color: var(--vl-text); border-bottom-color: var(--vl-accent-text); font-weight: 600; }
+  .link-btn { background: none; border: 0; padding: 0; color: var(--vl-accent-text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
   .detail-tab.danger.active { color: var(--vl-red); border-bottom-color: var(--vl-red); }
   .page {
     display: flex;
@@ -340,7 +373,7 @@
 
   .meta-grid {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
     gap: 12px;
   }
 
@@ -515,13 +548,11 @@
   }
 
   @media (max-width: 1200px) {
-    .meta-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .split-grid { grid-template-columns: 1fr; }
   }
   .removed { margin: 0; font-size: 13px; color: var(--vl-green); overflow-wrap: anywhere; }
   .removed.warn { color: var(--vl-amber); }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
-  :global(.mobile-shell) .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :global(.mobile-shell) .meta-value { font-size: 14px; overflow-wrap: anywhere; }
   :global(.mobile-shell) .meta-sub { white-space: normal; overflow-wrap: anywhere; }
   :global(.mobile-shell) .split-grid { grid-template-columns: minmax(0, 1fr); }
