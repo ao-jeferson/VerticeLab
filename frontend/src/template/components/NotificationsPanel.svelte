@@ -46,14 +46,14 @@
     {:else}
       {#if fresh.length}
         <h3 class="notif-group">Novas <span>{fresh.length}</span></h3>
-        <NotificationList items={fresh} />
+        <NotificationList items={fresh} onNavigate={onClose} />
       {:else}
         <p class="notif-empty">Nenhuma notificação nova.</p>
       {/if}
       {#if older.length}
         <details class="notif-older">
           <summary>Anteriores ({older.length})</summary>
-          <NotificationList items={older} />
+          <NotificationList items={older} onNavigate={onClose} />
         </details>
       {/if}
     {/if}

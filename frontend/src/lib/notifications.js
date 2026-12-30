@@ -54,7 +54,7 @@ export const notifications = derived([alerts, activity, hidden], ([$alerts, $act
     id: `alert:${a.key}:${a.since}`, key: a.key, level: 'alerta', type: alertType(a.kind),
     text: a.text, time: a.since, app: a.app, kind: a.kind, kindLabel: KIND_LABELS[a.kind] ?? '',
   })),
-  ...($activity.data?.activity ?? []).slice(0, 10).filter((a) => !$hidden.includes(a.id))
+  ...($activity.data?.activity ?? []).slice(0, 30).filter((a) => !$hidden.includes(a.id))
     .map((a) => ({
       id: `activity:${a.id}`, activity: a.id, level: 'info', type: activityType(a),
       text: `${a.action}: ${a.detail}`, time: a.time, action: a.action, detail: a.detail,
@@ -82,3 +82,5 @@ export async function dismiss(items) {
   }
   if (keys.length) await deleteAlerts({ keys });
 }
+
+export { groupNotifications, notificationOrigin, notificationSubject, notificationTarget } from './notification-groups.js';
