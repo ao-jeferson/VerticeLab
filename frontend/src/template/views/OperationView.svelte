@@ -367,8 +367,9 @@
   .op-search { margin: 8px 0; }
   .open-app { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .open-app:hover { background: var(--vl-surface-hover); }
-  .deploy-row { display: flex; align-items: center; gap: 8px; }
-  .deploy-row > .open-app { flex: 1; min-width: 0; }
+  .deploy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .deploy-row > .open-app { flex: 1 1 200px; min-width: 0; }
+  .deploy-row > :global(.shortcuts) { flex: 1 1 100%; justify-content: flex-start; }
   .side-item { font-size: 13px; }
   .d-host { font-size: 12px; color: var(--vl-text-dim); }
 
