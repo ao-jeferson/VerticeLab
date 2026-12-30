@@ -9,7 +9,9 @@ O painel, as rotas e as imagens de produção continuam como estão.
 - [x] E2 fatia 1: rotas de widgets em `app/api/widgets.py` (PR 331)
 - [x] Porte Rust 1: cotações PTAX em `backend-rs/src/rates.rs` (lógica e testes; rota
   `/api/widgets/{id}/rates` ainda vai pelo Python até a fatia de widgets em Rust)
-- [ ] Demais módulos de (a): feeds, calendar_ics, uptime_kuma, vikunja, github_release, trello,
+- [x] Porte Rust 2: última versão do GitHub em `backend-rs/src/github_release.rs` (validação do repositório, conversão, testes; token vem de fora até o módulo de credenciais ser portado)
+- [x] CI: job `rust` roda `cargo test --locked` (PR 334)
+- [ ] Demais módulos de (a): feeds, calendar_ics, uptime_kuma, vikunja, trello,
   minecraft, version_notes, shortcuts, weather
 - [ ] Área (b): alerts (MQTT), notify (push)
 - [ ] Área (c): demais módulos e rotas de main.py
