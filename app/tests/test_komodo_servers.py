@@ -64,6 +64,44 @@ class ListServersTest(unittest.TestCase):
         self.assertTrue(all(s["apps"] == [] for s in servers))
 
 
+
+def overview_call(client, kind, type_name, params):
+    if type_name == "ListAllDockerContainers":
+        return [
+            {"server_id": "s-local", "name": "a", "state": "running"},
+            {"server_id": "s-local", "name": "b", "state": "exited"},
+            {"server_id": "s-remote", "name": "c", "state": "running"},
+        ]
+    return fake_call(client, kind, type_name, params)
+
+
+class ServersOverviewTest(unittest.TestCase):
+    def _run(self, side_effect):
+        with mock.patch.object(komodo_setup, "_ensure_key", return_value=("k", "s")), \
+             mock.patch.object(komodo_setup, "_client", return_value=FakeClient()), \
+             mock.patch.object(komodo_setup, "_call", side_effect=side_effect):
+            return {s["name"]: s for s in komodo_setup.servers_overview()}
+
+    def test_offline_server_has_no_usage_and_others_stay(self):
+        by_name = self._run(overview_call)
+        self.assertTrue(by_name["Este"]["online"])
+        self.assertFalse(by_name["Outro"]["online"])
+        self.assertIsNone(by_name["Outro"]["cpu_perc"])
+        self.assertEqual(by_name["Este"]["containers"], {"total": 2, "running": 1})
+        self.assertEqual(by_name["Outro"]["containers"], {"total": 1, "running": 1})
+        self.assertEqual(by_name["Este"]["apps"], 2)
+
+    def test_container_count_failure_is_unknown_not_error(self):
+        def failing(client, kind, type_name, params):
+            if type_name == "ListAllDockerContainers":
+                raise komodo_setup.KomodoError("indisponível")
+            return fake_call(client, kind, type_name, params)
+
+        by_name = self._run(failing)
+        self.assertIsNone(by_name["Este"]["containers"])
+        self.assertEqual(len(by_name), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
 

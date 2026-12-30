@@ -233,3 +233,7 @@ Nada entra em E5 sem o aval do coordenador (pedido da própria nota de planejame
 - A lista de rotas por domínio é uma contagem pelos prefixos de `main.py`; a lista exata sai
   do snapshot da etapa E1.
 - Testes na VM não bloqueiam a entrega: o que não rodou aqui fica registrado no PR.
+
+## 8. Pendências novas por PR
+
+- **Servidores do Komodo, leitura (2026-12-30).** `GET /api/servidores/resumo` (estado, CPU, memória, containers e apps por servidor) está em Python, em `komodo_setup.servers_overview()`. Precisa ser portada para Rust junto com `/api/servidores` e `/api/servidores/containers`, com o mesmo contrato e o mesmo comportamento: servidor fora do ar sai com `online=false` e sem uso; falha na contagem de containers sai como `null`, sem erro.
