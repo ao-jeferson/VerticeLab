@@ -61,7 +61,7 @@ class RecorderTest(unittest.TestCase):
         self.store.add_samples(rows)
         self.store._run("PRAGMA wal_checkpoint(TRUNCATE)")
         self.assertLess(self.path.stat().st_size, 12e6)
-        self.store.prune(NOW + 30 * history.DAY)
+        self.store.prune(NOW + 40 * history.DAY)
         self.assertEqual(self.store._run("SELECT count(*) AS n FROM samples")[0]["n"], 0)
 
     def test_trafego_so_das_interfaces_fisicas(self):

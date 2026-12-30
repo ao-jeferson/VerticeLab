@@ -1,29 +1,52 @@
 # VerticeLab — regras para agentes de código
 
-## Layout é regra, não sugestão
-Antes de implementar ou alterar qualquer tela, leia e siga:
-- `docs/relatorio-ux-mobile-2026-12-29.md` (diagnóstico e proposta de módulos)
-- `docs/instrucoes-layout-desktop-2026-12-29.md` (desktop)
-- `docs/todo-ux-ui-2026-12-29.md` (checklist priorizado)
+## Layout operacional é o padrão (decisão do dono, 2026-12-30)
+A tela inicial padrão é a **Visão Geral operacional densa** aprovada pelo
+dono em 2026-12-30. Ela substitui, onde houver conflito, a regra anterior
+de home com grade de apps, widgets protagonistas e vidro fosco sobre
+wallpaper. Antes de implementar ou alterar qualquer tela, leia:
+- `docs/layout-operacional-2026-12-30.md` (padrão vigente)
 - `docs/template-implementacao-ui.md` (preencha antes de codar)
+- Os documentos de UX de 2026-12-29 continuam valendo como diagnóstico,
+  mas não mandam mais no padrão visual inicial.
 
-Regras que não se negociam:
-1. Cinco módulos, um assunto um lugar: Início, Apps, Loja, Operação,
-   Mais/Configurações. Se o assunto já existe em outro módulo, reuse lá.
-   Duplicar exige justificativa escrita no PR.
-2. Início é casa: grade de apps protagonista, faixa de status de uma
-   linha, no máximo 2–3 widgets curtos. Nada de dashboard de monitoramento
-   disfarçado de home.
-3. Widgets editáveis no lugar (segurar, arrastar, redimensionar), sem
-   diálogo separado de organizar. Widget vazio recolhe.
-4. Vidro fosco com opacidade/desfoque únicos do tema em todas as telas,
-   véu sobre o wallpaper. Texto em português, nome de app nunca truncado.
-5. Lista longa tem busca. Formulário salva uma vez, barra fixa.
-   Ação perigosa separada da comum, rotulada, com confirmação.
-   Nada só-ícone sem nome em ação importante.
-6. Desktop não é mobile esticado: barra lateral, espaço extra vira
-   contexto ao lado (prévia, gráfico, detalhe), nunca pilha maior.
-7. Estado vazio/carregando/indisponível discreto e explicado.
+Estrutura que não se negocia:
+1. Desktop: topo em largura total com logo, selo HOMELAB, abas Visão
+   Geral, Hosts, Contêineres, Armazenamento, Backups, Deploys, Logs e
+   Configurações; busca com ⌘K/Ctrl+K; sino com contador; estado geral;
+   data/hora; avatar. Abaixo, banner de alertas ativos quando houver.
+   Depois, barra lateral Principal/Sistema com contadores e cartão do
+   host, e conteúdo rolável.
+2. Centro da Visão Geral: seletor 24h/7d/30d, última atualização,
+   Adicionar host para administrador, cartões de host com CPU, RAM,
+   disco, gráficos, temperatura, ventoinha, SMART, carga e
+   VMs/CTs/vCPU quando houver fonte; atividade de rede; contêineres
+   por host. Coluna direita: Alertas, Implantações recentes e
+   Backup e restauração.
+3. Tema padrão escuro, denso e sólido: fundo quase preto azulado,
+   painéis sólidos, bordas finas, texto secundário discreto, vermelho
+   de romã como destaque e verde só para operacional/sucesso. Âmbar e
+   vermelho são alerta. Não voltar ao vidro fosco como padrão.
+4. **Dado real ou vazio honesto.** Nome, IP, percentual, gráfico,
+   temperatura, ventoinha, SMART, VM, deploy e backup só aparecem se
+   vierem de API real do painel. Serviço ausente, sensor ausente ou
+   histórico curto aparece como vazio/sem leitura, nunca com número de
+   exemplo, nome do mockup ou sucesso presumido. Commit no Git não é
+   deploy bem-sucedido.
+5. Apps, Loja, Operação e Mais continuam acessíveis sem perda de
+   função. O Início antigo de apps e widgets fica em **Início e
+   widgets** (`inicio-apps`), alcançável pelo menu do avatar, pela
+   busca geral e por Mais. Não apagar função para caber no layout novo.
+6. Celular: mesma Visão Geral primeiro, empilhada, com banner de
+   alertas, busca, sino e abas inferiores Visão Geral, Apps, Loja,
+   Operação e Mais. Alvos de toque de pelo menos 44 px.
+7. Um assunto, um lugar continua valendo fora da Visão Geral: alerta
+   ativo mora no banner e no resumo da Visão Geral; detalhe e ação
+   ficam na tela dona do assunto. Lista longa tem busca. Ação perigosa
+   separada, rotulada e com confirmação. Nome de app nunca truncado
+   sem acesso ao nome inteiro.
+8. Estado vazio, carregando e indisponível é discreto e explicado.
+   Ignorar alerta no banner é só da sessão; não apaga o alerta.
 
 ## Prova visual é o portão de aceite
 Build verde e teste passando provam que o código roda, não que a tela

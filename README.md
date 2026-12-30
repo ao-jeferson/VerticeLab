@@ -4,16 +4,41 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**.
+A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
-## Overview
-- **Single UI (VerticeLab UI):** dashboard with an app catalog, monitoring with history and alerts, file browser, and the first-run setup wizard.
+
+
+
+Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 release notes; the setup wizard screenshots below are in `docs/img/`. On a real panel, missing hosts, sensors or services stay empty instead of showing example values.
+
+## What it does
+
+- **Operational overview by default:** hosts, containers, network, grouped alerts, recent deployments and backup status on one dense dark screen, with 24h/7d/30d history, temperature, fan, SMART and load when the host reports them.
+- **GitOps app store:** installs apps by generating a `docker-compose.yml` in a Git repository, with preview and confirmation before publishing, install/data volume choices, favourites, bundled stacks and update-all with preview.
+- **GitOps engine (Komodo):** the only component with `rw` access to the Docker socket; it syncs the repository and deploys or updates stacks, across more than one host.
+- **Proxy, tunnel and DNS (Traefik + `cloudflared` + Cloudflare):** automatic routing through Docker labels for `*.yourdomain.com`, with the DNS record created by the panel when it is safe to do so.
+- **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule, queue and restore in the panel.
+- **Alerts that reach you:** grouped by subject with counts, history, and delivery channels including Telegram and web push, plus a weekly summary.
 - **Import from another server:** reads the containers of another machine (over SSH, read-only, or from `docker inspect` output) and publishes them as apps.
-- **GitOps app store:** installs apps by generating a `docker-compose.yml` in a Git repository, with a preview and confirmation before publishing.
-- **GitOps engine (Komodo):** the only component with `rw` access to the Docker socket; it syncs the repository and deploys or updates stacks.
-- **Proxy & tunnel (Traefik + `cloudflared`):** automatic routing through Docker labels for `*.yourdomain.com`.
-- **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule and restore in the panel.
+- **Drift and diagnosis:** when a running app diverges from Git, the panel shows the drift with actions; an app that does not respond shows why.
+- **Files, terminal and host care:** file browser, host terminal, disk usage and SMART, disk union candidates, listening ports, power controls and orphan cleanup.
+- **Home you arrange:** draggable widgets (tasks from Vikunja, weather, clock, countdown, RSS, Trello, Uptime Kuma, Minecraft, exchange rates), saved per account.
+- **Accounts and security:** two-factor login (TOTP), Authelia single sign-on with a domain, one password synced to Komodo and Kopia, and confirmed writes with secrets masked in the diff.
+- **Panel updates with rollback:** update from Settings > Server with progress on screen and automatic rollback on failure; pending GitOps changes are saved first, never deleted.
 - **Updates (Renovate):** automatic Pull Requests on GitHub for new image versions.
+- **AI provider connections:** test connections, list models and watch their status from the panel.
+- **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
+- **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.11.0
+
+Full notes are in the [CHANGELOG](CHANGELOG.md).
+
+- **Operational overview by default:** dark dense layout with top tabs, alert banner, sidebar, host cards, network activity, containers by host, recent deployments and backup status.
+- **Real data or honest empty states:** missing hosts, sensors, SMART readings, VMs, deployments or backup schedules stay empty instead of showing example values.
+- **Nothing removed:** Apps, Store, Operation, More and the previous app/widget home remain available.
+
+Known limit: check the new layout on desktop and mobile after updating; services without a data source in the panel stay empty.
 
 ## What's new in 4.10.0
 
@@ -86,7 +111,6 @@ flowchart LR
 ## Comparison with similar projects
 
 | Project | What it is | How VerticeLab differs |
-|---|---|---|
 | Komodo (alone) | GitOps engine and Docker deployment manager | VerticeLab uses it as the engine and adds the store, setup wizard and panel on top |
 | Cosmos, CasaOS, Runtipi | Dashboards that install and manage apps for homelabs | VerticeLab keeps the configuration in Git, so each change can be reviewed, reverted or rebuilt |
 | Sencho, Dockhand, Arcane | Docker management panels | VerticeLab focuses on GitOps flow and per-app backup and update rollback |
@@ -186,7 +210,6 @@ docker exec verticelab-ui python -c "import auth; auth.reset_store()" && docker 
 Secrets live in `infra/.env`, with `600` permissions. This file is the single source of truth for the dependency passwords:
 
 | Key | Used by |
-|---|---|
 | `VERTICELAB_PG_PASSWORD` | The panel's Postgres database |
 | `KOMODO_PASSKEY`, `KOMODO_INIT_ADMIN_PASSWORD` | Komodo (first start only, before the sync) |
 | `KOMODO_API_KEY`, `KOMODO_API_SECRET` | API key created in Komodo when the wizard finishes |
