@@ -1,8 +1,8 @@
 """Quem avalia os alertas e envia os avisos: um lado só por vez.
 
 VERTICELAB_AVALIADOR_ALERTAS = "python" (padrão) ou "rust". Qualquer outro valor cai no Python.
-Enquanto o Rust não envia os avisos (RUST_PRONTO = False, até o PR 3), escolher "rust" deixaria
-o servidor sem alertas. Então o Python continua avaliando e avisa no log.
+Com RUST_PRONTO = True o Rust envia os avisos, e escolher "rust" tira o Python da avaliação. O padrão continua sendo
+"python". Testado ao vivo na troca (tests/troca_avaliador_ao_vivo.sh): um aviso por container, sem repetir nem faltar.
 O Rust confere a mesma regra (backend-rs/src/avaliador.rs) e o fixture tests/fixtures/avaliador_casos.json
 prova que, para cada valor, um lado só avalia.
 """
@@ -12,7 +12,7 @@ import os
 VARIAVEL = "VERTICELAB_AVALIADOR_ALERTAS"
 VALORES = ("python", "rust")
 PADRAO = "python"
-RUST_PRONTO = False  # vira True no PR 3, quando o Rust também envia os avisos
+RUST_PRONTO = True  # o Rust envia os avisos e já laça a avaliação quando escolhido
 
 
 def escolhido(valor: str | None) -> str:

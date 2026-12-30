@@ -11,15 +11,13 @@
   },
   {
     "valor": "rust",
-    "python": true,
-    "rust": false,
-    "motivo": "Rust ainda não envia avisos (RUST_PRONTO = false)"
+    "python": false,
+    "rust": true
   },
   {
     "valor": "  RUST ",
-    "python": true,
-    "rust": false,
-    "motivo": "Rust ainda não envia avisos (RUST_PRONTO = false)"
+    "python": false,
+    "rust": true
   },
   {
     "valor": "outro",

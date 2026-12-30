@@ -3,8 +3,8 @@
 //! O fixture tests/fixtures/avaliador_casos.json prova que, para cada valor, só um dos dois lados avalia.
 
 pub const VARIAVEL: &str = "VERTICELAB_AVALIADOR_ALERTAS";
-/// Igual a app/avaliador.py: False até o PR 3. Enquanto for False, "rust" não tira o Python da avaliação.
-pub const RUST_PRONTO: bool = false;
+/// Igual a app/avaliador.py. Com True, "rust" tira o Python da avaliação e o laço do Rust roda (alertas_laco.rs).
+pub const RUST_PRONTO: bool = true;
 
 /// "python" ou "rust". Qualquer outro valor (ou vazio) é Python.
 pub fn escolhido(valor: &str) -> &'static str {
