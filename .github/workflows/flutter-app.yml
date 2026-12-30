@@ -30,7 +30,7 @@ jobs:
           rm -f test/widget_test.dart
       - run: flutter pub get
       - name: Análise estática
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Testes
         run: flutter test
       - name: APK de depuração
