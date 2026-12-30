@@ -18,6 +18,8 @@
   let compareFrom = '', compareTo = '', diff = null, comparing = false;
   // busy: chave em gravação, ou true nas outras ações.
   let busy = false, loading = true;
+  let query = '';
+  $: shown = items.filter((i) => !query.trim() || i.key.toLowerCase().includes(query.trim().toLowerCase()));
 
   async function load() {
     try {
@@ -35,11 +37,15 @@
     finally { loading = false; }
   }
 
-  async function save(item) {
-    busy = item.key;
+  // Um formulário, um Salvar: só grava o que mudou. Segredo em branco mantém o atual.
+  $: changed = items.filter((i) => i.secret ? (drafts[i.key] ?? '') !== '' : (drafts[i.key] ?? '') !== (i.value ?? ''));
+  async function saveAll() {
+    busy = 'all';
     try {
-      const r = await apiPost(`/api/env/${encodeURIComponent(item.key)}`, { value: drafts[item.key] ?? '' }, 'PUT');
-      onInfo(r.message);
+      for (const item of changed) {
+        await apiPost(`/api/env/${encodeURIComponent(item.key)}`, { value: drafts[item.key] ?? '' }, 'PUT');
+      }
+      onInfo(changed.length === 1 ? '1 variável salva.' : `${changed.length} variáveis salvas.`);
       await load();
     } catch (e) { onError(e.message); }
     finally { busy = false; }
@@ -94,31 +100,37 @@
 
 <div class="panel vl-glass env-panel">
   <div class="panel-head"><h3><KeyRound size={16} /> {$t('env.title')}</h3></div>
-  <p class="muted">{$t('env.help')}</p>
+  <p class="muted">Variáveis avançadas do servidor. Ajuste comum e segredo ficam separados; um Salvar só grava o que mudou. Chave que já tem cartão próprio, como GitHub e Cloudflare, se troca no cartão dela, não aqui.</p>
 
   {#if loading}<Loading text={$t('env.loading')} />{/if}
-  <div class="env-list">
-    {#each items as item (item.key)}
-      <div class="env-row">
-        <label class="env-name" for={`env-${item.key}`}>{item.key}</label>
-        {#if item.secret}
-          <input
-            id={`env-${item.key}`}
-            class="vl-input"
-            type="password"
-            autocomplete="new-password"
-            placeholder={item.has_value ? $t('env.savedEmpty') : $t('cred.noValue')}
-            bind:value={drafts[item.key]}
-          />
-        {:else}
-          <input id={`env-${item.key}`} class="vl-input" type="text" autocomplete="off" bind:value={drafts[item.key]} />
-        {/if}
-        <button class="vl-btn vl-btn-sm" disabled={busy} on:click={() => save(item)}>
-          {#if busy === item.key}<Loading inline />{:else}<Save size={14} />{/if} Salvar
-        </button>
-      </div>
+  <label class="search"><input class="vl-input" type="search" placeholder="Buscar variável" bind:value={query} aria-label="Buscar variável" /></label>
+  <form on:submit|preventDefault={saveAll}>
+    {#each [['Ajustes comuns', shown.filter((i) => !i.secret)], ['Segredos', shown.filter((i) => i.secret)]] as [title, group]}
+      {#if group.length}
+        <h4>{title}</h4>
+        <div class="env-list">
+          {#each group as item (item.key)}
+            <div class="env-row">
+              <label class="env-name" for={`env-${item.key}`}>{item.key}</label>
+              {#if item.secret}
+                <input id={`env-${item.key}`} class="vl-input" type="password" autocomplete="new-password"
+                  placeholder={item.has_value ? 'Salvo. Em branco mantém o atual.' : $t('cred.noValue')} bind:value={drafts[item.key]} />
+              {:else}
+                <input id={`env-${item.key}`} class="vl-input" type="text" autocomplete="off" bind:value={drafts[item.key]} />
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
     {/each}
-  </div>
+    <div class="apply-row save-row">
+      <button class="vl-btn vl-btn-primary" disabled={!!busy || !changed.length}>
+        {#if busy === 'all'}<Loading inline />{:else}<Save size={14} />{/if}
+        Salvar{changed.length ? ` (${changed.length})` : ''}
+      </button>
+      <span class="muted">{changed.length ? 'Há mudança ainda não salva.' : 'Nada mudou.'}</span>
+    </div>
+  </form>
 
   <div class="history">
     <h4>{$t('env.history')}</h4>
@@ -181,7 +193,7 @@
     <p class="muted">{$t('env.restartHelp')}</p>
     <div class="apply-row">
       <input class="vl-input" type="password" placeholder={$t('env.yourPassword')} autocomplete="current-password" bind:value={password} aria-label={$t('env.adminPassword')} />
-      <button class="vl-btn vl-btn-primary" disabled={busy || !target} on:click={cleanup}>{$t('env.restoreDefaults')}</button>
+      <button class="vl-btn vl-btn-danger" disabled={busy || !target} on:click={cleanup}>{$t('env.restoreDefaults')}</button>
     </div>
   </div>
 </div>
@@ -191,7 +203,9 @@
   .panel-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
   .muted { color: var(--vl-text-muted); font-size: 13px; margin: 0; }
   .env-list { display: flex; flex-direction: column; gap: 8px; }
-  .env-row { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  .env-row { display: grid; grid-template-columns: minmax(110px, 220px) minmax(0, 1fr); gap: 8px; align-items: center; }
+  .search .vl-input { width: 100%; }
+  .save-row { margin-top: 12px; }
   .env-name { font-family: var(--vl-mono, monospace); font-size: 13px; }
   .apply { border-top: 1px solid var(--vl-border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
   .apply h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; }

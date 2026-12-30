@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { ArrowUpCircle } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
-  import { batchBody, batchReview, defaultOn, selectable } from '../../../lib/batch-updates.js';
+  import { batchBody, batchReview, defaultOn, selectable, visibleRows } from '../../../lib/batch-updates.js';
   import Loading from '../../../components/Loading.svelte';
 
   export let onError = () => {};
@@ -16,7 +16,7 @@
   async function load() {
     failed = false; reviewing = false;
     try {
-      rows = (await api('/api/app-updates/batch')).apps;
+      rows = visibleRows((await api('/api/app-updates/batch')).apps);
       selected = rows.filter(defaultOn).map((r) => r.app);
       consent = [];
     } catch { failed = true; }
@@ -52,7 +52,7 @@
     <p class="muted">{$t('upall.none')}</p>
     <button class="vl-btn vl-btn-sm" type="button" on:click={load}>{$t('upall.checkAgain')}</button>
   {:else if !reviewing}
-    <p class="muted">{$t('upall.help')}</p>
+    <p class="muted">{$t('upall.help')} Só entra quem muda de versão de verdade; etiqueta igual, como latest para latest, fica fora.</p>
     <ul>
       {#each rows as row (row.app)}
         <li class:risk={row.unsafe.length}>

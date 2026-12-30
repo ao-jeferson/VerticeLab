@@ -2,6 +2,30 @@
 
 ## Não lançado
 
+## v4.12.0 — 30/12/2026
+
+Configurações arrumadas por intenção: um assunto, um lugar. Nenhuma função foi removida e o layout operacional continua o padrão.
+
+### Novidades
+- **Aparência dentro de Configurações:** tema, cor, densidade, papel de parede e widgets do Início moram juntos, sem duplicata.
+- **Apps sem linha repetida:** container e endereço publicado do mesmo app viram uma linha só, com busca.
+- **Rede e domínio juntos:** Cloudflare e mapa da rede local na mesma seção.
+- **Segurança:** usuários, chaves e variáveis avançadas, com segredos separados dos ajustes comuns e um Salvar só para o que mudou.
+- **Sistema fatiado:** Servidor, Disco e limpeza e Importar de outro servidor, sem o gavetão Administração.
+- **Zona de perigo isolada:** reiniciar, desligar e voltar ao estado inicial no fim, rotulados e com confirmação.
+
+### Correções
+- Atualizar apps não mostra mais etiqueta igual, como latest para latest, como versão nova.
+- Apps silenciados lista os apps reais para escolher.
+- Novo usuário nasce em português; notas de versão não repetem Próxima versão.
+- Busca nas listas longas de apps, cópia e variáveis; contagens explicadas na tela.
+
+### Antes de atualizar
+- Atualize pela tela Configurações > Servidor, como nas versões anteriores.
+
+### Limitações conhecidas
+- Capturas com dados reais do painel do dono ainda são a prova final depois da atualização.
+
 ## v4.11.0 — 30/12/2026
 
 Layout operacional denso como padrão do painel. Nada muda nos apps nem nos dados.

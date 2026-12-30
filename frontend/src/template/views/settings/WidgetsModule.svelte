@@ -15,7 +15,13 @@
   $: if ($widgets.data) list = $widgets.data.widgets;
   $: full = list.length >= ($widgets.data?.max_items ?? Infinity);
 
-  const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.kind === 'notes' ? w.title || $t('widgets.notes') : w.title || $t('widgets.container'));
+  const KIND_LABELS = { weather: 'Tempo', notes: 'Bloco de notas', tasks: 'Tarefas', pomodoro: 'Pomodoro', alerts: 'Alertas recentes', rates: 'Cotações', clock: 'Relógio', countdown: 'Contagem regressiva', vikunja: 'Tarefas do Vikunja', status: 'Container ou serviço' };
+  const label = (w) => {
+    if (w.kind === 'weather') return `Tempo em ${w.place?.name ?? ''}`.trim();
+    const title = (w.title || '').trim();
+    if (title && title.toLowerCase() !== 'vertice') return title;
+    return KIND_LABELS[w.kind] || title || w.kind;
+  };
   const icon = (w) => (w.kind === 'weather' ? CloudSun : w.kind === 'notes' ? StickyNote : Container);
 
   async function run(action) {
@@ -46,7 +52,7 @@
   <div class="head">
     <div>
       <h2 id="widgets-title">{$t('widgets.title')}</h2>
-      <p>{$t('widgets.help')}</p>
+      <p>{$t('widgets.help')} Ordem e remoção salvam na hora, sem botão Salvar. Este é o único lugar de organizar os widgets.</p>
     </div>
     <button type="button" class="vl-btn vl-btn-primary" disabled={busy || full} on:click={() => widgetsDialog.set({})}>
       <Plus size={15} /> Adicionar
@@ -78,7 +84,7 @@
   .hint { color: var(--vl-text-muted); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--vl-inset); font-size: 14px; }
-  li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   li.empty { justify-content: center; color: var(--vl-text-muted); background: none; }
   :global(.mobile-shell) .vl-icon-btn, :global(.mobile-shell) .vl-btn { min-height: 44px; min-width: 44px; }
 </style>

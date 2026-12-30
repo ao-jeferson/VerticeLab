@@ -20,7 +20,8 @@
   import OptionalToolsModule from './settings/OptionalToolsModule.svelte';
   import ImportModule from './settings/ImportModule.svelte';
   import AppUpdatesAllModule from './settings/AppUpdatesAllModule.svelte';
-  import { SETTINGS_SECTIONS, SETTINGS_GROUPS } from '../settings-sections.js';
+  import AppearanceView from './AppearanceView.svelte';
+  import { SETTINGS_SECTIONS, SETTINGS_GROUPS, SETTINGS_ALIASES } from '../settings-sections.js';
   import { settingsSection } from '../store.js';
 
   let users = [];
@@ -50,7 +51,8 @@
     if (rest.length) list.push({ title: 'Outros', sections: rest });
     return list.filter((g) => g.sections.length);
   })();
-  $: current = sections.some((s) => s.id === $settingsSection) ? $settingsSection : 'geral';
+  $: wanted = SETTINGS_ALIASES[$settingsSection] ?? $settingsSection;
+  $: current = sections.some((s) => s.id === wanted) ? wanted : 'geral';
 
   function open(id) {
     err = '';
@@ -92,7 +94,10 @@
         <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
       {:else if current === 'servicos'}
         <ServicesModule />
+      {:else if current === 'aparencia'}
+        <AppearanceView embedded />
       {:else if current === 'rede'}
+        <CloudflareModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <NetworkDiagramModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'widgets'}
         <WidgetsModule onError={(m) => (err = m)} />
@@ -106,14 +111,18 @@
         <BackupModule />
       {:else if current === 'atualizar-apps'}
         <AppUpdatesAllModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
-      {:else if current === 'variaveis'}
-        <CloudflareModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+      {:else if current === 'chaves'}
         <CredentialsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
-      {:else if current === 'administracao'}
-        <HostModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+      {:else if current === 'servidor'}
+        <HostModule part="servidor" onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+      {:else if current === 'armazenamento'}
+        <HostModule part="armazenamento" onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+      {:else if current === 'perigo'}
+        <p class="danger-note" role="note">Ações que interrompem o servidor ou apagam a configuração. Cada uma pede senha ou confirmação escrita.</p>
+        <HostModule part="perigo" onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <ResetModule onError={(m) => (err = m)} />
-      {:else if current === 'avancadas'}
+      {:else if current === 'importar'}
         <ImportModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {/if}
     </div>
@@ -126,7 +135,7 @@
   .page-header p { margin: 4px 0 0; font-size: 13px; color: var(--vl-text-muted); }
   .settings-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: start; }
   .sections { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--vl-radius-lg); position: sticky; top: 84px; }
-  .sections button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--vl-text-muted); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer; }
+  .sections button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--vl-text-muted); font: inherit; font-size: 14px; text-align: left; white-space: normal; cursor: pointer; min-height: 40px; }
   .group-title { margin: 10px 12px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--vl-text-muted); }
   .group-title:first-child { margin-top: 2px; }
   .sections button:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
@@ -134,6 +143,7 @@
   .section-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .settings-error { color: var(--vl-red); margin: 0; font-size: 13px; }
   .settings-info { color: var(--vl-green); margin: 0; font-size: 13px; }
+  .danger-note { margin: 0; padding: 12px 14px; border: 1px solid var(--vl-red); border-radius: var(--vl-radius-lg); color: var(--vl-red); font-size: 13px; }
   @media (max-width: 900px) {
     .settings-layout { grid-template-columns: minmax(0, 1fr); }
     .sections { position: static; flex-direction: row; overflow-x: auto; }

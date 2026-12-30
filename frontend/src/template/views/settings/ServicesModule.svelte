@@ -1,10 +1,9 @@
 <script>
   import { t } from '../../../lib/i18n.js';
   import { statusLabel } from '../../../lib/apps.js';
-  import { Eye, EyeOff, Container, SlidersHorizontal } from 'lucide-svelte';
+  import { Eye, EyeOff, Container, Search } from 'lucide-svelte';
   import { containers, routes } from '../../../lib/live.js';
   import { prefs, toggleHidden, setGroup } from '../../../lib/prefs.js';
-  import { widgetsDialog } from '../../store.js';
   import { api, apiPost } from '../../../lib/api.js';
   import { onMount } from 'svelte';
   import { splitPlatform } from '../../../lib/stacks.js';
@@ -36,11 +35,21 @@
   let groupDraft = {};
 
   $: platform = splitPlatform($containers.data?.containers ?? []);
-  // Itens: containers dos apps (pelo nome) e serviços publicados (pelo nome do roteador).
-  $: items = [
-    ...platform.others.map((c) => ({ key: `c:${c.name}`, name: c.name, kind: 'Container', status: c.status, sub: c.project })),
-    ...($routes.data?.routes ?? []).map((r) => ({ key: `s:${r.name}`, name: r.name, kind: 'Serviço', status: r.ok ? 'online' : 'indisponível', sub: r.host })),
-  ];
+  // Um app, uma linha: container e endereço publicado do mesmo nome viram um item só.
+  let query = '';
+  $: items = (() => {
+    const byName = new Map();
+    for (const c of platform.others) {
+      byName.set(c.name, { key: `c:${c.name}`, name: c.name, kind: 'Container', status: c.status, sub: c.project, route: '' });
+    }
+    for (const r of $routes.data?.routes ?? []) {
+      const found = byName.get(r.name);
+      if (found) { found.kind = 'Container e endereço'; found.route = r.host; }
+      else byName.set(r.name, { key: `s:${r.name}`, name: r.name, kind: 'Endereço publicado', status: r.ok ? 'online' : 'indisponível', sub: r.host, route: r.host });
+    }
+    const q = query.trim().toLowerCase();
+    return [...byName.values()].filter((i) => !q || `${i.name} ${i.kind} ${i.sub ?? ''} ${i.route}`.toLowerCase().includes(q));
+  })();
   $: groups = [...new Set(Object.values($prefs.groups))].sort();
   $: grouped = groups.map((g) => ({ group: g, items: items.filter((i) => $prefs.groups[i.key] === g) }));
   $: ungrouped = items.filter((i) => !$prefs.groups[i.key]);
@@ -54,7 +63,9 @@
 
 <div class="panel vl-glass wide">
   <div class="panel-head"><h3><Container size={16} /> {$t('services.title')}</h3></div>
-  <p class="muted">{$t('services.help')}</p>
+  <p class="muted">{$t('services.help')} Cada app aparece uma vez só, mesmo tendo container e endereço publicado. Ocultar e agrupar salvam na hora, sem botão Salvar.</p>
+  <label class="search"><Search size={15} /><input class="vl-input" type="search" placeholder="Buscar app ou serviço" bind:value={query} aria-label="Buscar app ou serviço" /></label>
+  <p class="muted">{items.length} {items.length === 1 ? 'item' : 'itens'}{query ? ' na busca' : ''}.</p>
 
   <div class="item-table">
     {#if platform.stack}
@@ -105,10 +116,6 @@
     </div>
   {/if}
 
-  <div class="widgets">
-    <span class="muted">{$t('services.widgetsHelp')}</span>
-    <button class="vl-btn vl-btn-sm" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> {$t('services.organize')}</button>
-  </div>
 </div>
 
 <style>
@@ -128,7 +135,7 @@
   .item-main { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
   .item-actions { display: flex; gap: 6px; align-items: center; }
   .vl-input.small { width: 130px; }
-  .widgets { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .search { display: flex; align-items: center; gap: 8px; } .search .vl-input { flex: 1; min-width: 0; }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .item-main { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
   :global(.mobile-shell) .item-actions { flex: 1 1 100%; min-width: 0; }

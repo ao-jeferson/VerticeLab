@@ -20,6 +20,7 @@
   import ServersModule from './ServersModule.svelte';
   import SettingsBlock from './SettingsBlock.svelte';
 
+  export let part = 'servidor';
   export let onError = () => {};
   export let onInfo = () => {};
 
@@ -105,6 +106,13 @@
 
   function ask(action) { asking = action; dialogError = ''; }
 
+  async function saveIdentity() {
+    if (hostname.trim() !== host.hostname) {
+      if (!await act('identity', '/api/host/hostname', { hostname: hostname.trim() }, 'PUT')) return;
+    }
+    if (timezone.trim() !== host.timezone) await act('identity', '/api/host/timezone', { timezone: timezone.trim() }, 'PUT');
+  }
+
   // Enquanto o painel troca de versão, a tela fica travada com o progresso até o servidor voltar.
   // Durante a troca o painel some por instantes: a leitura falha e tenta de novo sem perder o estado.
   const PAINEL_ESPERA_MAX = 20 * 60 * 1000;
@@ -189,25 +197,23 @@
     <div class="row"><button class="vl-btn" on:click={() => { loading = true; load(); }}>Tentar de novo</button></div>
   </div>
 {:else}
+{#if part === 'servidor'}
   <SettingsBlock title={$t('host.server')} hint="Nome e fuso horário do servidor, como aparecem no painel e nas notificações.">
     <svelte:fragment slot="icon"><Server size={16} /></svelte:fragment>
     <p class="muted">{host.os} · kernel {host.kernel}</p>
-    <form class="field" on:submit|preventDefault={() => act('hostname', '/api/host/hostname', { hostname }, 'PUT')}>
-      <label for="host-name">{$t('host.serverName')}</label>
-      <div class="row">
+    <form on:submit|preventDefault={saveIdentity}>
+      <div class="field">
+        <label for="host-name">{$t('host.serverName')}</label>
         <input id="host-name" class="vl-input grow" bind:value={hostname} maxlength="63" autocomplete="off" spellcheck="false" />
-        <button class="vl-btn" disabled={!!busy || !hostname.trim() || hostname.trim() === host.hostname}>
-          {#if busy === 'hostname'}<Loading inline />{/if} Salvar
-        </button>
       </div>
-    </form>
-    <form class="field" on:submit|preventDefault={() => act('timezone', '/api/host/timezone', { timezone }, 'PUT')}>
-      <label for="host-zone">{$t('host.timezone')}</label>
-      <div class="row">
+      <div class="field">
+        <label for="host-zone">{$t('host.timezone')}</label>
         <input id="host-zone" class="vl-input grow" list="host-zones" bind:value={timezone} autocomplete="off" spellcheck="false" />
         <datalist id="host-zones">{#each ZONES as z}<option value={z}></option>{/each}</datalist>
-        <button class="vl-btn" disabled={!!busy || !timezone.trim() || timezone.trim() === host.timezone}>
-          {#if busy === 'timezone'}<Loading inline />{/if} Salvar
+      </div>
+      <div class="row">
+        <button class="vl-btn vl-btn-primary" disabled={!!busy || !hostname.trim() || !timezone.trim() || (hostname.trim() === host.hostname && timezone.trim() === host.timezone)}>
+          {#if busy === 'identity'}<Loading inline />{/if} Salvar nome e fuso
         </button>
       </div>
     </form>
@@ -249,18 +255,20 @@
     {/if}
   </SettingsBlock>
 
-  <SystemServicesModule onDone={() => load(true)} />
+{/if}
+  {#if part === 'armazenamento'}<SystemServicesModule onDone={() => load(true)} />{/if}
 
-  <DiskUsageModule />
+  {#if part === 'armazenamento'}<DiskUsageModule />{/if}
 
-  <DockerSpaceModule onDone={() => load(true)} />
-  <CleanupModule onDone={() => load(true)} />
+  {#if part === 'armazenamento'}<DockerSpaceModule onDone={() => load(true)} />{/if}
+  {#if part === 'armazenamento'}<CleanupModule onDone={() => load(true)} />{/if}
 
-  <HostTuningModule onDone={() => load(true)} />
+  {#if part === 'armazenamento'}<HostTuningModule onDone={() => load(true)} />{/if}
 
-  <HostStorageModule onDone={() => load(true)} />
-  <UnionModule onDone={() => load(true)} />
+  {#if part === 'armazenamento'}<HostStorageModule onDone={() => load(true)} />{/if}
+  {#if part === 'armazenamento'}<UnionModule onDone={() => load(true)} />{/if}
 
+{#if part === 'perigo'}
   <SettingsBlock title={$t('host.power')} hint="Reinicia ou desliga o servidor. Pede a senha antes.">
     <svelte:fragment slot="icon"><Power size={16} /></svelte:fragment>
     <div class="row">
@@ -268,8 +276,9 @@
       <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('shutdown')}>{$t('host.shutdownServerShort')}</button>
     </div>
   </SettingsBlock>
+{/if}
 
-  {#if panel}
+  {#if part === 'servidor' && panel}
     <SettingsBlock title={$t('host.updateVerticelabShort')} hint="Versão em uso e a mais nova. A troca volta sozinha se der errado.">
       <svelte:fragment slot="icon"><Download size={16} /></svelte:fragment>
       <p>{$t('host.inUse')} <strong>{panel.versao}</strong>{#if panel.ultima} · última: <strong>{panel.ultima.tag}</strong>{/if}</p>
@@ -316,17 +325,17 @@
     </SettingsBlock>
   {/if}
 
-  <CertsPortsModule />
+  {#if part === 'servidor'}<CertsPortsModule />{/if}
 
-  <OrphansModule />
+  {#if part === 'armazenamento'}<OrphansModule />{/if}
 
-  <LogsSizeModule />
+  {#if part === 'armazenamento'}<LogsSizeModule />{/if}
 
-  <ChecksModule />
+  {#if part === 'armazenamento'}<ChecksModule />{/if}
 
-  <ServersModule />
+  {#if part === 'servidor'}<ServersModule />{/if}
 
-  <ReleaseNotesModule />
+  {#if part === 'servidor'}<ReleaseNotesModule />{/if}
 
   {#if atualizandoPainel}
     <div class="troca-painel" role="alertdialog" aria-modal="true" aria-busy="true" aria-live="polite" aria-labelledby="troca-painel-titulo">
@@ -343,7 +352,7 @@
     <PasswordDialog {...CONFIRM[asking]} busy={!!busy} error={dialogError} onConfirm={confirm} onCancel={() => (asking = '')} />
   {/if}
 
-  <div class="panel vl-glass">
+  {#if part === 'servidor'}<div class="panel vl-glass">
     <div class="panel-head"><h3><ScrollText size={16} /> {$t('host.actionLog')}</h3></div>
     {#if host.audit.length}
       <ul class="audit">
@@ -352,7 +361,7 @@
         {/each}
       </ul>
     {:else}<p class="muted">{$t('host.noActions')}</p>{/if}
-  </div>
+  </div>{/if}
 {/if}
 
 <style>
