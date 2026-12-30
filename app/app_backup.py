@@ -500,6 +500,27 @@ def status() -> dict:
         return {"job": dict(_job, run=None) if _job else None, "queue": [j["app"] for j in _queue]}
 
 
+def _publica_job() -> None:
+    """Grava no arquivo de estado o que roda agora, para o Rust ler o que pausa. Some quando a operação termina.
+
+    Processos separados não veem a memória um do outro: por isso vai no arquivo, com escrita atômica.
+    """
+    with _wake:
+        job = _job
+    dados = None if job is None else {
+        "app": job["app"], "kind": job["kind"], "phase": job["phase"], "pauses": list(job.get("pauses", [])),
+    }
+    try:
+        _update(lambda s: s.update(job=dados))
+    except OSError as exc:
+        print(f"[backup] não gravou o andamento: {exc}", flush=True)
+
+
+def _limpa_job_interrompido() -> None:
+    """Um painel que reiniciou não tem operação rodando: o que ficou no arquivo foi interrompido."""
+    _update(lambda s: s.update(job=None))
+
+
 def is_busy(app: str) -> bool:
     """Há operação em andamento ou na fila que para ou altera este app."""
     with _wake:
@@ -519,6 +540,7 @@ def phase(text: str) -> None:
         if _job:
             _job["phase"] = text
             _job["percent"] = None  # Cada etapa começa sem porcentagem até informar uma.
+    _publica_job()
 
 
 def progress(percent: int | None) -> None:
@@ -536,6 +558,7 @@ def _worker() -> None:
                 _wake.wait()
             _job = _queue.popleft()
             job = _job
+        _publica_job()
         try:
             recover()  # Só há o que recuperar se a operação anterior não conseguiu se desfazer.
             job["run"]()
@@ -545,6 +568,7 @@ def _worker() -> None:
         finally:
             with _wake:
                 _job = None
+            _publica_job()
 
 
 # ---------- parar e religar ----------
@@ -556,6 +580,7 @@ def _stop(app: str, paths: list[str], containers: list[dict]) -> list[str]:
     with _wake:
         if _job:
             _job["pauses"] = sorted({app_folders.app_of(c) for c in order})
+    _publica_job()
     _update(lambda s: s.update(journal={"app": app, "stopped": ids, "undo": None}))
     client = docker.from_env(timeout=STOP_TIMEOUT * 3)
     for container_id in reversed(ids):
@@ -1071,6 +1096,7 @@ def _scheduler() -> None:
         try:
             host_helper.remove_leftovers()
             recover()
+            _limpa_job_interrompido()
             break
         except Exception as exc:
             print(f"[backup] recuperação falhou, nova tentativa em 30 s: {type(exc).__name__}: {exc}", flush=True)
