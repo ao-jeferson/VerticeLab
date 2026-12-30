@@ -29,6 +29,8 @@ jobs:
           # O flutter create traz um teste de exemplo que não existe neste app.
           rm -f test/widget_test.dart
       - run: flutter pub get
+      - name: Análise estática
+        run: flutter analyze
       - name: Testes
         run: flutter test
       - name: APK de depuração
