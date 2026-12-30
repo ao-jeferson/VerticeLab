@@ -169,3 +169,32 @@ def unmount(actor: str, target: str) -> None:
         actor, "desfazer união",
         lambda: host_admin._on_host(UNMOUNT_SCRIPT, target, timeout=60).strip() and target,
     )
+
+
+def candidates(volumes: list[dict], unions: list[dict]) -> list[dict]:
+    """Lista os volumes do host e diz, para cada um, se pode entrar numa união e por quê. Só leitura."""
+    in_union = {src for u in unions for src in u["sources"]}
+    rows = []
+    for v in volumes:
+        reasons = []
+        if not any(_under(v["mount"], root) for root in ALLOWED_ROOTS):
+            reasons.append("fora de /srv e /mnt (sistema e apps ficam de fora)")
+        if v["fs"] not in BRANCH_FS:
+            reasons.append(f"sistema de arquivos {v['fs']} não é unido")
+        if v.get("read_only"):
+            reasons.append("somente leitura")
+        if v["mount"] in in_union:
+            reasons.append("já faz parte de uma união")
+        rows.append({
+            "mount": v["mount"], "fs": v["fs"], "disks": v["disks"],
+            "total_gb": v["total_gb"], "used_gb": v["used_gb"], "percent": v["percent"],
+            "eligible": not reasons, "reasons": reasons,
+        })
+    return rows
+
+
+def candidate_list() -> dict:
+    """Entrada da tela: volumes candidatos, uniões existentes e o que ainda falta para executar."""
+    unions = state()["unions"]
+    rows = candidates(host_disks.host_volumes(), unions)
+    return {"volumes": rows, "unions": unions}

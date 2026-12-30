@@ -306,6 +306,15 @@ class UnionUnmount(HostConfirm):
     target: str
 
 
+@router.get("/api/host/union/candidates")
+def host_union_candidates(request: Request):
+    _require_admin(request)
+    try:
+        return host_union.candidate_list()
+    except host_admin.HostError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
 @router.get("/api/host/union")
 def host_union_state(request: Request):
     _require_admin(request)
