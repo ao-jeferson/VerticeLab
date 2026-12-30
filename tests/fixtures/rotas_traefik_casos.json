@@ -1,0 +1,118 @@
+{
+ "rotas": [
+  {
+   "nome": "lista do Traefik",
+   "routers": [
+    {
+     "name": "nextcloud@docker",
+     "rule": "Host(`nc.exemplo.lan`)",
+     "provider": "docker",
+     "middlewares": [
+      "nextcloud-ratelimit@docker",
+      "nextcloud-geoblock@docker"
+     ]
+    },
+    {
+     "name": "wiki@docker",
+     "rule": "Host(`wiki.exemplo.lan`) && PathPrefix(`/w`)",
+     "provider": "docker",
+     "middlewares": []
+    },
+    {
+     "name": "redirect-https@docker",
+     "rule": "HostRegexp(`{host:.+}`)",
+     "provider": "docker"
+    },
+    {
+     "name": "painel@file",
+     "rule": "Host(`painel.exemplo.lan`)",
+     "provider": "file"
+    },
+    {
+     "name": "vaultwarden@docker",
+     "rule": "Host(`vw.exemplo.lan`)",
+     "provider": "docker",
+     "middlewares": [
+      "outro@docker"
+     ]
+    },
+    {
+     "name": "sem-regra@docker",
+     "provider": "docker"
+    }
+   ],
+   "esperado": [
+    {
+     "name": "nextcloud",
+     "host": "nc.exemplo.lan",
+     "url": "https://nc.exemplo.lan",
+     "rule": "Host(`nc.exemplo.lan`)",
+     "ratelimit": true,
+     "geoblock": true
+    },
+    {
+     "name": "wiki",
+     "host": "wiki.exemplo.lan",
+     "url": "https://wiki.exemplo.lan",
+     "rule": "Host(`wiki.exemplo.lan`) && PathPrefix(`/w`)",
+     "ratelimit": false,
+     "geoblock": false
+    },
+    {
+     "name": "vaultwarden",
+     "host": "vw.exemplo.lan",
+     "url": "https://vw.exemplo.lan",
+     "rule": "Host(`vw.exemplo.lan`)",
+     "ratelimit": false,
+     "geoblock": false
+    }
+   ]
+  }
+ ],
+ "resposta": [
+  {
+   "codigo": 0,
+   "esperado": false
+  },
+  {
+   "codigo": 200,
+   "esperado": true
+  },
+  {
+   "codigo": 204,
+   "esperado": true
+  },
+  {
+   "codigo": 301,
+   "esperado": true
+  },
+  {
+   "codigo": 302,
+   "esperado": true
+  },
+  {
+   "codigo": 399,
+   "esperado": true
+  },
+  {
+   "codigo": 401,
+   "esperado": true
+  },
+  {
+   "codigo": 403,
+   "esperado": true
+  },
+  {
+   "codigo": 404,
+   "esperado": false
+  },
+  {
+   "codigo": 500,
+   "esperado": false
+  },
+  {
+   "codigo": 503,
+   "esperado": false
+  }
+ ]
+}

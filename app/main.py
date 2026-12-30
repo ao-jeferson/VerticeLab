@@ -947,27 +947,11 @@ async def _build_routes():
         async with httpx.AsyncClient(timeout=3.0) as client:
             resp = await client.get(f"{TRAEFIK_API_URL}/api/http/routers")
             resp.raise_for_status()
-            routers = [r for r in resp.json() if r.get("provider") == "docker"]
+            routers = resp.json()
 
-        routes = []
-        tasks = []
-        for r in routers:
-            rule = r.get("rule", "")
-            m = re.search(r"Host\(`([^`]+)`\)", rule)
-            if not m:
-                continue  # Regra interna, como o redirecionamento para HTTPS: não é um app.
-            host = m.group(1)
-            url = f"https://{host}" if host else ""
-            app_name = r.get("name", "").split("@")[0]
-            routes.append({
-                "name": app_name,
-                "host": host,
-                "url": url,
-                "rule": rule,
-                "ratelimit": any(str(m).split("@")[0] == f"{app_name}-ratelimit" for m in r.get("middlewares", [])),
-                "geoblock": any(str(m).split("@")[0] == f"{app_name}-geoblock" for m in r.get("middlewares", [])),
-            })
-            tasks.append(_check_route_health(url) if url else asyncio.sleep(0, result={"ok": False, "code": 0}))
+        routes = app_route.from_routers(routers)
+        tasks = [_check_route_health(route["url"]) if route["url"] else asyncio.sleep(0, result={"ok": False, "code": 0})
+                 for route in routes]
 
         health_results = await asyncio.gather(*tasks)
         for route, h in zip(routes, health_results):
