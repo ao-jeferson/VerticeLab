@@ -1,0 +1,64 @@
+{
+ "conta-exemplo": [
+  {
+   "id": "488417ca72c6",
+   "kind": "countdown",
+   "span": 1,
+   "title": "Viagem",
+   "target": "2027-01-15T09:30"
+  },
+  {
+   "id": "14e37556b990",
+   "kind": "weather",
+   "span": 2,
+   "place": {
+    "name": "São Paulo",
+    "region": "SP",
+    "lat": -23.55,
+    "lon": -46.63
+   }
+  },
+  {
+   "id": "eb1d52293eb3",
+   "kind": "notes",
+   "span": 1,
+   "title": "Lista do dia",
+   "text": "Comprar pão\nLigar para o banco",
+   "rev": 1,
+   "updated_at": 1798634850.2347913,
+   "height": 300
+  },
+  {
+   "id": "a2268b2fe219",
+   "kind": "tasks",
+   "span": 1,
+   "title": "Tarefas",
+   "items": [
+    {
+     "id": "t1",
+     "text": "Pagar conta",
+     "done": false
+    },
+    {
+     "id": "t2",
+     "text": "Enviar nota",
+     "done": true
+    }
+   ]
+  },
+  {
+   "id": "182c370dcbb6",
+   "kind": "trello",
+   "span": 1,
+   "target": "0123456789abcdef01234567",
+   "title": "Quadro"
+  },
+  {
+   "id": "90bd95d31154",
+   "kind": "minecraft",
+   "span": 1,
+   "target": "mundo.exemplo.com:25565",
+   "title": "Servidor"
+  }
+ ]
+}

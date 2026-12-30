@@ -23,8 +23,12 @@ O painel, as rotas e as imagens de produção continuam como estão.
 
 Rust na frente, Python atrás. Passos, um PR por passo:
 1. [x] Repasse HTTP e WebSocket no Rust (`backend-rs/src/proxy.rs`), com testes; ainda não ligado.
-2. [ ] Sessão e permissões no Rust, com os casos de `tests/test_access.py`; caminho real, nunca Host.
+2. [x] Sessão e permissões no Rust (PR 346): `app/access_rules.json` é a fonte única; fixture de 233 casos.
+   Porte do armazenamento de widgets: `backend-rs/src/home_widgets.rs` (PR desta etapa), mesmo arquivo
+   `home-widgets.json`, testado com o fixture gerado pelo Python.
 3. [ ] Rotas de widgets do Início ligadas no Rust, com teste de paridade contra o Python.
+   Regra de escrita: enquanto o Python atende /api/widgets, só ele escreve o arquivo; o Rust só passa a
+   escrever quando o repasse deixar de mandar essas rotas ao Python (passo 4). Nunca os dois atendendo a mesma rota.
 4. [ ] Container com o Rust na frente e o Python atrás; `/api/health` e atualização pelo painel testados.
 5. [ ] Remover o Python dos widgets já servidos pelo Rust.
 
