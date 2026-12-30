@@ -3,6 +3,14 @@
 Fase 1 (inventário e plano). Nenhum código de comportamento foi trocado neste PR.
 O painel, as rotas e as imagens de produção continuam como estão.
 
+
+## 0. Decisão atual (Jeferson, 2026-12-30)
+
+Destino: **tudo o que hoje está em Python vira Rust**, sem exceção. Isso inclui a área (b)
+(alertas com MQTT, notificações push) e a área (c). A seção 2 abaixo descreve o estado de partida,
+não uma lista do que pode ficar em Python. Escolhas técnicas (crates) são decididas no PR de cada
+etapa e registradas ali. Se a extração de rotas do `main.py` não ajudar o porte, ir direto ao porte.
+
 ## 1. Estado atual (levantado em 2026-12-29)
 
 | Item | Quantidade / situação |
