@@ -30,10 +30,10 @@ mod publish;
 mod shortcuts;
 mod system;
 
-use auth::{Auth, SessionUser, SESSION_COOKIE, SESSION_TTL};
+use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
-    extract::{ConnectInfo, Extension, Path, Query, Request, State},
-    http::{header, HeaderMap, HeaderValue, StatusCode},
+    extract::{Extension, Path, Query, Request, State},
+    http::{header, HeaderMap, StatusCode},
     middleware::{self, Next},
     response::{
         sse::{Event, KeepAlive, Sse},
@@ -96,12 +96,15 @@ fn config_from_env() -> Config {
 
 #[tokio::main]
 async fn main() {
-    let auth = Arc::new(Auth::new(PathBuf::from(env_or("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))));
+    let data_dir = env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab");
+    let auth = Arc::new(Auth::new(
+        PathBuf::from(env_or("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json")),
+        PathBuf::from(env_or("VERTICELAB_SESSIONS_FILE", "/var/lib/verticelab/sessions.json")),
+    ));
     if let Err(e) = auth.ensure_store() {
         eprintln!("aviso: não foi possível criar o usuário padrão: {e}");
     }
     let catalog = Catalog::load(&PathBuf::from(env_or("CATALOG_FILE", "data/catalogo.json")));
-    let data_dir = env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab");
     let state = AppState {
         widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir).join("home-widgets.json"))),
         upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),
@@ -114,10 +117,6 @@ async fn main() {
 
     let app = Router::new()
         .route("/api/health", get(health))
-        .route("/api/auth/login", post(auth_login))
-        .route("/api/auth/me", get(auth_me))
-        .route("/api/auth/logout", post(auth_logout))
-        .route("/api/auth/password", post(auth_password))
         .route("/api/system", get(system_metrics))
         .route("/api/storage", get(storage))
         .route("/api/containers", get(list_containers))
@@ -208,64 +207,8 @@ async fn health(State(st): State<AppState>) -> impl IntoResponse {
 
 // ---------- autenticação ----------
 
-#[derive(Deserialize)]
-struct LoginReq {
-    username: String,
-    password: String,
-}
-
-#[derive(Deserialize)]
-struct PasswordReq {
-    current: String,
-    new: String,
-}
-
-async fn auth_login(State(st): State<AppState>, ConnectInfo(addr): ConnectInfo<SocketAddr>, Json(req): Json<LoginReq>) -> Response {
-    let ip = addr.ip();
-    let username = req.username.trim().to_string();
-    if st.auth.is_locked(ip) {
-        return err(StatusCode::TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde 5 minutos.");
-    }
-    let Some((user, must_change)) = st.auth.check_credentials(&username, &req.password) else {
-        st.auth.register_failure(ip);
-        return err(StatusCode::UNAUTHORIZED, "Usuário ou senha inválidos.");
-    };
-    st.auth.clear_failures(ip);
-    let token = st.auth.create_session(&user);
-    let cookie = format!("{SESSION_COOKIE}={token}; Max-Age={}; Path=/; HttpOnly; SameSite=Strict", SESSION_TTL.as_secs());
-    let mut res = Json(json!({"username": user, "must_change_password": must_change})).into_response();
-    if let Ok(v) = HeaderValue::from_str(&cookie) {
-        res.headers_mut().insert(header::SET_COOKIE, v);
-    }
-    res
-}
-
-async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    let user = session_token(&headers).and_then(|t| st.auth.user_from_token(&t));
-    match user {
-        Some(u) => Json(json!({"username": u.username, "must_change_password": u.must_change_password})).into_response(),
-        None => err(StatusCode::UNAUTHORIZED, "Não autenticado."),
-    }
-}
-
-async fn auth_logout(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Some(t) = session_token(&headers) {
-        st.auth.destroy_session(&t);
-    }
-    let mut res = Json(json!({"status": "logged_out"})).into_response();
-    let cookie = format!("{SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict");
-    if let Ok(v) = HeaderValue::from_str(&cookie) {
-        res.headers_mut().insert(header::SET_COOKIE, v);
-    }
-    res
-}
-
-async fn auth_password(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(req): Json<PasswordReq>) -> Response {
-    match st.auth.change_password(&user.username, &req.current, &req.new, &user.token) {
-        Ok(()) => Json(json!({"status": "saved", "message": "Senha alterada com sucesso. Outras sessões foram encerradas."})).into_response(),
-        Err(msg) => err(StatusCode::BAD_REQUEST, msg),
-    }
-}
+// Login, logout, /me e troca de senha ficam no Python (dono único das sessões e do segundo fator).
+// O Rust só lê as sessões gravadas por ele, pelo middleware require_session.
 
 // ---------- Authelia (login único, só com domínio) ----------
 

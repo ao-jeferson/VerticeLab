@@ -67,6 +67,47 @@ jobs:
           direto=$(node check.js 8000); pela_frente=$(node check.js 8100)
           echo "direto: $direto"; echo "pela frente: $pela_frente"
           test "$direto" = "$pela_frente"
+      - name: "Login completo pela frente (Rust repassa, Python decide)"
+        run: |
+          set -eu
+          base=http://127.0.0.1:8100
+          senha_admin='senha-ci-admin-12345'
+          senha_comum='senha-ci-comum-12345'
+          j() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+          codigo() { curl -s -o /tmp/resp.json -w '%{http_code}' "$@"; }
+          # 1. Cria o administrador pelo assistente (rota pública, repassada ao Python)
+          c=$(codigo -c /tmp/admin.jar -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"admin\",\"password\":\"$senha_admin\"}" "$base/api/setup/account")
+          echo "criar administrador: $c"; test "$c" = "200"
+          # 2. Login do administrador: cookie vem do Python, validado pelo Rust
+          c=$(codigo -c /tmp/admin.jar -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"admin\",\"password\":\"$senha_admin\"}" "$base/api/auth/login")
+          echo "login admin: $c"; test "$c" = "200"
+          c=$(codigo -b /tmp/admin.jar "$base/api/auth/me")
+          echo "me admin: $c $(j 'd["username"]' < /tmp/resp.json)"; test "$c" = "200"
+          # 3. Administrador cria uma conta comum
+          c=$(codigo -b /tmp/admin.jar -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"comum\",\"password\":\"$senha_comum\",\"role\":\"user\"}" "$base/api/users")
+          echo "criar conta comum: $c"; test "$c" = "200"
+          # 4. Conta comum: entra, mas rota só de administrador é bloqueada pelo Rust (403)
+          c=$(codigo -c /tmp/comum.jar -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"comum\",\"password\":\"$senha_comum\"}" "$base/api/auth/login")
+          echo "login comum: $c"; test "$c" = "200"
+          c=$(codigo -b /tmp/comum.jar "$base/api/users")
+          echo "GET /api/users como comum: $c"; test "$c" = "403"
+          c=$(codigo -b /tmp/comum.jar "$base/api/containers")
+          echo "GET /api/containers como comum: $c"; test "$c" != "403"
+          # 5. Logout da conta comum: a sessão deixa de valer nos dois backends
+          c=$(codigo -b /tmp/comum.jar -c /tmp/comum.jar -X POST "$base/api/auth/logout")
+          echo "logout comum: $c"; test "$c" = "200"
+          c=$(codigo -b /tmp/comum.jar "$base/api/widgets")
+          echo "widgets depois do logout: $c"; test "$c" = "401"
+          # 6. Administrador continua com acesso à rota restrita
+          c=$(codigo -b /tmp/admin.jar "$base/api/users")
+          echo "GET /api/users como admin: $c"; test "$c" = "200"
+          # 7. Mesma sessão do administrador vale direto no Python (8000)
+          c=$(codigo -b /tmp/admin.jar http://127.0.0.1:8000/api/auth/me)
+          echo "me admin direto no Python: $c"; test "$c" = "200"
       - name: Logs em caso de falha
         if: failure()
         run: docker compose -f infra/docker-compose.yml --profile rust logs --tail 300
