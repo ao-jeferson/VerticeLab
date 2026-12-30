@@ -15,6 +15,8 @@ mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
 #[allow(dead_code)] // a rota /api/widgets/{id}/rates ainda não está ligada
+#[allow(dead_code)] // a rota do widget do GitHub ainda não está ligada
+mod github_release;
 mod rates;
 mod publish;
 mod shortcuts;
