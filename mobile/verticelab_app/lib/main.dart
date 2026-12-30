@@ -290,7 +290,13 @@ class _AppsPageState extends State<AppsPage> {
       appBar: AppBar(
         title: const Text('Apps'),
         actions: [
-          TextButton(onPressed: _signOut, child: const Text('Sair')),
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => AlertsPage(api: widget.api)),
+            ),
+            child: const Text('Alertas'),
+          ),
+                    TextButton(onPressed: _signOut, child: const Text('Sair')),
         ],
       ),
       body: FutureBuilder<List<AppItem>>(
@@ -729,6 +735,104 @@ class _AppVersionsPageState extends State<AppVersionsPage> {
           );
         },
       ),
+    );
+  }
+}
+
+
+/// Alertas: os que estão acontecendo agora e o histórico recente. Só leitura.
+class AlertsPage extends StatefulWidget {
+  final VerticeApi api;
+  const AlertsPage({super.key, required this.api});
+
+  @override
+  State<AlertsPage> createState() => _AlertsPageState();
+}
+
+class _AlertsPageState extends State<AlertsPage> {
+  late Future<(List<AppAlert>, List<AppAlert>)> _data = _load();
+
+  Future<(List<AppAlert>, List<AppAlert>)> _load() async {
+    final now = await widget.api.alertsNow();
+    final history = await widget.api.alertHistory();
+    return (now, history);
+  }
+
+  void _retry() => setState(() => _data = _load());
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Alertas')),
+      body: FutureBuilder<(List<AppAlert>, List<AppAlert>)>(
+        future: _data,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snap.hasError) {
+            final error = snap.error;
+            return _ErrorBox(
+              message: error is ApiException ? error.message : 'Não deu para ler os alertas agora.',
+              onRetry: _retry,
+            );
+          }
+          final (now, history) = snap.data!;
+          if (now.isEmpty && history.isEmpty) {
+            return const Center(child: Text('Nenhum alerta. Tudo certo por aqui.'));
+          }
+          return ListView(
+            children: [
+              _SectionTitle('Agora'),
+              if (now.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Text('Nenhum alerta ativo.'),
+                )
+              else
+                for (final a in now) _AlertTile(alert: a),
+              _SectionTitle('Histórico recente'),
+              if (history.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Text('Sem alertas recentes.'),
+                )
+              else
+                for (final a in history) _AlertTile(alert: a),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(text, style: const TextStyle(fontWeight: FontWeight.bold)),
+    );
+  }
+}
+
+class _AlertTile extends StatelessWidget {
+  final AppAlert alert;
+  const _AlertTile({required this.alert});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Text(alert.text.isEmpty ? alert.kind : alert.text),
+      subtitle: Text(
+        '${alert.app.isEmpty ? '' : '${alert.app} · '}desde ${alert.started}'
+        '${alert.active ? '' : ' · encerrado em ${alert.ended}'}',
+      ),
+      trailing: alert.active ? const Text('ativo', style: TextStyle(color: Colors.orange)) : null,
     );
   }
 }
