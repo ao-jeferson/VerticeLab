@@ -262,6 +262,45 @@ class MirrorSpaceTest(unittest.TestCase):
         self.assertEqual(warning, "")
 
 
+class MirrorWithMediaTest(unittest.TestCase):
+    """Com mídia, a cópia externa leva os dois repositórios e o tamanho soma os dois.
+    Sem mídia, o caminho é o de hoje."""
+
+    STATE = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"},
+             "media": {"password": "senha-da-midia"}}
+
+    def test_sem_midia_nao_mexe_no_caminho_de_hoje(self):
+        state = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"}}
+        with mock.patch.object(app_backup, "_load", return_value=state), \
+                mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 1)) as space, \
+                mock.patch.object(app_backup, "_repository") as repo:
+            app_backup._mirror()
+        space.assert_called_once_with("/mnt/ext", "/srv/backup", "")
+        repo.return_value.sync_to.assert_called_once_with("/mnt/ext")
+
+    def test_copia_os_dois_repositorios_e_soma_o_espaco(self):
+        media = app_backup.media_location("/srv/backup")
+        with mock.patch.object(app_backup, "_load", return_value=self.STATE), \
+                mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 5 * app_backup.GIB)) as space, \
+                mock.patch.object(app_backup, "_repository") as repo, \
+                mock.patch.object(app_backup.kopia, "Repository") as other:
+            warning = app_backup._mirror()
+        space.assert_called_once_with("/mnt/ext", "/srv/backup", media)
+        repo.return_value.sync_to.assert_called_once_with("/mnt/ext")
+        other.assert_called_once_with(media, "senha-da-midia")
+        other.return_value.sync_to.assert_called_once_with("/mnt/ext/midia")
+        self.assertEqual(warning, "")
+
+    def test_aviso_quando_os_dois_nao_cabem(self):
+        with mock.patch.object(app_backup, "_load", return_value=self.STATE), \
+                mock.patch.object(app_backup, "mirror_space", return_value=(1 * app_backup.GIB, 5 * app_backup.GIB)), \
+                mock.patch.object(app_backup, "_repository") as repo, \
+                mock.patch.object(app_backup, "_log"):
+            warning = app_backup._mirror()
+        repo.assert_not_called()
+        self.assertIn("5.0 GB", warning)
+
+
 class MirrorPreviewTest(unittest.TestCase):
     def test_lists_apps_by_last_good_size_without_target(self):
         state = {"settings": {"mirror": "", "location": "/srv/backup"},
