@@ -9,7 +9,7 @@ FROM rust:1-slim-bookworm AS backend
 WORKDIR /src
 # As regras de acesso vêm de app/access_rules.json (include_str! em backend-rs/src/access.rs).
 COPY app/access_rules.json /app/access_rules.json
-COPY backend-rs/Cargo.toml ./
+COPY backend-rs/Cargo.toml backend-rs/Cargo.lock ./
 RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release --locked && rm -rf src
 COPY backend-rs/src ./src
 RUN touch src/main.rs && cargo build --release --locked
