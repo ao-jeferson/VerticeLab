@@ -36,7 +36,7 @@
             <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
             <span class="sg-text">
               <strong>{item.name}</strong>
-              <span class="sg-desc">{item.description}</span>
+              {#if item.description}<span class="sg-desc">{item.description}</span>{/if}
             </span>
           </button>
         {/each}
