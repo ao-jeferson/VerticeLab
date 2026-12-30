@@ -89,7 +89,7 @@
       <div class="panel vl-glass preview">
         <div class="panel-title preview-head"><span class="ttl"><ImageIcon size={16} /> Pré-visualização do painel</span> <span class="live"><Eye size={13} /> Ao vivo</span></div>
         <div class="preview-stage" style={activeUrl ? `background-image: url(${activeUrl})` : ''}>
-          <div class="preview-veil" style={`--blur: ${$themeState.blur}px`}></div>
+          <div class="preview-veil" style={`--blur: ${Math.round($themeState.blur * 0.6)}px`}></div>
           <div class="preview-content">
             <div class="preview-clock"><strong>{previewTime}</strong><span>{previewDate}</span></div>
             <div class="preview-tiles">
@@ -562,14 +562,15 @@
   .icon-sample.square { border-radius: 12px; }
   .icon-sample.round { border-radius: 50%; width: 32px; height: 32px; opacity: 0.6; }
 
+  .left-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
   .preview { padding: 16px; }
   .preview-head { display: flex; align-items: center; justify-content: space-between; }
   .preview-head .ttl { display: inline-flex; align-items: center; gap: 8px; }
   .live { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--vl-text-muted); border: 1px solid var(--vl-border); border-radius: 999px; padding: 2px 8px; }
-  .preview-stage { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #27272a, #18181b) center / cover; }
+  .preview-stage { position: relative; border-radius: 12px; overflow: hidden; min-height: 240px; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #27272a, #18181b) center / cover; }
   .preview-veil { position: absolute; inset: 0; background: var(--vl-veil); backdrop-filter: blur(var(--blur, 0px)); }
-  .preview-content { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; color: var(--vl-text); }
-  .preview-clock { text-align: center; display: grid; }
+  .preview-content { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 14px; color: var(--vl-text); }
+  .preview-clock { text-align: center; display: grid; gap: 2px; }
   .preview-clock strong { font-size: 28px; font-weight: 700; line-height: 1; }
   .preview-clock span { font-size: 12px; opacity: 0.85; }
   .preview-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
