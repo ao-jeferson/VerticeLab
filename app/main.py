@@ -3783,7 +3783,21 @@ def _frontend_index() -> FileResponse:
             status_code=503,
             detail="Front novo não compilado. Rode o build de frontend/ ou use /legado.",
         )
-    return FileResponse(index_file)
+    return FileResponse(index_file, headers={"Cache-Control": "no-cache"})
+
+
+# Arquivos da PWA que apontam para a versão atual: nunca presos em cache de
+# proxy/navegador, senão o painel instalado não enxerga a versão nova.
+# Assets com hash no nome, ao contrário, podem cachear para sempre.
+NO_CACHE_FILES = {"sw.js", "manifest.webmanifest", "index.html"}
+
+
+def _dist_file(candidate: Path) -> FileResponse:
+    if candidate.name in NO_CACHE_FILES:
+        return FileResponse(candidate, headers={"Cache-Control": "no-cache"})
+    if candidate.parent.name == "assets":
+        return FileResponse(candidate, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+    return FileResponse(candidate)
 
 
 @app.get("/")
@@ -4618,7 +4632,7 @@ def frontend_fallback(path: str):
     except ValueError:
         return JSONResponse({"detail": "Não encontrado."}, status_code=404)
     if candidate.is_file():
-        return FileResponse(candidate)
+        return _dist_file(candidate)
     if Path(path).suffix:
         return JSONResponse({"detail": "Não encontrado."}, status_code=404)
     return _frontend_index()
