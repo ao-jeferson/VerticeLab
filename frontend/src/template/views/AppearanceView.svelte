@@ -97,6 +97,11 @@
               <div class="preview-tile vl-glass"><span>Memória RAM</span><strong>46%</strong></div>
               <div class="preview-tile vl-glass"><span>Armazenamento</span><strong>68%</strong></div>
             </div>
+            <div class="preview-apps">
+              {#each ['Plex', 'Jellyfin', 'Pi-hole', 'Docker', 'Nextcloud'] as name}
+                <span class="preview-app vl-glass">{name}</span>
+              {/each}
+            </div>
           </div>
         </div>
       </div>
@@ -563,7 +568,7 @@
   .live { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--vl-text-muted); border: 1px solid var(--vl-border); border-radius: 999px; padding: 2px 8px; }
   .preview-stage { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #27272a, #18181b) center / cover; }
   .preview-veil { position: absolute; inset: 0; background: var(--vl-veil); backdrop-filter: blur(var(--blur, 0px)); }
-  .preview-content { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; color: #fff; }
+  .preview-content { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; color: var(--vl-text); }
   .preview-clock { text-align: center; display: grid; }
   .preview-clock strong { font-size: 28px; font-weight: 700; line-height: 1; }
   .preview-clock span { font-size: 12px; opacity: 0.85; }
@@ -571,4 +576,6 @@
   .preview-tile { background: var(--vl-surface); border-radius: 10px; padding: 8px; color: var(--vl-text); display: grid; gap: 2px; min-width: 0; }
   .preview-tile span { font-size: 11px; color: var(--vl-text-muted); overflow-wrap: break-word; }
   .preview-tile strong { font-size: 18px; }
+  .preview-apps { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .preview-app { background: var(--vl-surface); color: var(--vl-text); border-radius: 8px; padding: 4px 8px; font-size: 12px; }
 </style>
