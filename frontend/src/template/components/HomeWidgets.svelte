@@ -30,6 +30,14 @@
   // Uma leitura que falha zera data: sem isto, a nota sumiria enquanto a pessoa digita.
   let list = null;
   $: if ($widgets.data) list = $widgets.data.widgets;
+  // Lista de tarefas duplicada: se há mais de uma e alguma tem tarefas, a vazia some da tela (continua na conta, em Organizar).
+  $: shown = hideEmptyTaskDuplicates(list);
+  function hideEmptyTaskDuplicates(all) {
+    if (!all) return all;
+    const tasks = all.filter((w) => w.kind === 'tasks');
+    if (tasks.length < 2 || !tasks.some((w) => (w.items ?? []).length)) return all;
+    return all.filter((w) => w.kind !== 'tasks' || (w.items ?? []).length);
+  }
 
   // Reposicionar: entra com um toque longo (2 s) sobre o widget. Só nesse modo ele arrasta, para não
   // brigar com a digitação das notas e os cliques. Sai com "Pronto" ou Esc.
@@ -163,7 +171,7 @@
 
 <svelte:window on:keydown={onKey} on:click={(e) => { if (menu && !e.target.closest('.widget-menu')) closeMenu(); }} />
 
-{#if list?.length}
+{#if shown?.length}
   <div class="head">
     <h2>Widgets</h2>
     {#if arranging}<button type="button" class="done" on:click={stopArranging}>Pronto</button>{/if}
@@ -171,7 +179,7 @@
   </div>
   {#if saveError}<p role="alert">{saveError}</p>{/if}
   <div class="widgets">
-    {#each list as widget (widget.id)}
+    {#each shown as widget (widget.id)}
       <div class="cell" class:full={widget.span === 2} class:arranging class:dragging={dragId === widget.id}
         class:sized={heightOf(widget) > 0} style={heightOf(widget) > 0 ? `height: ${heightOf(widget)}px` : undefined}
         draggable={arranging} role={arranging ? 'listitem' : undefined} aria-label={arranging ? 'Widget, arraste para trocar de lugar' : undefined}
