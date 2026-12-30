@@ -164,3 +164,11 @@ class UnionRefusalTest(unittest.TestCase):
         result = host_union.plan(["/srv/disco2", "/srv/disco3"], "/srv/todos", unions=[])
         self.assertFalse(result["can_apply"])
         self.assertTrue(any("disco do sistema" in e for e in result["errors"]))
+
+
+class UnionVolumeShapeTest(unittest.TestCase):
+    def test_volume_sem_tamanho_nao_quebra_a_lista(self):
+        real_shape = {"mount": "/mnt/tmp-nao-existe", "source": "/dev/x", "fs": "ext4", "disks": ["x"], "read_only": False}
+        rows = host_union.candidates([real_shape], [])
+        self.assertEqual(rows[0]["mount"], "/mnt/tmp-nao-existe")
+        self.assertIsNone(rows[0]["total_gb"])

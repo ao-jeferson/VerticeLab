@@ -9,6 +9,7 @@ Nada aqui formata disco, apaga arquivo ou toca em volume de app.
 import hashlib
 import json
 import re
+import shutil
 
 import host_admin
 import host_disks
@@ -53,6 +54,19 @@ LIST_SCRIPT = f"""
 if command -v mergerfs >/dev/null 2>&1; then echo "mergerfs=1"; else echo "mergerfs=0"; fi
 grep -F "{MARKER}" /etc/fstab 2>/dev/null || true
 """
+
+
+def _usage(volume: dict) -> dict:
+    """Tamanho e uso do volume. host_volumes() não traz isso; lê do sistema de arquivos quando falta."""
+    if all(k in volume for k in ("total_gb", "used_gb", "percent")):
+        return volume
+    try:
+        du = shutil.disk_usage(volume["mount"])
+    except OSError:
+        return {**volume, "total_gb": None, "used_gb": None, "percent": None}
+    total = du.total / 1e9
+    return {**volume, "total_gb": round(total, 1), "used_gb": round(du.used / 1e9, 1),
+            "percent": round(du.used * 100 / du.total, 1) if du.total else None}
 
 
 def _valid_target(target: str) -> str:
@@ -118,9 +132,10 @@ def plan(branches: list[str], target: str, unions: list[dict] | None = None) -> 
             if bad or d.get("healthy") is False:
                 detail = ", ".join(f"{k} {v}" for k, v in bad.items()) or "SMART reprovado"
                 warnings.append(f"{d['name']} ({mount}) tem sinais de falha: {detail}. Um disco que falha leva os arquivos dele junto.")
+        u = _usage(volume)
         rows.append({
-            "mount": mount, "fs": volume["fs"], "disks": volume["disks"], "total_gb": volume["total_gb"],
-            "used_gb": volume["used_gb"], "percent": volume["percent"],
+            "mount": mount, "fs": volume["fs"], "disks": volume["disks"], "total_gb": u["total_gb"],
+            "used_gb": u["used_gb"], "percent": u["percent"],
             "smart": [{"name": d["name"], "state": d.get("state"), "healthy": d.get("healthy"),
                        "reallocated": d.get("reallocated"), "pending": d.get("pending"),
                        "uncorrectable": d.get("uncorrectable"), "temp_c": d.get("temp_c")} for d in disk_smart],
@@ -192,9 +207,10 @@ def candidates(volumes: list[dict], unions: list[dict]) -> list[dict]:
             reasons.append("somente leitura")
         if v["mount"] in in_union:
             reasons.append("já faz parte de uma união")
+        u = _usage(v)
         rows.append({
             "mount": v["mount"], "fs": v["fs"], "disks": v["disks"],
-            "total_gb": v["total_gb"], "used_gb": v["used_gb"], "percent": v["percent"],
+            "total_gb": u["total_gb"], "used_gb": u["used_gb"], "percent": u["percent"],
             "eligible": not reasons, "reasons": reasons,
         })
     return rows
