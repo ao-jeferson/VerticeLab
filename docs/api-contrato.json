@@ -7225,6 +7225,22 @@
         "summary": "Host Union State"
       }
     },
+    "/api/host/union/candidates": {
+      "get": {
+        "operationId": "host_union_candidates_api_host_union_candidates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Host Union Candidates"
+      }
+    },
     "/api/host/union/mount": {
       "post": {
         "operationId": "host_union_mount_api_host_union_mount_post",
