@@ -6,6 +6,15 @@ O painel, as rotas e as imagens de produção continuam como estão.
 
 ## 0a. Andamento do porte (atualizar a cada PR)
 
+- [x] Etapa 1 da migração (v4.13.0): harness de paridade HTTP no CI
+  (`scripts/paridade-http.py`, Python direto contra Rust na frente, status e
+  JSON inteiro com máscara de campo volátil); Swagger protegido em `/api/docs`
+  com descrições em inglês e português e backend de cada rota
+  (`docs/API.en.md`, `docs/API.pt-BR.md`); liberadas no Rust
+  `GET /api/containers`, `GET /api/shortcuts` e `GET /api/widgets`, somadas a
+  catálogo, volumes e SMART. Candidatas observadas pelo harness sem reprovar:
+  `/api/system`, `/api/host/release-notes`, `/api/widgets/places`.
+
 - [x] E2 fatia 1: rotas de widgets em `app/api/widgets.py` (PR 331)
 - [x] Porte Rust 1: cotações PTAX em `backend-rs/src/rates.rs` (lógica e testes; rota
   `/api/widgets/{id}/rates` ainda vai pelo Python até a fatia de widgets em Rust)

@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Harness de paridade HTTP: Python direto contra Rust na frente, rota a rota.
+
+Compara status e corpo JSON inteiro das duas respostas, com máscara para
+campo volátil (relógio, uso de CPU/memória, tempo ligado). Rota liberada é
+comparada como o dono usa: pela frente. Rota pendente é comparada com o
+cabeçalho X-VerticeLab-Paridade: rust, que só funciona com
+VERTICELAB_PARIDADE=1 no Rust (CI), para o Rust responder a rota que ainda
+não foi liberada sem mudar o comportamento normal.
+
+Uso no CI (docker-rust.yml), depois do login completo:
+    VERTICELAB_PARIDADE_USUARIO=admin VERTICELAB_PARIDADE_SENHA=... \
+    python3 scripts/paridade-http.py \
+        --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100
+
+Sai com código 1 se alguma rota exigida divergir. Rota observada só relata.
+"""
+
+import argparse
+import http.cookiejar
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+# Leitura liberada ou candidata desta etapa: divergência reprova.
+EXIGIDAS = [
+    "/api/catalog",
+    "/api/disks/smart",
+    "/api/host/volumes",
+    "/api/shortcuts",
+    "/api/widgets",
+    "/api/containers",
+]
+# Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
+OBSERVADAS = [
+    "/api/system",
+    "/api/host/release-notes",
+    "/api/widgets/places?q=Sao",
+]
+
+# Campo que muda entre duas chamadas seguidas não é divergência de paridade.
+VOLATEIS = {
+    "cpu", "cpu_percent", "cpuPercent", "memory", "memory_percent", "mem_percent",
+    "uptime", "uptime_seconds", "load", "load1", "load5", "load15",
+    "temperature", "temp", "fan", "rpm", "now", "timestamp", "time",
+    "generated_at", "checked_at", "updated_at", "finished", "started_at",
+    "rx", "tx", "download", "upload", "rate", "rates",
+}
+
+
+def mascara(valor):
+    """Troca campo volátil por marcador e ordena lista de objetos por nome/id."""
+    if isinstance(valor, dict):
+        return {k: ("<volátil>" if k in VOLATEIS else mascara(v)) for k, v in valor.items()}
+    if isinstance(valor, list):
+        itens = [mascara(v) for v in valor]
+        if itens and all(isinstance(v, dict) for v in itens):
+            itens.sort(key=lambda v: json.dumps(
+                {k: v.get(k) for k in ("name", "id", "path") if k in v}, sort_keys=True))
+        return itens
+    return valor
+
+
+def diferencas(a, b, caminho="$"):
+    """Lista curta de onde os dois JSON diferem, para o log do CI ser legível."""
+    if type(a) is not type(b):
+        return [f"{caminho}: tipo {type(a).__name__} != {type(b).__name__}"]
+    if isinstance(a, dict):
+        saida = []
+        for chave in sorted(set(a) | set(b)):
+            if chave not in a:
+                saida.append(f"{caminho}.{chave}: só no Rust")
+            elif chave not in b:
+                saida.append(f"{caminho}.{chave}: só no Python")
+            else:
+                saida += diferencas(a[chave], b[chave], f"{caminho}.{chave}")
+        return saida[:20]
+    if isinstance(a, list):
+        if len(a) != len(b):
+            return [f"{caminho}: {len(a)} itens no Python, {len(b)} no Rust"]
+        saida = []
+        for i, (x, y) in enumerate(zip(a, b)):
+            saida += diferencas(x, y, f"{caminho}[{i}]")
+        return saida[:20]
+    if a != b:
+        return [f"{caminho}: {a!r} != {b!r}"]
+    return []
+
+
+class Cliente:
+    def __init__(self, base):
+        self.base = base.rstrip("/")
+        self.cookies = http.cookiejar.CookieJar()
+        self.abridor = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(self.cookies))
+
+    def pede(self, caminho, metodo="GET", corpo=None, cabecalhos=None):
+        dados = json.dumps(corpo).encode() if corpo is not None else None
+        req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
+        if dados:
+            req.add_header("Content-Type", "application/json")
+        for nome, valor in (cabecalhos or {}).items():
+            req.add_header(nome, valor)
+        try:
+            with self.abridor.open(req, timeout=30) as resp:
+                return resp.status, resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode("utf-8", "replace")
+
+
+def compara(python, rust, caminho):
+    """Devolve (igual, detalhe). O Rust recebe o cabeçalho de paridade."""
+    status_py, corpo_py = python.pede(caminho)
+    status_rs, corpo_rs = rust.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+    if status_py != status_rs:
+        return False, f"status {status_py} no Python, {status_rs} no Rust"
+    try:
+        json_py, json_rs = json.loads(corpo_py), json.loads(corpo_rs)
+    except ValueError:
+        return corpo_py == corpo_rs, "corpo não é JSON e difere"
+    diffs = diferencas(mascara(json_py), mascara(json_rs))
+    return not diffs, "; ".join(diffs)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--python", default="http://127.0.0.1:8000")
+    parser.add_argument("--rust", default="http://127.0.0.1:8100")
+    parser.add_argument("--exigir", action="append", default=[],
+                        help="rota extra que reprova se divergir")
+    parser.add_argument("--observar", action="append", default=[],
+                        help="rota extra só relatada")
+    args = parser.parse_args()
+
+    usuario = os.environ.get("VERTICELAB_PARIDADE_USUARIO", "admin")
+    senha = os.environ.get("VERTICELAB_PARIDADE_SENHA", "")
+    python, rust = Cliente(args.python), Cliente(args.rust)
+    # A sessão gravada pelo Python vale nos dois; entra uma vez pelo Python e
+    # copia o cookie para o cliente do Rust.
+    status, _ = python.pede("/api/auth/login", "POST",
+                            {"username": usuario, "password": senha})
+    if status != 200:
+        print(f"login no Python falhou: {status}")
+        return 1
+    for cookie in python.cookies:
+        rust.cookies.set_cookie(cookie)
+
+    falhou = False
+    for caminho in EXIGIDAS + args.exigir:
+        igual, detalhe = compara(python, rust, caminho)
+        print(f"{'ok  ' if igual else 'FALHA'} {caminho}" + ("" if igual else f" — {detalhe}"))
+        falhou = falhou or not igual
+    for caminho in OBSERVADAS + args.observar:
+        igual, detalhe = compara(python, rust, caminho)
+        print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
+    # Sem sessão, os dois fecham igual.
+    anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
+    for caminho in EXIGIDAS:
+        s_py, _ = anon_py.pede(caminho)
+        s_rs, _ = anon_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        igual = s_py == s_rs == 401
+        print(f"{'ok  ' if igual else 'FALHA'} sem sessão {caminho}: {s_py}/{s_rs}")
+        falhou = falhou or not igual
+    return 1 if falhou else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -62,11 +62,38 @@ pub fn sonda(metodo: &str, caminho: &str) -> bool {
     na_lista(&lista().sonda, metodo, caminho)
 }
 
+/// Verdadeiro se a rota está pendente: o Rust tem o código, o Python responde.
+pub fn pendente(metodo: &str, caminho: &str) -> bool {
+    na_lista(&lista().pendentes, metodo, caminho)
+}
+
+/// Harness de paridade (scripts/paridade-http.py): com VERTICELAB_PARIDADE=1 no
+/// ambiente e o cabeçalho X-VerticeLab-Paridade: rust, uma rota pendente de
+/// leitura responde pelo Rust para ser comparada com o Python, sem ser liberada.
+/// Sem a chave no ambiente o cabeçalho é ignorado. Escrita nunca entra: comparar
+/// não pode alterar o servidor duas vezes.
+pub fn paridade_pedida(chave_ligada: bool, cabecalho: Option<&str>, metodo: &str, caminho: &str) -> bool {
+    chave_ligada
+        && cabecalho == Some("rust")
+        && metodo.eq_ignore_ascii_case("GET")
+        && pendente(metodo, caminho)
+}
+
 /// Liberadas e só-Rust seguem para o Rust. As demais rotas seguem para o Python.
 pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Response {
     let caminho = req.uri().path().to_string();
     let metodo = req.method().as_str().to_string();
-    if liberada(&metodo, &caminho) || so_no_rust(&metodo, &caminho) || sonda(&metodo, &caminho) {
+    let cabecalho = req
+        .headers()
+        .get("x-verticelab-paridade")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    let chave = std::env::var("VERTICELAB_PARIDADE").is_ok_and(|v| v == "1");
+    if liberada(&metodo, &caminho)
+        || so_no_rust(&metodo, &caminho)
+        || sonda(&metodo, &caminho)
+        || paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho)
+    {
         return next.run(req).await;
     }
     crate::proxy::forward(&st.upstream, req).await
@@ -82,6 +109,19 @@ mod testes {
         assert!(casa("/api/widgets/:id/note", "/api/widgets/abc/note"));
         assert!(!casa("/api/widgets/{}/note", "/api/widgets/abc/height"));
         assert!(!casa("/api/widgets/{}", "/api/widgets/a/b"));
+    }
+
+    #[test]
+    fn paridade_so_com_chave_cabecalho_e_leitura_pendente() {
+        // /api/system é pendente nesta etapa: serve de exemplo de candidata.
+        assert!(paridade_pedida(true, Some("rust"), "GET", "/api/system"));
+        assert!(!paridade_pedida(false, Some("rust"), "GET", "/api/system"));
+        assert!(!paridade_pedida(true, None, "GET", "/api/system"));
+        assert!(!paridade_pedida(true, Some("python"), "GET", "/api/system"));
+        // Escrita pendente nunca responde pelo Rust só para comparar.
+        assert!(!paridade_pedida(true, Some("rust"), "POST", "/api/widgets"));
+        // Rota que o Rust nem declara não entra.
+        assert!(!paridade_pedida(true, Some("rust"), "GET", "/api/users"));
     }
 
     #[test]

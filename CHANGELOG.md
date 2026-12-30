@@ -2,6 +2,36 @@
 
 ## Não lançado
 
+## v4.13.0 — 30/12/2026
+
+Migração para Rust, etapa 1: paridade HTTP provada no CI, Swagger protegido em
+inglês e português e mais três leituras respondidas pelo Rust.
+
+### Novidades
+- **Swagger da API em `/api/docs`**, atrás da sessão de administrador, com o
+  esquema em `/api/openapi.json`. Cada operação tem descrição em inglês e
+  português e diz qual backend responde hoje. Os endereços públicos padrão
+  (`/docs`, `/redoc`, `/openapi.json`) foram desligados: antes respondiam sem
+  login.
+- **Referência da API no repositório:** `docs/API.en.md` e `docs/API.pt-BR.md`,
+  geradas do contrato por `scripts/gerar-docs-api.py`.
+- **Harness de paridade HTTP** (`scripts/paridade-http.py`): compara status e
+  JSON inteiro do Python direto contra o Rust na frente, rota a rota, com
+  máscara para campo volátil. Roda no CI a cada PR.
+- **Leituras liberadas no Rust:** `GET /api/containers`, `GET /api/shortcuts` e
+  `GET /api/widgets`, somadas ao catálogo, volumes e SMART já liberados. Só
+  entra na lista o que o harness prova igual.
+- Regra do dono registrada em `CLAUDE.md` e `AGENTS.md`: PR e merge com CI
+  verde sem consultar; release só com autorização dele.
+
+### Antes de atualizar
+- Atualize pela tela Configurações > Servidor, como nas versões anteriores.
+- Quem usava `/docs` sem login passa a usar `/api/docs` logado como administrador.
+
+### Limitações conhecidas
+- O restante da API continua respondido pelo Python; a migração segue rota a
+  rota, com o atualizador do painel por último.
+
 ## v4.12.0 — 30/12/2026
 
 Configurações arrumadas por intenção: um assunto, um lugar. Nenhuma função foi removida e o layout operacional continua o padrão.

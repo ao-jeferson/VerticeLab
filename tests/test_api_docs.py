@@ -1,0 +1,89 @@
+"""Documentação da API bilíngue e protegida; harness de paridade (parte pura)."""
+
+import importlib.util
+import json
+import sys
+import unittest
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "app"))
+import api_docs  # noqa: E402
+import main  # noqa: E402
+
+
+def _carrega_script(nome):
+    caminho = RAIZ / "scripts" / nome
+    spec = importlib.util.spec_from_file_location(nome.replace("-", "_").removesuffix(".py"), caminho)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+class ApiDocsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.esquema = main.app.openapi()
+
+    def test_toda_operacao_tem_descricao_em_ingles_e_portugues(self):
+        for caminho, item in self.esquema["paths"].items():
+            for metodo, operacao in item.items():
+                if metodo not in api_docs.VERBOS:
+                    continue
+                descricao = operacao.get("description", "")
+                self.assertIn("**English:**", descricao, f"{metodo} {caminho}")
+                self.assertIn("**Português:**", descricao, f"{metodo} {caminho}")
+                self.assertIn("x-verticelab-backend", operacao, f"{metodo} {caminho}")
+
+    def test_swagger_so_atras_da_sessao(self):
+        caminhos = {getattr(r, "path", "") for r in main.app.routes}
+        self.assertIn("/api/docs", caminhos)
+        self.assertIn("/api/openapi.json", caminhos)
+        # Endereços públicos padrão do FastAPI desligados.
+        self.assertNotIn("/docs", caminhos)
+        self.assertNotIn("/redoc", caminhos)
+        self.assertNotIn("/openapi.json", caminhos)
+        # /api/docs não está nas rotas de conta comum: só administrador.
+        import access
+
+        self.assertFalse(access.user_allowed("GET", "/api/docs"))
+        self.assertFalse(access.user_allowed("GET", "/api/openapi.json"))
+
+    def test_backend_marca_rota_liberada_e_pendente(self):
+        liberada = self.esquema["paths"]["/api/containers"]["get"]
+        self.assertEqual(liberada["x-verticelab-backend"], "liberadas")
+        pendente = self.esquema["paths"]["/api/system"]["get"]
+        self.assertEqual(pendente["x-verticelab-backend"], "pendentes")
+
+    def test_referencia_gerada_bate_com_os_arquivos(self):
+        gerar = _carrega_script("gerar-docs-api.py")
+        contrato = json.loads((RAIZ / "docs" / "api-contrato.json").read_text(encoding="utf-8"))
+        esquema = api_docs.enriquece(contrato, contrato.get("info", {}).get("version", ""))
+        for idioma, textos in gerar.TEXTOS.items():
+            arquivo = RAIZ / "docs" / textos["arquivo"]
+            self.assertTrue(arquivo.exists(), f"docs/{textos['arquivo']} não existe; rode scripts/gerar-docs-api.py")
+            self.assertEqual(
+                arquivo.read_text(encoding="utf-8"), gerar.gera(esquema, idioma),
+                f"docs/{textos['arquivo']} velho; rode scripts/gerar-docs-api.py",
+            )
+
+
+class ParidadeHttpTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.harness = _carrega_script("paridade-http.py")
+
+    def test_mascara_campo_volatil_e_ordena_lista(self):
+        a = {"containers": [{"name": "b", "cpu_percent": 1}, {"name": "a", "cpu_percent": 2}]}
+        b = {"containers": [{"name": "a", "cpu_percent": 9}, {"name": "b", "cpu_percent": 8}]}
+        self.assertEqual(self.harness.diferencas(
+            self.harness.mascara(a), self.harness.mascara(b)), [])
+
+    def test_diferenca_aponta_o_campo(self):
+        diffs = self.harness.diferencas({"x": 1, "y": {"z": 2}}, {"x": 1, "y": {"z": 3, "w": 4}})
+        self.assertTrue(any("$.y.z" in d for d in diffs))
+        self.assertTrue(any("$.y.w" in d for d in diffs))
+
+
+if __name__ == "__main__":
+    unittest.main()
