@@ -1,10 +1,13 @@
 // Capturas das telas principais, para conferência visual.
 // Rodar: flutter test --update-goldens goldens/telas_test.dart
 // Gera PNGs em goldens/telas/. No CI, o job os envia como artefato "telas-flutter".
-// As fontes do teste são blocos (Ahem): confere layout, espaçamento e estados, não a tipografia real.
+// A fonte é a Roboto (goldens/fonts/Roboto.ttf), a do Android. Sem ela, o teste usa blocos (Ahem).
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -75,6 +78,16 @@ MockClient _client() => MockClient((req) async {
 
 VerticeApi _api() => VerticeApi(parseServerAddress('https://painel.exemplo.com.br'), session: 'tok', client: _client());
 
+Future<void> _loadRoboto() async {
+  final file = File('goldens/fonts/Roboto.ttf');
+  if (!file.existsSync()) return;
+  final loader = FontLoader('Roboto')
+    ..addFont(Future.value(ByteData.sublistView(Uint8List.fromList(file.readAsBytesSync()))));
+  await loader.load();
+}
+
+Widget _app(Widget home) => MaterialApp(theme: ThemeData(fontFamily: 'Roboto'), home: home);
+
 void _phone(WidgetTester tester) {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2.0;
@@ -83,16 +96,18 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
+  setUpAll(_loadRoboto);
+
   testWidgets('lista de apps no celular', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(MaterialApp(home: AppsPage(api: _api())));
+    await tester.pumpWidget(_app(AppsPage(api: _api())));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('telas/apps_celular.png'));
   });
 
   testWidgets('busca na lista de apps no celular', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(MaterialApp(home: AppsPage(api: _api())));
+    await tester.pumpWidget(_app(AppsPage(api: _api())));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'calibre');
     await tester.pumpAndSettle();
@@ -102,21 +117,21 @@ void main() {
   testWidgets('detalhe de um app no celular', (tester) async {
     _phone(tester);
     final app = AppItem(name: 'nextcloud', source: 'docker', running: true, image: 'nextcloud:29');
-    await tester.pumpWidget(MaterialApp(home: AppDetailPage(api: _api(), app: app)));
+    await tester.pumpWidget(_app(AppDetailPage(api: _api(), app: app)));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('telas/app_detalhe_celular.png'));
   });
 
   testWidgets('versões de um app no celular', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(MaterialApp(home: AppVersionsPage(api: _api(), name: 'nextcloud')));
+    await tester.pumpWidget(_app(AppVersionsPage(api: _api(), name: 'nextcloud')));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('telas/versoes_celular.png'));
   });
 
   testWidgets('situação do servidor no celular', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(MaterialApp(home: HostStatusPage(api: _api())));
+    await tester.pumpWidget(_app(HostStatusPage(api: _api())));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('telas/servidor_celular.png'));
   });
@@ -126,7 +141,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(home: AppsPage(api: _api())));
+    await tester.pumpWidget(_app(AppsPage(api: _api())));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('telas/apps_desktop.png'));
   });
