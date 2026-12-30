@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'api.dart';
+import 'server.dart';
+
+void main() => runApp(const VerticeApp());
+
+class VerticeApp extends StatelessWidget {
+  const VerticeApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'VerticeLab',
+      theme: ThemeData(colorSchemeSeed: const Color(0xFF2563EB), useMaterial3: true),
+      home: const EntryPage(),
+    );
+  }
+}
+
+const _storage = FlutterSecureStorage();
+const _keyServer = 'vl_server';
+const _keySession = 'vl_session_token';
+
+/// Abre direto a lista se já houver sessão guardada; senão, a tela de entrada.
+class EntryPage extends StatefulWidget {
+  const EntryPage({super.key});
+
+  @override
+  State<EntryPage> createState() => _EntryPageState();
+}
+
+class _EntryPageState extends State<EntryPage> {
+  Future<VerticeApi?>? _restore;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore = _loadSaved();
+  }
+
+  Future<VerticeApi?> _loadSaved() async {
+    final server = await _storage.read(key: _keyServer);
+    final token = await _storage.read(key: _keySession);
+    if (server == null || token == null) return null;
+    return VerticeApi(parseServerAddress(server), session: token);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<VerticeApi?>(
+      future: _restore,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        final api = snap.data;
+        return api == null ? const LoginPage() : AppsPage(api: api);
+      },
+    );
+  }
+}
+
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final _server = TextEditingController();
+  final _user = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  bool _insecure = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _server.addListener(() {
+      try {
+        setState(() => _insecure = parseServerAddress(_server.text).insecure);
+      } on FormatException {
+        setState(() => _insecure = false);
+      }
+    });
+  }
+
+  Future<void> _enter() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final address = parseServerAddress(_server.text);
+      final api = VerticeApi(address);
+      final token = await api.login(_user.text.trim(), _password.text);
+      await _storage.write(key: _keyServer, value: address.base.toString());
+      await _storage.write(key: _keySession, value: token);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => AppsPage(api: VerticeApi(address, session: token))),
+      );
+    } on FormatException catch (e) {
+      setState(() => _error = e.message);
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } catch (_) {
+      setState(() => _error = 'Não deu para falar com o servidor. Confira o endereço e a rede.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _server.dispose();
+    _user.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Entrar no VerticeLab')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: ListView(
+          children: [
+            TextField(
+              controller: _server,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'Endereço do servidor',
+                hintText: '192.168.0.10:8000 ou seu domínio',
+              ),
+            ),
+            if (_insecure)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text(
+                  'Atenção: esta conexão é http, sem criptografia. Use-a só na sua rede local.',
+                  style: TextStyle(color: Colors.orange),
+                ),
+              ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _user,
+              autocorrect: false,
+              decoration: const InputDecoration(labelText: 'Usuário'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Senha'),
+            ),
+            const SizedBox(height: 16),
+            if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: _busy ? null : _enter,
+              child: Text(_busy ? 'Entrando…' : 'Entrar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AppsPage extends StatefulWidget {
+  final VerticeApi api;
+  const AppsPage({super.key, required this.api});
+
+  @override
+  State<AppsPage> createState() => _AppsPageState();
+}
+
+class _AppsPageState extends State<AppsPage> {
+  late Future<List<AppItem>> _apps;
+
+  @override
+  void initState() {
+    super.initState();
+    _apps = widget.api.apps();
+  }
+
+  Future<void> _signOut() async {
+    await _storage.delete(key: _keySession);
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Apps'),
+        actions: [
+          TextButton(onPressed: _signOut, child: const Text('Sair')),
+        ],
+      ),
+      body: FutureBuilder<List<AppItem>>(
+        future: _apps,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snap.hasError) {
+            final error = snap.error;
+            final expired = error is ApiException && error.status == 401;
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      error is ApiException ? error.message : 'Não deu para carregar os apps.',
+                      textAlign: TextAlign.center,
+                    ),
+                    if (expired) ...[
+                      const SizedBox(height: 16),
+                      FilledButton(onPressed: _signOut, child: const Text('Entrar de novo')),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }
+          final items = snap.data ?? const [];
+          if (items.isEmpty) {
+            return const Center(child: Text('Nenhum app encontrado.'));
+          }
+          return ListView.separated(
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, i) {
+              final app = items[i];
+              return ListTile(
+                title: Text(app.name),
+                subtitle: Text(app.image ?? app.source),
+                trailing: Text(
+                  app.running ? 'rodando' : 'parado',
+                  style: TextStyle(color: app.running ? Colors.green : Colors.grey),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
