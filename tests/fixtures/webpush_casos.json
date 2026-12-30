@@ -1,0 +1,26 @@
+[
+ {
+  "nome": "aviso curto",
+  "as_escalar": "0x1111111111111111111111111111111111111111111111111111111111111111",
+  "ua_escalar": "0x2222222222222222222222222222222222222222222222222222222222222222",
+  "ua_publica": "BNZak5d8qj0bCBhS_1ennkZfFmBXcwS66tUF3TpIWJzzUBheiVNy32Ih6joTdVfkc_3bZ1XwW9UHw8Uz_OnJEoU",
+  "auth": "ZGVmZ2hpamtsbW5vcHFycw",
+  "salt": "AAECAwQFBgcICQoLDA0ODw",
+  "texto": "{\"title\":\"VerticeLab\",\"body\":\"Disco sda1 em 91% de uso (/)\"}",
+  "corpo": "AAECAwQFBgcICQoLDA0ODwAAEABBBAIX5hfwtkQ5KCePlpmeaaI6TywVK99tbN9m5bgCgtTtGUp968uXcS0t2jyoWqh2Wlb0X8dYWZZS8ol8ZTBuV5TaQk14JPe8FIrLpiHpfqmxIpvi1-jG4WYIQ4tHMZFKkoMTgCR15XQLC_TjKqOmdN5HrmAnwCMHZlEiTvKoy8CKMo_nsa5OGdN5eD0zKA"
+ },
+ {
+  "nome": "aviso com acentos",
+  "as_escalar": "0x3333333333333333333333333333333333333333333333333333333333333333",
+  "ua_escalar": "0x4444444444444444444444444444444444444444444444444444444444444444",
+  "ua_publica": "BFs2iQ2svXyalrt0oe4os9LXW3LgmiDvJc-Ob9ip8DUNDhS-2NRoKjTYNTi9_1uW6JpmZuwNtXRdAvoSEAct91o",
+  "auth": "MjM0NTY3ODk6Ozw9Pj9AQQ",
+  "salt": "yMnKy8zNzs_Q0dLT1NXW1w",
+  "texto": "{\"title\":\"VerticeLab\",\"body\":\"Processador a 82,5 °C · memória em 95%\"}",
+  "corpo": "yMnKy8zNzs_Q0dLT1NXW1wAAEABBBFGnWAgziY6hsYPL1zUKQJkHjG7xweGOlwzXaDA18l59ARBSJxKwtafP8IFoVIaYSpTmgx7axG5zYPqdg0p6gaHZcLLu9Md0y71N4yPQ1bo_8Hq--sWg8S1MpOahb9lNNO3G4dL8rmQVsv8iYblqKVFS1LLSJNhnyiraE3LozDTpa792ScjHLTRzDkMjYdzj-qrC3gDjmupUEdA"
+ },
+ {
+  "nome": "chave VAPID (PEM PKCS#8)",
+  "vapid_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgVVVVVVVVVVVVVVVV\nVVVVVVVVVVVVVVVVVVVVVVVVVVWhRANCAARX6Xf2234zw/56zyhC7ZhwCcr1bUWG\ngvykR7fT12KrNMWrN3C6Vzvf9UFAZWQP+1s0bfqE3sTbTWjl9ZzEccLs\n-----END PRIVATE KEY-----\n"
+ }
+]
