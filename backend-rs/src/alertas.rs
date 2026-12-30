@@ -30,8 +30,13 @@ fn text(v: &Value) -> &str {
     v.as_str().unwrap_or("")
 }
 
+/// Como o `if` do Python: booleano como está, número diferente de zero é verdadeiro (o SQLite devolve 0 ou 1).
 fn truthy(v: &Value) -> bool {
-    v.as_bool().unwrap_or(false)
+    match v {
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().map_or(false, |x| x != 0.0),
+        _ => false,
+    }
 }
 
 /// Python: `:g` com vírgula decimal, como em "82,5".
@@ -165,6 +170,11 @@ pub fn smart_changes(before: Option<&Value>, after: &Value) -> (Vec<String>, boo
         }
     }
     (changes, worse)
+}
+
+/// Todos os discos deram leitura: nenhum em standby nem com erro. Lista vazia não conta.
+pub fn smart_readable(disks: &[Value]) -> bool {
+    !disks.is_empty() && !disks.iter().any(|d| matches!(d["state"].as_str(), Some("standby") | Some("error")))
 }
 
 /// log: mudanças, da mais nova para a mais antiga.

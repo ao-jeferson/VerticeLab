@@ -8,6 +8,17 @@ use serde_json::Value;
 use std::{collections::BTreeMap, collections::HashMap, path::Path};
 
 const HOUR: f64 = 3600.0;
+/// Tabelas do SMART de app/history.py (o histórico que o alerta de disco lê).
+pub const SCHEMA_SMART: &str = "
+CREATE TABLE IF NOT EXISTS smart_last (disk TEXT PRIMARY KEY, reading TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS smart_log (
+    ts INTEGER NOT NULL,
+    disk TEXT NOT NULL,
+    text TEXT NOT NULL,
+    worse INTEGER NOT NULL
+);
+";
+
 /// Mesmo trecho do _SCHEMA de app/history.py que cuida dos alertas.
 pub const SCHEMA_ALERTAS: &str = "
 CREATE TABLE IF NOT EXISTS alerts (
@@ -57,7 +68,69 @@ impl Store {
         // Mesmos PRAGMAs do Python: WAL para os dois lados conviverem no mesmo arquivo.
         conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;")?;
         conn.execute_batch(SCHEMA_ALERTAS)?;
+        conn.execute_batch(SCHEMA_SMART)?;
         Ok(Store { conn })
+    }
+
+    /// Última leitura do SMART de um disco, como a gravou o Python (None se nunca leu).
+    pub fn smart_last(&self, disk: &str) -> rusqlite::Result<Option<Value>> {
+        let texto: Option<String> = self
+            .conn
+            .query_row("SELECT reading FROM smart_last WHERE disk = ?1", params![disk], |r| r.get(0))
+            .optional()?;
+        Ok(texto.and_then(|t| serde_json::from_str(&t).ok()))
+    }
+
+    /// Leitura e mudança juntas, como history.save_smart: a mudança só entra se houver texto.
+    pub fn save_smart(&self, disk: &str, reading: &Value, change: &str, worse: bool, now: f64) -> rusqlite::Result<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        if !change.is_empty() {
+            tx.execute(
+                "INSERT INTO smart_log VALUES (?1, ?2, ?3, ?4)",
+                params![now as i64, disk, change, worse as i64],
+            )?;
+        }
+        tx.execute(
+            "INSERT INTO smart_last VALUES (?1, ?2) ON CONFLICT (disk) DO UPDATE SET reading = excluded.reading",
+            params![disk, reading.to_string()],
+        )?;
+        tx.commit()
+    }
+
+    /// Mudanças do SMART, da mais nova para a mais antiga, como history.smart_log (até 200).
+    pub fn smart_log(&self) -> rusqlite::Result<Vec<Value>> {
+        let mut q = self.conn.prepare(
+            "SELECT ts, disk, text, worse FROM smart_log ORDER BY ts DESC, rowid DESC LIMIT 200",
+        )?;
+        let rows = q.query_map([], |r| {
+            Ok(serde_json::json!({
+                "ts": r.get::<_, i64>(0)?,
+                "disk": r.get::<_, String>(1)?,
+                "text": r.get::<_, String>(2)?,
+                "worse": r.get::<_, i64>(3)?,
+            }))
+        })?;
+        rows.collect()
+    }
+
+    /// Mesmo caminho de alerts.smart_step do Python: grava o que mudou, depois as condições.
+    /// Devolve (condições, se todos deram leitura, se gravou tudo).
+    pub fn smart_step(&self, discos: &[Value], now: f64) -> rusqlite::Result<(Vec<Value>, bool, bool)> {
+        let mut salvou = true;
+        for disco in discos {
+            let Some(leitura) = alertas::smart_reading(disco) else { continue };
+            let id = alertas::disk_id(disco);
+            let antes = self.smart_last(&id)?;
+            if Some(&leitura) != antes.as_ref() {
+                let (mudancas, piora) = alertas::smart_changes(antes.as_ref(), &leitura);
+                if self.save_smart(&id, &leitura, &mudancas.join("; "), piora, now).is_err() {
+                    salvou = false;
+                }
+            }
+        }
+        let log = self.smart_log()?;
+        let legivel = alertas::smart_readable(discos);
+        Ok((alertas::smart_conditions(discos, &log, now), legivel, salvou))
     }
 
     /// Alertas abertos: (id, key, started, notified, hidden).
@@ -306,5 +379,26 @@ mod tests {
         let c = Cond { key: "smart:X".into(), kind: "smart".into(), app: "".into(), text: "falha".into() };
         let send = tracker.step(&[c.clone()], &settings, 0.0, &[]);
         assert_eq!(send, vec![c]);
+    }
+}
+
+#[cfg(test)]
+mod smart_tests {
+    use super::*;
+
+    /// tests/fixtures/smart_estado_casos.json: sequência de leituras do SMART pelo caminho do Python.
+    #[test]
+    fn sequencia_do_smart_bate_com_o_fixture_do_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/smart_estado_casos.json")).unwrap();
+        let store = Store::open_memory().unwrap();
+        for caso in casos {
+            let agora = caso["agora"].as_f64().unwrap();
+            let discos = caso["discos"].as_array().unwrap();
+            let (condicoes, legivel, salvou) = store.smart_step(discos, agora).unwrap();
+            let esperado = &caso["esperado"];
+            assert_eq!(Value::Array(condicoes), esperado["condicoes"], "{}", caso["nome"]);
+            assert_eq!(legivel, esperado["legivel"].as_bool().unwrap(), "{}", caso["nome"]);
+            assert_eq!(salvou, esperado["salvou"].as_bool().unwrap(), "{}", caso["nome"]);
+        }
     }
 }

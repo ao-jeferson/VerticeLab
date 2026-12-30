@@ -1557,24 +1557,10 @@ def _smart_alerts(now: float) -> tuple[list[dict], bool]:
     global _smart_checked
     read_at, disks = host_disks.smart_latest(SMART_CHECK_AGE)
     if disks and read_at != _smart_checked:
-        saved = True
-        for disk in disks:
-            reading = alerts.smart_reading(disk)
-            if not reading:
-                continue
-            key, before = alerts.disk_id(disk), HISTORY.smart_last(alerts.disk_id(disk))
-            if reading != before:
-                changes, worse = alerts.smart_changes(before, reading)
-                try:
-                    HISTORY.save_smart(key, reading, "; ".join(changes), worse, now)
-                except sqlite3.Error as exc:
-                    print(f"[historico] não gravou o SMART: {exc}", flush=True)
-                    saved = False
-        if not saved:
+        if not alerts.smart_save(HISTORY, disks, now):
             read_at = _smart_checked  # Tenta de novo no próximo ciclo.
         _smart_checked = read_at
-    readable = bool(disks) and not any(d["state"] in ("standby", "error") for d in disks)
-    return alerts.smart_conditions(disks, HISTORY.smart_log(), now), readable
+    return alerts.smart_conditions(disks, HISTORY.smart_log(), now), alerts.smart_readable(disks)
 
 
 def _alert_conditions(settings: dict, now: float) -> tuple[list[dict], tuple[str, ...]]:
