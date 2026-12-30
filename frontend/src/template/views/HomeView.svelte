@@ -19,11 +19,11 @@
   $: running = $containers.data ? ($containers.data.containers || []).filter((c) => c.status === 'running').length : null;
 
   $: kpis = [
-    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model ?? $t('home.cpu')} · ${s.cpu_cores ?? '—'} núcleos` : $t('host.noData'), pct: s ? (s.cpu_percent_est ?? 0) : null, icon: Cpu },
-    { label: $t('home.memory'), value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : $t('host.noData'), pct: memPercent, icon: MemoryStick },
+    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model ?? $t('home.cpu')} · ${s.cpu_cores ?? '—'} núcleos` : $t('host.noData'), pct: s ? (s.cpu_percent_est ?? 0) : null, icon: Cpu, detail: 'cpu' },
+    { label: $t('home.memory'), value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : $t('host.noData'), pct: memPercent, icon: MemoryStick, detail: 'memory' },
     { label: $t('home.temperature'), value: s?.temp_c != null ? `${s.temp_c} °C` : '—', sub: !s ? $t('host.noData') : s.temp_c != null ? $t('home.cpuSeeSensors') : $t('home.cpuNoSensor'), pct: s?.temp_c != null ? Math.min(100, s.temp_c) : null, icon: Thermometer, detail: 'sensors' },
-    { label: $t('home.containers'), value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : null, icon: Container },
-    { label: $t('home.uptime'), value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : $t('host.noData'), pct: null, icon: Clock },
+    { label: $t('home.containers'), value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : null, icon: Container, detail: 'containers' },
+    { label: $t('home.uptime'), value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : $t('host.noData'), pct: null, icon: Clock, detail: 'uptime' },
   ];
 
   $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
@@ -41,29 +41,21 @@
     </div>
   </div>
 
-  <div class="kpi-grid">
+  <!-- Faixa de status de uma linha: a grade de apps é o protagonista logo abaixo. -->
+  <div class="status-strip vl-glass" aria-label="Estado do servidor">
     {#each kpis as kpi}
-      <svelte:element
-        this={kpi.detail ? 'button' : 'div'}
-        type={kpi.detail ? 'button' : undefined}
-        role={kpi.detail ? 'button' : undefined}
-        class="kpi-card vl-glass"
-        on:click={() => kpi.detail && hostDetail.set(kpi.detail)}
+      <button
+        type="button"
+        class="status-item"
+        title="Ver detalhes"
+        on:click={() => hostDetail.set(kpi.detail)}
       >
-        <div class="kpi-top">
-          <svelte:component this={kpi.icon} size={18} />
-          <span class="kpi-label">{kpi.label}</span>
-        </div>
-        <div class="kpi-value">{kpi.value}</div>
-        <div class="kpi-sub">{kpi.sub}</div>
-        <div class="kpi-bar" class:kpi-bar-idle={kpi.pct == null}>
-          <div class="kpi-bar-fill" style="width: {kpi.pct ?? 0}%"></div>
-        </div>
-      </svelte:element>
+        <svelte:component this={kpi.icon} size={14} />
+        <span class="status-label">{kpi.label}</span>
+        <strong>{kpi.value}</strong>
+      </button>
     {/each}
   </div>
-
-  <HomeWidgets />
 
   <div class="section-head">
     <h2>{$t('home.apps')}</h2>
@@ -78,6 +70,8 @@
     <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : $t('home.noAppsAddress')}</p>
   {/if}
   {#if $routes.data?.error}<p class="muted">Traefik indisponível, então os apps com domínio podem não aparecer: {$routes.data.error}</p>{/if}
+
+  <HomeWidgets />
 
   {#if $isAdmin}<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />{/if}
 
@@ -122,6 +116,12 @@
 </section>
 
 <style>
+  .status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; border-radius: 14px; }
+  .status-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; }
+  button.status-item { cursor: pointer; }
+  button.status-item:hover strong { color: var(--vl-accent-text); }
+  .status-label { color: var(--vl-text-muted); }
+  .status-item strong { font-variant-numeric: tabular-nums; }
   .storage-card { color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .storage-card:hover { border-color: var(--vl-border-strong); }
   .disk { display: flex; flex-direction: column; gap: 4px; }
