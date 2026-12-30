@@ -74,12 +74,15 @@ def _smart_by_disk() -> dict[str, dict]:
     return {d["name"]: d for d in disks}
 
 
-def plan(branches: list[str], target: str) -> dict:
+def plan(branches: list[str], target: str, unions: list[dict] | None = None) -> dict:
     """Confere os volumes e o destino. Não monta nada; devolve avisos e o comando exato."""
     target = _valid_target(target)
     errors, warnings = [], []
     volumes = {v["mount"]: v for v in host_disks.host_volumes()}
     smart = _smart_by_disk()
+    unions = unions or []
+    in_union = {src for u in unions for src in u["sources"]}
+    system_disks = set((volumes.get("/") or {}).get("disks", []))
     if len(branches) < 2:
         errors.append("Escolha pelo menos dois volumes para unir.")
     if len(branches) > MAX_BRANCHES:
@@ -95,6 +98,10 @@ def plan(branches: list[str], target: str) -> dict:
             errors.append(f"{mount} usa {volume['fs']}, que o utilitário não une.")
         if volume["read_only"]:
             errors.append(f"{mount} está somente leitura.")
+        if mount in in_union:
+            errors.append(f"{mount} já faz parte de outra união. Desfaça a união antes de usar o volume de novo.")
+        if system_disks.intersection(volume["disks"]):
+            errors.append(f"{mount} está no disco do sistema. Esse disco nunca entra numa união.")
         if not any(_under(mount, root) for root in ALLOWED_ROOTS):
             errors.append(f"{mount} precisa estar em /srv ou /mnt.")
         if _under(target, mount) or _under(mount, target):
@@ -150,7 +157,7 @@ def state() -> dict:
 
 
 def mount(actor: str, branches: list[str], target: str, token: str) -> str:
-    result = plan(branches, target)
+    result = plan(branches, target, state()["unions"])
     if not result["can_apply"]:
         raise host_admin.HostError(result["errors"][0], status=400)
     if token != result["token"]:
@@ -169,3 +176,32 @@ def unmount(actor: str, target: str) -> None:
         actor, "desfazer união",
         lambda: host_admin._on_host(UNMOUNT_SCRIPT, target, timeout=60).strip() and target,
     )
+
+
+def candidates(volumes: list[dict], unions: list[dict]) -> list[dict]:
+    """Lista os volumes do host e diz, para cada um, se pode entrar numa união e por quê. Só leitura."""
+    in_union = {src for u in unions for src in u["sources"]}
+    rows = []
+    for v in volumes:
+        reasons = []
+        if not any(_under(v["mount"], root) for root in ALLOWED_ROOTS):
+            reasons.append("fora de /srv e /mnt (sistema e apps ficam de fora)")
+        if v["fs"] not in BRANCH_FS:
+            reasons.append(f"sistema de arquivos {v['fs']} não é unido")
+        if v.get("read_only"):
+            reasons.append("somente leitura")
+        if v["mount"] in in_union:
+            reasons.append("já faz parte de uma união")
+        rows.append({
+            "mount": v["mount"], "fs": v["fs"], "disks": v["disks"],
+            "total_gb": v["total_gb"], "used_gb": v["used_gb"], "percent": v["percent"],
+            "eligible": not reasons, "reasons": reasons,
+        })
+    return rows
+
+
+def candidate_list() -> dict:
+    """Entrada da tela: volumes candidatos, uniões existentes e o que ainda falta para executar."""
+    unions = state()["unions"]
+    rows = candidates(host_disks.host_volumes(), unions)
+    return {"volumes": rows, "unions": unions}

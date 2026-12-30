@@ -173,6 +173,11 @@
           </div>
         {/if}
     </div>
+    <!-- No celular, as duas ações ficam numa linha só, para o drift subir. -->
+    <div class="row-actions">
+      {#if panelApp}<button type="button" class="vl-btn vl-btn-sm" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={13} /> Iniciar, parar ou reiniciar</button>{/if}
+      {#if runtime?.url}<a class="vl-btn vl-btn-sm" href={runtime.url} target="_blank" rel="noopener"><ExternalLink size={13} /> Abrir endereço</a>{/if}
+    </div>
 
     {#if drift?.state === 'drift'}
       <div class="drift-banner vl-glass">
@@ -317,7 +322,9 @@
   :global(.mobile-shell) .meta-value, :global(.mobile-shell) .meta-sub, :global(.mobile-shell) .meta-action { grid-column: 2; }
   :global(.mobile-shell) .meta-value { margin: 0; font-size: 14px; }
   :global(.mobile-shell) .meta-sub { white-space: normal; }
-  :global(.mobile-shell) .meta-action { justify-self: start; }
+  :global(.mobile-shell) .meta-action { display: none; }
+  .row-actions { display: none; }
+  :global(.mobile-shell) .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   /* Abas: uma fileira que rola na horizontal, com a borda cortada para indicar que há mais. */
   :global(.mobile-shell) .detail-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 82%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); }
   :global(.mobile-shell) .detail-tabs::-webkit-scrollbar { display: none; }

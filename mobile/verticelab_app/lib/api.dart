@@ -290,6 +290,63 @@ class VerticeApi {
         .toList();
   }
 
+  /// Lista da loja, com busca. Mesma rota do site. Qualquer usuário logado.
+  Future<List<CatalogApp>> catalogApps({String query = ''}) async {
+    final q = Uri.encodeQueryComponent(query);
+    final resp = await _client
+        .get(_uri('/api/catalog?q=$q&per_page=24'), headers: _headers)
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode != 200) {
+      throw ApiException('Não deu para carregar a loja (${resp.statusCode}).', status: resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! Map || body['apps'] is! List) {
+      throw const ApiException('Resposta inesperada do servidor.');
+    }
+    return (body['apps'] as List)
+        .whereType<Map>()
+        .map((a) => CatalogApp.fromJson(Map<String, dynamic>.from(a)))
+        .where((a) => a.id.isNotEmpty)
+        .toList();
+  }
+
+  /// Conferência da instalação, sem mudar nada no servidor. Só admin.
+  Future<Map<String, dynamic>> publishPreview(Map<String, dynamic> request) =>
+      _publishCall('/api/publish/preview', request);
+
+  /// Instala. Só admin. Pode demorar: o servidor responde quando termina.
+  Future<String> publish(Map<String, dynamic> request) async {
+    final body = await _publishCall('/api/publish', request, timeout: const Duration(seconds: 240));
+    return (body['message'] as String?) ?? (body['status'] as String?) ?? 'Instalado.';
+  }
+
+  Future<Map<String, dynamic>> _publishCall(String path, Map<String, dynamic> request,
+      {Duration timeout = const Duration(seconds: 60)}) async {
+    final resp = await _client
+        .post(
+          _uri(path),
+          headers: {..._headers, 'Content-Type': 'application/json'},
+          body: jsonEncode(request),
+        )
+        .timeout(timeout);
+    final body = _jsonOrNull(resp.body) ?? const <String, dynamic>{};
+    if (resp.statusCode == 200) return body;
+    final detail = (body['detail'] as String?) ?? '';
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode == 403) {
+      throw const ApiException('Só o administrador instala apps.', status: 403);
+    }
+    if (resp.statusCode == 409) {
+      throw ApiException(detail.isEmpty ? 'O servidor pediu confirmação extra.' : detail, status: 409);
+    }
+    throw ApiException(detail.isEmpty ? 'O servidor respondeu ${resp.statusCode}.' : detail, status: resp.statusCode);
+  }
+
   /// Aplica uma versão do histórico (mesma rota do site). Só admin.
   /// Com risco de dados, o servidor responde 409 com o motivo: a tela pede confirmação e manda
   /// de novo com acceptDataLoss. A versão atual continua no histórico do Git.
@@ -435,4 +492,31 @@ class VerticeApi {
   }
 
   void close() => _client.close();
+}
+
+class CatalogApp {
+  final String id;
+  final String name;
+  final String description;
+  final String image;
+  final int port;
+  final bool installed;
+
+  const CatalogApp({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.image,
+    required this.port,
+    required this.installed,
+  });
+
+  factory CatalogApp.fromJson(Map<String, dynamic> j) => CatalogApp(
+        id: j['id'] as String? ?? '',
+        name: j['name'] as String? ?? (j['id'] as String? ?? ''),
+        description: j['description'] as String? ?? '',
+        image: j['image'] as String? ?? '',
+        port: (j['port'] as num?)?.toInt() ?? 0,
+        installed: j['installed'] == true,
+      );
 }

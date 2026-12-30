@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'apps_filter.dart';
+import 'loja.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api.dart';
@@ -307,6 +308,13 @@ class _AppsPageState extends State<AppsPage> {
           ),
                     TextButton(onPressed: _signOut, child: const Text('Sair')),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => CatalogPage(api: widget.api)),
+        ).then((_) => setState(() => _apps = widget.api.apps())),
+        icon: const Icon(Icons.add),
+        label: const Text('Instalar app'),
       ),
       body: FutureBuilder<List<AppItem>>(
         future: _apps,

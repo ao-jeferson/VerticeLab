@@ -46,11 +46,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend-rs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - run: cargo test --locked
       - name: Auxiliar da leitura do host com Docker de verdade
         run: |
           docker pull alpine:3.20
-          cargo test --locked auxiliar -- --ignored --test-threads=1
+          cargo test --locked auxiliar -- --ignored --test-threads=1 --skip uso_dos_volumes_ao_vivo --skip smart_dos_discos_ao_vivo
       - name: Condições de containers ao vivo, Rust e Python no mesmo Docker
         run: |
           docker run -d --name vl-ok --label com.docker.compose.project=stack alpine:3.20 sleep 600
@@ -66,6 +69,46 @@ jobs:
           MEMINFO="$RUNNER_TEMP/meminfo" COMPARA_HOST="$RUNNER_TEMP/rust_host.json" cargo test --locked metricas_do_host_ao_vivo -- --ignored
           MEMINFO="$RUNNER_TEMP/meminfo" python3 ../tests/comparar_host_ao_vivo.py > "$RUNNER_TEMP/py_host.json"
           python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', a)" "$RUNNER_TEMP/py_host.json" "$RUNNER_TEMP/rust_host.json"
+      - name: Discos e volumes ao vivo, Rust e Python no mesmo host
+        run: |
+          mkdir -p "$RUNNER_TEMP/hp/1" && cp /proc/1/mountinfo "$RUNNER_TEMP/hp/1/mountinfo"
+          HOST_PROC="$RUNNER_TEMP/hp" COMPARA_DISCOS="$RUNNER_TEMP/rust_discos.json" cargo test --locked discos_e_volumes_ao_vivo -- --ignored
+          HOST_PROC="$RUNNER_TEMP/hp" python3 ../tests/comparar_discos_ao_vivo.py > "$RUNNER_TEMP/py_discos.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', len(a['volumes']), 'volumes')" "$RUNNER_TEMP/py_discos.json" "$RUNNER_TEMP/rust_discos.json"
+      - name: Uso dos volumes pelo auxiliar, Rust e Python
+        run: |
+          docker pull python:3.12-alpine
+          docker run -d --name verticelab-ui python:3.12-alpine sleep 900
+          HOST_PROC="$RUNNER_TEMP/hp" COMPARA_USO="$RUNNER_TEMP/rust_uso.json" cargo test --locked uso_dos_volumes_ao_vivo -- --ignored
+          HOST_PROC="$RUNNER_TEMP/hp" python3 ../tests/comparar_uso_ao_vivo.py > "$RUNNER_TEMP/py_uso.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', sorted(a))" "$RUNNER_TEMP/py_uso.json" "$RUNNER_TEMP/rust_uso.json"
+      - name: SMART dos discos ao vivo, Rust e Python
+        run: |
+          COMPARA_SMART="$RUNNER_TEMP/rust_smart.json" cargo test --locked smart_dos_discos_ao_vivo -- --ignored
+          python3 ../tests/comparar_smart_ao_vivo.py > "$RUNNER_TEMP/py_smart.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', a)" "$RUNNER_TEMP/py_smart.json" "$RUNNER_TEMP/rust_smart.json"
+      - name: Rotas do Traefik e backups ao vivo, Rust e Python
+        env:
+          VERTICELAB_DATA_DIR: ${{ runner.temp }}/verticelab
+          VERTICELAB_AUTH_FILE: ${{ runner.temp }}/verticelab/auth.json
+          VERTICELAB_SESSIONS_FILE: ${{ runner.temp }}/verticelab/sessions.json
+        run: |
+          mkdir -p "$RUNNER_TEMP/verticelab" "$RUNNER_TEMP/backups"
+          pip install -q -r ../app/requirements.txt
+          python3 ../tests/servidor_traefik_falso.py 18080 &
+          sleep 1
+          COMPARA_ROTAS="$RUNNER_TEMP/rust_rotas.json" cargo test --locked rotas_ao_vivo -- --ignored
+          python3 ../tests/comparar_rotas_ao_vivo.py > "$RUNNER_TEMP/py_rotas.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', len(a['routes']), 'rotas')" "$RUNNER_TEMP/py_rotas.json" "$RUNNER_TEMP/rust_rotas.json"
+          cat > "$RUNNER_TEMP/backups/app-backups.json" <<'EOF'
+          {"apps": {"wiki": {"frequency": "daily", "last": {"state": "failed", "message": "disco cheio"}},
+                    "db": {"frequency": "weekly", "last": {"state": "warning", "message": "incompleto"}},
+                    "sem": {"frequency": "off", "last": {"state": "failed", "message": "x"}},
+                    "ok": {"frequency": "daily", "last": {"state": "ok", "message": ""}}}}
+          EOF
+          BACKUP_ESTADO="$RUNNER_TEMP/backups/app-backups.json" COMPARA_BACKUP="$RUNNER_TEMP/rust_bk.json" cargo test --locked backup_estado_ao_vivo -- --ignored
+          BACKUP_ESTADO="$RUNNER_TEMP/backups/app-backups.json" python3 ../tests/comparar_backup_ao_vivo.py > "$RUNNER_TEMP/py_bk.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', len(a), 'alertas')" "$RUNNER_TEMP/py_bk.json" "$RUNNER_TEMP/rust_bk.json"
 
   frontend:
     name: Testes e build do painel (frontend)

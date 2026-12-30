@@ -29,6 +29,13 @@ jobs:
           # O flutter create traz um teste de exemplo que não existe neste app.
           rm -f test/widget_test.dart
       - run: flutter pub get
+      - name: Capturas das telas (para conferência, sem comparar)
+        run: flutter test --update-goldens goldens/telas_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telas-flutter
+          path: mobile/verticelab_app/goldens/telas/*.png
+          if-no-files-found: error
       - name: Análise estática
         run: flutter analyze --no-fatal-infos
       - name: Testes
