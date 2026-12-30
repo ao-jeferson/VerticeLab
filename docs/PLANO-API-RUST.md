@@ -65,7 +65,13 @@ Rust na frente, Python atrás. Passos, um PR por passo:
   Os dois lados conferem a regra (`app/avaliador.py`, `backend-rs/src/avaliador.rs`), com fixture
   `avaliador_casos.json` que prova que exatamente um lado avalia. Python só inicia o laço se for o escolhido.
 - Estado (alertas abertos, últimos avisos, inscrições de push) no mesmo formato nos dois lados, para a troca não reenviar avisos antigos.
-- Próximos PRs: regras de avaliação no Rust (paridade por fixture); envio por ntfy, MQTT e push, com as mesmas chaves VAPID.
+- Feito: regras de avaliação, envio (ntfy, Web Push, MQTT), laço com estado no mesmo SQLite (PRs 376, 388, 390, 393, 396).
+- Fontes de condição no Rust, com paridade por fixture: containers (399), rotas do Traefik (401), host: memória e temperatura (411), volumes dos discos (414), SMART (resumo, este PR).
+- Condições para liberar a chave (`RUST_PRONTO`, com o padrão ainda no Python):
+  1. SMART: coleta do smartctl pelo auxiliar, com o mesmo container e os mesmos limites do Python (`host_disks._smartctl`).
+  2. Leitura real do host pelo auxiliar: uso dos volumes (statvfs) e discos, com o mesmo container, `cap_add` e limites do Python (`host_disks._read_usage`). Sem isso o Rust não tem uso de disco para alertar. Feito no Rust: a configuração do container (`backend-rs/src/auxiliar_host.rs`, com fixture). Falta: subir o container pelo bollard e ler a saída.
+  3. Estado dos backups (`app_backup.alerts()` e `paused_apps()`).
+  Até as três estarem prontas, escolher `rust` deixa o servidor sem alertas, por isso a chave segue em `False`.
 
 ## 0c. Rotas restantes do main.py, por módulo (rascunho)
 

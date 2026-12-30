@@ -25,6 +25,7 @@ mod alertas_estado;
 mod alertas_containers;
 mod alertas_rotas;
 mod alertas_host;
+mod auxiliar_host;
 mod notify;
 mod webpush;
 mod calendar_ics;
