@@ -565,14 +565,48 @@
     {#if favoriteError}<div class="st-msg st-err" role="alert">{favoriteError}</div>{/if}
 
     {#if categories.length}
+      <details class="st-filters">
+      <summary>Filtrar por categoria · {category || 'Todas'}</summary>
       <div class="st-chips" role="group" aria-label={$t('store.categories')}>
         <button type="button" class:active={category === ''} aria-pressed={category === ''} on:click={() => pick('')}>Todas ({list.counts['']})</button>
         {#each categories as [name, count]}
           <button type="button" class:active={category === name} aria-pressed={category === name} on:click={() => pick(name)}>{name} ({count})</button>
         {/each}
       </div>
+      </details>
     {/if}
 
+
+    {#if listError}
+      <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>{$t('common.retry')}</button></div>
+    {/if}
+    {#if loading && !list}<Loading text=${$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text=${$t('store.loadingCatalog')} />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
+
+    <h2>{$t('store.catalog')}</h2>
+    {#if shownApps.length}
+      <div class="st-grid">
+        {#each shownApps as item (item.id)}
+          <div class="st-cell vl-glass">
+            <button class="st-card" type="button" data-app={item.id} on:click={() => open(item)}>
+              <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
+              <span class="st-card-text">
+                <strong>{item.name}</strong>
+                <span class="st-muted">{item.category}</span>
+              </span>
+              {#if item.installed}<span class="vl-badge vl-badge-green">{$t('store.installed')}</span>{/if}
+            </button>
+            <button class="st-pin" type="button" aria-pressed={favoriteIds.includes(item.id)} aria-label={`${favoriteIds.includes(item.id) ? $t('store.unpin') : $t('store.pin')} ${item.name}`} on:click={() => togglePin(item.id)}>{favoriteIds.includes(item.id) ? '★' : '☆'}</button>
+          </div>
+        {/each}
+      </div>
+      {#if !onlyFavorites && list}
+      <nav class="st-pager" aria-label={$t('store.pages')}>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={page <= 1 || loading} on:click={() => load(page - 1)}>{$t('common.previous')}</button>
+        <span class="st-muted">Página {list.page} de {list.total_pages}</span>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={page >= list.total_pages || loading} on:click={() => load(page + 1)}>{$t('common.next')}</button>
+      </nav>
+      {/if}
+    {#if !onlyFavorites && list}
     {#if !q && !category && !sort && page === 1}
       <div class="st-chips" role="tablist" aria-label={$t('store.suggestions')}>
         <button type="button" role="tab" aria-selected={suggestionTab === 'programas'} class:active={suggestionTab === 'programas'} on:click={() => (suggestionTab = 'programas')}>{$t('store.programs')}</button>
@@ -601,37 +635,8 @@
           {/each}
         </div>
       {/if}
-      <h2>{$t('store.catalog')}</h2>
     {/if}
-
-    {#if listError}
-      <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>{$t('common.retry')}</button></div>
     {/if}
-    {#if loading && !list}<Loading text=${$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text=${$t('store.loadingCatalog')} />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
-
-    {#if shownApps.length}
-      <div class="st-grid">
-        {#each shownApps as item (item.id)}
-          <div class="st-cell vl-glass">
-            <button class="st-card" type="button" data-app={item.id} on:click={() => open(item)}>
-              <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
-              <span class="st-card-text">
-                <strong>{item.name}</strong>
-                <span class="st-muted">{item.category}</span>
-              </span>
-              {#if item.installed}<span class="vl-badge vl-badge-green">{$t('store.installed')}</span>{/if}
-            </button>
-            <button class="st-pin" type="button" aria-pressed={favoriteIds.includes(item.id)} aria-label={`${favoriteIds.includes(item.id) ? $t('store.unpin') : $t('store.pin')} ${item.name}`} on:click={() => togglePin(item.id)}>{favoriteIds.includes(item.id) ? '★' : '☆'}</button>
-          </div>
-        {/each}
-      </div>
-      {#if !onlyFavorites && list}
-      <nav class="st-pager" aria-label={$t('store.pages')}>
-        <button class="vl-btn vl-btn-sm" type="button" disabled={page <= 1 || loading} on:click={() => load(page - 1)}>{$t('common.previous')}</button>
-        <span class="st-muted">Página {list.page} de {list.total_pages}</span>
-        <button class="vl-btn vl-btn-sm" type="button" disabled={page >= list.total_pages || loading} on:click={() => load(page + 1)}>{$t('common.next')}</button>
-      </nav>
-      {/if}
     {:else if list && !loading}
       <div class="st-panel vl-glass st-empty"><ShoppingBag size={22} /> {$t('store.noMatch')}</div>
     {/if}
@@ -681,14 +686,18 @@
   }
   .st-chips button.active { background: var(--vl-accent); border-color: transparent; color: var(--vl-on-accent); }
 
-  .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
   .st-card {
     flex: 1; display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; background: none;
     color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0; font: inherit;
   }
   .st-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .st-card :global(.vl-badge) { flex: none; }
-  .st-card-text strong { font-size: 14px; overflow-wrap: anywhere; }
+  .st-card-text strong { font-size: 14px; overflow-wrap: break-word; word-break: normal; }
+  .st-card { flex-wrap: wrap; }
+  .st-card-text { flex: 1 1 140px; }
+  .st-card > .vl-badge { flex: none; }
+  .st-filters summary { cursor: pointer; font-size: 13px; color: var(--vl-text-muted); padding: 6px 0; }
 
   .st-pager { display: flex; align-items: center; justify-content: center; gap: 12px; }
   .vl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
