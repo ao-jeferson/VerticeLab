@@ -1,0 +1,304 @@
+{
+  "containers": [
+    {
+      "finished": false,
+      "health": "healthy",
+      "icon": "nextcloud",
+      "image": "nextcloud:latest",
+      "name": "nextcloud",
+      "networks": [
+        "bridge"
+      ],
+      "port": 8081,
+      "project": "nextcloud",
+      "service": "nextcloud",
+      "status": "running",
+      "url": "https://nuvem.exemplo.test"
+    },
+    {
+      "finished": false,
+      "health": "healthy",
+      "icon": "postgresql",
+      "image": "postgres:16",
+      "name": "nextcloud-db",
+      "networks": [
+        "nextcloud_default"
+      ],
+      "port": null,
+      "project": "nextcloud",
+      "service": "db",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "redis",
+      "image": "redis:7-alpine",
+      "name": "nextcloud-redis",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "nextcloud",
+      "service": "redis",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "nextcloud",
+      "image": "nextcloud:latest",
+      "name": "nextcloud-cron",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "nextcloud",
+      "service": "cron",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": true,
+      "health": null,
+      "icon": "alpine",
+      "image": "alpine:3",
+      "name": "bkp-task",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "backup",
+      "service": "bkp",
+      "status": "exited",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "vaultwarden",
+      "image": "vaultwarden/server:latest",
+      "name": "vaultwarden",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "avulso",
+      "service": "",
+      "status": "exited",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "uptime-kuma",
+      "image": "louislam/uptime-kuma:1",
+      "name": "uptime-kuma",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "avulso",
+      "service": "",
+      "status": "restarting",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "redis",
+      "image": "redis:7",
+      "name": "avulso-redis",
+      "networks": [
+        "bridge"
+      ],
+      "port": 6379,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": "http://192.168.1.10:6379"
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "jellyfin",
+      "image": "jellyfin/jellyfin:latest",
+      "name": "jellyfin",
+      "networks": [
+        "bridge"
+      ],
+      "port": 8096,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": "http://192.168.1.10:8096"
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "calibre",
+      "image": "lscr.io/linuxserver/calibre:latest",
+      "name": "calibre",
+      "networks": [
+        "bridge"
+      ],
+      "port": 8181,
+      "project": "calibre",
+      "service": "calibre",
+      "status": "running",
+      "url": "https://192.168.1.10:8181"
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "nginx",
+      "image": "nginx:alpine",
+      "name": "loopback-app",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "coredns",
+      "image": "coredns/coredns:latest",
+      "name": "dns-udp",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "komodo",
+      "image": "ghcr.io/moghtech/komodo-core:latest",
+      "name": "komodo",
+      "networks": [
+        "bridge"
+      ],
+      "port": 9120,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": "http://192.168.1.10:9120"
+    }
+  ],
+  "saida": [
+    {
+      "image": "nextcloud:latest",
+      "name": "nextcloud",
+      "project": "nextcloud",
+      "running": true,
+      "source": "git"
+    },
+    {
+      "image": "alpine:3",
+      "name": "bkp-task",
+      "project": "backup",
+      "running": false,
+      "source": "git"
+    },
+    {
+      "image": null,
+      "name": "sem-container",
+      "project": null,
+      "running": false,
+      "source": "git"
+    },
+    {
+      "image": "postgres:16",
+      "name": "nextcloud-db",
+      "project": "nextcloud",
+      "running": true,
+      "source": "docker"
+    },
+    {
+      "image": "redis:7-alpine",
+      "name": "nextcloud-redis",
+      "project": "nextcloud",
+      "running": true,
+      "source": "docker"
+    },
+    {
+      "image": "nextcloud:latest",
+      "name": "nextcloud-cron",
+      "project": "nextcloud",
+      "running": true,
+      "source": "docker"
+    },
+    {
+      "image": "vaultwarden/server:latest",
+      "name": "vaultwarden",
+      "project": "avulso",
+      "running": false,
+      "source": "docker"
+    },
+    {
+      "image": "louislam/uptime-kuma:1",
+      "name": "uptime-kuma",
+      "project": "avulso",
+      "running": false,
+      "source": "docker"
+    },
+    {
+      "image": "redis:7",
+      "name": "avulso-redis",
+      "project": "avulso",
+      "running": true,
+      "source": "docker"
+    },
+    {
+      "image": "jellyfin/jellyfin:latest",
+      "name": "jellyfin",
+      "project": "avulso",
+      "running": true,
+      "source": "docker"
+    },
+    {
+      "image": "lscr.io/linuxserver/calibre:latest",
+      "name": "calibre",
+      "project": "calibre",
+      "running": true,
+      "source": "docker"
+    },
+    {
+      "image": "nginx:alpine",
+      "name": "loopback-app",
+      "project": "avulso",
+      "running": true,
+      "source": "docker"
+    },
+    {
+      "image": "coredns/coredns:latest",
+      "name": "dns-udp",
+      "project": "avulso",
+      "running": true,
+      "source": "docker"
+    },
+    {
+      "image": "ghcr.io/moghtech/komodo-core:latest",
+      "name": "komodo",
+      "project": "avulso",
+      "running": true,
+      "source": "docker"
+    }
+  ],
+  "stacks": [
+    "nextcloud",
+    "bkp-task",
+    "sem-container"
+  ]
+}
