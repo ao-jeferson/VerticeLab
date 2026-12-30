@@ -32,6 +32,8 @@ class Schedule(BaseModel):
 class AppOptions(BaseModel):
     frequency: Optional[str] = None
     folders: Optional[dict[str, bool]] = None
+    media: Optional[dict[str, bool]] = None  # caminho da pasta -> repositório de mídia próprio
+    externo: Optional[bool] = None  # a mídia do app vai ao destino externo (padrão: vai)
 
 
 class Restore(BaseModel):
@@ -112,7 +114,7 @@ def router(require_admin: Callable, confirm_admin: Callable, apply_version: Call
     @api.put("/apps/{name}")
     def update(name: str, req: AppOptions, request: Request):
         require_admin(request)
-        _run(app_backup.update_app, name, req.frequency, req.folders)
+        _run(app_backup.update_app, name, req.frequency, req.folders, req.media, req.externo)
         return {"status": "ok"}
 
     @api.post("/apps/{name}/run")
