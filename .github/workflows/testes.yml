@@ -109,6 +109,10 @@ jobs:
           BACKUP_ESTADO="$RUNNER_TEMP/backups/app-backups.json" COMPARA_BACKUP="$RUNNER_TEMP/rust_bk.json" cargo test --locked backup_estado_ao_vivo -- --ignored
           BACKUP_ESTADO="$RUNNER_TEMP/backups/app-backups.json" python3 ../tests/comparar_backup_ao_vivo.py > "$RUNNER_TEMP/py_bk.json"
           python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', len(a), 'alertas')" "$RUNNER_TEMP/py_bk.json" "$RUNNER_TEMP/rust_bk.json"
+      - name: Troca do avaliador ao vivo, Rust para Python sem aviso repetido
+        run: |
+          cargo build --locked
+          bash ../tests/troca_avaliador_ao_vivo.sh "$RUNNER_TEMP/troca"
 
   frontend:
     name: Testes e build do painel (frontend)

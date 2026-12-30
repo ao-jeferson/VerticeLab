@@ -1,7 +1,7 @@
 """Um só avaliador de alertas: para cada valor do fixture, exatamente um dos dois lados avalia.
 
 O Rust lê o mesmo tests/fixtures/avaliador_casos.json (backend-rs/src/avaliador.rs).
-Enquanto RUST_PRONTO for False, "rust" ainda deixa o Python avaliando (com aviso).
+Com RUST_PRONTO True, "rust" deixa só o Rust avaliando.
 """
 import json
 import sys
@@ -26,12 +26,11 @@ class UmSoAvaliador(unittest.TestCase):
         self.assertTrue(avaliador.python_avalia(""))
         self.assertEqual(avaliador.escolhido(""), "python")
 
-    def test_rust_sem_envio_mantem_python_com_aviso(self):
-        if avaliador.RUST_PRONTO:
-            self.skipTest("Rust já envia avisos")
-        self.assertTrue(avaliador.python_avalia("rust"))
-        self.assertIn("continua avaliando", avaliador.aviso("rust"))
-        self.assertIsNone(avaliador.aviso("python"))
+    def test_rust_escolhido_tira_o_python(self):
+        self.assertTrue(avaliador.RUST_PRONTO)
+        self.assertFalse(avaliador.python_avalia("rust"))
+        self.assertIsNone(avaliador.aviso("rust"))
+        self.assertTrue(avaliador.python_avalia("python"))
 
 
 if __name__ == "__main__":
