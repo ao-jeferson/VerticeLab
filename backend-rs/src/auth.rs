@@ -261,6 +261,20 @@ impl Auth {
         Ok(())
     }
 
+    /// Usuários com o hash do Authelia já gravado (entram no login único).
+    pub fn authelia_users(&self) -> Vec<(String, String, bool)> {
+        let store = self.read_store();
+        let mut out: Vec<(String, String, bool)> = store
+            .users
+            .iter()
+            .filter_map(|(name, u)| {
+                u.authelia_hash.as_ref().map(|h| (name.clone(), h.clone(), u.role == "admin"))
+            })
+            .collect();
+        out.sort();
+        out
+    }
+
     pub fn is_locked(&self, ip: IpAddr) -> bool {
         let mut failures = self.failures.lock().unwrap();
         let now = Instant::now();

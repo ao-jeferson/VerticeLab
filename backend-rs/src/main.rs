@@ -113,6 +113,8 @@ async fn main() {
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
+        .route("/api/authelia/plan", get(authelia_plan))
+        .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
         .layer(middleware::from_fn_with_state(state.clone(), require_session))
         .with_state(state);
@@ -223,6 +225,93 @@ async fn auth_password(State(st): State<AppState>, Extension(user): Extension<Se
         Ok(()) => Json(json!({"status": "saved", "message": "Senha alterada com sucesso. Outras sessões foram encerradas."})).into_response(),
         Err(msg) => err(StatusCode::BAD_REQUEST, msg),
     }
+}
+
+// ---------- Authelia (login único, só com domínio) ----------
+
+/// Lê o infra/.env e os arquivos atuais e monta o plano. Nada é gravado aqui.
+fn authelia_build(st: &AppState) -> Result<Option<authelia::Plan>, Response> {
+    let infra = env_or("VERTICELAB_HOST_INFRA", "");
+    if infra.is_empty() {
+        return Err(err(StatusCode::BAD_REQUEST, "VERTICELAB_HOST_INFRA ausente: não há infra/.env para gravar"));
+    }
+    let dir = env_or("VL_AUTHELIA_DIR", "/srv/stacks/authelia/authelia");
+    let env_text = std::fs::read_to_string(format!("{infra}/.env")).unwrap_or_default();
+    let old_cfg = std::fs::read_to_string(format!("{dir}/configuration.yml")).unwrap_or_default();
+    let old_users = std::fs::read_to_string(format!("{dir}/users_database.yml")).unwrap_or_default();
+    let users = st.auth.authelia_users();
+    Ok(authelia::build_plan(&dir, &env_text, &old_cfg, &old_users, &users))
+}
+
+async fn authelia_plan(State(st): State<AppState>, Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só o administrador vê o plano do Authelia.");
+    }
+    match authelia_build(&st) {
+        Err(resp) => resp,
+        Ok(None) => Json(json!({"status": "sem_dominio", "message": "Sem domínio o Authelia não protege nada. O painel segue com a senha local e nada muda."})).into_response(),
+        Ok(Some(plan)) => {
+            let files: Vec<_> = plan
+                .files
+                .iter()
+                .map(|(path, old, new)| json!({"path": path, "diff": authelia::line_diff(old, new)}))
+                .collect();
+            let env_keys: Vec<&str> = plan.env_updates.iter().map(|(k, _)| k.as_str()).collect();
+            Json(json!({
+                "status": "plano",
+                "domain": plan.domain,
+                "files": files,
+                "env_keys": env_keys,
+                "panel_middlewares": plan.panel_middlewares,
+                "apply_enabled": env_or("VL_AUTHELIA_APPLY", "") == "1",
+                "message": "Confira o diff. Os segredos não aparecem aqui. Para gravar, confirme."
+            }))
+            .into_response()
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct AutheliaApplyReq {
+    confirm: bool,
+}
+
+async fn authelia_apply(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(req): Json<AutheliaApplyReq>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só o administrador pode aplicar o Authelia.");
+    }
+    if env_or("VL_AUTHELIA_APPLY", "") != "1" {
+        return err(StatusCode::FORBIDDEN, "Gravar o Authelia está desligado (VL_AUTHELIA_APPLY). Nada foi alterado.");
+    }
+    if !req.confirm {
+        return err(StatusCode::BAD_REQUEST, "Confirme o diff antes de gravar.");
+    }
+    let plan = match authelia_build(&st) {
+        Err(resp) => return resp,
+        Ok(None) => return Json(json!({"status": "sem_dominio", "message": "Sem domínio nada é gravado."})).into_response(),
+        Ok(Some(plan)) => plan,
+    };
+    let infra = env_or("VERTICELAB_HOST_INFRA", "");
+    let dir = env_or("VL_AUTHELIA_DIR", "/srv/stacks/authelia/authelia");
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, format!("Não consegui criar {dir}: {e}"));
+    }
+    if let Err(e) = std::fs::write(format!("{dir}/configuration.yml"), &plan.real_configuration) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, format!("Não consegui gravar a configuração: {e}"));
+    }
+    if let Err(e) = std::fs::write(format!("{dir}/users_database.yml"), &plan.real_users) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, format!("Não consegui gravar os usuários: {e}"));
+    }
+    let env_path = format!("{infra}/.env");
+    let env_text = std::fs::read_to_string(&env_path).unwrap_or_default();
+    if let Err(e) = std::fs::write(&env_path, authelia::merge_env(&env_text, &plan.env_updates)) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, format!("Não consegui gravar o infra/.env: {e}"));
+    }
+    Json(json!({
+        "status": "gravado",
+        "message": "Configuração gravada. O painel só passa a pedir o Authelia depois que o Authelia subir e o painel for recriado (docker compose up -d no infra)."
+    }))
+    .into_response()
 }
 
 // ---------- sistema e Docker ----------
