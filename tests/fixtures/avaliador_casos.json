@@ -1,0 +1,32 @@
+[
+ {
+  "valor": "",
+  "python": true,
+  "rust": false
+ },
+ {
+  "valor": "python",
+  "python": true,
+  "rust": false
+ },
+ {
+  "valor": "rust",
+  "python": false,
+  "rust": true
+ },
+ {
+  "valor": "  RUST ",
+  "python": false,
+  "rust": true
+ },
+ {
+  "valor": "outro",
+  "python": true,
+  "rust": false
+ },
+ {
+  "valor": "Python",
+  "python": true,
+  "rust": false
+ }
+]

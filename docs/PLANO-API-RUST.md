@@ -59,6 +59,14 @@ Rust na frente, Python atrás. Passos, um PR por passo:
 4. [ ] Container com o Rust na frente e o Python atrás; `/api/health` e atualização pelo painel testados.
 5. [ ] Remover o Python dos widgets já servidos pelo Rust.
 
+## 0d. Alertas, MQTT e push (decisão de 2026-12-30)
+
+- Um só avaliador por vez: `VERTICELAB_AVALIADOR_ALERTAS` = `python` (padrão) ou `rust`. Outro valor cai no Python.
+  Os dois lados conferem a regra (`app/avaliador.py`, `backend-rs/src/avaliador.rs`), com fixture
+  `avaliador_casos.json` que prova que exatamente um lado avalia. Python só inicia o laço se for o escolhido.
+- Estado (alertas abertos, últimos avisos, inscrições de push) no mesmo formato nos dois lados, para a troca não reenviar avisos antigos.
+- Próximos PRs: regras de avaliação no Rust (paridade por fixture); envio por ntfy, MQTT e push, com as mesmas chaves VAPID.
+
 ## 0c. Rotas restantes do main.py, por módulo (rascunho)
 
 Rascunho gerado a partir de `app/` (rotas com decorador). Contagem aproximada: o prefixo do router não entra, então algumas rotas aparecem sem o caminho completo. O acesso de cada rota (Docker, Postgres, arquivos, Kopia, SSH) ainda precisa ser conferido rota a rota antes do porte; por isso a tabela não afirma acesso.
