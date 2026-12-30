@@ -206,6 +206,8 @@ services:
       - "traefik.http.routers.vertice.tls=${TRAEFIK_TLS:-false}"
       - "traefik.http.routers.vertice.tls.certresolver=${TRAEFIK_CERTRESOLVER:-le}"
       - "traefik.http.routers.vertice.service=vertice"
+      # Vazio por padrão. Com domínio e Authelia ligado, o VerticeLab põe authelia@docker aqui (passo 3).
+      - "traefik.http.routers.vertice.middlewares=${PANEL_MIDDLEWARES:-}"
       # Em qualquer domínio, este caminho chega ao painel: é como ele confere se o endereço de um
       # app leva a este servidor (ver app/app_address.py). Só devolve um identificador aleatório.
       - "traefik.http.routers.vertice-endereco.rule=Path(`/.well-known/verticelab`)"
