@@ -200,6 +200,17 @@
       },
       "AppOptions": {
         "properties": {
+          "externo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Externo"
+          },
           "folders": {
             "anyOf": [
               {
@@ -224,6 +235,20 @@
               }
             ],
             "title": "Frequency"
+          },
+          "media": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media"
           }
         },
         "title": "AppOptions",

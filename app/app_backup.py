@@ -290,6 +290,7 @@ def _mirror() -> str:
     for app, path in media:
         try:
             kopia.Repository(path, _media_password(state, app)).sync_to(f"{target}/{MEDIA_SUBDIR}/{app}")
+            _update_app(app, midia_externo_em=_now())
         except (BackupError, kopia.KopiaError) as exc:
             failed.append(f"{app} ({exc})")
     if failed:
@@ -395,6 +396,11 @@ def detail(name: str) -> dict:
         "images": running_images(app, containers),
         "pinned": app_folders.pinned(app, containers),
         "restored": state["apps"].get(app, {}).get("restored"),
+        "media": {
+            "keys": (state["apps"].get(app, {}) or {}).get("media") or [],
+            "externo": _levar_externo(state, app),
+            "externo_em": (state["apps"].get(app, {}) or {}).get("midia_externo_em", ""),
+        },
         "same_disk": bool(disks) and any(disks & _disks_of(f["path"]) for f in folders if f["included"]),
         **_app_view(app, state),
     }
@@ -434,7 +440,8 @@ def overview() -> dict:
     }
 
 
-def update_app(name: str, frequency: str | None, folders: dict[str, bool] | None) -> None:
+def update_app(name: str, frequency: str | None, folders: dict[str, bool] | None,
+               media: dict[str, bool] | None = None, externo: bool | None = None) -> None:
     containers = _containers()
     app = resolve(name, containers)
     values: dict = {}
@@ -445,6 +452,18 @@ def update_app(name: str, frequency: str | None, folders: dict[str, bool] | None
         if set(folders) - known:
             raise ValueError("Pasta desconhecida ou que não pode entrar no backup.")
         values["folders"] = folders
+    if media is not None:
+        # Mídia: a pasta tem de entrar no backup, e ao menos uma pasta comum fica no principal.
+        chosen = [f for f in _chosen(app, containers, _load()) if not f["blocked"] and f["included"]]
+        by_path = {f["path"]: f for f in chosen}
+        if set(media) - set(by_path):
+            raise ValueError("A mídia só pode ser uma pasta que entra no backup.")
+        marked = [by_path[p]["key"] for p, on in media.items() if on and p in by_path]
+        if chosen and len(marked) >= len(chosen):
+            raise ValueError("Mantenha ao menos uma pasta comum no backup principal.")
+        values["media"] = marked
+    if externo is not None:
+        values["externo"] = bool(externo)
     _update_app(app, **values)
 
 
