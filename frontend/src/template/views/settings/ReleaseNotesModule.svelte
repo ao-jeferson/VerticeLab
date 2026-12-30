@@ -29,7 +29,7 @@
     <div class="row"><button class="vl-btn" on:click={load}>Tentar de novo</button></div>
   {:else if data}
     {#if data.erro}<p class="msg-warn">Parte das notas não carregou: {data.erro}.</p>{/if}
-    {#each data.versoes as v (v.tag || 'proxima')}
+    {#each data.versoes.filter((v, i, all) => !v.proxima || all.findIndex((x) => x.proxima) === i) as v, i (v.tag || `proxima-${i}`)}
       <details class="release" open={v.instalada || v.proxima}>
         <summary>
           <strong>{v.proxima ? 'Próxima versão' : v.tag}</strong>

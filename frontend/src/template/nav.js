@@ -37,7 +37,7 @@ export const SIDEBAR_GROUPS = [
   {
     title: 'Sistema',
     items: [
-      { id: 'sistema', label: 'Sistema', icon: SlidersHorizontal, route: 'configuracoes', section: 'administracao', admin: true, fallback: 'operacao' },
+      { id: 'sistema', label: 'Sistema', icon: SlidersHorizontal, route: 'configuracoes', section: 'servidor', admin: true, fallback: 'operacao' },
       { id: 'configuracoes', label: 'Configurações', icon: Settings, route: 'configuracoes', section: 'geral' },
       { id: 'ajuda', label: 'Ajuda', icon: CircleHelp, route: 'mais' },
     ],
@@ -74,7 +74,7 @@ export function activeNavId(route, section = '') {
   if (route === 'configuracoes') {
     if (section === 'backup') return 'backups';
     if (section === 'rede') return 'rede';
-    if (section === 'administracao') return 'sistema';
+    if (section === 'servidor' || section === 'administracao') return 'sistema';
     return 'configuracoes';
   }
   if (route === 'operacao') return 'hosts';

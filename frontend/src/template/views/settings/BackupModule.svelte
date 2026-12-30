@@ -14,6 +14,8 @@
 
   let form = null, busy = false, error = '', message = '';
   let asking = false, keyError = '', key = '', typedKey = '';
+  let query = '';
+  $: shownApps = (view?.apps ?? []).filter((a) => !query.trim() || a.app.toLowerCase().includes(query.trim().toLowerCase()));
 
   $: view = $appBackups.data;
   // Só preenche uma vez: a leitura periódica não pode apagar o que a pessoa digita.
@@ -99,8 +101,10 @@
         <button class="vl-btn vl-btn-sm" type="button" disabled={busy || !view.apps.length} on:click={() => scheduleAll(f.id)}>{f.id === 'off' ? $t('backup.offAll') : `${f.label}, em todos`}</button>
       {/each}
     </div>
+    <label class="search"><input class="vl-input" type="search" placeholder="Buscar app" bind:value={query} aria-label="Buscar app na cópia" /></label>
+    <p class="muted">{shownApps.length} de {view.apps.length} apps{query ? ' na busca' : ''}. A contagem é só de apps com dados para copiar, por isso difere da lista de containers.</p>
     <ul>
-      {#each view.apps as a (a.app)}
+      {#each shownApps as a (a.app)}
         {@const s = backupState(a)}
         <li><button type="button" on:click={() => open(a.app)}>
           <span class="who"><strong>{a.app}</strong><small>{s.detail}</small></span>
@@ -152,5 +156,6 @@
   li button:hover { background: var(--vl-surface-hover); }
   .who { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .who strong { font-size: 13px; }
-  .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who small { overflow-wrap: anywhere; }
+  .search .vl-input { width: 100%; }
 </style>

@@ -9,13 +9,13 @@
   export let onError = () => {};
 
   $: ROLE_LABEL = { admin: $t('role.admin'), user: $t('role.user') };
-  let newUser = '', newPass = '', newRole = 'user', newLang = 'en', busy = '';
+  let newUser = '', newPass = '', newRole = 'user', newLang = 'pt-BR', busy = '';
 
   async function addUser() {
     busy = 'add';
     try {
       const list = await apiPost('/api/users', { username: newUser.trim(), password: newPass, role: newRole, language: newLang });
-      newUser = ''; newPass = ''; newRole = 'user'; newLang = 'en';
+      newUser = ''; newPass = ''; newRole = 'user'; newLang = 'pt-BR';
       onChange(list);
     } catch (e) { onError(e.message); }
     finally { busy = ''; }

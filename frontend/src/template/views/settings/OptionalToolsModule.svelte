@@ -47,8 +47,8 @@
 </script>
 
 <section class="vl-glass optional-tools">
-  <h2>Ferramentas integradas (opcionais)</h2>
-  <p class="muted">Apps opcionais, instalados pelo mesmo caminho da Loja. A senha e o login de cada um são os próprios do app: a integração com o login do VerticeLab ainda não existe.</p>
+  <h2>Mostrar no painel</h2>
+  <p class="muted">Apps de tarefas e notas que aparecem no painel, instalados pelo mesmo caminho da Loja. A senha e o login de cada um são os próprios do app: a integração com o login do VerticeLab ainda não existe.</p>
   {#if installed === null}
     <Loading text="Lendo as ferramentas…" />
   {:else}

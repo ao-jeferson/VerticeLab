@@ -1,7 +1,12 @@
 // Regras do "Atualizar todos os apps". Os dados vêm de /api/app-updates/batch (prévia).
 
+// Mudança de verdade: alguma imagem troca de versão. latest para latest é só
+// a mesma etiqueta, não versão nova conhecida, e não entra na lista.
+export const realChange = (row) => (row.changes ?? []).some((c) => c.from !== c.to);
+export const visibleRows = (rows) => (rows ?? []).filter((r) => r.error || realChange(r));
+
 // Um app entra por padrão quando nada impede: sem erro, sem falha anterior e sem dados dentro do container.
-export const defaultOn = (row) => !row.error && !row.failed_before && !row.unsafe.length;
+export const defaultOn = (row) => realChange(row) && !row.error && !row.failed_before && !row.unsafe.length;
 
 // Um app pode ser marcado se a prévia não recusou: erro e falha anterior ficam de fora.
 export const selectable = (row) => !row.error && !row.failed_before;

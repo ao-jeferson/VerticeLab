@@ -5,6 +5,7 @@
   import Loading from '../../components/Loading.svelte';
   import { UPLOAD_PREFIX, uploadUrl, uploadWallpaper, listWallpapers, deleteWallpaper } from '../../lib/wallpaper-upload.js';
 
+  export let embedded = false;
   let sent = [];
   let sending = false;
   let dragging = false;
@@ -77,12 +78,14 @@
 </script>
 
 <section class="page">
+  {#if !embedded}
   <div class="page-head">
     <div>
       <h1>Aparência e papel de parede</h1>
       <p>Personalize o visual do seu painel, escolha um papel de parede e ajuste os efeitos visuais.</p>
     </div>
   </div>
+  {/if}
 
   <div class="appearance-grid">
     <div class="left-col">

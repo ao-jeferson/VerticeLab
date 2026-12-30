@@ -5,7 +5,7 @@
   import { BellOff, Save, SlidersHorizontal } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import { KIND_LABELS, muteApp } from '../../../lib/alerts.js';
-  import { alerts, installedApps, me } from '../../../lib/live.js';
+  import { alerts, containers, installedApps, me } from '../../../lib/live.js';
   import { formatWhen } from '../../../lib/versions.js';
   import Loading from '../../../components/Loading.svelte';
 
@@ -23,9 +23,10 @@
 
   $: isAdmin = $me.data?.role === 'admin';
   $: mutedNames = (cfg?.muted ?? []).map((m) => m.app);
-  $: choices = ($installedApps.data ?? []).filter((a) => a.containers.length)
-    .map((a) => (a.platform ? 'verticelab' : a.id))
-    .filter((id, i, all) => all.indexOf(id) === i && !mutedNames.includes(id));
+  $: choices = [...new Set([
+    ...($installedApps.data ?? []).filter((a) => a.containers.length).map((a) => (a.platform ? 'verticelab' : a.id)),
+    ...($containers.data?.containers ?? []).map((c) => c.name),
+  ])].filter((id) => id && !mutedNames.includes(id)).sort();
 
   onMount(async () => {
     try { cfg = await api('/api/alerts/settings'); } catch (e) { onError(e.message); }
@@ -110,7 +111,7 @@
     {#if isAdmin}
       <form class="add" on:submit|preventDefault={() => mute(app, true, hours)}>
         <select class="vl-input" aria-label={$t('alert.appToMute')} required bind:value={app}>
-          <option value="">{$t('alert.chooseApp')}</option>
+          <option value="">{choices.length ? $t('alert.chooseApp') : 'Carregando apps…'}</option>
           {#each choices as id}<option value={id}>{id}</option>{/each}
         </select>
         <select class="vl-input" aria-label={$t('alert.howLong')} bind:value={hours}>
