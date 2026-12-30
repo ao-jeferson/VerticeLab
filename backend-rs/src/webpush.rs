@@ -24,6 +24,8 @@ const RS: u32 = 4096;
 pub enum PushErro {
     /// 404/410: o navegador cancelou a inscrição; o Python tira da lista.
     Cancelada,
+    /// Outro código HTTP: o Python engole esse erro (conta como enviado), então o despacho também.
+    Http(u16),
     Outro(String),
 }
 
@@ -129,7 +131,7 @@ pub async fn send_push(
     match resp.status().as_u16() {
         201 | 200 => Ok(()),
         404 | 410 => Err(PushErro::Cancelada),
-        outro => Err(PushErro::Outro(format!("push respondeu HTTP {outro}"))),
+        outro => Err(PushErro::Http(outro)),
     }
 }
 
