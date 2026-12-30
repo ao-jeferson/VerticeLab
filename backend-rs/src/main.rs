@@ -24,7 +24,6 @@ mod widgets_api;
 mod uptime_kuma;
 #[allow(dead_code)] // a rota do Vikunja ainda não está ligada
 mod vikunja;
-#[allow(dead_code)] // o repasse ainda não está ligado ao servidor (passo 4)
 mod proxy;
 mod rates;
 mod publish;
@@ -54,6 +53,7 @@ use tokio::sync::Mutex;
 #[derive(Clone)]
 struct AppState {
     widgets: Arc<home_widgets::Store>,
+    upstream: proxy::Upstream,
     sampler: Arc<Mutex<system::Sampler>>,
     auth: Arc<Auth>,
     catalog: Arc<Catalog>,
@@ -104,6 +104,7 @@ async fn main() {
     let data_dir = env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab");
     let state = AppState {
         widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir).join("home-widgets.json"))),
+        upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),
         sampler: Arc::new(Mutex::new(system::Sampler::new())),
         auth,
         catalog: Arc::new(catalog),
@@ -138,6 +139,9 @@ async fn main() {
         .route("/api/widgets/:id/span", put(widgets_span))
         .route("/api/widgets/:id/height", put(widgets_height))
         .route("/api/widgets/:id/note", put(widgets_note))
+        .route("/ws/terminal/:name", get(ws_terminal))
+        // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
+        .fallback(proxy_fallback)
         .layer(middleware::from_fn_with_state(state.clone(), require_session))
         .with_state(state);
 
@@ -556,4 +560,19 @@ async fn widgets_height(State(st): State<AppState>, Extension(user): Extension<S
 
 async fn widgets_note(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::NoteBody>) -> Response {
     widgets_reply(widgets_api::note(&st.widgets, &user.username, &id, body))
+}
+
+async fn proxy_fallback(State(st): State<AppState>, req: Request) -> Response {
+    proxy::forward(&st.upstream, req).await
+}
+
+async fn ws_terminal(
+    State(st): State<AppState>,
+    Path(name): Path<String>,
+    uri: axum::http::Uri,
+    headers: HeaderMap,
+    ws: axum::extract::ws::WebSocketUpgrade,
+) -> Response {
+    let pq = uri.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| format!("/ws/terminal/{name}"));
+    proxy::ws_forward(&st.upstream, ws, &pq, &headers).await
 }
