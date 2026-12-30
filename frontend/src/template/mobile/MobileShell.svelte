@@ -97,7 +97,7 @@
 </div>
 
 <style>
-  .mobile-shell { max-width: 720px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: 10px 0 92px; gap: 10px; background: var(--vl-bg); }
+  .mobile-shell { max-width: 720px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top, 0px)) 0 calc(92px + env(safe-area-inset-bottom, 0px)); gap: 10px; background: var(--vl-bg); }
   .m-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 14px; border-bottom: 1px solid var(--vl-border); }
   .m-brand, .m-back { display: flex; align-items: center; padding: 0; border: 0; background: none; color: var(--vl-text); font: inherit; text-align: left; cursor: pointer; }
   .m-brand { gap: 10px; }
@@ -112,7 +112,7 @@
   .m-content { padding: 0 10px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .m-content > :global(.overview) { padding: 8px 0 18px; }
   /* Fundo sólido: o conteúdo rola por baixo da barra. */
-  .m-bottom-nav { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 576px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 5px 4px; border: 1px solid var(--vl-border-strong); border-radius: 18px; box-shadow: var(--vl-shadow); z-index: 50; background: var(--vl-raised); }
+  .m-bottom-nav { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 576px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 5px 4px; border: 1px solid var(--vl-border-strong); border-radius: 18px; box-shadow: var(--vl-shadow); z-index: 50; background: var(--vl-raised); }
   .m-tab { min-height: 48px; background: transparent; border: 0; color: var(--vl-text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: 11px; padding: 2px; cursor: pointer; }
   .m-tab { border-radius: 13px; } .m-tab.active { color: var(--vl-text); font-weight: 700; background: #1a222e; } .m-tab.active .m-tab-icon { color: var(--vl-accent); }
   .m-tab-icon { position: relative; display: grid; }
