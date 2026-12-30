@@ -25,6 +25,7 @@ tokio-postgres = "0.7"
 p256 = { version = "0.13", features = ["ecdh", "ecdsa", "pem", "pkcs8"] }
 aes-gcm = "0.10"
 hkdf = "0.12"
+rumqttc = "0.24"
 
 [dev-dependencies]
 hex = "0.4"
