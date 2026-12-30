@@ -104,5 +104,22 @@ class AccessTest(unittest.TestCase):
         write.assert_not_called()
 
 
+class ParidadeComORust(unittest.TestCase):
+    """O Rust lê o mesmo tests/fixtures/access_cases.json e tem que dar a mesma decisão."""
+
+    def test_decisoes_batem_com_o_fixture(self):
+        import json
+        raw = json.loads((Path(__file__).resolve().parent / "fixtures" / "access_cases.json").read_text(encoding="utf-8"))
+        for c in raw["cases"]:
+            with self.subTest(method=c["method"], path=c["path"]):
+                self.assertEqual(access.user_allowed(c["method"], c["path"]), c["user_allowed"])
+
+    def test_fonte_unica_de_regras(self):
+        import json
+        rules = json.loads((Path(__file__).resolve().parent.parent / "app" / "access_rules.json").read_text(encoding="utf-8"))
+        self.assertEqual(access.PUBLIC_PATHS, set(rules["public_paths"]))
+        self.assertEqual(access.PASSWORD_CHANGE_PATHS, set(rules["password_change_paths"]))
+
+
 if __name__ == "__main__":
     unittest.main()

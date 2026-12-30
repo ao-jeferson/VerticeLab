@@ -3809,7 +3809,7 @@ def legacy_index():
 # Com senha pendente de troca, só estas rotas funcionam.
 # Enquanto a senha padrão não foi trocada, o assistente precisa ler o estado do setup
 # para abrir a etapa de senha (leitura apenas, sem dados sensíveis).
-AUTH_PASSWORD_CHANGE_PATHS = {"/api/auth/password", "/api/auth/me", "/api/auth/logout", "/api/setup/status"}
+AUTH_PASSWORD_CHANGE_PATHS = access.PASSWORD_CHANGE_PATHS  # em access_rules.json, junto com o Rust
 
 
 @app.middleware("http")
