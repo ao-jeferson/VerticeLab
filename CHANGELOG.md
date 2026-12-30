@@ -2,6 +2,20 @@
 
 ## Não lançado
 
+## v4.10.0 — 30/12/2026
+
+### Novidades
+- **Authelia (login único, com domínio):** o painel e os apps publicados podem pedir o login do Authelia. Sem domínio, nada muda e segue a senha local.
+- **Senha do Authelia:** o hash no formato do Authelia é gravado ao trocar a senha e no primeiro login depois desta versão.
+- **Configuração do Authelia:** o VerticeLab monta `configuration.yml` e `users_database.yml`, com segredos gerados uma vez no `infra/.env`.
+- **Gravação com confirmação:** a rota de plano mostra o diff, com segredos mascarados. A gravação só roda com `VL_AUTHELIA_APPLY=1` e confirmação. Vem desligada por padrão.
+
+### Alterações
+- **Catálogo:** o Authelia sai com versão fixa (`4.39.28`), na rede `proxy`, com o middleware que os apps usam.
+
+### Limites
+- Não testado ainda com Authelia real, Traefik e domínio. O login do painel e o do Authelia são duas senhas por enquanto.
+
 ## v4.9.5 — 29/12/2026
 
 ### Correções
