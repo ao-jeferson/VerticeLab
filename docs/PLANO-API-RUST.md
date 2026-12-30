@@ -80,6 +80,28 @@ Rust na frente, Python atrás. Passos, um PR por passo:
 - Leitura ao vivo das fontes no CI (2026-12-30): Traefik (`alertas_rotas::monta` contra `tests/servidor_traefik_falso.py`, comparado com `main._build_routes`) e backups (`alertas_backup::alertas` e `app_backup.alerts()` lendo o mesmo `app-backups.json`). Pausas dos backups seguem em memória no Python: falta ler o job em memória no Rust.
 - Ainda falta para liberar a chave: o laço do Rust (ver o bloqueio acima), o SMART de disco físico provado e as pausas dos backups lidas no Rust. Por isso a chave continua `False`.
 
+## 0e. Rotas de só leitura: host e containers (contagem de 2026-12-30)
+
+Contagem de rotas GET de `app/main.py` nesta área. "Responde no Rust" quer dizer que a rota existe no roteador do Rust. Paridade de JSON ainda não comparada ao vivo para essas rotas, exceto as condições de alerta.
+
+| Área | Rota | No Rust | Fonte |
+|---|---|---|---|
+| Host | `/api/system` | sim | sysfs, meminfo, Docker |
+| Host | `/api/system/sensors` | não | sensores + SMART |
+| Host | `/api/host/volumes` | sim | mountinfo, uniões mergerfs |
+| Host | `/api/host/networks` | não | Docker (redes) |
+| Host | `/api/disks/smart` | sim | SMART pelo auxiliar + log |
+| Host | `/api/metrics` | não | série gravada (history.db) |
+| Host | `/api/metrics/apps` | não | série gravada (history.db) |
+| Host | `/api/metrics/apps/{name}` | não | série gravada (history.db) |
+| Containers | `/api/containers` | sim | Docker |
+| Containers | `/api/containers/{name}/logs` | sim | Docker |
+| Containers | `/api/containers/{name}/inspect` | não | Docker (inspect + stats) |
+
+Resumo (2026-12-30, após o lote 1): 11 rotas de leitura na área, 5 respondem no Rust e faltam 6: Host 5 (de 8: sensores e métricas, 3 rotas) e Containers 1 (de 3, `inspect`). Paridade do JSON pelo HTTP ainda não comparada ao vivo; a volumes e o SMART têm paridade de dado (comparação ao vivo dos volumes e fixture das mudanças). Por tipo: 11 de leitura, 0 de escrita nesta lista. Escritas da área (ex.: `POST /api/containers/{name}/action`) ficam para a contagem de escrita.
+
+Lotes planejados: (1) fontes do host: `/api/host/volumes` e `/api/disks/smart` feitos; `/api/system/sensors` falta (precisa do leitor completo de hwmon e zonas térmicas, com nomes de disco); (2) Docker: `/api/host/networks`, `/api/containers/{name}/inspect`; (3) métricas com a série gravada: `/api/metrics`, `/api/metrics/apps`, `/api/metrics/apps/{name}`.
+
 ## 0c. Rotas restantes do main.py, por módulo (rascunho)
 
 Rascunho gerado a partir de `app/` (rotas com decorador). Contagem aproximada: o prefixo do router não entra, então algumas rotas aparecem sem o caminho completo. O acesso de cada rota (Docker, Postgres, arquivos, Kopia, SSH) ainda precisa ser conferido rota a rota antes do porte; por isso a tabela não afirma acesso.

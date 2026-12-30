@@ -252,6 +252,7 @@ mod ao_vivo_tests {
         let saida = json!({
             "discos": physical_disks(Path::new("/sys")),
             "volumes": host_volumes(&mountinfo, Path::new("/sys")),
+            "instalaveis": crate::rotas_host::install_volumes(&mountinfo, Path::new("/sys")),
         });
         if let Ok(caminho) = std::env::var("COMPARA_DISCOS") {
             fs::write(caminho, saida.to_string()).unwrap();
