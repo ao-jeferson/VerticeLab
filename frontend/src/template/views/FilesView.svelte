@@ -60,7 +60,8 @@
   const locked = (e) => e.protected || (e.kind !== 'dir' && e.kind !== 'file');
   const reason = (e) => e.protected ? 'Protegido: guarda segredos ou dados internos da plataforma'
     : e.kind === 'link' ? 'Link simbólico: o painel não abre' : 'Item especial: o painel não abre';
-  const when = (seconds) => new Date(seconds * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  // Sem data válida no servidor, mostra um traço em vez de "Invalid Date".
+  const when = (seconds) => (Number.isFinite(seconds) ? new Date(seconds * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
   function rootsSaved(list) {
     roots = list;
