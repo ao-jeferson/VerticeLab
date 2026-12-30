@@ -1,0 +1,195 @@
+[
+ {
+  "nome": "previsao_basica",
+  "tipo": "previsao",
+  "entrada": {
+   "current": {
+    "temperature_2m": 24.5,
+    "apparent_temperature": 25.1,
+    "relative_humidity_2m": 60,
+    "weather_code": 3,
+    "is_day": 1,
+    "wind_speed_10m": 12.3
+   },
+   "daily": {
+    "time": [
+     "2026-12-31",
+     "2027-01-01"
+    ],
+    "weather_code": [
+     3,
+     61
+    ],
+    "temperature_2m_max": [
+     30.1,
+     28.0
+    ],
+    "temperature_2m_min": [
+     20.2,
+     19.9
+    ],
+    "precipitation_probability_max": [
+     10,
+     80
+    ]
+   }
+  },
+  "esperado": {
+   "temp": 24.5,
+   "feels_like": 25.1,
+   "humidity": 60,
+   "wind_kmh": 12.3,
+   "code": 3,
+   "is_day": true,
+   "days": [
+    {
+     "date": "2026-12-31",
+     "code": 3,
+     "max": 30.1,
+     "min": 20.2,
+     "rain": 10
+    },
+    {
+     "date": "2027-01-01",
+     "code": 61,
+     "max": 28.0,
+     "min": 19.9,
+     "rain": 80
+    }
+   ]
+  }
+ },
+ {
+  "nome": "previsao_sem_atual",
+  "tipo": "previsao",
+  "entrada": {
+   "daily": {
+    "time": [
+     "2026-12-31",
+     "2027-01-01"
+    ],
+    "weather_code": [
+     3,
+     61
+    ],
+    "temperature_2m_max": [
+     30.1,
+     28.0
+    ],
+    "temperature_2m_min": [
+     20.2,
+     19.9
+    ],
+    "precipitation_probability_max": [
+     10,
+     80
+    ]
+   }
+  },
+  "esperado_erro": "O serviço de previsão do tempo respondeu algo inesperado."
+ },
+ {
+  "nome": "previsao_de_noite",
+  "tipo": "previsao",
+  "entrada": {
+   "current": {
+    "temperature_2m": 24.5,
+    "apparent_temperature": 25.1,
+    "relative_humidity_2m": 60,
+    "weather_code": 3,
+    "is_day": 0,
+    "wind_speed_10m": 12.3
+   },
+   "daily": {
+    "time": [
+     "2026-12-31",
+     "2027-01-01"
+    ],
+    "weather_code": [
+     3,
+     61
+    ],
+    "temperature_2m_max": [
+     30.1,
+     28.0
+    ],
+    "temperature_2m_min": [
+     20.2,
+     19.9
+    ],
+    "precipitation_probability_max": [
+     10,
+     80
+    ]
+   }
+  },
+  "esperado": {
+   "temp": 24.5,
+   "feels_like": 25.1,
+   "humidity": 60,
+   "wind_kmh": 12.3,
+   "code": 3,
+   "is_day": false,
+   "days": [
+    {
+     "date": "2026-12-31",
+     "code": 3,
+     "max": 30.1,
+     "min": 20.2,
+     "rain": 10
+    },
+    {
+     "date": "2027-01-01",
+     "code": 61,
+     "max": 28.0,
+     "min": 19.9,
+     "rain": 80
+    }
+   ]
+  }
+ },
+ {
+  "nome": "lugares_com_regiao",
+  "tipo": "lugares",
+  "entrada": {
+   "results": [
+    {
+     "name": "Curitiba",
+     "admin1": "Paraná",
+     "country": "Brasil",
+     "latitude": -25.43,
+     "longitude": -49.27
+    },
+    {
+     "name": "Vila",
+     "latitude": 1.5,
+     "longitude": 2.5,
+     "country": "",
+     "admin1": null
+    }
+   ]
+  },
+  "esperado": [
+   {
+    "name": "Curitiba",
+    "region": "Paraná, Brasil",
+    "lat": -25.43,
+    "lon": -49.27
+   },
+   {
+    "name": "Vila",
+    "region": "",
+    "lat": 1.5,
+    "lon": 2.5
+   }
+  ]
+ },
+ {
+  "nome": "lugares_sem_resultado",
+  "tipo": "lugares",
+  "entrada": {
+   "results": null
+  },
+  "esperado": []
+ }
+]
