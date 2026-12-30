@@ -520,3 +520,20 @@ mod volumes_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod ao_vivo_tests {
+    //! Lê /proc/meminfo e /sys desta máquina. No CI, roda com `--ignored` e escreve em COMPARA_HOST para o job
+    //! comparar com tests/comparar_host_ao_vivo.py.
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn metricas_do_host_ao_vivo() {
+        let meminfo = std::fs::read_to_string("/proc/meminfo").unwrap();
+        let m = metrics(&meminfo, Path::new("/sys"));
+        if let Ok(caminho) = std::env::var("COMPARA_HOST") {
+            std::fs::write(caminho, m.to_string()).unwrap();
+        }
+    }
+}

@@ -51,6 +51,20 @@ jobs:
         run: |
           docker pull alpine:3.20
           cargo test --locked auxiliar -- --ignored --test-threads=1
+      - name: Condições de containers ao vivo, Rust e Python no mesmo Docker
+        run: |
+          docker run -d --name vl-ok --label com.docker.compose.project=stack alpine:3.20 sleep 600
+          docker run -d --name vl-parado alpine:3.20 sh -c "exit 1"
+          docker run -d --name vl-tarefa alpine:3.20 true
+          pip install -q docker requests
+          (cd backend-rs && COMPARA_CONTAINERS="$RUNNER_TEMP/rust.json" cargo test --locked condicoes_de_containers_ao_vivo -- --ignored)
+          python3 tests/comparar_containers_ao_vivo.py > "$RUNNER_TEMP/py.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', a)" "$RUNNER_TEMP/py.json" "$RUNNER_TEMP/rust.json"
+      - name: Memória e temperatura ao vivo, Rust e Python na mesma máquina
+        run: |
+          (cd backend-rs && COMPARA_HOST="$RUNNER_TEMP/rust_host.json" cargo test --locked metricas_do_host_ao_vivo -- --ignored)
+          python3 tests/comparar_host_ao_vivo.py > "$RUNNER_TEMP/py_host.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', a)" "$RUNNER_TEMP/py_host.json" "$RUNNER_TEMP/rust_host.json"
 
   frontend:
     name: Testes e build do painel (frontend)
