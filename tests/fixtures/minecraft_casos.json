@@ -1,0 +1,116 @@
+[
+ {
+  "nome": "varint_0",
+  "tipo": "varint",
+  "valor": 0,
+  "hex": "00"
+ },
+ {
+  "nome": "varint_1",
+  "tipo": "varint",
+  "valor": 1,
+  "hex": "01"
+ },
+ {
+  "nome": "varint_127",
+  "tipo": "varint",
+  "valor": 127,
+  "hex": "7f"
+ },
+ {
+  "nome": "varint_128",
+  "tipo": "varint",
+  "valor": 128,
+  "hex": "8001"
+ },
+ {
+  "nome": "varint_25565",
+  "tipo": "varint",
+  "valor": 25565,
+  "hex": "ddc701"
+ },
+ {
+  "nome": "varint_-1",
+  "tipo": "varint",
+  "valor": -1,
+  "hex": "ffffffff0f"
+ },
+ {
+  "nome": "status_completo",
+  "tipo": "status",
+  "texto": "{\"version\": {\"name\": \"1.21.4\", \"protocol\": 769}, \"players\": {\"max\": 20, \"online\": 3}, \"description\": {\"text\": \"Casa \", \"extra\": [{\"text\": \"do Jeferson\"}]}}",
+  "esperado": {
+   "online": true,
+   "version": "1.21.4",
+   "players": 3,
+   "max": 20,
+   "motd": "Casa do Jeferson"
+  }
+ },
+ {
+  "nome": "status_motd_texto",
+  "tipo": "status",
+  "texto": "{\"description\": \"  Bem-vindo  \"}",
+  "esperado": {
+   "online": true,
+   "version": "",
+   "players": 0,
+   "max": 0,
+   "motd": "Bem-vindo"
+  }
+ },
+ {
+  "nome": "status_jogadores_texto",
+  "tipo": "status",
+  "texto": "{\"players\": {\"online\": \"5\", \"max\": \"10\"}, \"version\": {\"name\": \"Paper 1.20\"}}",
+  "esperado": {
+   "online": true,
+   "version": "Paper 1.20",
+   "players": 5,
+   "max": 10,
+   "motd": ""
+  }
+ },
+ {
+  "nome": "status_sem_campos",
+  "tipo": "status",
+  "texto": "{}",
+  "esperado": {
+   "online": true,
+   "version": "",
+   "players": 0,
+   "max": 0,
+   "motd": ""
+  }
+ },
+ {
+  "nome": "status_lista_nao_e_status",
+  "tipo": "status",
+  "texto": "[1, 2]",
+  "esperado_erro": true
+ },
+ {
+  "nome": "status_json_quebrado",
+  "tipo": "status",
+  "texto": "{nao json",
+  "esperado_erro": true
+ },
+ {
+  "nome": "corpo_pacote_status",
+  "tipo": "corpo",
+  "hex": "009b017b2276657273696f6e223a207b226e616d65223a2022312e32312e34222c202270726f746f636f6c223a203736397d2c2022706c6179657273223a207b226d6178223a2032302c20226f6e6c696e65223a20337d2c20226465736372697074696f6e223a207b2274657874223a20224361736120222c20226578747261223a205b7b2274657874223a2022646f204a65666572736f6e227d5d7d7d",
+  "esperado": {
+   "online": true,
+   "version": "1.21.4",
+   "players": 3,
+   "max": 20,
+   "motd": "Casa do Jeferson"
+  }
+ },
+ {
+  "nome": "corpo_pacote_errado",
+  "tipo": "corpo",
+  "hex": "019b017b2276657273696f6e223a207b226e616d65223a2022312e32312e34222c202270726f746f636f6c223a203736397d2c2022706c6179657273223a207b226d6178223a2032302c20226f6e6c696e65223a20337d2c20226465736372697074696f6e223a207b2274657874223a20224361736120222c20226578747261223a205b7b2274657874223a2022646f204a65666572736f6e227d5d7d7d",
+  "esperado_erro": true
+ }
+]
