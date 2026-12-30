@@ -68,6 +68,8 @@ class MidiaComKopiaReal(unittest.TestCase):
 
         self.principal = kopia.Repository(str(self.location), SENHA_PRINCIPAL)
         self.principal.create()
+        # Como o painel faz antes de criar o repositório de mídia: a pasta precisa existir.
+        Path(app_backup.media_location(str(self.location))).mkdir()
         self.midia_repo = kopia.Repository(app_backup.media_location(str(self.location)), SENHA_MIDIA)
         self.midia_repo.create()
 
