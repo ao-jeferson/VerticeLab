@@ -44,6 +44,11 @@
   $: resourceGroups = ROLES.map(([role, label]) => ({ label, items: members.filter((c) => c.role === role) })).filter((g) => g.items.length);
   $: panelApp = ($installedApps.data ?? []).find((a) => a.id === selected) ?? appOfContainer($installedApps.data ?? [], selected);
   let removedMsg = '', removedTone = 'ok';
+  // Detalhe em três abas: Visão geral, Versões e Recursos. A ação perigosa fica na aba própria.
+  let tab = 'visao', lastSelected = null;
+  $: if (selected !== lastSelected) { lastSelected = selected; tab = 'visao'; }
+  $: canRemove = !isPlatform && $apps.data?.apps?.find((a) => a.name === selected)?.source === 'git';
+  $: tabs = [['visao', 'Visão geral'], ['versoes', 'Versões'], ['recursos', 'Recursos e histórico'], ...(canRemove ? [['perigo', 'Zona de perigo']] : [])];
   async function onRemoved(r) {
     removedMsg = r.message;
     removedTone = r.status === 'ok' ? 'ok' : 'warn';
@@ -109,6 +114,12 @@
         {#if platform}<PlatformStack stack={platform} />{:else}<Loading text={$t('apps.loadingContainers')} />{/if}
       </div>
     {:else}
+    <nav class="detail-tabs" aria-label="Seções do app">
+      {#each tabs as [id, label]}
+        <button type="button" class="detail-tab" class:active={tab === id} class:danger={id === 'perigo'} aria-pressed={tab === id} on:click={() => (tab = id)}>{label}</button>
+      {/each}
+    </nav>
+    {#if tab === 'visao'}
     <div class="meta-grid">
       <div class="meta-card vl-glass">
         <div class="meta-label">{$t('apps.route')}</div>
@@ -164,10 +175,11 @@
     {/if}
 
     {#if d?.data_warning}<DataWarning name={selected} warning={d.data_warning} />{/if}
+    {/if}
 
-    {#key selected}<AppVersions name={selected} />{/key}
-    {#if $apps.data.apps.find((a) => a.name === selected)?.source === 'git'}{#key selected}<RemoveApp name={selected} unsaved={d?.data_warning?.folders} {onRemoved} />{/key}{/if}
+    {#if tab === 'versoes'}{#key selected}<AppVersions name={selected} />{/key}{/if}
 
+    {#if tab === 'recursos'}
     <div class="split-grid">
       <div class="panel vl-glass">
         <div class="panel-head">
@@ -216,10 +228,19 @@
       </div>
     </div>
     {/if}
+    {#if tab === 'perigo' && canRemove}
+      <p class="muted">Remover o app tira os containers e o app do Komodo e do repositório Git. Só apaga os dados se você marcar a opção e digitar o nome.</p>
+      {#key selected}<RemoveApp name={selected} unsaved={d?.data_warning?.folders} {onRemoved} />{/key}
+    {/if}
+    {/if}
   {/if}
 </section>
 
 <style>
+  .detail-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--vl-border, rgba(127,127,127,.25)); }
+  .detail-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; color: var(--vl-text-muted); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .detail-tab.active { color: var(--vl-text); border-bottom-color: var(--vl-accent-text); font-weight: 600; }
+  .detail-tab.danger.active { color: var(--vl-red); border-bottom-color: var(--vl-red); }
   .page {
     display: flex;
     flex-direction: column;
@@ -262,6 +283,8 @@
   .hero-title h1 {
     margin: 0;
     font-size: 20px;
+    overflow-wrap: anywhere;
+    min-width: 0;
   }
 
   .hero-left p {
