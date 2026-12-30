@@ -3,6 +3,7 @@
 Usa as mesmas funções de app/host_info.py que o painel usa. Imprime JSON ordenado; o job de CI compara com o Rust.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -12,7 +13,9 @@ import host_info  # noqa: E402
 
 
 def metricas():
-    usado_kb, total_kb = host_info.memory_kb(Path("/proc/meminfo").read_text(errors="replace"))
+    # Mesmo instantâneo para os dois lados: o CI copia /proc/meminfo uma vez e passa o caminho em MEMINFO.
+    caminho = os.environ.get("MEMINFO", "/proc/meminfo")
+    usado_kb, total_kb = host_info.memory_kb(Path(caminho).read_text(errors="replace"))
     temp = host_info.cpu_temperature(host_info.cpu_sensors())
     return {
         "mem_used_gb": round(usado_kb / 1024 / 1024, 1),
