@@ -22,6 +22,47 @@ class LoginResult {
   const LoginResult.challenge(this.pending) : token = null;
 }
 
+class HostStatus {
+  final String hostname;
+  final int uptimeSeconds;
+  final double? cpuPercent;
+  final double? tempC;
+  final double? load1m;
+  final int cpuCores;
+  final double memUsedGb;
+  final double memTotalGb;
+  final double diskUsedGb;
+  final double diskTotalGb;
+
+  const HostStatus({
+    required this.hostname,
+    required this.uptimeSeconds,
+    required this.cpuPercent,
+    required this.tempC,
+    required this.load1m,
+    required this.cpuCores,
+    required this.memUsedGb,
+    required this.memTotalGb,
+    required this.diskUsedGb,
+    required this.diskTotalGb,
+  });
+
+  static double? _d(Object? v) => v is num ? v.toDouble() : null;
+
+  factory HostStatus.fromJson(Map<String, dynamic> j) => HostStatus(
+        hostname: j['hostname'] as String? ?? '',
+        uptimeSeconds: (j['uptime_seconds'] as num?)?.toInt() ?? 0,
+        cpuPercent: _d(j['cpu_percent_est']),
+        tempC: _d(j['temp_c']),
+        load1m: _d(j['load_1m']),
+        cpuCores: (j['cpu_cores'] as num?)?.toInt() ?? 0,
+        memUsedGb: _d(j['mem_used_gb']) ?? 0,
+        memTotalGb: _d(j['mem_total_gb']) ?? 0,
+        diskUsedGb: _d(j['disk_used_gb']) ?? 0,
+        diskTotalGb: _d(j['disk_total_gb']) ?? 0,
+      );
+}
+
 class AppAlert {
   final String kind;
   final String app;
@@ -175,6 +216,22 @@ class VerticeApi {
   }
 
   /// Lista de apps com estado. Sessão expirada vira ApiException com status 401.
+  /// Situação do servidor: CPU, memória, disco, temperatura e tempo ligado. Só leitura.
+  Future<HostStatus> hostStatus() async {
+    final resp = await _client.get(_uri('/api/system'), headers: _headers).timeout(const Duration(seconds: 20));
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode != 200) {
+      throw ApiException('Não deu para ler a situação do servidor (${resp.statusCode}).', status: resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! Map) {
+      throw const ApiException('Resposta inesperada do servidor.');
+    }
+    return HostStatus.fromJson(Map<String, dynamic>.from(body));
+  }
+
   /// Alertas que estão acontecendo agora. Só leitura.
   Future<List<AppAlert>> alertsNow() async {
     return _alertList('/api/alerts');

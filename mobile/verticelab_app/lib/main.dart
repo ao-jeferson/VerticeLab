@@ -292,6 +292,12 @@ class _AppsPageState extends State<AppsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => HostStatusPage(api: widget.api)),
+            ),
+            child: const Text('Servidor'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => AlertsPage(api: widget.api)),
             ),
             child: const Text('Alertas'),
@@ -833,6 +839,80 @@ class _AlertTile extends StatelessWidget {
         '${alert.active ? '' : ' · encerrado em ${alert.ended}'}',
       ),
       trailing: alert.active ? const Text('ativo', style: TextStyle(color: Colors.orange)) : null,
+    );
+  }
+}
+
+
+/// Situação do servidor: leitura do que a API já mostra no painel. Nada de ação daqui.
+class HostStatusPage extends StatefulWidget {
+  final VerticeApi api;
+  const HostStatusPage({super.key, required this.api});
+
+  @override
+  State<HostStatusPage> createState() => _HostStatusPageState();
+}
+
+class _HostStatusPageState extends State<HostStatusPage> {
+  late Future<HostStatus> _status = widget.api.hostStatus();
+
+  void _retry() => setState(() => _status = widget.api.hostStatus());
+
+  String _pct(double? v) => v == null ? 'sem leitura' : '${v.toStringAsFixed(0)}%';
+
+  String _uptime(int seconds) {
+    final d = seconds ~/ 86400;
+    final h = (seconds % 86400) ~/ 3600;
+    final m = (seconds % 3600) ~/ 60;
+    if (d > 0) return '$d d $h h';
+    if (h > 0) return '$h h $m min';
+    return '$m min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Servidor')),
+      body: FutureBuilder<HostStatus>(
+        future: _status,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snap.hasError) {
+            final error = snap.error;
+            return _ErrorBox(
+              message: error is ApiException ? error.message : 'Não deu para ler a situação agora.',
+              onRetry: _retry,
+            );
+          }
+          final h = snap.data!;
+          return ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              if (h.hostname.isNotEmpty) Text(h.hostname, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              const SizedBox(height: 8),
+              _row('Tempo ligado', h.uptimeSeconds > 0 ? _uptime(h.uptimeSeconds) : 'sem leitura'),
+              _row('CPU', _pct(h.cpuPercent)),
+              _row('Carga (1 min)', h.load1m == null ? 'sem leitura' : '${h.load1m} em ${h.cpuCores} núcleos'),
+              _row('Temperatura', h.tempC == null ? 'sem leitura' : '${h.tempC!.toStringAsFixed(0)} °C'),
+              _row('Memória', h.memTotalGb > 0 ? '${h.memUsedGb} de ${h.memTotalGb} GB' : 'sem leitura'),
+              _row('Disco principal', h.diskTotalGb > 0 ? '${h.diskUsedGb} de ${h.diskTotalGb} GB' : 'sem leitura'),
+              const SizedBox(height: 12),
+              const Text('Só leitura. Para ajustar ou limpar, use o painel no computador.'),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _row(String label, String value) {
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: Text(label),
+      trailing: Text(value),
     );
   }
 }
