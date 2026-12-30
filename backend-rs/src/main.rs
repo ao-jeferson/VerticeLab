@@ -161,13 +161,24 @@ fn session_token(headers: &HeaderMap) -> Option<String> {
     })
 }
 
+/// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).
+fn sso_session(st: &AppState, headers: &HeaderMap) -> Option<auth::SessionUser> {
+    let enabled = std::env::var("VERTICELAB_SSO").map(|v| v == "1").unwrap_or(false);
+    let secret = std::env::var("VERTICELAB_PROXY_SECRET").unwrap_or_default();
+    let has_domain = !st.cfg.domain.is_empty() && st.cfg.domain != "seudominio.com";
+    let name = auth::sso_candidate(headers, enabled, has_domain, &secret)?;
+    st.auth.sso_user(&name)
+}
+
 /// Exige sessão válida em /api (exceto rotas públicas). Senha pendente só libera troca.
 async fn require_session(State(st): State<AppState>, mut req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
     if !path.starts_with("/api/") || access::is_public(&path) {
         return next.run(req).await;
     }
-    let user = session_token(req.headers()).and_then(|t| st.auth.user_from_token(&t));
+    let user = session_token(req.headers())
+        .and_then(|t| st.auth.user_from_token(&t))
+        .or_else(|| sso_session(&st, req.headers()));
     let Some(user) = user else {
         return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
     };

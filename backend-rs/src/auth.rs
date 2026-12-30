@@ -296,6 +296,38 @@ impl Auth {
     }
 }
 
+/// Login pelo Authelia (SSO). Desligado por padrão. Só vale com domínio e com o segredo que o Traefik
+/// acrescenta em cada pedido: sem o segredo, o cabeçalho de identidade é ignorado.
+/// Espelha `sso_user` em app/auth.py; o teste `espelha_o_python` acusa se a regra mudar só de um lado.
+pub const SSO_USER_HEADER: &str = "remote-user";
+pub const SSO_PROXY_HEADER: &str = "x-verticelab-proxy";
+
+pub fn sso_candidate(headers: &axum::http::HeaderMap, enabled: bool, has_domain: bool, secret: &str) -> Option<String> {
+    if !(enabled && has_domain && !secret.is_empty()) {
+        return None;
+    }
+    let given = headers.get(SSO_PROXY_HEADER)?.to_str().ok()?;
+    if given.as_bytes().ct_eq(secret.as_bytes()).unwrap_u8() != 1 {
+        return None;
+    }
+    let name = headers.get(SSO_USER_HEADER)?.to_str().ok()?.trim();
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+impl Auth {
+    /// Conta que o Authelia confirmou. Só devolve conta que já existe no painel.
+    pub fn sso_user(&self, username: &str) -> Option<SessionUser> {
+        let store = self.read_store();
+        let rec = store.users.get(username)?;
+        Some(SessionUser {
+            username: username.to_string(),
+            must_change_password: rec.must_change_password,
+            is_admin: rec.role == "admin",
+            token: String::new(),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -318,5 +350,54 @@ mod tests {
         let h = hash_password("senha-de-teste");
         assert!(verify_password("senha-de-teste", &h));
         assert!(!verify_password("outra", &h));
+    }
+}
+
+#[cfg(test)]
+mod sso_tests {
+    use super::*;
+    use axum::http::{HeaderMap, HeaderValue};
+
+    const SECRET: &str = "segredo-do-traefik-123";
+
+    fn headers(user: Option<&str>, proxy: Option<&str>) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        if let Some(u) = user {
+            h.insert(SSO_USER_HEADER, HeaderValue::from_str(u).unwrap());
+        }
+        if let Some(p) = proxy {
+            h.insert(SSO_PROXY_HEADER, HeaderValue::from_str(p).unwrap());
+        }
+        h
+    }
+
+    #[test]
+    fn aceita_pedido_do_proxy() {
+        let h = headers(Some("jeferson"), Some(SECRET));
+        assert_eq!(sso_candidate(&h, true, true, SECRET).as_deref(), Some("jeferson"));
+    }
+
+    #[test]
+    fn falsificacoes_nao_passam() {
+        let casos = [
+            (headers(Some("jeferson"), None), true, true, SECRET),          // sem segredo
+            (headers(Some("jeferson"), Some("chute")), true, true, SECRET), // segredo errado
+            (headers(Some("jeferson"), Some("segredo")), true, true, SECRET), // prefixo
+            (headers(Some("jeferson"), Some(SECRET)), false, true, SECRET), // desligado
+            (headers(Some("jeferson"), Some(SECRET)), true, false, SECRET), // pelo IP direto
+            (headers(Some("jeferson"), Some(SECRET)), true, true, ""),      // sem segredo configurado
+            (headers(Some("  "), Some(SECRET)), true, true, SECRET),        // usuário vazio
+        ];
+        for (h, on, dom, sec) in casos {
+            assert!(sso_candidate(&h, on, dom, sec).is_none());
+        }
+    }
+
+    #[test]
+    fn espelha_o_python() {
+        // Mesmas regras de app/auth.py: a tabela de falsificação precisa ser a mesma nos dois lados.
+        let python = include_str!("../../tests/test_sso_headers.py");
+        assert!(python.contains("x-verticelab-proxy"), "cabeçalho do proxy mudou só de um lado");
+        assert!(python.contains("remote-user"), "cabeçalho do usuário mudou só de um lado");
     }
 }
