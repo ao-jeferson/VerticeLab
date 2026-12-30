@@ -57,13 +57,21 @@ class AppContainer {
 }
 
 class AppVersion {
+  final String sha;
   final String at;
   final String subject;
   final bool current;
   final bool pinned;
-  const AppVersion({required this.at, required this.subject, required this.current, required this.pinned});
+  const AppVersion({
+    required this.sha,
+    required this.at,
+    required this.subject,
+    required this.current,
+    required this.pinned,
+  });
 
   factory AppVersion.fromJson(Map<String, dynamic> json) => AppVersion(
+        sha: json['sha'] as String? ?? '',
         at: json['at'] as String? ?? '',
         subject: json['subject'] as String? ?? '',
         current: json['current'] == true,
