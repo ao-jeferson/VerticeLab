@@ -46,7 +46,7 @@
 </section>
 
 {#if alerts.length}
-  <button type="button" class="alerts vl-glass" on:click={() => activeRoute.set('alertas')}>
+  <button type="button" class="alerts vl-glass" on:click={() => activeRoute.set('operacao')}>
     <AlertTriangle size={18} />
     <span>
       <strong>{alerts.length === 1 ? '1 alerta' : `${alerts.length} alertas`}</strong>
@@ -132,7 +132,8 @@
   .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--vl-text); font: inherit; text-decoration: none; }
   .icon { position: relative; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; }
   .icon .vl-dot { position: absolute; right: 5px; bottom: 5px; }
-  .name { max-width: 100%; font-size: 12px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Nome inteiro: quebra em até duas linhas, sem reticências. */
+  .name { max-width: 100%; font-size: 12px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
   .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .top { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--vl-text-muted); }
   .summary strong { font-size: 14px; }

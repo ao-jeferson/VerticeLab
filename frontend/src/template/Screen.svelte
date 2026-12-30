@@ -10,6 +10,7 @@
   import AppearanceView from './views/AppearanceView.svelte';
   import SettingsView from './views/SettingsView.svelte';
   import LoginView from './views/LoginView.svelte';
+  import MoreView from './views/MoreView.svelte';
 
   function openGitops(name) {
     gitopsApp.set(name);
@@ -27,6 +28,8 @@
   <OperationView />
 {:else if $activeRoute === 'historico'}
   <HistoryView />
+{:else if $activeRoute === 'mais'}
+  <MoreView />
 {:else if $activeRoute === 'configuracoes'}
   <SettingsView />
 {:else if $activeRoute === 'aparencia'}
