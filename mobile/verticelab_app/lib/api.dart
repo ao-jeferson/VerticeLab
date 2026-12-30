@@ -22,6 +22,21 @@ class LoginResult {
   const LoginResult.challenge(this.pending) : token = null;
 }
 
+class AppVersion {
+  final String at;
+  final String subject;
+  final bool current;
+  final bool pinned;
+  const AppVersion({required this.at, required this.subject, required this.current, required this.pinned});
+
+  factory AppVersion.fromJson(Map<String, dynamic> json) => AppVersion(
+        at: json['at'] as String? ?? '',
+        subject: json['subject'] as String? ?? '',
+        current: json['current'] == true,
+        pinned: json['pinned'] == true,
+      );
+}
+
 class AppAddress {
   final String state;
   final String url;
@@ -126,6 +141,30 @@ class VerticeApi {
   }
 
   /// Lista de apps com estado. Sessão expirada vira ApiException com status 401.
+  /// Histórico de versões do app (Git). Só leitura. Qualquer usuário logado.
+  Future<List<AppVersion>> appVersions(String name) async {
+    final resp = await _client
+        .get(_uri('/api/apps/${Uri.encodeComponent(name)}/versions'), headers: _headers)
+        .timeout(const Duration(seconds: 20));
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode == 404) {
+      throw const ApiException('Este app ainda não tem histórico de versões.', status: 404);
+    }
+    if (resp.statusCode != 200) {
+      throw ApiException('Não deu para ler as versões (${resp.statusCode}).', status: resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! Map || body['versions'] is! List) {
+      throw const ApiException('Resposta inesperada do servidor.');
+    }
+    return (body['versions'] as List)
+        .whereType<Map>()
+        .map((v) => AppVersion.fromJson(Map<String, dynamic>.from(v)))
+        .toList();
+  }
+
   /// Últimas linhas de log do container do app. Só admin: o servidor recusa outros usuários.
   Future<String> appLogs(String name, {int tail = 200}) async {
     final resp = await _client
