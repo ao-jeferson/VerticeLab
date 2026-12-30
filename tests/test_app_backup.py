@@ -260,3 +260,21 @@ class MirrorSpaceTest(unittest.TestCase):
             warning = app_backup._mirror()
         repo.return_value.sync_to.assert_called_once_with("/mnt/ext")
         self.assertEqual(warning, "")
+
+
+class MirrorPreviewTest(unittest.TestCase):
+    def test_lists_apps_by_last_good_size_without_target(self):
+        state = {"settings": {"mirror": "", "location": "/srv/backup"},
+                 "apps": {"a": {"last_ok": {"size": 10}}, "b": {"last_ok": {"size": 30}}, "c": {}}}
+        with mock.patch.object(app_backup, "_load", return_value=state):
+            preview = app_backup.mirror_preview()
+        self.assertEqual([a["app"] for a in preview["apps"]], ["b", "a", "c"])
+        self.assertEqual(preview["total"], 40)
+        self.assertIsNone(preview["free"])
+
+    def test_reports_why_destination_cannot_be_measured(self):
+        state = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"}, "apps": {}}
+        with mock.patch.object(app_backup, "_load", return_value=state), \
+                mock.patch.object(app_backup, "mirror_space", side_effect=OSError("sumiu")):
+            preview = app_backup.mirror_preview()
+        self.assertIn("sumiu", preview["error"])
