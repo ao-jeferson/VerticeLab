@@ -21,6 +21,7 @@ mod networks;
 mod home_widgets;
 mod calendar_ics;
 mod feeds;
+mod minecraft;
 mod remote;
 mod github_release;
 mod widgets_api;
@@ -144,6 +145,7 @@ async fn main() {
         .route("/api/widgets/:id/note", put(widgets_note))
         .route("/api/widgets/:id/calendar", get(widgets_calendar))
         .route("/api/widgets/:id/feed", get(widgets_feed))
+        .route("/api/widgets/:id/minecraft", get(widgets_minecraft))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -551,6 +553,14 @@ async fn widgets_feed(State(st): State<AppState>, Extension(user): Extension<Ses
         Ok(view) => Json(view).into_response(),
         Err(msg) => err(StatusCode::BAD_GATEWAY, msg),
     }
+}
+
+async fn widgets_minecraft(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
+    let item = match widget_of_kind(&st, &user.username, &id, "minecraft", "Este widget não mostra um servidor Minecraft.") {
+        Ok(item) => item,
+        Err(res) => return res,
+    };
+    Json(minecraft::status(item["target"].as_str().unwrap_or_default()).await).into_response()
 }
 
 async fn proxy_fallback(State(st): State<AppState>, req: Request) -> Response {
