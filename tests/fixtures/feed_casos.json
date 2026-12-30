@@ -1,0 +1,161 @@
+[
+ {
+  "nome": "rss_basico",
+  "tipo": "application/rss+xml",
+  "texto": "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Blog da Casa</title><item><title>Primeiro</title><link>https://ex.test/1</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item><item><title>Segundo</title><link>https://ex.test/2</link><pubDate>Wed, 02 Dec 2026 11:30:00 +0000</pubDate></item></channel></rss>",
+  "esperado": {
+   "title": "Blog da Casa",
+   "items": [
+    {
+     "title": "Primeiro",
+     "link": "https://ex.test/1",
+     "at": 1796119200.0
+    },
+    {
+     "title": "Segundo",
+     "link": "https://ex.test/2",
+     "at": 1796211000.0
+    }
+   ]
+  }
+ },
+ {
+  "nome": "rss_sem_titulo_nem_data",
+  "tipo": "application/rss+xml",
+  "texto": "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Blog da Casa</title><item><link>https://ex.test/x</link></item></channel></rss>",
+  "esperado": {
+   "title": "Blog da Casa",
+   "items": [
+    {
+     "title": "(sem título)",
+     "link": "https://ex.test/x",
+     "at": null
+    }
+   ]
+  }
+ },
+ {
+  "nome": "rss_espacos_no_texto",
+  "tipo": "application/rss+xml",
+  "texto": "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>  Casa   </title><item><title>  Olá \n   mundo  </title><link>https://ex.test/y</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item></channel></rss>",
+  "esperado": {
+   "title": "Casa",
+   "items": [
+    {
+     "title": "Olá mundo",
+     "link": "https://ex.test/y",
+     "at": 1796119200.0
+    }
+   ]
+  }
+ },
+ {
+  "nome": "rss_cinco_no_maximo",
+  "tipo": "application/rss+xml",
+  "texto": "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Blog da Casa</title><item><title>Item 0</title><link>https://ex.test/0</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item><item><title>Item 1</title><link>https://ex.test/1</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item><item><title>Item 2</title><link>https://ex.test/2</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item><item><title>Item 3</title><link>https://ex.test/3</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item><item><title>Item 4</title><link>https://ex.test/4</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item><item><title>Item 5</title><link>https://ex.test/5</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item><item><title>Item 6</title><link>https://ex.test/6</link><pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate></item></channel></rss>",
+  "esperado": {
+   "title": "Blog da Casa",
+   "items": [
+    {
+     "title": "Item 0",
+     "link": "https://ex.test/0",
+     "at": 1796119200.0
+    },
+    {
+     "title": "Item 1",
+     "link": "https://ex.test/1",
+     "at": 1796119200.0
+    },
+    {
+     "title": "Item 2",
+     "link": "https://ex.test/2",
+     "at": 1796119200.0
+    },
+    {
+     "title": "Item 3",
+     "link": "https://ex.test/3",
+     "at": 1796119200.0
+    },
+    {
+     "title": "Item 4",
+     "link": "https://ex.test/4",
+     "at": 1796119200.0
+    }
+   ]
+  }
+ },
+ {
+  "nome": "atom_basico",
+  "tipo": "application/atom+xml",
+  "texto": "<?xml version=\"1.0\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Notícias</title><entry><title>Post A</title><link rel=\"alternate\" href=\"https://ex.test/a\"/><updated>2026-12-01T10:00:00Z</updated></entry></feed>",
+  "esperado": {
+   "title": "Notícias",
+   "items": [
+    {
+     "title": "Post A",
+     "link": "https://ex.test/a",
+     "at": 1796119200.0
+    }
+   ]
+  }
+ },
+ {
+  "nome": "atom_usa_published_sem_updated",
+  "tipo": "application/atom+xml",
+  "texto": "<?xml version=\"1.0\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Notícias</title><entry><title>Post B</title><link rel=\"alternate\" href=\"https://ex.test/b\"/><published>2026-12-02T09:00:00+03:00</published></entry></feed>",
+  "esperado": {
+   "title": "Notícias",
+   "items": [
+    {
+     "title": "Post B",
+     "link": "https://ex.test/b",
+     "at": 1796191200.0
+    }
+   ]
+  }
+ },
+ {
+  "nome": "json_feed",
+  "tipo": "application/feed+json",
+  "texto": "{\"title\": \"Feed JSON\", \"items\": [{\"title\": \"Um\", \"url\": \"https://ex.test/j1\", \"date_published\": \"2026-12-04T12:00:00Z\"}, {\"summary\": \"S\\u00f3 resumo\", \"external_url\": \"https://ex.test/j2\"}, \"ignorado\"]}",
+  "esperado": {
+   "title": "Feed JSON",
+   "items": [
+    {
+     "title": "Um",
+     "link": "https://ex.test/j1",
+     "at": 1796385600.0
+    },
+    {
+     "title": "Só resumo",
+     "link": "https://ex.test/j2",
+     "at": null
+    }
+   ]
+  }
+ },
+ {
+  "nome": "erro_nao_e_feed",
+  "tipo": "text/html",
+  "texto": "<html><body>oi</body></html>",
+  "esperado_erro": "O endereço não tem um feed RSS ou Atom."
+ },
+ {
+  "nome": "erro_xml_quebrado",
+  "tipo": "application/rss+xml",
+  "texto": "<rss><channel>",
+  "esperado_erro": "O conteúdo do endereço não é um feed válido."
+ },
+ {
+  "nome": "erro_json_sem_items",
+  "tipo": "application/feed+json",
+  "texto": "{\"title\": \"x\"}",
+  "esperado_erro": "O endereço não tem um JSON Feed."
+ },
+ {
+  "nome": "erro_json_invalido",
+  "tipo": "application/feed+json",
+  "texto": "{nao json",
+  "esperado_erro": "O conteúdo do endereço não é um feed válido."
+ }
+]

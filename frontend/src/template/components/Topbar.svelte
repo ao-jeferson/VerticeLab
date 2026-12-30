@@ -53,17 +53,6 @@
       {#if alertOpen}<button type="button" class="alert-link" on:click={() => activeRoute.set('operacao')}>{alertOpen === 1 ? '1 alerta' : `${alertOpen} alertas`}</button>{/if}
     </div>
 
-    <div class="quick-metrics">
-      <span><Cpu size={13} /> {s ? `${s.cpu_percent_est ?? 0}%` : '—'}</span>
-      <span><MemoryStick size={13} /> {memPercent !== null ? `${memPercent}%` : '—'}</span>
-      <button type="button" title={s && s.temp_c == null ? $t('top.noTempSensor') : $t('top.seeSensors')} on:click={() => hostDetail.set('sensors')}>
-        <Thermometer size={13} /> {s && s.temp_c != null ? `${s.temp_c}°C` : '—'}
-      </button>
-      <button type="button" title={$t('top.seeDisks')} on:click={() => hostDetail.set('storage')}>
-        <HardDrive size={13} /> {s?.disks?.[0]?.percent != null ? `${s.disks[0].percent}%` : '—'}
-      </button>
-      <span><Clock size={13} /> {formatUptime(s?.uptime_seconds)}</span>
-    </div>
 
     <button class="vl-icon-btn" on:click={toggleMode} title="Trocar entre tema claro e escuro" aria-label="Trocar entre tema claro e escuro">
       {#if $themeState.mode === 'dark'}
