@@ -8,6 +8,7 @@
 //! Escuta em 127.0.0.1:8100 por padrão; para expor, passe pelo Traefik como
 //! o FastAPI (o login é o mesmo).
 
+mod access;
 mod auth;
 mod authelia;
 mod catalog;
@@ -64,8 +65,6 @@ struct Config {
     webhook: String,
 }
 
-const PUBLIC_PATHS: &[&str] = &["/api/health", "/api/auth/login", "/api/auth/me", "/api/auth/logout"];
-const PASSWORD_CHANGE_PATHS: &[&str] = &["/api/auth/password", "/api/auth/me", "/api/auth/logout"];
 
 fn env_or(key: &str, default: &str) -> String {
     env::var(key).ok().filter(|v| !v.is_empty()).unwrap_or_else(|| default.into())
@@ -152,15 +151,18 @@ fn session_token(headers: &HeaderMap) -> Option<String> {
 /// Exige sessão válida em /api (exceto rotas públicas). Senha pendente só libera troca.
 async fn require_session(State(st): State<AppState>, mut req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
-    if !path.starts_with("/api/") || PUBLIC_PATHS.contains(&path.as_str()) {
+    if !path.starts_with("/api/") || access::is_public(&path) {
         return next.run(req).await;
     }
     let user = session_token(req.headers()).and_then(|t| st.auth.user_from_token(&t));
     let Some(user) = user else {
         return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
     };
-    if user.must_change_password && !PASSWORD_CHANGE_PATHS.contains(&path.as_str()) {
+    if user.must_change_password && !access::is_password_change_path(&path) {
         return err(StatusCode::FORBIDDEN, "password_change_required");
+    }
+    if !user.is_admin && !access::user_allowed(req.method().as_str(), &path) {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
     }
     req.extensions_mut().insert(user);
     next.run(req).await

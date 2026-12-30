@@ -7,6 +7,8 @@ RUN npm run build
 
 FROM rust:1.83-slim AS backend
 WORKDIR /src
+# As regras de acesso vêm de app/access_rules.json (include_str! em backend-rs/src/access.rs).
+COPY app/access_rules.json /app/access_rules.json
 COPY backend-rs/Cargo.toml ./
 RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release && rm -rf src
 COPY backend-rs/src ./src

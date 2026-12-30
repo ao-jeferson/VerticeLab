@@ -1,0 +1,84 @@
+{
+  "_comentario": "Fonte única das regras de acesso da API. Lido pelo Python (app/access.py) e pelo Rust (backend-rs/src/access.rs). Mudar aqui muda os dois.",
+  "public_paths": [
+    "/api/auth/login",
+    "/api/auth/login/totp",
+    "/api/auth/logout",
+    "/api/auth/me",
+    "/api/auth/recover/confirm",
+    "/api/auth/recover/request",
+    "/api/health",
+    "/api/setup/account",
+    "/api/setup/public-address",
+    "/api/setup/reset",
+    "/api/setup/status"
+  ],
+  "password_change_paths": [
+    "/api/auth/password",
+    "/api/auth/me",
+    "/api/auth/logout",
+    "/api/setup/status"
+  ],
+  "user_routes": {
+    "GET": [
+      "/api/system",
+      "/api/system/sensors",
+      "/api/disks/smart",
+      "/api/containers",
+      "/api/routes",
+      "/api/shortcuts",
+      "/api/groups",
+      "/api/apps",
+      "/api/apps/{}/usage",
+      "/api/apps/{}/gitops",
+      "/api/apps/{}/versions",
+      "/api/catalog",
+      "/api/catalog/{}",
+      "/api/backups",
+      "/api/app-backups",
+      "/api/app-updates",
+      "/api/history",
+      "/api/activity",
+      "/api/alerts",
+      "/api/alerts/history",
+      "/api/wallpapers",
+      "/api/wallpapers/{}",
+      "/api/notifications/push/key",
+      "/api/widgets",
+      "/api/widgets/places",
+      "/api/auth/totp",
+      "/api/widgets/{}/weather",
+      "/api/widgets/{}/feed",
+      "/api/widgets/{}/minecraft",
+      "/api/widgets/{}/trello",
+      "/api/widgets/{}/github",
+      "/api/widgets/{}/uptime-kuma",
+      "/api/widgets/{}/calendar",
+      "/api/widgets/{}/rates",
+      "/api/widgets/{}/vikunja",
+      "/api/home-layout"
+    ],
+    "POST": [
+      "/api/auth/password",
+      "/api/auth/language",
+      "/api/wallpapers",
+      "/api/notifications/push/subscribe",
+      "/api/widgets",
+      "/api/auth/totp/setup",
+      "/api/auth/totp/enable",
+      "/api/auth/totp/disable"
+    ],
+    "PUT": [
+      "/api/widgets/order",
+      "/api/widgets/{}/place",
+      "/api/widgets/{}/note",
+      "/api/widgets/{}/span",
+      "/api/widgets/{}/tasks",
+      "/api/home-layout"
+    ],
+    "DELETE": [
+      "/api/wallpapers/{}",
+      "/api/widgets/{}"
+    ]
+  }
+}
