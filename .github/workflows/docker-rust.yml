@@ -24,6 +24,8 @@ jobs:
       KOMODO_API_URL: http://127.0.0.1:9120
     steps:
       - uses: actions/checkout@v4
+      - name: Rede externa do Traefik (o compose a declara como externa)
+        run: docker network create proxy || true
       - name: Sobe Postgres, painel Python e backend Rust
         run: docker compose -f infra/docker-compose.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust
       - name: Espera o Rust responder
