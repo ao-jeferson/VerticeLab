@@ -33,7 +33,7 @@
       <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
       {#if app.update}<span class="new"><ArrowUpCircle size={13} /> Versão nova</span>{/if}
       {#if app.description}<span class="desc">{app.description}</span>{/if}
-      {#if app.host || opens}<span class="host">{#if app.host}<span>{app.host}</span>{/if}{#if opens}<span class="open-label">Abrir <ExternalLink size={12} /></span>{/if}</span>{/if}
+      {#if app.host || opens}<span class="host">{#if app.host}<span>{app.host}</span>{/if}{#if opens}<span class="open-label" title="Abrir em outra aba"><ExternalLink size={12} /></span>{/if}</span>{/if}
     </span>
   </svelte:element>
   <button type="button" class="more" aria-label={`Detalhes e controles de ${app.name}`} title="Detalhes e controles" on:click={() => openAppPanel(app, tab)}><MoreVertical size={16} /></button>
@@ -55,14 +55,15 @@
   .state.blue { color: var(--vl-text-muted); }
   .state.amber { color: var(--vl-amber); }
   .new { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-accent-text); }
-  .host { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-text-muted); min-width: 0; }
+  .host { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-text-muted); min-width: 0; width: 100%; }
+  .host > span:first-child { flex: 1; min-width: 0; }
   .host span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .more { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--vl-text-muted); cursor: pointer; }
   .more:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
   .compact .main { align-items: center; gap: 10px; padding: 8px 40px 8px 8px; }
   .compact .icon { width: 44px; height: 44px; border-radius: 11px; }
   .desc { font-size: 12px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
-  .open-label { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: none; color: var(--vl-accent-text); }
+  .open-label { display: inline-flex; align-items: center; margin-left: auto; flex: none; color: var(--vl-accent-text); }
   .compact .icon.square { width: 48px; height: 48px; border-radius: 11px; }
   .compact .text { gap: 1px; }
   .compact strong { font-size: 14px; }
