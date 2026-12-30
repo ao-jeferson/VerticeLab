@@ -11,7 +11,8 @@ O painel, as rotas e as imagens de produção continuam como estão.
   `/api/widgets/{id}/rates` ainda vai pelo Python até a fatia de widgets em Rust)
 - [x] Porte Rust 2: última versão do GitHub em `backend-rs/src/github_release.rs` (validação do repositório, conversão, testes; token vem de fora até o módulo de credenciais ser portado)
 - [x] CI: job `rust` roda `cargo test --locked` (PR 334)
-- [ ] Demais módulos de (a): feeds, calendar_ics, uptime_kuma, vikunja, trello,
+- [x] Porte Rust 3: Uptime Kuma em `backend-rs/src/uptime_kuma.rs` (endereços da API, visão, cache de 60 s; testes)
+- [ ] Demais módulos de (a): feeds, calendar_ics, vikunja, trello,
   minecraft, version_notes, shortcuts, weather
 - [ ] Área (b): alerts (MQTT), notify (push)
 - [ ] Área (c): demais módulos e rotas de main.py
