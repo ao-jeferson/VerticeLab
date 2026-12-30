@@ -118,5 +118,47 @@
       "/api/widgets/{}/tasks"
     ]
   ],
-  "_nota": "Rotas que o Rust declara e que estão no contrato. liberadas: o Rust atende; pendentes: o Python atende até haver paridade provada. Mudar uma rota de lista exige teste de paridade."
+  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404).",
+  "soNoRust": [
+    [
+      "GET",
+      "/api/ai/status"
+    ],
+    [
+      "GET",
+      "/api/authelia/plan"
+    ],
+    [
+      "GET",
+      "/api/storage"
+    ],
+    [
+      "GET",
+      "/api/stream"
+    ],
+    [
+      "GET",
+      "/ws/terminal/web"
+    ],
+    [
+      "GET",
+      "/ws/terminal/{}"
+    ],
+    [
+      "POST",
+      "/api/ai/explain"
+    ],
+    [
+      "POST",
+      "/api/ai/preview"
+    ],
+    [
+      "POST",
+      "/api/ai/test"
+    ],
+    [
+      "POST",
+      "/api/authelia/apply"
+    ]
+  ]
 }

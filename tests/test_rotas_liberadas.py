@@ -55,6 +55,7 @@ class RotasLiberadasTest(unittest.TestCase):
         dados = json.loads(LISTA.read_text(encoding="utf-8"))
         cls.liberadas = {(m.upper(), normaliza(p)) for m, p in dados["liberadas"]}
         cls.pendentes = {(m.upper(), normaliza(p)) for m, p in dados["pendentes"]}
+        cls.so_no_rust = {(m.upper(), normaliza(p)) for m, p in dados["soNoRust"]}
         cls.contrato = do_contrato()
         cls.rust = do_rust()
 
@@ -74,8 +75,18 @@ class RotasLiberadasTest(unittest.TestCase):
         fora = self.pendentes - self.contrato
         self.assertEqual(sorted(fora), [], "Pendentes que não estão no contrato")
 
+    def test_so_no_rust_e_exatamente_o_que_o_rust_declara_fora_do_contrato(self):
+        fora_do_contrato = self.rust - self.contrato
+        self.assertEqual(
+            sorted(fora_do_contrato - self.so_no_rust), [],
+            "Rotas do Rust fora do contrato sem entrar em soNoRust (o Python daria 404)",
+        )
+        self.assertEqual(sorted(self.so_no_rust - self.rust), [], "soNoRust que o Rust não declara")
+
     def test_nada_entra_duas_vezes(self):
         self.assertEqual(self.liberadas & self.pendentes, set())
+        self.assertEqual(self.liberadas & self.so_no_rust, set())
+        self.assertEqual(self.pendentes & self.so_no_rust, set())
 
     def test_publicar_e_acao_de_container_nao_entram_sem_prova(self):
         self.assertEqual(self.liberadas & PROIBIDAS_SEM_PROVA, set())

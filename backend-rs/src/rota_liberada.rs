@@ -20,6 +20,8 @@ const ARQUIVO: &str = include_str!("rotas_liberadas.json");
 struct Lista {
     liberadas: Vec<(String, String)>,
     pendentes: Vec<(String, String)>,
+    #[serde(rename = "soNoRust")]
+    so_no_rust: Vec<(String, String)>,
 }
 
 fn lista() -> &'static Lista {
@@ -37,23 +39,28 @@ fn casa(padrao: &str, caminho: &str) -> bool {
         })
 }
 
-/// Verdadeiro se o Rust atende este método e caminho.
-pub fn liberada(metodo: &str, caminho: &str) -> bool {
-    lista()
-        .liberadas
+fn na_lista(lista: &[(String, String)], metodo: &str, caminho: &str) -> bool {
+    lista
         .iter()
         .any(|(m, p)| m.eq_ignore_ascii_case(metodo) && casa(p, caminho))
 }
 
-/// Rotas que não estão na lista seguem para o Python.
-/// WebSocket do terminal fica fora desta regra por enquanto: o encaminhamento do Python
-/// não trata o upgrade (ver ws_forward em proxy.rs), então ele continua no Rust.
+/// Verdadeiro se o Rust atende este método e caminho com paridade provada.
+pub fn liberada(metodo: &str, caminho: &str) -> bool {
+    na_lista(&lista().liberadas, metodo, caminho)
+}
+
+/// Verdadeiro se só o Rust tem a rota (IA, Authelia, armazenamento, stream, terminal).
+/// Ficam no Rust: o Python não tem essas rotas e responderia 404.
+pub fn so_no_rust(metodo: &str, caminho: &str) -> bool {
+    na_lista(&lista().so_no_rust, metodo, caminho)
+}
+
+/// Liberadas e só-Rust seguem para o Rust. As demais rotas seguem para o Python.
 pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Response {
     let caminho = req.uri().path().to_string();
-    if caminho.starts_with("/ws/") {
-        return next.run(req).await;
-    }
-    if liberada(req.method().as_str(), &caminho) {
+    let metodo = req.method().as_str().to_string();
+    if liberada(&metodo, &caminho) || so_no_rust(&metodo, &caminho) {
         return next.run(req).await;
     }
     crate::proxy::forward(&st.upstream, req).await
