@@ -57,7 +57,10 @@
   {#if !$apps.data}
     {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text={$t('apps.loading')} />{/if}
   {:else if !selected}
-    <div class="page-header"><div><h1>Apps</h1><p>{choices.others.length} apps · escolha um para ver os detalhes</p></div></div>
+    <div class="page-header"><div><h1>Apps</h1><p>{choices.others.length ? `${choices.others.length} apps · escolha um para ver os detalhes` : 'Lista de apps indisponível'}</p></div></div>
+    {#if !choices.others.length && $installedApps.data?.length}
+      <p class="muted" role="status">A lista de apps não pôde ser lida agora, mas o Início mostra {$installedApps.data.length} apps. Atualize a página ou veja os containers em Operação.</p>
+    {/if}
     <input class="vl-input apps-search" type="search" placeholder="Buscar app…" aria-label="Buscar app" bind:value={query} />
     <div class="apps-list">
       {#each choices.others.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) as a}
