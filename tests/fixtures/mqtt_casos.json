@@ -1,0 +1,60 @@
+[
+ {
+  "nome": "sem usuário",
+  "cfg": {
+   "enabled": true,
+   "host": "broker.exemplo.lan",
+   "port": 1883,
+   "topic": "verticelab/alerts",
+   "username": "",
+   "password": ""
+  },
+  "texto": "Disco sda1 em 91% de uso (/)",
+  "esperado": {
+   "topic": "verticelab/alerts",
+   "payload": "Disco sda1 em 91% de uso (/)",
+   "hostname": "broker.exemplo.lan",
+   "port": 1883,
+   "auth": null,
+   "timeout": 10
+  }
+ },
+ {
+  "nome": "com usuário e senha",
+  "cfg": {
+   "enabled": true,
+   "host": "10.0.0.5",
+   "port": 1884,
+   "topic": "casa/avisos",
+   "username": "casa",
+   "password": "segredo-teste"
+  },
+  "texto": "Processador a 82,5 °C",
+  "esperado": {
+   "topic": "casa/avisos",
+   "payload": "Processador a 82,5 °C",
+   "hostname": "10.0.0.5",
+   "port": 1884,
+   "auth": {
+    "username": "casa",
+    "password": "segredo-teste"
+   },
+   "timeout": 10
+  }
+ },
+ {
+  "nome": "sem endereço do broker",
+  "cfg": {
+   "enabled": true,
+   "host": "",
+   "port": 1883,
+   "topic": "verticelab/alerts",
+   "username": "",
+   "password": ""
+  },
+  "texto": "x",
+  "esperado": {
+   "erro": "MQTT sem endereço do broker."
+  }
+ }
+]

@@ -3,6 +3,7 @@
 //! Ainda não é chamado: o avaliador continua no Python até o último PR de canal (ver avaliador.rs).
 #![allow(dead_code)]
 
+use rumqttc::{AsyncClient, Event, MqttOptions, Outgoing, QoS};
 use serde_json::{json, Value};
 use std::time::Duration;
 
@@ -48,6 +49,44 @@ pub async fn send_ntfy(client: &reqwest::Client, cfg: &Value, text: &str) -> Res
     Ok(())
 }
 
+/// Publica o aviso no broker MQTT (QoS 0, sem retenção), como paho.mqtt.publish.single em app/notify.py::_send_mqtt.
+pub async fn send_mqtt(cfg: &Value, text: &str) -> Result<(), String> {
+    let host = cfg["host"].as_str().unwrap_or("");
+    if host.is_empty() {
+        return Err("MQTT sem endereço do broker.".into());
+    }
+    let port = match &cfg["port"] {
+        Value::Number(n) => n.as_u64().unwrap_or(1883) as u16,
+        Value::String(s) => s.trim().parse().unwrap_or(1883),
+        _ => 1883,
+    };
+    let topic = cfg["topic"].as_str().unwrap_or("");
+    let mut opts = MqttOptions::new(format!("verticelab-{}", std::process::id()), host, port);
+    opts.set_keep_alive(Duration::from_secs(10));
+    let user = cfg["username"].as_str().unwrap_or("");
+    if !user.is_empty() {
+        opts.set_credentials(user, cfg["password"].as_str().unwrap_or(""));
+    }
+    let (client, mut eventloop) = AsyncClient::new(opts, 10);
+    client
+        .publish(topic, QoS::AtMostOnce, false, text.as_bytes().to_vec())
+        .await
+        .map_err(|e| e.to_string())?;
+    let enviado = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            match eventloop.poll().await {
+                Ok(Event::Outgoing(Outgoing::Publish(_))) => return Ok(()),
+                Ok(_) => continue,
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+    })
+    .await
+    .map_err(|_| "MQTT não respondeu a tempo".to_string())?;
+    let _ = client.disconnect().await;
+    enviado
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -55,6 +94,77 @@ mod tests {
         io::{AsyncReadExt, AsyncWriteExt},
         net::TcpListener,
     };
+
+    fn mqtt_casos() -> Vec<Value> {
+        serde_json::from_str(include_str!("../../tests/fixtures/mqtt_casos.json")).unwrap()
+    }
+
+    /// Lê um pacote MQTT: (primeiro byte, corpo).
+    async fn ler_pacote(sock: &mut tokio::net::TcpStream) -> (u8, Vec<u8>) {
+        let tipo = sock.read_u8().await.unwrap();
+        let mut restante = 0usize;
+        let mut mult = 1usize;
+        loop {
+            let b = sock.read_u8().await.unwrap();
+            restante += (b & 0x7f) as usize * mult;
+            mult *= 128;
+            if b & 0x80 == 0 {
+                break;
+            }
+        }
+        let mut corpo = vec![0u8; restante];
+        sock.read_exact(&mut corpo).await.unwrap();
+        (tipo, corpo)
+    }
+
+    /// Corretor de uma conexão: aceita o CONNECT, responde CONNACK e devolve (CONNECT, tópico, mensagem).
+    async fn corretor() -> (u16, tokio::task::JoinHandle<(Vec<u8>, String, Vec<u8>)>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let porta = listener.local_addr().unwrap().port();
+        let handle = tokio::spawn(async move {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            let (tipo, connect) = ler_pacote(&mut sock).await;
+            assert_eq!(tipo, 0x10, "esperava CONNECT");
+            sock.write_all(&[0x20, 0x02, 0x00, 0x00]).await.unwrap();
+            let (tipo, publish) = ler_pacote(&mut sock).await;
+            assert_eq!(tipo & 0xf0, 0x30, "esperava PUBLISH");
+            let tam = u16::from_be_bytes([publish[0], publish[1]]) as usize;
+            let topico = String::from_utf8(publish[2..2 + tam].to_vec()).unwrap();
+            (connect, topico, publish[2 + tam..].to_vec())
+        });
+        (porta, handle)
+    }
+
+    #[tokio::test]
+    async fn publica_o_mesmo_topico_e_texto_que_o_python() {
+        for caso in mqtt_casos() {
+            let nome = caso["nome"].as_str().unwrap();
+            let esperado = &caso["esperado"];
+            if let Some(erro) = esperado.get("erro") {
+                let mut cfg = caso["cfg"].clone();
+                cfg["host"] = json!("");
+                assert_eq!(send_mqtt(&cfg, "x").await.unwrap_err(), erro.as_str().unwrap(), "{nome}");
+                continue;
+            }
+            let (porta, broker) = corretor().await;
+            let mut cfg = caso["cfg"].clone();
+            cfg["host"] = json!("127.0.0.1");
+            cfg["port"] = json!(porta);
+            send_mqtt(&cfg, caso["texto"].as_str().unwrap()).await.unwrap();
+            let (connect, topico, mensagem) = broker.await.unwrap();
+            assert_eq!(topico, esperado["topic"].as_str().unwrap(), "{nome}");
+            assert_eq!(String::from_utf8(mensagem).unwrap(), esperado["payload"].as_str().unwrap(), "{nome}");
+            let usuario = esperado["auth"]["username"].as_str();
+            match usuario {
+                Some(u) => {
+                    assert!(connect.windows(u.len()).any(|w| w == u.as_bytes()), "{nome}: usuário no CONNECT");
+                    let senha = esperado["auth"]["password"].as_str().unwrap();
+                    assert!(connect.windows(senha.len()).any(|w| w == senha.as_bytes()), "{nome}: senha no CONNECT");
+                }
+                None => {}
+            }
+        }
+    }
 
     fn casos() -> Vec<Value> {
         serde_json::from_str(include_str!("../../tests/fixtures/notificacao_ntfy_casos.json")).unwrap()
