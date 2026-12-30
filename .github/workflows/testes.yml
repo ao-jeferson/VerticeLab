@@ -46,6 +46,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend-rs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - run: cargo test --locked
       - name: Auxiliar da leitura do host com Docker de verdade
         run: |
