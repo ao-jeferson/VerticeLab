@@ -13,7 +13,6 @@
   import HomeWidgets from '../components/HomeWidgets.svelte';
   import SelfhIcon from '../components/SelfhIcon.svelte';
 
-  const SHOWN_ALERTS = 1;
 
   $: s = $system.data;
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
@@ -43,19 +42,15 @@
     <button type="button" on:click={() => hostDetail.set('sensors')}><span><Thermometer size={14} /> Temp.</span><strong>{s?.temp_c != null ? `${s.temp_c}°C` : 'Ver sensores'}</strong></button>
     <div><span><Clock size={14} /> Ligado</span><strong>{formatUptime(s?.uptime_seconds)}</strong></div>
   </div>
+  <!-- Alertas moram em Operação; aqui é só uma linha que leva até lá. -->
+  {#if alerts.length}
+    <button type="button" class="alert-line" on:click={() => activeRoute.set('operacao')}>
+      <AlertTriangle size={14} />
+      <span>{alerts.length === 1 ? '1 alerta aberto' : `${alerts.length} alertas abertos`}</span>
+      <ArrowRight size={14} />
+    </button>
+  {/if}
 </section>
-
-{#if alerts.length}
-  <button type="button" class="alerts vl-glass" on:click={() => activeRoute.set('operacao')}>
-    <AlertTriangle size={18} />
-    <span>
-      <strong>{alerts.length === 1 ? '1 alerta' : `${alerts.length} alertas`}</strong>
-      {#each alerts.slice(0, SHOWN_ALERTS) as a}<span>{a.text}</span>{/each}
-      {#if alerts.length > SHOWN_ALERTS}<span>e mais {alerts.length - SHOWN_ALERTS}</span>{/if}
-    </span>
-    <ArrowRight size={16} />
-  </button>
-{/if}
 
 <HomeWidgets />
 
@@ -122,10 +117,8 @@
   .metrics button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
   .metrics span { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--vl-text-muted); }
   .metrics strong { font-size: 16px; font-variant-numeric: tabular-nums; }
-  .alerts { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border-color: var(--vl-red); color: var(--vl-red); font: inherit; text-align: left; }
-  .alerts > span { flex: 1; min-width: 0; }
-  .alerts strong { font-size: 14px; }
-  .alerts span span { display: block; font-size: 13px; color: var(--vl-text); overflow-wrap: anywhere; }
+  .alert-line { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--vl-red); font: inherit; font-size: 13px; text-align: left; }
+  .alert-line span { flex: 1; min-width: 0; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .head button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--vl-accent-text); font: inherit; font-size: 13px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 14px 8px; }
