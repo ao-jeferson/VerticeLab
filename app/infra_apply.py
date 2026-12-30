@@ -47,6 +47,12 @@ WIZARD_KEYS = (
 )
 
 
+def panel_middlewares(domain: str, authelia_on: bool | None) -> str:
+    """Middleware do router do painel. Só com domínio e Authelia confirmado ligado: sem o middleware
+    o Traefik não atende o painel pelo domínio. Por IP o painel não passa por aqui."""
+    return "authelia@docker" if domain and authelia_on is True else ""
+
+
 def env_from_config(cfg: dict) -> dict:
     """Traduz a configuração do Postgres para as variáveis do infra/.env."""
     direct = cfg.get("exposure") == "direct"
