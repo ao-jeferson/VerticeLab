@@ -19,11 +19,11 @@
   $: running = $containers.data ? ($containers.data.containers || []).filter((c) => c.status === 'running').length : null;
 
   $: kpis = [
-    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model ?? $t('home.cpu')} · ${s.cpu_cores ?? '—'} núcleos` : $t('host.noData'), pct: s ? (s.cpu_percent_est ?? 0) : null, icon: Cpu },
-    { label: $t('home.memory'), value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : $t('host.noData'), pct: memPercent, icon: MemoryStick },
+    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model ?? $t('home.cpu')} · ${s.cpu_cores ?? '—'} núcleos` : $t('host.noData'), pct: s ? (s.cpu_percent_est ?? 0) : null, icon: Cpu, detail: 'cpu' },
+    { label: $t('home.memory'), value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : $t('host.noData'), pct: memPercent, icon: MemoryStick, detail: 'memory' },
     { label: $t('home.temperature'), value: s?.temp_c != null ? `${s.temp_c} °C` : '—', sub: !s ? $t('host.noData') : s.temp_c != null ? $t('home.cpuSeeSensors') : $t('home.cpuNoSensor'), pct: s?.temp_c != null ? Math.min(100, s.temp_c) : null, icon: Thermometer, detail: 'sensors' },
-    { label: $t('home.containers'), value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : null, icon: Container },
-    { label: $t('home.uptime'), value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : $t('host.noData'), pct: null, icon: Clock },
+    { label: $t('home.containers'), value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : null, icon: Container, detail: 'containers' },
+    { label: $t('home.uptime'), value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : $t('host.noData'), pct: null, icon: Clock, detail: 'uptime' },
   ];
 
   $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
@@ -47,8 +47,8 @@
       <button
         type="button"
         class="status-item"
-        title={kpi.detail ? 'Ver detalhes' : 'Ver em Operação'}
-        on:click={() => (kpi.detail ? hostDetail.set(kpi.detail) : activeRoute.set('operacao'))}
+        title="Ver detalhes"
+        on:click={() => hostDetail.set(kpi.detail)}
       >
         <svelte:component this={kpi.icon} size={14} />
         <span class="status-label">{kpi.label}</span>

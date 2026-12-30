@@ -6,6 +6,7 @@
   import { uploadUrl } from '../lib/wallpaper-upload.js';
   import { measureWallpaper } from '../lib/wallpaper.js';
   import Sidebar from './components/Sidebar.svelte';
+  import HostMetricDetail from '../components/HostMetricDetail.svelte';
   import Topbar from './components/Topbar.svelte';
   import { setLocale } from '../lib/i18n.js';
   import LoginView from './views/LoginView.svelte';
@@ -146,7 +147,9 @@
   {#if !bare}
     <WhatsNewModal />
   {/if}
-  {#if !bare && $hostDetail === 'sensors'}
+  {#if !bare && ['cpu', 'memory', 'containers', 'uptime'].includes($hostDetail)}
+    <HostMetricDetail kind={$hostDetail} onClose={() => hostDetail.set(null)} />
+  {:else if !bare && $hostDetail === 'sensors'}
     <SensorsDetail onClose={() => hostDetail.set(null)} />
   {:else if !bare && $hostDetail === 'storage'}
     <StorageDetail onClose={() => hostDetail.set(null)} />
