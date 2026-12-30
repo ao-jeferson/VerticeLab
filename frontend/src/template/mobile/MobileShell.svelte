@@ -70,7 +70,7 @@
     <svelte:component this={tab?.screen ?? Screen} />
   </main>
 
-  <nav class="m-bottom-nav" aria-label="Navegação">
+  <nav class="m-bottom-nav vl-glass" aria-label="Navegação">
     {#each tabs as t (t.id)}
       <button type="button" class="m-tab" class:active={currentTab === t.id} aria-current={currentTab === t.id ? 'page' : undefined} on:click={() => activeRoute.set(t.id)}>
         <span class="m-tab-icon">
@@ -98,9 +98,9 @@
   .m-count { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--vl-accent); color: var(--vl-on-accent); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
   .m-content { padding: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   /* Fundo sólido: o conteúdo rola por baixo da barra. */
-  .m-bottom-nav { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 576px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 5px 4px; border: 1px solid var(--vl-border-strong); border-radius: 18px; background: var(--vl-surface-solid); box-shadow: var(--vl-shadow); z-index: 50; }
+  .m-bottom-nav { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 576px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 5px 4px; border: 1px solid var(--vl-border-strong); border-radius: 999px; box-shadow: var(--vl-shadow); z-index: 50; }
   .m-tab { min-height: 48px; background: transparent; border: 0; color: var(--vl-text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: 11px; padding: 2px; cursor: pointer; }
-  .m-tab.active { color: var(--vl-accent-text); font-weight: 600; }
+  .m-tab { border-radius: 999px; } .m-tab.active { color: var(--vl-accent-text); font-weight: 600; background: var(--vl-accent-soft); }
   .m-tab-icon { position: relative; display: grid; }
   .m-dot { position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--vl-accent); }
   button:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: 2px; }
