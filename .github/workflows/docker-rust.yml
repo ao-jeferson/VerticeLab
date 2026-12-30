@@ -1,0 +1,116 @@
+# Sobe o compose com o backend Rust na frente (profile rust) e compara com o Python direto.
+# Conferências: health do Rust, rota do Rust sem sessão (401), rota repassada igual ao Python,
+# e o WebSocket do terminal com o mesmo resultado que o Python dá sozinho.
+name: Docker (backend Rust na frente)
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  rust-front:
+    name: Compose com backend Rust na frente
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERTICELAB_PG_PASSWORD: teste-ci-senha
+      VERTICELAB_HOST_INFRA: ${{ github.workspace }}/infra
+      GIT_REPO_URL: ""
+      GIT_BRANCH: main
+      GIT_USER_NAME: ci
+      GIT_USER_EMAIL: ci@example.invalid
+      GITHUB_TOKEN: ""
+      KOMODO_API_URL: http://127.0.0.1:9120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rede externa do Traefik (o compose a declara como externa)
+        run: docker network create proxy || true
+      - name: Sobe Postgres, painel Python e backend Rust
+        run: docker compose -f infra/docker-compose.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust
+      - name: Espera o Rust responder
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fs http://127.0.0.1:8100/api/health >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml --profile rust logs --tail 200; exit 1
+      - name: Health do Rust
+        run: |
+          curl -fs http://127.0.0.1:8100/api/health | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["backend"]=="rust", d; print("health ok:", d["backend"])'
+      - name: Rota repassada devolve o mesmo que o Python direto
+        run: |
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8000/api/setup/status >/dev/null 2>&1 && break; sleep 2; done
+          direto=$(curl -fs http://127.0.0.1:8000/api/setup/status | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin), sort_keys=True))')
+          pela_frente=$(curl -fs http://127.0.0.1:8100/api/setup/status | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin), sort_keys=True))')
+          echo "direto: $direto"; echo "pela frente: $pela_frente"
+          test "$direto" = "$pela_frente"
+      - name: Rota do Rust sem sessão fica fechada
+        run: |
+          codigo=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8100/api/widgets)
+          echo "GET /api/widgets sem sessão: $codigo"
+          test "$codigo" = "401"
+      - name: "WebSocket do terminal: mesmo resultado com e sem o Rust"
+        run: |
+          mkdir -p /tmp/wscheck && cd /tmp/wscheck && npm init -y >/dev/null && npm i ws@8 >/dev/null
+          cat > check.js <<'JS'
+          const WebSocket = require("ws");
+          const porta = process.argv[2];
+          const origem = `http://127.0.0.1:${porta}`;
+          const ws = new WebSocket(`ws://127.0.0.1:${porta}/ws/terminal/web`, { headers: { Origin: origem } });
+          let resultado = "sem resposta";
+          const fim = setTimeout(() => { console.log(resultado); ws.terminate(); process.exit(0); }, 4000);
+          ws.on("open", () => { resultado = "abriu"; });
+          ws.on("close", (code) => { resultado = resultado === "abriu" ? `abriu e fechou (${code})` : `fechou (${code})`; clearTimeout(fim); console.log(resultado); process.exit(0); });
+          ws.on("error", (e) => { resultado = `erro ${e.message}`; });
+          JS
+          direto=$(node check.js 8000); pela_frente=$(node check.js 8100)
+          echo "direto: $direto"; echo "pela frente: $pela_frente"
+          test "$direto" = "$pela_frente"
+      - name: "Login completo pela frente (Rust repassa, Python decide)"
+        run: |
+          set -eu
+          base=http://127.0.0.1:8100
+          senha_admin='senha-ci-admin-12345'
+          senha_comum='senha-ci-comum-12345'
+          j() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+          codigo() { curl -s -o /tmp/resp.json -w '%{http_code}' "$@"; }
+          # 1. Cria o administrador pelo assistente (rota pública, repassada ao Python)
+          c=$(codigo -c /tmp/admin.jar -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"admin\",\"password\":\"$senha_admin\"}" "$base/api/setup/account")
+          echo "criar administrador: $c"; test "$c" = "200"
+          # 2. Login do administrador: cookie vem do Python, validado pelo Rust
+          c=$(codigo -c /tmp/admin.jar -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"admin\",\"password\":\"$senha_admin\"}" "$base/api/auth/login")
+          echo "login admin: $c"; test "$c" = "200"
+          c=$(codigo -b /tmp/admin.jar "$base/api/auth/me")
+          echo "me admin: $c $(j 'd["username"]' < /tmp/resp.json)"; test "$c" = "200"
+          # 3. Administrador cria uma conta comum
+          c=$(codigo -b /tmp/admin.jar -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"comum\",\"password\":\"$senha_comum\",\"role\":\"user\"}" "$base/api/users")
+          echo "criar conta comum: $c"; test "$c" = "200"
+          # 4. Conta comum: entra, mas rota só de administrador é bloqueada pelo Rust (403)
+          c=$(codigo -c /tmp/comum.jar -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"comum\",\"password\":\"$senha_comum\"}" "$base/api/auth/login")
+          echo "login comum: $c"; test "$c" = "200"
+          c=$(codigo -b /tmp/comum.jar "$base/api/users")
+          echo "GET /api/users como comum: $c"; test "$c" = "403"
+          c=$(codigo -b /tmp/comum.jar "$base/api/containers")
+          echo "GET /api/containers como comum: $c"; test "$c" != "403"
+          # 5. Logout da conta comum: a sessão deixa de valer nos dois backends
+          c=$(codigo -b /tmp/comum.jar -c /tmp/comum.jar -X POST "$base/api/auth/logout")
+          echo "logout comum: $c"; test "$c" = "200"
+          c=$(codigo -b /tmp/comum.jar "$base/api/widgets")
+          echo "widgets depois do logout: $c"; test "$c" = "401"
+          # 6. Administrador continua com acesso à rota restrita
+          c=$(codigo -b /tmp/admin.jar "$base/api/users")
+          echo "GET /api/users como admin: $c"; test "$c" = "200"
+          # 7. Mesma sessão do administrador vale direto no Python (8000)
+          c=$(codigo -b /tmp/admin.jar http://127.0.0.1:8000/api/auth/me)
+          echo "me admin direto no Python: $c"; test "$c" = "200"
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml --profile rust logs --tail 300
+      - name: Derruba o compose
+        if: always()
+        run: docker compose -f infra/docker-compose.yml --profile rust down -v

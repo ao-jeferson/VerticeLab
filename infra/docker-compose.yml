@@ -217,6 +217,35 @@ services:
       - "traefik.http.routers.vertice-endereco.service=vertice"
       - "traefik.http.services.vertice.loadbalancer.server.port=8000"
 
+  # Backend Rust na frente (passo 4 do plano). Só sobe com --profile rust; o padrão continua o Python.
+  # Atende o que já portou e repassa o resto ao verticelab-ui (que segue existindo por trás).
+  verticelab-rust:
+    profiles: ["rust"]
+    build:
+      context: ..
+      dockerfile: Dockerfile.rust
+    container_name: verticelab-rust
+    restart: unless-stopped
+    networks:
+      - proxy
+      - verticelab-internal
+    depends_on:
+      verticelab-ui:
+        condition: service_started
+    # Porta diferente da do Python (8000), para os dois poderem subir lado a lado durante o teste.
+    ports:
+      - "8100:8000"
+    environment:
+      VL_RUST_BIND: 0.0.0.0:8000
+      VERTICELAB_PY_UPSTREAM: http://verticelab-ui:8000
+      VERTICELAB_DATA_DIR: /var/lib/verticelab
+      VERTICELAB_AUTH_FILE: /var/lib/verticelab/auth.json
+      DOMAIN: ${DOMAIN:-}
+    volumes:
+      - verticelab-data:/var/lib/verticelab
+    labels:
+      - "traefik.enable=false"
+
 volumes:
   # Usuários e hashes de senha do VerticeLab (auth.json).
   verticelab-data:

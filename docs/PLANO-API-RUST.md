@@ -33,6 +33,12 @@ Rust na frente, Python atrás. Passos, um PR por passo:
    cotações, GitHub, Uptime Kuma, Vikunja. Faltam: clima, feed, Minecraft, calendário, Trello.
    Regra de escrita: enquanto o Python atende /api/widgets, só ele escreve o arquivo; o Rust só passa a
    escrever quando o repasse deixar de mandar essas rotas ao Python (passo 4). Nunca os dois atendendo a mesma rota.
+   Sessões (esta etapa): login, logout, `/api/auth/me` e troca de senha ficam no Python, que é o único
+   a gravar `sessions.json` (sha256 do token, mesmo formato do `app/auth.py`). O Rust só lê esse arquivo
+   para validar o cookie (teste `le_sessao_gravada_pelo_python`). Antes, o login pelo Rust criava sessão
+   só em memória e sem o segundo fator, então o Python não a reconhecia.
+   O job Docker agora faz o login completo pela frente: cria o admin, entra, cria conta comum, confere 403
+   em rota de administrador, sai e confere 401 depois.
 4. [ ] Container com o Rust na frente e o Python atrás; `/api/health` e atualização pelo painel testados.
 5. [ ] Remover o Python dos widgets já servidos pelo Rust.
 

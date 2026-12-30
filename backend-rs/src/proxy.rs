@@ -61,11 +61,12 @@ pub fn is_hop_by_hop(name: &HeaderName) -> bool {
     HOP_BY_HOP.iter().any(|h| name.as_str().eq_ignore_ascii_case(h))
 }
 
-/// Cabeçalhos de requisição que seguem para o Python. Host sai: o cliente HTTP põe o do backend.
+/// Cabeçalhos de requisição que seguem para o Python. Host segue como o cliente mandou: o Python
+/// compara com o Host e o Origin (anti cross-site no terminal), então precisa do valor original.
 pub fn request_headers(incoming: &HeaderMap) -> HeaderMap {
     let mut out = HeaderMap::new();
     for (name, value) in incoming {
-        if is_hop_by_hop(name) || name == header::HOST {
+        if is_hop_by_hop(name) {
             continue;
         }
         out.append(name.clone(), value.clone());
@@ -143,7 +144,7 @@ pub async fn ws_forward(
     upstream: &Upstream,
     ws: WebSocketUpgrade,
     path_and_query: &str,
-    cookie: Option<HeaderValue>,
+    headers: &HeaderMap,
 ) -> Response<Body> {
     let ws_base = if let Some(rest) = upstream.base.strip_prefix("https://") {
         format!("wss://{rest}")
@@ -157,13 +158,18 @@ pub async fn ws_forward(
         Ok(r) => r,
         Err(_) => return (StatusCode::BAD_GATEWAY, "Endereço do backend inválido.").into_response(),
     };
-    if let Some(c) = cookie {
-        req.headers_mut().insert(header::COOKIE, c);
+    // Cookie de sessão, Host e Origin do navegador: o terminal do Python confere a origem.
+    for name in [header::COOKIE, header::HOST, header::ORIGIN] {
+        if let Some(v) = headers.get(&name) {
+            req.headers_mut().insert(name, v.clone());
+        }
     }
+    // Conecta ao backend antes de aceitar o navegador: se o Python recusar (origem, sessão),
+    // o navegador também não abre, como aconteceria sem o Rust na frente.
+    let Ok((backend, _)) = tokio_tungstenite::connect_async(req).await else {
+        return (StatusCode::BAD_GATEWAY, "O backend recusou o terminal.").into_response();
+    };
     ws.on_upgrade(move |client| async move {
-        let Ok((backend, _)) = tokio_tungstenite::connect_async(req).await else {
-            return;
-        };
         bridge(client, backend).await;
     })
 }
@@ -199,10 +205,6 @@ where
     }
 }
 
-/// Cookie da requisição, para repassar a sessão ao WebSocket do backend.
-pub fn cookie_of(headers: &HeaderMap) -> Option<HeaderValue> {
-    headers.get(header::COOKIE).cloned()
-}
 
 #[cfg(test)]
 mod tests {
@@ -254,13 +256,13 @@ mod tests {
     }
 
     #[test]
-    fn descarta_cabecalhos_de_conexao_e_host() {
+    fn descarta_cabecalhos_de_conexao_mas_mantem_host() {
         let mut h = HeaderMap::new();
         h.insert(header::HOST, HeaderValue::from_static("evil.example"));
         h.insert(header::CONNECTION, HeaderValue::from_static("keep-alive"));
         h.insert(header::COOKIE, HeaderValue::from_static("s=abc"));
         let out = request_headers(&h);
-        assert!(out.get(header::HOST).is_none());
+        assert_eq!(out.get(header::HOST).unwrap(), "evil.example");
         assert!(out.get(header::CONNECTION).is_none());
         assert_eq!(out.get(header::COOKIE).unwrap(), "s=abc");
     }
@@ -286,7 +288,7 @@ mod tests {
         assert_eq!(v["path"], "/api/x?y=1");
         assert_eq!(v["body"], "oi");
         assert_eq!(v["cookie"], "s=abc");
-        assert_ne!(v["host"], "painel.local");
+        assert_eq!(v["host"], "painel.local");
     }
 
     #[tokio::test]
@@ -319,7 +321,7 @@ mod tests {
             "/ws/terminal/web",
             get(move |ws: WebSocketUpgrade, headers: HeaderMap| {
                 let up = up.clone();
-                async move { ws_forward(&up, ws, "/ws/terminal/web", cookie_of(&headers)).await }
+                async move { ws_forward(&up, ws, "/ws/terminal/web", &headers).await }
             }),
         );
         let proxy = spawn(proxy_app).await;
