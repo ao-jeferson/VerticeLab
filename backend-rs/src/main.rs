@@ -9,6 +9,7 @@
 //! o FastAPI (o login é o mesmo).
 
 mod auth;
+mod authelia;
 mod catalog;
 mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
