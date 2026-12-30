@@ -20,6 +20,7 @@ mod networks;
 #[allow(dead_code)] // a rota do widget do GitHub ainda não está ligada
 mod home_widgets;
 mod avaliador;
+mod alertas;
 mod calendar_ics;
 mod feeds;
 mod minecraft;
@@ -105,6 +106,9 @@ fn config_from_env() -> Config {
 
 #[tokio::main]
 async fn main() {
+    if let Some(aviso) = avaliador::aviso() {
+        println!("{aviso}");
+    }
     if avaliador::rust_avalia() {
         println!("[alertas] avaliados pelo Rust (VERTICELAB_AVALIADOR_ALERTAS)");
     }
