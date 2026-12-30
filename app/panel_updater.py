@@ -98,6 +98,17 @@ def _compose(*args: str, commit: str = "") -> subprocess.CompletedProcess:
     files = ["-f", str(INFRA / "docker-compose.yml")]
     for nome in OVERLAYS:
         files += ["-f", str(INFRA / nome)]
+    # Mesma regra do infra_apply: sem isso, uma atualização do painel recriaria o ui sem a rota do SSO.
+    import infra_apply
+    import admin_sync
+
+    for nome in infra_apply.sso_overlay(
+        domain=admin_sync.read_setting("DOMAIN") or "",
+        sso_on=admin_sync.read_setting("VERTICELAB_SSO") == "1",
+        authelia_on=infra_apply._authelia_on(),
+        secret=admin_sync.read_setting("VERTICELAB_PROXY_SECRET") or "",
+    ):
+        files += ["-f", str(INFRA / nome)]
     env = _ambiente()
     if commit:
         env["VERTICELAB_COMMIT"] = commit

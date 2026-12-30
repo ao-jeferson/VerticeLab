@@ -1,0 +1,20 @@
+# Rota do painel pelo domínio com o login do Authelia. Só entra no compose quando o SSO está ligado
+# (VERTICELAB_SSO=1), há domínio e o Authelia está ligado (app/infra_apply.sso_overlay).
+# Sem isso, este arquivo não é usado e o compose fica igual ao de antes.
+# A cadeia é: vl-proxy (põe o segredo e apaga Remote-User vindo de fora) e depois authelia@docker
+# (que então preenche Remote-User). Não trocar a ordem.
+services:
+  verticelab-ui:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.verticelab-panel.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.verticelab-panel.entrypoints=${TRAEFIK_ENTRYPOINT:-web}"
+      - "traefik.http.routers.verticelab-panel.tls=${TRAEFIK_TLS:-false}"
+      - "traefik.http.routers.verticelab-panel.middlewares=vl-proxy@docker,authelia@docker"
+      - "traefik.http.routers.verticelab-panel.service=verticelab-panel"
+      - "traefik.http.services.verticelab-panel.loadbalancer.server.port=8000"
+      - "traefik.http.middlewares.vl-proxy.headers.customrequestheaders.X-VerticeLab-Proxy=${VERTICELAB_PROXY_SECRET}"
+      - "traefik.http.middlewares.vl-proxy.headers.customrequestheaders.Remote-User="
+    environment:
+      VERTICELAB_SSO: "1"
+      VERTICELAB_PROXY_SECRET: ${VERTICELAB_PROXY_SECRET}

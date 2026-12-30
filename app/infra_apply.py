@@ -56,6 +56,13 @@ def panel_middlewares(domain: str, authelia_on: bool | None) -> str:
 AUTHELIA_SECRET_KEYS = ("AUTHELIA_SESSION_SECRET", "AUTHELIA_JWT_SECRET", "AUTHELIA_STORAGE_KEY")
 
 
+def proxy_secret_env(current: dict) -> dict:
+    """Segredo que o Traefik põe em cada pedido ao painel. Gerado no servidor, só quando falta. Nunca logar."""
+    import secrets as _secrets
+
+    return {} if current.get("VERTICELAB_PROXY_SECRET") else {"VERTICELAB_PROXY_SECRET": _secrets.token_urlsafe(48)}
+
+
 def authelia_secrets_env(current: dict) -> dict:
     """Segredos do Authelia no infra/.env. Gerados só quando faltam: trocar um deles derruba o login."""
     import secrets as _secrets
@@ -111,6 +118,18 @@ def infra_dir() -> Path:
     return Path(infra)
 
 
+SSO_OVERLAY = "docker-compose.sso.yml"
+DOMAIN_PLACEHOLDER = "seudominio.com"
+
+
+def sso_overlay(domain: str, sso_on: bool, authelia_on: bool | None, secret: str) -> list[str]:
+    """Rota do painel pelo domínio só existe com SSO ligado, domínio real, Authelia confirmado na cadeia e
+    segredo gerado. Em qualquer outro caso, a lista volta vazia e o compose fica como antes."""
+    if not (sso_on and domain and domain != DOMAIN_PLACEHOLDER and authelia_on is True and secret):
+        return []
+    return [SSO_OVERLAY]
+
+
 def compose_overlays() -> list[str]:
     """Complementos do compose para o modo salvo: só por IP (sem domínio), domínio direto ou túnel."""
     if not admin_sync.read_setting("DOMAIN"):
@@ -120,11 +139,29 @@ def compose_overlays() -> list[str]:
     return []
 
 
+def _authelia_on() -> bool | None:
+    """True só se um container ligado cria o middleware authelia. None se não deu para saber."""
+    try:
+        import app_options
+
+        return app_options.creates_authelia(c.labels for c in docker.from_env().containers.list())
+    except Exception:
+        return None
+
+
 def compose_cmd(*args: str) -> list[str]:
     """docker compose com os arquivos do modo salvo no .env: túnel, direto ou só por IP (sem domínio)."""
     infra = infra_dir()
     files = ["-f", str(infra / "docker-compose.yml")]
     for nome in compose_overlays():
+        files += ["-f", str(infra / nome)]
+    # Rota do painel pelo domínio: só com SSO ligado, domínio real, Authelia na cadeia e segredo.
+    for nome in sso_overlay(
+        domain=admin_sync.read_setting("DOMAIN") or "",
+        sso_on=admin_sync.read_setting("VERTICELAB_SSO") == "1",
+        authelia_on=_authelia_on(),
+        secret=admin_sync.read_setting("VERTICELAB_PROXY_SECRET") or "",
+    ):
         files += ["-f", str(infra / nome)]
     return ["docker", "compose", *files, "--env-file", str(infra / ".env"), "--profile", "deps", *args]
 
