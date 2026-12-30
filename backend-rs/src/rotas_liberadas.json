@@ -1,5 +1,22 @@
 {
-  "liberadas": [],
+  "liberadas": [
+    [
+      "GET",
+      "/api/catalog"
+    ],
+    [
+      "GET",
+      "/api/catalog/{}"
+    ],
+    [
+      "GET",
+      "/api/disks/smart"
+    ],
+    [
+      "GET",
+      "/api/host/volumes"
+    ]
+  ],
   "pendentes": [
     [
       "DELETE",
@@ -11,14 +28,6 @@
     ],
     [
       "GET",
-      "/api/catalog"
-    ],
-    [
-      "GET",
-      "/api/catalog/{}"
-    ],
-    [
-      "GET",
       "/api/containers"
     ],
     [
@@ -27,15 +36,7 @@
     ],
     [
       "GET",
-      "/api/disks/smart"
-    ],
-    [
-      "GET",
       "/api/host/release-notes"
-    ],
-    [
-      "GET",
-      "/api/host/volumes"
     ],
     [
       "GET",
