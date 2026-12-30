@@ -90,3 +90,38 @@ class CredentialsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IaKeysTest(unittest.TestCase):
+    """Chaves da IA (IA 4): ficam no módulo de credenciais, nunca voltam para a tela."""
+
+    def setUp(self):
+        self.store = FakeStore()
+        patcher = mock.patch.object(credentials, "setupdb", self.store)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_ia_keys_are_listed_without_value(self):
+        credentials.save("ia_openai", "sk-segredo-ia-999", "", "admin")
+        by_name = {item["name"]: item for item in credentials.list_items()}
+        self.assertIn("ia_openai", by_name)
+        self.assertIn("ia_claude", by_name)
+        self.assertTrue(by_name["ia_openai"]["has_value"])
+        self.assertFalse(by_name["ia_claude"]["has_value"])
+        self.assertFalse(by_name["ia_claude"]["reveal_allowed"])
+        self.assertTrue(by_name["github_token"]["reveal_allowed"])
+        self.assertNotIn("sk-segredo-ia-999", repr(credentials.list_items()))
+
+    def test_ia_key_cannot_be_revealed_even_after_saving(self):
+        credentials.save("ia_claude", "sk-ant-segredo", "", "admin")
+        with self.assertRaises(ValueError):
+            credentials.reveal("ia_claude")
+        self.assertEqual(self.store.rows["ia_claude"], "sk-ant-segredo")
+
+    def test_ia_key_can_be_replaced_and_cleared(self):
+        credentials.save("ia_openai", "primeira", "", "admin")
+        credentials.save("ia_openai", "", "", "admin")
+        self.assertNotIn("ia_openai", self.store.rows)
+        items = {item["name"]: item for item in credentials.list_items()}
+        self.assertFalse(items["ia_openai"]["has_value"])
+
