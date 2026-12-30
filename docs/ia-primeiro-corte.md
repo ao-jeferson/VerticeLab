@@ -1,6 +1,6 @@
 # IA: primeiro corte (conexão com provedor)
 
-Segue a proposta aprovada (API compatível com OpenAI como caminho principal; Claude nativo fica para depois).
+Escolha nossa, reversível: API compatível com OpenAI como caminho principal, e Claude nativo fica para depois (ver ia-integration/proposta.md).
 
 ## O que existe
 - `backend-rs/src/ai.rs`: lê a configuração e testa a conexão listando os modelos (`GET {URL}/models`).
