@@ -297,6 +297,38 @@ def smart_readable(disks: list[dict]) -> bool:
     return bool(disks) and not any(d["state"] in ("standby", "error") for d in disks)
 
 
+def compose(entrada: dict, store, alertas_backup: list[dict], now: float, fresh: bool) -> tuple[list[dict], tuple[str, ...], bool]:
+    """Junta as fontes de uma leitura, como main._alert_conditions: (condições, tipos não lidos, se gravou o SMART).
+
+    fresh: o SMART desta leitura é novo, então grava no histórico. A nova tentativa e o controle de tempo ficam no chamador.
+    """
+    cfg = entrada["configuracao"]
+    unread = []
+    m = entrada["metricas"]
+    if m["disks_loading"] or m["disks_error"]:
+        unread.append("disk")
+    if m["sampled_at"] is None:
+        unread.append("temp")
+    found = host_conditions(m, entrada["volumes"], cfg["limits"])
+    containers = entrada["containers"]
+    if containers.get("error"):
+        unread.append("app")
+    paused = set(entrada["pausados"])
+    apps = [a for a in app_conditions(containers["containers"]) if a["app"] not in paused]
+    routes = entrada["rotas"]
+    if routes.get("error"):
+        unread.append("service")
+    found += apps + service_conditions(routes["routes"], {a["app"] for a in apps} | paused) + alertas_backup
+    disks = entrada["smart"]
+    saved = smart_save(store, disks, now) if fresh else True
+    smart = smart_conditions(disks, store.smart_log(), now)
+    if not smart_readable(disks):
+        unread.append("smart")
+    found += smart
+    found = [c for c in found if cfg["enabled"][c["kind"]] and not is_muted(cfg["muted"], c["app"], now)]
+    return found, tuple(unread), saved
+
+
 def smart_step(store, disks: list[dict], now: float) -> tuple[list[dict], bool, bool]:
     """Grava o que mudou e devolve (condições, se todos deram leitura, se gravou tudo)."""
     saved = smart_save(store, disks, now)

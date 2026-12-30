@@ -50,6 +50,79 @@ impl Cond {
     }
 }
 
+fn tem_erro(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::String(s) => !s.is_empty(),
+        Value::Bool(b) => *b,
+        _ => true,
+    }
+}
+
+fn ativo(v: &Value) -> bool {
+    match v {
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().map_or(false, |x| x != 0.0),
+        _ => false,
+    }
+}
+
+fn lista<'a>(v: &'a Value) -> &'a [Value] {
+    v.as_array().map(Vec::as_slice).unwrap_or(&[])
+}
+
+/// Junta as fontes de uma leitura, igual a alerts.compose do Python.
+/// Devolve (condições, tipos não lidos na ordem do Python, se gravou o SMART).
+pub fn compoe(
+    store: &Store,
+    entrada: &Value,
+    alertas_backup: &[Value],
+    now: f64,
+    fresh: bool,
+) -> rusqlite::Result<(Vec<Cond>, Vec<&'static str>, bool)> {
+    let cfg = &entrada["configuracao"];
+    let mut nao_lidos: Vec<&'static str> = Vec::new();
+    let m = &entrada["metricas"];
+    if ativo(&m["disks_loading"]) || ativo(&m["disks_error"]) {
+        nao_lidos.push("disk");
+    }
+    if m["sampled_at"].is_null() {
+        nao_lidos.push("temp");
+    }
+    let mut achados = alertas::host_conditions(m, lista(&entrada["volumes"]), &cfg["limits"]);
+    let contentores = &entrada["containers"];
+    if tem_erro(&contentores["error"]) {
+        nao_lidos.push("app");
+    }
+    let pausados: Vec<&str> = lista(&entrada["pausados"]).iter().filter_map(Value::as_str).collect();
+    let apps: Vec<Value> = alertas::app_conditions(lista(&contentores["containers"]))
+        .into_iter()
+        .filter(|a| !pausados.contains(&a["app"].as_str().unwrap_or("")))
+        .collect();
+    let rotas = &entrada["rotas"];
+    if tem_erro(&rotas["error"]) {
+        nao_lidos.push("service");
+    }
+    let mut quebrados: Vec<String> = apps.iter().filter_map(|a| a["app"].as_str().map(String::from)).collect();
+    quebrados.extend(pausados.iter().map(|p| p.to_string()));
+    achados.extend(apps);
+    achados.extend(alertas::service_conditions(lista(&rotas["routes"]), &quebrados));
+    achados.extend(alertas_backup.iter().cloned());
+    let discos = lista(&entrada["smart"]);
+    let salvou = if fresh { store.smart_save(discos, now)? } else { true };
+    achados.extend(alertas::smart_conditions(discos, &store.smart_log()?, now));
+    if !alertas::smart_readable(discos) {
+        nao_lidos.push("smart");
+    }
+    let conds = achados
+        .iter()
+        .filter(|c| ativo(&cfg["enabled"][c["kind"].as_str().unwrap_or("")]))
+        .filter(|c| !alertas::is_muted(&cfg["muted"], c["app"].as_str().unwrap_or(""), now))
+        .map(Cond::from_value)
+        .collect();
+    Ok((conds, nao_lidos, salvou))
+}
+
 pub struct Store {
     conn: Connection,
 }
@@ -113,9 +186,8 @@ impl Store {
         rows.collect()
     }
 
-    /// Mesmo caminho de alerts.smart_step do Python: grava o que mudou, depois as condições.
-    /// Devolve (condições, se todos deram leitura, se gravou tudo).
-    pub fn smart_step(&self, discos: &[Value], now: f64) -> rusqlite::Result<(Vec<Value>, bool, bool)> {
+    /// Grava no histórico o que mudou em cada disco com leitura, como alerts.smart_save. False se alguma gravação falhou.
+    pub fn smart_save(&self, discos: &[Value], now: f64) -> rusqlite::Result<bool> {
         let mut salvou = true;
         for disco in discos {
             let Some(leitura) = alertas::smart_reading(disco) else { continue };
@@ -128,6 +200,13 @@ impl Store {
                 }
             }
         }
+        Ok(salvou)
+    }
+
+    /// Mesmo caminho de alerts.smart_step do Python: grava o que mudou, depois as condições.
+    /// Devolve (condições, se todos deram leitura, se gravou tudo).
+    pub fn smart_step(&self, discos: &[Value], now: f64) -> rusqlite::Result<(Vec<Value>, bool, bool)> {
+        let salvou = self.smart_save(discos, now)?;
         let log = self.smart_log()?;
         let legivel = alertas::smart_readable(discos);
         Ok((alertas::smart_conditions(discos, &log, now), legivel, salvou))
@@ -225,6 +304,10 @@ pub struct Tracker {
 }
 
 impl Tracker {
+    pub fn store(&self) -> &Store {
+        &self.store
+    }
+
     pub fn new(store: Store, now: f64) -> Tracker {
         let open = store
             .open_alerts()
@@ -400,5 +483,39 @@ mod smart_tests {
             assert_eq!(legivel, esperado["legivel"].as_bool().unwrap(), "{}", caso["nome"]);
             assert_eq!(salvou, esperado["salvou"].as_bool().unwrap(), "{}", caso["nome"]);
         }
+    }
+}
+
+#[cfg(test)]
+mod comparacao_tests {
+    use super::*;
+
+    /// 600 rodadas: as mesmas entradas brutas e os mesmos envios do Python (tests/gerar_comparacao_laco.py).
+    #[test]
+    fn seiscentas_rodadas_batem_com_o_python() {
+        let entradas: Value = serde_json::from_str(include_str!("../../tests/fixtures/entradas_laco_casos.json")).unwrap();
+        let esperado: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/comparacao_laco_casos.json")).unwrap();
+        let t0 = entradas["t0"].as_f64().unwrap();
+        let rodadas = entradas["rodadas"].as_array().unwrap();
+        assert_eq!(rodadas.len(), esperado.len());
+        let mut tracker = Tracker::new(Store::open_memory().unwrap(), t0);
+        for (i, entrada) in rodadas.iter().enumerate() {
+            let agora = entrada["agora"].as_f64().unwrap();
+            let backup = alertas_backup_de(entrada);
+            let (encontrados, nao_lidos, _) = compoe(tracker.store(), entrada, &backup, agora, true).unwrap();
+            let envio = tracker.step(&encontrados, &entrada["configuracao"], agora, &nao_lidos);
+            if !envio.is_empty() {
+                tracker.mark_sent(&envio, agora);
+            }
+            let chaves: Vec<&str> = envio.iter().map(|c| c.key.as_str()).collect();
+            let esp_envios: Vec<&str> = esperado[i]["envios"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+            let esp_nao: Vec<&str> = esperado[i]["nao_lidos"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+            assert_eq!(chaves, esp_envios, "envios na rodada {}", i);
+            assert_eq!(nao_lidos, esp_nao, "não lidos na rodada {}", i);
+        }
+    }
+
+    fn alertas_backup_de(entrada: &Value) -> Vec<Value> {
+        crate::alertas_backup::alertas(entrada["backup_estado"].as_str())
     }
 }
