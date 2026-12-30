@@ -9,6 +9,7 @@
 //! o FastAPI (o login é o mesmo).
 
 mod access;
+mod ai;
 mod auth;
 mod authelia;
 mod catalog;
@@ -18,6 +19,8 @@ mod networks;
 #[allow(dead_code)] // a rota /api/widgets/{id}/rates ainda não está ligada
 #[allow(dead_code)] // a rota do widget do GitHub ainda não está ligada
 mod home_widgets;
+mod calendar_ics;
+mod remote;
 mod github_release;
 mod widgets_api;
 #[allow(dead_code)] // a rota do Uptime Kuma ainda não está ligada
@@ -138,6 +141,7 @@ async fn main() {
         .route("/api/widgets/:id/span", put(widgets_span))
         .route("/api/widgets/:id/height", put(widgets_height))
         .route("/api/widgets/:id/note", put(widgets_note))
+        .route("/api/widgets/:id/calendar", get(widgets_calendar))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -514,6 +518,26 @@ async fn widgets_height(State(st): State<AppState>, Extension(user): Extension<S
 
 async fn widgets_note(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::NoteBody>) -> Response {
     widgets_reply(widgets_api::note(&st.widgets, &user.username, &id, body))
+}
+
+/// Widget salvo do dono, com o tipo certo. Senão, a resposta de erro (igual ao Python).
+fn widget_of_kind(st: &AppState, owner: &str, id: &str, kind: &str, wrong: &str) -> Result<Value, Response> {
+    let item = st.widgets.get(owner, id).map_err(|e| widgets_reply(widgets_api::error_response(e)))?;
+    if item["kind"] != kind {
+        return Err(err(StatusCode::NOT_FOUND, wrong));
+    }
+    Ok(item)
+}
+
+async fn widgets_calendar(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
+    let item = match widget_of_kind(&st, &user.username, &id, "calendar", "Este widget não mostra um calendário.") {
+        Ok(item) => item,
+        Err(res) => return res,
+    };
+    match calendar_ics::read(item["url"].as_str().unwrap_or_default()).await {
+        Ok(view) => Json(view).into_response(),
+        Err(msg) => err(StatusCode::BAD_GATEWAY, msg),
+    }
 }
 
 async fn proxy_fallback(State(st): State<AppState>, req: Request) -> Response {
