@@ -47,6 +47,37 @@ WIZARD_KEYS = (
 )
 
 
+def panel_middlewares(domain: str, authelia_on: bool | None) -> str:
+    """Middleware do router do painel. Só com domínio e Authelia confirmado ligado: sem o middleware
+    o Traefik não atende o painel pelo domínio. Por IP o painel não passa por aqui."""
+    return "authelia@docker" if domain and authelia_on is True else ""
+
+
+AUTHELIA_SECRET_KEYS = ("AUTHELIA_SESSION_SECRET", "AUTHELIA_JWT_SECRET", "AUTHELIA_STORAGE_KEY")
+
+
+def authelia_secrets_env(current: dict) -> dict:
+    """Segredos do Authelia no infra/.env. Gerados só quando faltam: trocar um deles derruba o login."""
+    import secrets as _secrets
+
+    out = {}
+    for key in AUTHELIA_SECRET_KEYS:
+        if not current.get(key):
+            out[key] = _secrets.token_urlsafe(48)
+    return out
+
+
+def authelia_plan_diff(name: str, old_text: str, new_text: str) -> str:
+    """Diff para mostrar antes de gravar a configuração do Authelia no servidor."""
+    import difflib
+
+    lines = difflib.unified_diff(
+        old_text.splitlines(keepends=True), new_text.splitlines(keepends=True),
+        fromfile=f"atual/{name}", tofile=f"novo/{name}",
+    )
+    return "".join(lines)
+
+
 def env_from_config(cfg: dict) -> dict:
     """Traduz a configuração do Postgres para as variáveis do infra/.env."""
     direct = cfg.get("exposure") == "direct"

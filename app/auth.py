@@ -193,6 +193,8 @@ def change_password(username: str, current: str, new: str, keep_token: Optional[
         if new.lower() == username.lower():
             raise ValueError("A senha não pode ser igual ao usuário.")
         user["password"] = hash_password(new)
+        # O hash do Authelia some: o backend Rust grava de novo no próximo login, com a senha em texto.
+        user.pop("authelia_hash", None)
         user["must_change_password"] = False
         user["password_changed_at"] = int(time.time())
         _write_store(store)
@@ -266,7 +268,7 @@ def replace_first_admin(current_username: str, current: str, username: str, pass
         if not verify_password(current, user["password"]):
             raise ValueError("Senha atual incorreta.")
         store["users"] = {
-            username: {**user, "password": hash_password(password), "language": check_language(language) if language else user.get("language", LEGACY_LANGUAGE)}
+            username: {**user, "password": hash_password(password), "authelia_hash": None, "language": check_language(language) if language else user.get("language", LEGACY_LANGUAGE)}
         }
         _write_store(store)
         for key in [k for k, (u, _) in _sessions.items() if u == current_username]:
