@@ -19,6 +19,8 @@ mod networks;
 mod github_release;
 #[allow(dead_code)] // a rota do Uptime Kuma ainda não está ligada
 mod uptime_kuma;
+#[allow(dead_code)] // a rota do Vikunja ainda não está ligada
+mod vikunja;
 mod rates;
 mod publish;
 mod shortcuts;
