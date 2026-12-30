@@ -34,6 +34,7 @@
   <div class="page-header">
     <div>
       <h1>{$t('nav.home')}</h1>
+      <p class="home-date">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <p>{$t('home.subtitle')}</p>
     </div>
     <div class="header-actions">
@@ -116,6 +117,7 @@
 </section>
 
 <style>
+  .home-date { margin: 2px 0 0; font-size: 14px; color: var(--vl-text-muted); }
   .status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; border-radius: 14px; }
   .status-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; }
   button.status-item { cursor: pointer; }
