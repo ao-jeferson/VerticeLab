@@ -22,6 +22,7 @@ struct Lista {
     pendentes: Vec<(String, String)>,
     #[serde(rename = "soNoRust")]
     so_no_rust: Vec<(String, String)>,
+    sonda: Vec<(String, String)>,
 }
 
 fn lista() -> &'static Lista {
@@ -56,11 +57,16 @@ pub fn so_no_rust(metodo: &str, caminho: &str) -> bool {
     na_lista(&lista().so_no_rust, metodo, caminho)
 }
 
+/// Sonda do próprio Rust (`/api/health` com `backend: rust`). Não é rota de produto.
+pub fn sonda(metodo: &str, caminho: &str) -> bool {
+    na_lista(&lista().sonda, metodo, caminho)
+}
+
 /// Liberadas e só-Rust seguem para o Rust. As demais rotas seguem para o Python.
 pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Response {
     let caminho = req.uri().path().to_string();
     let metodo = req.method().as_str().to_string();
-    if liberada(&metodo, &caminho) || so_no_rust(&metodo, &caminho) {
+    if liberada(&metodo, &caminho) || so_no_rust(&metodo, &caminho) || sonda(&metodo, &caminho) {
         return next.run(req).await;
     }
     crate::proxy::forward(&st.upstream, req).await

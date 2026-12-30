@@ -56,12 +56,13 @@ class RotasLiberadasTest(unittest.TestCase):
         cls.liberadas = {(m.upper(), normaliza(p)) for m, p in dados["liberadas"]}
         cls.pendentes = {(m.upper(), normaliza(p)) for m, p in dados["pendentes"]}
         cls.so_no_rust = {(m.upper(), normaliza(p)) for m, p in dados["soNoRust"]}
+        cls.sonda = {(m.upper(), normaliza(p)) for m, p in dados["sonda"]}
         cls.contrato = do_contrato()
         cls.rust = do_rust()
 
     def test_toda_rota_do_rust_no_contrato_esta_classificada(self):
         declaradas = self.rust & self.contrato
-        sem_decisao = declaradas - (self.liberadas | self.pendentes)
+        sem_decisao = declaradas - (self.liberadas | self.pendentes | self.sonda)
         self.assertEqual(
             sorted(sem_decisao), [],
             "Rotas que o Rust declara e não estão em liberadas nem em pendentes",
@@ -87,6 +88,10 @@ class RotasLiberadasTest(unittest.TestCase):
         self.assertEqual(self.liberadas & self.pendentes, set())
         self.assertEqual(self.liberadas & self.so_no_rust, set())
         self.assertEqual(self.pendentes & self.so_no_rust, set())
+        self.assertEqual(self.sonda & (self.liberadas | self.pendentes | self.so_no_rust), set())
+
+    def test_sonda_e_declarada_pelo_rust(self):
+        self.assertEqual(sorted(self.sonda - self.rust), [], "Sonda que o Rust não declara")
 
     def test_publicar_e_acao_de_container_nao_entram_sem_prova(self):
         self.assertEqual(self.liberadas & PROIBIDAS_SEM_PROVA, set())

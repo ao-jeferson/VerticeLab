@@ -31,10 +31,6 @@
     ],
     [
       "GET",
-      "/api/health"
-    ],
-    [
-      "GET",
       "/api/host/release-notes"
     ],
     [
@@ -118,7 +114,7 @@
       "/api/widgets/{}/tasks"
     ]
   ],
-  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404).",
+  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "soNoRust": [
     [
       "GET",
@@ -159,6 +155,12 @@
     [
       "POST",
       "/api/authelia/apply"
+    ]
+  ],
+  "sonda": [
+    [
+      "GET",
+      "/api/health"
     ]
   ]
 }
