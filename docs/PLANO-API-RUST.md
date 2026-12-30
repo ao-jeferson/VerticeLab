@@ -33,7 +33,9 @@ Rust na frente, Python atrás. Passos, um PR por passo:
    cotações, GitHub, Uptime Kuma, Vikunja, calendário ICS (`calendar_ics.rs`, rota ligada, paridade
    pelo fixture `calendario_ics_casos.json`), feed RSS/Atom/JSON (`feeds.rs`, paridade pelo fixture
    `feed_casos.json`), Minecraft (`minecraft.rs`, paridade pelo fixture `minecraft_casos.json`, que cobre
-   varint, status e pacote; a conexão fica de fora). Faltam: clima, Trello (precisa ler as credenciais do Postgres).
+   varint, status e pacote; a conexão fica de fora). Trello (`trello.rs`, lê `cred:trello_key` e `cred:trello_token` do Postgres com `tokio-postgres`; paridade
+   pelo fixture `trello_casos.json`, que cobre o ID da lista e os cartões; a chamada ao Trello fica de fora).
+   Falta: clima.
    Regra de escrita: enquanto o Python atende /api/widgets, só ele escreve o arquivo; o Rust só passa a
    escrever quando o repasse deixar de mandar essas rotas ao Python (passo 4). Nunca os dois atendendo a mesma rota.
    Sessões (esta etapa): login, logout, `/api/auth/me` e troca de senha ficam no Python, que é o único

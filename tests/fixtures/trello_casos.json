@@ -1,0 +1,731 @@
+[
+ {
+  "nome": "id_com_espacos",
+  "tipo": "id",
+  "entrada": "  6400000000000000000000a1  ",
+  "esperado": "6400000000000000000000a1"
+ },
+ {
+  "nome": "id_maiuscula_recusado",
+  "tipo": "id",
+  "entrada": "6400000000000000000000A1",
+  "esperado_erro": "O ID da lista tem 24 letras e números (veja a URL do quadro no Trello)."
+ },
+ {
+  "nome": "id_curto_recusado",
+  "tipo": "id",
+  "entrada": "123",
+  "esperado_erro": "O ID da lista tem 24 letras e números (veja a URL do quadro no Trello)."
+ },
+ {
+  "nome": "id_vazio_recusado",
+  "tipo": "id",
+  "entrada": "",
+  "esperado_erro": "O ID da lista tem 24 letras e números (veja a URL do quadro no Trello)."
+ },
+ {
+  "nome": "cartoes_basico",
+  "tipo": "cartoes",
+  "entrada": [
+   {
+    "name": "Comprar pão",
+    "due": "2026-12-31T12:00:00.000Z",
+    "dueComplete": false,
+    "url": "https://trello.com/c/a"
+   },
+   {
+    "name": "Feito",
+    "due": null,
+    "dueComplete": true
+   }
+  ],
+  "esperado": {
+   "cards": [
+    {
+     "name": "Comprar pão",
+     "due": "2026-12-31T12:00:00.000Z",
+     "done": false,
+     "url": "https://trello.com/c/a"
+    },
+    {
+     "name": "Feito",
+     "due": null,
+     "done": true,
+     "url": ""
+    }
+   ],
+   "total": 2
+  }
+ },
+ {
+  "nome": "cartoes_limite_50_e_total",
+  "tipo": "cartoes",
+  "entrada": [
+   {
+    "name": "Cartão 0",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 1",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 2",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 3",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 4",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 5",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 6",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 7",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 8",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 9",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 10",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 11",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 12",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 13",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 14",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 15",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 16",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 17",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 18",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 19",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 20",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 21",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 22",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 23",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 24",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 25",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 26",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 27",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 28",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 29",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 30",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 31",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 32",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 33",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 34",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 35",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 36",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 37",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 38",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 39",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 40",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 41",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 42",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 43",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 44",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 45",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 46",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 47",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 48",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 49",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 50",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 51",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 52",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 53",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 54",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 55",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 56",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 57",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 58",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   },
+   {
+    "name": "Cartão 59",
+    "due": null,
+    "dueComplete": false,
+    "url": ""
+   }
+  ],
+  "esperado": {
+   "cards": [
+    {
+     "name": "Cartão 0",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 1",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 2",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 3",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 4",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 5",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 6",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 7",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 8",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 9",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 10",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 11",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 12",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 13",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 14",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 15",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 16",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 17",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 18",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 19",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 20",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 21",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 22",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 23",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 24",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 25",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 26",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 27",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 28",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 29",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 30",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 31",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 32",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 33",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 34",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 35",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 36",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 37",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 38",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 39",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 40",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 41",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 42",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 43",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 44",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 45",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 46",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 47",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 48",
+     "due": null,
+     "done": false,
+     "url": ""
+    },
+    {
+     "name": "Cartão 49",
+     "due": null,
+     "done": false,
+     "url": ""
+    }
+   ],
+   "total": 60
+  }
+ }
+]
