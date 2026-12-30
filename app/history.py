@@ -18,7 +18,7 @@ ACTIVITY_DAYS = 90
 ACTIVITY_MAX = 5000
 ALERT_DAYS = 90
 ALERT_MAX = 2000
-SAMPLE_DAYS = 8  # os gráficos mostram 7
+SAMPLE_DAYS = 31  # os gráficos mostram até 30
 SMART_DAYS = 730  # muda raramente, e o que importa é a tendência de anos
 
 _SCHEMA = """

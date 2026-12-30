@@ -40,10 +40,10 @@ test('cor que já é legível não muda; a que some no fundo é ajustada e infor
   assert.equal(resolveTheme({ ...base, textColor: '#111111' }).adjusted.text.from, '#111111');
 });
 
-test('o véu só aumenta quando a imagem exige', () => {
-  const base = { mode: 'dark', accent: '#E11D48', transparency: 72, blur: 0 };
+test('o véu do padrão operacional já nasce sólido, mesmo sobre imagem clara', () => {
+  const base = { mode: 'dark', accent: '#E11D48', transparency: 95, blur: 0 };
+  assert.ok(resolveTheme({ ...base, extremes: [[255, 255, 255], [5, 5, 5]] }).veil >= 0.88);
   assert.equal(resolveTheme({ ...base, extremes: [[40, 40, 40], [5, 5, 5]] }).veilRaised, false);
-  assert.equal(resolveTheme({ ...base, extremes: [[255, 255, 255], [5, 5, 5]] }).veilRaised, true);
 });
 
 test('foto clara, escura e mista: o texto secundário passa também nos tons intermediários', () => {
