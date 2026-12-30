@@ -164,10 +164,12 @@ pub async fn ws_forward(
             req.headers_mut().insert(name, v.clone());
         }
     }
+    // Conecta ao backend antes de aceitar o navegador: se o Python recusar (origem, sessão),
+    // o navegador também não abre, como aconteceria sem o Rust na frente.
+    let Ok((backend, _)) = tokio_tungstenite::connect_async(req).await else {
+        return (StatusCode::BAD_GATEWAY, "O backend recusou o terminal.").into_response();
+    };
     ws.on_upgrade(move |client| async move {
-        let Ok((backend, _)) = tokio_tungstenite::connect_async(req).await else {
-            return;
-        };
         bridge(client, backend).await;
     })
 }
