@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+// Material ainda é o pacote usado pelo app; o aviso de análise vem da versão do SDK do CI.
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 

@@ -1,4 +1,4 @@
-/// Regras puras do app: endereço do servidor e cookie de sessão. Sem Flutter, para testar sem emulador.
+// Regras puras do app: endereço do servidor e cookie de sessão. Sem Flutter, para testar sem emulador.
 
 class ServerAddress {
   /// Endereço já normalizado, sem barra no fim, ex.: http://192.168.0.10:8000.
