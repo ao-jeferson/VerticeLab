@@ -30,7 +30,8 @@ Rust na frente, Python atrás. Passos, um PR por passo:
    altura, nota, remover) em `backend-rs/src/widgets_api.rs`, com teste de validação igual ao Python
    (`tests/fixtures/home_widgets_validacao.json`). Falta: as rotas que buscam dados externos
    (clima, feed, Minecraft, cotações, calendário, Uptime Kuma, GitHub, Vikunja, Trello). Já portados:
-   cotações, GitHub, Uptime Kuma, Vikunja. Faltam: clima, feed, Minecraft, calendário, Trello.
+   cotações, GitHub, Uptime Kuma, Vikunja, calendário ICS (`calendar_ics.rs`, rota ligada, paridade
+   pelo fixture `calendario_ics_casos.json`). Faltam: feed, clima, Minecraft, Trello.
    Regra de escrita: enquanto o Python atende /api/widgets, só ele escreve o arquivo; o Rust só passa a
    escrever quando o repasse deixar de mandar essas rotas ao Python (passo 4). Nunca os dois atendendo a mesma rota.
    Sessões (esta etapa): login, logout, `/api/auth/me` e troca de senha ficam no Python, que é o único
