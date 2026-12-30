@@ -50,7 +50,7 @@ jobs:
       - name: Auxiliar da leitura do host com Docker de verdade
         run: |
           docker pull alpine:3.20
-          cargo test --locked auxiliar -- --ignored --test-threads=1
+          cargo test --locked auxiliar -- --ignored --test-threads=1 --skip uso_dos_volumes_ao_vivo --skip smart_dos_discos_ao_vivo
       - name: Condições de containers ao vivo, Rust e Python no mesmo Docker
         run: |
           docker run -d --name vl-ok --label com.docker.compose.project=stack alpine:3.20 sleep 600
@@ -72,6 +72,18 @@ jobs:
           HOST_PROC="$RUNNER_TEMP/hp" COMPARA_DISCOS="$RUNNER_TEMP/rust_discos.json" cargo test --locked discos_e_volumes_ao_vivo -- --ignored
           HOST_PROC="$RUNNER_TEMP/hp" python3 ../tests/comparar_discos_ao_vivo.py > "$RUNNER_TEMP/py_discos.json"
           python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', len(a['volumes']), 'volumes')" "$RUNNER_TEMP/py_discos.json" "$RUNNER_TEMP/rust_discos.json"
+      - name: Uso dos volumes pelo auxiliar, Rust e Python
+        run: |
+          docker pull python:3.12-alpine
+          docker run -d --name verticelab-ui python:3.12-alpine sleep 900
+          HOST_PROC="$RUNNER_TEMP/hp" COMPARA_USO="$RUNNER_TEMP/rust_uso.json" cargo test --locked uso_dos_volumes_ao_vivo -- --ignored
+          HOST_PROC="$RUNNER_TEMP/hp" python3 ../tests/comparar_uso_ao_vivo.py > "$RUNNER_TEMP/py_uso.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', sorted(a))" "$RUNNER_TEMP/py_uso.json" "$RUNNER_TEMP/rust_uso.json"
+      - name: SMART dos discos ao vivo, Rust e Python
+        run: |
+          COMPARA_SMART="$RUNNER_TEMP/rust_smart.json" cargo test --locked smart_dos_discos_ao_vivo -- --ignored
+          python3 ../tests/comparar_smart_ao_vivo.py > "$RUNNER_TEMP/py_smart.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', a)" "$RUNNER_TEMP/py_smart.json" "$RUNNER_TEMP/rust_smart.json"
 
   frontend:
     name: Testes e build do painel (frontend)
