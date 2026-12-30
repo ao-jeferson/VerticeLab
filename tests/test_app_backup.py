@@ -238,3 +238,25 @@ class SameDiskTest(unittest.TestCase):
             self.assertEqual(app_backup._disks_of("/srv/uniao/app"), {"sdb", "sdc"})
             self.assertEqual(app_backup._disks_of("/srv/disco1/backups"), {"sdb"})
             self.assertEqual(app_backup._disks_of("/home/x"), {"sda"})
+
+
+class MirrorSpaceTest(unittest.TestCase):
+    STATE = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"}}
+
+    def test_warns_before_copy_when_destination_is_too_small(self):
+        with mock.patch.object(app_backup, "_load", return_value=self.STATE), \
+                mock.patch.object(app_backup, "mirror_space", return_value=(1 * app_backup.GIB, 5 * app_backup.GIB)), \
+                mock.patch.object(app_backup, "_repository") as repo, \
+                mock.patch.object(app_backup, "_log"):
+            warning = app_backup._mirror()
+        repo.assert_not_called()
+        self.assertIn("não foi feita", warning)
+        self.assertIn("5.0 GB", warning)
+
+    def test_copies_when_it_fits(self):
+        with mock.patch.object(app_backup, "_load", return_value=self.STATE), \
+                mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 5 * app_backup.GIB)), \
+                mock.patch.object(app_backup, "_repository") as repo:
+            warning = app_backup._mirror()
+        repo.return_value.sync_to.assert_called_once_with("/mnt/ext")
+        self.assertEqual(warning, "")

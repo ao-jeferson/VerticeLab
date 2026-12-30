@@ -195,12 +195,40 @@ def _check_mirror(mirror: str, location: str) -> None:
         raise ValueError("A cópia externa precisa estar em outra pasta, fora da pasta principal de backup.")
 
 
+def mirror_space(target: str, location: str) -> tuple[int, int]:
+    """Bytes livres no destino externo e bytes que o repositório ocupa hoje. Confere antes da cópia,
+    para avisar com clareza em vez de falhar no meio do envio."""
+    script = (
+        "import os, shutil\n"
+        "free = shutil.disk_usage('/mirror').free\n"
+        "used = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk('/repo') for f in fs)\n"
+        "print(free, used)\n"
+    )
+    result = host_helper.run(
+        ["python3", "-c", script],
+        mounts=[kopia.bind(target, "/mirror"), kopia.bind(f"{location}/{kopia.REPO_SUBDIR}", "/repo")],
+        timeout=kopia.LONG,
+    )
+    free, used = (int(v) for v in result.stdout.split()[:2])
+    return free, used
+
+
 def _mirror() -> str:
     """Copia o repositório para o destino externo, se houver um. Devolve um aviso, ou vazio: o backup já está salvo."""
     state = _load()
     target = state["settings"]["mirror"]
     if not target:
         return ""
+    try:
+        free, used = mirror_space(target, state["settings"]["location"])
+        if used > free:
+            text = (f"o backup está salvo, mas a cópia externa em {target} não foi feita: o repositório precisa de "
+                    f"{used / GIB:.1f} GB e há {free / GIB:.1f} GB livres no destino")
+            _log("backup", text)
+            return text
+    except (docker.errors.DockerException, ValueError, OSError):
+        # Não deu para medir (por exemplo, a pasta sumiu): a própria cópia dirá o motivo.
+        pass
     try:
         _repository(state).sync_to(target)
     except (BackupError, kopia.KopiaError) as exc:
