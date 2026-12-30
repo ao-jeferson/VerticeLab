@@ -193,6 +193,43 @@ pub fn build(containers: &[Value], ctx: &Contexto) -> Vec<Value> {
         .collect()
 }
 
+/// Uma linha de /api/apps: pasta de stack no host ou container, sem repetir o nome (list_apps em app/main.py).
+fn linha_app(nome: &str, fonte: &str, container: Option<&Value>) -> Value {
+    let campo = |k: &str| container.and_then(|c| c.get(k)).cloned().unwrap_or(Value::Null);
+    json!({
+        "name": nome,
+        "source": fonte,
+        "running": container.is_some_and(|c| c.get("status").and_then(Value::as_str) == Some("running")),
+        "image": campo("image"),
+        "project": campo("project"),
+    })
+}
+
+/// Apps conhecidos: primeiro as pastas de stack do host, depois os containers que não são stack.
+/// O nome repetido aparece uma vez. Os containers vêm da lista de `build`.
+pub fn lista_apps(containers: &[Value], pastas: &[String]) -> Vec<Value> {
+    let mut por_nome: HashMap<&str, &Value> = HashMap::new();
+    for c in containers {
+        if let Some(nome) = c.get("name").and_then(Value::as_str) {
+            por_nome.insert(nome, c);
+        }
+    }
+    let mut vistos: HashSet<&str> = HashSet::new();
+    let mut saida = Vec::new();
+    for nome in pastas {
+        if vistos.insert(nome.as_str()) {
+            saida.push(linha_app(nome, "git", por_nome.get(nome.as_str()).copied()));
+        }
+    }
+    for c in containers {
+        let Some(nome) = c.get("name").and_then(Value::as_str) else { continue };
+        if vistos.insert(nome) {
+            saida.push(linha_app(nome, "docker", Some(c)));
+        }
+    }
+    saida
+}
+
 #[cfg(test)]
 mod paridade_python {
     use super::*;
@@ -220,5 +257,18 @@ mod paridade_python {
             }
         }
         assert!(falhas.is_empty(), "containers diferentes do Python:\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn apps_batem_com_o_python() {
+        let fixture: Value = serde_json::from_str(include_str!("../../tests/fixtures/apps_casos.json")).unwrap();
+        let containers = fixture["containers"].as_array().unwrap();
+        let pastas: Vec<String> = fixture["stacks"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+        let obtido = lista_apps(containers, &pastas);
+        let esperado = fixture["saida"].as_array().unwrap();
+        assert_eq!(obtido.len(), esperado.len(), "quantidade de apps");
+        for (o, e) in obtido.iter().zip(esperado) {
+            assert_eq!(o, e, "app {}", e["name"]);
+        }
     }
 }
