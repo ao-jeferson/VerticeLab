@@ -9,6 +9,7 @@
   import PlatformStack from '../../components/PlatformStack.svelte';
   import ContainerShortcuts from '../../components/ContainerShortcuts.svelte';
   import Loading from '../../components/Loading.svelte';
+  import ServersOverview from '../../components/ServersOverview.svelte';
   import { apiPost } from '../../lib/api.js';
   import { groupAlerts } from '../../lib/alerts.js';
 
@@ -79,6 +80,7 @@
 </script>
 
 <section class="page">
+  <ServersOverview />
   {#if alerts.length}
     <div class="alert-bar">
       <div class="alert-left">

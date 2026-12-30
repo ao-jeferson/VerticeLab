@@ -962,6 +962,11 @@
    "user_allowed": false
   },
   {
+   "method": "GET",
+   "path": "/api/servidores/resumo",
+   "user_allowed": false
+  },
+  {
    "method": "POST",
    "path": "/api/servidores",
    "user_allowed": false

@@ -8204,6 +8204,22 @@
         "summary": "Remote Containers Route"
       }
     },
+    "/api/servidores/resumo": {
+      "get": {
+        "operationId": "servers_overview_route_api_servidores_resumo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Servers Overview Route"
+      }
+    },
     "/api/servidores/{server_ref}": {
       "delete": {
         "operationId": "remove_server_route_api_servidores__server_ref__delete",
