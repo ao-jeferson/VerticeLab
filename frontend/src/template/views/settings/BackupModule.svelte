@@ -2,9 +2,9 @@
   import { t } from '../../../lib/i18n.js';
   // Backup de todos os apps: destino, horário, chave de recuperação e situação de cada um.
   import { DatabaseBackup, KeyRound } from 'lucide-svelte';
-  import { apiPost } from '../../../lib/api.js';
+  import { api, apiPost } from '../../../lib/api.js';
   import { appBackups, installedApps } from '../../../lib/live.js';
-  import { backupState, FREQUENCIES } from '../../../lib/backup.js';
+  import { backupState, FREQUENCIES, formatSize } from '../../../lib/backup.js';
   import { openAppPanel } from '../../store.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
@@ -18,6 +18,14 @@
   $: view = $appBackups.data;
   // Só preenche uma vez: a leitura periódica não pode apagar o que a pessoa digita.
   $: if (view && !form) form = { hour: view.settings.hour, location: view.settings.location, mirror: view.settings.mirror ?? '' };
+  // Prévia da cópia externa: tamanho de cada app e espaço livre no destino. Lê uma vez por destino.
+  let preview = null, previewFor = '', previewError = '';
+  $: if (view?.settings.mirror && view.settings.mirror !== previewFor) loadPreview(view.settings.mirror);
+  async function loadPreview(target) {
+    previewFor = target; preview = null; previewError = '';
+    try { preview = await api('/api/app-backups/mirror-preview'); }
+    catch (e) { previewError = e.message; }
+  }
   $: scheduled = view?.apps.filter((a) => a.frequency !== 'off').length ?? 0;
 
   async function send(path, body, method, done) {
@@ -68,6 +76,19 @@
     </form>
     <p class="muted">{$t('backup.diskHelp')}</p>
     <p class="muted">{$t('backup.externalHelp')}</p>
+    {#if view?.settings.mirror}
+      <section class="mirror-preview" aria-label="Prévia da cópia externa">
+        <h4>Cópia externa em {view.settings.mirror}</h4>
+        {#if previewError}<p class="error" role="alert">{previewError}</p>
+        {:else if !preview}<p class="muted">Medindo o destino…</p>
+        {:else}
+          <p>{preview.error || (preview.free == null ? '' : `Repositório: ${formatSize(preview.used)}. Livre no destino: ${formatSize(preview.free)}.`)}</p>
+          {#if preview.apps.length}
+            <ul>{#each preview.apps as a (a.app)}<li>{a.app}: {a.size ? formatSize(a.size) : 'sem backup ainda'}</li>{/each}</ul>
+          {/if}
+        {/if}
+      </section>
+    {/if}
     {#if message}<p class="ok" role="status">{message}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
 

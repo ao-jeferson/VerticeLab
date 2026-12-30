@@ -70,6 +70,12 @@ def router(require_admin: Callable, confirm_admin: Callable, apply_version: Call
         require_admin(request)
         return app_backup.status()
 
+    @api.get("/mirror-preview")
+    def mirror_preview(request: Request):
+        # Mede o disco do destino externo: só administrador.
+        require_admin(request)
+        return _run(app_backup.mirror_preview)
+
     @api.put("/settings")
     def settings(req: Settings, request: Request):
         require_admin(request)
