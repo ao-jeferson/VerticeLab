@@ -32,6 +32,7 @@ STATE_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "ap
 FREQUENCIES = {"off": None, "daily": timedelta(days=1), "weekly": timedelta(days=7)}
 GIB = 1024**3
 MB = 1024**2
+MEDIA_SUBDIR = "midia"  # repositório de mídia fica numa subpasta da pasta de backup
 # Abaixo disso a cópia é rápida e uma passada só basta.
 WARM_FROM = 200 * MB
 STOP_TIMEOUT = 30
@@ -195,18 +196,26 @@ def _check_mirror(mirror: str, location: str) -> None:
         raise ValueError("A cópia externa precisa estar em outra pasta, fora da pasta principal de backup.")
 
 
-def mirror_space(target: str, location: str) -> tuple[int, int]:
-    """Bytes livres no destino externo e bytes que o repositório ocupa hoje. Confere antes da cópia,
-    para avisar com clareza em vez de falhar no meio do envio."""
+def media_location(location: str) -> str:
+    """Pasta do repositório de mídia, dentro da pasta de backup. Só existe depois da primeira pasta marcada."""
+    return f"{location}/{MEDIA_SUBDIR}"
+
+
+def mirror_space(target: str, location: str, media: str = "") -> tuple[int, int]:
+    """Bytes livres no destino externo e bytes que os repositórios ocupam hoje (principal e, se houver, de mídia).
+    Confere antes da cópia, para avisar com clareza em vez de falhar no meio do envio."""
     script = (
         "import os, shutil\n"
         "free = shutil.disk_usage('/mirror').free\n"
-        "used = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk('/repo') for f in fs)\n"
+        "used = sum(os.path.getsize(os.path.join(d, f)) for r in ('/repo', '/midia') if os.path.isdir(r) for d, _, fs in os.walk(r) for f in fs)\n"
         "print(free, used)\n"
     )
+    mounts = [kopia.bind(target, "/mirror"), kopia.bind(f"{location}/{kopia.REPO_SUBDIR}", "/repo")]
+    if media:
+        mounts.append(kopia.bind(f"{media}/{kopia.REPO_SUBDIR}", "/midia"))
     result = host_helper.run(
         ["python3", "-c", script],
-        mounts=[kopia.bind(target, "/mirror"), kopia.bind(f"{location}/{kopia.REPO_SUBDIR}", "/repo")],
+        mounts=mounts,
         timeout=kopia.LONG,
     )
     free, used = (int(v) for v in result.stdout.split()[:2])
@@ -226,7 +235,7 @@ def mirror_preview() -> dict:
     if not target:
         return preview
     try:
-        preview["free"], preview["used"] = mirror_space(target, state["settings"]["location"])
+        preview["free"], preview["used"] = mirror_space(target, state["settings"]["location"], _media_of(state))
     except (docker.errors.DockerException, ValueError, OSError) as exc:
         preview["error"] = f"não deu para medir o destino: {exc}"
     return preview
@@ -238,8 +247,9 @@ def _mirror() -> str:
     target = state["settings"]["mirror"]
     if not target:
         return ""
+    media = _media_of(state)
     try:
-        free, used = mirror_space(target, state["settings"]["location"])
+        free, used = mirror_space(target, state["settings"]["location"], media)
         if used > free:
             text = (f"o backup está salvo, mas a cópia externa em {target} não foi feita: o repositório precisa de "
                     f"{used / GIB:.1f} GB e há {free / GIB:.1f} GB livres no destino")
@@ -250,9 +260,19 @@ def _mirror() -> str:
         pass
     try:
         _repository(state).sync_to(target)
+        if media:
+            # Mídia vai para uma subpasta do destino: dois repositórios não podem dividir a mesma pasta.
+            kopia.Repository(media, state["media"]["password"]).sync_to(f"{target}/{MEDIA_SUBDIR}")
     except (BackupError, kopia.KopiaError) as exc:
         _log("backup", f"cópia externa em {target} falhou: {exc}")
         return f"o backup está salvo, mas a cópia externa em {target} falhou: {exc}"
+    return ""
+
+
+def _media_of(state: dict) -> str:
+    """Pasta do repositório de mídia, ou vazio quando não há mídia (caminho de hoje, sem mudança)."""
+    if (state.get("media") or {}).get("password"):
+        return media_location(state["settings"]["location"])
     return ""
 
 
