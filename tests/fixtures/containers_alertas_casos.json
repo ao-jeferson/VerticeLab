@@ -1,0 +1,479 @@
+[
+ {
+  "nome": "rodando e saudável",
+  "containers": [
+   {
+    "name": "web",
+    "labels": {
+     "com.docker.compose.project": "blog"
+    },
+    "attrs": {
+     "State": {
+      "Status": "running",
+      "ExitCode": 0,
+      "Health": {
+       "Status": "healthy"
+      }
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [
+   {
+    "name": "web",
+    "status": "running",
+    "project": "blog",
+    "health": "healthy",
+    "finished": false
+   }
+  ],
+  "condicoes": []
+ },
+ {
+  "nome": "rodando sem verificação de saúde",
+  "containers": [
+   {
+    "name": "cache",
+    "labels": {},
+    "attrs": {
+     "State": {
+      "Status": "running",
+      "ExitCode": 0
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [
+   {
+    "name": "cache",
+    "status": "running",
+    "project": "avulso",
+    "health": null,
+    "finished": false
+   }
+  ],
+  "condicoes": []
+ },
+ {
+  "nome": "saúde falhando",
+  "containers": [
+   {
+    "name": "blog-db",
+    "labels": {
+     "com.docker.compose.project": "blog"
+    },
+    "attrs": {
+     "State": {
+      "Status": "running",
+      "ExitCode": 0,
+      "Health": {
+       "Status": "unhealthy"
+      }
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [
+   {
+    "name": "blog-db",
+    "status": "running",
+    "project": "blog",
+    "health": "unhealthy",
+    "finished": false
+   }
+  ],
+  "condicoes": [
+   {
+    "key": "app:blog",
+    "kind": "app",
+    "app": "blog",
+    "text": "blog: blog-db sem responder à verificação de saúde"
+   }
+  ]
+ },
+ {
+  "nome": "parado e tarefa terminada",
+  "containers": [
+   {
+    "name": "migra",
+    "labels": {
+     "com.docker.compose.project": "blog"
+    },
+    "attrs": {
+     "State": {
+      "Status": "exited",
+      "ExitCode": 0
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [
+   {
+    "name": "migra",
+    "status": "exited",
+    "project": "blog",
+    "health": null,
+    "finished": true
+   }
+  ],
+  "condicoes": []
+ },
+ {
+  "nome": "parado com reinício automático",
+  "containers": [
+   {
+    "name": "api",
+    "labels": {
+     "com.docker.compose.project": "vikunja"
+    },
+    "attrs": {
+     "State": {
+      "Status": "exited",
+      "ExitCode": 0
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "unless-stopped"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [
+   {
+    "name": "api",
+    "status": "exited",
+    "project": "vikunja",
+    "health": null,
+    "finished": false
+   }
+  ],
+  "condicoes": [
+   {
+    "key": "app:vikunja",
+    "kind": "app",
+    "app": "vikunja",
+    "text": "vikunja: api parado"
+   }
+  ]
+ },
+ {
+  "nome": "parado com erro",
+  "containers": [
+   {
+    "name": "worker",
+    "labels": {
+     "com.docker.compose.project": "x"
+    },
+    "attrs": {
+     "State": {
+      "Status": "exited",
+      "ExitCode": 1
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [
+   {
+    "name": "worker",
+    "status": "exited",
+    "project": "x",
+    "health": null,
+    "finished": false
+   }
+  ],
+  "condicoes": [
+   {
+    "key": "app:x",
+    "kind": "app",
+    "app": "x",
+    "text": "x: worker parado"
+   }
+  ]
+ },
+ {
+  "nome": "criado e reiniciando",
+  "containers": [
+   {
+    "name": "novo",
+    "labels": {},
+    "attrs": {
+     "State": {
+      "Status": "created",
+      "ExitCode": 0
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   },
+   {
+    "name": "x-app",
+    "labels": {
+     "com.docker.compose.project": "x"
+    },
+    "attrs": {
+     "State": {
+      "Status": "restarting",
+      "ExitCode": 0
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [
+   {
+    "name": "novo",
+    "status": "created",
+    "project": "avulso",
+    "health": null,
+    "finished": false
+   },
+   {
+    "name": "x-app",
+    "status": "restarting",
+    "project": "x",
+    "health": null,
+    "finished": false
+   }
+  ],
+  "condicoes": [
+   {
+    "key": "app:novo",
+    "kind": "app",
+    "app": "novo",
+    "text": "novo: criado, mas não iniciado"
+   },
+   {
+    "key": "app:x",
+    "kind": "app",
+    "app": "x",
+    "text": "x: x-app reiniciando sem parar"
+   }
+  ]
+ },
+ {
+  "nome": "pertence ao painel: fica de fora",
+  "containers": [
+   {
+    "name": "painel",
+    "labels": {
+     "verticelab.helper": "1",
+     "com.docker.compose.project": "verticelab"
+    },
+    "attrs": {
+     "State": {
+      "Status": "exited",
+      "ExitCode": 1
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [],
+  "condicoes": []
+ },
+ {
+  "nome": "vários do mesmo projeto",
+  "containers": [
+   {
+    "name": "x-app",
+    "labels": {
+     "com.docker.compose.project": "x"
+    },
+    "attrs": {
+     "State": {
+      "Status": "dead",
+      "ExitCode": 0
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   },
+   {
+    "name": "x-cache",
+    "labels": {
+     "com.docker.compose.project": "x"
+    },
+    "attrs": {
+     "State": {
+      "Status": "running",
+      "ExitCode": 0,
+      "Health": {
+       "Status": "unhealthy"
+      }
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   },
+   {
+    "name": "x",
+    "labels": {
+     "com.docker.compose.project": "x"
+    },
+    "attrs": {
+     "State": {
+      "Status": "removing",
+      "ExitCode": 0
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [
+   {
+    "name": "x-app",
+    "status": "dead",
+    "project": "x",
+    "health": null,
+    "finished": false
+   },
+   {
+    "name": "x-cache",
+    "status": "running",
+    "project": "x",
+    "health": "unhealthy",
+    "finished": false
+   },
+   {
+    "name": "x",
+    "status": "removing",
+    "project": "x",
+    "health": null,
+    "finished": false
+   }
+  ],
+  "condicoes": [
+   {
+    "key": "app:x",
+    "kind": "app",
+    "app": "x",
+    "text": "x: x-app com falha, x-cache sem responder à verificação de saúde, sendo removido"
+   }
+  ]
+ },
+ {
+  "nome": "projeto vazio cai no nome do container",
+  "containers": [
+   {
+    "name": "solo",
+    "labels": {
+     "com.docker.compose.project": ""
+    },
+    "attrs": {
+     "State": {
+      "Status": "paused",
+      "ExitCode": 0
+     },
+     "HostConfig": {
+      "RestartPolicy": {
+       "Name": "no"
+      }
+     },
+     "Config": {
+      "Image": "imagem:teste"
+     }
+    }
+   }
+  ],
+  "visao": [
+   {
+    "name": "solo",
+    "status": "paused",
+    "project": "",
+    "health": null,
+    "finished": false
+   }
+  ],
+  "condicoes": [
+   {
+    "key": "app:solo",
+    "kind": "app",
+    "app": "solo",
+    "text": "solo: pausado"
+   }
+  ]
+ }
+]
