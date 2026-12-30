@@ -502,6 +502,8 @@ struct CatalogQuery {
     page: usize,
     #[serde(default = "default_per_page")]
     per_page: usize,
+    #[serde(default)]
+    sort: String,
 }
 fn default_page() -> usize {
     1
@@ -519,7 +521,7 @@ async fn installed_names() -> Vec<String> {
 
 async fn get_catalog(State(st): State<AppState>, Query(q): Query<CatalogQuery>) -> Response {
     let installed = installed_names().await;
-    Json(st.catalog.list(&q.q, &q.category, q.page, q.per_page, &installed, &st.cfg.domain)).into_response()
+    Json(st.catalog.list(&q.q, &q.category, &q.sort, q.page, q.per_page, &installed, &st.cfg.domain)).into_response()
 }
 
 async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> Response {
