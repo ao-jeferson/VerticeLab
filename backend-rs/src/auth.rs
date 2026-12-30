@@ -2,7 +2,7 @@
 //! formato de hash (scrypt$n$r$p$salt$hash em base64 padrão), para os dois
 //! backends compartilharem usuários.
 
-use base64::{engine::general_purpose::{STANDARD as B64, URL_SAFE_NO_PAD}, Engine};
+use base64::{engine::general_purpose::{STANDARD as B64, STANDARD_NO_PAD as B64_RAW, URL_SAFE_NO_PAD}, Engine};
 use rand::{rngs::OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -38,6 +38,10 @@ struct UserRecord {
     created_at: u64,
     #[serde(default)]
     password_changed_at: Option<u64>,
+    /// Mesma senha no formato do Authelia (go-crypt scrypt). Gravada no login ou na troca de senha,
+    /// quando o VerticeLab ainda tem a senha em texto. Sem ela, o Authelia não reconhece a conta.
+    #[serde(default)]
+    authelia_hash: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -105,6 +109,16 @@ pub fn verify_password(password: &str, stored: &str) -> bool {
     bool::from(actual.ct_eq(&expected))
 }
 
+/// Hash no formato do Authelia (go-crypt): `$scrypt$ln=14,r=8,p=1$<salt>$<chave>`, base64 sem preenchimento.
+pub fn authelia_scrypt_hash(password: &str) -> String {
+    let salt = random_bytes::<16>();
+    let (log_n, r, p, len) = (14u8, 8u32, 1u32, 32usize);
+    let params = scrypt::Params::new(log_n, r, p, len).expect("parâmetros scrypt válidos");
+    let mut digest = vec![0u8; len];
+    scrypt::scrypt(password.as_bytes(), &salt, &params, &mut digest).expect("scrypt");
+    format!("$scrypt$ln={},r={},p={}${}${}", log_n, r, p, B64_RAW.encode(salt), B64_RAW.encode(digest))
+}
+
 impl Auth {
     pub fn new(path: PathBuf) -> Self {
         Self {
@@ -156,6 +170,7 @@ impl Auth {
                 role: "admin".into(),
                 created_at: now_secs(),
                 password_changed_at: None,
+                authelia_hash: None,
             },
         );
         self.write_store(&Store { users })
@@ -167,7 +182,20 @@ impl Auth {
         if !verify_password(password, &user.password) {
             return None;
         }
+        if user.authelia_hash.is_none() {
+            // Contas antigas: a senha só é conhecida agora, então gravamos o hash do Authelia.
+            self.store_authelia_hash(username, password);
+        }
         Some((username.to_string(), user.must_change_password))
+    }
+
+    fn store_authelia_hash(&self, username: &str, password: &str) {
+        let _g = self.write_lock.lock().unwrap();
+        let mut store = self.read_store();
+        if let Some(user) = store.users.get_mut(username) {
+            user.authelia_hash = Some(authelia_scrypt_hash(password));
+            let _ = self.write_store(&store);
+        }
     }
 
     pub fn create_session(&self, username: &str) -> String {
@@ -221,6 +249,7 @@ impl Auth {
             return Err("A senha não pode ser igual ao usuário.".into());
         }
         user.password = hash_password(new);
+        user.authelia_hash = Some(authelia_scrypt_hash(new));
         user.must_change_password = false;
         user.password_changed_at = Some(now_secs());
         self.write_store(&store)?;
@@ -250,5 +279,30 @@ impl Auth {
 
     pub fn clear_failures(&self, ip: IpAddr) {
         self.failures.lock().unwrap().remove(&ip);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn authelia_hash_tem_o_formato_go_crypt() {
+        let h = authelia_scrypt_hash("senha-de-teste");
+        let partes: Vec<&str> = h.split('$').collect();
+        assert_eq!(partes.len(), 5, "{h}");
+        assert_eq!(partes[0], "");
+        assert_eq!(partes[1], "scrypt");
+        assert_eq!(partes[2], "ln=14,r=8,p=1");
+        assert!(!partes[3].contains('=') && !partes[4].contains('='), "base64 sem preenchimento");
+        assert_eq!(B64_RAW.decode(partes[3]).unwrap().len(), 16);
+        assert_eq!(B64_RAW.decode(partes[4]).unwrap().len(), 32);
+    }
+
+    #[test]
+    fn hash_do_verticelab_continua_valido() {
+        let h = hash_password("senha-de-teste");
+        assert!(verify_password("senha-de-teste", &h));
+        assert!(!verify_password("outra", &h));
     }
 }
