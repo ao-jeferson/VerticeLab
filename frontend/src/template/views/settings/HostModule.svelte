@@ -11,6 +11,7 @@
   import CleanupModule from './CleanupModule.svelte';
   import HostTuningModule from './HostTuningModule.svelte';
   import HostStorageModule from './HostStorageModule.svelte';
+  import UnionModule from './UnionModule.svelte';
   import ReleaseNotesModule from './ReleaseNotesModule.svelte';
   import CertsPortsModule from './CertsPortsModule.svelte';
   import OrphansModule from './OrphansModule.svelte';
@@ -258,6 +259,7 @@
   <HostTuningModule onDone={() => load(true)} />
 
   <HostStorageModule onDone={() => load(true)} />
+  <UnionModule onDone={() => load(true)} />
 
   <SettingsBlock title={$t('host.power')} hint="Reinicia ou desliga o servidor. Pede a senha antes.">
     <svelte:fragment slot="icon"><Power size={16} /></svelte:fragment>

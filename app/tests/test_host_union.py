@@ -41,7 +41,7 @@ class UnionPlanTest(unittest.TestCase):
                 host_union.plan(["/srv/disco1", "/srv/disco2"], target)
 
     def test_needs_two_volumes_on_different_disks(self):
-        self.patch_volumes(GOOD)
+        UnionPlanTest.patch_volumes(self, GOOD)
         self.assertFalse(host_union.plan(["/srv/disco1"], "/srv/dados")["can_apply"])
         same_disk = [volume("/srv/a", "sda"), volume("/srv/b", "sda")]
         self.patch_volumes(same_disk)
@@ -69,7 +69,7 @@ class UnionPlanTest(unittest.TestCase):
         self.assertIn("se sobrepõem", " ".join(result["errors"]))
 
     def test_warns_about_smart_attention_and_no_redundancy(self):
-        self.patch_volumes(GOOD)
+        UnionPlanTest.patch_volumes(self, GOOD)
         result = host_union.plan(["/srv/disco1", "/srv/disco2"], "/srv/dados")
         self.assertTrue(result["can_apply"])
         text = " ".join(result["warnings"])
@@ -79,7 +79,10 @@ class UnionPlanTest(unittest.TestCase):
         self.assertIn("fuse.mergerfs", result["command"])
 
     def test_mount_needs_the_same_plan_token(self):
-        self.patch_volumes(GOOD)
+        UnionPlanTest.patch_volumes(self, GOOD)
+        p = mock.patch.object(host_union, "state", return_value={"unions": [], "mergerfs_installed": True})
+        p.start()
+        self.addCleanup(p.stop)
         result = host_union.plan(["/srv/disco1", "/srv/disco2"], "/srv/dados")
         with mock.patch.object(host_admin, "_on_host", return_value="ok\n") as on_host:
             with self.assertRaises(host_admin.HostError) as ctx:
@@ -91,7 +94,10 @@ class UnionPlanTest(unittest.TestCase):
             self.assertEqual(on_host.call_args.args[1:], ("/srv/dados", "/srv/disco1", "/srv/disco2"))
 
     def test_mount_refuses_an_invalid_plan_before_touching_host(self):
-        self.patch_volumes(GOOD)
+        UnionPlanTest.patch_volumes(self, GOOD)
+        p = mock.patch.object(host_union, "state", return_value={"unions": [], "mergerfs_installed": True})
+        p.start()
+        self.addCleanup(p.stop)
         with mock.patch.object(host_admin, "_on_host") as on_host:
             with self.assertRaises(host_admin.HostError):
                 host_union.mount("admin", ["/srv/disco1", "/srv/disco1"], "/srv/dados", "qualquer")
@@ -142,3 +148,19 @@ class UnionCandidatesTest(unittest.TestCase):
         self.assertIn("somente leitura", rows["/srv/ro"]["reasons"])
         self.assertIn("zfs", " ".join(rows["/srv/zfs"]["reasons"]))
         self.assertIn("já faz parte de uma união", rows["/srv/unido"]["reasons"])
+
+
+
+class UnionRefusalTest(unittest.TestCase):
+    def test_recusa_volume_que_ja_esta_em_outra_uniao(self):
+        UnionPlanTest.patch_volumes(self, GOOD)
+        result = host_union.plan(["/srv/disco1", "/srv/disco2"], "/srv/todos", unions=[{"sources": ["/srv/disco2", "/srv/x"], "target": "/srv/y"}])
+        self.assertFalse(result["can_apply"])
+        self.assertTrue(any("já faz parte de outra união" in e for e in result["errors"]))
+
+    def test_recusa_disco_do_sistema(self):
+        volumes = [volume("/", "sda"), volume("/srv/disco2", "sda"), volume("/srv/disco3", "sdb")]
+        UnionPlanTest.patch_volumes(self, volumes, smart=[])
+        result = host_union.plan(["/srv/disco2", "/srv/disco3"], "/srv/todos", unions=[])
+        self.assertFalse(result["can_apply"])
+        self.assertTrue(any("disco do sistema" in e for e in result["errors"]))

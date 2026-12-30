@@ -328,7 +328,7 @@ def host_union_state(request: Request):
 def host_union_plan(req: UnionPlan, request: Request):
     _require_admin(request)
     try:
-        return host_union.plan(req.branches, req.target)
+        return host_union.plan(req.branches, req.target, host_union.state()["unions"])
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
