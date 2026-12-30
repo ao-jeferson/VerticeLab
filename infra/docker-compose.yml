@@ -243,8 +243,14 @@ services:
       # Só o CI liga: deixa o harness comparar rota pendente pelo Rust.
       VERTICELAB_PARIDADE: ${VERTICELAB_PARIDADE:-}
       DOMAIN: ${DOMAIN:-}
+      # Mesmo caminho do host que o Python lê (mountinfo do PID 1 em /api/host/volumes).
+      HOST_PROC: /host/proc
     volumes:
       - verticelab-data:/var/lib/verticelab
+      # As leituras liberadas no Rust leem o Docker e o /proc do host, como o Python:
+      # sem o socket, /api/containers e /api/disks/smart voltam vazios com erro.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
     labels:
       - "traefik.enable=false"
 
