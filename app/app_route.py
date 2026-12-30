@@ -56,3 +56,33 @@ def conflict(other_services: list[dict], host: str) -> Optional[str]:
     if host in hosts_in_use(other_services):
         return f"{host} já é usado por outro app deste servidor. Escolha outro nome."
     return None
+
+
+_HOST_RE = re.compile(r"Host\(`([^`]+)`\)")
+
+
+def from_routers(routers: list[dict]) -> list[dict]:
+    """Rotas do Traefik a partir dos routers do provedor docker. Sem saúde: ok e http_code vêm depois.
+
+    Regra sem Host(...) (como o redirecionamento para HTTPS) não é app e fica de fora.
+    """
+    routes = []
+    for r in routers:
+        if r.get("provider") != "docker":
+            continue
+        rule = r.get("rule", "")
+        m = _HOST_RE.search(rule)
+        if not m:
+            continue
+        host = m.group(1)
+        app_name = r.get("name", "").split("@")[0]
+        middlewares = [str(x) for x in r.get("middlewares", [])]
+        routes.append({
+            "name": app_name,
+            "host": host,
+            "url": f"https://{host}" if host else "",
+            "rule": rule,
+            "ratelimit": any(x.split("@")[0] == f"{app_name}-ratelimit" for x in middlewares),
+            "geoblock": any(x.split("@")[0] == f"{app_name}-geoblock" for x in middlewares),
+        })
+    return routes

@@ -23,6 +23,7 @@ mod avaliador;
 mod alertas;
 mod alertas_estado;
 mod alertas_containers;
+mod alertas_rotas;
 mod notify;
 mod webpush;
 mod calendar_ics;
