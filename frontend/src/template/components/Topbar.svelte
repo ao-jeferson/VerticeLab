@@ -2,7 +2,6 @@
   import { t } from '../../lib/i18n.js';
   import {
     Search,
-    Bell,
     Sun,
     Moon,
     Smartphone,
@@ -16,12 +15,13 @@
   import { themeState, activeRoute, hostDetail, searchOpen } from '../store.js';
   import { isAdmin, system } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
-  import { unread } from '../../lib/notifications.js';
-  import NotificationsPanel from './NotificationsPanel.svelte';
+  import { notifications } from '../../lib/notifications.js';
+
+  // Alertas abertos: o selo "saudável" some e o aviso vai para Operação, o único lugar de alertas.
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-  let notifOpen = false;
 
   $: s = $system.data;
+  $: alertOpen = $notifications.filter((n) => n.level === 'alerta').length;
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : null;
 
   function toggleMode() {
@@ -49,7 +49,8 @@
   <div class="topbar-right">
     <div class="status-pill">
       <span class="vl-dot {$system.error ? 'vl-dot-red' : 'vl-dot-green'}"></span>
-      <span>{s ? `${s.hostname || 'Host'} ${$system.error ? '' : $t('host.healthy')}` : $t('host.noData')}</span>
+      <span>{s ? `${s.hostname || 'Host'}${$system.error || alertOpen ? '' : ' ' + $t('host.healthy')}` : $t('host.noData')}</span>
+      {#if alertOpen}<button type="button" class="alert-link" on:click={() => activeRoute.set('operacao')}>{alertOpen === 1 ? '1 alerta' : `${alertOpen} alertas`}</button>{/if}
     </div>
 
     <div class="quick-metrics">
@@ -81,19 +82,12 @@
       <Smartphone size={16} />
     </button>
 
-    <button class="vl-icon-btn bell-btn" title="Notificações" aria-label="Notificações" on:click={() => (notifOpen = !notifOpen)}>
-      <Bell size={16} />
-      {#if $unread.length}<span class="bell-count" aria-label={`${$unread.length} não lidas`}>{$unread.length > 9 ? '9+' : $unread.length}</span>{/if}
-    </button>
-
     {#if $isAdmin}<button class="vl-btn vl-btn-primary" on:click={() => activeRoute.set('loja')} title="Instalar um app da Loja">
       <Plus size={15} />
       <span>{$t('top.installApp')}</span>
     </button>{/if}
   </div>
 </header>
-<!-- Fora da barra: o desfoque dela prenderia o painel e o fundo de clique dentro da barra. -->
-<NotificationsPanel open={notifOpen} onClose={() => (notifOpen = false)} />
 
 <style>
   .topbar {
@@ -189,6 +183,7 @@
     text-decoration: underline;
   }
 
+  .alert-link { border: 0; background: none; color: var(--vl-red); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
   .bell-count {
     position: absolute;
     top: 0;

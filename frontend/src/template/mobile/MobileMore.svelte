@@ -1,12 +1,12 @@
 <script>
   // As telas que não têm aba própria, na ordem da barra lateral.
   import { ChevronRight, Moon, Sun, UserCircle } from 'lucide-svelte';
-  import { navFor } from '../nav.js';
+  import { moreFor } from '../nav.js';
   import { activeRoute, settingsSection, themeState } from '../store.js';
   import { health, me } from '../../lib/live.js';
   import { t } from '../../lib/i18n.js';
 
-  $: items = navFor($me.data?.role).filter((i) => !['inicio', 'loja'].includes(i.id));
+  $: items = moreFor($me.data?.role);
   $: dark = $themeState.mode === 'dark';
 
   function openAccount() {

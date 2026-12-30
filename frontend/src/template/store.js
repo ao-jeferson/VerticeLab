@@ -64,7 +64,7 @@ themeState.subscribe(saveTheme);
 // Cores finais e razões de contraste, calculadas pelo AdminTemplate.
 export const resolvedTheme = writable(resolveTheme({ ...loadTheme(), extremes: null }));
 
-// Rota atual, a mesma no computador e no celular: as telas de nav.js e, só no celular, 'apps', 'alertas' e 'mais'.
+// Rota atual, a mesma no computador e no celular: as telas de nav.js e, só no celular, 'apps' e 'mais'.
 export const activeRoute = writable('inicio');
 export const gitopsApp = writable(null); // app a abrir em Apps & GitOps, quando se chega lá por outra tela
 // Detalhe do host aberto por cima da tela: 'sensors', 'storage' ou null.

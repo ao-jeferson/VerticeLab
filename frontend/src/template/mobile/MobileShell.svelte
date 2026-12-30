@@ -2,27 +2,26 @@
   // Celular: cinco abas embaixo e as telas do painel dentro delas. A rota é a mesma do computador.
   import { onMount } from 'svelte';
   import BrandMark from '../../components/BrandMark.svelte';
-  import { Bell, ChevronLeft, Home, LayoutGrid, Monitor, MoreHorizontal, Search, ShoppingBag } from 'lucide-svelte';
+  import { Activity, ChevronLeft, Home, LayoutGrid, Monitor, MoreHorizontal, Search, ShoppingBag } from 'lucide-svelte';
   import { activeRoute, searchOpen, themeState } from '../store.js';
   import { isAdmin } from '../../lib/live.js';
   import { notifications } from '../../lib/notifications.js';
   import Screen from '../Screen.svelte';
   import MobileHome from './MobileHome.svelte';
   import MobileApps from './MobileApps.svelte';
-  import MobileAlerts from './MobileAlerts.svelte';
   import MobileMore from './MobileMore.svelte';
 
   const TABS = [
     { id: 'inicio', label: 'Início', icon: Home, screen: MobileHome },
     { id: 'apps', label: 'Apps', icon: LayoutGrid, screen: MobileApps },
     { id: 'loja', label: 'Loja', icon: ShoppingBag, screen: Screen, admin: true },
-    { id: 'alertas', label: 'Alertas', icon: Bell, screen: MobileAlerts },
+    { id: 'operacao', label: 'Operação', icon: Activity, screen: Screen },
     { id: 'mais', label: 'Mais', icon: MoreHorizontal, screen: MobileMore },
   ];
 
   $: tabs = TABS.filter((t) => !t.admin || $isAdmin);
   $: tab = TABS.find((t) => t.id === $activeRoute);
-  // Telas sem aba própria ficam dentro de Mais.
+  // Telas sem aba própria (Arquivos, Histórico, Aparência, Configurações) ficam dentro de Mais.
   $: currentTab = tab?.id ?? 'mais';
   $: alertCount = $notifications.filter((n) => n.level === 'alerta').length;
 
@@ -40,7 +39,7 @@
   });
 
   function exitPreview() {
-    // Apps, Alertas e Mais só existem no celular.
+    // Apps e Mais só existem no celular.
     if (tab) activeRoute.set(tab.screen === Screen ? tab.id : 'inicio');
     themeState.update((s) => ({ ...s, mobilePreview: false }));
   }
@@ -64,10 +63,6 @@
         <button type="button" class="m-icon-btn" on:click={exitPreview} title="Voltar ao Desktop" aria-label="Voltar ao Desktop"><Monitor size={18} /></button>
       {/if}
       <button type="button" class="m-icon-btn" aria-label="Buscar" on:click={() => searchOpen.set(true)}><Search size={18} /></button>
-      <button type="button" class="m-icon-btn" aria-label={alertCount ? `Alertas: ${alertCount}` : 'Alertas'} on:click={() => activeRoute.set('alertas')}>
-        <Bell size={18} />
-        {#if alertCount}<span class="m-count">{alertCount > 99 ? '99+' : alertCount}</span>{/if}
-      </button>
     </div>
   </header>
 
@@ -80,7 +75,7 @@
       <button type="button" class="m-tab" class:active={currentTab === t.id} aria-current={currentTab === t.id ? 'page' : undefined} on:click={() => activeRoute.set(t.id)}>
         <span class="m-tab-icon">
           <svelte:component this={t.icon} size={19} />
-          {#if t.id === 'alertas' && alertCount}<span class="m-dot"></span>{/if}
+          {#if t.id === 'operacao' && alertCount}<span class="m-dot"></span>{/if}
         </span>
         <span>{t.label}</span>
       </button>
