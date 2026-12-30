@@ -1,0 +1,168 @@
+[
+ {
+  "nome": "sem arquivo: nenhum alerta",
+  "estado": null,
+  "texto": null,
+  "job": null,
+  "esperado": {
+   "alertas": [],
+   "pausados": []
+  }
+ },
+ {
+  "nome": "backup diário falhou",
+  "estado": {
+   "apps": {
+    "nginx": {
+     "frequency": "daily",
+     "last": {
+      "state": "failed",
+      "message": "disco cheio"
+     }
+    }
+   }
+  },
+  "texto": null,
+  "job": null,
+  "esperado": {
+   "alertas": [
+    {
+     "key": "backup:nginx",
+     "kind": "backup",
+     "app": "nginx",
+     "text": "Backup de nginx falhou: disco cheio"
+    }
+   ],
+   "pausados": []
+  }
+ },
+ {
+  "nome": "backup semanal saiu com aviso",
+  "estado": {
+   "apps": {
+    "vikunja": {
+     "frequency": "weekly",
+     "last": {
+      "state": "warning",
+      "message": "1 arquivo pulado"
+     }
+    }
+   }
+  },
+  "texto": null,
+  "job": null,
+  "esperado": {
+   "alertas": [
+    {
+     "key": "backup:vikunja",
+     "kind": "backup",
+     "app": "vikunja",
+     "text": "Backup de vikunja saiu com aviso: 1 arquivo pulado"
+    }
+   ],
+   "pausados": []
+  }
+ },
+ {
+  "nome": "agenda desligada não alerta",
+  "estado": {
+   "apps": {
+    "nginx": {
+     "frequency": "off",
+     "last": {
+      "state": "failed",
+      "message": "x"
+     }
+    }
+   }
+  },
+  "texto": null,
+  "job": null,
+  "esperado": {
+   "alertas": [],
+   "pausados": []
+  }
+ },
+ {
+  "nome": "último ok não alerta",
+  "estado": {
+   "apps": {
+    "nginx": {
+     "frequency": "daily",
+     "last": {
+      "state": "ok",
+      "message": ""
+     }
+    }
+   }
+  },
+  "texto": null,
+  "job": null,
+  "esperado": {
+   "alertas": [],
+   "pausados": []
+  }
+ },
+ {
+  "nome": "sem último backup não alerta",
+  "estado": {
+   "apps": {
+    "nginx": {
+     "frequency": "daily"
+    }
+   }
+  },
+  "texto": null,
+  "job": null,
+  "esperado": {
+   "alertas": [],
+   "pausados": []
+  }
+ },
+ {
+  "nome": "arquivo inválido vira alerta geral",
+  "estado": null,
+  "texto": "{não é json",
+  "job": null,
+  "esperado": {
+   "alertas": [
+    {
+     "key": "backup:",
+     "kind": "backup",
+     "app": "",
+     "text": "Não foi possível ler a agenda de backups"
+    }
+   ],
+   "pausados": []
+  }
+ },
+ {
+  "nome": "operação pausa o app e outros da fila",
+  "estado": {},
+  "texto": null,
+  "job": {
+   "app": "nginx",
+   "pauses": [
+    "gitea",
+    "nginx"
+   ]
+  },
+  "esperado": {
+   "alertas": [],
+   "pausados": [
+    "gitea",
+    "nginx"
+   ]
+  }
+ },
+ {
+  "nome": "sem operação não pausa nada",
+  "estado": {},
+  "texto": null,
+  "job": null,
+  "esperado": {
+   "alertas": [],
+   "pausados": []
+  }
+ }
+]

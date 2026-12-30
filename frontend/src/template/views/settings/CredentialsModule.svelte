@@ -103,8 +103,6 @@
           <input class="vl-input" type="text" readonly value={revealed[item.name]} aria-label={`${$t('cred.value')} de ${item.label}`} />
           <button class="vl-btn vl-btn-sm" on:click={() => hide(item.name)}><EyeOff size={14} /> {$t('cred.hide')}</button>
         </div>
-      {:else if item.has_value && item.reveal_allowed === false}
-        <p class="muted small">Esta chave não é mostrada depois de salva. Para trocar, use o campo Novo valor abaixo.</p>
       {:else if item.has_value}
         <div class="apply-row">
           <input class="vl-input" type="password" autocomplete="current-password" placeholder=${$t('cred.yourPassword')} bind:value={passwords[item.name]} aria-label={`Senha para ver ${item.label}`} />

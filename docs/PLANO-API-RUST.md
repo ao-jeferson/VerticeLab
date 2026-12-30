@@ -70,7 +70,7 @@ Rust na frente, Python atrás. Passos, um PR por passo:
 - Condições para liberar a chave (`RUST_PRONTO`, com o padrão ainda no Python):
   1. SMART: coleta do smartctl pelo auxiliar, com o mesmo container e os mesmos limites do Python (`host_disks._smartctl`).
   2. Leitura real do host pelo auxiliar: uso dos volumes (statvfs) e discos, com o mesmo container, `cap_add` e limites do Python (`host_disks._read_usage`). Sem isso o Rust não tem uso de disco para alertar. Feito no Rust: a configuração do container (`backend-rs/src/auxiliar_host.rs`, com fixture) e a execução pelo bollard, com prazo e remoção garantida. Os testes com Docker rodam no job de Rust (`testes.yml`, `--ignored`). Falta usar essa execução para a leitura de uso e de SMART no lugar do Python.
-  3. Estado dos backups (`app_backup.alerts()` e `paused_apps()`).
+  3. Estado dos backups (`app_backup.alerts()` e `paused_apps()`): alertas e pausas em `backend-rs/src/alertas_backup.rs`, com fixture. Feito no Rust. Falta ler o `app-backups.json` e o job em memória no Rust (hoje o Python lê), o que vem junto com a troca do auxiliar.
   Até as três estarem prontas, escolher `rust` deixa o servidor sem alertas, por isso a chave segue em `False`.
 
 ## 0c. Rotas restantes do main.py, por módulo (rascunho)
