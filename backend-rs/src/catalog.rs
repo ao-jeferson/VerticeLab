@@ -142,3 +142,66 @@ impl Catalog {
         })
     }
 }
+
+#[cfg(test)]
+mod paridade_python {
+    use super::*;
+    use std::path::Path;
+
+    // Os casos saem de tests/gerar_catalogo_casos.py, que chama as rotas do Python com o mesmo catálogo.
+    fn fixture() -> Value {
+        serde_json::from_str(include_str!("../../tests/fixtures/catalogo_casos.json")).unwrap()
+    }
+
+    fn catalog() -> Catalog {
+        Catalog::load(Path::new("../app/data/catalogo.json"))
+    }
+
+    fn diff(esperado: &Value, obtido: &Value) -> Vec<String> {
+        let (Some(e), Some(o)) = (esperado.as_object(), obtido.as_object()) else {
+            return vec!["não é objeto".into()];
+        };
+        let mut chaves: Vec<&String> = e.keys().chain(o.keys()).collect();
+        chaves.sort();
+        chaves.dedup();
+        chaves.into_iter().filter(|k| e.get(*k) != o.get(*k)).map(|k| k.to_string()).collect()
+    }
+
+    #[test]
+    fn lista_bate_com_o_python() {
+        let cat = catalog();
+        let mut falhas = Vec::new();
+        for caso in fixture()["lista"].as_array().unwrap() {
+            let p = &caso["params"];
+            let s = |k: &str| p.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+            let n = |k: &str, padrao: usize| p.get(k).and_then(Value::as_str).and_then(|v| v.parse().ok()).unwrap_or(padrao);
+            let obtido = cat.list(&s("q"), &s("category"), n("page", 1), n("per_page", 24), &[], "");
+            let difere = diff(&caso["resposta"], &obtido);
+            if !difere.is_empty() {
+                falhas.push(format!("{p} -> {difere:?}"));
+            }
+        }
+        assert!(falhas.is_empty(), "listas diferentes do Python:\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn detalhe_bate_com_o_python() {
+        let cat = catalog();
+        let mut falhas = Vec::new();
+        for caso in fixture()["detalhe"].as_array().unwrap() {
+            let id = caso["id"].as_str().unwrap();
+            let esperado = &caso["resposta"]["body"];
+            match cat.detail(id, false) {
+                Some(obtido) if caso["resposta"]["status"] == 200 => {
+                    let difere = diff(esperado, &obtido);
+                    if !difere.is_empty() {
+                        falhas.push(format!("{id} -> {difere:?}"));
+                    }
+                }
+                None if caso["resposta"]["status"] == 404 => {}
+                _ => falhas.push(format!("{id}: status diferente")),
+            }
+        }
+        assert!(falhas.is_empty(), "detalhes diferentes do Python:\n{}", falhas.join("\n"));
+    }
+}
