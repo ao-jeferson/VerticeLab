@@ -14,6 +14,14 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Resultado da primeira etapa do login: ou a sessão, ou um pedido de código do segundo fator.
+class LoginResult {
+  final String? token;
+  final String? pending;
+  const LoginResult.session(this.token) : pending = null;
+  const LoginResult.challenge(this.pending) : token = null;
+}
+
 class AppItem {
   final String name;
   final String source;
@@ -45,8 +53,8 @@ class VerticeApi {
 
   Uri _uri(String path) => server.base.resolve(path);
 
-  /// Entra e devolve o token. Contas com 2FA ainda não são suportadas neste primeiro corte.
-  Future<String> login(String username, String password) async {
+  /// Primeira etapa do login. Conta com 2FA recebe um pedido pendente; o código vai em loginTotp.
+  Future<LoginResult> login(String username, String password) async {
     final resp = await _client
         .post(
           _uri('/api/auth/login'),
@@ -65,8 +73,38 @@ class VerticeApi {
     }
     final body = jsonDecode(resp.body);
     if (body is Map && body['status'] == 'totp_required') {
-      throw const ApiException('Esta conta usa 2FA. Entre pelo painel web por enquanto.');
+      final pending = body['pending'];
+      if (pending is! String || pending.isEmpty) {
+        throw const ApiException('O servidor pediu o segundo fator sem o pedido. Tente de novo.');
+      }
+      return LoginResult.challenge(pending);
     }
+    return LoginResult.session(_sessionOf(resp));
+  }
+
+  /// Segunda etapa do login: o código do app de autenticação, ou um código de recuperação.
+  /// O pedido pendente vale só por pouco tempo e só uma vez; se expirar, volta ao início.
+  Future<String> loginTotp(String pending, String code) async {
+    final resp = await _client
+        .post(
+          _uri('/api/auth/login/totp'),
+          headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+          body: jsonEncode({'pending': pending, 'code': code.trim()}),
+        )
+        .timeout(const Duration(seconds: 15));
+    if (resp.statusCode == 401) {
+      throw const ApiException('Código inválido ou expirado. Volte e entre de novo.', status: 401);
+    }
+    if (resp.statusCode == 429) {
+      throw const ApiException('Muitas tentativas. Aguarde 5 minutos.', status: 429);
+    }
+    if (resp.statusCode != 200) {
+      throw ApiException('O servidor respondeu ${resp.statusCode}.', status: resp.statusCode);
+    }
+    return _sessionOf(resp);
+  }
+
+  String _sessionOf(http.Response resp) {
     final token = sessionFromSetCookie(resp.headers['set-cookie'], sessionCookie);
     if (token == null) {
       throw const ApiException('O servidor não enviou a sessão.');
