@@ -10,6 +10,7 @@ Escolha nossa, reversível: API compatível com OpenAI como caminho principal, e
 ## Variáveis (infra/.env)
 - `AI_ENABLED=1` liga. Qualquer outro valor deixa desligada.
 - `AI_BASE_URL`: ex.: `http://192.168.0.10:1234/v1` (LM Studio) ou `https://api.openai.com/v1`. Precisa de http ou https.
+- `AI_PROVIDER`: `openai` (padrão, API compatível com OpenAI) ou `claude` (API nativa da Anthropic: `https://api.anthropic.com/v1`). Com `claude`, os pedidos mandam `anthropic-version` e usam `Authorization: Bearer`. O modelo sai da lista do provedor, não é fixo no código.
 - `AI_API_KEY`: opcional para servidores locais.
 - `AI_MODEL`: obrigatório para o teste.
 
