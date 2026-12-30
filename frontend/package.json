@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test src/lib/*.test.js",
-    "test:conta": "node e2e/conta-segundo-fator.mjs"
+    "test:conta": "node e2e/conta-segundo-fator.mjs",
+    "test:login": "node e2e/login-segundo-fator.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^3.1.0",

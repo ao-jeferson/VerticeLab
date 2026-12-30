@@ -112,3 +112,29 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod ao_vivo_tests {
+    //! Precisa do servidor de tests/servidor_traefik_falso.py na porta 18080. Escreve as rotas em COMPARA_ROTAS
+    //! para o job comparar com tests/comparar_rotas_ao_vivo.py.
+    use super::*;
+
+    #[tokio::test]
+    #[ignore]
+    async fn rotas_ao_vivo() {
+        let cliente = reqwest::Client::new();
+        let resultado = monta(&cliente, "http://127.0.0.1:18080", "teste.invalid").await;
+        let mut rotas: Vec<Value> = resultado["routes"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .map(|r| json!({"name": r["name"], "url": r["url"], "ok": r["ok"], "http_code": r["http_code"]}))
+            .collect();
+        rotas.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+        if let Ok(caminho) = std::env::var("COMPARA_ROTAS") {
+            let saida = json!({"routes": rotas, "error": resultado.get("error").cloned().unwrap_or(Value::Null)});
+            std::fs::write(caminho, saida.to_string()).unwrap();
+        }
+    }
+}

@@ -225,6 +225,62 @@ pub async fn le_uso(docker: &Docker, montagens: &[String]) -> Result<Value, Stri
     serde_json::from_str(&saida.stdout).map_err(|e| format!("uso ilegível: {e}"))
 }
 
+async fn smartctl_uma_vez(docker: &Docker, imagem: &str, disco: &str, nvme: bool, args: &[&str]) -> Result<(i64, Value), String> {
+    let saida = roda(docker, imagem, &configura_smartctl(disco, nvme, args), Duration::from_secs(45)).await?;
+    let dados = if saida.stdout.is_empty() {
+        json!({})
+    } else {
+        serde_json::from_str(&saida.stdout).map_err(|e| format!("smartctl ilegível: {e}"))?
+    };
+    Ok((saida.codigo, dados))
+}
+
+/// Igual a host_disks._smartctl: roda o smartctl no auxiliar e, se a ponte USB pedir, tenta de novo com `-d sat`.
+pub async fn le_smart(docker: &Docker, disco: &str, nvme: bool, args: &[&str]) -> Result<(i64, Value), String> {
+    let imagem = imagem_do_painel(docker).await?;
+    let (codigo, dados) = smartctl_uma_vez(docker, &imagem, disco, nvme, args).await?;
+    let mensagens: Vec<&str> = dados["smartctl"]["messages"]
+        .as_array()
+        .map(|ms| ms.iter().filter_map(|m| m["string"].as_str()).collect())
+        .unwrap_or_default();
+    if mensagens.join(" ").contains("USB bridge") {
+        let mut com_sat = args.to_vec();
+        com_sat.extend(["-d", "sat"]);
+        return smartctl_uma_vez(docker, &imagem, disco, nvme, &com_sat).await;
+    }
+    Ok((codigo, dados))
+}
+
+/// Igual a host_disks._read_disk_smart: estado SMART de um disco de discos_host::physical_disks.
+pub async fn le_disco_smart(docker: &Docker, disco: &Value) -> Value {
+    let nome = disco["device"].as_str().unwrap_or_default();
+    let tipo = disco["type"].as_str().unwrap_or_default();
+    let modelo = disco["model"].as_str().unwrap_or_default();
+    let base = json!({
+        "device": format!("/dev/{nome}"),
+        "name": nome,
+        "model": if modelo.is_empty() { tipo } else { modelo },
+    });
+    if tipo == "Disco virtual" || tipo == "Cartão SD ou eMMC" {
+        return json!({"device": base["device"], "name": nome, "model": base["model"], "state": "unsupported"});
+    }
+    // Disco em repouso não é acordado só para a leitura.
+    let mut smart = match le_smart(docker, nome, tipo == "NVMe", &["-a", "-n", "standby,3"]).await {
+        Ok((codigo, dados)) => crate::alertas_host::parse_smart(codigo, &dados),
+        Err(_) => json!({"state": "error"}),
+    };
+    if smart["state"] == "error" {
+        smart["error"] = json!("Leitura SMART falhou.");
+    }
+    let mut saida = base.as_object().cloned().unwrap_or_default();
+    for (chave, valor) in smart.as_object().cloned().unwrap_or_default() {
+        saida.insert(chave, valor);
+    }
+    let modelo_final = smart["model"].as_str().filter(|m| !m.is_empty()).map(|m| json!(m)).unwrap_or_else(|| base["model"].clone());
+    saida.insert("model".into(), modelo_final);
+    Value::Object(saida)
+}
+
 #[cfg(test)]
 mod docker_tests {
     //! Precisam de um daemon Docker e de alpine:3.20 já baixada. Rodam no job de CI com `--ignored`.
@@ -307,6 +363,25 @@ mod docker_tests {
             .collect();
         if let Ok(caminho) = std::env::var("COMPARA_USO") {
             std::fs::write(caminho, Value::Object(totais).to_string()).unwrap();
+        }
+    }
+
+    /// Roda o SMART de verdade pelo auxiliar nos discos do host e num disco que não existe (caminho de erro).
+    /// Escreve {nome: estado} em COMPARA_SMART para o job comparar com host_disks._read_disk_smart.
+    #[tokio::test]
+    #[ignore]
+    async fn smart_dos_discos_ao_vivo() {
+        let docker = Docker::connect_with_defaults().unwrap();
+        let mut estados = serde_json::Map::new();
+        for disco in crate::discos_host::physical_disks(std::path::Path::new("/sys")) {
+            let lido = le_disco_smart(&docker, &disco).await;
+            estados.insert(disco["device"].as_str().unwrap().to_string(), lido["state"].clone());
+        }
+        let ausente = json!({"device": "sdzz", "type": "HD", "model": ""});
+        let lido = le_disco_smart(&docker, &ausente).await;
+        estados.insert("fake:sdzz".to_string(), lido["state"].clone());
+        if let Ok(caminho) = std::env::var("COMPARA_SMART") {
+            std::fs::write(caminho, Value::Object(estados).to_string()).unwrap();
         }
     }
 
