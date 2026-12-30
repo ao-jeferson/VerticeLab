@@ -48,6 +48,7 @@ mod uptime_kuma;
 #[allow(dead_code)] // a rota do Vikunja ainda não está ligada
 mod vikunja;
 mod proxy;
+mod rota_liberada;
 mod rates;
 mod publish;
 mod shortcuts;
@@ -197,6 +198,7 @@ async fn main() {
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
         .layer(middleware::from_fn_with_state(state.clone(), require_session))
+        .layer(middleware::from_fn_with_state(state.clone(), rota_liberada::filtra))
         .with_state(state);
 
     let bind = env_or("VL_RUST_BIND", "127.0.0.1:8100");
