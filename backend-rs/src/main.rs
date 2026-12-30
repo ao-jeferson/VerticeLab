@@ -19,6 +19,7 @@ mod networks;
 #[allow(dead_code)] // a rota /api/widgets/{id}/rates ainda não está ligada
 #[allow(dead_code)] // a rota do widget do GitHub ainda não está ligada
 mod home_widgets;
+mod avaliador;
 mod calendar_ics;
 mod feeds;
 mod minecraft;
@@ -104,6 +105,9 @@ fn config_from_env() -> Config {
 
 #[tokio::main]
 async fn main() {
+    if avaliador::rust_avalia() {
+        println!("[alertas] avaliados pelo Rust (VERTICELAB_AVALIADOR_ALERTAS)");
+    }
     let data_dir = env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab");
     let auth = Arc::new(Auth::new(
         PathBuf::from(env_or("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json")),
