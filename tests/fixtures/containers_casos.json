@@ -1,0 +1,678 @@
+{
+  "entrada": [
+    {
+      "Config": {
+        "Image": "nextcloud:latest",
+        "Labels": {
+          "com.docker.compose.project": "nextcloud",
+          "com.docker.compose.service": "nextcloud",
+          "traefik.http.routers.nextcloud.rule": "Host(`nuvem.exemplo.test`)"
+        }
+      },
+      "HostConfig": {
+        "PortBindings": {
+          "80/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8081"
+            }
+          ]
+        },
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/nextcloud",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {
+          "80/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8081"
+            }
+          ]
+        }
+      },
+      "State": {
+        "ExitCode": 0,
+        "Health": {
+          "Status": "healthy"
+        },
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "postgres:16",
+        "Labels": {
+          "com.docker.compose.project": "nextcloud",
+          "com.docker.compose.service": "db"
+        }
+      },
+      "HostConfig": {
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/nextcloud-db",
+      "NetworkSettings": {
+        "Networks": {
+          "nextcloud_default": {}
+        },
+        "Ports": {}
+      },
+      "State": {
+        "ExitCode": 0,
+        "Health": {
+          "Status": "healthy"
+        },
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "redis:7-alpine",
+        "Labels": {
+          "com.docker.compose.project": "nextcloud",
+          "com.docker.compose.service": "redis"
+        }
+      },
+      "HostConfig": {
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/nextcloud-redis",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {}
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "nextcloud:latest",
+        "Labels": {
+          "com.docker.compose.project": "nextcloud",
+          "com.docker.compose.service": "cron"
+        }
+      },
+      "HostConfig": {
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "always"
+        }
+      },
+      "Name": "/nextcloud-cron",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {}
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "alpine:3",
+        "Labels": {
+          "com.docker.compose.project": "backup",
+          "com.docker.compose.service": "bkp"
+        }
+      },
+      "HostConfig": {
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/bkp-task",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {}
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "exited"
+      }
+    },
+    {
+      "Config": {
+        "Image": "vaultwarden/server:latest",
+        "Labels": {}
+      },
+      "HostConfig": {
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "always"
+        }
+      },
+      "Name": "/vaultwarden",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {}
+      },
+      "State": {
+        "ExitCode": 1,
+        "Health": {
+          "Status": "unhealthy"
+        },
+        "Status": "exited"
+      }
+    },
+    {
+      "Config": {
+        "Image": "louislam/uptime-kuma:1",
+        "Labels": {}
+      },
+      "HostConfig": {
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "always"
+        }
+      },
+      "Name": "/uptime-kuma",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {}
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "restarting"
+      }
+    },
+    {
+      "Config": {
+        "Image": "redis:7",
+        "Labels": {}
+      },
+      "HostConfig": {
+        "PortBindings": {
+          "6379/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "6379"
+            }
+          ]
+        },
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/avulso-redis",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {
+          "6379/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "6379"
+            }
+          ]
+        }
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "jellyfin/jellyfin:latest",
+        "Labels": {}
+      },
+      "HostConfig": {
+        "PortBindings": {
+          "8096/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8096"
+            }
+          ],
+          "8181/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8181"
+            }
+          ]
+        },
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/jellyfin",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {
+          "8096/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8096"
+            }
+          ],
+          "8181/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8181"
+            }
+          ]
+        }
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "lscr.io/linuxserver/calibre:latest",
+        "Labels": {
+          "com.docker.compose.project": "calibre",
+          "com.docker.compose.service": "calibre"
+        }
+      },
+      "HostConfig": {
+        "PortBindings": {
+          "8080/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8080"
+            }
+          ],
+          "8181/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8181"
+            }
+          ]
+        },
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/calibre",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {
+          "8080/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8080"
+            }
+          ],
+          "8181/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "8181"
+            }
+          ]
+        }
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "nginx:alpine",
+        "Labels": {}
+      },
+      "HostConfig": {
+        "PortBindings": {
+          "80/tcp": [
+            {
+              "HostIp": "127.0.0.1",
+              "HostPort": "9000"
+            }
+          ]
+        },
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/loopback-app",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {
+          "80/tcp": [
+            {
+              "HostIp": "127.0.0.1",
+              "HostPort": "9000"
+            }
+          ]
+        }
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "coredns/coredns:latest",
+        "Labels": {}
+      },
+      "HostConfig": {
+        "PortBindings": {
+          "53/udp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "53"
+            }
+          ]
+        },
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/dns-udp",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {
+          "53/udp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "53"
+            }
+          ]
+        }
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "ghcr.io/moghtech/komodo-core:latest",
+        "Labels": {
+          "traefik.http.routers.komodo.rule": "Host(`komodo.`)"
+        }
+      },
+      "HostConfig": {
+        "PortBindings": {
+          "9120/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "9120"
+            }
+          ]
+        },
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/komodo",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {
+          "9120/tcp": [
+            {
+              "HostIp": "0.0.0.0",
+              "HostPort": "9120"
+            }
+          ]
+        }
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "running"
+      }
+    },
+    {
+      "Config": {
+        "Image": "verticelab/helper:1",
+        "Labels": {
+          "verticelab.helper": "1"
+        }
+      },
+      "HostConfig": {
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "no"
+        }
+      },
+      "Name": "/verticelab-helper",
+      "NetworkSettings": {
+        "Networks": {
+          "bridge": {}
+        },
+        "Ports": {}
+      },
+      "State": {
+        "ExitCode": 0,
+        "Status": "running"
+      }
+    }
+  ],
+  "lan_ip": "192.168.1.10",
+  "saida": [
+    {
+      "finished": false,
+      "health": "healthy",
+      "icon": "nextcloud",
+      "image": "nextcloud:latest",
+      "name": "nextcloud",
+      "networks": [
+        "bridge"
+      ],
+      "port": 8081,
+      "project": "nextcloud",
+      "service": "nextcloud",
+      "status": "running",
+      "url": "https://nuvem.exemplo.test"
+    },
+    {
+      "finished": false,
+      "health": "healthy",
+      "icon": "postgresql",
+      "image": "postgres:16",
+      "name": "nextcloud-db",
+      "networks": [
+        "nextcloud_default"
+      ],
+      "port": null,
+      "project": "nextcloud",
+      "service": "db",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "redis",
+      "image": "redis:7-alpine",
+      "name": "nextcloud-redis",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "nextcloud",
+      "service": "redis",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "nextcloud",
+      "image": "nextcloud:latest",
+      "name": "nextcloud-cron",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "nextcloud",
+      "service": "cron",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": true,
+      "health": null,
+      "icon": "alpine",
+      "image": "alpine:3",
+      "name": "bkp-task",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "backup",
+      "service": "bkp",
+      "status": "exited",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "vaultwarden",
+      "image": "vaultwarden/server:latest",
+      "name": "vaultwarden",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "avulso",
+      "service": "",
+      "status": "exited",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "uptime-kuma",
+      "image": "louislam/uptime-kuma:1",
+      "name": "uptime-kuma",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "avulso",
+      "service": "",
+      "status": "restarting",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "redis",
+      "image": "redis:7",
+      "name": "avulso-redis",
+      "networks": [
+        "bridge"
+      ],
+      "port": 6379,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": "http://192.168.1.10:6379"
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "jellyfin",
+      "image": "jellyfin/jellyfin:latest",
+      "name": "jellyfin",
+      "networks": [
+        "bridge"
+      ],
+      "port": 8096,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": "http://192.168.1.10:8096"
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "calibre",
+      "image": "lscr.io/linuxserver/calibre:latest",
+      "name": "calibre",
+      "networks": [
+        "bridge"
+      ],
+      "port": 8181,
+      "project": "calibre",
+      "service": "calibre",
+      "status": "running",
+      "url": "https://192.168.1.10:8181"
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "nginx",
+      "image": "nginx:alpine",
+      "name": "loopback-app",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "coredns",
+      "image": "coredns/coredns:latest",
+      "name": "dns-udp",
+      "networks": [
+        "bridge"
+      ],
+      "port": null,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": ""
+    },
+    {
+      "finished": false,
+      "health": null,
+      "icon": "komodo",
+      "image": "ghcr.io/moghtech/komodo-core:latest",
+      "name": "komodo",
+      "networks": [
+        "bridge"
+      ],
+      "port": 9120,
+      "project": "avulso",
+      "service": "",
+      "status": "running",
+      "url": "http://192.168.1.10:9120"
+    }
+  ]
+}

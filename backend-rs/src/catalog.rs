@@ -3,7 +3,7 @@
 
 use regex::Regex;
 use serde_json::{json, Map, Value};
-use std::{collections::{HashMap}, fs, path::Path, sync::OnceLock};
+use std::{collections::{HashMap, HashSet}, fs, path::Path, sync::OnceLock};
 
 const REPO: &str = "ao-jeferson/verticelab-catalogo";
 const FILES_URL: &str = "https://cdn.jsdelivr.net/gh/ao-jeferson/verticelab-catalogo@main";
@@ -169,6 +169,9 @@ fn parse_app(raw: &Map<String, Value>) -> Option<Map<String, Value>> {
     if let Some(p) = campo(raw, "port").as_i64().filter(|p| (1..=65535).contains(p)) {
         app.insert("port".into(), json!(p));
     }
+    if let Some(p) = campo(raw, "https_port").as_i64().filter(|p| (1..=65535).contains(p)) {
+        app.insert("https_port".into(), json!(p));
+    }
     if let Some(vols) = campo(raw, "volumes").as_array() {
         let textos: Vec<String> = vols.iter().map(py_str).collect();
         app.insert("volumes".into(), json!(limpar_pastas(&textos)?));
@@ -213,6 +216,27 @@ fn parse(file: &Value) -> Vec<Map<String, Value>> {
     apps
 }
 
+fn texto_do<'a>(app: &'a Map<String, Value>, chave: &str) -> &'a str {
+    app.get(chave).and_then(Value::as_str).unwrap_or_default()
+}
+
+/// Ids de todos os itens do arquivo com nome válido (icon_ids em app/catalog.py).
+fn ids_icone(file: &Value) -> HashSet<String> {
+    let Some(obj) = file.as_object() else { return HashSet::new() };
+    if obj.get("schema").and_then(Value::as_f64) != Some(1.0) {
+        return HashSet::new();
+    }
+    let re = &patterns().id;
+    obj.get("apps")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|a| a.as_object())
+        .map(|a| py_str(campo(a, "id")))
+        .filter(|id| re.is_match(id))
+        .collect()
+}
+
 fn categorize(reference: &str, name: &str) -> String {
     let text = format!("{reference} {name}").to_lowercase();
     for (cat, keywords) in CATEGORY_RULES {
@@ -253,16 +277,38 @@ fn item(app: &Map<String, Value>) -> Map<String, Value> {
 
 pub struct Catalog {
     pub apps: Vec<Map<String, Value>>,
+    /// Ids de todo o arquivo, mesmo os que a Loja não aceita: servem para o ícone dos containers (ICON_IDS).
+    pub ids_icone: HashSet<String>,
 }
 
 impl Catalog {
     pub fn load(path: &Path) -> Self {
-        let apps = fs::read_to_string(path)
+        let file = fs::read_to_string(path)
             .ok()
             .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-            .map(|file| parse(&file))
-            .unwrap_or_default();
-        Self { apps }
+            .unwrap_or(Value::Null);
+        Self { apps: parse(&file), ids_icone: ids_icone(&file) }
+    }
+
+    /// Imagem sem versão -> id, dos apps conferidos (by_image em app/app_icons.py).
+    pub fn imagens_curadas(&self) -> HashMap<String, String> {
+        let mut mapa = HashMap::new();
+        for app in self.apps.iter().filter(|a| texto_do(a, "origin") == "curado") {
+            let imagem = texto_do(app, "image");
+            if !imagem.is_empty() {
+                mapa.insert(crate::containers_view::repo_da_imagem(imagem), id_de(app).to_string());
+            }
+        }
+        mapa
+    }
+
+    /// Porta HTTPS própria de cada app conferido (_app_details(...).get("https_port") em app/main.py).
+    pub fn portas_https(&self) -> HashMap<String, u64> {
+        self.apps
+            .iter()
+            .filter(|a| texto_do(a, "origin") == "curado")
+            .filter_map(|a| a.get("https_port").and_then(Value::as_u64).map(|p| (id_de(a).to_string(), p)))
+            .collect()
     }
 
     /// Detalhe de um app (formatos, variantes, descrição curada e o que mais o Python devolve).
