@@ -2,6 +2,26 @@
 
 ## Não lançado
 
+## v4.13.1 — 30/12/2026
+
+Correção de paridade da etapa 1 do Rust: as leituras liberadas voltam com os
+dados reais do host.
+
+### Correções
+- **Mounts do serviço Rust:** o container do backend Rust agora monta o socket
+  do Docker e `/host/proc` como o Python. Sem isso, containers, SMART e
+  volumes respondidos pelo Rust voltavam vazios.
+- **`DOMAIN` vazio continua vazio:** o Rust não inventa domínio quando a
+  variável não está definida, igual ao Python.
+- **Paridade provada no CI:** o harness de paridade HTTP roda a cada PR no
+  workflow do backend Rust, comparando Python direto contra Rust na frente,
+  rota a rota, e provando o Swagger bilíngue protegido em `/api/docs`.
+
+### Antes de atualizar
+- Atualize pela tela Configurações > Servidor, como nas versões anteriores.
+- Quem já está na v4.13.0 deve atualizar: é esta correção que faz containers,
+  SMART e volumes pelo Rust voltarem com dados.
+
 ## v4.13.0 — 30/12/2026
 
 Migração para Rust, etapa 1: paridade HTTP provada no CI, Swagger protegido em
