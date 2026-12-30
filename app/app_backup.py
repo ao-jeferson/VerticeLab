@@ -646,9 +646,10 @@ def _check_space(repo: kopia.Repository, app: str, total: int | None, saved: lis
         raise BackupError(f"sem espaço no destino: precisa de {needed / GIB:.1f} GB e há {free / GIB:.1f} GB livres")
 
 
-def _copy(repo: kopia.Repository, app: str, folders: list[dict], containers: list[dict], reason: str) -> dict:
-    """Snapshot das pastas, com o app já parado."""
-    made = repo.snapshot(app, folders, {"motivo": reason}, _describe(app, folders, containers))
+def _copy(repo: kopia.Repository, app: str, folders: list[dict], containers: list[dict], reason: str,
+          extra_tags: dict[str, str] | None = None) -> dict:
+    """Snapshot das pastas, com o app já parado. extra_tags liga a cópia de mídia ao backup principal."""
+    made = repo.snapshot(app, folders, {"motivo": reason, **(extra_tags or {})}, _describe(app, folders, containers))
     repo.verify(made["id"], 0)
     return made
 
@@ -711,7 +712,7 @@ def _backup(app: str, reason: str) -> tuple[dict, str]:
     try:
         ids = _stop(app, [f["path"] for f in all_folders], containers)
         made = _copy(repo, app, folders, containers, reason)
-        media_warning = _copy_media(app, media_folders, containers, reason)
+        media_warning = _copy_media(app, media_folders, containers, reason, made["id"])
     finally:
         problems = _resume()
     for old in [early, *(s for s in saved if s["tags"].get("etapa") == "previa")]:
@@ -763,13 +764,13 @@ def _ensure_media_repository() -> kopia.Repository:
     return repo
 
 
-def _copy_media(app: str, folders: list[dict], containers: list[dict], reason: str) -> str:
+def _copy_media(app: str, folders: list[dict], containers: list[dict], reason: str, principal: str = "") -> str:
     """Copia as pastas de mídia para o repositório próprio. Devolve um aviso, ou vazio.
     Sem pastas de mídia, não faz nada: é o caminho de hoje."""
     if not folders:
         return ""
     try:
-        _copy(_ensure_media_repository(), app, folders, containers, reason)
+        _copy(_ensure_media_repository(), app, folders, containers, reason, {"principal": principal} if principal else None)
     except (kopia.KopiaError, BackupError) as exc:
         _log("backup", f"cópia da mídia de {app} falhou: {exc}")
         return f"a mídia de {app} não foi copiada: {exc}"
@@ -812,12 +813,22 @@ def _finish_restore(app: str, state: str, message: str, source: str | None) -> N
     _update_app(app, restored={"state": state, "at": _now(), "message": message, "from": source}, restoring=None)
 
 
+def _media_copy_of(state: dict, app: str, chosen: dict) -> dict | None:
+    """Cópia de mídia que foi feita junto com este backup principal. None se não houve mídia nele."""
+    if not (state.get("media") or {}).get("password"):
+        return None
+    repo = kopia.Repository(media_location(state["settings"]["location"]), state["media"]["password"])
+    repo.connect()
+    return next((s for s in repo.snapshots(app) if s["tags"].get("principal") == chosen["id"]), None)
+
+
 def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str:
     if _deploying(app):
         raise BackupError("há um deploy em andamento neste app")
     containers = _containers()
     state = _load()
     folders = [f for f in _chosen(app, containers, state) if not f["blocked"]]
+    folders, media_now = split_media(app, folders, state)
     pairs, missing = app_folders.match(chosen["info"].get("folders") or [], folders)
     if missing or not pairs:
         lost = ", ".join(sorted({u["dest"] for f in missing for u in f["uses"]})) or "nenhuma pasta"
@@ -825,6 +836,17 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
     repo = _repository(state)
     repo.connect()
     targets = [t for _, t in pairs]
+
+    # A mídia: se a cópia tem a sua, volta junto. Se não tem, a mídia atual do servidor não é tocada.
+    media_copy = _media_copy_of(state, app, chosen) if media_now else None
+    media_pairs: list[tuple[dict, dict]] = []
+    media_repo = None
+    if media_copy:
+        media_repo = kopia.Repository(media_location(state["settings"]["location"]), state["media"]["password"])
+        media_repo.connect()
+        media_pairs, media_missing = app_folders.match(media_copy["info"].get("folders") or [], media_now)
+        if media_missing or not media_pairs:
+            raise BackupError("o app não usa mais as pastas de mídia deste backup. Nada foi alterado")
 
     # Tudo que pode dar errado sem tocar nos dados vem antes de parar o app.
     phase("conferindo o backup inteiro")
@@ -835,20 +857,37 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
     _check_space(repo, app, now_size, repo.snapshots(app))
     if chosen["size"] - now_size > min(v["free"] for v in probe.values()):
         raise BackupError("os dados do backup não cabem no disco do app. Nada foi alterado")
+    media_targets = [t for _, t in media_pairs]
+    if media_repo is not None:
+        media_repo.verify(media_copy["id"], 100)
+        media_probe = _probe(media_targets, 1800)
+        media_sizes = [v["size"] for v in media_probe.values()]
+        media_now_size = None if None in media_sizes else sum(media_sizes)
+        if media_now_size is None or media_now_size > media_repo.available():
+            raise BackupError(
+                "a cópia de segurança da mídia não cabe no destino: "
+                f"precisa de {(media_now_size or 0) / GIB:.1f} GB e há {media_repo.available() / GIB:.1f} GB livres. Nada foi alterado"
+            )
 
     try:
         phase("guardando o estado atual")
-        ids = _stop(app, [t["path"] for t in targets], containers)
+        ids = _stop(app, [t["path"] for t in targets + media_targets], containers)
         safety = _copy(repo, app, targets, containers, "antes de restaurar")
         undo = {"root": safety["root"], "folders": [{k: t[k] for k in ("key", "kind", "source")} for t in targets]}
+        if media_repo is not None:
+            media_safety = _copy(media_repo, app, media_targets, containers, "antes de restaurar")
+            undo["midia"] = {"root": media_safety["root"],
+                             "folders": [{k: t[k] for k in ("key", "kind", "source")} for t in media_targets]}
         _update(lambda s: s["journal"].update(undo=undo))
         phase("restaurando os dados")
         try:
             repo.restore(chosen["root"], pairs)
+            if media_repo is not None:
+                media_repo.restore(media_copy["root"], media_pairs)
         except Exception as exc:
             phase("desfazendo a restauração")
             try:
-                repo.restore(safety["root"], [(t, t) for t in targets])
+                _undo_restore(_load(), undo)
             except Exception as again:
                 raise BackupError(
                     f"{exc}. Também não deu para devolver os dados de antes ({again}). O app fica parado, "
@@ -860,6 +899,9 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
         warning = after(chosen) if after else ""
     finally:
         problems = _resume()
+    if media_now and media_copy is None:
+        # Cópia sem mídia: a mídia atual foi mantida como está.
+        warning = "; ".join(w for w in (warning, "esta cópia não tem a mídia do app: a mídia atual no servidor foi mantida") if w)
     if problems:
         return f"os dados voltaram, mas o app não subiu: {problems[0]}"
     if not ids:
@@ -869,7 +911,6 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
     if problem:
         return f"os dados voltaram, mas o app não ficou de pé: {problem}. O estado anterior está no backup marcado como antes de restaurar"
     return warning
-
 
 def put_back(app: str, chosen: dict, redeploy: Callable[[], str]) -> str:
     """Desfaz uma atualização: devolve os dados do backup e põe no ar a versão de antes.

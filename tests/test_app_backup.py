@@ -325,6 +325,24 @@ class RecoverUndoTest(unittest.TestCase):
         media.return_value.restore.assert_called_once_with("r2", [({"key": "m"}, {"key": "m"})])
 
 
+class MediaCopyOfTest(unittest.TestCase):
+    """Achar a cópia de mídia de um backup principal: sem chave de mídia, não há cópia a procurar."""
+
+    def test_sem_chave_de_midia_nao_procura_nada(self):
+        state = {"settings": {"location": "/srv/backup"}, "media": {"password": ""}}
+        with mock.patch.object(app_backup.kopia, "Repository") as repo:
+            self.assertIsNone(app_backup._media_copy_of(state, "app", {"id": "x"}))
+        repo.assert_not_called()
+
+    def test_acha_a_copia_ligada_pelo_principal(self):
+        state = {"settings": {"location": "/srv/backup"}, "media": {"password": "senha"}}
+        snaps = [{"id": "m1", "tags": {"principal": "outro"}}, {"id": "m2", "tags": {"principal": "p1"}}]
+        with mock.patch.object(app_backup.kopia, "Repository") as repo:
+            repo.return_value.snapshots.return_value = snaps
+            found = app_backup._media_copy_of(state, "app", {"id": "p1"})
+        self.assertEqual(found["id"], "m2")
+
+
 class MediaWriteTest(unittest.TestCase):
     """Escrita da mídia: sem marcação, nada muda (caminho de hoje). Com marcação, a pasta vai ao repositório próprio."""
 
