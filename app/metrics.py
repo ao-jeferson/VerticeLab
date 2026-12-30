@@ -21,7 +21,7 @@ FLUSH_EVERY = 300
 APP_SAMPLE_EVERY = 60
 PENDING_MAX = 86400  # sem conseguir gravar, guarda na memória só o último dia
 # Período -> (duração, passo dos pontos do servidor, passo dos pontos dos apps)
-RANGES = {"24h": (86400, HOST_BUCKET, APP_BUCKET), "7d": (7 * 86400, 3600, 3600)}
+RANGES = {"24h": (86400, HOST_BUCKET, APP_BUCKET), "7d": (7 * 86400, 3600, 3600), "30d": (30 * 86400, 6 * 3600, 6 * 3600)}
 
 # Tráfego que também passa por uma interface física: somar os dois contaria em dobro.
 VIRTUAL_PREFIXES = ("tailscale", "wg", "tun", "tap", "zt", "bond", "team", "vmbr", "dummy", "ifb", "cni", "flannel", "cali")

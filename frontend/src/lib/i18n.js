@@ -8,6 +8,8 @@ export const DICT = {
   'pt-BR': {
     'wizard.language': 'Idioma',
     'nav.home': 'Início',
+    'nav.homeApps': 'Início e widgets',
+    'nav.overview': 'Visão Geral',
     'nav.gitops': 'Apps',
     'nav.store': 'Loja',
     'nav.files': 'Arquivos',
@@ -573,6 +575,8 @@ export const DICT = {
   en: {
     'wizard.language': 'Language',
     'nav.home': 'Home',
+    'nav.homeApps': 'Home and widgets',
+    'nav.overview': 'Overview',
     'nav.gitops': 'Apps',
     'nav.store': 'Store',
     'nav.files': 'Files',
@@ -1138,6 +1142,8 @@ export const DICT = {
   es: {
     'wizard.language': 'Idioma',
     'nav.home': 'Inicio',
+    'nav.homeApps': 'Inicio y widgets',
+    'nav.overview': 'Visión general',
     'nav.gitops': 'Apps',
     'nav.store': 'Tienda',
     'nav.files': 'Archivos',

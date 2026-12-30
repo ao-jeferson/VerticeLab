@@ -640,17 +640,17 @@ def get_system_metrics():
 
 
 @app.get("/api/metrics")
-def get_metrics(period: Literal["24h", "7d"] = "24h"):
+def get_metrics(period: Literal["24h", "7d", "30d"] = "24h"):
     return RECORDER.series(metrics.HOST, period)
 
 
 @app.get("/api/metrics/apps")
-def get_apps_metrics(period: Literal["24h", "7d"] = "24h"):
+def get_apps_metrics(period: Literal["24h", "7d", "30d"] = "24h"):
     return {"apps": [{"app": name, **values} for name, values in RECORDER.apps(period).items()]}
 
 
 @app.get("/api/metrics/apps/{name}")
-def get_app_metrics(name: str, period: Literal["24h", "7d"] = "24h"):
+def get_app_metrics(name: str, period: Literal["24h", "7d", "30d"] = "24h"):
     if not CONTAINER_NAME_RE.match(name):
         raise HTTPException(status_code=400, detail="Nome de app inválido.")
     return RECORDER.series(name, period)

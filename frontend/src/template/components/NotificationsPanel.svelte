@@ -63,7 +63,7 @@
 <style>
   .notif-backdrop { position: fixed; inset: 0; z-index: 40; }
   .notif-panel {
-    position: fixed; top: 76px; right: max(12px, calc((100vw - 1600px) / 2 + 12px)); width: min(400px, calc(100vw - 24px));
+    position: fixed; top: 72px; right: 14px; width: min(400px, calc(100vw - 24px));
     max-height: calc(100vh - 100px); overflow: auto; z-index: 41; padding: 14px;
     /* Fundo sólido: o desfoque não vale dentro da barra do topo, que já tem o dela. */
     background: var(--vl-surface-solid);
