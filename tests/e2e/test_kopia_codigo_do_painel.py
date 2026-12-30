@@ -79,7 +79,7 @@ class CopiaERestauracaoPeloPainel(unittest.TestCase):
         place = "/apps/restaurar/dados"
         destino_folder = {"key": "dados", "kind": "bind", "source": str(self.destino), "path": "/dados"}
         repo._run(
-            ["restore", f"{made['root']}", place, "--delete-extra", "--no-progress"],
+            ["restore", f"{made['root']}/dados", place, "--delete-extra", "--no-progress"],
             mounts=[kopia.folder_mount(destino_folder, place, False)],
             caps=("CHOWN", "FOWNER", "FSETID", "MKNOD"),
             timeout=kopia.LONG,
