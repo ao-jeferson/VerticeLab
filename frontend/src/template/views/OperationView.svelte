@@ -20,6 +20,10 @@
   $: disks = s?.disks ?? [];
   $: diskPercent = disks[0]?.percent ?? 0;
   $: list = $containers.data?.containers ?? [];
+  // A busca filtra só a lista de containers; a imagem aparece apenas quando é diferente do nome.
+  let containerQuery = '';
+  $: otherRows = (platform.others ?? []).filter((c) => c.name.toLowerCase().includes(containerQuery.trim().toLowerCase()));
+  const imageDiffers = (c) => (c.image ?? '').split(':')[0] !== c.name;
   $: platform = splitPlatform(list);
   $: running = list.filter((c) => c.status === 'running').length;
   $: alerts = groupAlerts($alertStore.data?.alerts ?? []);
@@ -81,22 +85,6 @@
 
 <section class="page">
   <ServersOverview />
-  {#if alerts.length}
-    <div class="alert-bar">
-      <div class="alert-left">
-        <AlertTriangle size={18} color="var(--vl-red)" />
-        <div>
-          <strong>{alerts.length === 1 ? '1 alerta ativo exige ação' : `${alerts.length} alertas ativos exigem ação`}</strong>
-          <span>Exibindo apenas itens que precisam de atenção. Hosts saudáveis não geram banner.</span>
-        </div>
-      </div>
-      <div class="alert-chips">
-        {#each alerts as a (a.subject)}
-          <span class="vl-badge vl-badge-red">{a.text}{#if a.count > 1} ×{a.count}{/if}</span>
-        {/each}
-      </div>
-    </div>
-  {/if}
 
   <div class="page-head">
     <div>
@@ -148,7 +136,7 @@
                 <span>Temperatura</span>
                 <strong>{s.temp_c != null ? `${s.temp_c} °C` : 'sem sensor'}</strong>
               </button>
-              <span>Carga 1 min: <strong>{s.load_1m}</strong></span>
+              {#if s.load_1m != null}<span>Carga 1 min: <strong>{s.load_1m}</strong></span>{/if}
               <span class="hw-fan"><Fan size={14} /> Ventoinha <strong>{s.fans?.length ? `${s.fans[0].rpm} rpm` : 'sem sensor'}</strong></span>
               <button type="button" class="hw-btn" on:click={() => hostDetail.set('storage')}>
                 <span>SMART: {smartOk ? 'OK' : 'ver discos'}</span>
@@ -204,12 +192,13 @@
                 </svelte:fragment>
               </PlatformStack>
             {/if}
-            {#each platform.others as c}
+            <input class="vl-input op-search" type="search" placeholder="Buscar container…" aria-label="Buscar container" bind:value={containerQuery} />
+            {#each otherRows as c}
               <div class="deploy-row">
                 <button type="button" class="deploy-item open-app" title={`Detalhes e controles de ${c.name}`} on:click={() => openContainer(c.name)}>
                   <div>
                     <strong>{c.name}</strong>
-                    <div class="d-host">{c.image} · {c.project}</div>
+                    {#if imageDiffers(c)}<div class="d-host">{c.image}{c.project && c.project !== c.name ? ` · ${c.project}` : ''}</div>{/if}
                   </div>
                   <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
                     {statusLabel(c.status)}
@@ -374,6 +363,8 @@
 
   .deploy-list { display: flex; flex-direction: column; gap: 10px; }
   .deploy-item { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .deploy-item > div { min-width: 0; flex: 1; overflow-wrap: break-word; word-break: normal; }
+  .op-search { margin: 8px 0; }
   .open-app { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .open-app:hover { background: var(--vl-surface-hover); }
   .deploy-row { display: flex; align-items: center; gap: 8px; }
