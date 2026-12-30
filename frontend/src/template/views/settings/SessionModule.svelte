@@ -2,6 +2,7 @@
   import { t } from '../../../lib/i18n.js';
   import { LogOut, UserCircle } from 'lucide-svelte';
   import PasswordForm from './PasswordForm.svelte';
+  import TotpForm from './TotpForm.svelte';
   export let me = null;
   export let onError = () => {};
 
@@ -21,6 +22,7 @@
     <p class="muted">{$t('session.none')}</p>
   {/if}
   {#if me}<PasswordForm {me} />{/if}
+  {#if me}<TotpForm />{/if}
   <button class="vl-btn" on:click={logout}><LogOut size={14} /> {$t('session.end')}</button>
 </div>
 
