@@ -1,0 +1,328 @@
+[
+ {
+  "nome": "primeira leitura saudável",
+  "agora": 1767139200.0,
+  "discos": [
+   {
+    "name": "sda",
+    "serial": "A1",
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 0,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [],
+   "legivel": true,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "realocados sobem: piora",
+  "agora": 1767139300.0,
+  "discos": [
+   {
+    "name": "sda",
+    "serial": "A1",
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 5,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [
+    {
+     "key": "smart:A1",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sda: setores realocados subiram de 0 para 5 nas últimas 24 horas"
+    }
+   ],
+   "legivel": true,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "mesma leitura dentro das 24 h",
+  "agora": 1767142800.0,
+  "discos": [
+   {
+    "name": "sda",
+    "serial": "A1",
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 5,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [
+    {
+     "key": "smart:A1",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sda: setores realocados subiram de 0 para 5 nas últimas 24 horas"
+    }
+   ],
+   "legivel": true,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "piora expira depois de 24 h",
+  "agora": 1767225701.0,
+  "discos": [
+   {
+    "name": "sda",
+    "serial": "A1",
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 5,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [],
+   "legivel": true,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "SMART passa a prever falha",
+  "agora": 1767312100.0,
+  "discos": [
+   {
+    "name": "sda",
+    "serial": "A1",
+    "state": "ok",
+    "healthy": false,
+    "reallocated": 5,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [
+    {
+     "key": "smart:A1",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sda: o SMART prevê falha. Faça backup e planeje a troca"
+    }
+   ],
+   "legivel": true,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "disco em standby não dá veredito",
+  "agora": 1767312160.0,
+  "discos": [
+   {
+    "name": "sda",
+    "serial": "A1",
+    "state": "standby",
+    "healthy": null,
+    "reallocated": 0,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [
+    {
+     "key": "smart:A1",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sda: o SMART passou a prever falha nas últimas 24 horas"
+    }
+   ],
+   "legivel": false,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "disco com erro ao ler",
+  "agora": 1767312220.0,
+  "discos": [
+   {
+    "name": "sda",
+    "serial": "A1",
+    "state": "error",
+    "healthy": null,
+    "reallocated": 0,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   },
+   {
+    "name": "sdb",
+    "serial": "B2",
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 0,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [
+    {
+     "key": "smart:A1",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sda: o SMART passou a prever falha nas últimas 24 horas"
+    }
+   ],
+   "legivel": false,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "nenhum disco lido",
+  "agora": 1767312280.0,
+  "discos": [],
+  "esperado": {
+   "condicoes": [],
+   "legivel": false,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "volta a indicar saudável",
+  "agora": 1767398500.0,
+  "discos": [
+   {
+    "name": "sda",
+    "serial": "A1",
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 5,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [],
+   "legivel": true,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "sem número de série usa o nome",
+  "agora": 1767398560.0,
+  "discos": [
+   {
+    "name": "sdc",
+    "serial": null,
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 0,
+    "pending": 3,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [],
+   "legivel": true,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "sem número de série, piora de pendentes",
+  "agora": 1767398620.0,
+  "discos": [
+   {
+    "name": "sdc",
+    "serial": null,
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 0,
+    "pending": 7,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [
+    {
+     "key": "smart:sdc",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdc: setores pendentes subiram de 3 para 7 nas últimas 24 horas"
+    }
+   ],
+   "legivel": true,
+   "salvou": true
+  }
+ },
+ {
+  "nome": "dois discos, um com erro de mídia",
+  "agora": 1767398680.0,
+  "discos": [
+   {
+    "name": "sda",
+    "serial": "A1",
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 5,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 0
+   },
+   {
+    "name": "sdb",
+    "serial": "B2",
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 0,
+    "pending": 0,
+    "uncorrectable": 0,
+    "media_errors": 2
+   },
+   {
+    "name": "sdc",
+    "serial": null,
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 0,
+    "pending": 7,
+    "uncorrectable": 0,
+    "media_errors": 0
+   }
+  ],
+  "esperado": {
+   "condicoes": [
+    {
+     "key": "smart:B2",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: erros de mídia subiram de 0 para 2 nas últimas 24 horas"
+    },
+    {
+     "key": "smart:sdc",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdc: setores pendentes subiram de 3 para 7 nas últimas 24 horas"
+    }
+   ],
+   "legivel": true,
+   "salvou": true
+  }
+ }
+]

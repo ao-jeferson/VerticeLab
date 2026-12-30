@@ -514,7 +514,7 @@ class _AddressSectionState extends State<_AddressSection> {
 }
 
 
-/// Logs do container do app. Só leitura, com atualização manual. Só admin, conforme o servidor.
+/// Logs de um container do app. O usuário escolhe o container entre os do app (não casa pelo nome).
 class AppLogsPage extends StatefulWidget {
   final VerticeApi api;
   final String name;
@@ -525,42 +525,149 @@ class AppLogsPage extends StatefulWidget {
 }
 
 class _AppLogsPageState extends State<AppLogsPage> {
-  late Future<String> _logs = widget.api.appLogs(widget.name);
+  late Future<List<AppContainer>> _containers = widget.api.appContainers(widget.name);
+  String? _selected;
+  Future<String>? _logs;
 
-  void _reload() => setState(() => _logs = widget.api.appLogs(widget.name));
+  void _pick(String container) {
+    setState(() {
+      _selected = container;
+      _logs = widget.api.appLogs(container);
+    });
+  }
+
+  void _reloadLogs() {
+    final current = _selected;
+    if (current != null) _pick(current);
+  }
+
+  void _retryContainers() {
+    setState(() {
+      _containers = widget.api.appContainers(widget.name);
+      _selected = null;
+      _logs = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text('Logs de ${widget.name}'),
-        actions: [TextButton(onPressed: _reload, child: const Text('Atualizar'))],
+        actions: [
+          if (_selected != null) TextButton(onPressed: _reloadLogs, child: const Text('Atualizar')),
+        ],
       ),
-      body: FutureBuilder<String>(
-        future: _logs,
+      body: FutureBuilder<List<AppContainer>>(
+        future: _containers,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snap.hasError) {
             final error = snap.error;
-            return Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(error is ApiException ? error.message : 'Não deu para ler os logs agora.'),
+            return _ErrorBox(
+              message: error is ApiException ? error.message : 'Não deu para listar os containers agora.',
+              onRetry: _retryContainers,
             );
           }
-          final text = snap.data!.trim();
-          if (text.isEmpty) {
-            return const Center(child: Text('Sem linhas de log ainda.'));
+          final containers = snap.data ?? const [];
+          if (containers.isEmpty) {
+            return const Center(child: Text('Este app não tem containers no Docker agora.'));
           }
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
-            child: SelectableText(
-              text,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-            ),
+          // Sem escolha ainda: abre o container com o nome do app, ou o primeiro da lista.
+          if (_selected == null) {
+            final first = containers.firstWhere(
+              (c) => c.name == widget.name,
+              orElse: () => containers.first,
+            );
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _selected == null) _pick(first.name);
+            });
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  value: _selected,
+                  items: [
+                    for (final c in containers)
+                      DropdownMenuItem(
+                        value: c.name,
+                        child: Text('${c.name} · ${c.role} · ${c.status}', overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (v) {
+                    if (v != null && v != _selected) _pick(v);
+                  },
+                ),
+              ),
+              Expanded(child: _LogsBody(logs: _logs, onRetry: _reloadLogs)),
+            ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _LogsBody extends StatelessWidget {
+  final Future<String>? logs;
+  final VoidCallback onRetry;
+  const _LogsBody({required this.logs, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    if (logs == null) return const SizedBox.shrink();
+    return FutureBuilder<String>(
+      future: logs,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snap.hasError) {
+          final error = snap.error;
+          return _ErrorBox(
+            message: error is ApiException ? error.message : 'Não deu para ler os logs agora.',
+            onRetry: onRetry,
+          );
+        }
+        final text = snap.data!.trim();
+        if (text.isEmpty) {
+          return const Center(child: Text('Sem linhas de log ainda.'));
+        }
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(12),
+          child: SelectableText(text, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+        );
+      },
+    );
+  }
+}
+
+/// Erro discreto com "Tentar de novo".
+class _ErrorBox extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorBox({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: onRetry, child: const Text('Tentar de novo')),
+          ],
+        ),
       ),
     );
   }
