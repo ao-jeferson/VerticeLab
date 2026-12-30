@@ -33,6 +33,11 @@ async def _get(url: str, params: dict) -> dict:
 
 async def places(query: str) -> list[dict]:
     data = await _get(PLACES_URL, {"name": query, "count": 8, "language": "pt", "format": "json"})
+    return places_from(data)
+
+
+def places_from(data: dict) -> list[dict]:
+    """Lugares da resposta do geocoding, no formato do widget."""
     return [{
         "name": p["name"],
         "region": ", ".join(x for x in (p.get("admin1"), p.get("country")) if x),
@@ -55,6 +60,14 @@ def _view(data: dict) -> dict:
     }
 
 
+def forecast_from(data: dict) -> dict:
+    """Previsão montada; resposta fora do formato vira WeatherError."""
+    try:
+        return _view(data)
+    except (KeyError, TypeError) as exc:
+        raise WeatherError("O serviço de previsão do tempo respondeu algo inesperado.") from exc
+
+
 async def forecast(lat: float, lon: float) -> dict:
     key = (round(lat, 2), round(lon, 2))
     hit = _cache.get(key)
@@ -66,10 +79,7 @@ async def forecast(lat: float, lon: float) -> dict:
             "current": "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m",
             "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
         })
-        try:
-            view = _view(data)
-        except (KeyError, TypeError) as exc:
-            raise WeatherError("O serviço de previsão do tempo respondeu algo inesperado.") from exc
+        view = forecast_from(data)
     except WeatherError:
         if hit and time.time() - hit["at"] < USABLE:
             return hit
