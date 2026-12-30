@@ -4,6 +4,8 @@
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
+**Versão atual:** [v4.14.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.14.0)
+
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
 
@@ -29,6 +31,22 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.14.0
+
+Versão atual: [v4.14.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.14.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.14.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.14.0).
+
+- **Copiar log no detalhe do container:** botão **Copiar log** junto da área de log, no detalhe e na janela expandida, copiando no gesto do clique com retorno “Copiado” e plano B quando o navegador não oferece a área de transferência. Antes o botão buscava o log antes de copiar e o navegador — principalmente no celular — bloqueava a cópia sem avisar.
+- **Notificações agrupadas, com detalhe e atalho:** repetição do mesmo assunto vira um grupo só com contagem ×N, primeira e última ocorrência, em seções por categoria. Expandir mostra o estado atual do app, usuário e IP de origem. O atalho leva direto a onde resolve: app parado abre o detalhe na aba de log, login falhado abre Usuários, publicar abre o GitOps do app. Marcar, excluir e silenciar valem pelo grupo inteiro.
+- **Apps em cards estilo Átrio:** grade de cards limpos como padrão, também no celular — ícone protagonista, nome inteiro, estado e domínio sem reticências. Alternância **Cards/Lista** lembrada, e os controles de grupo e ordem só aparecem no modo **Organizar**, sem poluir a tela normal.
+- **PWA instalável pelo navegador:** o painel agora instala como app — manifest e ícones completos, service worker com o shell abrindo offline sem fingir dado fresco da API, área segura respeitada na navegação inferior e convite discreto de instalação que some depois de instalada. Atualização nova avisa em vez de prender em versão velha.
+
+Como instalar como app:
+
+- **Android (Chrome/Edge):** abra o painel, toque no convite **Instalar app** quando aparecer, ou no menu ⋮ do navegador escolha **Instalar aplicativo** / **Adicionar à tela inicial**.
+- **iPhone/iPad (Safari):** abra o painel, toque em **Compartilhar** e depois em **Adicionar à Tela de Início**.
+
+Atualize pela tela Configurações > Servidor, como nas versões anteriores. Nenhuma mudança de configuração ou de dados.
 
 ## Novidades na 4.11.0
 
