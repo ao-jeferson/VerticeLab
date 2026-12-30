@@ -102,7 +102,7 @@
           <p>{isPlatform ? $t('apps.platformSub') : ''}{d?.git?.app_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
         </div>
       </div>
-      <div class="hero-actions"><button type="button" class="vl-btn" on:click={() => (chosen = null)}>← Todos os apps</button>
+      <div class="hero-actions"><button type="button" class="vl-btn todos-apps" on:click={() => (chosen = null)}>← Todos os apps</button>
         {#if panelApp}<button type="button" class="vl-btn" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={14} /> {$t('apps.control')}</button>{/if}
         <select class="vl-input" aria-label={$t('apps.role.app')} value={selected} on:change={(e) => (chosen = e.currentTarget.value)}>
           {#each choices.others as a}
@@ -158,18 +158,11 @@
           <div class="meta-sub">{runtime.name ? `container ${runtime.name}` : ''}</div>
         </div>
       {/if}
-      {#if d?.git?.last_commit}
+      {#if d?.git?.last_commit || d?.git?.branch}
           <div class="meta-card vl-glass">
             <div class="meta-label">{$t('apps.commit')}</div>
-            <div class="meta-value">{d.git.last_commit.hash}</div>
-            <div class="meta-sub">{d.git.last_commit.message ?? ''}</div>
-          </div>
-        {/if}
-        {#if d?.git?.branch}
-          <div class="meta-card vl-glass">
-            <div class="meta-label">Branch</div>
-            <div class="meta-value">{d.git.branch}</div>
-            <div class="meta-sub">{d.git.synced ? 'sincronizado' : 'repositório não sincronizado'}</div>
+            <div class="meta-value">{d?.git?.last_commit?.hash ?? '—'}{#if d?.git?.branch} <span class="branch-tag">{d.git.branch}</span>{/if}</div>
+            <div class="meta-sub">{[d?.git?.last_commit?.message, d?.git?.synced ? 'sincronizado' : d?.git?.branch ? 'repositório não sincronizado' : ''].filter(Boolean).join(' · ')}</div>
           </div>
         {/if}
         {#if drift && drift.state !== 'ok' && drift.state !== 'drift'}
@@ -179,6 +172,11 @@
             <div class="meta-sub">{drift.reason ?? ''}</div>
           </div>
         {/if}
+    </div>
+    <!-- No celular, as duas ações ficam numa linha só, para o drift subir. -->
+    <div class="row-actions">
+      {#if panelApp}<button type="button" class="vl-btn vl-btn-sm" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={13} /> Iniciar, parar ou reiniciar</button>{/if}
+      {#if runtime?.url}<a class="vl-btn vl-btn-sm" href={runtime.url} target="_blank" rel="noopener"><ExternalLink size={13} /> Abrir endereço</a>{/if}
     </div>
 
     {#if drift?.state === 'drift'}
@@ -195,6 +193,7 @@
             </div>
           </div>
         </div>
+        <button type="button" class="vl-btn vl-btn-sm drift-action" on:click={() => (tab = 'versoes')}>Comparar →</button>
       </div>
     {/if}
 
@@ -309,6 +308,27 @@
   :global(.mobile-shell) .hero-actions { width: 100%; }
   :global(.mobile-shell) .hero-actions select { display: none; }
   .hero-actions .vl-btn { white-space: nowrap; }
+  .branch-tag { font-size: 12px; font-weight: 600; color: var(--vl-accent-text); margin-left: 6px; }
+  .drift-action { flex: none; white-space: nowrap; }
+  :global(.mobile-shell) .todos-apps { display: none; }
+  /* Celular: os cartões viram uma lista só, uma linha por item (rótulo à esquerda). */
+  :global(.mobile-shell) .meta-grid { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 16px; border-radius: 14px; background: var(--vl-surface); border: 1px solid var(--vl-border); overflow: hidden; }
+  :global(.mobile-shell) .meta-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 12px; padding: 12px 0; border-radius: 0; background: none; border: 0; border-top: 1px solid var(--vl-border); }
+  :global(.mobile-shell) .meta-card:first-child { border-top: 0; }
+  :global(.mobile-shell) .meta-card { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+  :global(.mobile-shell) .drift-banner { flex-direction: column; align-items: stretch; gap: 10px; }
+  :global(.mobile-shell) .drift-action { align-self: flex-start; }
+  :global(.mobile-shell) .meta-label { grid-column: 1; grid-row: 1 / span 4; align-self: start; font-size: 12px; }
+  :global(.mobile-shell) .meta-value, :global(.mobile-shell) .meta-sub, :global(.mobile-shell) .meta-action { grid-column: 2; }
+  :global(.mobile-shell) .meta-value { margin: 0; font-size: 14px; }
+  :global(.mobile-shell) .meta-sub { white-space: normal; }
+  :global(.mobile-shell) .meta-action { display: none; }
+  .row-actions { display: none; }
+  :global(.mobile-shell) .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Abas: uma fileira que rola na horizontal, com a borda cortada para indicar que há mais. */
+  :global(.mobile-shell) .detail-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 82%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); }
+  :global(.mobile-shell) .detail-tabs::-webkit-scrollbar { display: none; }
+  :global(.mobile-shell) .detail-tab { flex: none; }
   .detail-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--vl-border, rgba(127,127,127,.25)); }
   .detail-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; color: var(--vl-text-muted); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
   .detail-tab.active { color: var(--vl-text); border-bottom-color: var(--vl-accent-text); font-weight: 600; }

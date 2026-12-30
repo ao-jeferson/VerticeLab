@@ -22,7 +22,9 @@
   $: tabs = TABS.filter((t) => !t.admin || $isAdmin);
   $: tab = TABS.find((t) => t.id === $activeRoute);
   // Telas sem aba própria (Arquivos, Histórico, Aparência, Configurações) ficam dentro de Mais.
-  $: currentTab = tab?.id ?? 'mais';
+  // Detalhe do app (gitops) é filho de Apps: a barra marca Apps e o voltar leva a Apps.
+  $: parent = $activeRoute === 'gitops' ? 'apps' : 'mais';
+  $: currentTab = tab?.id ?? parent;
   $: alertCount = $notifications.filter((n) => n.level === 'alerta').length;
 
   // O botão voltar do celular volta de tela em vez de sair do painel.
@@ -56,7 +58,7 @@
         </span>
       </button>
     {:else}
-      <button type="button" class="m-back" on:click={() => activeRoute.set('mais')}><ChevronLeft size={18} /> Mais</button>
+      <button type="button" class="m-back" on:click={() => activeRoute.set(parent)}><ChevronLeft size={18} /> {parent === 'apps' ? 'Apps' : 'Mais'}</button>
     {/if}
     <div class="m-head-btns">
       {#if $themeState.mobilePreview}
