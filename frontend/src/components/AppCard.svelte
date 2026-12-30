@@ -46,7 +46,8 @@
   .icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--vl-surface-hover); }
   .icon.square { width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); border: 1px solid var(--vl-border); }
   .text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
-  strong { font-size: 14px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: break-word; word-break: normal; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* Nome inteiro: quebra em quantas linhas precisar, sem reticências. */
+  strong { font-size: 14px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; word-break: normal; hyphens: auto; }
   .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
   .state.green { color: var(--vl-green); }
   .state.red { color: var(--vl-red); }
