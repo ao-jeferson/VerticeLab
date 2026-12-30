@@ -58,8 +58,14 @@ A aprovação final é do dono, no ambiente real dele.
 ## Fluxo de trabalho
 - Implemente em branch e abra PR. Com CI verde e o critério conferido, o merge
   está autorizado sem consultar o dono (decisão dele em 2026-12-30).
-- Release, tag e publicação só com autorização explícita do dono. Preparar a
-  versão e o texto da release pode; criar a release, não.
+- Workflows do GitHub Actions podem ser editados sem consultar o dono
+  (decisão dele em 2026-12-30, para todos os projetos).
+- Release, tag e publicação estão liberadas sem consultar o dono quando
+  houver implementação relevante (decisão dele em 2026-12-30, para todos
+  os projetos): gerar e publicar a release faz parte da entrega.
+- Todo PR aberto ganha link no card correspondente do Trello e o card
+  ganha o link do PR, com o código do card (ex.: [A18]) no título ou no
+  corpo do PR (decisão dele em 2026-12-30).
 - PR segue `.github/pull_request_template.md`.
 - Não invente catálogo nem tag de imagem: siga `docs/CRITERIOS.md`.
 - Git é a fonte da verdade; compose e .env editáveis mostram diff antes
