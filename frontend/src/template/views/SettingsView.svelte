@@ -140,8 +140,8 @@
   }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .settings-layout { grid-template-columns: minmax(0, 1fr); }
-  :global(.mobile-shell) .sections { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
-  /* No celular o menu continua plano: os títulos dos grupos quebrariam a grade de 3 colunas. */
-  :global(.mobile-shell) .group-title { display: none; }
-  :global(.mobile-shell) .sections button { flex-direction: column; justify-content: center; gap: 5px; min-height: 56px; padding: 8px 2px; font-size: 12px; }
+  :global(.mobile-shell) .sections { position: static; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 6px; overflow: visible; }
+  /* No celular os grupos seguem como títulos que ocupam a linha toda; cada atalho mostra o nome inteiro, sem corte. */
+  :global(.mobile-shell) .group-title { grid-column: 1 / -1; display: block; margin: 10px 4px 0; font-size: 12px; font-weight: 600; color: var(--vl-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  :global(.mobile-shell) .sections button { flex-direction: row; justify-content: flex-start; gap: 8px; min-height: 44px; padding: 10px 12px; font-size: 13px; white-space: normal; text-align: left; overflow-wrap: break-word; }
 </style>

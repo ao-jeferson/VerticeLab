@@ -5,6 +5,16 @@ html { color-scheme: dark; }
 body { margin: 0; min-height: 100vh; }
 a { color: var(--vl-accent-text); }
 button, input, select, textarea { font: inherit; }
+/* Seletor nativo no tema do painel: mesma cor e borda de um campo, em todas as telas. O navegador não pinta a lista sozinho. */
+:where(select) {
+  background-color: var(--vl-surface-hover, var(--vl-surface));
+  color: var(--vl-text);
+  border: 1px solid var(--vl-border);
+  border-radius: var(--vl-radius-sm);
+  padding: 6px 10px;
+  color-scheme: dark;
+}
+:where(select) option { background: var(--vl-surface); color: var(--vl-text); }
 :focus-visible { outline: 3px solid var(--vl-accent); outline-offset: 2px; }
 
 /* Ponto de partida de todo botão, no lugar da borda do navegador. :where não pesa: qualquer classe vence. */
