@@ -98,9 +98,15 @@ fn env_or(key: &str, default: &str) -> String {
     env::var(key).ok().filter(|v| !v.is_empty()).unwrap_or_else(|| default.into())
 }
 
+/// Igual ao Python: DOMAIN só cai no placeholder quando a variável não existe;
+/// DOMAIN="" (compose sem domínio) continua vazio nas respostas.
+fn domain_env() -> String {
+    env::var("DOMAIN").unwrap_or_else(|_| "seudominio.com".into())
+}
+
 fn config_from_env() -> Config {
     Config {
-        domain: env_or("DOMAIN", "seudominio.com"),
+        domain: domain_env(),
         git: GitConfig {
             repo_url: env_or("GIT_REPO_URL", ""),
             token: env_or("GITHUB_TOKEN", ""),
@@ -134,7 +140,7 @@ async fn main() {
             PathBuf::from(env_or("HOST_PROC", "/proc")),
             PathBuf::from("/sys"),
             env_or("TRAEFIK_API_URL", "http://verticelab-traefik:8080"),
-            env_or("DOMAIN", "seudominio.com"),
+            domain_env(),
         )
         .await;
         if let Err(e) = erro {
