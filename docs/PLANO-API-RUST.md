@@ -59,6 +59,26 @@ Rust na frente, Python atrás. Passos, um PR por passo:
 4. [ ] Container com o Rust na frente e o Python atrás; `/api/health` e atualização pelo painel testados.
 5. [ ] Remover o Python dos widgets já servidos pelo Rust.
 
+## 0c. Rotas restantes do main.py, por módulo (rascunho)
+
+Rascunho gerado a partir de `app/` (rotas com decorador). Contagem aproximada: o prefixo do router não entra, então algumas rotas aparecem sem o caminho completo. O acesso de cada rota (Docker, Postgres, arquivos, Kopia, SSH) ainda precisa ser conferido rota a rota antes do porte; por isso a tabela não afirma acesso.
+
+| Módulo | Rotas | Já no Rust (aprox.) | Exemplos |
+|---|---:|---:|---|
+| clima.py | 1 | 0 | `GET /api/weather` |
+| dns.py | 1 | 0 | `GET /api/dns/status` |
+| komodo.py | 4 | 0 | `GET /api/deploys/{update_id}`, `GET /api/komodo/status` |
+| inicio.py | 5 | 3 | `GET /api/todos`, `POST /api/todos` |
+| cloudflare_api.py | 5 | 0 | `POST /token` |
+| update_api.py | 7 | 0 | `GET /batch` |
+| backup_api.py | 12 | 0 | `GET /status` |
+| files_api.py | 15 | 0 | `GET /roots`, `PUT /roots` |
+| widgets.py | 19 | 15 | `GET /api/widgets`, `POST /api/widgets` |
+| host.py | 34 | 1 | `GET /api/host/admin`, `PUT /api/host/hostname` |
+| main.py | 129 | 8 | `GET /api/health`, `GET /api/admin/config` |
+
+Total: 232 rotas em 11 módulos de `app/`; 32 rotas com caminho no Rust. Próximo passo: para cada módulo, marcar o acesso e o porte antes de começar.
+
 ## 0. Decisão atual (Jeferson, 2026-12-30)
 
 Destino: **tudo o que hoje está em Python vira Rust**, sem exceção. Isso inclui a área (b)
