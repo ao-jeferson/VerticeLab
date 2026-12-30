@@ -19,7 +19,19 @@ BUILTIN = {
         "label": "Token do GitHub",
         "hint": "Acesso ao repositório de apps e à GitOps. Também vai para o infra/.env.",
     },
+    # Chaves da IA (IA 4). Nunca são mostradas depois de salvas: só dá para trocar ou limpar.
+    "ia_openai": {
+        "label": "Chave da IA (provedor compatível com OpenAI)",
+        "hint": "Usada pelo assistente de IA, desligado por padrão. Não é mostrada depois de salva.",
+    },
+    "ia_claude": {
+        "label": "Chave da IA (Anthropic Claude)",
+        "hint": "Usada pelo assistente de IA, desligado por padrão. Não é mostrada depois de salva.",
+    },
 }
+
+# Valores que nunca saem pela API, nem depois de confirmar a senha do administrador.
+NEVER_REVEAL = {"ia_openai", "ia_claude"}
 
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 LABEL_MAX = 80
@@ -77,6 +89,7 @@ def list_items() -> list[dict]:
             "hint": BUILTIN[name]["hint"] if builtin else "",
             "custom": not builtin,
             "has_value": bool(cfg.get(_value_key(name), "").strip()),
+            "reveal_allowed": name not in NEVER_REVEAL,
             "updated_at": meta.get("updated_at", ""),
             "updated_by": meta.get("updated_by", ""),
         })
@@ -86,6 +99,8 @@ def list_items() -> list[dict]:
 def reveal(name: str) -> str:
     """Valor salvo. Só a API chama, depois de conferir a senha do administrador."""
     check_name(name)
+    if name in NEVER_REVEAL:
+        raise ValueError("Esta chave não é mostrada depois de salva. Troque o valor se precisar.")
     return setupdb.get_config().get(_value_key(name), "")
 
 

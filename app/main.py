@@ -1081,7 +1081,10 @@ def credentials_reveal(name: str, req: CredentialReveal, request: Request):
         credentials.check_name(name)
     except ValueError as exc:
         raise _credential_error(exc)
-    value = _db(credentials.reveal, name)
+    try:
+        value = _db(credentials.reveal, name)
+    except ValueError as exc:
+        raise _credential_error(exc)
     # O registro guarda quem viu, nunca o valor.
     _log_activity("configuração", f"credencial {name} visualizada por {actor['username']}")
     return {"name": name, "value": value}
