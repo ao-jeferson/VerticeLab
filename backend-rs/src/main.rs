@@ -555,7 +555,16 @@ async fn installed_names() -> Vec<String> {
 
 async fn get_catalog(State(st): State<AppState>, Query(q): Query<CatalogQuery>) -> Response {
     let installed = installed_names().await;
-    Json(st.catalog.list(&q.q, &q.category, &q.sort, q.page, q.per_page, &installed, &st.cfg.domain)).into_response()
+    // Sem domínio o Python nem checa o Authelia (None).
+    let authelia = if st.cfg.domain.is_empty() { None } else { authelia_present().await };
+    Json(st.catalog.list(&q.q, &q.category, &q.sort, q.page, q.per_page, &installed, &st.cfg.domain, authelia)).into_response()
+}
+
+async fn authelia_present() -> Option<bool> {
+    match docker::connect() {
+        Ok(d) => docker::creates_authelia(&d).await,
+        Err(_) => None,
+    }
 }
 
 async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> Response {

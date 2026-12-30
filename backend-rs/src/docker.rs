@@ -157,6 +157,16 @@ fn round1(v: f64) -> f64 {
 
 
 /// Nomes (minúsculos) de todos os containers, para marcar apps já instalados.
+/// `_has_authelia()` do Python: true se algum container ligado cria o middleware authelia; None se o Docker não responde.
+pub async fn creates_authelia(docker: &Docker) -> Option<bool> {
+    let list = docker.list_containers(Some(ListContainersOptions::<String>::default())).await.ok()?;
+    Some(list.iter().any(|c| {
+        c.labels
+            .as_ref()
+            .is_some_and(|l| l.keys().any(|k| k.to_lowercase().starts_with("traefik.http.middlewares.authelia.")))
+    }))
+}
+
 pub async fn names(docker: &Docker) -> Vec<String> {
     docker
         .list_containers(Some(ListContainersOptions::<String> { all: true, ..Default::default() }))

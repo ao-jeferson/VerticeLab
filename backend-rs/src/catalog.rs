@@ -287,6 +287,7 @@ impl Catalog {
         per_page: usize,
         installed_names: &[String],
         domain: &str,
+        authelia: Option<bool>,
     ) -> Value {
         let query = q.trim().to_lowercase();
         let cat = category.trim();
@@ -342,8 +343,7 @@ impl Catalog {
             "total_pages": total_pages,
             "counts": counts,
             "domain": domain,
-            // Sem domínio o Python não checa o Authelia (None). Com domínio, a checagem vem com o Docker no Rust.
-            "authelia": Value::Null,
+            "authelia": authelia,
         })
     }
 }
@@ -380,13 +380,21 @@ mod paridade_python {
             let p = &caso["params"];
             let s = |k: &str| p.get(k).and_then(Value::as_str).unwrap_or("").to_string();
             let n = |k: &str, padrao: usize| p.get(k).and_then(Value::as_str).and_then(|v| v.parse().ok()).unwrap_or(padrao);
-            let obtido = cat.list(&s("q"), &s("category"), &s("sort"), n("page", 1), n("per_page", 24), &[], "");
+            let obtido = cat.list(&s("q"), &s("category"), &s("sort"), n("page", 1), n("per_page", 24), &[], "", None);
             let difere = diff(&caso["resposta"], &obtido);
             if !difere.is_empty() {
                 falhas.push(format!("{p} -> {difere:?}"));
             }
         }
         assert!(falhas.is_empty(), "listas diferentes do Python:\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn lista_com_dominio_bate_com_o_python() {
+        let cat = catalog();
+        let obtido = cat.list("", "", "", 1, 3, &[], "exemplo.test", Some(true));
+        let difere = diff(&fixture()["lista_com_dominio"], &obtido);
+        assert!(difere.is_empty(), "lista com domínio diferente do Python: {difere:?}");
     }
 
     #[test]
