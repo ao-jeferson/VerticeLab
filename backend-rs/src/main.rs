@@ -13,6 +13,7 @@ mod ai;
 mod auth;
 mod authelia;
 mod catalog;
+mod containers_view;
 mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
