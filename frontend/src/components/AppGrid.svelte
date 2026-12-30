@@ -262,7 +262,7 @@
   .error { color: var(--vl-red); }
   .empty-group { padding: 14px; border: 1px dashed var(--vl-border-strong); border-radius: 14px; text-align: center; }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
-  :global(.mobile-shell) .tools .vl-input { flex: 1; width: auto; min-width: 0; }
+  :global(.mobile-shell) .tools .vl-input { flex: 1 1 100%; width: auto; min-width: 0; }
   :global(.mobile-shell) .chips { order: 1; flex: 1 1 100%; }
   :global(.mobile-shell) .chip { min-height: 38px; }
   :global(.mobile-shell) .vl-icon-btn, :global(.mobile-shell) .move .vl-input { min-height: 44px; }

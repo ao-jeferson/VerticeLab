@@ -17,13 +17,16 @@ export async function loadLayout() {
   try {
     const data = await api('/api/home-layout');
     loaded = true;
+    // Campo ausente na resposta vale como lista vazia, em vez de derrubar a tela do Início.
+    const order = data.order ?? [];
+    const groups = data.groups ?? [];
     const legacy = get(prefs).appOrder ?? [];
-    if (!data.order.length && !data.groups.length && legacy.length) {
+    if (!order.length && !groups.length && legacy.length) {
       homeLayout.set({ order: legacy, groups: [] });
       setAppOrder([]);
       await save();
     } else {
-      homeLayout.set({ order: data.order, groups: data.groups });
+      homeLayout.set({ order, groups });
     }
     layoutError.set('');
   } catch (e) {

@@ -33,7 +33,7 @@ export function backupState({ last, last_ok: lastOk }) {
 }
 
 // Resumo de todos os apps, para o Início.
-export function backupSummary(apps) {
+export function backupSummary(apps = []) {
   const good = apps.filter((a) => a.last_ok);
   const failed = apps.filter((a) => a.last?.state === 'failed');
   const warned = apps.filter((a) => a.last?.state === 'warning');
