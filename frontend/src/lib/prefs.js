@@ -3,7 +3,7 @@ import { get, writable } from 'svelte/store';
 import { apiPost } from './api.js';
 
 const KEY = 'vl-prefs';
-const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false, appOrder: [], collapsedGroups: [] };
+const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false, appsView: null, appOrder: [], collapsedGroups: [] };
 
 function load() {
   try {

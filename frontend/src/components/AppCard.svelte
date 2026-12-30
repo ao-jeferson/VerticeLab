@@ -8,6 +8,10 @@
   import { isAdmin } from '../lib/live.js';
   export let app;
   export let compact = false;
+  // 'tile' é o card estilo Átrio da tela Apps; 'list' é a linha da visualização em lista.
+  export let variant = '';
+  $: tile = variant === 'tile';
+  $: list = variant === 'list';
 
   // O painel do app abre direto na aba que explica a versão nova.
   $: tab = app.update && $isAdmin ? 'atualizar' : 'geral';
@@ -15,7 +19,7 @@
   $: opens = app.url && app.state !== 'stopped';
 </script>
 
-<article class="card vl-glass" class:compact>
+<article class="card vl-glass" class:compact class:tile class:list>
   <svelte:element
     this={opens ? 'a' : 'button'}
     class="main"
@@ -27,13 +31,13 @@
     title={opens ? `Abrir ${app.name}` : `Detalhes de ${app.name}`}
     on:click={() => opens || openAppPanel(app)}
   >
-    <span class="icon" class:square={$themeState.iconStyle === 'square'}><SelfhIcon slug={app.icon} alt="" size={compact ? 22 : $themeState.iconStyle === 'square' ? 36 : 30} /></span>
+    <span class="icon" class:square={$themeState.iconStyle === 'square'}><SelfhIcon slug={app.icon} alt="" size={tile ? 40 : compact || list ? 22 : $themeState.iconStyle === 'square' ? 36 : 30} /></span>
     <span class="text">
       <strong lang="en">{app.name}</strong>
       <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
       {#if app.update}<span class="new"><ArrowUpCircle size={13} /> Versão nova</span>{/if}
       {#if app.description}<span class="desc">{app.description}</span>{/if}
-      {#if app.host || opens}<span class="host">{#if app.host}<span>{app.host}</span>{/if}{#if opens}<span class="open-label" title="Abrir em outra aba"><ExternalLink size={12} /></span>{/if}</span>{/if}
+      {#if app.host || opens}<span class="host" title={app.host ?? undefined}>{#if app.host}<span>{app.host}</span>{/if}{#if opens}<span class="open-label" title="Abrir em outra aba"><ExternalLink size={12} /></span>{/if}</span>{/if}
     </span>
   </svelte:element>
   <button type="button" class="more" aria-label={`Detalhes e controles de ${app.name}`} title="Detalhes e controles" on:click={() => openAppPanel(app, tab)}><MoreVertical size={16} /></button>
@@ -68,4 +72,20 @@
   .compact .text { gap: 1px; }
   .compact strong { font-size: 14px; }
   .compact .state { font-size: 12px; }
+  /* Card estilo Átrio: ícone protagonista no topo, nome e estado centrados, menu discreto. */
+  .tile .main { flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 12px 14px; }
+  .tile .icon, .tile .icon.square { width: 68px; height: 68px; border-radius: 18px; }
+  .tile .text { align-items: center; width: 100%; }
+  .tile strong { font-size: 15px; }
+  .tile .state, .tile .new { justify-content: center; }
+  .tile .host { justify-content: center; }
+  /* Domínio inteiro, quebrando em vez de truncar com reticências. */
+  .tile .host span { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+  .tile .desc { display: none; }
+  .tile .more { top: 4px; right: 4px; width: 36px; height: 36px; }
+  /* Lista: uma linha por app, ícone pequeno e texto à esquerda. */
+  .list .main { align-items: center; gap: 12px; padding: 10px 48px 10px 12px; }
+  .list .icon, .list .icon.square { width: 44px; height: 44px; border-radius: 11px; }
+  .list .text { gap: 2px; }
+  .list .desc { display: none; }
 </style>
