@@ -2,6 +2,13 @@
 
 ## Não lançado
 
+## v4.9.4 — 29/12/2026
+
+### Correções
+- **Apps:** abre a lista de apps com busca; o detalhe só abre ao clicar num app.
+- **Início:** nome de app inteiro na grade, sem reticências; widgets logo abaixo da faixa de status.
+- **Celular:** navegação inferior em pílula de vidro fosco.
+
 ### Alterações
 - **Licença:** o VerticeLab passa de AGPL-3.0 para MIT.
 
