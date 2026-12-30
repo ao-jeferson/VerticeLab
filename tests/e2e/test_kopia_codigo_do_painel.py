@@ -88,5 +88,67 @@ class CopiaERestauracaoPeloPainel(unittest.TestCase):
         self.assertEqual((self.destino / "sub" / "app.env").read_text(), "TOKEN=valor-de-teste\n")
 
 
+
+@unittest.skipUnless(os.getenv("KOPIA_E2E") == "1", "só no job do Kopia (KOPIA_E2E=1)")
+class MidiaEmRepositorioProprio(CopiaERestauracaoPeloPainel):
+    """Fase 1 da mídia por app: pasta marcada vai para um segundo repositório, e a restauração junta os dois.
+    Cópias feitas antes da marcação (só no repositório principal) continuam voltando iguais."""
+
+    def setUp(self):
+        super().setUp()
+        self.midia_pasta = self.tmp / "midia-do-app"
+        (self.midia_pasta / "fotos").mkdir(parents=True)
+        (self.midia_pasta / "fotos" / "capa.bin").write_bytes(os.urandom(32 * 1024))
+        self.midia_location = self.tmp / "midia"
+        self.midia_location.mkdir()
+        # Destino separado: a restauração da pasta principal apaga o que não estiver nela.
+        self.midia_destino = self.tmp / "restaurado-midia"
+        self.midia_destino.mkdir()
+
+    def test_copia_antiga_volta_igual_depois_de_criar_o_repositorio_de_midia(self):
+        kopia = self.kopia
+        repo = kopia.Repository(str(self.location), "senha-de-teste-do-e2e")
+        repo.create()
+        dados = {"key": "dados", "kind": "bind", "source": str(self.pasta), "path": "/dados"}
+        antiga = repo.snapshot("app-teste", [dados], {"motivo": "antes"}, "{}")
+        repo.verify(antiga["id"], 100)
+
+        # Criar o repositório de mídia não pode mexer na cópia antiga.
+        midia_repo = kopia.Repository(str(self.midia_location), "senha-de-teste-do-e2e")
+        midia_repo.create()
+
+        destino_dados = {"key": "dados", "kind": "bind", "source": str(self.destino), "path": "/dados"}
+        repo.restore(antiga["root"], [(dados, destino_dados)])
+        self.assertEqual((self.destino / "video.bin").read_bytes(), (self.pasta / "video.bin").read_bytes())
+        self.assertEqual((self.destino / "sub" / "app.env").read_text(), "TOKEN=valor-de-teste\n")
+
+    def test_pasta_marcada_volta_junto_com_o_repositorio_principal(self):
+        kopia = self.kopia
+        repo = kopia.Repository(str(self.location), "senha-de-teste-do-e2e")
+        repo.create()
+        midia_repo = kopia.Repository(str(self.midia_location), "senha-de-teste-do-e2e")
+        midia_repo.create()
+
+        dados = {"key": "dados", "kind": "bind", "source": str(self.pasta), "path": "/dados"}
+        midia = {"key": "midia", "kind": "bind", "source": str(self.midia_pasta), "path": "/midia"}
+        copia_dados = repo.snapshot("app-teste", [dados], {"motivo": "principal"}, "{}")
+        copia_midia = midia_repo.snapshot("app-teste", [midia], {"motivo": "midia"}, "{}")
+        repo.verify(copia_dados["id"], 100)
+        midia_repo.verify(copia_midia["id"], 100)
+
+        destino_dados = {"key": "dados", "kind": "bind", "source": str(self.destino), "path": "/dados"}
+        destino_midia = {"key": "midia", "kind": "bind", "source": str(self.midia_destino), "path": "/midia"}
+        repo.restore(copia_dados["root"], [(dados, destino_dados)])
+        midia_repo.restore(copia_midia["root"], [(midia, destino_midia)])
+
+        self.assertEqual((self.destino / "video.bin").read_bytes(), (self.pasta / "video.bin").read_bytes())
+        self.assertEqual(
+            (self.midia_destino / "fotos" / "capa.bin").read_bytes(),
+            (self.midia_pasta / "fotos" / "capa.bin").read_bytes(),
+        )
+        # A mídia não pode ficar no repositório principal.
+        self.assertFalse(any(s["id"] == copia_midia["id"] for s in repo.snapshots("app-teste")))
+
+
 if __name__ == "__main__":
     unittest.main()
