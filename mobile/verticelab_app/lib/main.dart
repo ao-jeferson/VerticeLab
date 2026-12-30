@@ -438,12 +438,63 @@ class _AppDetailPageState extends State<AppDetailPage> {
               ),
             ],
             const SizedBox(height: 16),
+            _AddressSection(api: widget.api, name: widget.app.name),
+            const SizedBox(height: 16),
             if (_busy) const Center(child: CircularProgressIndicator()),
             if (_message != null) Text(_message!),
             if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Endereço no domínio. Só leitura: mostra o resultado do teste que o servidor já faz.
+class _AddressSection extends StatefulWidget {
+  final VerticeApi api;
+  final String name;
+  const _AddressSection({required this.api, required this.name});
+
+  @override
+  State<_AddressSection> createState() => _AddressSectionState();
+}
+
+class _AddressSectionState extends State<_AddressSection> {
+  late Future<AppAddress> _address = widget.api.appAddress(widget.name);
+
+  String _label(AppAddress a) {
+    switch (a.state) {
+      case 'ok':
+        return 'Endereço no ar: ${a.url}';
+      case 'wrong':
+        return 'Endereço com problema: ${a.message}';
+      case 'none':
+        return 'Este app não tem endereço no domínio.';
+      default:
+        return 'Não foi possível confirmar o endereço agora.';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AppAddress>(
+      future: _address,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Text('Testando o endereço…');
+        }
+        if (snap.hasError) {
+          final error = snap.error;
+          // Quem não é admin não vê o endereço; o resto mostra o motivo sem travar a tela.
+          final text = error is ApiException && error.status == 403
+              ? 'Endereço: só o administrador vê.'
+              : (error is ApiException ? error.message : 'Não deu para testar o endereço agora.');
+          return Text(text);
+        }
+        return Text(_label(snap.data!));
+      },
     );
   }
 }
