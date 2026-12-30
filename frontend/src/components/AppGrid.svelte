@@ -10,6 +10,7 @@
   import { me } from '../lib/live.js';
   import { shortcutForm } from '../template/store.js';
   import { filterApps } from '../lib/apps.js';
+  import { resolveAppsView, withAppsView } from '../lib/apps-view.js';
   import { addGroup, groupOf, moveGroup, nudgeGroup, nudgeInSection, placeApp, removeGroup, renameGroup, sectionsFor } from '../lib/layout.js';
   import { homeLayout, layoutError, changeLayout, loadLayout } from '../lib/home-layout.js';
   export let apps;
@@ -64,7 +65,9 @@
 
   onMount(loadLayout);
 
-  $: compact = forceCompact || !!$prefs.compactApps;
+  $: compact = forceCompact;
+  // Tela Apps: cards estilo Átrio por padrão, lista se a pessoa escolher; a escolha fica salva.
+  $: view = forceCompact ? 'compact' : resolveAppsView($prefs);
   $: collapsed = new Set($prefs.collapsedGroups ?? []);
   // Recolher vale só fora de Organizar; em Organizar o grupo sempre aparece aberto, para receber arrasto.
   const isFolded = (s) => !organizing && !!s.id && collapsed.has(s.id);
@@ -134,9 +137,12 @@
   </div>
   <button type="button" class="vl-btn vl-btn-sm" aria-pressed={organizing} on:click={() => (organizing = !organizing)}><GripVertical size={14} /> {organizing ? $t('common.done') : $t('grid.organize')}</button>
   {#if $me.data?.role === 'admin'}<button type="button" class="vl-btn vl-btn-sm" on:click={() => shortcutForm.set(true)}><Link2 size={14} /> {$t('grid.newShortcut')}</button>{/if}
-  {#if !forceCompact}  <button type="button" class="vl-btn vl-btn-sm" aria-pressed={!!compact} on:click={() => prefs.update((p) => ({ ...p, compactApps: !p.compactApps }))}>
-    {#if compact}<LayoutGrid size={14} /> Cartões{:else}<List size={14} /> Compacto{/if}
-  </button>{/if}
+  {#if !forceCompact}
+    <div class="view-toggle" role="group" aria-label={$t('grid.view')}>
+      <button type="button" class:active={view === 'cards'} aria-pressed={view === 'cards'} on:click={() => prefs.update((p) => withAppsView(p, 'cards'))}><LayoutGrid size={14} /> {$t('grid.viewCards')}</button>
+      <button type="button" class:active={view === 'lista'} aria-pressed={view === 'lista'} on:click={() => prefs.update((p) => withAppsView(p, 'lista'))}><List size={14} /> {$t('grid.viewList')}</button>
+    </div>
+  {/if}
 </div>
 
 {#if organizing}
@@ -182,13 +188,13 @@
       {/if}
 
       {#if s.shown.length && !isFolded(s)}
-        <div class="grid" class:compact>
+        <div class="grid" class:compact class:cards={view === 'cards'} class:lista={view === 'lista'} class:organizing>
           {#each s.shown as app, i (app.key)}
             {#if organizing}
               <div class="slot" class:dragging={dragKey === app.key} draggable="true" role="group" aria-label={`Card de ${app.name}`}
                 on:dragstart={() => (dragKey = app.key)} on:dragend={() => (dragKey = null)}
                 on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnCard(s, app.key)}>
-                <AppCard {app} {compact} />
+                <AppCard {app} {compact} variant={view === 'cards' ? 'tile' : view === 'lista' ? 'list' : ''} />
                 {#if forceCompact}<button type="button" class="hide-app" aria-label={`Remover ${app.name} do Início`} title="Remover do Início (o app continua instalado)" on:click={() => toggleHidden(app.key)}><Trash2 size={14} /></button>{/if}
                 <div class="move">
                   <select class="vl-input" aria-label={`Grupo de ${app.name}`} value={groupOf($homeLayout, app.key) ?? ''}
@@ -203,7 +209,7 @@
             {:else}
               <div class="hold" role="presentation" on:pointerdown={holdStart} on:pointerup={holdEnd} on:pointerleave={holdEnd}
                 on:pointermove={(e) => e.buttons === 0 && holdEnd()} on:click|capture={swallowAfterHold} on:contextmenu={(e) => openAppMenu(e, app)}>
-                <AppCard {app} {compact} />
+                <AppCard {app} {compact} variant={view === 'cards' ? 'tile' : view === 'lista' ? 'list' : ''} />
               </div>
             {/if}
           {/each}
@@ -246,9 +252,17 @@
   :global(.mobile-shell) .section-head .fold { min-width: 44px; min-height: 44px; justify-content: center; }
   .section-head[draggable="true"] { cursor: grab; }
   .group-actions, .move { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .move .vl-input { flex: 1; min-width: 0; width: auto; }
+  .move .vl-input { flex: 1 1 150px; min-width: 150px; width: auto; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; }
   .grid.compact { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
+  /* Cards estilo Átrio: duas colunas no celular, mais no desktop, sem apertar. */
+  .grid.cards { grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 12px; }
+  .grid.lista { grid-template-columns: 1fr; gap: 8px; }
+  /* Organizar precisa de largura para o campo Grupo não cortar o texto: uma coluna no celular. */
+  .grid.organizing { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+  .view-toggle { display: inline-flex; border: 1px solid var(--vl-border); border-radius: 10px; overflow: hidden; }
+  .view-toggle button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 0; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+  .view-toggle button.active { background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); color: var(--vl-accent-text); font-weight: 600; }
   .hold { display: contents; }
   .hide-app { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; min-width: 30px; min-height: 30px; border-radius: 9px; border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); cursor: pointer; }
   .hide-app:hover { color: var(--vl-red); }
@@ -265,6 +279,7 @@
   :global(.mobile-shell) .tools .vl-input { flex: 1 1 100%; width: auto; min-width: 0; }
   :global(.mobile-shell) .chips { order: 1; flex: 1 1 100%; }
   :global(.mobile-shell) .chip { min-height: 38px; }
+  :global(.mobile-shell) .view-toggle button { min-height: 44px; }
   :global(.mobile-shell) .vl-icon-btn, :global(.mobile-shell) .move .vl-input { min-height: 44px; }
   :global(.mobile-shell) .vl-icon-btn { min-width: 44px; }
 </style>
