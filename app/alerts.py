@@ -273,6 +273,36 @@ def smart_changes(before: dict | None, after: dict) -> tuple[list[str], bool]:
     return changes, worse
 
 
+def smart_save(store, disks: list[dict], now: float) -> bool:
+    """Grava no histórico o que mudou em cada disco com leitura. False se alguma gravação falhou."""
+    saved = True
+    for disk in disks:
+        reading = smart_reading(disk)
+        if not reading:
+            continue
+        key = disk_id(disk)
+        before = store.smart_last(key)
+        if reading != before:
+            changes, worse = smart_changes(before, reading)
+            try:
+                store.save_smart(key, reading, "; ".join(changes), worse, now)
+            except sqlite3.Error as exc:
+                print(f"[historico] não gravou o SMART: {exc}", flush=True)
+                saved = False
+    return saved
+
+
+def smart_readable(disks: list[dict]) -> bool:
+    """Todos os discos deram leitura: nenhum em standby nem com erro. Lista vazia não conta."""
+    return bool(disks) and not any(d["state"] in ("standby", "error") for d in disks)
+
+
+def smart_step(store, disks: list[dict], now: float) -> tuple[list[dict], bool, bool]:
+    """Grava o que mudou e devolve (condições, se todos deram leitura, se gravou tudo)."""
+    saved = smart_save(store, disks, now)
+    return smart_conditions(disks, store.smart_log(), now), smart_readable(disks), saved
+
+
 def smart_conditions(disks: list[dict], log: list[dict], now: float) -> list[dict]:
     """Falha prevista agora ou piora nas últimas 24 horas. log: mudanças, da mais nova para a mais antiga."""
     found = []
