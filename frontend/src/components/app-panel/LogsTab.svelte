@@ -80,7 +80,7 @@
     <button type="button" class="vl-btn vl-btn-sm" aria-pressed={live} on:click={toggleLive}><span class="vl-dot {live ? 'vl-dot-green' : 'vl-dot-amber'}"></span> {live ? 'Ao vivo' : 'Pausado'}</button>
     <button type="button" class="vl-btn vl-btn-sm" on:click={() => { modal = true; wide = false; }}><Maximize2 size={14} /> Abrir em janela</button>
   </div>
-  <LogCopyButtons {name} {query} />
+  <LogCopyButtons {name} {query} visibleText={shown ? shown.join('\n') : ''} />
   {#if error}<p role="alert">Não foi possível ler o log: {error}</p>{/if}
   {#if shown && shown.length}<AiExplain text={`Trecho de log de ${name}:\n${shown.slice(-120).join('\n')}`} label="Explicar este log" />{/if}
   {#if modal}
@@ -114,7 +114,7 @@
         <input class="vl-input" type="search" placeholder="Filtrar linhas" aria-label="Filtrar linhas" bind:value={query} />
         <button type="button" class="vl-btn vl-btn-sm" aria-pressed={live} on:click={toggleLive}><span class="vl-dot {live ? 'vl-dot-green' : 'vl-dot-amber'}"></span> {live ? 'Ao vivo' : 'Pausado'}</button>
       </div>
-      <LogCopyButtons {name} {query} />
+      <LogCopyButtons {name} {query} visibleText={shown ? shown.join('\n') : ''} />
       {#if error}<p role="alert">Não foi possível ler o log: {error}</p>{/if}
       {#if shown}
         <pre bind:this={box} tabindex="0" aria-label={`Log de ${name}`}>{shown.join('\n') || emptyText}</pre>
@@ -129,7 +129,7 @@
   .logs { display: flex; flex-direction: column; gap: 10px; height: 100%; }
   .tools { display: flex; gap: 8px; flex-wrap: wrap; }
   .tools .vl-select, .tools .vl-input { flex: 1 1 140px; width: auto; min-width: 0; }
-  pre { flex: 1; min-height: 160px; margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--vl-border); border-radius: 12px; background: var(--vl-inset); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre { flex: 1; min-height: 160px; margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--vl-border); border-radius: 12px; background: var(--vl-inset); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; }
   p { margin: 0; font-size: 13px; color: var(--vl-red); }
   .inline-note { padding: 24px 12px; font-size: 13px; color: var(--vl-text-muted); text-align: center; border: 1px dashed var(--vl-border); border-radius: 12px; }
 
