@@ -23,6 +23,7 @@ mod calendar_ics;
 mod feeds;
 mod minecraft;
 mod trello;
+mod release_notes;
 mod weather;
 mod remote;
 mod github_release;
@@ -124,6 +125,8 @@ async fn main() {
 
     let app = Router::new()
         .route("/api/health", get(health))
+        .route("/api/ai/status", get(ai_status))
+        .route("/api/ai/test", post(ai_test))
         .route("/api/system", get(system_metrics))
         .route("/api/storage", get(storage))
         .route("/api/containers", get(list_containers))
@@ -150,6 +153,7 @@ async fn main() {
         .route("/api/widgets/:id/minecraft", get(widgets_minecraft))
         .route("/api/widgets/:id/trello", get(widgets_trello))
         .route("/api/widgets/places", get(widgets_places))
+        .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
@@ -208,10 +212,29 @@ async fn require_session(State(st): State<AppState>, mut req: Request, next: Nex
     next.run(req).await
 }
 
+/// Só administrador. A chave nunca sai desta rota.
+async fn ai_status(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    Json(ai::status_json(&ai::AiConfig::from_env())).into_response()
+}
+
+/// Só administrador. Testa a conexão listando os modelos. Erros não incluem a chave.
+async fn ai_test(State(st): State<AppState>, Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    match ai::check(&st.http, &ai::AiConfig::from_env()).await {
+        Ok(modelos) => Json(json!({"ok": true, "modelos": modelos})).into_response(),
+        Err(motivo) => Json(json!({"ok": false, "motivo": motivo})).into_response(),
+    }
+}
+
 async fn health(State(st): State<AppState>) -> impl IntoResponse {
     Json(json!({
         "status": "ok",
-        "version": env!("CARGO_PKG_VERSION"),
+        "version": release_notes::app_version(),
         "backend": "rust",
         "domain": st.cfg.domain,
         "catalog_count": st.catalog.apps.len(),
@@ -608,6 +631,10 @@ async fn widgets_weather(State(st): State<AppState>, Extension(user): Extension<
         Ok(view) => Json(view).into_response(),
         Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
     }
+}
+
+async fn host_release_notes(State(st): State<AppState>) -> Response {
+    Json(release_notes::view(&st.http).await).into_response()
 }
 
 async fn proxy_fallback(State(st): State<AppState>, req: Request) -> Response {

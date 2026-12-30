@@ -1,0 +1,77 @@
+[
+ {
+  "nome": "loopback",
+  "url": "http://127.0.0.1/x",
+  "erro": "Esse endereço aponta para a rede interna do servidor, e isso não é permitido."
+ },
+ {
+  "nome": "metadados_nuvem",
+  "url": "http://169.254.169.254/latest/",
+  "erro": "Esse endereço aponta para a rede interna do servidor, e isso não é permitido."
+ },
+ {
+  "nome": "loopback_ipv6",
+  "url": "http://[::1]/",
+  "erro": "Esse endereço aponta para a rede interna do servidor, e isso não é permitido."
+ },
+ {
+  "nome": "link_local_ipv6",
+  "url": "http://[fe80::1]/",
+  "erro": "Esse endereço aponta para a rede interna do servidor, e isso não é permitido."
+ },
+ {
+  "nome": "mapeado_loopback",
+  "url": "http://[::ffff:127.0.0.1]/",
+  "erro": "Esse endereço aponta para a rede interna do servidor, e isso não é permitido."
+ },
+ {
+  "nome": "docker_bridge",
+  "url": "http://172.18.0.5:5432/",
+  "erro": "Esse endereço aponta para a rede interna do servidor, e isso não é permitido."
+ },
+ {
+  "nome": "nao_especificado",
+  "url": "http://0.0.0.0/",
+  "erro": "Esse endereço aponta para a rede interna do servidor, e isso não é permitido."
+ },
+ {
+  "nome": "multicast",
+  "url": "http://224.0.0.1/",
+  "erro": "Esse endereço aponta para a rede interna do servidor, e isso não é permitido."
+ },
+ {
+  "nome": "lan_192_168",
+  "url": "http://192.168.1.20/cal.ics",
+  "ok": true
+ },
+ {
+  "nome": "lan_10",
+  "url": "http://10.0.0.7/feed",
+  "ok": true
+ },
+ {
+  "nome": "lan_ula_ipv6",
+  "url": "http://[fd00::5]/",
+  "ok": true
+ },
+ {
+  "nome": "cgnat_tailscale",
+  "url": "http://100.100.1.2/",
+  "ok": true
+ },
+ {
+  "nome": "publico",
+  "url": "https://8.8.8.8/feed.xml",
+  "ok": true
+ },
+ {
+  "nome": "esquema_ftp",
+  "url": "ftp://8.8.8.8/",
+  "erro": "Use um endereço que comece com http:// ou https://."
+ },
+ {
+  "nome": "credencial",
+  "url": "https://user:senha@8.8.8.8/",
+  "erro": "Endereços com usuário e senha não são aceitos."
+ }
+]

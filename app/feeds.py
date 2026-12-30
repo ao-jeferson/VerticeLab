@@ -12,6 +12,8 @@ from email.utils import parsedate_to_datetime
 
 import httpx
 
+import safe_fetch
+
 FRESH = 15 * 60
 USABLE = 6 * 3600  # sem resposta do site, a última leitura ainda serve por este tempo
 MAX_BYTES = 1_000_000
@@ -94,17 +96,12 @@ def _view(body: bytes, kind: str) -> dict:
 
 
 async def fetch(url: str) -> tuple[bytes, str]:
+    """Busca com bloqueio de rede interna (safe_fetch). Endereço recusado e rede caída viram FeedError."""
     try:
-        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, max_redirects=3) as client:
-            async with client.stream("GET", url, headers={"Accept": "application/rss+xml, application/atom+xml, application/feed+json, */*;q=0.1"}) as r:
-                r.raise_for_status()
-                chunks, size = [], 0
-                async for chunk in r.aiter_bytes():
-                    size += len(chunk)
-                    if size > MAX_BYTES:
-                        raise FeedError("O feed é grande demais (mais de 1 MB).")
-                    chunks.append(chunk)
-                return b"".join(chunks), r.headers.get("content-type", "")
+        return await safe_fetch.fetch_checked(url, max_bytes=MAX_BYTES, too_big="O feed é grande demais (mais de 1 MB).",
+                                              headers={"Accept": "application/rss+xml, application/atom+xml, application/feed+json, */*;q=0.1"})
+    except safe_fetch.UnsafeAddress as exc:
+        raise FeedError(str(exc)) from exc
     except httpx.HTTPError as exc:
         raise FeedError("O site do feed não respondeu. Confira o endereço e a internet do servidor.") from exc
 

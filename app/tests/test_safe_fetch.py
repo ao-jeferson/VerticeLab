@@ -20,8 +20,9 @@ def _resolve(ip):
 
 class CheckUrlTest(unittest.TestCase):
     def test_recusa_rede_interna_por_endereco_literal(self):
-        for url in ("http://127.0.0.1/x", "http://10.0.0.5/", "http://192.168.1.1/", "http://169.254.169.254/latest/",
-                    "http://[::1]/", "http://172.16.0.9/", "http://0.0.0.0/"):
+        for url in ("http://127.0.0.1/x", "http://169.254.169.254/latest/", "http://[::1]/", "http://[fe80::1]/",
+                    "http://[::ffff:127.0.0.1]/", "http://172.16.0.9/", "http://172.18.0.5:5432/", "http://0.0.0.0/",
+                    "http://224.0.0.1/"):
             with self.subTest(url=url), self.assertRaises(safe_fetch.UnsafeAddress):
                 safe_fetch.check_url(url)
 
@@ -34,6 +35,11 @@ class CheckUrlTest(unittest.TestCase):
         for url in ("file:///etc/passwd", "ftp://8.8.8.8/", "https://user:senha@8.8.8.8/"):
             with self.subTest(url=url), self.assertRaises(safe_fetch.UnsafeAddress):
                 safe_fetch.check_url(url)
+
+    def test_aceita_rede_local_da_casa(self):
+        for url in ("http://10.0.0.5/cal.ics", "http://192.168.1.1/feed", "http://[fd00::5]/", "http://100.100.1.2/"):
+            with self.subTest(url=url):
+                self.assertEqual(safe_fetch.check_url(url), url)
 
     def test_aceita_endereco_publico(self):
         self.assertEqual(safe_fetch.check_url("https://8.8.8.8/feed.xml"), "https://8.8.8.8/feed.xml")

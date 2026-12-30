@@ -67,7 +67,8 @@ def releases(lista: list[dict]) -> dict[str, dict]:
     return out
 
 
-def _build() -> dict:
+def _fetch() -> tuple[list[dict], dict[str, dict], list[str]]:
+    """Lê o CHANGELOG e as releases. Falhas viram mensagens, sem derrubar a resposta."""
     erros = []
     secoes: list[dict] = []
     try:
@@ -79,7 +80,11 @@ def _build() -> dict:
         publicadas = releases(json.loads(_get(RELEASES_URL)))
     except (OSError, ValueError) as exc:
         erros.append(f"não consegui ler as releases do GitHub: {exc}")
+    return secoes, publicadas, erros
 
+
+def montar(secoes: list[dict], publicadas: dict[str, dict], erros: list[str], versao: str = VERSION) -> dict:
+    """Junta CHANGELOG e releases numa resposta só. Pura: não lê rede."""
     versoes: list[dict] = []
     vistas = set()
     for item in secoes:
@@ -97,10 +102,15 @@ def _build() -> dict:
 
     versoes = [v for v in versoes if v["proxima"] or v["texto"]]
     versoes.sort(key=lambda v: (not v["proxima"], tuple(-x for x in _key(v["tag"]))))
-    instalada = f"v{VERSION}"
+    instalada = f"v{versao}"
     for v in versoes:
         v["instalada"] = v["tag"] == instalada and not v["proxima"]
-    return {"versao": VERSION, "versoes": versoes, "erro": "; ".join(erros)}
+    return {"versao": versao, "versoes": versoes, "erro": "; ".join(erros)}
+
+
+def _build() -> dict:
+    secoes, publicadas, erros = _fetch()
+    return montar(secoes, publicadas, erros)
 
 
 def view() -> dict:
