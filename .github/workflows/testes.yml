@@ -26,6 +26,20 @@ jobs:
           VERTICELAB_AUTH_FILE: ${{ runner.temp }}/verticelab/auth.json
           VERTICELAB_SESSIONS_FILE: ${{ runner.temp }}/verticelab/sessions.json
 
+  rust:
+    name: Testes do backend (Rust)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-rs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend-rs
+      - run: cargo test --locked
+
   frontend:
     name: Testes e build do painel (frontend)
     runs-on: ubuntu-latest
