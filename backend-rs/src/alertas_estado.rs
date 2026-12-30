@@ -1,0 +1,310 @@
+//! Estado dos alertas e o laço de avaliação, iguais a app/alerts.py (Tracker) e ao banco de app/history.py.
+//! Usa o mesmo arquivo SQLite (tabela alerts): um lado pode assumir do outro sem reenviar aviso aberto.
+//! tests/fixtures/laco_alertas_casos.json vem de tests/gerar_laco_alertas.py (o Tracker do Python rodando de verdade).
+
+use crate::alertas;
+use rusqlite::{params, Connection, OptionalExtension};
+use serde_json::Value;
+use std::{collections::BTreeMap, collections::HashMap, path::Path};
+
+const HOUR: f64 = 3600.0;
+/// Mesmo trecho do _SCHEMA de app/history.py que cuida dos alertas.
+pub const SCHEMA_ALERTAS: &str = "
+CREATE TABLE IF NOT EXISTS alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    app TEXT NOT NULL,
+    text TEXT NOT NULL,
+    started INTEGER NOT NULL,
+    ended INTEGER,
+    notified INTEGER,
+    hidden INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS alerts_key ON alerts (key, notified);
+";
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cond {
+    pub key: String,
+    pub kind: String,
+    pub app: String,
+    pub text: String,
+}
+
+impl Cond {
+    pub fn from_value(v: &Value) -> Cond {
+        let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
+        Cond { key: s("key"), kind: s("kind"), app: s("app"), text: s("text") }
+    }
+}
+
+pub struct Store {
+    conn: Connection,
+}
+
+impl Store {
+    pub fn open(path: &Path) -> rusqlite::Result<Store> {
+        let conn = Connection::open(path)?;
+        Store::prepare(conn)
+    }
+
+    pub fn open_memory() -> rusqlite::Result<Store> {
+        Store::prepare(Connection::open_in_memory()?)
+    }
+
+    fn prepare(conn: Connection) -> rusqlite::Result<Store> {
+        // Mesmos PRAGMAs do Python: WAL para os dois lados conviverem no mesmo arquivo.
+        conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;")?;
+        conn.execute_batch(SCHEMA_ALERTAS)?;
+        Ok(Store { conn })
+    }
+
+    /// Alertas abertos: (id, key, started, notified, hidden).
+    pub fn open_alerts(&self) -> rusqlite::Result<Vec<(i64, String, f64, Option<f64>, bool)>> {
+        let mut q = self
+            .conn
+            .prepare("SELECT id, key, started, notified, hidden FROM alerts WHERE ended IS NULL ORDER BY id")?;
+        let rows = q.query_map([], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, i64>(2)? as f64,
+                r.get::<_, Option<i64>>(3)?.map(|n| n as f64),
+                r.get::<_, i64>(4)? != 0,
+            ))
+        })?;
+        rows.collect()
+    }
+
+    pub fn open_alert(&self, c: &Cond, started: f64) -> rusqlite::Result<i64> {
+        self.conn.query_row(
+            "INSERT INTO alerts (key, kind, app, text, started) VALUES (?1, ?2, ?3, ?4, ?5) RETURNING id",
+            params![c.key, c.kind, c.app, c.text, started as i64],
+            |r| r.get(0),
+        )
+    }
+
+    pub fn update_alert(&self, id: i64, text: &str) -> rusqlite::Result<()> {
+        self.conn
+            .execute("UPDATE alerts SET text = ?1 WHERE id = ?2 AND text <> ?1", params![text, id])
+            .map(|_| ())
+    }
+
+    pub fn close_alert(&self, id: i64, ended: f64) -> rusqlite::Result<()> {
+        self.conn
+            .execute("UPDATE alerts SET ended = ?1 WHERE id = ?2", params![ended as i64, id])
+            .map(|_| ())
+    }
+
+    pub fn last_notified(&self, key: &str) -> rusqlite::Result<Option<f64>> {
+        let at: Option<Option<i64>> = self
+            .conn
+            .query_row("SELECT max(notified) FROM alerts WHERE key = ?1", params![key], |r| r.get(0))
+            .optional()?;
+        Ok(at.flatten().map(|n| n as f64))
+    }
+
+    pub fn mark_notified(&self, id: i64, now: f64) -> rusqlite::Result<()> {
+        self.conn
+            .execute("UPDATE alerts SET notified = ?1 WHERE id = ?2", params![now as i64, id])
+            .map(|_| ())
+    }
+
+    /// None esconde todos; Some(ids) só esses. A linha fica até vencer.
+    pub fn hide_alerts(&self, ids: Option<&[i64]>) -> rusqlite::Result<()> {
+        match ids {
+            None => self.conn.execute("UPDATE alerts SET hidden = 1 WHERE hidden = 0", []).map(|_| ()),
+            Some(ids) => {
+                for id in ids {
+                    self.conn.execute("UPDATE alerts SET hidden = 1 WHERE id = ?1", params![id])?;
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
+#[derive(Clone)]
+struct Item {
+    since: f64,
+    seen: f64,
+    alert: bool,
+    id: Option<i64>,
+    sent: Option<f64>,
+    hidden: bool,
+}
+
+fn grava<T>(res: rusqlite::Result<T>) -> Option<T> {
+    match res {
+        Ok(v) => Some(v),
+        Err(e) => {
+            eprintln!("[alertas] não gravou no histórico: {e}");
+            None
+        }
+    }
+}
+
+pub struct Tracker {
+    store: Store,
+    open: BTreeMap<String, Item>,
+    last_sent: HashMap<String, f64>,
+}
+
+impl Tracker {
+    pub fn new(store: Store, now: f64) -> Tracker {
+        let open = store
+            .open_alerts()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(id, key, started, notified, hidden)| {
+                (key, Item { since: started, seen: now, alert: true, id: Some(id), sent: notified, hidden })
+            })
+            .collect();
+        Tracker { store, open, last_sent: HashMap::new() }
+    }
+
+    /// Registra o que mudou e devolve os alertas a enviar agora. Quem envia chama mark_sent.
+    pub fn step(&mut self, conditions: &[Cond], settings: &Value, now: f64, unread: &[&str]) -> Vec<Cond> {
+        let wait = settings["wait_minutes"].as_f64().unwrap_or(0.0) * 60.0;
+        // Como dict do Python: chave na ordem da primeira aparição, valor da última.
+        let mut order: Vec<&str> = Vec::new();
+        let mut current: HashMap<&str, &Cond> = HashMap::new();
+        for c in conditions {
+            if !current.contains_key(c.key.as_str()) {
+                order.push(c.key.as_str());
+            }
+            current.insert(c.key.as_str(), c);
+        }
+        for key in &order {
+            let c = current[key];
+            let item = self.open.entry((*key).to_string()).or_insert(Item {
+                since: now,
+                seen: now,
+                alert: false,
+                id: None,
+                sent: None,
+                hidden: false,
+            });
+            item.seen = now;
+            item.alert = item.alert || now - item.since >= wait || c.kind == "smart" || c.kind == "backup";
+            if let Some(id) = item.id {
+                grava(self.store.update_alert(id, &c.text));
+            } else if item.alert {
+                item.id = grava(self.store.open_alert(c, item.since));
+                if let (Some(id), Some(sent)) = (item.id, item.sent) {
+                    grava(self.store.mark_notified(id, sent));
+                }
+                if let (Some(id), true) = (item.id, item.hidden) {
+                    grava(self.store.hide_alerts(Some(&[id])));
+                }
+            }
+        }
+        let keys: Vec<String> = self.open.keys().cloned().collect();
+        for key in keys {
+            let item = self.open[&key].clone();
+            let kind = key.split(':').next().unwrap_or("");
+            if unread.contains(&kind) {
+                self.open.get_mut(&key).unwrap().seen = now;
+            } else if !current.contains_key(key.as_str()) && now - item.seen >= wait {
+                if let Some(id) = item.id {
+                    grava(self.store.close_alert(id, item.seen));
+                }
+                self.open.remove(&key);
+            }
+        }
+
+        if alertas::is_quiet(&settings["quiet"], now) {
+            return Vec::new();
+        }
+        let repeat = settings["repeat_hours"].as_f64().unwrap_or(0.0) * HOUR;
+        let mut send = Vec::new();
+        for key in &order {
+            let item = &self.open[*key];
+            if !item.alert || item.sent.is_some() || item.hidden {
+                continue;
+            }
+            let ultimo_banco = grava(self.store.last_notified(key)).flatten().unwrap_or(0.0);
+            let last = self.last_sent.get(*key).copied().unwrap_or(0.0).max(ultimo_banco);
+            if last != 0.0 && now - last < repeat {
+                continue;
+            }
+            send.push(current[key].clone());
+        }
+        send
+    }
+
+    pub fn mark_sent(&mut self, sent: &[Cond], now: f64) {
+        for c in sent {
+            if let Some(item) = self.open.get_mut(&c.key) {
+                item.sent = Some(now);
+                self.last_sent.insert(c.key.clone(), now);
+                if let Some(id) = item.id {
+                    grava(self.store.mark_notified(id, now));
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// Lê a linha do tempo, roda em um banco novo (ou no banco copiado no handover) e compara os envios.
+    fn roda(store: Store, rodadas: &[Value], inicio: usize, t0: f64, settings: &Value, envios: &[Value]) {
+        let mut tracker = Tracker::new(store, t0 + 60.0 * inicio as f64);
+        for (i, rodada) in rodadas.iter().enumerate().skip(inicio) {
+            let now = t0 + 60.0 * i as f64;
+            let conds: Vec<Cond> = rodada["condicoes"].as_array().unwrap().iter().map(Cond::from_value).collect();
+            let unread: Vec<&str> = rodada["unread"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+            let send = tracker.step(&conds, settings, now, &unread);
+            if !send.is_empty() {
+                tracker.mark_sent(&send, now);
+            }
+            let chaves: Vec<String> = send.iter().map(|c| c.key.clone()).collect();
+            let esperado: Vec<String> = envios[i].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+            assert_eq!(chaves, esperado, "rodada {i}");
+        }
+    }
+
+    fn fixture() -> Value {
+        serde_json::from_str(include_str!("../../tests/fixtures/laco_alertas_casos.json")).unwrap()
+    }
+
+    #[test]
+    fn mesmos_envios_do_python_em_toda_a_linha_do_tempo() {
+        let f = fixture();
+        let store = Store::open_memory().unwrap();
+        roda(store, f["rodadas"].as_array().unwrap(), 0, f["t0"].as_f64().unwrap(), &f["settings"], f["envios"].as_array().unwrap());
+    }
+
+    #[test]
+    fn assume_o_banco_do_python_no_meio_de_um_alerta_sem_reenviar() {
+        let f = fixture();
+        let dir = std::env::temp_dir().join(format!("verticelab-laco-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let caminho = dir.join("history.db");
+        let snapshot = base64_decode(f["banco_na_rodada_handover"].as_str().unwrap());
+        std::fs::write(&caminho, snapshot).unwrap();
+        let handover = f["handover"].as_u64().unwrap() as usize;
+        let store = Store::open(&caminho).unwrap();
+        roda(store, f["rodadas"].as_array().unwrap(), handover + 1, f["t0"].as_f64().unwrap(), &f["settings"], f["envios"].as_array().unwrap());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    fn base64_decode(texto: &str) -> Vec<u8> {
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        STANDARD.decode(texto).unwrap()
+    }
+
+    #[test]
+    fn quiet_sem_envio_e_wait_zero_envia_na_hora() {
+        let settings = json!({"wait_minutes": 0, "repeat_hours": 6, "quiet": {"enabled": false, "start": "22:00", "end": "07:00", "timezone": "UTC"}});
+        let mut tracker = Tracker::new(Store::open_memory().unwrap(), 0.0);
+        let c = Cond { key: "smart:X".into(), kind: "smart".into(), app: "".into(), text: "falha".into() };
+        let send = tracker.step(&[c.clone()], &settings, 0.0, &[]);
+        assert_eq!(send, vec![c]);
+    }
+}

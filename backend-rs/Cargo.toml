@@ -26,6 +26,7 @@ p256 = { version = "0.13", features = ["ecdh", "ecdsa", "pem", "pkcs8"] }
 aes-gcm = "0.10"
 hkdf = "0.12"
 rumqttc = "0.24"
+rusqlite = { version = "0.32", features = ["bundled"] }
 
 [dev-dependencies]
 hex = "0.4"

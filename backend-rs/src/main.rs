@@ -21,6 +21,7 @@ mod networks;
 mod home_widgets;
 mod avaliador;
 mod alertas;
+mod alertas_estado;
 mod notify;
 mod webpush;
 mod calendar_ics;
