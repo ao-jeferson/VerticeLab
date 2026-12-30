@@ -22,6 +22,7 @@ mod home_widgets;
 mod avaliador;
 mod alertas;
 mod notify;
+mod webpush;
 mod calendar_ics;
 mod feeds;
 mod minecraft;
