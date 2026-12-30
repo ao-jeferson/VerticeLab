@@ -46,6 +46,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend-rs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - run: cargo test --locked
       - name: Auxiliar da leitura do host com Docker de verdade
         run: |
@@ -84,6 +87,28 @@ jobs:
           COMPARA_SMART="$RUNNER_TEMP/rust_smart.json" cargo test --locked smart_dos_discos_ao_vivo -- --ignored
           python3 ../tests/comparar_smart_ao_vivo.py > "$RUNNER_TEMP/py_smart.json"
           python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', a)" "$RUNNER_TEMP/py_smart.json" "$RUNNER_TEMP/rust_smart.json"
+      - name: Rotas do Traefik e backups ao vivo, Rust e Python
+        env:
+          VERTICELAB_DATA_DIR: ${{ runner.temp }}/verticelab
+          VERTICELAB_AUTH_FILE: ${{ runner.temp }}/verticelab/auth.json
+          VERTICELAB_SESSIONS_FILE: ${{ runner.temp }}/verticelab/sessions.json
+        run: |
+          mkdir -p "$RUNNER_TEMP/verticelab" "$RUNNER_TEMP/backups"
+          pip install -q -r ../app/requirements.txt
+          python3 ../tests/servidor_traefik_falso.py 18080 &
+          sleep 1
+          COMPARA_ROTAS="$RUNNER_TEMP/rust_rotas.json" cargo test --locked rotas_ao_vivo -- --ignored
+          python3 ../tests/comparar_rotas_ao_vivo.py > "$RUNNER_TEMP/py_rotas.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', len(a['routes']), 'rotas')" "$RUNNER_TEMP/py_rotas.json" "$RUNNER_TEMP/rust_rotas.json"
+          cat > "$RUNNER_TEMP/backups/app-backups.json" <<'EOF'
+          {"apps": {"wiki": {"frequency": "daily", "last": {"state": "failed", "message": "disco cheio"}},
+                    "db": {"frequency": "weekly", "last": {"state": "warning", "message": "incompleto"}},
+                    "sem": {"frequency": "off", "last": {"state": "failed", "message": "x"}},
+                    "ok": {"frequency": "daily", "last": {"state": "ok", "message": ""}}}}
+          EOF
+          BACKUP_ESTADO="$RUNNER_TEMP/backups/app-backups.json" COMPARA_BACKUP="$RUNNER_TEMP/rust_bk.json" cargo test --locked backup_estado_ao_vivo -- --ignored
+          BACKUP_ESTADO="$RUNNER_TEMP/backups/app-backups.json" python3 ../tests/comparar_backup_ao_vivo.py > "$RUNNER_TEMP/py_bk.json"
+          python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a==b, (a,b); print('iguais:', len(a), 'alertas')" "$RUNNER_TEMP/py_bk.json" "$RUNNER_TEMP/rust_bk.json"
 
   frontend:
     name: Testes e build do painel (frontend)
