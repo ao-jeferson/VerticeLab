@@ -17,6 +17,8 @@ mod networks;
 #[allow(dead_code)] // a rota /api/widgets/{id}/rates ainda não está ligada
 #[allow(dead_code)] // a rota do widget do GitHub ainda não está ligada
 mod github_release;
+#[allow(dead_code)] // a rota do Uptime Kuma ainda não está ligada
+mod uptime_kuma;
 mod rates;
 mod publish;
 mod shortcuts;
