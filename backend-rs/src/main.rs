@@ -17,6 +17,8 @@ mod docker;
 mod networks;
 #[allow(dead_code)] // a rota /api/widgets/{id}/rates ainda não está ligada
 #[allow(dead_code)] // a rota do widget do GitHub ainda não está ligada
+#[allow(dead_code)] // o armazenamento ainda não está ligado às rotas (passo 3)
+mod home_widgets;
 mod github_release;
 #[allow(dead_code)] // a rota do Uptime Kuma ainda não está ligada
 mod uptime_kuma;
