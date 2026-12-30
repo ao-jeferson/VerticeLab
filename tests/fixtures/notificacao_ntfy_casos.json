@@ -1,0 +1,162 @@
+[
+ {
+  "nome": "envio sem token",
+  "cfg": {
+   "enabled": true,
+   "server": "https://ntfy.exemplo.lan/",
+   "topic": "alertas",
+   "token": ""
+  },
+  "texto": "Disco sda1 em 91% de uso (/)",
+  "status": 200,
+  "esperado": {
+   "url": "https://ntfy.exemplo.lan",
+   "json": {
+    "topic": "alertas",
+    "title": "VerticeLab",
+    "message": "Disco sda1 em 91% de uso (/)",
+    "tags": [
+     "warning"
+    ]
+   },
+   "headers": {}
+  }
+ },
+ {
+  "nome": "envio com token",
+  "cfg": {
+   "enabled": true,
+   "server": "https://ntfy.exemplo.lan",
+   "topic": "casa_1",
+   "token": "tk-teste"
+  },
+  "texto": "Processador a 82,5 °C",
+  "status": 200,
+  "esperado": {
+   "url": "https://ntfy.exemplo.lan",
+   "json": {
+    "topic": "casa_1",
+    "title": "VerticeLab",
+    "message": "Processador a 82,5 °C",
+    "tags": [
+     "warning"
+    ]
+   },
+   "headers": {
+    "Authorization": "Bearer tk-teste"
+   }
+  }
+ },
+ {
+  "nome": "token recusado",
+  "cfg": {
+   "enabled": true,
+   "server": "https://ntfy.exemplo.lan",
+   "topic": "casa",
+   "token": "x"
+  },
+  "texto": "Memória em 95% de uso",
+  "status": 401,
+  "esperado": {
+   "erro": "ntfy respondeu HTTP 401 (token recusado)",
+   "url": "https://ntfy.exemplo.lan",
+   "json": {
+    "topic": "casa",
+    "title": "VerticeLab",
+    "message": "Memória em 95% de uso",
+    "tags": [
+     "warning"
+    ]
+   },
+   "headers": {
+    "Authorization": "Bearer x"
+   }
+  }
+ },
+ {
+  "nome": "sem permissão",
+  "cfg": {
+   "enabled": true,
+   "server": "https://ntfy.exemplo.lan",
+   "topic": "casa",
+   "token": ""
+  },
+  "texto": "x",
+  "status": 403,
+  "esperado": {
+   "erro": "ntfy respondeu HTTP 403 (sem permissão para o tópico)",
+   "url": "https://ntfy.exemplo.lan",
+   "json": {
+    "topic": "casa",
+    "title": "VerticeLab",
+    "message": "x",
+    "tags": [
+     "warning"
+    ]
+   },
+   "headers": {}
+  }
+ },
+ {
+  "nome": "limite de envios",
+  "cfg": {
+   "enabled": true,
+   "server": "https://ntfy.exemplo.lan",
+   "topic": "casa",
+   "token": ""
+  },
+  "texto": "x",
+  "status": 429,
+  "esperado": {
+   "erro": "ntfy respondeu HTTP 429 (limite de envios atingido)",
+   "url": "https://ntfy.exemplo.lan",
+   "json": {
+    "topic": "casa",
+    "title": "VerticeLab",
+    "message": "x",
+    "tags": [
+     "warning"
+    ]
+   },
+   "headers": {}
+  }
+ },
+ {
+  "nome": "erro sem motivo",
+  "cfg": {
+   "enabled": true,
+   "server": "https://ntfy.exemplo.lan",
+   "topic": "casa",
+   "token": ""
+  },
+  "texto": "x",
+  "status": 500,
+  "esperado": {
+   "erro": "ntfy respondeu HTTP 500",
+   "url": "https://ntfy.exemplo.lan",
+   "json": {
+    "topic": "casa",
+    "title": "VerticeLab",
+    "message": "x",
+    "tags": [
+     "warning"
+    ]
+   },
+   "headers": {}
+  }
+ },
+ {
+  "nome": "sem tópico",
+  "cfg": {
+   "enabled": true,
+   "server": "https://ntfy.exemplo.lan",
+   "topic": "",
+   "token": ""
+  },
+  "texto": "x",
+  "status": 200,
+  "esperado": {
+   "erro": "ntfy sem tópico."
+  }
+ }
+]
