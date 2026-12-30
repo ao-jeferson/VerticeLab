@@ -28,6 +28,7 @@ mod alertas_host;
 mod alertas_backup;
 mod alertas_config;
 mod alertas_envio;
+mod alertas_laco;
 mod discos_host;
 mod auxiliar_host;
 mod notify;
@@ -124,6 +125,19 @@ async fn main() {
         println!("[alertas] avaliados pelo Rust (VERTICELAB_AVALIADOR_ALERTAS)");
     }
     let data_dir = env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab");
+    if avaliador::rust_avalia() {
+        let erro = alertas_laco::inicia(
+            PathBuf::from(&data_dir),
+            PathBuf::from(env_or("HOST_PROC", "/proc")),
+            PathBuf::from("/sys"),
+            env_or("TRAEFIK_API_URL", "http://verticelab-traefik:8080"),
+            env_or("DOMAIN", "seudominio.com"),
+        )
+        .await;
+        if let Err(e) = erro {
+            println!("[alertas] laço não iniciou: {e}");
+        }
+    }
     let auth = Arc::new(Auth::new(
         PathBuf::from(env_or("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json")),
         PathBuf::from(env_or("VERTICELAB_SESSIONS_FILE", "/var/lib/verticelab/sessions.json")),

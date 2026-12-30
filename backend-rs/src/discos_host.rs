@@ -122,7 +122,7 @@ fn nomes_de_bloco(sys: &Path, majmin: &str, origem: &str) -> Vec<String> {
 }
 
 /// Como `re.sub(r"\\(\d{3})", ...)` do mountinfo: \040 vira espaço. Trabalha em caracteres, para não cortar acentos.
-fn desescapa(s: &str) -> String {
+pub(crate) fn desescapa(s: &str) -> String {
     let cs: Vec<char> = s.chars().collect();
     let mut out = String::new();
     let mut i = 0;
