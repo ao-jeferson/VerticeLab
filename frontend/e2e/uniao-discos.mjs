@@ -109,6 +109,16 @@ async function scenario(name, viewport, prefix) {
   await panel.getByRole('button', { name: 'Conferir plano' }).click();
   await panel.getByText('Vai unir').waitFor();
   await panel.screenshot({ path: join(shots, `${prefix}-plano.png`) });
+  const confirmar = panel.getByRole('button', { name: 'Unir volumes' });
+  await confirmar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  if (viewport.width < 768) {
+    // No celular a navegação é uma barra fixa embaixo: o botão de unir tem de ficar acima dela.
+    const barra = await page.getByRole('button', { name: 'Mais' }).last().boundingBox();
+    const botao = await confirmar.boundingBox();
+    assert.ok(botao.y + botao.height < barra.y, 'o botão de unir fica acima da barra de navegação');
+  }
+  await page.screenshot({ path: join(shots, `${prefix}-fim-do-plano.png`) });
 
   await panel.getByRole('button', { name: 'Unir volumes' }).click();
   const dialog = page.getByRole('dialog');
