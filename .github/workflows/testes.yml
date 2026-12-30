@@ -47,6 +47,10 @@ jobs:
         with:
           workspaces: backend-rs
       - run: cargo test --locked
+      - name: Auxiliar da leitura do host com Docker de verdade
+        run: |
+          docker pull alpine:3.20
+          cargo test --locked auxiliar -- --ignored --test-threads=1
 
   frontend:
     name: Testes e build do painel (frontend)

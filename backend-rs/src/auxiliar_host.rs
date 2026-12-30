@@ -2,9 +2,151 @@
 //! Só monta a configuração (sem Docker): o fixture tests/fixtures/auxiliar_host_casos.json, gerado
 //! pelo Python com o Docker simulado, prova que as duas pontas pedem o mesmo container.
 
+use bollard::{
+    container::{Config, CreateContainerOptions, LogOutput, LogsOptions, RemoveContainerOptions, WaitContainerOptions},
+    errors::Error as DockerError,
+    models::{DeviceMapping, HostConfig},
+    Docker,
+};
+use futures_util::StreamExt;
 use serde_json::{json, Value};
+use std::{collections::HashMap, sync::OnceLock, time::Duration};
 
 pub const LABEL: &str = "verticelab.helper";
+/// Container do painel de onde vem a imagem do auxiliar (igual a host_helper.UI_CONTAINER).
+pub const UI_CONTAINER: &str = "verticelab-ui";
+
+/// Identifica os auxiliares deste processo, como host_helper.OWNER.
+fn dono_do_processo() -> &'static str {
+    static DONO: OnceLock<String> = OnceLock::new();
+    DONO.get_or_init(|| format!("{:032x}", rand::random::<u128>()))
+}
+
+#[derive(Debug)]
+pub struct Saida {
+    pub codigo: i64,
+    pub stdout: String,
+    pub stderr: String,
+}
+
+fn texto_lista(v: &Value) -> Option<Vec<String>> {
+    v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+}
+
+/// Converte a configuração de configura_uso/configura_smartctl no que o bollard recebe. Mesmas travas do Python.
+fn monta_config(imagem: &str, cfg: &Value) -> Config<String> {
+    let binds: Vec<String> = cfg["volumes"]
+        .as_object()
+        .map(|o| {
+            o.iter()
+                .map(|(origem, alvo)| {
+                    format!("{origem}:{}:{}", alvo["bind"].as_str().unwrap_or(""), alvo["mode"].as_str().unwrap_or("ro"))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let devices: Vec<DeviceMapping> = cfg["devices"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|d| d.as_str())
+                .filter_map(|d| {
+                    let mut partes = d.split(':');
+                    Some(DeviceMapping {
+                        path_on_host: Some(partes.next()?.to_string()),
+                        path_in_container: Some(partes.next()?.to_string()),
+                        cgroup_permissions: Some(partes.next()?.to_string()),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let hospedagem = HostConfig {
+        network_mode: cfg["network_mode"].as_str().map(String::from),
+        readonly_rootfs: cfg["read_only"].as_bool(),
+        security_opt: texto_lista(&cfg["security_opt"]),
+        cap_drop: texto_lista(&cfg["cap_drop"]),
+        cap_add: texto_lista(&cfg["cap_add"]),
+        devices: Some(devices),
+        binds: Some(binds),
+        privileged: Some(false),
+        ..Default::default()
+    };
+    let mut labels = HashMap::new();
+    labels.insert(LABEL.to_string(), dono_do_processo().to_string());
+    Config {
+        image: Some(imagem.to_string()),
+        entrypoint: texto_lista(&cfg["entrypoint"]),
+        cmd: texto_lista(&cfg["command"]),
+        labels: Some(labels),
+        host_config: Some(hospedagem),
+        ..Default::default()
+    }
+}
+
+/// Imagem do próprio painel: o auxiliar usa a mesma versão do código em execução.
+pub async fn imagem_do_painel(docker: &Docker) -> Result<String, String> {
+    docker
+        .inspect_container(UI_CONTAINER, None)
+        .await
+        .map_err(|e| format!("painel sem container: {e}"))?
+        .image
+        .ok_or_else(|| "painel sem imagem".to_string())
+}
+
+async fn registro(docker: &Docker, nome: &str, stdout: bool) -> String {
+    let mut fluxo = docker.logs(
+        nome,
+        Some(LogsOptions::<String> { stdout, stderr: !stdout, follow: false, ..Default::default() }),
+    );
+    let mut bytes = Vec::new();
+    while let Some(Ok(linha)) = fluxo.next().await {
+        match linha {
+            LogOutput::StdOut { message } if stdout => bytes.extend_from_slice(&message),
+            LogOutput::StdErr { message } if !stdout => bytes.extend_from_slice(&message),
+            _ => {}
+        }
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+async fn executa(docker: &Docker, nome: &str, limite: Duration) -> Result<Saida, String> {
+    docker.start_container::<String>(nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
+    let mut espera = docker.wait_container(nome, None::<WaitContainerOptions<String>>);
+    let codigo = match tokio::time::timeout(limite, espera.next()).await {
+        Err(_) => return Err(format!("não terminou em {} s", limite.as_secs())),
+        Ok(None) => return Err("sem resposta do auxiliar".to_string()),
+        Ok(Some(Ok(r))) => r.status_code,
+        // Código diferente de zero chega como erro no bollard; o Python devolve o código sem levantar exceção.
+        Ok(Some(Err(DockerError::DockerContainerWaitError { code, .. }))) => code,
+        Ok(Some(Err(e))) => return Err(e.to_string()),
+    };
+    Ok(Saida {
+        codigo,
+        stdout: registro(docker, nome, true).await,
+        stderr: registro(docker, nome, false).await,
+    })
+}
+
+/// Roda a configuração num container de vida curta e o remove em todo caminho, inclusive em erro ou prazo.
+/// Levanta erro se o container não subir ou não terminar no prazo.
+pub async fn roda(docker: &Docker, imagem: &str, cfg: &Value, limite: Duration) -> Result<Saida, String> {
+    let nome = format!("verticelab-aux-{:016x}", rand::random::<u64>());
+    docker
+        .create_container(
+            Some(CreateContainerOptions { name: nome.clone(), platform: None }),
+            monta_config(imagem, cfg),
+        )
+        .await
+        .map_err(|e| format!("auxiliar não criou: {e}"))?;
+    let resultado = executa(docker, &nome, limite).await;
+    let _ = docker
+        .remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false }))
+        .await;
+    resultado
+}
+
+
 
 /// Mesmo texto de app/host_disks.py::USAGE_SCRIPT. Uma linha de JSON: caminho -> [total, usado, disponível].
 pub const USAGE_SCRIPT: &str = r#"
@@ -66,6 +208,81 @@ pub fn configura_smartctl(disco: &str, nvme: bool, args: &[&str]) -> Value {
         "pid_mode": null,
         "privileged": false,
     })
+}
+
+#[cfg(test)]
+mod docker_tests {
+    //! Precisam de um daemon Docker e de alpine:3.20 já baixada. Rodam no job de CI com `--ignored`.
+    use super::*;
+
+    fn cfg_sh(comando: &str) -> Value {
+        json!({
+            "entrypoint": ["sh"],
+            "command": ["-c", comando],
+            "network_mode": "none",
+            "read_only": true,
+            "security_opt": ["no-new-privileges"],
+            "cap_drop": ["ALL"],
+            "cap_add": [],
+            "devices": [],
+            "volumes": {},
+        })
+    }
+
+    async fn sem_containers_do_auxiliar(docker: &Docker) -> bool {
+        use bollard::container::ListContainersOptions;
+        let mut filtros = HashMap::new();
+        filtros.insert("label".to_string(), vec![format!("{LABEL}={}", dono_do_processo())]);
+        let lista = docker
+            .list_containers(Some(ListContainersOptions::<String> { all: true, filters: filtros, ..Default::default() }))
+            .await
+            .unwrap();
+        lista.is_empty()
+    }
+
+    fn imagem() -> String {
+        std::env::var("VERTICELAB_AUX_IMAGE").unwrap_or_else(|_| "alpine:3.20".to_string())
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn roda_devolve_codigo_e_saidas() {
+        let docker = Docker::connect_with_defaults().unwrap();
+        let saida = roda(&docker, &imagem(), &cfg_sh("echo ola; echo erro >&2"), Duration::from_secs(30)).await.unwrap();
+        assert_eq!(saida.codigo, 0);
+        assert_eq!(saida.stdout, "ola\n");
+        assert_eq!(saida.stderr, "erro\n");
+        assert!(sem_containers_do_auxiliar(&docker).await);
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn codigo_diferente_de_zero_nao_e_erro() {
+        let docker = Docker::connect_with_defaults().unwrap();
+        let saida = roda(&docker, &imagem(), &cfg_sh("exit 3"), Duration::from_secs(30)).await.unwrap();
+        assert_eq!(saida.codigo, 3);
+        assert!(sem_containers_do_auxiliar(&docker).await);
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn prazo_estourado_erro_e_container_removido() {
+        let docker = Docker::connect_with_defaults().unwrap();
+        let resultado = roda(&docker, &imagem(), &cfg_sh("sleep 60"), Duration::from_secs(2)).await;
+        assert!(resultado.unwrap_err().contains("não terminou"));
+        assert!(sem_containers_do_auxiliar(&docker).await);
+    }
+
+    #[test]
+    fn monta_config_com_as_travas_do_python() {
+        let cfg = configura_uso(&["/".to_string()]);
+        let config = monta_config("img", &cfg);
+        let hc = config.host_config.unwrap();
+        assert_eq!(hc.network_mode.as_deref(), Some("none"));
+        assert_eq!(hc.readonly_rootfs, Some(true));
+        assert_eq!(hc.cap_add, Some(vec!["DAC_READ_SEARCH".to_string()]));
+        assert_eq!(hc.binds, Some(vec!["/:/host:ro".to_string()]));
+    }
 }
 
 #[cfg(test)]
