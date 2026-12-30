@@ -41,7 +41,13 @@ Rust na frente, Python atrás. Passos, um PR por passo:
    Docker (172.16/12), não especificado, multicast e reservado; permite a rede local da casa e o CGNAT; conecta no IP
    checado e repete a checagem em cada redirecionamento. Usado por feed e calendário. Paridade pelo fixture
    `endereco_casos.json`. Minecraft não usa (o servidor pode ser um container); a resposta é só o status resumido.
-   Falta: notas de versão e atalhos, alertas e push, e as rotas restantes do main.py (ver tabela).
+   Limitação conhecida: a faixa da rede do Docker é fixa em 172.16.0.0/12, e isso também recusa uma rede local
+   de casa que use essa faixa; a rede do Docker também pode usar 192.168.x.x, que aqui fica liberada. No futuro,
+   ler as redes reais do Docker é mais exato.
+   Notas de versão (`release_notes.rs`, rota `GET /api/host/release-notes`): divisão do CHANGELOG, releases e
+   montagem com fixture `notas_versao_casos.json`. A versão vem de app/version.py nos dois lados (o Rust antes
+   tinha a versão do Cargo, que estava desatualizada). Atalhos já estavam portados (`shortcuts.rs`).
+   Falta: alertas e push, e as rotas restantes do main.py (ver tabela).
    Regra de escrita: enquanto o Python atende /api/widgets, só ele escreve o arquivo; o Rust só passa a
    escrever quando o repasse deixar de mandar essas rotas ao Python (passo 4). Nunca os dois atendendo a mesma rota.
    Sessões (esta etapa): login, logout, `/api/auth/me` e troca de senha ficam no Python, que é o único
