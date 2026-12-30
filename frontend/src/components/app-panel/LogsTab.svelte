@@ -6,6 +6,7 @@
   import { api } from '../../lib/api.js';
   import { stripAnsi } from '../../lib/format.js';
   import Loading from '../Loading.svelte';
+  import AiExplain from '../AiExplain.svelte';
   import LogCopyButtons from './LogCopyButtons.svelte';
   export let app;
   // Container a mostrar de início (atalho da Operação); sem ele, o principal do app.
@@ -81,6 +82,7 @@
   </div>
   <LogCopyButtons {name} {query} />
   {#if error}<p role="alert">Não foi possível ler o log: {error}</p>{/if}
+  {#if shown && shown.length}<AiExplain text={`Trecho de log de ${name}:\n${shown.slice(-120).join('\n')}`} label="Explicar este log" />{/if}
   {#if modal}
     <div class="inline-note">O log está aberto em janela.</div>
   {:else if shown}

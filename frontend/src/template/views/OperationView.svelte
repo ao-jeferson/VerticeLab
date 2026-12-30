@@ -10,6 +10,7 @@
   import ContainerShortcuts from '../../components/ContainerShortcuts.svelte';
   import Loading from '../../components/Loading.svelte';
   import ServersOverview from '../../components/ServersOverview.svelte';
+  import AiExplain from '../../components/AiExplain.svelte';
   import { apiPost } from '../../lib/api.js';
   import { groupAlerts } from '../../lib/alerts.js';
 
@@ -223,6 +224,7 @@
           {#each alerts as a (a.subject)}
             <div class="side-item">
               <strong>{a.text}{#if a.count > 1} <span class="count">×{a.count}</span>{/if}</strong>
+              <AiExplain text={`Alerta do painel: ${a.text}`} label="Explicar este alerta" />
             </div>
           {:else}
             <p class="muted">Nenhum alerta ativo.</p>
