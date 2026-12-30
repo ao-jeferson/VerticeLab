@@ -162,6 +162,25 @@ fn url_de(nome: &str, attrs: &Value, rotulos: &Map<String, Value>, ctx: &Context
     }
 }
 
+/// Lê o Docker ao vivo: cada container inspecionado, montado como em `build`. Erro: a mensagem do Docker.
+pub async fn lista_ao_vivo(docker: &bollard::Docker, catalogo: &crate::catalog::Catalog, lan_ip: &str) -> Result<Vec<Value>, String> {
+    use bollard::container::ListContainersOptions;
+    let lista = docker
+        .list_containers(Some(ListContainersOptions::<String> { all: true, ..Default::default() }))
+        .await
+        .map_err(|e| e.to_string())?;
+    let mut attrs = Vec::new();
+    for c in lista {
+        let id = c.id.unwrap_or_default();
+        let inspect = docker.inspect_container(&id, None).await.map_err(|e| e.to_string())?;
+        attrs.push(serde_json::to_value(&inspect).map_err(|e| e.to_string())?);
+    }
+    let imagens = catalogo.imagens_curadas();
+    let portas = catalogo.portas_https();
+    let ctx = Contexto { ids_icone: &catalogo.ids_icone, imagens_curadas: &imagens, portas_https: &portas, lan_ip };
+    Ok(build(&attrs, &ctx))
+}
+
 /// Lista de containers, na ordem do Docker, sem o container do próprio painel.
 pub fn build(containers: &[Value], ctx: &Contexto) -> Vec<Value> {
     containers

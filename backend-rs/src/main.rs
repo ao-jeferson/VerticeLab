@@ -493,14 +493,16 @@ async fn storage() -> Response {
     }
 }
 
-async fn list_containers() -> Response {
-    let docker = match docker::connect() {
-        Ok(d) => d,
-        Err(e) => return err(StatusCode::SERVICE_UNAVAILABLE, e),
+/// Igual ao Python: sem Docker a lista vem vazia e o erro vai junto (_build_containers em app/main.py).
+async fn list_containers(State(st): State<AppState>) -> Response {
+    let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
+    let resultado = match docker::connect() {
+        Ok(d) => containers_view::lista_ao_vivo(&d, &st.catalog, &lan_ip).await,
+        Err(e) => Err(e),
     };
-    match docker::list(&docker).await {
-        Ok(list) => Json(json!({"containers": list})).into_response(),
-        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    match resultado {
+        Ok(lista) => Json(json!({"containers": lista})).into_response(),
+        Err(e) => Json(json!({"containers": [], "error": e})).into_response(),
     }
 }
 
