@@ -196,23 +196,45 @@ def _check_mirror(mirror: str, location: str) -> None:
         raise ValueError("A cópia externa precisa estar em outra pasta, fora da pasta principal de backup.")
 
 
-def media_location(location: str) -> str:
-    """Pasta do repositório de mídia, dentro da pasta de backup. Só existe depois da primeira pasta marcada."""
-    return f"{location}/{MEDIA_SUBDIR}"
+def media_location(location: str, app: str) -> str:
+    """Pasta do repositório de mídia de um app, dentro da pasta de backup. Um repositório por app: assim a cópia
+    externa pode levar só os apps escolhidos e cada um tem retenção e conferência próprias."""
+    return f"{location}/{MEDIA_SUBDIR}/{app}"
 
 
-def mirror_space(target: str, location: str, media: str = "") -> tuple[int, int]:
+def _media_password(state: dict, app: str) -> str:
+    return ((state.get("media") or {}).get(app) or {}).get("password", "")
+
+
+def _media_apps(state: dict) -> list[tuple[str, str]]:
+    """Apps com repositório de mídia criado, e a pasta de cada um. Vazio quando não há mídia (caminho de hoje)."""
+    location = state["settings"]["location"]
+    return [(app, media_location(location, app)) for app in sorted(state.get("media") or {}) if _media_password(state, app)]
+
+
+def _levar_externo(state: dict, app: str) -> bool:
+    """Se a mídia do app vai ao destino externo. Padrão: vai. Quem decide é a pessoa, na tela de backup do app."""
+    return bool(((state.get("apps") or {}).get(app) or {}).get("externo", True))
+
+
+def _media_to_mirror(state: dict) -> list[tuple[str, str]]:
+    """Mídia que entra na cópia externa: só os apps marcados para levar."""
+    return [(app, path) for app, path in _media_apps(state) if _levar_externo(state, app)]
+
+
+def mirror_space(target: str, location: str, media: list[str] | tuple = ()) -> tuple[int, int]:
     """Bytes livres no destino externo e bytes que os repositórios ocupam hoje (principal e, se houver, de mídia).
     Confere antes da cópia, para avisar com clareza em vez de falhar no meio do envio."""
     script = (
         "import os, shutil\n"
         "free = shutil.disk_usage('/mirror').free\n"
-        "used = sum(os.path.getsize(os.path.join(d, f)) for r in ('/repo', '/midia') if os.path.isdir(r) for d, _, fs in os.walk(r) for f in fs)\n"
+        "roots = ['/repo'] + sorted('/' + r for r in os.listdir('/') if r.startswith('midia'))\n"
+        "used = sum(os.path.getsize(os.path.join(d, f)) for r in roots for d, _, fs in os.walk(r) for f in fs)\n"
         "print(free, used)\n"
     )
     mounts = [kopia.bind(target, "/mirror"), kopia.bind(f"{location}/{kopia.REPO_SUBDIR}", "/repo")]
-    if media:
-        mounts.append(kopia.bind(f"{media}/{kopia.REPO_SUBDIR}", "/midia"))
+    for i, path in enumerate(media):
+        mounts.append(kopia.bind(f"{path}/{kopia.REPO_SUBDIR}", f"/midia{i}"))
     result = host_helper.run(
         ["python3", "-c", script],
         mounts=mounts,
@@ -235,21 +257,22 @@ def mirror_preview() -> dict:
     if not target:
         return preview
     try:
-        preview["free"], preview["used"] = mirror_space(target, state["settings"]["location"], _media_of(state))
+        preview["free"], preview["used"] = mirror_space(target, state["settings"]["location"], [p for _, p in _media_to_mirror(state)])
     except (docker.errors.DockerException, ValueError, OSError) as exc:
         preview["error"] = f"não deu para medir o destino: {exc}"
     return preview
 
 
 def _mirror() -> str:
-    """Copia o repositório para o destino externo, se houver um. Devolve um aviso, ou vazio: o backup já está salvo."""
+    """Copia os repositórios para o destino externo, se houver um. Devolve um aviso, ou vazio: o backup já está salvo.
+    Cada repositório de mídia é copiado à parte: uma falha aponta o app, e os outros seguem."""
     state = _load()
     target = state["settings"]["mirror"]
     if not target:
         return ""
-    media = _media_of(state)
+    media = _media_to_mirror(state)
     try:
-        free, used = mirror_space(target, state["settings"]["location"], media)
+        free, used = mirror_space(target, state["settings"]["location"], [path for _, path in media])
         if used > free:
             text = (f"o backup está salvo, mas a cópia externa em {target} não foi feita: o repositório precisa de "
                     f"{used / GIB:.1f} GB e há {free / GIB:.1f} GB livres no destino")
@@ -260,19 +283,19 @@ def _mirror() -> str:
         pass
     try:
         _repository(state).sync_to(target)
-        if media:
-            # Mídia vai para uma subpasta do destino: dois repositórios não podem dividir a mesma pasta.
-            kopia.Repository(media, state["media"]["password"]).sync_to(f"{target}/{MEDIA_SUBDIR}")
     except (BackupError, kopia.KopiaError) as exc:
         _log("backup", f"cópia externa em {target} falhou: {exc}")
         return f"o backup está salvo, mas a cópia externa em {target} falhou: {exc}"
-    return ""
-
-
-def _media_of(state: dict) -> str:
-    """Pasta do repositório de mídia, ou vazio quando não há mídia (caminho de hoje, sem mudança)."""
-    if (state.get("media") or {}).get("password"):
-        return media_location(state["settings"]["location"])
+    failed = []
+    for app, path in media:
+        try:
+            kopia.Repository(path, _media_password(state, app)).sync_to(f"{target}/{MEDIA_SUBDIR}/{app}")
+        except (BackupError, kopia.KopiaError) as exc:
+            failed.append(f"{app} ({exc})")
+    if failed:
+        text = f"o backup está salvo, mas a mídia não foi copiada para o externo de: {'; '.join(failed)}"
+        _log("backup", text)
+        return text
     return ""
 
 
@@ -742,24 +765,24 @@ def split_media(app: str, folders: list[dict], state: dict) -> tuple[list[dict],
     return main, [f for f in folders if f["key"] in marked]
 
 
-def _ensure_media_repository() -> kopia.Repository:
-    """Repositório de mídia, numa subpasta da pasta de backup. Na primeira vez, cria com chave nova."""
+def _ensure_media_repository(app: str) -> kopia.Repository:
+    """Repositório de mídia do app, numa subpasta da pasta de backup. Na primeira vez, cria com chave nova."""
     state = _load()
-    location = media_location(state["settings"]["location"])
-    password = (state.get("media") or {}).get("password")
+    location = media_location(state["settings"]["location"], app)
+    password = _media_password(state, app)
     if password:
         repo = kopia.Repository(location, password)
         repo.connect()
         return repo
     password = secrets.token_urlsafe(32)
     # Garante a pasta antes do Kopia, que não cria a pasta de destino sozinho.
-    host_helper.run(["mkdir", "-p", "/d/" + MEDIA_SUBDIR], volumes={state["settings"]["location"]: {"bind": "/d", "mode": "rw"}})
-    _update(lambda s: s.setdefault("media", {}).update(password=password))
+    host_helper.run(["mkdir", "-p", f"/d/{MEDIA_SUBDIR}/{app}"], volumes={state["settings"]["location"]: {"bind": "/d", "mode": "rw"}})
+    _update(lambda s: s.setdefault("media", {}).setdefault(app, {}).update(password=password))
     repo = kopia.Repository(location, password)
     try:
         repo.create()
     except kopia.KopiaError:
-        _update(lambda s: s.setdefault("media", {}).update(password=""))
+        _update(lambda s: s.setdefault("media", {}).setdefault(app, {}).update(password=""))
         raise
     return repo
 
@@ -770,7 +793,7 @@ def _copy_media(app: str, folders: list[dict], containers: list[dict], reason: s
     if not folders:
         return ""
     try:
-        _copy(_ensure_media_repository(), app, folders, containers, reason, {"principal": principal} if principal else None)
+        _copy(_ensure_media_repository(app), app, folders, containers, reason, {"principal": principal} if principal else None)
     except (kopia.KopiaError, BackupError) as exc:
         _log("backup", f"cópia da mídia de {app} falhou: {exc}")
         return f"a mídia de {app} não foi copiada: {exc}"
@@ -814,10 +837,10 @@ def _finish_restore(app: str, state: str, message: str, source: str | None) -> N
 
 
 def _media_copy_of(state: dict, app: str, chosen: dict) -> dict | None:
-    """Cópia de mídia que foi feita junto com este backup principal. None se não houve mídia nele."""
-    if not (state.get("media") or {}).get("password"):
+    """Cópia de mídia do app que foi feita junto com este backup principal. None se não houve mídia nele."""
+    if not _media_password(state, app):
         return None
-    repo = kopia.Repository(media_location(state["settings"]["location"]), state["media"]["password"])
+    repo = kopia.Repository(media_location(state["settings"]["location"], app), _media_password(state, app))
     repo.connect()
     return next((s for s in repo.snapshots(app) if s["tags"].get("principal") == chosen["id"]), None)
 
@@ -842,7 +865,7 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
     media_pairs: list[tuple[dict, dict]] = []
     media_repo = None
     if media_copy:
-        media_repo = kopia.Repository(media_location(state["settings"]["location"]), state["media"]["password"])
+        media_repo = kopia.Repository(media_location(state["settings"]["location"], app), _media_password(state, app))
         media_repo.connect()
         media_pairs, media_missing = app_folders.match(media_copy["info"].get("folders") or [], media_now)
         if media_missing or not media_pairs:
@@ -876,7 +899,7 @@ def _restore(app: str, chosen: dict, after: Callable[[dict], str] | None) -> str
         undo = {"root": safety["root"], "folders": [{k: t[k] for k in ("key", "kind", "source")} for t in targets]}
         if media_repo is not None:
             media_safety = _copy(media_repo, app, media_targets, containers, "antes de restaurar")
-            undo["midia"] = {"root": media_safety["root"],
+            undo["midia"] = {"app": app, "root": media_safety["root"],
                              "folders": [{k: t[k] for k in ("key", "kind", "source")} for t in media_targets]}
         _update(lambda s: s["journal"].update(undo=undo))
         phase("restaurando os dados")
@@ -942,7 +965,7 @@ def _undo_restore(state: dict, undo: dict) -> None:
     _repository(state).restore(undo["root"], [(f, f) for f in undo["folders"]])
     if undo.get("midia"):
         media = undo["midia"]
-        kopia.Repository(media_location(state["settings"]["location"]), state["media"]["password"]).restore(
+        kopia.Repository(media_location(state["settings"]["location"], media["app"]), _media_password(state, media["app"])).restore(
             media["root"], [(f, f) for f in media["folders"]])
 
 
