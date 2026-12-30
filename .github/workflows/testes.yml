@@ -25,6 +25,14 @@ jobs:
           VERTICELAB_DATA_DIR: ${{ runner.temp }}/verticelab
           VERTICELAB_AUTH_FILE: ${{ runner.temp }}/verticelab/auth.json
           VERTICELAB_SESSIONS_FILE: ${{ runner.temp }}/verticelab/sessions.json
+      # Testes do painel (app/tests): antes ficavam fora do CI.
+      - name: Testes do painel (app/tests)
+        working-directory: app
+        run: python -m unittest discover -s tests -p "test_*.py"
+        env:
+          VERTICELAB_DATA_DIR: ${{ runner.temp }}/verticelab
+          VERTICELAB_AUTH_FILE: ${{ runner.temp }}/verticelab/auth.json
+          VERTICELAB_SESSIONS_FILE: ${{ runner.temp }}/verticelab/sessions.json
 
   rust:
     name: Testes do backend (Rust)
