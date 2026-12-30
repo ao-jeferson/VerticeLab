@@ -22,6 +22,8 @@ jobs:
       GIT_USER_EMAIL: ci@example.invalid
       GITHUB_TOKEN: ""
       KOMODO_API_URL: http://127.0.0.1:9120
+      # Liga a comparação de rota pendente pelo Rust no harness de paridade.
+      VERTICELAB_PARIDADE: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Rede externa do Traefik (o compose a declara como externa)
@@ -108,6 +110,30 @@ jobs:
           # 7. Mesma sessão do administrador vale direto no Python (8000)
           c=$(codigo -b /tmp/admin.jar http://127.0.0.1:8000/api/auth/me)
           echo "me admin direto no Python: $c"; test "$c" = "200"
+      - name: "Paridade HTTP: Python direto contra Rust na frente, rota a rota"
+        env:
+          VERTICELAB_PARIDADE_USUARIO: admin
+          VERTICELAB_PARIDADE_SENHA: senha-ci-admin-12345
+        run: |
+          python3 scripts/paridade-http.py \
+            --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100
+          # Swagger protegido: sem sessão fecha, com sessão de admin abre.
+          codigo=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8100/api/docs)
+          echo "GET /api/docs sem sessão: $codigo"; test "$codigo" = "401"
+          # /docs público desligado: cai na SPA, nunca no Swagger sem login.
+          if curl -s http://127.0.0.1:8100/docs | grep -qi swagger; then
+            echo "GET /docs ainda mostra Swagger público"; exit 1
+          fi
+          echo "GET /docs sem Swagger público: ok"
+          codigo=$(curl -s -b /tmp/admin.jar -o /tmp/openapi.json -w '%{http_code}' http://127.0.0.1:8100/api/openapi.json)
+          echo "GET /api/openapi.json como admin: $codigo"; test "$codigo" = "200"
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/openapi.json'))
+          ops = [o for item in d['paths'].values() for o in item.values() if isinstance(o, dict)]
+          assert ops and all('**English:**' in o.get('description', '') and '**Português:**' in o.get('description', '') for o in ops), 'operação sem descrição bilíngue'
+          print(f"openapi bilíngue ok: {len(ops)} operações")
+          PY
       - name: Logs em caso de falha
         if: failure()
         run: docker compose -f infra/docker-compose.yml --profile rust logs --tail 300
