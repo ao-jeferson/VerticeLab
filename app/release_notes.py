@@ -110,7 +110,8 @@ def montar(secoes: list[dict], publicadas: dict[str, dict], erros: list[str], ve
 
 def _build() -> dict:
     secoes, publicadas, erros = _fetch()
-    return montar(secoes, publicadas, erros)
+    # VERSION lido na hora: o default de montar() fica preso ao valor do import.
+    return montar(secoes, publicadas, erros, VERSION)
 
 
 def view() -> dict:
