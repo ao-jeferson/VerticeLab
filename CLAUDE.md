@@ -56,7 +56,10 @@ as diferenças restantes nomeadas. Sem captura, não chame de pronto.
 A aprovação final é do dono, no ambiente real dele.
 
 ## Fluxo de trabalho
-- Implemente em branch, abra PR, não faça merge sem aprovação do dono.
+- Implemente em branch e abra PR. Com CI verde e o critério conferido, o merge
+  está autorizado sem consultar o dono (decisão dele em 2026-12-30).
+- Release, tag e publicação só com autorização explícita do dono. Preparar a
+  versão e o texto da release pode; criar a release, não.
 - PR segue `.github/pull_request_template.md`.
 - Não invente catálogo nem tag de imagem: siga `docs/CRITERIOS.md`.
 - Git é a fonte da verdade; compose e .env editáveis mostram diff antes

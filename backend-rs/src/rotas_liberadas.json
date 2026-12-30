@@ -10,11 +10,23 @@
     ],
     [
       "GET",
+      "/api/containers"
+    ],
+    [
+      "GET",
       "/api/disks/smart"
     ],
     [
       "GET",
       "/api/host/volumes"
+    ],
+    [
+      "GET",
+      "/api/shortcuts"
+    ],
+    [
+      "GET",
+      "/api/widgets"
     ]
   ],
   "pendentes": [
@@ -28,10 +40,6 @@
     ],
     [
       "GET",
-      "/api/containers"
-    ],
-    [
-      "GET",
       "/api/containers/{}/logs"
     ],
     [
@@ -40,15 +48,7 @@
     ],
     [
       "GET",
-      "/api/shortcuts"
-    ],
-    [
-      "GET",
       "/api/system"
-    ],
-    [
-      "GET",
-      "/api/widgets"
     ],
     [
       "GET",

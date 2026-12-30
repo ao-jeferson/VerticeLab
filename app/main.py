@@ -21,12 +21,14 @@ import httpx
 import yaml
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import access
 import admin_sync
+import api_docs
 import alerts
 import app_address
 import app_backup
@@ -116,7 +118,38 @@ import terminal
 import version_notes
 from suggestions import pick_suggestions
 
-app = FastAPI(title="VerticeLab")
+# Documentação da API só atrás da sessão de administrador, em /api/docs.
+# Os endereços públicos padrão do FastAPI (/docs, /redoc, /openapi.json) ficam desligados.
+app = FastAPI(title="VerticeLab", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+def _openapi_bilingue():
+    if app.openapi_schema is None:
+        from fastapi.openapi.utils import get_openapi
+
+        bruto = get_openapi(title="VerticeLab API", version=VERSION, routes=app.routes)
+        app.openapi_schema = api_docs.enriquece(bruto, VERSION)
+    return app.openapi_schema
+
+
+app.openapi = _openapi_bilingue
+
+
+@app.get("/api/openapi.json")
+def api_openapi():
+    """Esquema OpenAPI em inglês e português, só para administrador."""
+    return JSONResponse(app.openapi())
+
+
+@app.get("/api/docs")
+def api_docs_page():
+    """Swagger da API em inglês e português, só para administrador."""
+    return HTMLResponse(
+        get_swagger_ui_html(
+            openapi_url="/api/openapi.json",
+            title="VerticeLab API — English / Português",
+        ).body
+    )
 app.include_router(inicio.router)  # /api/todos e /api/shortcuts, em app/api/inicio.py
 app.include_router(clima.router)  # /api/weather, em app/api/clima.py
 app.include_router(komodo_api.router)  # /api/komodo/* e /api/deploys/*, em app/api/komodo.py

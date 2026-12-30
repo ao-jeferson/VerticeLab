@@ -237,6 +237,7 @@ See [Atualizar o VerticeLab](docs/GUIA_PRODUCAO.md#7-atualizar-o-verticelab) in 
 - **Komodo or Kopia rejects the VerticeLab password:** log out and back in with the main administrator, then look for `[senha]` in `docker logs verticelab-ui`. If neither the API key nor any known password works in Komodo, change the `admin` password there.
 
 ## Documentation
+- [API reference (English)](docs/API.en.md) — interactive Swagger at `/api/docs` on your panel, admin session required
 - [Architecture](docs/ARQUITETURA.md)
 - [Production guide](docs/GUIA_PRODUCAO.md)
 - [Roadmap](docs/ROADMAP.md)
