@@ -3,7 +3,7 @@
   import { ImagePlus, Trash2, Sun, Moon, Check, Sparkles, Type, Eye, Image as ImageIcon } from 'lucide-svelte';
   import { themeState, resolvedTheme, ACCENT_COLORS, TEXT_COLORS, WALLPAPERS } from '../store.js';
   import Loading from '../../components/Loading.svelte';
-  import { UPLOAD_PREFIX, uploadWallpaper, listWallpapers, deleteWallpaper } from '../../lib/wallpaper-upload.js';
+  import { UPLOAD_PREFIX, uploadUrl, uploadWallpaper, listWallpapers, deleteWallpaper } from '../../lib/wallpaper-upload.js';
 
   let sent = [];
   let sending = false;
@@ -45,6 +45,11 @@
     } catch (e) { uploadError = e.message; }
   }
 
+  $: activeUrl = $themeState.wallpaperId?.startsWith(UPLOAD_PREFIX)
+    ? uploadUrl($themeState.wallpaperId)
+    : (WALLPAPERS.find((w) => w.id === $themeState.wallpaperId)?.url || '');
+  $: previewDate = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $: previewTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   $: ratios = $resolvedTheme.ratios;
   $: adjusted = $resolvedTheme.adjusted;
   const ratio = (n) => `${n.toFixed(1).replace('.', ',')}:1`;
@@ -81,6 +86,21 @@
 
   <div class="appearance-grid">
     <div class="left-col">
+      <div class="panel vl-glass preview">
+        <div class="panel-title preview-head"><span class="ttl"><ImageIcon size={16} /> Pré-visualização do painel</span> <span class="live"><Eye size={13} /> Ao vivo</span></div>
+        <div class="preview-stage" style={activeUrl ? `background-image: url(${activeUrl})` : ''}>
+          <div class="preview-veil" style={`--blur: ${$themeState.blur}px`}></div>
+          <div class="preview-content">
+            <div class="preview-clock"><strong>{previewTime}</strong><span>{previewDate}</span></div>
+            <div class="preview-tiles">
+              <div class="preview-tile vl-glass"><span>CPU</span><strong>12%</strong></div>
+              <div class="preview-tile vl-glass"><span>Memória RAM</span><strong>46%</strong></div>
+              <div class="preview-tile vl-glass"><span>Armazenamento</span><strong>68%</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="panel vl-glass">
         <div class="panel-title"><ImageIcon size={16} /> Papel de parede</div>
         <div class="wp-grid">
@@ -536,4 +556,19 @@
   .icon-sample { display: grid; place-items: center; flex: none; width: 40px; height: 40px; font-weight: 700; color: var(--vl-accent-text); background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); border: 1px solid var(--vl-border); }
   .icon-sample.square { border-radius: 12px; }
   .icon-sample.round { border-radius: 50%; width: 32px; height: 32px; opacity: 0.6; }
+
+  .preview { padding: 16px; }
+  .preview-head { display: flex; align-items: center; justify-content: space-between; }
+  .preview-head .ttl { display: inline-flex; align-items: center; gap: 8px; }
+  .live { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--vl-text-muted); border: 1px solid var(--vl-border); border-radius: 999px; padding: 2px 8px; }
+  .preview-stage { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #27272a, #18181b) center / cover; }
+  .preview-veil { position: absolute; inset: 0; background: var(--vl-veil); backdrop-filter: blur(var(--blur, 0px)); }
+  .preview-content { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; color: #fff; }
+  .preview-clock { text-align: center; display: grid; }
+  .preview-clock strong { font-size: 28px; font-weight: 700; line-height: 1; }
+  .preview-clock span { font-size: 12px; opacity: 0.85; }
+  .preview-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .preview-tile { background: var(--vl-surface); border-radius: 10px; padding: 8px; color: var(--vl-text); display: grid; gap: 2px; min-width: 0; }
+  .preview-tile span { font-size: 11px; color: var(--vl-text-muted); overflow-wrap: break-word; }
+  .preview-tile strong { font-size: 18px; }
 </style>
