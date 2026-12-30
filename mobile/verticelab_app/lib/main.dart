@@ -446,6 +446,13 @@ class _AppDetailPageState extends State<AppDetailPage> {
               ),
               child: const Text('Ver logs'),
             ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => AppVersionsPage(api: widget.api, name: widget.app.name)),
+              ),
+              child: const Text('Ver versões'),
+            ),
             const SizedBox(height: 16),
             if (_busy) const Center(child: CircularProgressIndicator()),
             if (_message != null) Text(_message!),
@@ -552,6 +559,66 @@ class _AppLogsPageState extends State<AppLogsPage> {
               text,
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
             ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+/// Versões do app (Git). Só leitura: nada de aplicar ou voltar daqui.
+class AppVersionsPage extends StatefulWidget {
+  final VerticeApi api;
+  final String name;
+  const AppVersionsPage({super.key, required this.api, required this.name});
+
+  @override
+  State<AppVersionsPage> createState() => _AppVersionsPageState();
+}
+
+class _AppVersionsPageState extends State<AppVersionsPage> {
+  late Future<List<AppVersion>> _versions = widget.api.appVersions(widget.name);
+
+  String _state(AppVersion v) {
+    if (v.current) return 'em uso';
+    if (v.pinned) return 'no ar, com imagem fixa';
+    return '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('Versões de ${widget.name}')),
+      body: FutureBuilder<List<AppVersion>>(
+        future: _versions,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snap.hasError) {
+            final error = snap.error;
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(error is ApiException ? error.message : 'Não deu para ler as versões agora.'),
+            );
+          }
+          final items = snap.data ?? const [];
+          if (items.isEmpty) {
+            return const Center(child: Text('Nenhuma versão encontrada.'));
+          }
+          return ListView.separated(
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, i) {
+              final v = items[i];
+              final state = _state(v);
+              return ListTile(
+                title: Text(v.subject.isEmpty ? '(sem descrição)' : v.subject),
+                subtitle: Text(v.at),
+                trailing: state.isEmpty ? null : Text(state, style: const TextStyle(color: Colors.green)),
+              );
+            },
           );
         },
       ),
