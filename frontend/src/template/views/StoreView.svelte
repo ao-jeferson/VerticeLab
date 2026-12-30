@@ -686,7 +686,7 @@
   }
   .st-chips button.active { background: var(--vl-accent); border-color: transparent; color: var(--vl-on-accent); }
 
-  .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
   .st-card {
     flex: 1; display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; background: none;
     color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0; font: inherit;
@@ -694,6 +694,8 @@
   .st-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .st-card :global(.vl-badge) { flex: none; }
   .st-card-text strong { font-size: 14px; overflow-wrap: break-word; word-break: normal; }
+  .st-card { flex-wrap: wrap; }
+  .st-card-text { flex: 1 1 140px; }
   .st-card > .vl-badge { flex: none; }
   .st-filters summary { cursor: pointer; font-size: 13px; color: var(--vl-text-muted); padding: 6px 0; }
 
