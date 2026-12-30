@@ -175,7 +175,7 @@
   <div class="head">
     <h2>Widgets</h2>
     {#if arranging}<button type="button" class="done" on:click={stopArranging}>Pronto</button>{/if}
-    <button type="button" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> Organizar</button>
+    <button type="button" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> Adicionar</button>
   </div>
   {#if saveError}<p role="alert">{saveError}</p>{/if}
   <div class="widgets">

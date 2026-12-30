@@ -15,9 +15,10 @@
   import Loading from '../../components/Loading.svelte';
 
   let chosen = $gitopsApp;
+  let query = '';
   gitopsApp.set(null);
   $: choices = appChoices($apps.data?.apps ?? []);
-  $: selected = chosen ?? choices.first;
+  $: selected = chosen;
   // O VerticeLab não é um app do repositório: aqui só mostra os containers que o formam.
   $: isPlatform = selected === PLATFORM_PROJECT;
   $: platform = splitPlatform($containers.data?.containers ?? []).stack;
@@ -56,7 +57,21 @@
   {#if !$apps.data}
     {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text={$t('apps.loading')} />{/if}
   {:else if !selected}
-    <p class="muted">{$t('apps.none')}</p>
+    <div class="page-header"><div><h1>Apps</h1><p>{choices.others.length} apps · escolha um para ver os detalhes</p></div></div>
+    <input class="vl-input apps-search" type="search" placeholder="Buscar app…" aria-label="Buscar app" bind:value={query} />
+    <div class="apps-list">
+      {#each choices.others.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) as a}
+        <button type="button" class="app-row vl-glass" on:click={() => (chosen = a.name)}>
+          <strong>{a.name}</strong>
+          <span>{a.source === 'docker' ? 'sem repositório' : 'com repositório'}</span>
+        </button>
+      {:else}
+        <p class="muted">Nenhum app encontrado.</p>
+      {/each}
+      {#if choices.platform && 'verticelab'.includes(query.trim().toLowerCase())}
+        <button type="button" class="app-row vl-glass" on:click={() => (chosen = PLATFORM_PROJECT)}><strong>VerticeLab</strong><span>plataforma</span></button>
+      {/if}
+    </div>
   {:else}
     <div class="app-hero vl-glass">
       <div class="hero-left">
@@ -75,7 +90,7 @@
           <p>{isPlatform ? $t('apps.platformSub') : ''}{d?.git?.app_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
         </div>
       </div>
-      <div class="hero-actions">
+      <div class="hero-actions"><button type="button" class="vl-btn" on:click={() => (chosen = null)}>← Todos os apps</button>
         {#if panelApp}<button type="button" class="vl-btn" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={14} /> {$t('apps.control')}</button>{/if}
         <select class="vl-input" aria-label={$t('apps.role.app')} value={selected} on:change={(e) => (chosen = e.currentTarget.value)}>
           {#each choices.others as a}
@@ -449,4 +464,9 @@
   :global(.mobile-shell) .hero-actions { width: 100%; }
   :global(.mobile-shell) .hero-actions select { flex: 1; min-width: 0; }
   :global(.mobile-shell) .panel-head { flex-wrap: wrap; gap: 2px 12px; }
+  .apps-search { max-width: 360px; }
+  .apps-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+  .app-row { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .app-row strong { overflow-wrap: anywhere; }
+  .app-row span { font-size: 12px; color: var(--vl-text-muted); }
 </style>
