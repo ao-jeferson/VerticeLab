@@ -57,6 +57,8 @@
     {/each}
   </div>
 
+  <HomeWidgets />
+
   <div class="section-head">
     <h2>{$t('home.apps')}</h2>
     <button class="link-muted link-btn" type="button" on:click={() => activeRoute.set('gitops')}>{$t('home.seeAll')} <ArrowRight size={14} /></button>
@@ -70,8 +72,6 @@
     <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : $t('home.noAppsAddress')}</p>
   {/if}
   {#if $routes.data?.error}<p class="muted">Traefik indisponível, então os apps com domínio podem não aparecer: {$routes.data.error}</p>{/if}
-
-  <HomeWidgets />
 
   {#if $isAdmin}<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />{/if}
 
