@@ -1,0 +1,174 @@
+{
+ "arvore": [
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/sda/size",
+   "valor": "1953125000\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/sda/queue/rotational",
+   "valor": "1\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/sda/device/model",
+   "valor": "ST4000VN008   \n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/sda/sda1/partition",
+   "valor": "1\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/sda/sda1/size",
+   "valor": "2048\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/sda/sda2/partition",
+   "valor": "2\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/sda/sda2/size",
+   "valor": "1953000000\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/nvme0n1/size",
+   "valor": "1000215216\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/nvme0n1/queue/rotational",
+   "valor": "0\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/nvme0n1/device/model",
+   "valor": "Samsung SSD 980\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/dm-0/size",
+   "valor": "1953000000\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/dm-0/dm/name",
+   "valor": "cryptroot\n"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "sys/block/loop0/size",
+   "valor": "0\n"
+  },
+  {
+   "tipo": "link",
+   "caminho": "sys/class/block/sda",
+   "valor": "../../block/sda"
+  },
+  {
+   "tipo": "link",
+   "caminho": "sys/class/block/sda1",
+   "valor": "../../block/sda/sda1"
+  },
+  {
+   "tipo": "link",
+   "caminho": "sys/class/block/sda2",
+   "valor": "../../block/sda/sda2"
+  },
+  {
+   "tipo": "link",
+   "caminho": "sys/class/block/nvme0n1",
+   "valor": "../../block/nvme0n1"
+  },
+  {
+   "tipo": "link",
+   "caminho": "sys/class/block/dm-0",
+   "valor": "../../block/dm-0"
+  },
+  {
+   "tipo": "dir",
+   "caminho": "sys/block/dm-0/slaves",
+   "valor": null
+  },
+  {
+   "tipo": "link",
+   "caminho": "sys/block/dm-0/slaves/sda2",
+   "valor": "../../sda/sda2"
+  },
+  {
+   "tipo": "link",
+   "caminho": "sys/dev/block/8:1",
+   "valor": "../../block/sda/sda1"
+  },
+  {
+   "tipo": "link",
+   "caminho": "sys/dev/block/8:2",
+   "valor": "../../block/sda/sda2"
+  },
+  {
+   "tipo": "link",
+   "caminho": "sys/dev/block/253:0",
+   "valor": "../../block/dm-0"
+  },
+  {
+   "tipo": "arquivo",
+   "caminho": "proc/1/mountinfo",
+   "valor": "36 35 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw\n37 35 253:0 / /dados rw,relatime - ext4 /dev/mapper/cryptroot rw\n38 35 0:40 / /run rw - tmpfs tmpfs rw\n39 35 0:50 / /tank rw - zfs tank rw\n40 35 8:2 /x /mnt/ro\\040copia ro,relatime - ext4 /dev/sda2 ro\n41 35 8:1 / /var/lib/x rw - ext4 /dev/sda1 rw\n42 35 0:60 / /mnt/fuse rw - fuse.mergerfs mergerfs rw\n"
+  }
+ ],
+ "discos": [
+  {
+   "device": "nvme0n1",
+   "model": "Samsung SSD 980",
+   "type": "NVMe",
+   "size_gb": 476.9
+  },
+  {
+   "device": "sda",
+   "model": "ST4000VN008",
+   "type": "HD",
+   "size_gb": 931.3
+  }
+ ],
+ "volumes": [
+  {
+   "mount": "/",
+   "source": "/dev/sda1",
+   "fs": "ext4",
+   "disks": [
+    "sda"
+   ],
+   "read_only": false
+  },
+  {
+   "mount": "/dados",
+   "source": "/dev/mapper/cryptroot",
+   "fs": "ext4",
+   "disks": [
+    "sda"
+   ],
+   "read_only": false
+  },
+  {
+   "mount": "/tank",
+   "source": "tank",
+   "fs": "zfs",
+   "disks": [],
+   "read_only": false
+  },
+  {
+   "mount": "/mnt/ro copia",
+   "source": "/dev/sda2",
+   "fs": "ext4",
+   "disks": [
+    "sda"
+   ],
+   "read_only": true
+  }
+ ]
+}

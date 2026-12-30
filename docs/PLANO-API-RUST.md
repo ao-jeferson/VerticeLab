@@ -74,6 +74,7 @@ Rust na frente, Python atrás. Passos, um PR por passo:
   Até as três estarem prontas, escolher `rust` deixa o servidor sem alertas, por isso a chave segue em `False`.
 - Composição e comparação (PR 3): `alerts.compose` no Python e `compoe` no Rust juntam as mesmas fontes de uma leitura, com falhas e vazios. A comparação de 600 rodadas (`tests/fixtures/comparacao_laco_casos.json`, `comparacao_tests`) bate rodada a rodada, em envios e nos tipos não lidos.
 - Leitura ao vivo, primeira fonte (PR de containers e /sys): containers e memória/temperatura do host são lidos ao vivo no Rust e comparados com o Python no mesmo Docker e na mesma máquina, no job de Rust. Só as condições são comparadas; o envio segue desligado.
+- Volumes e discos (descoberta): `backend-rs/src/discos_host.rs` lê o sysfs e o mountinfo como o Python, com fixture de árvore falsa e comparação ao vivo no CI (mesma cópia do mountinfo). O uso dos volumes (statvfs) pelo auxiliar e o SMART ficam para os próximos PRs.
 - Ainda falta para liberar a chave: a leitura ao vivo no Rust (Docker, Traefik, sensores, uso dos volumes e SMART pelo auxiliar, estado dos backups e pausas lidos do arquivo). Hoje a comparação roda sobre entradas gravadas, não sobre leituras ao vivo. Por isso a chave continua `False`.
 
 ## 0c. Rotas restantes do main.py, por módulo (rascunho)
