@@ -274,7 +274,7 @@
   .addr { overflow-wrap: anywhere; }
   .hero-actions select { min-width: 0; }
   :global(.mobile-shell) .hero-actions { width: 100%; }
-  :global(.mobile-shell) .hero-actions select { flex: 1 1 100%; width: 100%; min-width: 0; font-size: 14px; }
+  :global(.mobile-shell) .hero-actions select { display: none; }
   .git-grid { margin-top: 12px; }
   .hero-actions .vl-btn { white-space: nowrap; }
   .detail-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--vl-border, rgba(127,127,127,.25)); }
