@@ -12,5 +12,6 @@ import host_disks  # noqa: E402
 
 
 if __name__ == "__main__":
-    print(json.dumps({"discos": host_disks.physical_disks(), "volumes": host_disks.host_volumes()},
+    print(json.dumps({"discos": host_disks.physical_disks(), "volumes": host_disks.host_volumes(),
+                      "instalaveis": host_disks.install_volumes()},
                      sort_keys=True, ensure_ascii=False))

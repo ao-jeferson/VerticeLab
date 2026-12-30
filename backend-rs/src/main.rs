@@ -29,6 +29,7 @@ mod alertas_backup;
 mod alertas_config;
 mod alertas_envio;
 mod alertas_laco;
+mod rotas_host;
 mod discos_host;
 mod auxiliar_host;
 mod notify;
@@ -165,6 +166,8 @@ async fn main() {
         .route("/api/system", get(system_metrics))
         .route("/api/storage", get(storage))
         .route("/api/containers", get(list_containers))
+        .route("/api/host/volumes", get(host_volumes_view))
+        .route("/api/disks/smart", get(disks_smart))
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
@@ -399,6 +402,37 @@ async fn authelia_apply(State(st): State<AppState>, Extension(user): Extension<S
 async fn system_metrics(State(st): State<AppState>) -> impl IntoResponse {
     let snap = st.sampler.lock().await.sample();
     Json(snap)
+}
+
+async fn host_volumes_view() -> Response {
+    let mountinfo = std::fs::read_to_string(PathBuf::from(env_or("HOST_PROC", "/proc")).join("1/mountinfo")).unwrap_or_default();
+    Json(json!({"volumes": rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))})).into_response()
+}
+
+/// Igual a /api/disks/smart do Python: a leitura de cada disco pelo auxiliar, com as mudanças gravadas no histórico.
+async fn disks_smart() -> Response {
+    let data = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let log = match alertas_estado::Store::open(&data.join("history.db")).and_then(|s| s.smart_log()) {
+        Ok(l) => l,
+        Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    };
+    let discos_fisicos = discos_host::physical_disks(std::path::Path::new("/sys"));
+    let (disponivel, mensagem, discos) = match docker::connect() {
+        Ok(docker) => {
+            let mut lidos = Vec::new();
+            for disco in &discos_fisicos {
+                lidos.push(auxiliar_host::le_disco_smart(&docker, disco).await);
+            }
+            (true, String::new(), lidos)
+        }
+        Err(_) => (false, "O container auxiliar não conseguiu ler os discos.".to_string(), Vec::new()),
+    };
+    Json(json!({
+        "available": disponivel,
+        "disks": rotas_host::smart_com_mudancas(&discos, &log),
+        "message": mensagem,
+    }))
+    .into_response()
 }
 
 async fn storage() -> Response {

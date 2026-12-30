@@ -348,3 +348,15 @@ def smart_conditions(disks: list[dict], log: list[dict], now: float) -> list[dic
             continue
         found.append({"key": f"smart:{disk_id(disk)}", "kind": "smart", "app": "", "text": text})
     return found
+
+
+def smart_with_changes(disks: list[dict], log: list[dict], iso) -> list[dict]:
+    """Discos do SMART com as mudanças gravadas de cada um, as 10 mais recentes, no formato da tela.
+
+    `log` vem do mais recente para o mais antigo; `iso` formata o instante (history.iso).
+    """
+    return [
+        {**d, "changes": [{"time": iso(e["ts"]), "text": e["text"], "worse": bool(e["worse"])}
+                          for e in log if e["disk"] == disk_id(d)][:10]}
+        for d in disks
+    ]

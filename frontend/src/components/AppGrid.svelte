@@ -152,7 +152,7 @@
 
 <div class="sections">
   {#each visible as s (s.id ?? 'sem-grupo')}
-    <section class="section" class:dragging={dragGroup === s.id} aria-label={s.name ?? $t('grid.noGroup')}
+    <section class="section" class:dragging={dragGroup !== null && dragGroup === s.id} aria-label={s.name ?? $t('grid.noGroup')}
       on:dragover|preventDefault on:drop|preventDefault={() => dropOnSection(s)}>
       {#if s.id || organizing}
         <div class="section-head" role="group" aria-label={s.name ?? $t('grid.noGroup')} draggable={organizing && !!s.id}
