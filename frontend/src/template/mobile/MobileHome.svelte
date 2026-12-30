@@ -37,9 +37,9 @@
     </div>
   </div>
   <div class="metrics">
-    <div><span><Cpu size={14} /> CPU</span><strong>{s ? `${s.cpu_percent_est ?? 0}%` : '—'}</strong></div>
-    <div><span><MemoryStick size={14} /> RAM</span><strong>{s ? `${memPercent}%` : '—'}</strong></div>
-    <button type="button" on:click={() => hostDetail.set('sensors')}><span><Thermometer size={14} /> Temp.</span><strong>{s?.temp_c != null ? `${s.temp_c}°C` : 'Ver sensores'}</strong></button>
+    <div><span><Cpu size={14} /> CPU</span><strong>{s ? `${s.cpu_percent_est ?? 0}%` : '—'}</strong><i class="bar"><b style="width: {s ? Math.min(100, s.cpu_percent_est ?? 0) : 0}%"></b></i></div>
+    <div><span><MemoryStick size={14} /> RAM</span><strong>{s ? `${memPercent}%` : '—'}</strong><i class="bar"><b style="width: {memPercent}%"></b></i></div>
+    <button type="button" on:click={() => hostDetail.set('sensors')}><span><Thermometer size={14} /> Temp.</span><strong>{s?.temp_c != null ? `${s.temp_c}°C` : 'Ver sensores'}</strong><i class="bar"><b style="width: {s?.temp_c != null ? Math.min(100, s.temp_c) : 0}%"></b></i></button>
     <div><span><Clock size={14} /> Ligado</span><strong>{formatUptime(s?.uptime_seconds)}</strong></div>
   </div>
   <!-- Alertas moram em Operação; aqui é só uma linha que leva até lá. -->
@@ -117,6 +117,8 @@
   .metrics button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
   .metrics span { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--vl-text-muted); }
   .metrics strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .bar { display: block; height: 4px; margin-top: 6px; border-radius: 4px; background: var(--vl-border); overflow: hidden; }
+  .bar b { display: block; height: 100%; background: var(--vl-accent); }
   .alert-line { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--vl-red); font: inherit; font-size: 13px; text-align: left; }
   .alert-line span { flex: 1; min-width: 0; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
