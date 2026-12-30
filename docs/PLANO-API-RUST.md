@@ -41,7 +41,13 @@ Rust na frente, Python atrás. Passos, um PR por passo:
    Docker (172.16/12), não especificado, multicast e reservado; permite a rede local da casa e o CGNAT; conecta no IP
    checado e repete a checagem em cada redirecionamento. Usado por feed e calendário. Paridade pelo fixture
    `endereco_casos.json`. Minecraft não usa (o servidor pode ser um container); a resposta é só o status resumido.
-   Falta: notas de versão e atalhos, alertas e push, e as rotas restantes do main.py (ver tabela).
+   Limitação conhecida: a faixa da rede do Docker é fixa em 172.16.0.0/12, e isso também recusa uma rede local
+   de casa que use essa faixa; a rede do Docker também pode usar 192.168.x.x, que aqui fica liberada. No futuro,
+   ler as redes reais do Docker é mais exato.
+   Notas de versão (`release_notes.rs`, rota `GET /api/host/release-notes`): divisão do CHANGELOG, releases e
+   montagem com fixture `notas_versao_casos.json`. A versão vem de app/version.py nos dois lados (o Rust antes
+   tinha a versão do Cargo, que estava desatualizada). Atalhos já estavam portados (`shortcuts.rs`).
+   Falta: alertas e push, e as rotas restantes do main.py (ver tabela).
    Regra de escrita: enquanto o Python atende /api/widgets, só ele escreve o arquivo; o Rust só passa a
    escrever quando o repasse deixar de mandar essas rotas ao Python (passo 4). Nunca os dois atendendo a mesma rota.
    Sessões (esta etapa): login, logout, `/api/auth/me` e troca de senha ficam no Python, que é o único
@@ -52,6 +58,26 @@ Rust na frente, Python atrás. Passos, um PR por passo:
    em rota de administrador, sai e confere 401 depois.
 4. [ ] Container com o Rust na frente e o Python atrás; `/api/health` e atualização pelo painel testados.
 5. [ ] Remover o Python dos widgets já servidos pelo Rust.
+
+## 0c. Rotas restantes do main.py, por módulo (rascunho)
+
+Rascunho gerado a partir de `app/` (rotas com decorador). Contagem aproximada: o prefixo do router não entra, então algumas rotas aparecem sem o caminho completo. O acesso de cada rota (Docker, Postgres, arquivos, Kopia, SSH) ainda precisa ser conferido rota a rota antes do porte; por isso a tabela não afirma acesso.
+
+| Módulo | Rotas | Já no Rust (aprox.) | Exemplos |
+|---|---:|---:|---|
+| clima.py | 1 | 0 | `GET /api/weather` |
+| dns.py | 1 | 0 | `GET /api/dns/status` |
+| komodo.py | 4 | 0 | `GET /api/deploys/{update_id}`, `GET /api/komodo/status` |
+| inicio.py | 5 | 3 | `GET /api/todos`, `POST /api/todos` |
+| cloudflare_api.py | 5 | 0 | `POST /token` |
+| update_api.py | 7 | 0 | `GET /batch` |
+| backup_api.py | 12 | 0 | `GET /status` |
+| files_api.py | 15 | 0 | `GET /roots`, `PUT /roots` |
+| widgets.py | 19 | 15 | `GET /api/widgets`, `POST /api/widgets` |
+| host.py | 34 | 1 | `GET /api/host/admin`, `PUT /api/host/hostname` |
+| main.py | 129 | 8 | `GET /api/health`, `GET /api/admin/config` |
+
+Total: 232 rotas em 11 módulos de `app/`; 32 rotas com caminho no Rust. Próximo passo: para cada módulo, marcar o acesso e o porte antes de começar.
 
 ## 0. Decisão atual (Jeferson, 2026-12-30)
 

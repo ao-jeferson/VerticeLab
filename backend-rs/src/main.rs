@@ -23,6 +23,7 @@ mod calendar_ics;
 mod feeds;
 mod minecraft;
 mod trello;
+mod release_notes;
 mod weather;
 mod remote;
 mod github_release;
@@ -152,6 +153,7 @@ async fn main() {
         .route("/api/widgets/:id/minecraft", get(widgets_minecraft))
         .route("/api/widgets/:id/trello", get(widgets_trello))
         .route("/api/widgets/places", get(widgets_places))
+        .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
@@ -232,7 +234,7 @@ async fn ai_test(State(st): State<AppState>, Extension(user): Extension<SessionU
 async fn health(State(st): State<AppState>) -> impl IntoResponse {
     Json(json!({
         "status": "ok",
-        "version": env!("CARGO_PKG_VERSION"),
+        "version": release_notes::app_version(),
         "backend": "rust",
         "domain": st.cfg.domain,
         "catalog_count": st.catalog.apps.len(),
@@ -629,6 +631,10 @@ async fn widgets_weather(State(st): State<AppState>, Extension(user): Extension<
         Ok(view) => Json(view).into_response(),
         Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
     }
+}
+
+async fn host_release_notes(State(st): State<AppState>) -> Response {
+    Json(release_notes::view(&st.http).await).into_response()
 }
 
 async fn proxy_fallback(State(st): State<AppState>, req: Request) -> Response {
