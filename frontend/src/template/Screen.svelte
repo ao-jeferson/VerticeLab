@@ -2,6 +2,7 @@
   // Tela da rota atual, a mesma no computador e no celular.
   import { activeRoute, gitopsApp } from './store.js';
   import HomeView from './views/HomeView.svelte';
+  import OverviewView from './views/OverviewView.svelte';
   import GitOpsView from './views/GitOpsView.svelte';
   import StoreView from './views/StoreView.svelte';
   import FilesView from './views/FilesView.svelte';
@@ -36,6 +37,8 @@
   <AppearanceView />
 {:else if $activeRoute === 'login'}
   <LoginView />
-{:else}
+{:else if $activeRoute === 'inicio-apps'}
   <HomeView />
+{:else}
+  <OverviewView />
 {/if}

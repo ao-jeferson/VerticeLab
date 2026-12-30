@@ -7,13 +7,23 @@
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**.
 
 ## Overview
-- **Single UI (VerticeLab UI):** dashboard with an app catalog, monitoring with history and alerts, file browser, and the first-run setup wizard.
+- **Single UI (VerticeLab UI):** dense operational overview by default, with hosts, containers, network, alerts, deployments and backups from real panel data; app catalog, file browser, and the first-run setup wizard.
 - **Import from another server:** reads the containers of another machine (over SSH, read-only, or from `docker inspect` output) and publishes them as apps.
 - **GitOps app store:** installs apps by generating a `docker-compose.yml` in a Git repository, with a preview and confirmation before publishing.
 - **GitOps engine (Komodo):** the only component with `rw` access to the Docker socket; it syncs the repository and deploys or updates stacks.
 - **Proxy & tunnel (Traefik + `cloudflared`):** automatic routing through Docker labels for `*.yourdomain.com`.
 - **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule and restore in the panel.
 - **Updates (Renovate):** automatic Pull Requests on GitHub for new image versions.
+
+## What's new in 4.11.0
+
+Full notes are in the [CHANGELOG](CHANGELOG.md).
+
+- **Operational overview by default:** dark dense layout with top tabs, alert banner, sidebar, host cards, network activity, containers by host, recent deployments and backup status.
+- **Real data or honest empty states:** missing hosts, sensors, SMART readings, VMs, deployments or backup schedules stay empty instead of showing example values.
+- **Nothing removed:** Apps, Store, Operation, More and the previous app/widget home remain available.
+
+Known limit: check the new layout on desktop and mobile after updating; services without a data source in the panel stay empty.
 
 ## What's new in 4.10.0
 

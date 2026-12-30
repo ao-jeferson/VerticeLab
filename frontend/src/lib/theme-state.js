@@ -2,13 +2,17 @@
 import { isHex } from './contrast.js';
 
 export const THEME_KEY = 'vl-theme';
+export const LAYOUT_VERSION = 'operacional-v1';
 export const THEME_DEFAULTS = {
+  // Padrão pedido pelo dono em 2026-12-30: painel operacional escuro e denso,
+  // sem papel de parede. Quem trocar a aparência depois mantém a própria escolha.
+  layout: LAYOUT_VERSION,
   mode: 'dark', // 'dark' | 'light'
   accent: '#E11D48',
   textColor: '', // vazio = automática
-  wallpaperId: 'green-coupe',
-  blur: 14,
-  transparency: 72,
+  wallpaperId: 'graphite',
+  blur: 0,
+  transparency: 95,
   iconStyle: 'square', // 'round' (ícone pequeno e discreto) | 'square' (quadrado e maior)
 };
 
@@ -17,13 +21,19 @@ const within = (v, min, max, fallback) => (Number.isFinite(v) && v >= min && v <
 export function sanitizeTheme(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const d = THEME_DEFAULTS;
+  // Migração única para o layout operacional: a aparência antiga (papel de parede,
+  // vidro fosco) não pode esconder o padrão novo. Depois da migração, o marcador
+  // fica salvo e qualquer troca feita em Aparência passa a valer.
+  const migrated = r.layout !== LAYOUT_VERSION;
   return {
-    mode: ['dark', 'light'].includes(r.mode) ? r.mode : d.mode,
+    layout: LAYOUT_VERSION,
+    mode: migrated ? d.mode : (['dark', 'light'].includes(r.mode) ? r.mode : d.mode),
     accent: isHex(r.accent) ? r.accent : d.accent,
     textColor: isHex(r.textColor) ? r.textColor : d.textColor,
-    wallpaperId: typeof r.wallpaperId === 'string' && /^[a-z0-9:-]{1,80}$/.test(r.wallpaperId) ? r.wallpaperId : d.wallpaperId,
-    blur: within(r.blur, 0, 24, d.blur),
-    transparency: within(r.transparency, 35, 95, d.transparency),
+    wallpaperId: migrated ? d.wallpaperId
+      : (typeof r.wallpaperId === 'string' && /^[a-z0-9:-]{1,80}$/.test(r.wallpaperId) ? r.wallpaperId : d.wallpaperId),
+    blur: migrated ? d.blur : within(r.blur, 0, 24, d.blur),
+    transparency: migrated ? d.transparency : within(r.transparency, 35, 95, d.transparency),
     iconStyle: ['round', 'square'].includes(r.iconStyle) ? r.iconStyle : d.iconStyle,
   };
 }

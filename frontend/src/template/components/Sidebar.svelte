@@ -1,279 +1,143 @@
 <script>
-  import BrandMark from '../../components/BrandMark.svelte';
-  import { Server, ChevronRight } from 'lucide-svelte';
-  import { navFor } from '../nav.js';
-  import { activeRoute, settingsSection } from '../store.js';
-  import { system, containers, me, health, alerts } from '../../lib/live.js';
-  import { countStacks } from '../../lib/stacks.js';
-  import { t } from '../../lib/i18n.js';
+  import { Server } from 'lucide-svelte';
+  import { SIDEBAR_GROUPS, activeNavId } from '../nav.js';
+  import { activeRoute, hostDetail, settingsSection } from '../store.js';
+  import { alerts, containers, health, me, network, system } from '../../lib/live.js';
+  import { api } from '../../lib/api.js';
+  import { groupAlerts } from '../../lib/alerts.js';
+  import { formatUptime } from '../../lib/host.js';
 
-  // Contagem real de containers, com o VerticeLab como um só, e rótulo de versão do backend.
-  $: containerCount = $containers.data?.containers ? countStacks($containers.data.containers) : null;
-  $: alertCount = $alerts.data?.alerts?.length ?? 0;
-  $: memPercent = $system.data && $system.data.mem_total_gb
-    ? Math.round((100 * $system.data.mem_used_gb) / $system.data.mem_total_gb)
-    : 0;
+  let serverCount = null;
+  let serverRequested = false;
+
+  async function loadServerCount() {
+    if ($me.data?.role !== 'admin' || serverRequested) return;
+    serverRequested = true;
+    try {
+      const result = await api('/api/servidores/resumo');
+      serverCount = result.servers?.length ?? null;
+    } catch {
+      serverCount = null;
+    }
+  }
+  $: if ($me.data?.role === 'admin') loadServerCount();
+
+  $: containerCount = $containers.data?.containers?.length ?? null;
+  $: groupedAlerts = groupAlerts($alerts.data?.alerts ?? []);
+  $: backupAlert = groupedAlerts.some((a) => a.kind === 'backup');
+  $: current = activeNavId($activeRoute, $settingsSection);
+  $: hostName = $system.data?.hostname || 'Host';
+  $: hostAddress = $network.data?.lan_ip || $network.data?.tailscale_ip || '';
+  $: online = !!$system.data && !$system.error;
+
+  function go(item) {
+    if (item.admin && $me.data?.role !== 'admin' && item.fallback) {
+      activeRoute.set(item.fallback);
+      return;
+    }
+    if (item.section) settingsSection.set(item.section);
+    activeRoute.set(item.route);
+    if (item.detail) hostDetail.set(item.detail);
+  }
 </script>
 
-<aside class="sidebar vl-glass">
-  <button class="brand" type="button" aria-label={$t('nav.goHome')} on:click={() => activeRoute.set('inicio')}>
-    <div class="brand-logo"><BrandMark size={24} /></div>
-    <div>
-      <div class="brand-title">VerticeLab</div>
-      <div class="brand-sub">HOMELAB · SELF-HOSTED</div>
-    </div>
-  </button>
-
-  <nav class="nav-list">
-    {#each navFor($me.data?.role) as item (item.id)}
-      <button
-        class="nav-item"
-        class:active={$activeRoute === item.id}
-        on:click={() => activeRoute.set(item.id)}
-      >
-        <svelte:component this={item.icon} size={18} />
-        <span class="nav-label">{$t(item.labelKey)}</span>
-        {#if item.countKey === 'containers' && containerCount !== null}
-          <span class="nav-badge">{containerCount}</span>
-        {/if}
-      </button>
+<aside class="sidebar" aria-label="Navegação operacional">
+  <nav class="nav-scroll">
+    {#each SIDEBAR_GROUPS as group (group.title)}
+      <div class="nav-group">
+        <h2>{group.title}</h2>
+        {#each group.items as item (item.id)}
+          <button
+            type="button"
+            class="nav-item"
+            class:active={current === item.id}
+            aria-current={current === item.id ? 'page' : undefined}
+            on:click={() => go(item)}
+          >
+            <svelte:component this={item.icon} size={17} />
+            <span>{item.label}</span>
+            {#if item.countKey === 'hosts' && serverCount !== null}
+              <small>{serverCount}</small>
+            {:else if item.countKey === 'containers' && containerCount !== null}
+              <small>{containerCount}</small>
+            {:else if item.alertKey === 'backup' && backupAlert}
+              <i class="alert-dot" aria-label="Backup com alerta"></i>
+            {/if}
+          </button>
+        {/each}
+      </div>
     {/each}
   </nav>
 
   <div class="sidebar-footer">
-    <div class="host-card">
-      <div class="host-row">
-        <Server size={16} />
-        <span class="host-name">{$system.data?.hostname || 'Host'}</span>
-      </div>
-      <div class="host-meta">{$system.data?.cpu_model ?? $t('host.noData')}</div>
-      <div class="host-status" class:warn={!$system.error && alertCount}>
-        <span class="vl-dot {$system.error ? 'vl-dot-red' : alertCount ? 'vl-dot-amber' : 'vl-dot-green'}"></span>
-        <span>{$system.error ? $t('host.metricsUnavailable') : alertCount ? `${$t('host.responding')} · ${alertCount === 1 ? '1 alerta' : `${alertCount} alertas`}` : $t('host.responding')}</span>
-      </div>
-      <div class="host-bar">
-        <div class="host-bar-fill" style="width: {memPercent}%"></div>
-      </div>
-    </div>
-
-    {#if $health.data?.version}
-      <div class="version-row">
-        <span>VerticeLab v{$health.data.version}</span>
-      </div>
-    {/if}
-
-    <button class="user-card" type="button" aria-label={$t('sidebar.openSession')} on:click={() => { settingsSection.set('geral'); activeRoute.set('configuracoes'); }}>
-      <div class="avatar">{($me.data?.username ?? '?').slice(0, 2).toUpperCase()}</div>
-      <div class="user-info">
-        <div class="user-name">{$me.data?.username ?? '—'}</div>
-        <div class="user-role">{$me.data?.role === 'admin' ? $t('role.admin') : $t('role.user')}</div>
-      </div>
-      <ChevronRight size={16} />
+    <button type="button" class="host-card" on:click={() => activeRoute.set('operacao')} title="Abrir Operação">
+      <span class="host-icon"><Server size={17} /></span>
+      <span class="host-copy">
+        <strong>{hostName}</strong>
+        {#if hostAddress}<small>{hostAddress}</small>{/if}
+        <small class:online>
+          <span class="vl-dot {online ? (groupedAlerts.length ? 'vl-dot-amber' : 'vl-dot-green') : 'vl-dot-red'}"></span>
+          {online ? (groupedAlerts.length ? `${groupedAlerts.length} ${groupedAlerts.length === 1 ? 'alerta' : 'alertas'}` : 'Online') : 'Sem resposta'}
+        </small>
+        {#if $system.data?.uptime_seconds}
+          <small>Uptime {formatUptime($system.data.uptime_seconds)}</small>
+        {/if}
+        {#if $health.data?.version}<small>VerticeLab v{$health.data.version}</small>{/if}
+      </span>
     </button>
   </div>
 </aside>
 
 <style>
   .sidebar {
-    width: 240px;
-    flex-shrink: 0;
+    width: 208px;
+    flex: none;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    padding: 16px 12px;
-    border-radius: 16px;
-    height: calc(100vh - 24px);
-    position: sticky;
-    top: 12px;
+    border-right: 1px solid var(--vl-border);
+    background: rgba(7, 10, 15, .72);
+    color: var(--vl-text);
   }
-
-  .brand {
-    border: 0;
-    background: none;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 4px 8px 18px;
+  .nav-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 10px 12px; }
+  .nav-group + .nav-group { margin-top: 28px; }
+  .nav-group h2 {
+    margin: 0 10px 9px; color: var(--vl-text-dim); font-size: 11px;
+    font-weight: 600; letter-spacing: .02em;
   }
-
-  .brand-logo {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: var(--vl-accent);
-    color: var(--vl-on-accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .brand-title {
-    font-weight: 700;
-    font-size: 16px;
-    letter-spacing: -0.02em;
-  }
-
-  .brand-sub {
-    font-size: 10px;
-    color: var(--vl-text-dim);
-    letter-spacing: 0.06em;
-  }
-
-  .nav-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1;
-  }
-
   .nav-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
-    border-radius: 10px;
-    border: none;
-    background: transparent;
-    color: var(--vl-text-muted);
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    text-align: left;
-    transition: all 0.15s ease;
+    position: relative; width: 100%; min-height: 40px; display: flex; align-items: center; gap: 11px;
+    padding: 8px 11px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--vl-text-muted); font: inherit; font-size: 13px; font-weight: 550;
+    text-align: left; cursor: pointer;
   }
-
-  .nav-item:hover {
-    background: var(--vl-surface-hover);
-    color: var(--vl-text);
+  .nav-item span { flex: 1; min-width: 0; }
+  .nav-item small {
+    min-width: 22px; padding: 2px 6px; border-radius: 999px;
+    background: var(--vl-surface-hover); color: var(--vl-text-muted);
+    font-size: 10px; font-weight: 700; text-align: center;
   }
-
-  .nav-item.active {
-    background: var(--vl-accent-soft);
-    color: var(--vl-accent-text);
-    font-weight: 600;
+  .nav-item:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
+  .nav-item.active { background: #1a222e; color: var(--vl-text); font-weight: 700; }
+  .nav-item.active::before {
+    content: ''; position: absolute; left: -10px; top: 7px; bottom: 7px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--vl-accent);
   }
-
-  .nav-label {
-    flex: 1;
-  }
-
-  .nav-badge {
-    font-size: 11px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--vl-border);
-    color: var(--vl-text);
-  }
-
-  .sidebar-footer {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding-top: 12px;
-    border-top: 1px solid var(--vl-border);
-  }
-
+  .nav-item.active :global(.lucide) { color: var(--vl-accent); }
+  .alert-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--vl-red); }
+  .sidebar-footer { padding: 12px 10px 14px; border-top: 1px solid var(--vl-border); }
   .host-card {
-    padding: 10px;
-    border-radius: 10px;
-    background: var(--vl-inset);
-    border: 1px solid var(--vl-border);
+    width: 100%; display: flex; gap: 10px; padding: 11px;
+    border: 1px solid var(--vl-border); border-radius: 8px;
+    background: var(--vl-inset); color: inherit; font: inherit; text-align: left; cursor: pointer;
   }
-
-  .host-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 600;
+  .host-card:hover { border-color: var(--vl-border-strong); background: var(--vl-surface-hover); }
+  .host-icon {
+    flex: none; width: 32px; height: 32px; display: grid; place-items: center;
+    border: 1px solid var(--vl-border); border-radius: 7px; color: var(--vl-text-muted);
   }
-
-  .host-meta {
-    font-size: 11px;
-    color: var(--vl-text-dim);
-    margin: 2px 0 6px;
-  }
-
-  .host-status.warn { color: var(--vl-amber); }
-  .host-status {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    color: var(--vl-green);
-    margin-bottom: 6px;
-  }
-
-  .host-bar {
-    height: 3px;
-    border-radius: 99px;
-    background: var(--vl-border);
-    overflow: hidden;
-  }
-
-  .host-bar-fill {
-    width: 68%;
-    height: 100%;
-    background: var(--vl-accent);
-  }
-
-  .version-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11px;
-    color: var(--vl-text-dim);
-    padding: 0 4px;
-  }
-
-  .user-card {
-    width: 100%;
-    border: 1px solid var(--vl-border);
-    color: var(--vl-text);
-    text-align: left;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 8px;
-    border-radius: 10px;
-    background: var(--vl-surface-hover);
-  }
-
-  .avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: var(--vl-accent);
-    color: var(--vl-on-accent);
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .user-card:hover {
-    border-color: var(--vl-border-strong);
-  }
-
-  .user-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .user-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .user-role {
-    font-size: 11px;
-    color: var(--vl-text-dim);
-  }
+  .host-copy { min-width: 0; display: grid; gap: 2px; }
+  .host-copy strong { font-size: 12px; overflow-wrap: anywhere; }
+  .host-copy small { display: flex; align-items: center; gap: 6px; color: var(--vl-text-muted); font-size: 10px; }
+  .host-copy small.online { color: var(--vl-green); }
 </style>

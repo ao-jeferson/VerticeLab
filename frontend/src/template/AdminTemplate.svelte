@@ -8,6 +8,7 @@
   import Sidebar from './components/Sidebar.svelte';
   import HostMetricDetail from '../components/HostMetricDetail.svelte';
   import Topbar from './components/Topbar.svelte';
+  import AlertBanner from './components/AlertBanner.svelte';
   import { setLocale } from '../lib/i18n.js';
   import LoginView from './views/LoginView.svelte';
   import Screen from './Screen.svelte';
@@ -135,9 +136,10 @@
     <MobileShell />
   {:else}
     <div class="desktop-layout">
-      <Sidebar />
-      <div class="main-area">
-        <Topbar />
+      <Topbar />
+      <AlertBanner />
+      <div class="desktop-body">
+        <Sidebar />
         <main class="content">
           <Screen />
         </main>
@@ -195,23 +197,34 @@
   }
 
   .desktop-layout {
-    display: flex;
-    gap: 16px;
-    padding: 12px;
-    max-width: 1600px;
-    margin: 0 auto;
-  }
-
-  .main-area {
-    flex: 1;
-    min-width: 0;
+    height: 100vh;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    background: var(--vl-bg);
+  }
+
+  .desktop-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+  }
+
+  .content {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 4px 18px;
+  }
+
+  /* Telas antigas ganham respiro dentro do shell operacional; a Visão Geral
+     já traz o próprio espaçamento e fica rente às bordas como no mockup. */
+  .content > :global(section:not(.overview)) {
+    padding: 18px;
   }
 
   .boot { min-height: 100vh; display: grid; place-items: center; }
 
-  .content {
-    flex: 1;
-  }
 </style>

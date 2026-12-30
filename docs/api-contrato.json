@@ -7731,7 +7731,8 @@
               "default": "24h",
               "enum": [
                 "24h",
-                "7d"
+                "7d",
+                "30d"
               ],
               "title": "Period",
               "type": "string"
@@ -7773,7 +7774,8 @@
               "default": "24h",
               "enum": [
                 "24h",
-                "7d"
+                "7d",
+                "30d"
               ],
               "title": "Period",
               "type": "string"
@@ -7824,7 +7826,8 @@
               "default": "24h",
               "enum": [
                 "24h",
-                "7d"
+                "7d",
+                "30d"
               ],
               "title": "Period",
               "type": "string"

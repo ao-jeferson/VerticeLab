@@ -91,6 +91,20 @@ class ServersOverviewTest(unittest.TestCase):
         self.assertEqual(by_name["Outro"]["containers"], {"total": 1, "running": 1})
         self.assertEqual(by_name["Este"]["apps"], 2)
 
+    def test_overview_includes_real_disk_and_address(self):
+        def with_stats(client, kind, type_name, params):
+            if type_name == "GetSystemStats":
+                return {"cpu_perc": 12.5, "mem_used_gb": 4.0, "mem_total_gb": 16.0,
+                        "disks": [{"mount": "/", "used_gb": 50, "total_gb": 200},
+                                  {"mount": "/data", "used_gb": 10, "total_gb": 100}]}
+            return overview_call(client, kind, type_name, params)
+
+        by_name = self._run(with_stats)
+        self.assertEqual(by_name["Este"]["disk_used_gb"], 60)
+        self.assertEqual(by_name["Este"]["disk_total_gb"], 300)
+        self.assertEqual(by_name["Outro"]["address"], REMOTE)
+        self.assertIsNone(by_name["Outro"]["disk_used_gb"])
+
     def test_container_count_failure_is_unknown_not_error(self):
         def failing(client, kind, type_name, params):
             if type_name == "ListAllDockerContainers":

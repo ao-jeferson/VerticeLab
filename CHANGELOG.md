@@ -2,6 +2,29 @@
 
 ## Não lançado
 
+## v4.11.0 — 30/12/2026
+
+Layout operacional denso como padrão do painel. Nada muda nos apps nem nos dados.
+
+### Novidades
+- **Visão Geral operacional:** topo com logo, selo HOMELAB, abas, busca ⌘K, sino com contador, estado geral, data/hora e avatar; banner de alertas ativos; barra lateral Principal/Sistema com contadores e cartão do host.
+- **Hosts, rede e contêineres:** cartões de host com CPU, RAM, disco, gráficos 24h/7d/30d, temperatura, ventoinha, SMART e carga quando houver leitura; atividade de rede; contêineres por host.
+- **Coluna de acompanhamento:** alertas com resolvidos da última semana, implantações recentes e backup e restauração com último, próximo agendado e fila.
+- **Celular:** a mesma Visão Geral empilhada, com banner de alertas, busca, sino e abas inferiores.
+
+### Alterações
+- **Tema padrão:** escuro, denso e sólido, aplicado uma vez na atualização; depois disso, as escolhas em Aparência continuam valendo.
+- **Funções preservadas:** Apps, Loja, Operação e Mais seguem acessíveis, e o Início antigo de apps e widgets fica em Início e widgets.
+- **Métricas:** período de 30 dias nas APIs de métricas e resumo de servidores com disco e endereço reais do Komodo quando existirem.
+
+### Antes de atualizar
+- Atualize pela tela Configurações > Servidor, como nas versões anteriores. Não precisa de passo manual.
+- Confira o layout novo no computador e no celular depois da atualização.
+
+### Limitações conhecidas
+- **Vazio honesto:** segundo host, VMs/CTs/vCPU, sensor, SMART, implantação ou backup sem fonte de dados no painel aparecem vazios, sem valor de exemplo.
+- **Não conferida no painel real do dono nesta entrega:** a prova final é a conferência visual depois da atualização.
+
 ## v4.10.0 — 30/12/2026
 
 ### Novidades
