@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
 import history  # noqa: E402
+import metrics  # noqa: E402
 
 
 class Base(unittest.TestCase):
@@ -58,6 +59,12 @@ class Activity(Base):
         self.db = history.History(self.path)
         self.assertEqual(self.db.activity(), [])
         self.assertTrue(self.path.with_suffix(".corrompido").exists())
+
+
+class MetricsRange(unittest.TestCase):
+    def test_30d_range_and_retention(self):
+        self.assertEqual(metrics.RANGES["30d"], (30 * 86400, 6 * 3600, 6 * 3600))
+        self.assertGreaterEqual(history.SAMPLE_DAYS, 31)
 
 
 if __name__ == "__main__":

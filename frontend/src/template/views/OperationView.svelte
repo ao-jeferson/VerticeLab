@@ -86,10 +86,9 @@
 
 <section class="page">
   <ServersOverview />
-
   <div class="page-head">
     <div>
-      <h1>Visão Geral</h1>
+      <h1>Operação</h1>
       <p>{s ? `Visão operacional do seu host · ${list.length} containers` : 'Sem dados do host'}</p>
     </div>
   </div>

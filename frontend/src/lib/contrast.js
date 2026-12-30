@@ -8,9 +8,9 @@ export const AA_GRAPHIC = 3;
 // inset: quanto uma caixa interna escurece o painel; igual a --vl-inset no template.css.
 const BASE = {
   dark: {
-    bg: [15, 17, 21], surface: [24, 27, 34], hover: [34, 38, 48], hoverAlpha: 0.85,
-    veil: 0.45, veilTarget: 7, inset: 0.14, limit: [255, 255, 255],
-    text: '#f3f4f6', muted: '#9ca3af', dim: '#6b7280',
+    bg: [7, 9, 13], surface: [13, 17, 23], hover: [27, 34, 45], hoverAlpha: 0.96,
+    veil: 0.88, veilTarget: 7, inset: 0.35, limit: [255, 255, 255],
+    text: '#f4f6f8', muted: '#9aa7b4', dim: '#687586',
   },
   light: {
     bg: [238, 241, 245], surface: [255, 255, 255], hover: [255, 255, 255], hoverAlpha: 0.9,

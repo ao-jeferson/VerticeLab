@@ -187,6 +187,9 @@ def servers_overview() -> list[dict]:
             "cpu_perc": stats["cpu_perc"] if stats else None,
             "mem_used_gb": stats["mem_used_gb"] if stats else None,
             "mem_total_gb": stats["mem_total_gb"] if stats else None,
+            "disk_used_gb": stats["disk_used_gb"] if stats else None,
+            "disk_total_gb": stats["disk_total_gb"] if stats else None,
+            "address": s.get("address", ""),
             "apps": len(s.get("apps") or []),
             "containers": (counts or {}).get(s["id"], {"total": 0, "running": 0}) if counts is not None else None,
         })
