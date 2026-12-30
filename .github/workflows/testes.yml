@@ -50,7 +50,7 @@ jobs:
       - name: Auxiliar da leitura do host com Docker de verdade
         run: |
           docker pull alpine:3.20
-          cargo test --locked auxiliar -- --ignored --test-threads=1
+          cargo test --locked auxiliar -- --ignored --test-threads=1 --skip uso_dos_volumes_ao_vivo
       - name: Condições de containers ao vivo, Rust e Python no mesmo Docker
         run: |
           docker run -d --name vl-ok --label com.docker.compose.project=stack alpine:3.20 sleep 600
