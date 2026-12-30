@@ -558,4 +558,28 @@ mod tests {
         expected["conta-exemplo"][0]["span"] = json!(2);
         assert_eq!(back, expected);
     }
+
+    /// Mesmos casos de tests/fixtures/home_widgets_validacao.json, gerados pelo Python:
+    /// a mensagem de recusa e o aceite têm que bater.
+    #[test]
+    fn validacao_bate_com_o_python() {
+        let raw: Value = serde_json::from_str(include_str!("../../tests/fixtures/home_widgets_validacao.json")).unwrap();
+        let cases = raw["cases"].as_array().unwrap();
+        assert!(cases.len() >= 10);
+        for c in cases {
+            let kind = c["kind"].as_str().unwrap();
+            let title = c["title"].as_str().unwrap();
+            let target = c["target"].as_str().unwrap();
+            let s = tmp_store("validacao");
+            let got = s.add("c", kind, title, target, None);
+            let ok = c["ok"].as_bool().unwrap();
+            match (got, ok) {
+                (Ok(_), true) => {}
+                (Err(WidgetError::Invalid(msg)), false) => {
+                    assert_eq!(msg, c["detail"].as_str().unwrap(), "{kind} {title:?} {target:?}");
+                }
+                (other, _) => panic!("{kind} {title:?} {target:?}: resultado {other:?}, esperado ok={ok}"),
+            }
+        }
+    }
 }
