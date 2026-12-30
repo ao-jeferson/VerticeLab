@@ -1,0 +1,37 @@
+name: App Flutter (APK de depuração)
+
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/flutter-app.yml"]
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/flutter-app.yml"]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile/verticelab_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Gerar a pasta Android (o repositório guarda só o código Dart)
+        run: |
+          if [ ! -d android ]; then
+            flutter create --project-name verticelab_app --platforms=android --org br.com.hadestech .
+          fi
+      - run: flutter pub get
+      - name: Testes
+        run: flutter test
+      - name: APK de depuração
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verticelab-app-debug
+          path: mobile/verticelab_app/build/app/outputs/flutter-apk/app-debug.apk
