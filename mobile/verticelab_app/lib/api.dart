@@ -22,6 +22,19 @@ class LoginResult {
   const LoginResult.challenge(this.pending) : token = null;
 }
 
+class AppContainer {
+  final String name;
+  final String status;
+  final String role;
+  const AppContainer({required this.name, required this.status, required this.role});
+
+  factory AppContainer.fromJson(Map<String, dynamic> json) => AppContainer(
+        name: json['name'] as String? ?? '',
+        status: json['status'] as String? ?? '',
+        role: json['role'] as String? ?? '',
+      );
+}
+
 class AppVersion {
   final String at;
   final String subject;
@@ -141,6 +154,28 @@ class VerticeApi {
   }
 
   /// Lista de apps com estado. Sessão expirada vira ApiException com status 401.
+  /// Containers do app, do mesmo jeito que a tela do site agrupa (rota gitops, campo containers).
+  Future<List<AppContainer>> appContainers(String name) async {
+    final resp = await _client
+        .get(_uri('/api/apps/${Uri.encodeComponent(name)}/gitops'), headers: _headers)
+        .timeout(const Duration(seconds: 25));
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode != 200) {
+      throw ApiException('Não deu para listar os containers (${resp.statusCode}).', status: resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! Map || body['containers'] is! List) {
+      throw const ApiException('Resposta inesperada do servidor.');
+    }
+    return (body['containers'] as List)
+        .whereType<Map>()
+        .map((c) => AppContainer.fromJson(Map<String, dynamic>.from(c)))
+        .where((c) => c.name.isNotEmpty)
+        .toList();
+  }
+
   /// Histórico de versões do app (Git). Só leitura. Qualquer usuário logado.
   Future<List<AppVersion>> appVersions(String name) async {
     final resp = await _client
