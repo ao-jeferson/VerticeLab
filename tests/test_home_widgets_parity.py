@@ -43,6 +43,17 @@ class ParidadeDeArquivo(unittest.TestCase):
         depois = json.loads(self.file.read_text(encoding="utf-8"))
         self.assertEqual(depois["conta-exemplo"][0]["campo_do_futuro"], "x")
 
+    def test_validacao_bate_com_o_fixture_do_rust(self):
+        casos = json.loads((RAIZ / "tests" / "fixtures" / "home_widgets_validacao.json").read_text(encoding="utf-8"))["cases"]
+        for c in casos:
+            with self.subTest(kind=c["kind"], title=c["title"], target=c["target"]):
+                if c["ok"]:
+                    home_widgets.add("c", c["kind"], title=c["title"], target=c["target"])
+                else:
+                    with self.assertRaises(ValueError) as ctx:
+                        home_widgets.add("c", c["kind"], title=c["title"], target=c["target"])
+                    self.assertEqual(str(ctx.exception), c["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,9 +17,9 @@ mod docker;
 mod networks;
 #[allow(dead_code)] // a rota /api/widgets/{id}/rates ainda não está ligada
 #[allow(dead_code)] // a rota do widget do GitHub ainda não está ligada
-#[allow(dead_code)] // o armazenamento ainda não está ligado às rotas (passo 3)
 mod home_widgets;
 mod github_release;
+mod widgets_api;
 #[allow(dead_code)] // a rota do Uptime Kuma ainda não está ligada
 mod uptime_kuma;
 #[allow(dead_code)] // a rota do Vikunja ainda não está ligada
@@ -40,19 +40,20 @@ use axum::{
         sse::{Event, KeepAlive, Sse},
         IntoResponse, Response,
     },
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
     Json, Router,
 };
 use catalog::Catalog;
 use futures_util::{stream::unfold, Stream};
 use publish::{GitConfig, GitOutcome, KomodoConfig, PublishRequest};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::{convert::Infallible, env, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
 use tokio::sync::Mutex;
 
 #[derive(Clone)]
 struct AppState {
+    widgets: Arc<home_widgets::Store>,
     sampler: Arc<Mutex<system::Sampler>>,
     auth: Arc<Auth>,
     catalog: Arc<Catalog>,
@@ -100,7 +101,9 @@ async fn main() {
         eprintln!("aviso: não foi possível criar o usuário padrão: {e}");
     }
     let catalog = Catalog::load(&PathBuf::from(env_or("CATALOG_FILE", "data/catalogo.json")));
+    let data_dir = env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab");
     let state = AppState {
+        widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir).join("home-widgets.json"))),
         sampler: Arc::new(Mutex::new(system::Sampler::new())),
         auth,
         catalog: Arc::new(catalog),
@@ -127,6 +130,14 @@ async fn main() {
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
+        .route("/api/widgets", get(widgets_list).post(widgets_create))
+        .route("/api/widgets/order", put(widgets_order))
+        .route("/api/widgets/:id", delete(widgets_delete))
+        .route("/api/widgets/:id/place", put(widgets_place))
+        .route("/api/widgets/:id/tasks", put(widgets_tasks))
+        .route("/api/widgets/:id/span", put(widgets_span))
+        .route("/api/widgets/:id/height", put(widgets_height))
+        .route("/api/widgets/:id/note", put(widgets_note))
         .layer(middleware::from_fn_with_state(state.clone(), require_session))
         .with_state(state);
 
@@ -505,4 +516,44 @@ async fn publish_app(State(st): State<AppState>, Json(req): Json<PublishRequest>
         format!("Stack {} enviada para o Git, mas o Komodo não confirmou o deploy: {}", req.app_id, warnings.join("; "))
     };
     Json(json!({"status": "published", "message": msg, "komodo_warnings": warnings})).into_response()
+}
+
+fn widgets_reply((status, body): (StatusCode, Value)) -> Response {
+    (status, Json(body)).into_response()
+}
+
+async fn widgets_list(State(st): State<AppState>, Extension(user): Extension<SessionUser>) -> Response {
+    widgets_reply(widgets_api::list(&st.widgets, &user.username))
+}
+
+async fn widgets_create(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(body): Json<widgets_api::CreateBody>) -> Response {
+    widgets_reply(widgets_api::create(&st.widgets, &user.username, body))
+}
+
+async fn widgets_order(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(body): Json<widgets_api::OrderBody>) -> Response {
+    widgets_reply(widgets_api::order(&st.widgets, &user.username, body))
+}
+
+async fn widgets_delete(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
+    widgets_reply(widgets_api::remove(&st.widgets, &user.username, &id))
+}
+
+async fn widgets_place(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::place(&st.widgets, &user.username, &id, &body))
+}
+
+async fn widgets_tasks(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::TasksBody>) -> Response {
+    widgets_reply(widgets_api::tasks(&st.widgets, &user.username, &id, body))
+}
+
+async fn widgets_span(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::SpanBody>) -> Response {
+    widgets_reply(widgets_api::span(&st.widgets, &user.username, &id, body))
+}
+
+async fn widgets_height(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::HeightBody>) -> Response {
+    widgets_reply(widgets_api::height(&st.widgets, &user.username, &id, body))
+}
+
+async fn widgets_note(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::NoteBody>) -> Response {
+    widgets_reply(widgets_api::note(&st.widgets, &user.username, &id, body))
 }

@@ -1,0 +1,111 @@
+{
+ "_comentario": "Gerado pelo Python (app/home_widgets.py). O teste Rust (backend-rs/src/home_widgets.rs) tem que dar o mesmo resultado.",
+ "cases": [
+  {
+   "kind": "minecraft",
+   "title": "Servidor",
+   "target": "mundo.exemplo.com:25565",
+   "ok": true
+  },
+  {
+   "kind": "minecraft",
+   "title": "",
+   "target": "mundo.exemplo.com:0",
+   "ok": false,
+   "detail": "A porta precisa estar entre 1 e 65535."
+  },
+  {
+   "kind": "minecraft",
+   "title": "",
+   "target": "com espaço",
+   "ok": false,
+   "detail": "Informe o endereço do servidor, como mundo.exemplo.com:25565."
+  },
+  {
+   "kind": "uptime-kuma",
+   "title": "",
+   "target": "ftp://x",
+   "ok": false,
+   "detail": "Informe um endereço http ou https de feed."
+  },
+  {
+   "kind": "uptime-kuma",
+   "title": "Status",
+   "target": "https://kuma.exemplo.com/status/geral",
+   "ok": true
+  },
+  {
+   "kind": "countdown",
+   "title": "Viagem",
+   "target": "2027-01-15T09:30",
+   "ok": true
+  },
+  {
+   "kind": "countdown",
+   "title": "Viagem",
+   "target": "1999-12-31",
+   "ok": false,
+   "detail": "Escolha uma data entre 2000 e 2200."
+  },
+  {
+   "kind": "countdown",
+   "title": "",
+   "target": "nao e data",
+   "ok": false,
+   "detail": "Escolha uma data válida."
+  },
+  {
+   "kind": "trello",
+   "title": "Quadro",
+   "target": "0123456789abcdef01234567",
+   "ok": true
+  },
+  {
+   "kind": "trello",
+   "title": "Quadro",
+   "target": "0123456789ABCDEF01234567",
+   "ok": false,
+   "detail": "O ID da lista tem 24 letras e números (veja a URL do quadro no Trello)."
+  },
+  {
+   "kind": "github",
+   "title": "",
+   "target": "verticelab/VerticeLab",
+   "ok": true
+  },
+  {
+   "kind": "github",
+   "title": "",
+   "target": "sem-barra",
+   "ok": false,
+   "detail": "Use o formato dono/repositório, por exemplo: verticelab/VerticeLab."
+  },
+  {
+   "kind": "qrcode",
+   "title": "QR",
+   "target": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "ok": false,
+   "detail": "O QR code pode ter de 1 a 300 caracteres."
+  },
+  {
+   "kind": "notes",
+   "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+   "target": "",
+   "ok": false,
+   "detail": "O título pode ter até 60 caracteres."
+  },
+  {
+   "kind": "link",
+   "title": "Link",
+   "target": "https://exemplo.com",
+   "ok": true
+  },
+  {
+   "kind": "image",
+   "title": "",
+   "target": "javascript:alert(1)",
+   "ok": false,
+   "detail": "Informe um endereço http ou https de feed."
+  }
+ ]
+}

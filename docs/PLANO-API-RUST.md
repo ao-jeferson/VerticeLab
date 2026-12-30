@@ -26,7 +26,11 @@ Rust na frente, Python atrás. Passos, um PR por passo:
 2. [x] Sessão e permissões no Rust (PR 346): `app/access_rules.json` é a fonte única; fixture de 233 casos.
    Porte do armazenamento de widgets: `backend-rs/src/home_widgets.rs` (PR desta etapa), mesmo arquivo
    `home-widgets.json`, testado com o fixture gerado pelo Python.
-3. [ ] Rotas de widgets do Início ligadas no Rust, com teste de paridade contra o Python.
+3. [~] Rotas de widgets do Início no Rust. Feito: CRUD (lista, criar, ordem, lugar, tarefas, largura,
+   altura, nota, remover) em `backend-rs/src/widgets_api.rs`, com teste de validação igual ao Python
+   (`tests/fixtures/home_widgets_validacao.json`). Falta: as rotas que buscam dados externos
+   (clima, feed, Minecraft, cotações, calendário, Uptime Kuma, GitHub, Vikunja, Trello). Já portados:
+   cotações, GitHub, Uptime Kuma, Vikunja. Faltam: clima, feed, Minecraft, calendário, Trello.
    Regra de escrita: enquanto o Python atende /api/widgets, só ele escreve o arquivo; o Rust só passa a
    escrever quando o repasse deixar de mandar essas rotas ao Python (passo 4). Nunca os dois atendendo a mesma rota.
 4. [ ] Container com o Rust na frente e o Python atrás; `/api/health` e atualização pelo painel testados.
