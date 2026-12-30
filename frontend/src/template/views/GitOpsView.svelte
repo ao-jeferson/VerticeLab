@@ -173,9 +173,8 @@
           </div>
         {/if}
     </div>
-    <!-- No celular, as duas ações ficam numa linha só, para o drift subir. -->
+    <!-- No celular, o controle do app fica no botão Controlar do topo; aqui só o endereço, para o drift subir. -->
     <div class="row-actions">
-      {#if panelApp}<button type="button" class="vl-btn vl-btn-sm" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={13} /> Iniciar, parar ou reiniciar</button>{/if}
       {#if runtime?.url}<a class="vl-btn vl-btn-sm" href={runtime.url} target="_blank" rel="noopener"><ExternalLink size={13} /> Abrir endereço</a>{/if}
     </div>
 
