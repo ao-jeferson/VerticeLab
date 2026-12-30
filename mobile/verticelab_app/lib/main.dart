@@ -335,10 +335,112 @@ class _AppsPageState extends State<AppsPage> {
                   app.running ? 'rodando' : 'parado',
                   style: TextStyle(color: app.running ? Colors.green : Colors.grey),
                 ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => AppDetailPage(api: widget.api, app: app)),
+                ).then((_) => setState(() => _apps = widget.api.apps())),
               );
             },
           );
         },
+      ),
+    );
+  }
+}
+
+
+/// Ações de um app. Iniciar é direto; parar e reiniciar pedem confirmação, porque derrubam o serviço.
+class AppDetailPage extends StatefulWidget {
+  final VerticeApi api;
+  final AppItem app;
+  const AppDetailPage({super.key, required this.api, required this.app});
+
+  @override
+  State<AppDetailPage> createState() => _AppDetailPageState();
+}
+
+class _AppDetailPageState extends State<AppDetailPage> {
+  bool _busy = false;
+  String? _message;
+  String? _error;
+  late bool _running = widget.app.running;
+
+  static const _labels = {
+    'start': 'Iniciar',
+    'stop': 'Parar',
+    'restart': 'Reiniciar',
+  };
+
+  Future<void> _run(String action) async {
+    if (action != 'start') {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('${_labels[action]} ${widget.app.name}?'),
+          content: Text(action == 'stop'
+              ? 'O app vai ficar fora do ar até você iniciá-lo de novo.'
+              : 'O app vai ficar fora do ar por alguns instantes enquanto reinicia.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(_labels[action]!)),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+      _error = null;
+    });
+    try {
+      final message = await widget.api.appAction(widget.app.name, action);
+      setState(() {
+        _message = message;
+        if (action == 'stop') _running = false;
+        if (action == 'start' || action == 'restart') _running = true;
+      });
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } catch (_) {
+      setState(() => _error = 'Não deu para falar com o servidor. Confira a rede.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.app.name)),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: ListView(
+          children: [
+            Text(_running ? 'Rodando' : 'Parado', style: TextStyle(color: _running ? Colors.green : Colors.grey)),
+            const SizedBox(height: 16),
+            if (!_running)
+              FilledButton(
+                onPressed: _busy ? null : () => _run('start'),
+                child: const Text('Iniciar'),
+              ),
+            if (_running) ...[
+              OutlinedButton(
+                onPressed: _busy ? null : () => _run('restart'),
+                child: const Text('Reiniciar'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                onPressed: _busy ? null : () => _run('stop'),
+                child: const Text('Parar'),
+              ),
+            ],
+            const SizedBox(height: 16),
+            if (_busy) const Center(child: CircularProgressIndicator()),
+            if (_message != null) Text(_message!),
+            if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+          ],
+        ),
       ),
     );
   }

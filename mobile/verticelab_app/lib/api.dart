@@ -113,6 +113,30 @@ class VerticeApi {
   }
 
   /// Lista de apps com estado. Sessão expirada vira ApiException com status 401.
+  /// Inicia, para ou reinicia um app inteiro. Só admin; o servidor recusa outros.
+  Future<String> appAction(String name, String action) async {
+    assert(const {'start', 'stop', 'restart'}.contains(action));
+    final resp = await _client
+        .post(_uri('/api/apps/${Uri.encodeComponent(name)}/action?action=$action'), headers: _headers)
+        .timeout(const Duration(seconds: 60));
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode == 403) {
+      throw const ApiException('Só o administrador pode mexer nos apps.', status: 403);
+    }
+    String? detail;
+    try {
+      final body = jsonDecode(resp.body);
+      if (body is Map && body['message'] is String) detail = body['message'] as String;
+      if (body is Map && body['detail'] is String) detail = body['detail'] as String;
+    } catch (_) {}
+    if (resp.statusCode != 200) {
+      throw ApiException(detail ?? 'O servidor respondeu ${resp.statusCode}.', status: resp.statusCode);
+    }
+    return detail ?? '$name: feito.';
+  }
+
   Future<List<AppItem>> apps() async {
     final resp = await _client.get(_uri('/api/apps'), headers: _headers).timeout(const Duration(seconds: 15));
     if (resp.statusCode == 401) {
