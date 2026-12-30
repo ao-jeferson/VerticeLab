@@ -94,20 +94,41 @@ def _ambiente() -> dict:
     return {chave: os.environ[chave] for chave in keep if chave in os.environ}
 
 
+def _sso_overlays() -> list[str]:
+    """Overlay da rota do SSO para a atualização. Com a opção desligada, volta vazio sem importar nada.
+    Ligada, mas sem conseguir importar ou decidir, a atualização segue sem a rota e avisa: a rota volta
+    na próxima atualização que conseguir, e não trava o painel."""
+    try:
+        import admin_sync
+
+        if admin_sync.read_setting("VERTICELAB_SSO") != "1":
+            return []
+    except Exception as exc:  # não deu para ler a opção: segue como desligada
+        print(f"[atualização] não deu para ler a opção do SSO ({exc}); seguindo sem a rota.", file=sys.stderr, flush=True)
+        return []
+    try:
+        import admin_sync
+        import infra_apply
+
+        return infra_apply.sso_overlay(
+            domain=admin_sync.read_setting("DOMAIN") or "",
+            sso_on=True,
+            authelia_on=infra_apply._authelia_on(),
+            secret=admin_sync.read_setting("VERTICELAB_PROXY_SECRET") or "",
+        )
+    except Exception as exc:
+        print(f"[atualização] SSO ligado, mas a rota não pôde ser decidida ({type(exc).__name__}: {exc}). "
+              "A atualização segue sem a rota do SSO; ela volta na próxima atualização que conseguir.",
+              file=sys.stderr, flush=True)
+        return []
+
+
 def _compose(*args: str, commit: str = "") -> subprocess.CompletedProcess:
     files = ["-f", str(INFRA / "docker-compose.yml")]
     for nome in OVERLAYS:
         files += ["-f", str(INFRA / nome)]
-    # Mesma regra do infra_apply: sem isso, uma atualização do painel recriaria o ui sem a rota do SSO.
-    import infra_apply
-    import admin_sync
-
-    for nome in infra_apply.sso_overlay(
-        domain=admin_sync.read_setting("DOMAIN") or "",
-        sso_on=admin_sync.read_setting("VERTICELAB_SSO") == "1",
-        authelia_on=infra_apply._authelia_on(),
-        secret=admin_sync.read_setting("VERTICELAB_PROXY_SECRET") or "",
-    ):
+    # A rota do SSO só entra com a opção ligada. Desligada, o atualizador nem tenta importar nada.
+    for nome in _sso_overlays():
         files += ["-f", str(INFRA / nome)]
     env = _ambiente()
     if commit:
