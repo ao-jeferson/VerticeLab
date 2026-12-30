@@ -1,0 +1,211 @@
+[
+ {
+  "nome": "coretemp com pacote e núcleos",
+  "hwmon": [
+   {
+    "nome": "hwmon0",
+    "driver": "coretemp",
+    "entradas": {
+     "temp1_input": "45000",
+     "temp1_label": "Package id 0",
+     "temp1_max": "100000",
+     "temp2_input": "41000",
+     "temp2_label": "Core 0",
+     "temp3_input": "42500",
+     "temp3_label": "Core 1"
+    }
+   }
+  ],
+  "thermal": [],
+  "meminfo": "MemTotal:       16384000 kB\nMemFree:         1000000 kB\nMemAvailable:    4096000 kB\n",
+  "esperado": {
+   "sensores": [
+    {
+     "label": "Package id 0",
+     "temp_c": 45.0,
+     "kind": "cpu"
+    },
+    {
+     "label": "Core 0",
+     "temp_c": 41.0,
+     "kind": "cpu"
+    },
+    {
+     "label": "Core 1",
+     "temp_c": 42.5,
+     "kind": "cpu"
+    }
+   ],
+   "temp_c": 45.0,
+   "mem_used_gb": 11.7,
+   "mem_total_gb": 15.6
+  }
+ },
+ {
+  "nome": "sem rótulo usa o índice do sensor",
+  "hwmon": [
+   {
+    "nome": "hwmon1",
+    "driver": "k10temp",
+    "entradas": {
+     "temp1_input": "61250"
+    }
+   }
+  ],
+  "thermal": [],
+  "meminfo": "MemTotal:       8388608 kB\nMemAvailable:    5242880 kB\n",
+  "esperado": {
+   "sensores": [
+    {
+     "label": "temp1",
+     "temp_c": 61.2,
+     "kind": "cpu"
+    }
+   ],
+   "temp_c": 61.2,
+   "mem_used_gb": 3.0,
+   "mem_total_gb": 8.0
+  }
+ },
+ {
+  "nome": "hwmon de disco não é CPU e fica de fora",
+  "hwmon": [
+   {
+    "nome": "hwmon2",
+    "driver": "nvme",
+    "entradas": {
+     "temp1_input": "55000",
+     "temp1_label": "Composite"
+    }
+   },
+   {
+    "nome": "hwmon3",
+    "driver": "coretemp",
+    "entradas": {
+     "temp1_input": "50000",
+     "temp1_label": "Package id 0"
+    }
+   }
+  ],
+  "thermal": [],
+  "meminfo": "MemTotal:       16384000 kB\nMemFree:         1000000 kB\nMemAvailable:    4096000 kB\n",
+  "esperado": {
+   "sensores": [
+    {
+     "label": "Package id 0",
+     "temp_c": 50.0,
+     "kind": "cpu"
+    }
+   ],
+   "temp_c": 50.0,
+   "mem_used_gb": 11.7,
+   "mem_total_gb": 15.6
+  }
+ },
+ {
+  "nome": "sem hwmon de CPU usa a zona térmica da CPU",
+  "hwmon": [],
+  "thermal": [
+   {
+    "nome": "thermal_zone0",
+    "tipo": "x86_pkg_temp",
+    "temp": "63000"
+   },
+   {
+    "nome": "thermal_zone1",
+    "tipo": "acpitz",
+    "temp": "38000"
+   }
+  ],
+  "meminfo": "MemTotal:       16384000 kB\nMemFree:         1000000 kB\nMemAvailable:    4096000 kB\n",
+  "esperado": {
+   "sensores": [
+    {
+     "label": "x86_pkg_temp",
+     "temp_c": 63.0,
+     "kind": "cpu"
+    }
+   ],
+   "temp_c": 63.0,
+   "mem_used_gb": 11.7,
+   "mem_total_gb": 15.6
+  }
+ },
+ {
+  "nome": "zona que já aparece em hwmon não conta duas vezes",
+  "hwmon": [
+   {
+    "nome": "hwmon0",
+    "driver": "cpu_thermal",
+    "entradas": {
+     "temp1_input": "70000",
+     "temp1_label": "CPU"
+    }
+   }
+  ],
+  "thermal": [
+   {
+    "nome": "thermal_zone0",
+    "tipo": "cpu-thermal",
+    "temp": "70000",
+    "com_hwmon": true
+   }
+  ],
+  "meminfo": "MemTotal:       16384000 kB\nMemFree:         1000000 kB\nMemAvailable:    4096000 kB\n",
+  "esperado": {
+   "sensores": [
+    {
+     "label": "CPU",
+     "temp_c": 70.0,
+     "kind": "cpu"
+    }
+   ],
+   "temp_c": 70.0,
+   "mem_used_gb": 11.7,
+   "mem_total_gb": 15.6
+  }
+ },
+ {
+  "nome": "leitura fora da faixa e sensor desligado somem",
+  "hwmon": [
+   {
+    "nome": "hwmon0",
+    "driver": "coretemp",
+    "entradas": {
+     "temp1_input": "0",
+     "temp1_label": "Desligado",
+     "temp2_input": "160000",
+     "temp2_label": "Absurdo",
+     "temp3_input": "47500",
+     "temp3_label": "Package id 0"
+    }
+   }
+  ],
+  "thermal": [],
+  "meminfo": "MemTotal:       16384000 kB\nMemFree:         1000000 kB\nMemAvailable:    4096000 kB\n",
+  "esperado": {
+   "sensores": [
+    {
+     "label": "Package id 0",
+     "temp_c": 47.5,
+     "kind": "cpu"
+    }
+   ],
+   "temp_c": 47.5,
+   "mem_used_gb": 11.7,
+   "mem_total_gb": 15.6
+  }
+ },
+ {
+  "nome": "sem nenhum sensor de CPU",
+  "hwmon": [],
+  "thermal": [],
+  "meminfo": "",
+  "esperado": {
+   "sensores": [],
+   "temp_c": null,
+   "mem_used_gb": 0.0,
+   "mem_total_gb": 0.0
+  }
+ }
+]

@@ -47,6 +47,17 @@ def _text(path: Path) -> str:
         return ""
 
 
+def memory_kb(text: str) -> tuple[int, int]:
+    """(em uso, total) em KB, do conteúdo de /proc/meminfo. Zero para o que não aparece."""
+    total = available = 0
+    for line in text.splitlines():
+        if line.startswith("MemTotal:"):
+            total = int(line.split()[1])
+        elif line.startswith("MemAvailable:"):
+            available = int(line.split()[1])
+    return total - available, total
+
+
 def _celsius(path: Path) -> float | None:
     """Leitura em milésimos de grau. None para ausente, erro ou valor que sensor desligado devolve."""
     try:
