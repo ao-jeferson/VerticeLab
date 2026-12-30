@@ -1,8 +1,10 @@
 <script>
   import { t } from '../../lib/i18n.js';
-  import { GitPullRequest, FolderGit2, AlertTriangle, SlidersHorizontal } from 'lucide-svelte';
+  import { GitPullRequest, FolderGit2, AlertTriangle, SlidersHorizontal, ExternalLink } from 'lucide-svelte';
   import { readable } from 'svelte/store';
-  import { apps, appGitops, containers, installedApps, isAdmin } from '../../lib/live.js';
+  import { apps, appGitops, appBackups, containers, installedApps, isAdmin } from '../../lib/live.js';
+  import { backupState } from '../../lib/backup.js';
+  import SelfhIcon from '../components/SelfhIcon.svelte';
   import { PLATFORM_PROJECT, appChoices, splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
   import { gitopsApp } from '../store.js';
@@ -33,6 +35,8 @@
     ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: formatWhen(c.date), ok: true })),
   ];
   $: lastDeploy = d?.last_deploy ?? null;
+  $: backupApp = ($appBackups.data?.apps ?? []).find((a) => a.app === selected) ?? null;
+  $: backup = backupApp ? backupState(backupApp) : null;
   // Containers do app agrupados por papel: app, banco, auxiliares e proxy.
   const ROLES = [
     ['app', $t('apps.role.app')],
@@ -83,7 +87,7 @@
   {:else}
     <div class="app-hero vl-glass">
       <div class="hero-left">
-        <div class="hero-icon"><FolderGit2 size={24} /></div>
+        <div class="hero-icon">{#if panelApp?.icon}<SelfhIcon slug={panelApp.icon} alt="" size={26} />{:else}<FolderGit2 size={24} />{/if}</div>
         <div>
           <div class="hero-title">
             <h1>{isPlatform ? 'VerticeLab' : selected}</h1>
@@ -122,36 +126,65 @@
     {#if tab === 'visao'}
     <div class="meta-grid">
       <div class="meta-card vl-glass">
-        <div class="meta-label">{$t('apps.route')}</div>
-        <div class="meta-value">{runtime?.url?.replace(/^https?:\/\//, '') || '—'}</div>
-        <div class="meta-sub">{runtime?.networks?.join(', ') || 'sem rede'}</div>
-      </div>
-      <div class="meta-card vl-glass">
-        <div class="meta-label">{$t('apps.commit')}</div>
-        <div class="meta-value">{d?.git?.last_commit?.hash ?? '—'}</div>
-        <div class="meta-sub">{d?.git?.last_commit?.message ?? (d?.git?.app_exists ? $t('apps.noCommits') : $t('apps.missingInRepo'))}</div>
-      </div>
-      <div class="meta-card vl-glass">
-        <div class="meta-label">BRANCH</div>
-        <div class="meta-value">{d?.git?.branch ?? '—'}</div>
-        <div class="meta-sub">{d?.git?.synced ? 'sincronizado' : 'repositório não sincronizado'}</div>
-      </div>
-      <div class="meta-card vl-glass">
-        <div class="meta-label">{$t('apps.lastDeploy')}</div>
-        <div class="meta-value">{lastDeploy ? formatWhen(lastDeploy.time) : '—'}</div>
-        <div class="meta-sub">{lastDeploy?.detail ?? $t('apps.noDeploy')}</div>
-      </div>
-      <div class="meta-card vl-glass">
-        <div class="meta-label">{$t('apps.image')}</div>
-        <div class="meta-value">{runtime?.image ?? '—'}</div>
+        <div class="meta-label">Estado</div>
+        <div class="meta-value">{runtime ? statusLabel(runtime.status) : 'Parado'}</div>
         <div class="meta-sub">{runtime ? `container ${runtime.name}` : 'sem container'}</div>
+        {#if panelApp}<button type="button" class="vl-btn vl-btn-sm meta-action" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={13} /> Iniciar, parar ou reiniciar</button>{/if}
       </div>
+      {#if runtime?.url}
+        <div class="meta-card vl-glass">
+          <div class="meta-label">Endereço</div>
+          <div class="meta-value addr">{runtime.url.replace(/^https?:\/\//, '')}</div>
+          <div class="meta-sub">{runtime.networks?.join(', ') || 'sem rede'}</div>
+          <a class="vl-btn vl-btn-sm meta-action" href={runtime.url} target="_blank" rel="noopener"><ExternalLink size={13} /> Abrir endereço</a>
+        </div>
+      {/if}
       <div class="meta-card vl-glass">
-        <div class="meta-label">DRIFT</div>
-        <div class="meta-value">{drift?.state === 'deploying' ? $t('apps.updating') : drift?.state ?? '—'}</div>
-        <div class="meta-sub">{drift?.reason || (drift?.state === 'ok' ? $t('apps.sameAsGit') : '')}</div>
+        <div class="meta-label">Último backup</div>
+        <div class="meta-value">{backup ? backup.label : 'Sem dados'}</div>
+        <div class="meta-sub">{backup ? backup.detail : 'Backup ainda não lido'}</div>
       </div>
+      {#if lastDeploy}
+        <div class="meta-card vl-glass">
+          <div class="meta-label">{$t('apps.lastDeploy')}</div>
+          <div class="meta-value">{formatWhen(lastDeploy.time)}</div>
+          <div class="meta-sub">{lastDeploy.detail ?? ''}</div>
+        </div>
+      {/if}
+      {#if runtime?.image}
+        <div class="meta-card vl-glass">
+          <div class="meta-label">{$t('apps.image')}</div>
+          <div class="meta-value">{runtime.image}</div>
+          <div class="meta-sub">{runtime.name ? `container ${runtime.name}` : ''}</div>
+        </div>
+      {/if}
     </div>
+
+    {#if d?.git?.last_commit || d?.git?.branch || (drift && drift.state !== 'ok')}
+      <div class="meta-grid git-grid">
+        {#if d?.git?.last_commit}
+          <div class="meta-card vl-glass">
+            <div class="meta-label">{$t('apps.commit')}</div>
+            <div class="meta-value">{d.git.last_commit.hash}</div>
+            <div class="meta-sub">{d.git.last_commit.message ?? ''}</div>
+          </div>
+        {/if}
+        {#if d?.git?.branch}
+          <div class="meta-card vl-glass">
+            <div class="meta-label">BRANCH</div>
+            <div class="meta-value">{d.git.branch}</div>
+            <div class="meta-sub">{d.git.synced ? 'sincronizado' : 'repositório não sincronizado'}</div>
+          </div>
+        {/if}
+        {#if drift && drift.state !== 'ok'}
+          <div class="meta-card vl-glass">
+            <div class="meta-label">DRIFT</div>
+            <div class="meta-value">{drift.state === 'deploying' ? $t('apps.updating') : drift.state}</div>
+            <div class="meta-sub">{drift.reason ?? ''}</div>
+          </div>
+        {/if}
+      </div>
+    {/if}
 
     {#if drift?.state === 'drift'}
       <div class="drift-banner vl-glass">
@@ -237,6 +270,13 @@
 </section>
 
 <style>
+  .meta-action { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .addr { overflow-wrap: anywhere; }
+  .hero-actions select { min-width: 0; }
+  :global(.mobile-shell) .hero-actions { width: 100%; }
+  :global(.mobile-shell) .hero-actions select { flex: 1 1 100%; width: 100%; min-width: 0; font-size: 14px; }
+  .git-grid { margin-top: 12px; }
+  .hero-actions .vl-btn { white-space: nowrap; }
   .detail-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--vl-border, rgba(127,127,127,.25)); }
   .detail-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; color: var(--vl-text-muted); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
   .detail-tab.active { color: var(--vl-text); border-bottom-color: var(--vl-accent-text); font-weight: 600; }
