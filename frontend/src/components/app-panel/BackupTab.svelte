@@ -58,6 +58,15 @@
     const folders = Object.fromEntries(data.folders.filter((f) => !f.blocked).map((f) => [f.path, f === folder ? !f.included : f.included]));
     return act(() => apiPost(base, { folders }, 'PUT'));
   }
+  // Mídia: a pasta ganha um repositório próprio, copiado à parte. Pelo menos uma pasta comum continua no principal.
+  $: mediaKeys = data?.media?.keys ?? [];
+  $: isMedia = (f) => mediaKeys.includes(f.key);
+  $: mediaOn = mediaKeys.length > 0;
+  function toggleMedia(folder) {
+    const media = Object.fromEntries(data.folders.filter((f) => f.included && !f.blocked).map((f) => [f.path, f === folder ? !isMedia(f) : isMedia(f)]));
+    return act(() => apiPost(base, { media }, 'PUT'));
+  }
+  const toggleExterno = () => act(() => apiPost(base, { externo: !data.media.externo }, 'PUT'));
 
   async function restore(password) {
     busy = true; restoreError = '';
@@ -141,11 +150,30 @@
           </span>
           {#if f.key in sizes}<small class="size">{formatSize(sizes[f.key])}</small>{/if}
         </label>
+        {#if f.included && !f.blocked}
+          <label class="media-choice">
+            <input type="checkbox" checked={isMedia(f)} disabled={busy || waiting} on:change={() => toggleMedia(f)} />
+            <span>É mídia: guardada em repositório próprio</span>
+          </label>
+        {/if}
       </li>
     {:else}
       <li class="muted">Este app não usa pastas do servidor.</li>
     {/each}
   </ul>
+
+  {#if mediaOn}
+    <h3>Mídia no destino externo</h3>
+    <label>
+      <input type="checkbox" checked={data.media.externo} disabled={busy || waiting} on:change={toggleExterno} />
+      <span>Levar a mídia ao destino externo</span>
+    </label>
+    {#if !data.media.externo}
+      <p class="warning" role="status">A mídia deste app fica fora do destino externo. Uma cópia que já esteja lá fica como está{data.media.externo_em ? `, de ${formatWhen(data.media.externo_em)}` : ''}.</p>
+    {:else if data.media.externo_em}
+      <p class="muted">Última cópia da mídia no destino externo: {formatWhen(data.media.externo_em)}.</p>
+    {/if}
+  {/if}
 
   <h3>Cópias guardadas</h3>
   {#if data.error}<p class="error" role="alert">{data.error}</p>{/if}

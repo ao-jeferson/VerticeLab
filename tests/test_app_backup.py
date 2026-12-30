@@ -283,7 +283,8 @@ class MirrorWithMediaTest(unittest.TestCase):
         with mock.patch.object(app_backup, "_load", return_value=self.STATE), \
                 mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 5 * app_backup.GIB)) as space, \
                 mock.patch.object(app_backup, "_repository") as repo, \
-                mock.patch.object(app_backup.kopia, "Repository") as other:
+                mock.patch.object(app_backup.kopia, "Repository") as other, \
+                mock.patch.object(app_backup, "_update_app"):
             warning = app_backup._mirror()
         space.assert_called_once_with("/mnt/ext", "/srv/backup", [media])
         repo.return_value.sync_to.assert_called_once_with("/mnt/ext")
@@ -359,6 +360,7 @@ class MediaPerAppTest(unittest.TestCase):
                 mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 1)), \
                 mock.patch.object(app_backup, "_repository"), \
                 mock.patch.object(app_backup.kopia, "Repository", side_effect=repo), \
+                mock.patch.object(app_backup, "_update_app"), \
                 mock.patch.object(app_backup, "_log"):
             warning = app_backup._mirror()
         ok.sync_to.assert_called_once_with("/mnt/ext/midia/b")
@@ -388,6 +390,39 @@ class MediaPerAppTest(unittest.TestCase):
     def test_app_sem_chave_nao_entra_na_lista(self):
         state = {"settings": {"location": "/srv/backup"}, "media": {"c": {"password": ""}, "b": {"password": "pb"}}}
         self.assertEqual(app_backup._media_apps(state), [("b", app_backup.media_location("/srv/backup", "b"))])
+
+
+class UpdateMediaTest(unittest.TestCase):
+    """Escolha de mídia pela tela: só pasta que entra no backup, e sempre ao menos uma pasta comum."""
+
+    CHOSEN = [
+        {"key": "dados", "path": "/a", "included": True, "blocked": False},
+        {"key": "midia", "path": "/b", "included": True, "blocked": False},
+    ]
+
+    def _update(self, media, externo=None):
+        saved = {}
+        with mock.patch.object(app_backup, "_containers", return_value=[]), \
+                mock.patch.object(app_backup, "resolve", return_value="app"), \
+                mock.patch.object(app_backup, "_chosen", return_value=self.CHOSEN), \
+                mock.patch.object(app_backup, "_load", return_value={"settings": {}, "apps": {}}), \
+                mock.patch.object(app_backup, "_update_app", side_effect=lambda app, **v: saved.update(v)):
+            app_backup.update_app("app", None, None, media, externo)
+        return saved
+
+    def test_marca_uma_pasta_como_midia(self):
+        self.assertEqual(self._update({"/b": True, "/a": False}), {"media": ["midia"]})
+
+    def test_recusa_pasta_que_nao_entra_no_backup(self):
+        with self.assertRaises(ValueError):
+            self._update({"/zzz": True})
+
+    def test_recusa_marcar_todas_as_pastas(self):
+        with self.assertRaises(ValueError):
+            self._update({"/a": True, "/b": True})
+
+    def test_grava_a_escolha_de_levar_ao_externo(self):
+        self.assertEqual(self._update({"/b": False}, externo=False)["externo"], False)
 
 
 class MediaWriteTest(unittest.TestCase):
