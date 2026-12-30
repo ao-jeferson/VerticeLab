@@ -44,16 +44,16 @@
   <!-- Faixa de status de uma linha: a grade de apps é o protagonista logo abaixo. -->
   <div class="status-strip vl-glass" aria-label="Estado do servidor">
     {#each kpis as kpi}
-      <svelte:element
-        this={kpi.detail ? 'button' : 'div'}
-        type={kpi.detail ? 'button' : undefined}
+      <button
+        type="button"
         class="status-item"
-        on:click={() => kpi.detail && hostDetail.set(kpi.detail)}
+        title={kpi.detail ? 'Ver detalhes' : 'Ver em Operação'}
+        on:click={() => (kpi.detail ? hostDetail.set(kpi.detail) : activeRoute.set('operacao'))}
       >
         <svelte:component this={kpi.icon} size={14} />
         <span class="status-label">{kpi.label}</span>
         <strong>{kpi.value}</strong>
-      </svelte:element>
+      </button>
     {/each}
   </div>
 
@@ -119,6 +119,7 @@
   .status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; border-radius: 14px; }
   .status-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; }
   button.status-item { cursor: pointer; }
+  button.status-item:hover strong { color: var(--vl-accent-text); }
   .status-label { color: var(--vl-text-muted); }
   .status-item strong { font-variant-numeric: tabular-nums; }
   .storage-card { color: inherit; font: inherit; text-align: left; cursor: pointer; }
