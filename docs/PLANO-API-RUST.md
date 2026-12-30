@@ -4,6 +4,17 @@ Fase 1 (inventário e plano). Nenhum código de comportamento foi trocado neste 
 O painel, as rotas e as imagens de produção continuam como estão.
 
 
+## 0a. Andamento do porte (atualizar a cada PR)
+
+- [x] E2 fatia 1: rotas de widgets em `app/api/widgets.py` (PR 331)
+- [x] Porte Rust 1: cotações PTAX em `backend-rs/src/rates.rs` (lógica e testes; rota
+  `/api/widgets/{id}/rates` ainda vai pelo Python até a fatia de widgets em Rust)
+- [ ] Demais módulos de (a): feeds, calendar_ics, uptime_kuma, vikunja, github_release, trello,
+  minecraft, version_notes, shortcuts, weather
+- [ ] Área (b): alerts (MQTT), notify (push)
+- [ ] Área (c): demais módulos e rotas de main.py
+- [ ] E3 alinhar Python enquanto houver; E6 ligar a imagem Rust; E7 troca do padrão
+
 ## 0. Decisão atual (Jeferson, 2026-12-30)
 
 Destino: **tudo o que hoje está em Python vira Rust**, sem exceção. Isso inclui a área (b)
