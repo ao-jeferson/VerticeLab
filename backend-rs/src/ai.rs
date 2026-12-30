@@ -96,6 +96,114 @@ pub fn claude_text(body: &serde_json::Value) -> Result<String, String> {
     Ok(text)
 }
 
+/// Tira do texto o que não deve sair do servidor: senhas e chaves depois de palavras como "senha" ou "token",
+/// tokens longos, endereços IP, links e nomes de domínio público. Devolve o texto limpo e quantos trechos saíram.
+pub fn scrub(text: &str) -> (String, usize) {
+    const KEYS: [&str; 7] = ["senha", "password", "passwd", "token", "secret", "chave", "api_key"];
+    const TLDS: [&str; 8] = [".com", ".com.br", ".br", ".net", ".org", ".io", ".dev", ".app"];
+    let mut removed = 0usize;
+    let mut out_lines = Vec::new();
+    for line in text.lines() {
+        let lower = line.to_lowercase();
+        // Valor depois de "palavra:" ou "palavra=": tudo que vem depois na linha sai.
+        let cut = KEYS.iter().filter_map(|k| {
+            lower.find(k).and_then(|i| {
+                let after = &line[i + k.len()..];
+                let trimmed = after.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_' || c == '-');
+                let sep = trimmed.trim_start();
+                if sep.starts_with(':') || sep.starts_with('=') {
+                    let at = line.len() - sep.len() + 1;
+                    Some(at)
+                } else {
+                    None
+                }
+            })
+        }).min();
+        let base = match cut {
+            Some(at) => {
+                removed += 1;
+                format!("{}[removido]", &line[..at.min(line.len())])
+            }
+            None => line.to_string(),
+        };
+        let words: Vec<String> = base
+            .split(' ')
+            .map(|w| {
+                let core = w.trim_matches(|c: char| c == ',' || c == '.' || c == ';' || c == ')' || c == '(');
+                let lc = core.to_lowercase();
+                let is_ip = {
+                    let parts: Vec<&str> = core.split('.').collect();
+                    parts.len() == 4 && parts.iter().all(|p| !p.is_empty() && p.len() <= 3 && p.chars().all(|c| c.is_ascii_digit()))
+                };
+                let is_url = lc.starts_with("http://") || lc.starts_with("https://");
+                let is_host = !is_url && TLDS.iter().any(|t| lc.ends_with(t)) && !core.contains('/');
+                let is_token = core.len() >= 24 && core.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+                if is_ip || is_url || is_host || is_token {
+                    removed += 1;
+                    w.replace(core, "[removido]")
+                } else {
+                    w.to_string()
+                }
+            })
+            .collect();
+        out_lines.push(words.join(" "));
+    }
+    (out_lines.join("\n"), removed)
+}
+
+/// Texto da resposta do chat compatível com OpenAI.
+pub fn openai_text(body: &serde_json::Value) -> Result<String, String> {
+    body.get("choices")
+        .and_then(|c| c.get(0))
+        .and_then(|c| c.get("message"))
+        .and_then(|m| m.get("content"))
+        .and_then(|t| t.as_str())
+        .filter(|t| !t.trim().is_empty())
+        .map(|t| t.to_string())
+        .ok_or_else(|| "o provedor não devolveu texto".to_string())
+}
+
+/// Pede uma explicação ao provedor. Só recebe o texto que já passou por `scrub`: quem chama confere.
+pub async fn explain(http: &reqwest::Client, cfg: &AiConfig, prompt: &str) -> Result<String, String> {
+    if !cfg.enabled {
+        return Err("a IA está desligada".into());
+    }
+    if cfg.model.is_empty() {
+        return Err("escolha um modelo antes de pedir uma explicação".into());
+    }
+    if prompt.chars().count() > MAX_PROMPT_CHARS {
+        return Err("o texto é grande demais para enviar; escolha um trecho menor".into());
+    }
+    let (url, body) = if cfg.provider == "claude" {
+        (
+            endpoint(&cfg.base_url, "messages")?,
+            claude_message_body(&cfg.model, 600, prompt),
+        )
+    } else {
+        (
+            endpoint(&cfg.base_url, "chat/completions")?,
+            serde_json::json!({"model": cfg.model, "max_tokens": 600,
+                "messages": [{"role": "user", "content": prompt}]}),
+        )
+    };
+    let mut req = http.post(url).timeout(std::time::Duration::from_secs(60)).json(&body);
+    if !cfg.api_key.is_empty() {
+        req = req.bearer_auth(&cfg.api_key);
+    }
+    if cfg.provider == "claude" {
+        req = req.header("anthropic-version", CLAUDE_API_VERSION);
+    }
+    let resp = req.send().await.map_err(|_| "não deu para falar com o provedor".to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("o provedor respondeu {}", resp.status().as_u16()));
+    }
+    let json: serde_json::Value = resp.json().await.map_err(|_| "resposta do provedor fora do formato esperado".to_string())?;
+    if cfg.provider == "claude" { claude_text(&json) } else { openai_text(&json) }
+}
+
+/// Limite do texto enviado ao provedor.
+pub const MAX_PROMPT_CHARS: usize = 8000;
+
 /// Situação da conexão para a tela. Nunca devolve a chave: só diz se ela existe.
 pub fn status_json(cfg: &AiConfig) -> serde_json::Value {
     serde_json::json!({
@@ -110,6 +218,31 @@ pub fn status_json(cfg: &AiConfig) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tira_senha_token_ip_link_e_dominio() {
+        let (limpo, n) = scrub("Senha: abc123\nlogin no 192.168.0.10 pelo https://exemplo.com.br/x\nsite www.hadestech.com.br caiu\ntoken=ABCDEFGHIJKLMNOPQRSTUVWX1234");
+        assert!(!limpo.contains("abc123"));
+        assert!(!limpo.contains("192.168.0.10"));
+        assert!(!limpo.contains("exemplo.com.br"));
+        assert!(!limpo.contains("hadestech"));
+        assert!(!limpo.contains("ABCDEFGHIJKLMNOPQRSTUVWX1234"));
+        assert!(n >= 4);
+    }
+
+    #[test]
+    fn mantem_o_que_nao_e_segredo() {
+        let (limpo, n) = scrub("O contêiner reiniciou 3 vezes em 10 minutos. Disco em 71%.");
+        assert_eq!(limpo, "O contêiner reiniciou 3 vezes em 10 minutos. Disco em 71%.");
+        assert_eq!(n, 0);
+    }
+
+    #[test]
+    fn le_texto_da_resposta_openai() {
+        let body = serde_json::json!({"choices": [{"message": {"content": "Explicação"}}]});
+        assert_eq!(openai_text(&body).unwrap(), "Explicação");
+        assert!(openai_text(&serde_json::json!({"choices": []})).is_err());
+    }
 
     fn vars(pairs: &[(&str, &str)]) -> HashMap<String, String> {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()

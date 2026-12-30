@@ -139,6 +139,8 @@ async fn main() {
         .route("/api/health", get(health))
         .route("/api/ai/status", get(ai_status))
         .route("/api/ai/test", post(ai_test))
+        .route("/api/ai/preview", post(ai_preview))
+        .route("/api/ai/explain", post(ai_explain))
         .route("/api/system", get(system_metrics))
         .route("/api/storage", get(storage))
         .route("/api/containers", get(list_containers))
@@ -239,6 +241,32 @@ async fn ai_test(State(st): State<AppState>, Extension(user): Extension<SessionU
     }
     match ai::check(&st.http, &ai::AiConfig::from_env()).await {
         Ok(modelos) => Json(json!({"ok": true, "modelos": modelos})).into_response(),
+        Err(motivo) => Json(json!({"ok": false, "motivo": motivo})).into_response(),
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct AiText {
+    texto: String,
+}
+
+/// Mostra ao administrador o texto já limpo, antes de qualquer envio. Nada sai daqui para o provedor.
+async fn ai_preview(Extension(user): Extension<SessionUser>, Json(req): Json<AiText>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    let (limpo, removidos) = ai::scrub(&req.texto);
+    Json(json!({"texto": limpo, "removidos": removidos, "limite": ai::MAX_PROMPT_CHARS})).into_response()
+}
+
+/// Pede a explicação. O texto passa de novo pela limpeza antes de sair, e a resposta mostra o que foi enviado.
+async fn ai_explain(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(req): Json<AiText>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    let (enviado, removidos) = ai::scrub(&req.texto);
+    match ai::explain(&st.http, &ai::AiConfig::from_env(), &enviado).await {
+        Ok(resposta) => Json(json!({"ok": true, "resposta": resposta, "enviado": enviado, "removidos": removidos})).into_response(),
         Err(motivo) => Json(json!({"ok": false, "motivo": motivo})).into_response(),
     }
 }
