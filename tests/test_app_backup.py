@@ -301,6 +301,45 @@ class MirrorWithMediaTest(unittest.TestCase):
         self.assertIn("5.0 GB", warning)
 
 
+class MediaWriteTest(unittest.TestCase):
+    """Escrita da mídia: sem marcação, nada muda (caminho de hoje). Com marcação, a pasta vai ao repositório próprio."""
+
+    FOLDERS = [{"key": "dados", "path": "/a"}, {"key": "midia", "path": "/b"}]
+
+    def test_sem_marcacao_tudo_fica_no_principal(self):
+        main, media = app_backup.split_media("app", self.FOLDERS, {"apps": {"app": {}}})
+        self.assertIs(main, self.FOLDERS)
+        self.assertEqual(media, [])
+
+    def test_sem_app_no_estado_tambem_fica_igual(self):
+        main, media = app_backup.split_media("app", self.FOLDERS, {"apps": {}})
+        self.assertIs(main, self.FOLDERS)
+        self.assertEqual(media, [])
+
+    def test_pasta_marcada_vai_para_mídia(self):
+        state = {"apps": {"app": {"media": ["midia"]}}}
+        main, media = app_backup.split_media("app", self.FOLDERS, state)
+        self.assertEqual([f["key"] for f in main], ["dados"])
+        self.assertEqual([f["key"] for f in media], ["midia"])
+
+    def test_recusa_marcar_todas(self):
+        state = {"apps": {"app": {"media": ["dados", "midia"]}}}
+        with self.assertRaises(app_backup.BackupError):
+            app_backup.split_media("app", self.FOLDERS, state)
+
+    def test_copia_de_midia_sem_pastas_nao_faz_nada(self):
+        with mock.patch.object(app_backup, "_ensure_media_repository") as ensure:
+            self.assertEqual(app_backup._copy_media("app", [], [], "manual"), "")
+        ensure.assert_not_called()
+
+    def test_falha_da_midia_vira_aviso_sem_derrubar_o_backup(self):
+        with mock.patch.object(app_backup, "_ensure_media_repository", side_effect=app_backup.kopia.KopiaError("sem espaço")), \
+                mock.patch.object(app_backup, "_log"):
+            warning = app_backup._copy_media("app", self.FOLDERS[1:], [], "manual")
+        self.assertIn("não foi copiada", warning)
+        self.assertIn("sem espaço", warning)
+
+
 class MirrorPreviewTest(unittest.TestCase):
     def test_lists_apps_by_last_good_size_without_target(self):
         state = {"settings": {"mirror": "", "location": "/srv/backup"},

@@ -689,6 +689,8 @@ def _backup(app: str, reason: str) -> tuple[dict, str]:
         if unsafe:
             raise BackupError("o app grava dentro do container, fora de uma pasta do servidor. Não há o que copiar, e os dados somem quando ele é recriado")
         raise BackupError("nenhuma pasta escolhida para copiar")
+    all_folders = folders
+    folders, media_folders = split_media(app, folders, state)
     repo = _ensure_repository()
     saved = repo.snapshots(app)
     probe = _probe(folders, 1800)
@@ -707,24 +709,71 @@ def _backup(app: str, reason: str) -> tuple[dict, str]:
             # Arquivos que mudam durante a leitura dão erro aqui. A cópia que vale é a próxima.
     phase("copiando com o app parado")
     try:
-        ids = _stop(app, [f["path"] for f in folders], containers)
+        ids = _stop(app, [f["path"] for f in all_folders], containers)
         made = _copy(repo, app, folders, containers, reason)
+        media_warning = _copy_media(app, media_folders, containers, reason)
     finally:
         problems = _resume()
     for old in [early, *(s for s in saved if s["tags"].get("etapa") == "previa")]:
         if old:
             repo.delete(old["id"])
     if problems:
-        return made, f"a cópia foi feita, mas o app não voltou: {problems[0]}"
+        return made, "; ".join(w for w in (f"a cópia foi feita, mas o app não voltou: {problems[0]}", media_warning) if w)
     if ids:
         phase("esperando o app voltar")
         problem = wait_up(app, idle_names(app, containers))
         if problem:
-            return made, f"a cópia foi feita, mas o app não voltou ao normal: {problem}"
+            return made, "; ".join(w for w in (f"a cópia foi feita, mas o app não voltou ao normal: {problem}", media_warning) if w)
     if unsafe:
         names = ", ".join(unsafe[0]["files"][:2])
-        return made, f"incompleto: o app também grava dentro do container ({names}), e isso não é copiado"
-    return made, ""
+        return made, "; ".join(w for w in (f"incompleto: o app também grava dentro do container ({names}), e isso não é copiado", media_warning) if w)
+    return made, media_warning
+
+
+def split_media(app: str, folders: list[dict], state: dict) -> tuple[list[dict], list[dict]]:
+    """Separa as pastas marcadas como mídia do app. Sem marcação (o padrão), tudo fica no repositório principal."""
+    marked = set(((state.get("apps") or {}).get(app) or {}).get("media") or [])
+    if not marked:
+        return folders, []
+    main = [f for f in folders if f["key"] not in marked]
+    if not main:
+        raise BackupError("todas as pastas escolhidas são de mídia: mantenha também uma pasta comum")
+    return main, [f for f in folders if f["key"] in marked]
+
+
+def _ensure_media_repository() -> kopia.Repository:
+    """Repositório de mídia, numa subpasta da pasta de backup. Na primeira vez, cria com chave nova."""
+    state = _load()
+    location = media_location(state["settings"]["location"])
+    password = (state.get("media") or {}).get("password")
+    if password:
+        repo = kopia.Repository(location, password)
+        repo.connect()
+        return repo
+    password = secrets.token_urlsafe(32)
+    # Garante a pasta antes do Kopia, que não cria a pasta de destino sozinho.
+    host_helper.run(["mkdir", "-p", "/d/" + MEDIA_SUBDIR], volumes={state["settings"]["location"]: {"bind": "/d", "mode": "rw"}})
+    _update(lambda s: s.setdefault("media", {}).update(password=password))
+    repo = kopia.Repository(location, password)
+    try:
+        repo.create()
+    except kopia.KopiaError:
+        _update(lambda s: s.setdefault("media", {}).update(password=""))
+        raise
+    return repo
+
+
+def _copy_media(app: str, folders: list[dict], containers: list[dict], reason: str) -> str:
+    """Copia as pastas de mídia para o repositório próprio. Devolve um aviso, ou vazio.
+    Sem pastas de mídia, não faz nada: é o caminho de hoje."""
+    if not folders:
+        return ""
+    try:
+        _copy(_ensure_media_repository(), app, folders, containers, reason)
+    except (kopia.KopiaError, BackupError) as exc:
+        _log("backup", f"cópia da mídia de {app} falhou: {exc}")
+        return f"a mídia de {app} não foi copiada: {exc}"
+    return ""
 
 
 def request_backup(name: str) -> str:
