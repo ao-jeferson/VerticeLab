@@ -1660,6 +1660,8 @@ def _alert_loop() -> None:
 
 @app.on_event("startup")
 def start_alert_loop():
+    if avaliador.aviso():
+        print(avaliador.aviso(), flush=True)
     if not avaliador.python_avalia():
         print("[alertas] avaliados pelo Rust (VERTICELAB_AVALIADOR_ALERTAS)", flush=True)
         return

@@ -3,6 +3,8 @@
 //! O fixture tests/fixtures/avaliador_casos.json prova que, para cada valor, só um dos dois lados avalia.
 
 pub const VARIAVEL: &str = "VERTICELAB_AVALIADOR_ALERTAS";
+/// Igual a app/avaliador.py: False até o PR 3. Enquanto for False, "rust" não tira o Python da avaliação.
+pub const RUST_PRONTO: bool = false;
 
 /// "python" ou "rust". Qualquer outro valor (ou vazio) é Python.
 pub fn escolhido(valor: &str) -> &'static str {
@@ -13,11 +15,21 @@ pub fn escolhido(valor: &str) -> &'static str {
 }
 
 pub fn rust_avalia_de(valor: &str) -> bool {
-    escolhido(valor) == "rust"
+    RUST_PRONTO && escolhido(valor) == "rust"
+}
+
+/// Aviso no log quando "rust" foi escolhido mas o Rust ainda não envia avisos.
+pub fn aviso_de(valor: &str) -> Option<&'static str> {
+    (escolhido(valor) == "rust" && !RUST_PRONTO)
+        .then_some("[alertas] VERTICELAB_AVALIADOR_ALERTAS=rust ainda não envia avisos; o Python continua avaliando.")
 }
 
 pub fn rust_avalia() -> bool {
     rust_avalia_de(&std::env::var(VARIAVEL).unwrap_or_default())
+}
+
+pub fn aviso() -> Option<&'static str> {
+    aviso_de(&std::env::var(VARIAVEL).unwrap_or_default())
 }
 
 #[cfg(test)]

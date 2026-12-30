@@ -1,0 +1,523 @@
+[
+ {
+  "nome": "host sem problema",
+  "funcao": "host",
+  "entrada": {
+   "metrics": {
+    "mem_total_gb": 16,
+    "mem_used_gb": 4,
+    "temp_c": 50
+   },
+   "volumes": [
+    {
+     "device": "sda1",
+     "mount": "/",
+     "percent": 40
+    }
+   ],
+   "limits": {
+    "disk": 85,
+    "memory": 90,
+    "temp": 80
+   }
+  },
+  "esperado": []
+ },
+ {
+  "nome": "host disco, memória e temperatura",
+  "funcao": "host",
+  "entrada": {
+   "metrics": {
+    "mem_total_gb": 16,
+    "mem_used_gb": 15.2,
+    "temp_c": 82.5
+   },
+   "volumes": [
+    {
+     "device": "sda1",
+     "mount": "/",
+     "percent": 91
+    },
+    {
+     "device": "sdb1",
+     "mount": "/dados",
+     "percent": 85
+    }
+   ],
+   "limits": {
+    "disk": 85,
+    "memory": 90,
+    "temp": 80
+   }
+  },
+  "esperado": [
+   {
+    "key": "disk:sda1:/",
+    "kind": "disk",
+    "app": "",
+    "text": "Disco sda1 em 91% de uso (/)"
+   },
+   {
+    "key": "memory:",
+    "kind": "memory",
+    "app": "",
+    "text": "Memória em 95% de uso"
+   },
+   {
+    "key": "temp:",
+    "kind": "temp",
+    "app": "",
+    "text": "Processador a 82,5 °C"
+   }
+  ]
+ },
+ {
+  "nome": "host memória com meio arredondado para par",
+  "funcao": "host",
+  "entrada": {
+   "metrics": {
+    "mem_total_gb": 200,
+    "mem_used_gb": 89,
+    "temp_c": null
+   },
+   "volumes": [],
+   "limits": {
+    "disk": 85,
+    "memory": 40,
+    "temp": 80
+   }
+  },
+  "esperado": [
+   {
+    "key": "memory:",
+    "kind": "memory",
+    "app": "",
+    "text": "Memória em 44% de uso"
+   }
+  ]
+ },
+ {
+  "nome": "host sem memória total",
+  "funcao": "host",
+  "entrada": {
+   "metrics": {
+    "mem_total_gb": 0,
+    "mem_used_gb": 0,
+    "temp_c": null
+   },
+   "volumes": [],
+   "limits": {
+    "disk": 85,
+    "memory": 90,
+    "temp": 80
+   }
+  },
+  "esperado": []
+ },
+ {
+  "nome": "apps: parado, criado, saudável e finalizado",
+  "funcao": "apps",
+  "entrada": {
+   "containers": [
+    {
+     "name": "web",
+     "status": "exited",
+     "project": "blog",
+     "health": null,
+     "finished": false
+    },
+    {
+     "name": "blog-db",
+     "status": "running",
+     "project": "blog",
+     "health": "unhealthy",
+     "finished": false
+    },
+    {
+     "name": "job",
+     "status": "exited",
+     "project": "avulso",
+     "health": null,
+     "finished": true
+    },
+    {
+     "name": "api",
+     "status": "paused",
+     "project": "vikunja",
+     "health": null,
+     "finished": false
+    },
+    {
+     "name": "sozinho",
+     "status": "created",
+     "project": "avulso",
+     "health": null,
+     "finished": false
+    },
+    {
+     "name": "ok",
+     "status": "running",
+     "project": "avulso",
+     "health": "healthy",
+     "finished": false
+    }
+   ]
+  },
+  "esperado": [
+   {
+    "key": "app:blog",
+    "kind": "app",
+    "app": "blog",
+    "text": "blog: web parado, blog-db sem responder à verificação de saúde"
+   },
+   {
+    "key": "app:sozinho",
+    "kind": "app",
+    "app": "sozinho",
+    "text": "sozinho: criado, mas não iniciado"
+   },
+   {
+    "key": "app:vikunja",
+    "kind": "app",
+    "app": "vikunja",
+    "text": "vikunja: api pausado"
+   }
+  ]
+ },
+ {
+  "nome": "apps: vários containers de um projeto viram um alerta",
+  "funcao": "apps",
+  "entrada": {
+   "containers": [
+    {
+     "name": "x-app",
+     "status": "dead",
+     "project": "x",
+     "health": null,
+     "finished": false
+    },
+    {
+     "name": "x-cache",
+     "status": "restarting",
+     "project": "x",
+     "health": null,
+     "finished": false
+    },
+    {
+     "name": "x",
+     "status": "removing",
+     "project": "x",
+     "health": null,
+     "finished": false
+    }
+   ]
+  },
+  "esperado": [
+   {
+    "key": "app:x",
+    "kind": "app",
+    "app": "x",
+    "text": "x: x-app com falha, x-cache reiniciando sem parar, sendo removido"
+   }
+  ]
+ },
+ {
+  "nome": "serviços: fora do ar e app já com problema",
+  "funcao": "servicos",
+  "entrada": {
+   "routes": [
+    {
+     "name": "nextcloud",
+     "host": "nc.exemplo.lan",
+     "ok": false
+    },
+    {
+     "name": "wiki",
+     "host": "wiki.exemplo.lan",
+     "ok": false
+    },
+    {
+     "name": "vaultwarden",
+     "host": "vw.exemplo.lan",
+     "ok": true
+    }
+   ],
+   "broken": [
+    "wiki"
+   ]
+  },
+  "esperado": [
+   {
+    "key": "service:nextcloud",
+    "kind": "service",
+    "app": "nextcloud",
+    "text": "nextcloud não responde em nc.exemplo.lan"
+   }
+  ]
+ },
+ {
+  "nome": "smart: falha prevista agora",
+  "funcao": "smart_conditions",
+  "entrada": {
+   "disks": [
+    {
+     "name": "sda",
+     "serial": "ABC1",
+     "state": "ok",
+     "healthy": false
+    }
+   ],
+   "log": [],
+   "now": 1767100000.0
+  },
+  "esperado": [
+   {
+    "key": "smart:ABC1",
+    "kind": "smart",
+    "app": "",
+    "text": "Disco sda: o SMART prevê falha. Faça backup e planeje a troca"
+   }
+  ]
+ },
+ {
+  "nome": "smart: piora nas últimas 24 horas",
+  "funcao": "smart_conditions",
+  "entrada": {
+   "disks": [
+    {
+     "name": "sdb",
+     "serial": "",
+     "state": "ok",
+     "healthy": true
+    }
+   ],
+   "log": [
+    {
+     "disk": "sdb",
+     "worse": true,
+     "ts": 1767096400.0,
+     "text": "setores realocados subiram de 0 para 8"
+    }
+   ],
+   "now": 1767100000.0
+  },
+  "esperado": [
+   {
+    "key": "smart:sdb",
+    "kind": "smart",
+    "app": "",
+    "text": "Disco sdb: setores realocados subiram de 0 para 8 nas últimas 24 horas"
+   }
+  ]
+ },
+ {
+  "nome": "smart: piora antiga e sem falha não vira alerta",
+  "funcao": "smart_conditions",
+  "entrada": {
+   "disks": [
+    {
+     "name": "sdc",
+     "serial": "S9",
+     "state": "ok",
+     "healthy": true
+    },
+    {
+     "name": "sdd",
+     "serial": "",
+     "state": "ok",
+     "healthy": null
+    }
+   ],
+   "log": [
+    {
+     "disk": "S9",
+     "worse": true,
+     "ts": 1767010000.0,
+     "text": "erros de mídia subiram de 1 para 2"
+    }
+   ],
+   "now": 1767100000.0
+  },
+  "esperado": []
+ },
+ {
+  "nome": "smart: leitura sem veredito",
+  "funcao": "smart_reading",
+  "entrada": {
+   "disk": {
+    "name": "sde",
+    "serial": "",
+    "state": "error",
+    "healthy": true
+   }
+  },
+  "esperado": null
+ },
+ {
+  "nome": "smart: leitura com contadores",
+  "funcao": "smart_reading",
+  "entrada": {
+   "disk": {
+    "name": "sdf",
+    "serial": "",
+    "state": "ok",
+    "healthy": true,
+    "reallocated": 3,
+    "pending": null,
+    "media_errors": 0
+   }
+  },
+  "esperado": {
+   "healthy": true,
+   "reallocated": 3,
+   "media_errors": 0
+  }
+ },
+ {
+  "nome": "smart: mudança de saudável para falha",
+  "funcao": "smart_changes",
+  "entrada": {
+   "before": {
+    "healthy": true,
+    "reallocated": 0
+   },
+   "after": {
+    "healthy": false,
+    "reallocated": 2
+   }
+  },
+  "esperado": {
+   "mudancas": [
+    "o SMART passou a prever falha",
+    "setores realocados subiram de 0 para 2"
+   ],
+   "piorou": true
+  }
+ },
+ {
+  "nome": "smart: primeira leitura já com falha",
+  "funcao": "smart_changes",
+  "entrada": {
+   "before": null,
+   "after": {
+    "healthy": false
+   }
+  },
+  "esperado": {
+   "mudancas": [
+    "o SMART prevê falha"
+   ],
+   "piorou": true
+  }
+ },
+ {
+  "nome": "smart: volta a saudável e contador cai (sem piora)",
+  "funcao": "smart_changes",
+  "entrada": {
+   "before": {
+    "healthy": false,
+    "pending": 5
+   },
+   "after": {
+    "healthy": true,
+    "pending": 2
+   }
+  },
+  "esperado": {
+   "mudancas": [
+    "o SMART voltou a indicar disco saudável"
+   ],
+   "piorou": false
+  }
+ },
+ {
+  "nome": "silêncio: desligado",
+  "funcao": "is_quiet",
+  "entrada": {
+   "quiet": {
+    "enabled": false,
+    "start": "22:00",
+    "end": "07:00",
+    "timezone": "UTC"
+   },
+   "now": 1767100000.0
+  },
+  "esperado": false
+ },
+ {
+  "nome": "silêncio: janela que cruza a meia-noite",
+  "funcao": "is_quiet",
+  "entrada": {
+   "quiet": {
+    "enabled": true,
+    "start": "22:00",
+    "end": "07:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "now": 1767144000.0
+  },
+  "esperado": true
+ },
+ {
+  "nome": "silêncio: janela no mesmo dia",
+  "funcao": "is_quiet",
+  "entrada": {
+   "quiet": {
+    "enabled": true,
+    "start": "09:00",
+    "end": "17:00",
+    "timezone": "UTC"
+   },
+   "now": 1767100000.0
+  },
+  "esperado": true
+ },
+ {
+  "nome": "silenciado: sem fim",
+  "funcao": "is_muted",
+  "entrada": {
+   "muted": {
+    "web": 0
+   },
+   "app": "web",
+   "now": 1767100000.0
+  },
+  "esperado": true
+ },
+ {
+  "nome": "silenciado: até depois",
+  "funcao": "is_muted",
+  "entrada": {
+   "muted": {
+    "web": 1767100060.0
+   },
+   "app": "web",
+   "now": 1767100000.0
+  },
+  "esperado": true
+ },
+ {
+  "nome": "silenciado: já passou",
+  "funcao": "is_muted",
+  "entrada": {
+   "muted": {
+    "web": 1767099999.0
+   },
+   "app": "web",
+   "now": 1767100000.0
+  },
+  "esperado": false
+ },
+ {
+  "nome": "silenciado: sem app não silencia",
+  "funcao": "is_muted",
+  "entrada": {
+   "muted": {
+    "": 0
+   },
+   "app": "",
+   "now": 1767100000.0
+  },
+  "esperado": false
+ }
+]
