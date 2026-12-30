@@ -18,7 +18,7 @@
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
   $: alerts = $notifications.filter((n) => n.level === 'alerta');
   $: apps = homeApps($installedApps.data ?? [], $prefs.hidden);
-  $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
+  $: backup = $appBackups.data ? backupSummary($appBackups.data.apps ?? []) : null;
   const today = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
 </script>
 
