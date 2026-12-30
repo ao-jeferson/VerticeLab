@@ -98,13 +98,21 @@ class AppContainer {
 }
 
 class AppVersion {
+  final String sha;
   final String at;
   final String subject;
   final bool current;
   final bool pinned;
-  const AppVersion({required this.at, required this.subject, required this.current, required this.pinned});
+  const AppVersion({
+    required this.sha,
+    required this.at,
+    required this.subject,
+    required this.current,
+    required this.pinned,
+  });
 
   factory AppVersion.fromJson(Map<String, dynamic> json) => AppVersion(
+        sha: json['sha'] as String? ?? '',
         at: json['at'] as String? ?? '',
         subject: json['subject'] as String? ?? '',
         current: json['current'] == true,
@@ -280,6 +288,43 @@ class VerticeApi {
         .map((c) => AppContainer.fromJson(Map<String, dynamic>.from(c)))
         .where((c) => c.name.isNotEmpty)
         .toList();
+  }
+
+  /// Aplica uma versão do histórico (mesma rota do site). Só admin.
+  /// Com risco de dados, o servidor responde 409 com o motivo: a tela pede confirmação e manda
+  /// de novo com acceptDataLoss. A versão atual continua no histórico do Git.
+  Future<String> applyVersion(String name, String sha, {bool acceptDataLoss = false}) async {
+    final resp = await _client
+        .post(
+          _uri('/api/apps/${Uri.encodeComponent(name)}/versions/$sha/apply'),
+          headers: {..._headers, 'Content-Type': 'application/json'},
+          body: jsonEncode({'accept_data_loss': acceptDataLoss}),
+        )
+        .timeout(const Duration(seconds: 120));
+    final body = _jsonOrNull(resp.body);
+    if (resp.statusCode == 200) {
+      return (body?['message'] as String?) ?? '$name: versão aplicada.';
+    }
+    final detail = (body?['detail'] as String?) ?? '';
+    if (resp.statusCode == 401) {
+      throw const ApiException('Sua sessão expirou. Entre de novo.', status: 401);
+    }
+    if (resp.statusCode == 403) {
+      throw const ApiException('Só o administrador troca de versão.', status: 403);
+    }
+    if (resp.statusCode == 409) {
+      throw ApiException(detail.isEmpty ? 'O servidor recusou a troca.' : detail, status: 409);
+    }
+    throw ApiException(detail.isEmpty ? 'O servidor respondeu ${resp.statusCode}.' : detail, status: resp.statusCode);
+  }
+
+  static Map<String, dynamic>? _jsonOrNull(String text) {
+    try {
+      final v = jsonDecode(text);
+      return v is Map ? Map<String, dynamic>.from(v) : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Histórico de versões do app (Git). Só leitura. Qualquer usuário logado.

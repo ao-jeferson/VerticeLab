@@ -723,6 +723,59 @@ class AppVersionsPage extends StatefulWidget {
 class _AppVersionsPageState extends State<AppVersionsPage> {
   late Future<List<AppVersion>> _versions = widget.api.appVersions(widget.name);
 
+  String? _notice;
+
+  Future<void> _confirmAndApply(AppVersion v) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Trocar para esta versão?'),
+        content: Text(
+          '${v.subject.isEmpty ? 'Versão de ${v.at}' : v.subject}\n\n'
+          'O que muda: ${widget.name} passa a usar o compose desta versão e o Komodo é atualizado. '
+          'A versão atual continua no histórico do Git, então dá para voltar depois.\n\n'
+          'Os dados que estão só dentro do container podem ser apagados. Se o servidor avisar, '
+          'você confirma antes.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Trocar versão')),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    await _apply(v, acceptDataLoss: false);
+  }
+
+  Future<void> _apply(AppVersion v, {required bool acceptDataLoss}) async {
+    try {
+      final message = await widget.api.applyVersion(widget.name, v.sha, acceptDataLoss: acceptDataLoss);
+      setState(() {
+        _notice = message;
+        _versions = widget.api.appVersions(widget.name);
+      });
+    } on ApiException catch (e) {
+      if (e.status == 409 && !acceptDataLoss && mounted) {
+        final again = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Confirmar com risco de dados'),
+            content: Text('${e.message}\n\nSe continuar, os dados podem não aparecer ou ser apagados.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Confirmar mesmo assim')),
+            ],
+          ),
+        );
+        if (again == true) await _apply(v, acceptDataLoss: true);
+        return;
+      }
+      setState(() => _notice = e.message);
+    } catch (_) {
+      setState(() => _notice = 'Não deu para falar com o servidor. Confira a rede.');
+    }
+  }
+
   String _state(AppVersion v) {
     if (v.current) return 'em uso';
     if (v.pinned) return 'no ar, com imagem fixa';
@@ -733,7 +786,14 @@ class _AppVersionsPageState extends State<AppVersionsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Versões de ${widget.name}')),
-      body: FutureBuilder<List<AppVersion>>(
+      body: Column(
+        children: [
+          if (_notice != null)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(_notice!, style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
+          Expanded(child: FutureBuilder<List<AppVersion>>(
         future: _versions,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
@@ -760,10 +820,14 @@ class _AppVersionsPageState extends State<AppVersionsPage> {
                 title: Text(v.subject.isEmpty ? '(sem descrição)' : v.subject),
                 subtitle: Text(v.at),
                 trailing: state.isEmpty ? null : Text(state, style: const TextStyle(color: Colors.green)),
+                onTap: v.current ? null : () => _confirmAndApply(v),
               );
             },
           );
         },
+      ),
+          ),
+        ],
       ),
     );
   }
