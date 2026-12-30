@@ -33,7 +33,7 @@
     <Server size={18} />
     <div>
       <strong>{s?.hostname || 'Host'}</strong>
-      <span class="vl-badge" class:vl-badge-green={!$system.error}>{$system.error ? 'indisponível' : 'ativo'}</span>
+      <span class="vl-badge" class:vl-badge-green={!$system.error && !alerts.length} class:vl-badge-amber={!$system.error && alerts.length}>{$system.error ? 'indisponível' : alerts.length ? 'atenção' : 'ativo'}</span>
       <div class="muted">{s?.cpu_model ?? 'Sem dados do host'}</div>
     </div>
   </div>
@@ -82,7 +82,7 @@
           <SelfhIcon slug={app.icon} alt="" size={30} />
           <span class="vl-dot vl-dot-{STATES[app.state].tone}"></span>
         </span>
-        <span class="name">{app.name}</span>
+        <span class="name" lang="en">{app.name}</span>
       </svelte:element>
     {/each}
   </div>
@@ -133,7 +133,7 @@
   .icon { position: relative; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; }
   .icon .vl-dot { position: absolute; right: 5px; bottom: 5px; }
   /* Nome inteiro: quebra em até duas linhas, sem reticências. */
-  .name { max-width: 100%; font-size: 12px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+  .name { max-width: 100%; font-size: 12px; line-height: 1.3; text-align: center; overflow-wrap: break-word; word-break: normal; hyphens: auto; }
   .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .top { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--vl-text-muted); }
   .summary strong { font-size: 14px; }

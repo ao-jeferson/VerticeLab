@@ -10,6 +10,7 @@
   import ContainerShortcuts from '../../components/ContainerShortcuts.svelte';
   import Loading from '../../components/Loading.svelte';
   import { apiPost } from '../../lib/api.js';
+  import { groupAlerts } from '../../lib/alerts.js';
 
   // Tudo vem de APIs reais: /api/system, /api/containers, /api/alerts, /api/history, /api/network e /api/backups.
   // Ainda é um host só: o layout de vários hosts entra quando a API listar mais de um.
@@ -20,7 +21,7 @@
   $: list = $containers.data?.containers ?? [];
   $: platform = splitPlatform(list);
   $: running = list.filter((c) => c.status === 'running').length;
-  $: alerts = $alertStore.data?.alerts ?? [];
+  $: alerts = groupAlerts($alertStore.data?.alerts ?? []);
   $: deploys = ($history.data?.history ?? []).slice(0, 4);
   $: backupList = $backups.data?.backups ?? [];
   $: lastBackup = backupList[0];
@@ -88,8 +89,8 @@
         </div>
       </div>
       <div class="alert-chips">
-        {#each alerts as a}
-          <span class="vl-badge vl-badge-red">{a.text}</span>
+        {#each alerts as a (a.subject)}
+          <span class="vl-badge vl-badge-red">{a.text}{#if a.count > 1} ×{a.count}{/if}</span>
         {/each}
       </div>
     </div>
@@ -228,9 +229,9 @@
           <h3><AlertTriangle size={16} /> Alertas <span class="count">{alerts.length}</span></h3>
         </div>
         <div class="deploy-list">
-          {#each alerts as a}
+          {#each alerts as a (a.subject)}
             <div class="side-item">
-              <strong>{a.text}</strong>
+              <strong>{a.text}{#if a.count > 1} <span class="count">×{a.count}</span>{/if}</strong>
             </div>
           {:else}
             <p class="muted">Nenhum alerta ativo.</p>

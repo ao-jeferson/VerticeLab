@@ -47,8 +47,8 @@
   </button>
 
   <div class="topbar-right">
-    <div class="status-pill">
-      <span class="vl-dot {$system.error ? 'vl-dot-red' : 'vl-dot-green'}"></span>
+    <div class="status-pill" class:warn={alertOpen && !$system.error} class:down={$system.error}>
+      <span class="vl-dot {$system.error ? 'vl-dot-red' : alertOpen ? 'vl-dot-amber' : 'vl-dot-green'}"></span>
       <span>{s ? `${s.hostname || 'Host'}${$system.error || alertOpen ? '' : ' ' + $t('host.healthy')}` : $t('host.noData')}</span>
       {#if alertOpen}<button type="button" class="alert-link" on:click={() => activeRoute.set('operacao')}>{alertOpen === 1 ? '1 alerta' : `${alertOpen} alertas`}</button>{/if}
     </div>
@@ -183,6 +183,8 @@
     text-decoration: underline;
   }
 
+  .status-pill.warn { background: var(--vl-amber-soft); color: var(--vl-amber); }
+  .status-pill.down { background: var(--vl-red-soft, var(--vl-amber-soft)); color: var(--vl-red); }
   .alert-link { border: 0; background: none; color: var(--vl-red); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
   .bell-count {
     position: absolute;
