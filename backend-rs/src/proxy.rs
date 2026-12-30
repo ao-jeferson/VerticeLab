@@ -46,6 +46,21 @@ impl Upstream {
         Self { base: base.trim_end_matches('/').to_string(), client }
     }
 
+    /// GET de um JSON do Python, com prazo curto. Qualquer falha vira None.
+    pub async fn get_json(&self, caminho: &str) -> Option<serde_json::Value> {
+        let resposta = self
+            .client
+            .get(format!("{}{}", self.base, caminho))
+            .timeout(Duration::from_secs(5))
+            .send()
+            .await
+            .ok()?;
+        if !resposta.status().is_success() {
+            return None;
+        }
+        resposta.json::<serde_json::Value>().await.ok()
+    }
+
     pub fn base(&self) -> &str {
         &self.base
     }

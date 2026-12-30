@@ -49,6 +49,7 @@ mod uptime_kuma;
 #[allow(dead_code)] // a rota do Vikunja ainda não está ligada
 mod vikunja;
 mod proxy;
+mod rota_liberada;
 mod rates;
 mod publish;
 mod shortcuts;
@@ -198,6 +199,7 @@ async fn main() {
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
         .layer(middleware::from_fn_with_state(state.clone(), require_session))
+        .layer(middleware::from_fn_with_state(state.clone(), rota_liberada::filtra))
         .with_state(state);
 
     let bind = env_or("VL_RUST_BIND", "127.0.0.1:8100");
@@ -296,14 +298,61 @@ async fn ai_explain(State(st): State<AppState>, Extension(user): Extension<Sessi
     }
 }
 
+/// Sonda da frente Rust. Devolve tudo o que o Python devolve, com `backend: rust`. Só diz "ok"
+/// se o Python atrás responder com status ok e a mesma versão do Rust; senão falha (503).
+/// O atualizador lê esta rota para decidir se volta a versão anterior.
 async fn health(State(st): State<AppState>) -> impl IntoResponse {
-    Json(json!({
-        "status": "ok",
-        "version": release_notes::app_version(),
-        "backend": "rust",
-        "domain": st.cfg.domain,
-        "catalog_count": st.catalog.apps.len(),
-    }))
+    let python = st.upstream.get_json("/api/health").await;
+    let (codigo, corpo) = sonda_saude(python, &release_notes::app_version());
+    (codigo, Json(corpo))
+}
+
+fn sonda_saude(python: Option<Value>, versao_rust: &str) -> (axum::http::StatusCode, Value) {
+    use axum::http::StatusCode;
+    let falha = |motivo: &str| {
+        (StatusCode::SERVICE_UNAVAILABLE, json!({"status": "erro", "backend": "rust", "motivo": motivo}))
+    };
+    let Some(Value::Object(mut corpo)) = python else {
+        return falha("O Python atrás não respondeu.");
+    };
+    if corpo.get("status").and_then(Value::as_str) != Some("ok") {
+        return falha("O Python atrás não está com status ok.");
+    }
+    if corpo.get("version").and_then(Value::as_str) != Some(versao_rust) {
+        return falha("A versão do Python atrás é diferente da versão da frente Rust.");
+    }
+    corpo.insert("backend".into(), json!("rust"));
+    (StatusCode::OK, Value::Object(corpo))
+}
+
+#[cfg(test)]
+mod testes_sonda {
+    use super::*;
+
+    #[test]
+    fn com_python_e_mesma_versao_devolve_todos_os_campos_e_backend() {
+        let py = json!({"status": "ok", "version": "4.11.0", "commit": "abc", "domain": "x.test", "catalog_count": 3});
+        let (codigo, corpo) = sonda_saude(Some(py), "4.11.0");
+        assert_eq!(codigo, axum::http::StatusCode::OK);
+        assert_eq!(corpo["backend"], "rust");
+        assert_eq!(corpo["commit"], "abc");
+        assert_eq!(corpo["domain"], "x.test");
+        assert_eq!(corpo["catalog_count"], 3);
+    }
+
+    #[test]
+    fn sem_python_falha() {
+        let (codigo, corpo) = sonda_saude(None, "4.11.0");
+        assert_eq!(codigo, axum::http::StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(corpo["status"], "erro");
+    }
+
+    #[test]
+    fn versao_diferente_falha() {
+        let py = json!({"status": "ok", "version": "4.10.0", "commit": "", "domain": "", "catalog_count": 0});
+        let (codigo, _) = sonda_saude(Some(py), "4.11.0");
+        assert_eq!(codigo, axum::http::StatusCode::SERVICE_UNAVAILABLE);
+    }
 }
 
 // ---------- autenticação ----------
