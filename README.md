@@ -15,6 +15,17 @@ A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-drive
 - **Backup (Kopia):** encrypted, deduplicated backups with a web UI, plus per-app schedule and restore in the panel.
 - **Updates (Renovate):** automatic Pull Requests on GitHub for new image versions.
 
+## What's new in 4.10.0
+
+Full notes are in the [CHANGELOG](CHANGELOG.md) and in the release on GitHub.
+
+- **Single sign-on (with a domain):** the panel and published apps can ask for the Authelia login. Without a domain nothing changes and the local password stays.
+- **Authelia password:** the password hash in Authelia's format is saved when you change your password and on your first login after this version.
+- **Authelia configuration:** the panel generates the Authelia configuration and user file; the secrets are created once in `infra/.env`.
+- **Confirmed writes:** the plan shows the diff with secrets hidden. Writing only runs when the server enables it and you confirm. It is off by default.
+
+Update from Settings > Server. Known limit: not tested yet with a real Authelia, Traefik or a domain. The panel and Authelia still ask for two passwords.
+
 ## What's new in 4.9.0
 
 Full notes are in the [CHANGELOG](CHANGELOG.md) and in the release on GitHub.

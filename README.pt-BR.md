@@ -14,6 +14,17 @@ Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas 
 - **Backup (Kopia):** backup criptografado e deduplicado, com UI web e, no painel, agenda e restauração por app.
 - **Atualizações (Renovate):** Pull Requests automáticos no GitHub para novas versões de imagens.
 
+## Novidades na 4.10.0
+
+As notas completas estão no [CHANGELOG](CHANGELOG.md) e na release no GitHub.
+
+- **Login único (com domínio):** o painel e os apps publicados podem pedir o login do Authelia. Sem domínio nada muda e segue a senha local.
+- **Senha do Authelia:** o hash no formato do Authelia é gravado ao trocar a senha e no primeiro login depois desta versão.
+- **Configuração do Authelia:** o painel gera a configuração e o arquivo de usuários; os segredos são criados uma vez no `infra/.env`.
+- **Gravação com confirmação:** o plano mostra o diff com os segredos escondidos. A gravação só roda se o servidor habilitar e você confirmar. Vem desligada por padrão.
+
+Atualize em Configurações > Servidor. Limite conhecido: ainda não testado com um Authelia real, Traefik ou domínio. O painel e o Authelia ainda pedem duas senhas.
+
 ## Novidades na 4.9.0
 
 As notas completas estão no [CHANGELOG](CHANGELOG.md) e na release no GitHub.
