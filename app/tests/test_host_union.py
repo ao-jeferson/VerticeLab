@@ -121,3 +121,24 @@ class UnionPlanTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UnionCandidatesTest(unittest.TestCase):
+    def test_marca_elegiveis_e_motivos(self):
+        volumes = [
+            volume("/srv/disco1", "sda"),
+            volume("/mnt/disco2", "sdb"),
+            volume("/", "sdc"),
+            volume("/srv/ro", "sdd", read_only=True),
+            volume("/srv/zfs", "sde", fs="zfs"),
+            volume("/srv/unido", "sdf"),
+        ]
+        unions = [{"sources": ["/srv/unido", "/srv/outro"], "target": "/srv/todos"}]
+        rows = {r["mount"]: r for r in host_union.candidates(volumes, unions)}
+        self.assertTrue(rows["/srv/disco1"]["eligible"])
+        self.assertTrue(rows["/mnt/disco2"]["eligible"])
+        self.assertFalse(rows["/"]["eligible"])
+        self.assertIn("fora de /srv e /mnt", " ".join(rows["/"]["reasons"]))
+        self.assertIn("somente leitura", rows["/srv/ro"]["reasons"])
+        self.assertIn("zfs", " ".join(rows["/srv/zfs"]["reasons"]))
+        self.assertIn("já faz parte de uma união", rows["/srv/unido"]["reasons"])
