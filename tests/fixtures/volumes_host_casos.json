@@ -1,0 +1,437 @@
+[
+ {
+  "nome": "um disco com dois volumes",
+  "usage": {
+   "/": [
+    107374182400,
+    64424509440,
+    32212254720
+   ],
+   "/dados": [
+    214748364800,
+    53687091200,
+    107374182400
+   ]
+  },
+  "volumes": [
+   {
+    "mount": "/",
+    "source": "/dev/root",
+    "fs": "ext4",
+    "disks": [
+     "sda"
+    ],
+    "read_only": false
+   },
+   {
+    "mount": "/dados",
+    "source": "/dev/dados",
+    "fs": "ext4",
+    "disks": [
+     "sdb"
+    ],
+    "read_only": false
+   }
+  ],
+  "unions": [],
+  "discos": [
+   {
+    "device": "sda",
+    "model": "Modelo sda",
+    "type": "SSD",
+    "size_gb": 100.0
+   },
+   {
+    "device": "sdb",
+    "model": "Modelo sdb",
+    "type": "HD",
+    "size_gb": 200.0
+   }
+  ],
+  "erro": "",
+  "carregando": false,
+  "esperado": {
+   "discos": [
+    {
+     "device": "sda",
+     "mount": "/",
+     "percent": 66.7,
+     "used_gb": 60.0,
+     "total_gb": 100.0,
+     "volumes": [
+      {
+       "mount": "/",
+       "percent": 66.7,
+       "read_only": false
+      }
+     ]
+    },
+    {
+     "device": "sdb",
+     "mount": "/dados",
+     "percent": 33.3,
+     "used_gb": 50.0,
+     "total_gb": 200.0,
+     "volumes": [
+      {
+       "mount": "/dados",
+       "percent": 33.3,
+       "read_only": false
+      }
+     ]
+    }
+   ],
+   "graviaveis": [
+    {
+     "device": "sda",
+     "mount": "/",
+     "percent": 66.7
+    },
+    {
+     "device": "sdb",
+     "mount": "/dados",
+     "percent": 33.3
+    }
+   ],
+   "erro": "",
+   "carregando": false
+  }
+ },
+ {
+  "nome": "volume somente leitura fica fora dos graváveis",
+  "usage": {
+   "/": [
+    107374182400,
+    10737418240,
+    96636764160
+   ],
+   "/midia": [
+    53687091200,
+    42949672960,
+    10737418240
+   ]
+  },
+  "volumes": [
+   {
+    "mount": "/",
+    "source": "/dev/root",
+    "fs": "ext4",
+    "disks": [
+     "sda"
+    ],
+    "read_only": false
+   },
+   {
+    "mount": "/midia",
+    "source": "/dev/midia",
+    "fs": "ext4",
+    "disks": [
+     "sda"
+    ],
+    "read_only": true
+   }
+  ],
+  "unions": [],
+  "discos": [
+   {
+    "device": "sda",
+    "model": "Modelo sda",
+    "type": "SSD",
+    "size_gb": 1.0
+   }
+  ],
+  "erro": "",
+  "carregando": false,
+  "esperado": {
+   "discos": [
+    {
+     "device": "sda",
+     "mount": "/",
+     "percent": 33.3,
+     "used_gb": 50.0,
+     "total_gb": 150.0,
+     "volumes": [
+      {
+       "mount": "/",
+       "percent": 10.0,
+       "read_only": false
+      },
+      {
+       "mount": "/midia",
+       "percent": 80.0,
+       "read_only": true
+      }
+     ]
+    }
+   ],
+   "graviaveis": [
+    {
+     "device": "sda",
+     "mount": "/",
+     "percent": 10.0
+    }
+   ],
+   "erro": "",
+   "carregando": false
+  }
+ },
+ {
+  "nome": "união mergerfs engole os discos dos seus ramos",
+  "usage": {
+   "/mnt/d1": [
+    1073741824000,
+    322122547200,
+    644245094400
+   ],
+   "/mnt/d2": [
+    2147483648000,
+    536870912000,
+    1073741824000
+   ],
+   "/": [
+    107374182400,
+    21474836480,
+    64424509440
+   ]
+  },
+  "volumes": [
+   {
+    "mount": "/mnt/d1",
+    "source": "/dev/mnt/d1",
+    "fs": "ext4",
+    "disks": [
+     "sdc"
+    ],
+    "read_only": false
+   },
+   {
+    "mount": "/mnt/d2",
+    "source": "/dev/mnt/d2",
+    "fs": "ext4",
+    "disks": [
+     "sdd"
+    ],
+    "read_only": false
+   },
+   {
+    "mount": "/",
+    "source": "/dev/root",
+    "fs": "ext4",
+    "disks": [
+     "sda"
+    ],
+    "read_only": false
+   }
+  ],
+  "unions": [
+   {
+    "mount": "/srv/uniao",
+    "source": "/mnt/d1:/mnt/d2",
+    "fs": "mergerfs",
+    "read_only": false
+   }
+  ],
+  "discos": [
+   {
+    "device": "sda",
+    "model": "Modelo sda",
+    "type": "SSD",
+    "size_gb": 1.0
+   },
+   {
+    "device": "sdc",
+    "model": "Modelo sdc",
+    "type": "SSD",
+    "size_gb": 1.0
+   },
+   {
+    "device": "sdd",
+    "model": "Modelo sdd",
+    "type": "SSD",
+    "size_gb": 1.0
+   }
+  ],
+  "erro": "",
+  "carregando": false,
+  "esperado": {
+   "discos": [
+    {
+     "device": "sda",
+     "mount": "/",
+     "percent": 25.0,
+     "used_gb": 20.0,
+     "total_gb": 100.0,
+     "volumes": [
+      {
+       "mount": "/",
+       "percent": 25.0,
+       "read_only": false
+      }
+     ]
+    },
+    {
+     "device": "/srv/uniao",
+     "mount": "/srv/uniao",
+     "percent": 33.3,
+     "used_gb": 800.0,
+     "total_gb": 3000.0,
+     "volumes": [
+      {
+       "mount": "/srv/uniao",
+       "percent": 33.3,
+       "read_only": false
+      }
+     ]
+    }
+   ],
+   "graviaveis": [
+    {
+     "device": "sda",
+     "mount": "/",
+     "percent": 25.0
+    },
+    {
+     "device": "/srv/uniao",
+     "mount": "/srv/uniao",
+     "percent": 33.3
+    }
+   ],
+   "erro": "",
+   "carregando": false
+  }
+ },
+ {
+  "nome": "pool zfs vira uma unidade e soma os volumes",
+  "usage": {
+   "/tank/a": [
+    536870912000,
+    107374182400,
+    322122547200
+   ],
+   "/tank/b": [
+    536870912000,
+    53687091200,
+    375809638400
+   ]
+  },
+  "volumes": [
+   {
+    "mount": "/tank/a",
+    "source": "tank/a",
+    "fs": "zfs",
+    "disks": [],
+    "read_only": false
+   },
+   {
+    "mount": "/tank/b",
+    "source": "tank/b",
+    "fs": "zfs",
+    "disks": [],
+    "read_only": false
+   }
+  ],
+  "unions": [],
+  "discos": [],
+  "erro": "",
+  "carregando": false,
+  "esperado": {
+   "discos": [
+    {
+     "device": "tank",
+     "mount": "tank",
+     "percent": 30.0,
+     "used_gb": 150.0,
+     "total_gb": 500.0,
+     "volumes": []
+    }
+   ],
+   "graviaveis": [
+    {
+     "device": "tank",
+     "mount": "tank",
+     "percent": 30.0
+    }
+   ],
+   "erro": "",
+   "carregando": false
+  }
+ },
+ {
+  "nome": "sem uso lido: percentual e tamanho ficam vazios",
+  "usage": {},
+  "volumes": [
+   {
+    "mount": "/",
+    "source": "/dev/root",
+    "fs": "ext4",
+    "disks": [
+     "sda"
+    ],
+    "read_only": false
+   }
+  ],
+  "unions": [],
+  "discos": [
+   {
+    "device": "sda",
+    "model": "Modelo sda",
+    "type": "SSD",
+    "size_gb": 1.0
+   }
+  ],
+  "erro": "",
+  "carregando": true,
+  "esperado": {
+   "discos": [
+    {
+     "device": "sda",
+     "mount": "/",
+     "percent": null,
+     "used_gb": null,
+     "total_gb": null,
+     "volumes": [
+      {
+       "mount": "/",
+       "percent": null,
+       "read_only": false
+      }
+     ]
+    }
+   ],
+   "graviaveis": [],
+   "erro": "",
+   "carregando": true
+  }
+ },
+ {
+  "nome": "erro do auxiliar é repassado",
+  "usage": {},
+  "volumes": [],
+  "unions": [],
+  "discos": [
+   {
+    "device": "sdz",
+    "model": "Modelo sdz",
+    "type": "SSD",
+    "size_gb": 1.0
+   }
+  ],
+  "erro": "O container auxiliar não conseguiu ler os discos.",
+  "carregando": false,
+  "esperado": {
+   "discos": [
+    {
+     "device": "sdz",
+     "mount": "sdz",
+     "percent": null,
+     "used_gb": null,
+     "total_gb": null,
+     "volumes": []
+    }
+   ],
+   "graviaveis": [],
+   "erro": "O container auxiliar não conseguiu ler os discos.",
+   "carregando": false
+  }
+ }
+]

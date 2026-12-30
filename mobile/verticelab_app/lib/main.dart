@@ -440,6 +440,13 @@ class _AppDetailPageState extends State<AppDetailPage> {
             const SizedBox(height: 16),
             _AddressSection(api: widget.api, name: widget.app.name),
             const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => AppLogsPage(api: widget.api, name: widget.app.name)),
+              ),
+              child: const Text('Ver logs'),
+            ),
+            const SizedBox(height: 16),
             if (_busy) const Center(child: CircularProgressIndicator()),
             if (_message != null) Text(_message!),
             if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
@@ -495,6 +502,59 @@ class _AddressSectionState extends State<_AddressSection> {
         }
         return Text(_label(snap.data!));
       },
+    );
+  }
+}
+
+
+/// Logs do container do app. Só leitura, com atualização manual. Só admin, conforme o servidor.
+class AppLogsPage extends StatefulWidget {
+  final VerticeApi api;
+  final String name;
+  const AppLogsPage({super.key, required this.api, required this.name});
+
+  @override
+  State<AppLogsPage> createState() => _AppLogsPageState();
+}
+
+class _AppLogsPageState extends State<AppLogsPage> {
+  late Future<String> _logs = widget.api.appLogs(widget.name);
+
+  void _reload() => setState(() => _logs = widget.api.appLogs(widget.name));
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Logs de ${widget.name}'),
+        actions: [TextButton(onPressed: _reload, child: const Text('Atualizar'))],
+      ),
+      body: FutureBuilder<String>(
+        future: _logs,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snap.hasError) {
+            final error = snap.error;
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(error is ApiException ? error.message : 'Não deu para ler os logs agora.'),
+            );
+          }
+          final text = snap.data!.trim();
+          if (text.isEmpty) {
+            return const Center(child: Text('Sem linhas de log ainda.'));
+          }
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: SelectableText(
+              text,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+          );
+        },
+      ),
     );
   }
 }

@@ -1,0 +1,437 @@
+[
+ {
+  "nome": "ata saudável",
+  "codigo": 0,
+  "dados": {
+   "model_name": "ST4000VN008",
+   "serial_number": "ZDH1",
+   "firmware_version": "SC60",
+   "smart_support": {
+    "available": true
+   },
+   "smart_status": {
+    "passed": true
+   },
+   "temperature": {
+    "current": 34
+   },
+   "power_on_time": {
+    "hours": 12345
+   },
+   "power_cycle_count": 210,
+   "ata_smart_attributes": {
+    "table": [
+     {
+      "id": 5,
+      "raw": {
+       "value": 0
+      }
+     },
+     {
+      "id": 197,
+      "raw": {
+       "value": 2
+      }
+     },
+     {
+      "id": 198,
+      "raw": {
+       "value": 0
+      }
+     }
+    ]
+   },
+   "ata_smart_data": {
+    "capabilities": {
+     "self_tests_supported": true
+    },
+    "self_test": {
+     "status": {
+      "value": 0
+     }
+    }
+   },
+   "ata_smart_self_test_log": {
+    "standard": {
+     "table": [
+      {
+       "status": {
+        "passed": true,
+        "string": "Completed without error"
+       },
+       "lifetime_hours": 12300
+      }
+     ]
+    }
+   }
+  },
+  "esperado": {
+   "state": "ok",
+   "model": "ST4000VN008",
+   "serial": "ZDH1",
+   "firmware": "SC60",
+   "healthy": true,
+   "temp_c": 34,
+   "power_on_hours": 12345,
+   "power_cycles": 210,
+   "reallocated": 0,
+   "pending": 2,
+   "uncorrectable": 0,
+   "media_errors": null,
+   "wear_percent": null,
+   "test": {
+    "available": true,
+    "running": false,
+    "progress": null,
+    "last": {
+     "passed": true,
+     "detail": "Completed without error",
+     "hours": 12300
+    }
+   }
+  }
+ },
+ {
+  "nome": "ata prevendo falha",
+  "codigo": 0,
+  "dados": {
+   "model_name": "ST4000VN008",
+   "serial_number": "ZDH1",
+   "firmware_version": "SC60",
+   "smart_support": {
+    "available": true
+   },
+   "smart_status": {
+    "passed": false
+   },
+   "temperature": {
+    "current": 34
+   },
+   "power_on_time": {
+    "hours": 12345
+   },
+   "power_cycle_count": 210,
+   "ata_smart_attributes": {
+    "table": [
+     {
+      "id": 5,
+      "raw": {
+       "value": 40
+      }
+     },
+     {
+      "id": 197,
+      "raw": {
+       "value": 0
+      }
+     },
+     {
+      "id": 198,
+      "raw": {
+       "value": 3
+      }
+     }
+    ]
+   },
+   "ata_smart_data": {
+    "capabilities": {
+     "self_tests_supported": true
+    },
+    "self_test": {
+     "status": {
+      "value": 0
+     }
+    }
+   },
+   "ata_smart_self_test_log": {
+    "standard": {
+     "table": [
+      {
+       "status": {
+        "passed": true,
+        "string": "Completed without error"
+       },
+       "lifetime_hours": 12300
+      }
+     ]
+    }
+   }
+  },
+  "esperado": {
+   "state": "ok",
+   "model": "ST4000VN008",
+   "serial": "ZDH1",
+   "firmware": "SC60",
+   "healthy": false,
+   "temp_c": 34,
+   "power_on_hours": 12345,
+   "power_cycles": 210,
+   "reallocated": 40,
+   "pending": 0,
+   "uncorrectable": 3,
+   "media_errors": null,
+   "wear_percent": null,
+   "test": {
+    "available": true,
+    "running": false,
+    "progress": null,
+    "last": {
+     "passed": true,
+     "detail": "Completed without error",
+     "hours": 12300
+    }
+   }
+  }
+ },
+ {
+  "nome": "ata com teste em andamento",
+  "codigo": 0,
+  "dados": {
+   "model_name": "ST4000VN008",
+   "serial_number": "ZDH1",
+   "firmware_version": "SC60",
+   "smart_support": {
+    "available": true
+   },
+   "smart_status": {
+    "passed": true
+   },
+   "temperature": {
+    "current": 34
+   },
+   "power_on_time": {
+    "hours": 12345
+   },
+   "power_cycle_count": 210,
+   "ata_smart_attributes": {
+    "table": [
+     {
+      "id": 5,
+      "raw": {
+       "value": 0
+      }
+     },
+     {
+      "id": 197,
+      "raw": {
+       "value": 2
+      }
+     },
+     {
+      "id": 198,
+      "raw": {
+       "value": 0
+      }
+     }
+    ]
+   },
+   "ata_smart_data": {
+    "capabilities": {
+     "self_tests_supported": true
+    },
+    "self_test": {
+     "status": {
+      "value": 249,
+      "remaining_percent": 60
+     }
+    }
+   },
+   "ata_smart_self_test_log": {
+    "standard": {
+     "table": [
+      {
+       "status": {
+        "passed": true,
+        "string": "Completed without error"
+       },
+       "lifetime_hours": 12300
+      }
+     ]
+    }
+   }
+  },
+  "esperado": {
+   "state": "ok",
+   "model": "ST4000VN008",
+   "serial": "ZDH1",
+   "firmware": "SC60",
+   "healthy": true,
+   "temp_c": 34,
+   "power_on_hours": 12345,
+   "power_cycles": 210,
+   "reallocated": 0,
+   "pending": 2,
+   "uncorrectable": 0,
+   "media_errors": null,
+   "wear_percent": null,
+   "test": {
+    "available": true,
+    "running": true,
+    "progress": 40,
+    "last": {
+     "passed": true,
+     "detail": "Completed without error",
+     "hours": 12300
+    }
+   }
+  }
+ },
+ {
+  "nome": "nvme saudável",
+  "codigo": 0,
+  "dados": {
+   "model_name": "Samsung SSD 980",
+   "serial_number": "S6X1",
+   "firmware_version": "3B2QGXA7",
+   "smart_support": {
+    "available": true
+   },
+   "smart_status": {
+    "passed": true
+   },
+   "temperature": {
+    "current": 41
+   },
+   "power_on_time": {
+    "hours": 900
+   },
+   "power_cycle_count": 55,
+   "nvme_smart_health_information_log": {
+    "media_errors": 0,
+    "percentage_used": 3
+   },
+   "nvme_optional_admin_commands": {
+    "self_test": true
+   },
+   "nvme_self_test_log": {
+    "table": [
+     {
+      "self_test_result": {
+       "value": 0,
+       "string": "Passed"
+      },
+      "power_on_hours": 880
+     }
+    ]
+   }
+  },
+  "esperado": {
+   "state": "ok",
+   "model": "Samsung SSD 980",
+   "serial": "S6X1",
+   "firmware": "3B2QGXA7",
+   "healthy": true,
+   "temp_c": 41,
+   "power_on_hours": 900,
+   "power_cycles": 55,
+   "reallocated": null,
+   "pending": null,
+   "uncorrectable": null,
+   "media_errors": 0,
+   "wear_percent": 3,
+   "test": {
+    "available": true,
+    "running": false,
+    "progress": null,
+    "last": {
+     "passed": true,
+     "detail": "Passed",
+     "hours": 880
+    }
+   }
+  }
+ },
+ {
+  "nome": "nvme com erro de mídia e teste",
+  "codigo": 0,
+  "dados": {
+   "model_name": "Samsung SSD 980",
+   "serial_number": "S6X1",
+   "firmware_version": "3B2QGXA7",
+   "smart_support": {
+    "available": true
+   },
+   "smart_status": {
+    "passed": true
+   },
+   "temperature": {
+    "current": 41
+   },
+   "power_on_time": {
+    "hours": 900
+   },
+   "power_cycle_count": 55,
+   "nvme_smart_health_information_log": {
+    "media_errors": 1,
+    "percentage_used": 4
+   },
+   "nvme_optional_admin_commands": {
+    "self_test": true
+   },
+   "nvme_self_test_log": {
+    "table": []
+   },
+   "nvme_self_test_log_current": null
+  },
+  "esperado": {
+   "state": "ok",
+   "model": "Samsung SSD 980",
+   "serial": "S6X1",
+   "firmware": "3B2QGXA7",
+   "healthy": true,
+   "temp_c": 41,
+   "power_on_hours": 900,
+   "power_cycles": 55,
+   "reallocated": null,
+   "pending": null,
+   "uncorrectable": null,
+   "media_errors": 1,
+   "wear_percent": 4,
+   "test": {
+    "available": true,
+    "running": false,
+    "progress": null,
+    "last": null
+   }
+  }
+ },
+ {
+  "nome": "disco em standby",
+  "codigo": 3,
+  "dados": {},
+  "esperado": {
+   "state": "standby"
+  }
+ },
+ {
+  "nome": "sem suporte a SMART",
+  "codigo": 0,
+  "dados": {
+   "smart_support": {
+    "available": false
+   }
+  },
+  "esperado": {
+   "state": "unsupported"
+  }
+ },
+ {
+  "nome": "falha ao abrir o disco",
+  "codigo": 2,
+  "dados": {
+   "smart_support": {
+    "available": false
+   },
+   "smartctl": {
+    "messages": [
+     {
+      "string": "Permission denied"
+     }
+    ]
+   }
+  },
+  "esperado": {
+   "state": "error"
+  }
+ }
+]

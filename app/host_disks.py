@@ -197,12 +197,26 @@ def _amounts(sizes: list[list[int]]) -> dict:
 
 def storage() -> dict:
     """Discos com seus volumes. O disco do sistema vem primeiro."""
-    usage = _usage.get() or {}
-    volumes = host_volumes()
+    return montar(
+        _usage.get() or {},
+        host_volumes(),
+        [v for v in install_volumes() if v["fs"] == "mergerfs"],
+        physical_disks(),
+        _usage.error,
+        _usage.value is None and not _usage.error,
+    )
+
+
+def montar(usage: dict, volumes: list[dict], unions: list[dict], disks: list[dict],
+           error: str = "", loading: bool = False) -> dict:
+    """Monta a lista de discos a partir do que já foi lido: uso por ponto de montagem, volumes, uniões e discos.
+
+    Função pura (o Rust em backend-rs/src/alertas_host.rs faz o mesmo e lê o mesmo fixture).
+    """
     # Uma união mergerfs é uma unidade só: os discos dos volumes que ela junta somem da lista e entram nela.
     branch_of: dict[str, str] = {}
     union_units = []
-    for union in (v for v in install_volumes() if v["fs"] == "mergerfs"):
+    for union in unions:
         branches = [v for v in volumes if v["mount"] in union["source"].split(":")]
         if not branches:
             continue
@@ -214,12 +228,12 @@ def storage() -> dict:
                   "read_only": union["read_only"], **_amounts(sizes)}
         union_units.append({"device": union["mount"], "model": "", "type": "União mergerfs", "size_gb": volume["total_gb"],
                             "mount": union["mount"], **_amounts(sizes), "volumes": [volume]})
-    disks = []
-    for disk in physical_disks():
+    out = []
+    for disk in disks:
         own = sorted((v for v in volumes if disk["device"] in v["disks"]), key=lambda v: v["mount"])
         if own and all(v["mount"] in branch_of for v in own):
             continue
-        disks.append({
+        out.append({
             **disk,
             "mount": own[0]["mount"] if own else disk["device"],
             **_amounts([usage[v["mount"]] for v in own if v["mount"] in usage]),
@@ -234,21 +248,25 @@ def storage() -> dict:
         sizes = [usage[v["mount"]] for v in own if v["mount"] in usage]
         used, avail = sum(s[1] for s in sizes), max((s[2] for s in sizes), default=0)
         amounts = _amounts([[used + avail, used, avail]] if sizes else [])
-        disks.append({"device": pool, "model": "", "type": "Pool ZFS", "size_gb": amounts["total_gb"],
-                      "mount": pool, **amounts, "volumes": []})
-    disks += union_units
-    disks.sort(key=lambda d: d["mount"] != "/")
-    return {"disks": disks, "error": _usage.error, "loading": _usage.value is None and not _usage.error}
+        out.append({"device": pool, "model": "", "type": "Pool ZFS", "size_gb": amounts["total_gb"],
+                    "mount": pool, **amounts, "volumes": []})
+    out += union_units
+    out.sort(key=lambda d: d["mount"] != "/")
+    return {"disks": out, "error": error, "loading": loading}
 
 
-def writable_volumes() -> list[dict]:
+def writable_volumes_de(disks: list[dict]) -> list[dict]:
     """Volumes com ocupação conhecida, em todos os discos. Somente leitura não enche, então fica de fora."""
     return [
         {"device": disk["device"], "mount": volume["mount"], "percent": volume["percent"]}
-        for disk in storage()["disks"]
+        for disk in disks
         for volume in disk["volumes"] or [{**disk, "read_only": False}]
         if not volume["read_only"] and volume["percent"] is not None
     ]
+
+
+def writable_volumes() -> list[dict]:
+    return writable_volumes_de(storage()["disks"])
 
 
 # ---------- SMART ----------
