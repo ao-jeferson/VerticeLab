@@ -896,6 +896,15 @@ def put_back(app: str, chosen: dict, redeploy: Callable[[], str]) -> str:
     return problem or (problems[0] if problems else "")
 
 
+def _undo_restore(state: dict, undo: dict) -> None:
+    """Devolve as pastas da cópia de segurança. Diário sem o campo da mídia (gravado antes dela existir) volta só com o principal."""
+    _repository(state).restore(undo["root"], [(f, f) for f in undo["folders"]])
+    if undo.get("midia"):
+        media = undo["midia"]
+        kopia.Repository(media_location(state["settings"]["location"]), state["media"]["password"]).restore(
+            media["root"], [(f, f) for f in media["folders"]])
+
+
 def recover() -> None:
     """Termina o que um painel encerrado no meio deixou: desfaz a restauração parcial e religa os apps."""
     state = _load()
@@ -904,8 +913,7 @@ def recover() -> None:
     if journal:
         app = journal["app"]
         if journal.get("undo"):
-            folders = journal["undo"]["folders"]
-            _repository(state).restore(journal["undo"]["root"], [(f, f) for f in folders])
+            _undo_restore(state, journal["undo"])
             undone = True
         problems = _start(journal["stopped"])
     down = f". O app não voltou: {problems[0]}" if problems else ""
