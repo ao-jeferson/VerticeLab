@@ -2,6 +2,31 @@
 
 ## Não lançado
 
+## v4.14.0 — 30/12/2026
+
+Correções e melhorias notadas no uso diário: copiar log, notificações,
+Apps em cards e PWA instalável.
+
+### Novidades
+- **Apps em cards estilo Átrio:** grade de cards limpos como padrão, com
+  alternância Cards/Lista lembrada e controles de grupo e ordem só no modo
+  Organizar.
+- **PWA instalável pelo navegador:** manifest e ícones completos, service
+  worker com shell offline honesto sem cachear a API, safe-area e convite
+  de instalação que some depois de instalada.
+
+### Correções
+- **Copiar log no detalhe do container:** o botão copia no gesto do clique,
+  com retorno “Copiado” e plano B sem clipboard API. Antes a busca do log
+  antes da cópia fazia o navegador bloquear a área de transferência.
+- **Notificações agrupadas:** repetição do mesmo assunto vira um grupo com
+  contagem, detalhe com estado atual e atalho direto para onde resolver.
+
+### Antes de atualizar
+- Atualize pela tela Configurações > Servidor, como nas versões anteriores.
+- Depois de atualizar, confira no painel real: copiar log, notificações,
+  cards de Apps e instalação como app.
+
 ## v4.13.1 — 30/12/2026
 
 Correção de paridade da etapa 1 do Rust: as leituras liberadas voltam com os
