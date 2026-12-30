@@ -1,0 +1,153 @@
+[
+ {
+  "nome": "evento_utc_com_nome_do_calendario",
+  "texto": "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Trabalho\r\nBEGIN:VEVENT\r\nDTSTART:20991231T100000Z\r\nSUMMARY:Reunião\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  "esperado": {
+   "title": "Trabalho",
+   "events": [
+    {
+     "title": "Reunião",
+     "at": 4102394400.0,
+     "all_day": false
+    }
+   ]
+  }
+ },
+ {
+  "nome": "fuso_tzid",
+  "texto": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=America/Sao_Paulo:20991201T090000\r\nSUMMARY:Dentista\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  "esperado": {
+   "title": "Calendário",
+   "events": [
+    {
+     "title": "Dentista",
+     "at": 4099809600.0,
+     "all_day": false
+    }
+   ]
+  }
+ },
+ {
+  "nome": "dia_inteiro",
+  "texto": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20991225\r\nSUMMARY:Natal\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  "esperado": {
+   "title": "Calendário",
+   "events": [
+    {
+     "title": "Natal",
+     "at": 4101840000.0,
+     "all_day": true
+    }
+   ]
+  }
+ },
+ {
+  "nome": "rrule_fica_de_fora",
+  "texto": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20991001T100000Z\r\nRRULE:FREQ=WEEKLY\r\nSUMMARY:Semanal\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20991002T100000Z\r\nSUMMARY:Unico\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  "esperado": {
+   "title": "Calendário",
+   "events": [
+    {
+     "title": "Unico",
+     "at": 4094618400.0,
+     "all_day": false
+    }
+   ]
+  }
+ },
+ {
+  "nome": "passado_fica_de_fora",
+  "texto": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20000101T000000Z\r\nSUMMARY:Antigo\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20991003T000000Z\r\nSUMMARY:Novo\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  "esperado": {
+   "title": "Calendário",
+   "events": [
+    {
+     "title": "Novo",
+     "at": 4094668800.0,
+     "all_day": false
+    }
+   ]
+  }
+ },
+ {
+  "nome": "linha_dobrada_e_escapes",
+  "texto": "BEGIN:VCALENDAR\r\nX-WR-CALNAME:Família\\, casa\r\nBEGIN:VEVENT\r\nDTSTART:20991104T100000Z\r\nSUMMARY:Reuni\\, ão\\n\r\n longa demais\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  "esperado": {
+   "title": "Família, casa",
+   "events": [
+    {
+     "title": "Reuni, ão longa demais",
+     "at": 4097469600.0,
+     "all_day": false
+    }
+   ]
+  }
+ },
+ {
+  "nome": "sem_titulo",
+  "texto": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20991105T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  "esperado": {
+   "title": "Calendário",
+   "events": [
+    {
+     "title": "(sem título)",
+     "at": 4097556000.0,
+     "all_day": false
+    }
+   ]
+  }
+ },
+ {
+  "nome": "tzid_invalido_vira_utc",
+  "texto": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=Nao/Existe:20991106T100000\r\nSUMMARY:Estranho\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  "esperado": {
+   "title": "Calendário",
+   "events": [
+    {
+     "title": "Estranho",
+     "at": 4097642400.0,
+     "all_day": false
+    }
+   ]
+  }
+ },
+ {
+  "nome": "limite_de_cinco_em_ordem",
+  "texto": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20991107T100000Z\r\nSUMMARY:Evento 7\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20991106T100000Z\r\nSUMMARY:Evento 6\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20991105T100000Z\r\nSUMMARY:Evento 5\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20991104T100000Z\r\nSUMMARY:Evento 4\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20991103T100000Z\r\nSUMMARY:Evento 3\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20991102T100000Z\r\nSUMMARY:Evento 2\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20991101T100000Z\r\nSUMMARY:Evento 1\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+  "esperado": {
+   "title": "Calendário",
+   "events": [
+    {
+     "title": "Evento 1",
+     "at": 4097210400.0,
+     "all_day": false
+    },
+    {
+     "title": "Evento 2",
+     "at": 4097296800.0,
+     "all_day": false
+    },
+    {
+     "title": "Evento 3",
+     "at": 4097383200.0,
+     "all_day": false
+    },
+    {
+     "title": "Evento 4",
+     "at": 4097469600.0,
+     "all_day": false
+    },
+    {
+     "title": "Evento 5",
+     "at": 4097556000.0,
+     "all_day": false
+    }
+   ]
+  }
+ },
+ {
+  "nome": "nao_e_calendario",
+  "texto": "<html>nada aqui</html>",
+  "esperado_erro": "O endereço não tem um calendário .ics."
+ }
+]
