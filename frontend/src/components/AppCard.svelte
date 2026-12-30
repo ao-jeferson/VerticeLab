@@ -5,6 +5,7 @@
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import { openAppPanel, themeState } from '../template/store.js';
   import { STATES } from '../lib/apps.js';
+  import { openContainerApp } from '../lib/open-app.js';
   import { isAdmin } from '../lib/live.js';
   export let app;
   export let compact = false;
@@ -17,6 +18,14 @@
   $: tab = app.update && $isAdmin ? 'atualizar' : 'geral';
   $: state = STATES[app.state];
   $: opens = app.url && app.state !== 'stopped';
+
+  // Abertura segue a preferência [C6]; Ctrl/Cmd/clique do meio mantêm o link.
+  function mainClick(e) {
+    if (!opens) { openAppPanel(app); return; }
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+    e.preventDefault();
+    openContainerApp(app, () => openAppPanel(app, tab));
+  }
 </script>
 
 <article class="card vl-glass" class:compact class:tile class:list>
@@ -29,7 +38,7 @@
     type={opens ? undefined : 'button'}
     role={opens ? 'link' : 'button'}
     title={opens ? `Abrir ${app.name}` : `Detalhes de ${app.name}`}
-    on:click={() => opens || openAppPanel(app)}
+    on:click={mainClick}
   >
     <span class="icon" class:square={$themeState.iconStyle === 'square'}><SelfhIcon slug={app.icon} alt="" size={tile ? 40 : compact || list ? 22 : $themeState.iconStyle === 'square' ? 36 : 30} /></span>
     <span class="text">

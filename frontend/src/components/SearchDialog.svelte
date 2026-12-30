@@ -13,6 +13,7 @@
   import { installedApps, me } from '../lib/live.js';
   import { closeOnBack } from '../lib/layers.js';
   import { search } from '../lib/search.js';
+  import { openContainerApp } from '../lib/open-app.js';
   import { catalogQuery } from '../lib/store-install.js';
   export let onClose = () => {};
 
@@ -50,7 +51,7 @@
     const base = { slug: app.icon, words: app.containers.map((c) => c.name).join(' ') };
     const items = [];
     const canOpen = app.url && app.state !== 'stopped';
-    if (canOpen) items.push({ ...base, id: `open:${app.key}`, group: 'App', label: app.name, hint: app.host, run: () => window.open(app.url, '_blank', 'noreferrer') });
+    if (canOpen) items.push({ ...base, id: `open:${app.key}`, group: 'App', label: app.name, hint: app.host, run: () => openContainerApp(app, () => openAppPanel(app)) });
     items.push({ ...base, id: `panel:${app.key}`, group: canOpen ? 'Detalhes' : 'App', label: canOpen ? `Detalhes de ${app.name}` : app.name, hint: STATES[app.state].label, icon: canOpen ? SlidersHorizontal : null, run: () => openAppPanel(app) });
     if (!isAdmin || !app.containers.length) return items;
     items.push({ id: `logs:${app.key}`, group: 'Ação', label: `Logs de ${app.name}`, icon: ScrollText, run: () => openAppPanel(app, 'logs') });

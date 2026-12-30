@@ -10,6 +10,7 @@
   import AppActions from './AppActions.svelte';
   import { closeOnBack } from '../../lib/layers.js';
   import { tabsFor } from './tabs.js';
+  import { openContainerApp } from '../../lib/open-app.js';
   export let appKey;
   export let tab = 'geral';
   export let action = '';
@@ -60,7 +61,7 @@
 
     {#if app}
       <div class="actions">
-        {#if app.url && app.state !== 'stopped'}<a class="vl-btn vl-btn-primary" href={app.url} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir</a>{/if}
+        {#if app.url && app.state !== 'stopped'}<a class="vl-btn vl-btn-primary" href={app.url} target="_blank" rel="noreferrer" on:click|preventDefault={() => openContainerApp(app, () => {}, true)}><ExternalLink size={14} /> Abrir</a>{/if}
         {#if isAdmin && app.containers.length && !app.platform && !gone}<AppActions {app} first={action} />{/if}
       </div>
       {#if gone}<p class="note" role="status">Este app não está mais na lista do Docker. Ele pode ter sido removido ou estar sendo recriado.</p>{/if}
