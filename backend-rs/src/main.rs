@@ -22,6 +22,7 @@ mod home_widgets;
 mod calendar_ics;
 mod feeds;
 mod minecraft;
+mod trello;
 mod remote;
 mod github_release;
 mod widgets_api;
@@ -146,6 +147,7 @@ async fn main() {
         .route("/api/widgets/:id/calendar", get(widgets_calendar))
         .route("/api/widgets/:id/feed", get(widgets_feed))
         .route("/api/widgets/:id/minecraft", get(widgets_minecraft))
+        .route("/api/widgets/:id/trello", get(widgets_trello))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -561,6 +563,17 @@ async fn widgets_minecraft(State(st): State<AppState>, Extension(user): Extensio
         Err(res) => return res,
     };
     Json(minecraft::status(item["target"].as_str().unwrap_or_default()).await).into_response()
+}
+
+async fn widgets_trello(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
+    let item = match widget_of_kind(&st, &user.username, &id, "trello", "Este widget não mostra o Trello.") {
+        Ok(item) => item,
+        Err(res) => return res,
+    };
+    match trello::cards(&st.http, item["target"].as_str().unwrap_or_default()).await {
+        Ok(data) => Json(data).into_response(),
+        Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
 }
 
 async fn proxy_fallback(State(st): State<AppState>, req: Request) -> Response {

@@ -37,6 +37,14 @@ def _credentials() -> tuple[str, str]:
     return key, token
 
 
+def to_data(raw: list) -> dict:
+    """Os cartões da resposta do Trello, no formato do widget (até 50, com o total)."""
+    return {
+        "cards": [{"name": c["name"], "due": c.get("due"), "done": bool(c.get("dueComplete")), "url": c.get("url", "")} for c in raw[:50]],
+        "total": len(raw),
+    }
+
+
 async def cards(list_id: str) -> dict:
     list_id = check_list_id(list_id)
     hit = _cache.get(list_id)
@@ -56,10 +64,7 @@ async def cards(list_id: str) -> dict:
         if hit:
             return hit["data"]
         raise TrelloError("O Trello não respondeu. Confira a internet do servidor.") from exc
-    data = {
-        "cards": [{"name": c["name"], "due": c.get("due"), "done": bool(c.get("dueComplete")), "url": c.get("url", "")} for c in raw[:50]],
-        "total": len(raw),
-    }
+    data = to_data(raw)
     if len(_cache) >= MAX_CACHED:
         _cache.clear()
     _cache[list_id] = {"at": time.time(), "data": data}
