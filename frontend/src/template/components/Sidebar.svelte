@@ -3,12 +3,13 @@
   import { Server, ChevronRight } from 'lucide-svelte';
   import { navFor } from '../nav.js';
   import { activeRoute, settingsSection } from '../store.js';
-  import { system, containers, me, health } from '../../lib/live.js';
+  import { system, containers, me, health, alerts } from '../../lib/live.js';
   import { countStacks } from '../../lib/stacks.js';
   import { t } from '../../lib/i18n.js';
 
   // Contagem real de containers, com o VerticeLab como um só, e rótulo de versão do backend.
   $: containerCount = $containers.data?.containers ? countStacks($containers.data.containers) : null;
+  $: alertCount = $alerts.data?.alerts?.length ?? 0;
   $: memPercent = $system.data && $system.data.mem_total_gb
     ? Math.round((100 * $system.data.mem_used_gb) / $system.data.mem_total_gb)
     : 0;
@@ -46,9 +47,9 @@
         <span class="host-name">{$system.data?.hostname || 'Host'}</span>
       </div>
       <div class="host-meta">{$system.data?.cpu_model ?? $t('host.noData')}</div>
-      <div class="host-status">
-        <span class="vl-dot {$system.error ? 'vl-dot-red' : 'vl-dot-green'}"></span>
-        <span>{$system.error ? $t('host.metricsUnavailable') : $t('host.responding')}</span>
+      <div class="host-status" class:warn={!$system.error && alertCount}>
+        <span class="vl-dot {$system.error ? 'vl-dot-red' : alertCount ? 'vl-dot-amber' : 'vl-dot-green'}"></span>
+        <span>{$system.error ? $t('host.metricsUnavailable') : alertCount ? `${$t('host.responding')} · ${alertCount === 1 ? '1 alerta' : `${alertCount} alertas`}` : $t('host.responding')}</span>
       </div>
       <div class="host-bar">
         <div class="host-bar-fill" style="width: {memPercent}%"></div>
@@ -195,6 +196,7 @@
     margin: 2px 0 6px;
   }
 
+  .host-status.warn { color: var(--vl-amber); }
   .host-status {
     display: flex;
     align-items: center;

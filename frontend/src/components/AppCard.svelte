@@ -29,7 +29,7 @@
   >
     <span class="icon" class:square={$themeState.iconStyle === 'square'}><SelfhIcon slug={app.icon} alt="" size={compact ? 22 : $themeState.iconStyle === 'square' ? 36 : 30} /></span>
     <span class="text">
-      <strong>{app.name}</strong>
+      <strong lang="en">{app.name}</strong>
       <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
       {#if app.update}<span class="new"><ArrowUpCircle size={13} /> Versão nova</span>{/if}
       {#if !compact}<span class="host"><span>{app.host}</span>{#if opens}<ExternalLink size={14} />{/if}</span>{/if}
@@ -46,7 +46,7 @@
   .icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--vl-surface-hover); }
   .icon.square { width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); border: 1px solid var(--vl-border); }
   .text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
-  strong { font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  strong { font-size: 14px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: break-word; word-break: normal; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
   .state.green { color: var(--vl-green); }
   .state.red { color: var(--vl-red); }

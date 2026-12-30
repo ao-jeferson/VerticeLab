@@ -2,6 +2,6 @@
 
 import os
 
-VERSION = "4.9.4"
+VERSION = "4.9.5"
 # Commit usado no build, passado pelo install.sh. Vazio quando a imagem é montada sem ele.
 COMMIT = os.getenv("VERTICELAB_COMMIT", "").strip()

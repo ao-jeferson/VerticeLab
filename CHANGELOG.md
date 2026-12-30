@@ -2,6 +2,13 @@
 
 ## Não lançado
 
+## v4.9.5 — 29/12/2026
+
+### Correções
+- **Alertas:** repetições do mesmo assunto agrupam com contagem e última ocorrência, no widget do Início e em Operação.
+- **Início e celular:** nome de app quebra com hífen elegante, sem partir a palavra no meio.
+- **Estado do host:** com alerta aberto, barra lateral, topo e celular mostram âmbar e atenção, sem verde de saudável.
+
 ## v4.9.4 — 29/12/2026
 
 ### Correções
