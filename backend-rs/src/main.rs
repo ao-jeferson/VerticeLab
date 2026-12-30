@@ -21,6 +21,7 @@ mod networks;
 mod home_widgets;
 mod avaliador;
 mod alertas;
+mod notify;
 mod calendar_ics;
 mod feeds;
 mod minecraft;
