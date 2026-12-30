@@ -95,3 +95,22 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod ao_vivo_tests {
+    //! Precisa de um daemon Docker: roda no job de CI com `--ignored`. Escreve as condições em COMPARA_CONTAINERS
+    //! para o job comparar com o que o Python imprime no mesmo Docker (tests/comparar_containers_ao_vivo.py).
+    use super::*;
+    use crate::alertas::app_conditions;
+
+    #[tokio::test]
+    #[ignore]
+    async fn condicoes_de_containers_ao_vivo() {
+        let docker = Docker::connect_with_defaults().unwrap();
+        let visoes = coleta(&docker).await.unwrap();
+        let condicoes = Value::Array(app_conditions(&visoes));
+        if let Ok(caminho) = std::env::var("COMPARA_CONTAINERS") {
+            std::fs::write(caminho, condicoes.to_string()).unwrap();
+        }
+    }
+}

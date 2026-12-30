@@ -520,3 +520,22 @@ mod volumes_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod ao_vivo_tests {
+    //! Lê /proc/meminfo e /sys desta máquina. No CI, roda com `--ignored` e escreve em COMPARA_HOST para o job
+    //! comparar com tests/comparar_host_ao_vivo.py.
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn metricas_do_host_ao_vivo() {
+        // Mesmo instantâneo que o Python: o CI copia /proc/meminfo uma vez e passa o caminho em MEMINFO.
+        let caminho = std::env::var("MEMINFO").unwrap_or_else(|_| "/proc/meminfo".to_string());
+        let meminfo = std::fs::read_to_string(caminho).unwrap();
+        let m = metrics(&meminfo, Path::new("/sys"));
+        if let Ok(caminho) = std::env::var("COMPARA_HOST") {
+            std::fs::write(caminho, m.to_string()).unwrap();
+        }
+    }
+}
