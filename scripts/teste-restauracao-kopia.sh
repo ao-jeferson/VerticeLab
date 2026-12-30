@@ -18,7 +18,7 @@ echo "config do app" > "$SRC/config/app.env"
 export KOPIA_PASSWORD="senha-de-teste-do-ci"
 
 kopia_run() {
-  docker run --rm --user 0:0 \
+  docker run --rm --user "$(id -u):$(id -g)" \
     -e KOPIA_PASSWORD -e KOPIA_CHECK_FOR_UPDATES=false -e KOPIA_LOG_DIR=/tmp/log -e KOPIA_CACHE_DIRECTORY=/tmp/cache \
     --tmpfs /tmp \
     -v "$REPO:/repo" -v "$SRC:/src:ro" -v "$OUT:/out" -v "$CFG:/cfg" \
