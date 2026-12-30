@@ -1,6 +1,8 @@
 // ignore_for_file: deprecated_member_use
 // Material ainda é o pacote usado pelo app; o aviso de análise vem da versão do SDK do CI.
 import 'package:flutter/material.dart';
+
+import 'apps_filter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api.dart';
@@ -268,6 +270,7 @@ class AppsPage extends StatefulWidget {
 
 class _AppsPageState extends State<AppsPage> {
   late Future<List<AppItem>> _apps;
+  String _query = '';
 
   @override
   void initState() {
@@ -327,34 +330,55 @@ class _AppsPageState extends State<AppsPage> {
               ),
             );
           }
-          final items = snap.data ?? const [];
-          if (items.isEmpty) {
+          final all = snap.data ?? const [];
+          if (all.isEmpty) {
             return const Center(child: Text('Nenhum app encontrado.'));
           }
-          return ListView.separated(
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              final app = items[i];
-              return ListTile(
-                title: Text(app.name),
-                subtitle: Text(app.image ?? app.source),
-                trailing: Text(
-                  app.running ? 'rodando' : 'parado',
-                  style: TextStyle(color: app.running ? Colors.green : Colors.grey),
+          final items = filterApps(all, _query, (a) => a.name, (a) => a.image ?? a.source);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Buscar app',
+                    hintText: 'Nome ou imagem',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (v) => setState(() => _query = v),
                 ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => AppDetailPage(api: widget.api, app: app)),
-                ).then((_) => setState(() => _apps = widget.api.apps())),
-              );
-            },
+              ),
+              Expanded(
+                child: items.isEmpty
+                    ? Center(child: Text('Nenhum app com "${_query.trim()}".'))
+                    : ListView.separated(
+                        itemCount: items.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, i) => _appTile(context, items[i]),
+                      ),
+              ),
+            ],
           );
         },
       ),
     );
   }
-}
 
+  Widget _appTile(BuildContext context, AppItem app) {
+    return ListTile(
+      title: Text(app.name),
+      subtitle: Text(app.image ?? app.source),
+      trailing: Text(
+        app.running ? 'rodando' : 'parado',
+        style: TextStyle(color: app.running ? Colors.green : Colors.grey),
+      ),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => AppDetailPage(api: widget.api, app: app)),
+      ).then((_) => setState(() => _apps = widget.api.apps())),
+    );
+  }
+}
 
 /// Ações de um app. Iniciar é direto; parar e reiniciar pedem confirmação, porque derrubam o serviço.
 class AppDetailPage extends StatefulWidget {
