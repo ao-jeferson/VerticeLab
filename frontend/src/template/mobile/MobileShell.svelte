@@ -70,7 +70,7 @@
     <svelte:component this={tab?.screen ?? Screen} />
   </main>
 
-  <nav class="m-bottom-nav vl-glass" aria-label="Navegação">
+  <nav class="m-bottom-nav vl-raised" aria-label="Navegação">
     {#each tabs as t (t.id)}
       <button type="button" class="m-tab" class:active={currentTab === t.id} aria-current={currentTab === t.id ? 'page' : undefined} on:click={() => activeRoute.set(t.id)}>
         <span class="m-tab-icon">
