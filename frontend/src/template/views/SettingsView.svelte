@@ -14,6 +14,7 @@
   import EnvModule from './settings/EnvModule.svelte';
   import CredentialsModule from './settings/CredentialsModule.svelte';
   import BackupModule from './settings/BackupModule.svelte';
+  import AiModule from './settings/AiModule.svelte';
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
   import OptionalToolsModule from './settings/OptionalToolsModule.svelte';
@@ -100,6 +101,7 @@
         {#if me?.role === 'admin'}<AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />{/if}
       {:else if current === 'ferramentas'}
         <OptionalToolsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+        {#if me?.role === 'admin'}<AiModule />{/if}
       {:else if current === 'backup'}
         <BackupModule />
       {:else if current === 'atualizar-apps'}
