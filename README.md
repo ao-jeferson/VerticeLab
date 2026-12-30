@@ -4,6 +4,8 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
+**Current version:** [v4.14.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.14.0)
+
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
 
@@ -29,6 +31,22 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.14.0
+
+Current version: [v4.14.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.14.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.14.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.14.0).
+
+- **Copy log in the container detail:** a **Copy log** button next to the log area, in the detail and in the expanded window, copies within the click gesture with "Copied" feedback and a fallback when the browser does not offer the clipboard. Before, the button fetched the log before copying and the browser — mainly on mobile — blocked the copy without saying so.
+- **Notifications grouped, with detail and a shortcut to fix them:** repeats of the same subject become a single group with an ×N count, first and last occurrence, in sections by category. Expanding shows the app's current state, the user and the source IP. The shortcut goes straight to where it is resolved: a stopped app opens the detail on the log tab, a failed login opens Users, publishing opens the app's GitOps. Marking, deleting and silencing apply to the whole group.
+- **Apps in Átrio-style cards:** a clean card grid by default, on mobile too — protagonist icon, full name, state and domain with no ellipsis. The **Cards/List** toggle is remembered, and the group and ordering controls only appear in **Organize** mode, keeping the normal screen uncluttered.
+- **Installable PWA from the browser:** the panel now installs as an app — complete manifest and icons, a service worker with the shell opening offline without faking fresh API data, the safe area respected in the bottom navigation, and a discreet install invite that disappears once installed. A new update warns instead of leaving you stuck on an old version.
+
+Install as an app:
+
+- **Android (Chrome/Edge):** open the panel and tap the **Install app** invite when it appears, or in the browser's ⋮ menu choose **Install app** / **Add to Home screen**.
+- **iPhone/iPad (Safari):** open the panel, tap **Share**, then **Add to Home Screen**.
+
+Update from Settings > Server, as in previous versions. No configuration or data changes.
 
 ## What's new in 4.11.0
 

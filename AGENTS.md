@@ -70,3 +70,4 @@ A aprovação final é do dono, no ambiente real dele.
 - Não invente catálogo nem tag de imagem: siga `docs/CRITERIOS.md`.
 - Git é a fonte da verdade; compose e .env editáveis mostram diff antes
   de aplicar.
+- Ao gerar release, sempre atualizar README (+pt-BR) e site institucional (ao-jeferson/HadesTech, www.hadestech.com.br) com as novidades e, quando possível, prints/capturas (decisão dele em 2026-12-30).
