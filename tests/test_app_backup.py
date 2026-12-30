@@ -267,7 +267,7 @@ class MirrorWithMediaTest(unittest.TestCase):
     Sem mídia, o caminho é o de hoje."""
 
     STATE = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"},
-             "media": {"password": "senha-da-midia"}}
+             "media": {"app": {"password": "senha-da-midia"}}}
 
     def test_sem_midia_nao_mexe_no_caminho_de_hoje(self):
         state = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"}}
@@ -275,20 +275,20 @@ class MirrorWithMediaTest(unittest.TestCase):
                 mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 1)) as space, \
                 mock.patch.object(app_backup, "_repository") as repo:
             app_backup._mirror()
-        space.assert_called_once_with("/mnt/ext", "/srv/backup", "")
+        space.assert_called_once_with("/mnt/ext", "/srv/backup", [])
         repo.return_value.sync_to.assert_called_once_with("/mnt/ext")
 
     def test_copia_os_dois_repositorios_e_soma_o_espaco(self):
-        media = app_backup.media_location("/srv/backup")
+        media = app_backup.media_location("/srv/backup", "app")
         with mock.patch.object(app_backup, "_load", return_value=self.STATE), \
                 mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 5 * app_backup.GIB)) as space, \
                 mock.patch.object(app_backup, "_repository") as repo, \
                 mock.patch.object(app_backup.kopia, "Repository") as other:
             warning = app_backup._mirror()
-        space.assert_called_once_with("/mnt/ext", "/srv/backup", media)
+        space.assert_called_once_with("/mnt/ext", "/srv/backup", [media])
         repo.return_value.sync_to.assert_called_once_with("/mnt/ext")
         other.assert_called_once_with(media, "senha-da-midia")
-        other.return_value.sync_to.assert_called_once_with("/mnt/ext/midia")
+        other.return_value.sync_to.assert_called_once_with("/mnt/ext/midia/app")
         self.assertEqual(warning, "")
 
     def test_aviso_quando_os_dois_nao_cabem(self):
@@ -304,7 +304,7 @@ class MirrorWithMediaTest(unittest.TestCase):
 class RecoverUndoTest(unittest.TestCase):
     """Recuperação após queda: diário antigo (sem mídia) volta como antes; diário novo também devolve a mídia."""
 
-    STATE = {"settings": {"location": "/srv/backup", "mirror": ""}, "media": {"password": "senha-da-midia"}}
+    STATE = {"settings": {"location": "/srv/backup", "mirror": ""}, "media": {"app": {"password": "senha-da-midia"}}}
 
     def test_diario_antigo_sem_midia_so_restaura_o_principal(self):
         undo = {"root": "r1", "folders": [{"key": "a"}]}
@@ -316,12 +316,12 @@ class RecoverUndoTest(unittest.TestCase):
 
     def test_diario_novo_devolve_principal_e_midia(self):
         undo = {"root": "r1", "folders": [{"key": "a"}],
-                "midia": {"root": "r2", "folders": [{"key": "m"}]}}
+                "midia": {"app": "app", "root": "r2", "folders": [{"key": "m"}]}}
         with mock.patch.object(app_backup, "_repository") as repo, \
                 mock.patch.object(app_backup.kopia, "Repository") as media:
             app_backup._undo_restore(self.STATE, undo)
         repo.return_value.restore.assert_called_once_with("r1", [({"key": "a"}, {"key": "a"})])
-        media.assert_called_once_with(app_backup.media_location("/srv/backup"), "senha-da-midia")
+        media.assert_called_once_with(app_backup.media_location("/srv/backup", "app"), "senha-da-midia")
         media.return_value.restore.assert_called_once_with("r2", [({"key": "m"}, {"key": "m"})])
 
 
@@ -329,18 +329,65 @@ class MediaCopyOfTest(unittest.TestCase):
     """Achar a cópia de mídia de um backup principal: sem chave de mídia, não há cópia a procurar."""
 
     def test_sem_chave_de_midia_nao_procura_nada(self):
-        state = {"settings": {"location": "/srv/backup"}, "media": {"password": ""}}
+        state = {"settings": {"location": "/srv/backup"}, "media": {"app": {"password": ""}}}
         with mock.patch.object(app_backup.kopia, "Repository") as repo:
             self.assertIsNone(app_backup._media_copy_of(state, "app", {"id": "x"}))
         repo.assert_not_called()
 
     def test_acha_a_copia_ligada_pelo_principal(self):
-        state = {"settings": {"location": "/srv/backup"}, "media": {"password": "senha"}}
+        state = {"settings": {"location": "/srv/backup"}, "media": {"app": {"password": "senha"}}}
         snaps = [{"id": "m1", "tags": {"principal": "outro"}}, {"id": "m2", "tags": {"principal": "p1"}}]
         with mock.patch.object(app_backup.kopia, "Repository") as repo:
             repo.return_value.snapshots.return_value = snaps
             found = app_backup._media_copy_of(state, "app", {"id": "p1"})
         self.assertEqual(found["id"], "m2")
+
+
+class MediaPerAppTest(unittest.TestCase):
+    """Um repositório de mídia por app: uma falha aponta o app e os outros seguem; app sem chave fica de fora."""
+
+    def test_falha_de_um_app_nao_para_os_outros(self):
+        state = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"},
+                 "media": {"a": {"password": "pa"}, "b": {"password": "pb"}, "c": {"password": ""}}}
+        ok, bad = mock.MagicMock(), mock.MagicMock()
+        bad.sync_to.side_effect = app_backup.kopia.KopiaError("disco cheio")
+
+        def repo(path, password):
+            return bad if "/a" in path else ok
+
+        with mock.patch.object(app_backup, "_load", return_value=state), \
+                mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 1)), \
+                mock.patch.object(app_backup, "_repository"), \
+                mock.patch.object(app_backup.kopia, "Repository", side_effect=repo), \
+                mock.patch.object(app_backup, "_log"):
+            warning = app_backup._mirror()
+        ok.sync_to.assert_called_once_with("/mnt/ext/midia/b")
+        self.assertIn("a (disco cheio)", warning)
+        self.assertNotIn("c (", warning)
+
+    def test_app_que_nao_leva_ao_externo_fica_de_fora(self):
+        state = {"settings": {"mirror": "/mnt/ext", "location": "/srv/backup"},
+                 "media": {"a": {"password": "pa"}, "b": {"password": "pb"}},
+                 "apps": {"a": {"externo": False}}}
+        self.assertEqual([app for app, _ in app_backup._media_to_mirror(state)], ["b"])
+        ok = mock.MagicMock()
+        with mock.patch.object(app_backup, "_load", return_value=state), \
+                mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 1)) as space, \
+                mock.patch.object(app_backup, "_repository"), \
+                mock.patch.object(app_backup.kopia, "Repository", return_value=ok), \
+                mock.patch.object(app_backup, "_log"):
+            warning = app_backup._mirror()
+        self.assertEqual(warning, "")
+        ok.sync_to.assert_called_once_with("/mnt/ext/midia/b")
+        self.assertEqual(space.call_args[0][2], [app_backup.media_location("/srv/backup", "b")])
+
+    def test_padrao_leva_ao_externo(self):
+        state = {"settings": {"location": "/srv/backup"}, "media": {"a": {"password": "pa"}}, "apps": {}}
+        self.assertTrue(app_backup._levar_externo(state, "a"))
+
+    def test_app_sem_chave_nao_entra_na_lista(self):
+        state = {"settings": {"location": "/srv/backup"}, "media": {"c": {"password": ""}, "b": {"password": "pb"}}}
+        self.assertEqual(app_backup._media_apps(state), [("b", app_backup.media_location("/srv/backup", "b"))])
 
 
 class MediaWriteTest(unittest.TestCase):
