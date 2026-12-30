@@ -19,6 +19,9 @@
   let recovering = false;
   let busy = false;
   let error = '';
+  // Segundo fator: o servidor devolve um pedido pendente; o código entra na etapa seguinte.
+  let pending = '';
+  let code = '';
 
   // Aberto pelo IP em um servidor com domínio: oferece o endereço HTTPS, se ele responder.
   let panelUrl = '';
@@ -33,14 +36,44 @@
     error = '';
     busy = true;
     try {
-      await apiPost('/api/auth/login', { username: username.trim(), password });
+      const r = await apiPost('/api/auth/login', { username: username.trim(), password });
       password = '';
+      if (r?.status === 'totp_required' && r.pending) {
+        pending = r.pending;
+        code = '';
+        return;
+      }
       dispatch('login');
     } catch (e) {
       error = $t('login.invalid');
     } finally {
       busy = false;
     }
+  }
+
+  // Segunda etapa: código do app de autenticação ou código de recuperação.
+  async function handleCode() {
+    error = '';
+    busy = true;
+    try {
+      await apiPost('/api/auth/login/totp', { pending, code: code.trim() });
+      code = '';
+      pending = '';
+      dispatch('login');
+    } catch (e) {
+      // Pedido expirado ou já usado: volta ao início, para entrar de novo com a senha.
+      error = $t('login.totpExpired');
+      if (e?.status === 401) { pending = ''; code = ''; }
+      else error = e?.message || $t('login.invalid');
+    } finally {
+      busy = false;
+    }
+  }
+
+  function backToStart() {
+    pending = '';
+    code = '';
+    error = '';
   }
 </script>
 
@@ -72,6 +105,18 @@
       </div>
     {/if}
 
+    {#if pending}
+    <form class="login-form" on:submit|preventDefault={handleCode}>
+      <p class="login-hint">{$t('login.totpHint')}</p>
+      <div class="field">
+        <label for="login-code">{$t('login.totpCode')}</label>
+        <input id="login-code" class="vl-input" type="text" inputmode="text" autocomplete="one-time-code" bind:value={code} disabled={busy} required />
+      </div>
+      {#if error}<p role="alert" class="login-error">{error}</p>{/if}
+      <button type="submit" class="vl-btn vl-btn-primary vl-btn-lg full-btn" disabled={busy}>{$t('login.totpSubmit')}</button>
+      <button type="button" class="link-plain" disabled={busy} on:click={backToStart}>{$t('login.totpBack')}</button>
+    </form>
+    {:else}
     <form class="login-form" on:submit|preventDefault={handleLogin}>
       <label class="field">
         <span>{$t('login.user')}</span>
@@ -104,6 +149,7 @@
         {#if busy}<Loading inline text={$t('login.signingIn')} />{:else}<LogIn size={16} /> {$t('login.submit')}{/if}
       </button>
     </form>
+    {/if}
     {#if panelUrl}<p class="domain">{$t('login.httpsAlso')} <a href={panelUrl}>{panelUrl.replace('https://', '')}</a>.</p>{/if}
     <VersionTag />
   </div>
