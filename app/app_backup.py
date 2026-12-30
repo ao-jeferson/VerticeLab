@@ -213,6 +213,25 @@ def mirror_space(target: str, location: str) -> tuple[int, int]:
     return free, used
 
 
+def mirror_preview() -> dict:
+    """Tamanho de cada app no último backup bom e o espaço do destino externo, para decidir antes do envio.
+    Sem destino, só mostra os tamanhos. Se o destino não puder ser medido, devolve o motivo."""
+    state = _load()
+    target = state["settings"]["mirror"]
+    apps = sorted(
+        ({"app": app, "size": (data.get("last_ok") or {}).get("size", 0)} for app, data in state["apps"].items()),
+        key=lambda item: -item["size"],
+    )
+    preview = {"target": target, "apps": apps, "total": sum(a["size"] for a in apps), "free": None, "error": ""}
+    if not target:
+        return preview
+    try:
+        preview["free"], preview["used"] = mirror_space(target, state["settings"]["location"])
+    except (docker.errors.DockerException, ValueError, OSError) as exc:
+        preview["error"] = f"não deu para medir o destino: {exc}"
+    return preview
+
+
 def _mirror() -> str:
     """Copia o repositório para o destino externo, se houver um. Devolve um aviso, ou vazio: o backup já está salvo."""
     state = _load()
