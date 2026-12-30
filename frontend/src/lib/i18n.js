@@ -1703,14 +1703,7 @@ export const DICT = {
 };
 
 const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('vl-locale') : null;
-// Sem escolha salva: segue o idioma do navegador (en e es quando existem), e o padrão é português do Brasil.
-const fromBrowser = () => {
-  const lang = typeof navigator !== 'undefined' ? String(navigator.language || '').toLowerCase() : '';
-  if (lang.startsWith('en')) return 'en';
-  if (lang.startsWith('es')) return 'es';
-  return 'pt-BR';
-};
-export const locale = writable(saved && DICT[saved] ? saved : fromBrowser());
+export const locale = writable(saved && DICT[saved] ? saved : 'en');
 
 export function setLocale(code) {
   if (!DICT[code]) return;
