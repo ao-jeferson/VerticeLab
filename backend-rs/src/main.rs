@@ -23,6 +23,7 @@ mod calendar_ics;
 mod feeds;
 mod minecraft;
 mod trello;
+mod weather;
 mod remote;
 mod github_release;
 mod widgets_api;
@@ -148,6 +149,8 @@ async fn main() {
         .route("/api/widgets/:id/feed", get(widgets_feed))
         .route("/api/widgets/:id/minecraft", get(widgets_minecraft))
         .route("/api/widgets/:id/trello", get(widgets_trello))
+        .route("/api/widgets/places", get(widgets_places))
+        .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -572,6 +575,37 @@ async fn widgets_trello(State(st): State<AppState>, Extension(user): Extension<S
     };
     match trello::cards(&st.http, item["target"].as_str().unwrap_or_default()).await {
         Ok(data) => Json(data).into_response(),
+        Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
+}
+
+#[derive(Deserialize)]
+struct PlacesQuery {
+    q: String,
+}
+
+async fn widgets_places(State(st): State<AppState>, Query(query): Query<PlacesQuery>) -> Response {
+    let q = query.q.trim();
+    let len = query.q.chars().count();
+    if !(2..=100).contains(&len) {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "A busca precisa ter de 2 a 100 letras.");
+    }
+    match weather::places(&st.http, q).await {
+        Ok(view) => Json(view).into_response(),
+        Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
+}
+
+async fn widgets_weather(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
+    let item = match widget_of_kind(&st, &user.username, &id, "weather", "Este widget não mostra o tempo.") {
+        Ok(item) => item,
+        Err(res) => return res,
+    };
+    let (Some(lat), Some(lon)) = (item["place"]["lat"].as_f64(), item["place"]["lon"].as_f64()) else {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, "Este widget não tem lugar salvo.");
+    };
+    match weather::forecast(&st.http, lat, lon).await {
+        Ok(view) => Json(view).into_response(),
         Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
     }
 }
