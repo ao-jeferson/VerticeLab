@@ -116,6 +116,14 @@
     ],
     [
       "GET",
+      "/api/todos"
+    ],
+    [
+      "POST",
+      "/api/todos"
+    ],
+    [
+      "GET",
       "/api/wallpapers"
     ],
     [

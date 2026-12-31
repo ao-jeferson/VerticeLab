@@ -444,8 +444,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/todos` | Get Todos | Python |
-| POST | `/api/todos` | Save Todos | Python |
+| GET | `/api/todos` | Get Todos | Python (Rust port pending parity) |
+| POST | `/api/todos` | Save Todos | Python (Rust port pending parity) |
 
 ## users / usuários
 

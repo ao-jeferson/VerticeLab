@@ -12632,7 +12632,7 @@
     },
     "/api/todos": {
       "get": {
-        "description": "**English:** Reads to-do items. Backend today: Python.\n\n**Português:** Lê tarefas. Backend hoje: Python.",
+        "description": "**English:** Reads to-do items. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê tarefas. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_todos_api_todos_get",
         "responses": {
           "200": {
@@ -12659,10 +12659,10 @@
         "tags": [
           "todos"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
-        "description": "**English:** Creates or runs to-do items. Backend today: Python.\n\n**Português:** Cria ou executa tarefas. Backend hoje: Python.",
+        "description": "**English:** Creates or runs to-do items. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa tarefas. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "save_todos_api_todos_post",
         "requestBody": {
           "content": {
@@ -12713,7 +12713,7 @@
         "tags": [
           "todos"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/users": {

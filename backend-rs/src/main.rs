@@ -53,6 +53,7 @@ mod publish;
 mod historico_atividade;
 mod home_layout;
 mod network_diagram;
+mod todos;
 mod wallpapers;
 mod shortcuts;
 mod system;
@@ -196,6 +197,7 @@ async fn main() {
             get(wallpapers::list).post(wallpapers::upload).layer(axum::extract::DefaultBodyLimit::disable()),
         )
         .route("/api/wallpapers/:key", get(wallpapers::file).delete(wallpapers::delete))
+        .route("/api/todos", get(todos::get).post(todos::save))
         .route("/api/widgets/order", put(widgets_order))
         .route("/api/widgets/:id", delete(widgets_delete))
         .route("/api/widgets/:id/place", put(widgets_place))

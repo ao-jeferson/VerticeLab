@@ -444,8 +444,8 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/todos` | Get Todos | Python |
-| POST | `/api/todos` | Save Todos | Python |
+| GET | `/api/todos` | Get Todos | Python (porte Rust aguardando paridade) |
+| POST | `/api/todos` | Save Todos | Python (porte Rust aguardando paridade) |
 
 ## users / usuários
 

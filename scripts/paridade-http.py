@@ -369,6 +369,40 @@ def confere_papel_de_parede(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_todos(python, rust):
+    """Todos: POST e GET em cada lado, pelo próprio estado (cada contêiner tem o seu /tmp).
+
+    Grava a mesma lista pelos dois lados, lê de volta pelo mesmo lado, confere o
+    estado, e restaura o que havia. Erro de corpo inválido: só o status, porque
+    o texto do erro vem do FastAPI e do Axum em formatos diferentes (ressalva no PR).
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    corpo = [{"text": "paridade", "done": True}, {"text": "segunda", "done": False}]
+    ruim = [{"done": True}]
+    _, antes_py = python.pede("/api/todos")
+    _, antes_rs = rust.pede("/api/todos", "GET", None, cab)
+    diffs = []
+    try:
+        st_py, _ = python.pede("/api/todos", "POST", corpo)
+        est_py = json.loads(python.pede("/api/todos")[1])["todos"]
+        st_rs, _ = rust.pede("/api/todos", "POST", corpo, cab)
+        est_rs = json.loads(rust.pede("/api/todos", "GET", None, cab)[1])["todos"]
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
+        if est_py != corpo or est_rs != corpo:
+            diffs.append(f"estado {est_py} / {est_rs} != {corpo}")
+        if python.pede("/api/todos", "POST", ruim)[0] != rust.pede("/api/todos", "POST", ruim, cab)[0]:
+            diffs.append("status de erro diferente")
+        s_py, _ = Cliente(python.base).pede("/api/todos", "POST", corpo)
+        s_rs, _ = Cliente(rust.base).pede("/api/todos", "POST", corpo, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        python.pede("/api/todos", "POST", json.loads(antes_py)["todos"])
+        rust.pede("/api/todos", "POST", json.loads(antes_rs)["todos"], cab)
+    return not diffs, "; ".join(diffs)
+
+
 def confere_diagrama(python, rust):
     """PUT /api/network/diagram: estado final pelo GET do Python, erro de IP e 401 sem sessão.
 
@@ -624,6 +658,10 @@ def main():
         falhou = falhou or not igual
     igual, detalhe = confere_ordem_widgets(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/order (ordem, erro)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_todos(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST /api/todos (estado de cada lado, status de erro e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     igual, detalhe = confere_papel_de_parede(python, rust)
