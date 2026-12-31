@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-const RELEASE_URL: &str = "https://api.github.com/repos/{}/latest";
+const RELEASE_URL: &str = "https://api.github.com/repos/{}/releases/latest";
 const FRESH: Duration = Duration::from_secs(15 * 60);
 const MAX_CACHED: usize = 100;
 

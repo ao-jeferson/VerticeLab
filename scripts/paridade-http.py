@@ -118,10 +118,26 @@ class Cliente:
             return e.code, e.read().decode("utf-8", "replace")
 
 
+# Erro do serviço externo que pode vir diferente entre as duas chamadas sem
+# ser divergência: o GitHub limita o IP do CI no meio da comparação.
+ERROS_EQUIVALENTES = [
+    {"O GitHub não tem versão publicada neste repositório, ou ele é privado.",
+     "O GitHub limitou as consultas agora. Tente mais tarde ou cadastre um token em Chaves e credenciais.",
+     "O GitHub não respondeu. Confira a internet do servidor."},
+]
+
+
 def compara(python, rust, caminho):
     """Devolve (igual, detalhe). O Rust recebe o cabeçalho de paridade."""
     status_py, corpo_py = python.pede(caminho)
     status_rs, corpo_rs = rust.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+    if status_py == status_rs == 502:
+        try:
+            detalhes = {json.loads(corpo_py).get("detail"), json.loads(corpo_rs).get("detail")}
+        except ValueError:
+            detalhes = set()
+        if any(detalhes <= grupo for grupo in ERROS_EQUIVALENTES):
+            return True, ""
     if status_py != status_rs:
         return False, f"status {status_py} no Python, {status_rs} no Rust"
     try:

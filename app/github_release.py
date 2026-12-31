@@ -11,7 +11,7 @@ import httpx
 
 import credentials
 
-RELEASE_URL = "https://api.github.com/repos/{}/latest"
+RELEASE_URL = "https://api.github.com/repos/{}/releases/latest"
 FRESH = 15 * 60
 MAX_CACHED = 100
 REPO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$")

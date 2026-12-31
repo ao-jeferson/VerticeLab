@@ -51,6 +51,7 @@ class LatestTest(unittest.TestCase):
                 return False
 
             async def get(self, url, headers):
+                seen["url"] = url
                 seen["headers"] = headers
                 return FakeResponse()
 
@@ -58,6 +59,7 @@ class LatestTest(unittest.TestCase):
         with mock.patch.object(github_release.credentials, "reveal", return_value=""), \
                 mock.patch.object(github_release.httpx, "AsyncClient", FakeClient):
             data = asyncio.run(github_release.latest("verticelab/VerticeLab"))
+        self.assertEqual(seen["url"], "https://api.github.com/repos/verticelab/VerticeLab/releases/latest")
         self.assertNotIn("Authorization", seen["headers"])
         self.assertEqual(data["tag"], "v4.1.0")
         self.assertNotIn("body", data)
