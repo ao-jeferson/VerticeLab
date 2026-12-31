@@ -13919,7 +13919,7 @@
     },
     "/dav/{name}": {
       "get": {
-        "description": "**English:** Reads dav. Backend today: Python.\n\n**Português:** Lê dav. Backend hoje: Python.",
+        "description": "**English:** Reads WebDAV drive. Backend today: Python.\n\n**Português:** Lê disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -13969,6 +13969,7 @@
         "x-verticelab-backend": "python"
       },
       "head": {
+        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python.\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14011,9 +14012,14 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Dav"
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
       },
       "options": {
+        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python.\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14056,9 +14062,14 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Dav"
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
       },
       "propfind": {
+        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python.\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14101,12 +14112,16 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Dav"
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
       }
     },
     "/dav/{name}/{rest}": {
       "delete": {
-        "description": "**English:** Removes dav. Backend today: Python.\n\n**Português:** Remove dav. Backend hoje: Python.",
+        "description": "**English:** Removes WebDAV drive. Backend today: Python.\n\n**Português:** Remove disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14155,7 +14170,7 @@
         "x-verticelab-backend": "python"
       },
       "get": {
-        "description": "**English:** Reads dav. Backend today: Python.\n\n**Português:** Lê dav. Backend hoje: Python.",
+        "description": "**English:** Reads WebDAV drive. Backend today: Python.\n\n**Português:** Lê disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14204,6 +14219,7 @@
         "x-verticelab-backend": "python"
       },
       "head": {
+        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python.\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14245,9 +14261,14 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Dav"
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
       },
       "mkcol": {
+        "description": "**English:** Creates a folder in WebDAV drive. Backend today: Python.\n\n**Português:** Cria uma pasta em disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14289,9 +14310,14 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Dav"
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
       },
       "options": {
+        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python.\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14333,9 +14359,14 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Dav"
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
       },
       "propfind": {
+        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python.\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14377,10 +14408,14 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Dav"
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
       },
       "put": {
-        "description": "**English:** Replaces or updates dav. Backend today: Python.\n\n**Português:** Substitui ou atualiza dav. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates WebDAV drive. Backend today: Python.\n\n**Português:** Substitui ou atualiza disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14551,7 +14586,7 @@
       "name": "credentials"
     },
     {
-      "description": "dav / dav",
+      "description": "WebDAV drive / disco WebDAV",
       "name": "dav"
     },
     {

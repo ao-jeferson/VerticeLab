@@ -163,13 +163,20 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | PUT | `/api/credentials/{name}` | Credentials Save | Python |
 | POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
 
-## dav / dav
+## WebDAV drive / disco WebDAV
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/dav/{name}` | Dav | Python |
+| HEAD | `/dav/{name}` | Dav | Python |
+| OPTIONS | `/dav/{name}` | Dav | Python |
+| PROPFIND | `/dav/{name}` | Dav | Python |
 | DELETE | `/dav/{name}/{rest}` | Dav | Python |
 | GET | `/dav/{name}/{rest}` | Dav | Python |
+| HEAD | `/dav/{name}/{rest}` | Dav | Python |
+| MKCOL | `/dav/{name}/{rest}` | Dav | Python |
+| OPTIONS | `/dav/{name}/{rest}` | Dav | Python |
+| PROPFIND | `/dav/{name}/{rest}` | Dav | Python |
 | PUT | `/dav/{name}/{rest}` | Dav | Python |
 
 ## deployments / implantações
