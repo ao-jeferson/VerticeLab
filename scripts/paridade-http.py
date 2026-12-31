@@ -237,6 +237,20 @@ def confere_escrita_atalho(python, rust):
     if linha_py != linha_rs:
         ok = False
         detalhe = "; ".join(filter(None, [detalhe, f"atividade {linha_py} != {linha_rs}"]))
+    # Erro de validação: mesmo código e mesma mensagem nos dois lados, e nada gravado.
+    ruim = {"name": "x", "url": "javascript:alert(1)"}
+    e_py = python.pede("/api/shortcuts", "POST", ruim)
+    e_rs = rust.pede("/api/shortcuts", "POST", ruim, cab)
+    if e_py != e_rs:
+        ok = False
+        detalhe = "; ".join(filter(None, [detalhe, f"erro {e_py} != {e_rs}"]))
+    # Sem sessão: 401 nos dois lados, sem gravar.
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/shortcuts", "POST", corpo)
+    s_rs, _ = anon_rs.pede("/api/shortcuts", "POST", corpo, cab)
+    if not (s_py == s_rs == 401):
+        ok = False
+        detalhe = "; ".join(filter(None, [detalhe, f"sem sessão {s_py}/{s_rs}"]))
     return ok, detalhe
 
 
