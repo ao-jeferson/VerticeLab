@@ -10,7 +10,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/.well-known/verticelab` | Address Check | Python |
+| GET | `/.well-known/verticelab` | Address Check | Python (porte Rust aguardando paridade) |
 
 ## activity history / histórico de atividades
 

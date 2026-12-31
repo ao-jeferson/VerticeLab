@@ -10,7 +10,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/.well-known/verticelab` | Address Check | Python |
+| GET | `/.well-known/verticelab` | Address Check | Python (Rust port pending parity) |
 
 ## activity history / histórico de atividades
 

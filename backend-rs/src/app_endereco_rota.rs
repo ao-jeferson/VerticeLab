@@ -4,7 +4,7 @@
 
 use crate::app_alcance::{alcance_do_host, decisao, problema_do_container, Entradas};
 use crate::host_servicos::get_bruto;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -108,6 +108,33 @@ pub fn host_do_compose(compose: &str, nome: &str) -> String {
         _ => Vec::new(),
     };
     crate::app_endereco::host_de(&rotulos)
+}
+
+/// Lê o compose do app. Ausente: Ok(None). Ilegível (não é UTF-8, sem permissão): Err, que vira 500
+/// como a exceção não tratada do Python. Antes de olhar o domínio, como no Python.
+pub fn le_compose(caminho: &std::path::Path) -> Result<Option<String>, ()> {
+    if !caminho.exists() {
+        return Ok(None);
+    }
+    std::fs::read_to_string(caminho).map(Some).map_err(|_| ())
+}
+
+/// O que a rota faz com o compose, antes da checagem: Err = 500; Ok(None) = state none; Ok(Some(host)) = checa.
+pub fn passo_do_compose(lido: Result<Option<String>, ()>, dominio: &str, nome: &str) -> Result<Option<String>, ()> {
+    let texto = lido?;
+    let host = match texto {
+        Some(t) => host_do_compose(&t, nome),
+        None => String::new(),
+    };
+    if dominio.is_empty() || host.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(host))
+}
+
+/// Corpo da prova de alcance (GET /.well-known/verticelab): o identificador desta execução.
+pub fn prova_de_alcance() -> Value {
+    json!({"boot_id": boot_id()})
 }
 
 #[cfg(test)]
@@ -256,5 +283,41 @@ mod testes {
             }
         }
         assert!(falhas.is_empty(), "host do compose diferente do Python:\n{}", falhas.join("\n"));
+    }
+
+    /// Compose ausente, inválido, ilegível e domínio vazio: a mesma saída do app_public_address do Python.
+    #[test]
+    fn compose_sem_host_bate_com_o_python() {
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/app_endereco_compose_casos.json")).unwrap();
+        let dir = std::env::temp_dir().join(format!("vl-compose-{}", std::process::id()));
+        let mut falhas = Vec::new();
+        for caso in f["casos"].as_array().unwrap() {
+            let _ = std::fs::remove_dir_all(&dir);
+            let pasta = dir.join("App").join("meuapp");
+            let caminho = pasta.join("docker-compose.yml");
+            if let Some(hex) = caso["conteudo_hex"].as_str() {
+                std::fs::create_dir_all(&pasta).unwrap();
+                let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+                std::fs::write(&caminho, bytes).unwrap();
+            }
+            let dominio = caso["dominio"].as_str().unwrap();
+            let obtido = passo_do_compose(le_compose(&caminho), dominio, "meuapp");
+            let esperado = &caso["resultado"];
+            let ok = match (obtido.clone(), esperado.get("erro")) {
+                (Err(()), Some(_)) => true,
+                (Ok(None), None) => esperado["resposta"]["state"] == "none",
+                _ => false,
+            };
+            if !ok {
+                falhas.push(format!("{}: obtido {obtido:?}, esperado {esperado}", caso["titulo"]));
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(falhas.is_empty(), "compose diferente do Python:\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn prova_de_alcance_devolve_o_boot_desta_execucao() {
+        assert_eq!(prova_de_alcance()["boot_id"], json!(boot_id()));
     }
 }

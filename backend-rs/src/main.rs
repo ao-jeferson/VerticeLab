@@ -286,6 +286,7 @@ async fn main() {
         .route("/api/apps/:nome/options", get(app_options_rota))
         .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
         .route("/api/apps/:nome/address", get(app_address_rota))
+        .route("/.well-known/verticelab", get(alcance_de_boot_rota))
         .route("/api/apps", get(apps_lista_rota))
         .route("/api/host/networks", get(host_networks_rota))
         .route("/api/publish", post(publish_app))
@@ -1108,6 +1109,11 @@ async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension
 }
 
 /// GET /api/apps/{nome}/options: formulário do app já publicado para a Loja. Ver apps_opcoes.rs.
+/// GET /.well-known/verticelab: prova de que um domínio chega a este servidor. Sem login e sem cache.
+async fn alcance_de_boot_rota() -> Response {
+    ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(app_endereco_rota::prova_de_alcance())).into_response()
+}
+
 /// GET /api/apps/{nome}/address (admin): testa o endereço do app no domínio. Ver app_endereco_rota.rs.
 /// Sem domínio ou sem rótulo de rota no compose, responde state "none", como o Python.
 async fn app_address_rota(Extension(user): Extension<SessionUser>, State(st): State<AppState>, Path(nome): Path<String>) -> Response {
@@ -1118,11 +1124,11 @@ async fn app_address_rota(Extension(user): Extension<SessionUser>, State(st): St
         return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
     }
     let caminho = clone_apps::caminho().join(versao_do_app::APPS_DIR).join(&nome).join("docker-compose.yml");
-    let texto = std::fs::read_to_string(caminho).unwrap_or_default();
-    let host = if st.cfg.domain.is_empty() { String::new() } else { app_endereco_rota::host_do_compose(&texto, &nome) };
-    if host.is_empty() {
-        return Json(json!({"state": "none", "url": "", "message": ""})).into_response();
-    }
+    let host = match app_endereco_rota::passo_do_compose(app_endereco_rota::le_compose(&caminho), &st.cfg.domain, &nome) {
+        Err(()) => return erro_interno_fastapi(),
+        Ok(None) => return Json(json!({"state": "none", "url": "", "message": ""})).into_response(),
+        Ok(Some(host)) => host,
+    };
     let cfg = credenciais::ler_config().await.ok();
     let cliente_host = match reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build() {
         Ok(c) => c,

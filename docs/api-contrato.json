@@ -2549,7 +2549,7 @@
     },
     "/.well-known/verticelab": {
       "get": {
-        "description": "**English:** Reads verticelab. Backend today: Python.\n\n**Português:** Lê verticelab. Backend hoje: Python.\n\nProva de que um domínio chega a este servidor: o Traefik entrega aqui este caminho, em qualquer domínio.",
+        "description": "**English:** Reads verticelab. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê verticelab. Backend hoje: Python (porte Rust aguardando paridade).\n\nProva de que um domínio chega a este servidor: o Traefik entrega aqui este caminho, em qualquer domínio.",
         "operationId": "address_check__well_known_verticelab_get",
         "responses": {
           "200": {
@@ -2565,7 +2565,7 @@
         "tags": [
           ".well-known"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/activity": {
