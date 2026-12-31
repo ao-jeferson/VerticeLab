@@ -182,8 +182,16 @@ jobs:
           sudo ln -sfn /etc /srv/stacks/paridade-teste/link-fora
           printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-a.txt >/dev/null
           printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-b.txt >/dev/null
+          set +e
           python3 scripts/paridade-http.py \
-            --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100
+            --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100 2>&1 | tee /tmp/paridade.log
+          codigo=${PIPESTATUS[0]}
+          # Anotação do CI com cada divergência, para ler sem abrir o log inteiro.
+          grep -E '^(FALHA|obs )' /tmp/paridade.log | while IFS= read -r linha; do
+            echo "::error title=Paridade HTTP::$linha"
+          done
+          set -e
+          test "$codigo" = "0"
           # Swagger protegido: sem sessão fecha, com sessão de admin abre.
           codigo=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8100/api/docs)
           echo "GET /api/docs sem sessão: $codigo"; test "$codigo" = "401"
