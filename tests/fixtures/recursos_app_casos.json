@@ -1,0 +1,234 @@
+[
+  {
+    "titulo": "sem containers",
+    "entrada": [],
+    "app": "meuapp",
+    "saida": []
+  },
+  {
+    "titulo": "só o app, pelo nome",
+    "entrada": [
+      {
+        "name": "meuapp",
+        "image": "nginx:1",
+        "status": "running",
+        "project": "meuapp",
+        "service": ""
+      }
+    ],
+    "app": "meuapp",
+    "saida": [
+      {
+        "name": "meuapp",
+        "image": "nginx:1",
+        "status": "running",
+        "role": "app"
+      }
+    ]
+  },
+  {
+    "titulo": "app com banco e proxy do projeto",
+    "entrada": [
+      {
+        "name": "meuapp-db",
+        "image": "postgres:16",
+        "status": "running",
+        "project": "meuapp",
+        "service": "db"
+      },
+      {
+        "name": "meuapp",
+        "image": "meu/app:2",
+        "status": "running",
+        "project": "meuapp",
+        "service": "meuapp"
+      },
+      {
+        "name": "meuapp-proxy",
+        "image": "traefik:v3",
+        "status": "running",
+        "project": "meuapp",
+        "service": "proxy"
+      },
+      {
+        "name": "meuapp-cache",
+        "image": "redis:7",
+        "status": "running",
+        "project": "meuapp",
+        "service": "cache"
+      }
+    ],
+    "app": "meuapp",
+    "saida": [
+      {
+        "name": "meuapp",
+        "image": "meu/app:2",
+        "status": "running",
+        "role": "app"
+      },
+      {
+        "name": "meuapp-cache",
+        "image": "redis:7",
+        "status": "running",
+        "role": "banco"
+      },
+      {
+        "name": "meuapp-db",
+        "image": "postgres:16",
+        "status": "running",
+        "role": "banco"
+      },
+      {
+        "name": "meuapp-proxy",
+        "image": "traefik:v3",
+        "status": "running",
+        "role": "proxy"
+      }
+    ]
+  },
+  {
+    "titulo": "container de mesmo nome fora do projeto entra",
+    "entrada": [
+      {
+        "name": "meuapp",
+        "image": "meu/app:2",
+        "status": "running",
+        "project": "outro",
+        "service": "x"
+      }
+    ],
+    "app": "meuapp",
+    "saida": [
+      {
+        "name": "meuapp",
+        "image": "meu/app:2",
+        "status": "running",
+        "role": "app"
+      }
+    ]
+  },
+  {
+    "titulo": "auxiliar e ordem por nome",
+    "entrada": [
+      {
+        "name": "meuapp-z",
+        "image": "busybox",
+        "status": "running",
+        "project": "meuapp",
+        "service": "z"
+      },
+      {
+        "name": "meuapp-a",
+        "image": "busybox",
+        "status": "running",
+        "project": "meuapp",
+        "service": "a"
+      },
+      {
+        "name": "meuapp",
+        "image": "meu/app:2",
+        "status": "running",
+        "project": "meuapp",
+        "service": "meuapp"
+      }
+    ],
+    "app": "meuapp",
+    "saida": [
+      {
+        "name": "meuapp",
+        "image": "meu/app:2",
+        "status": "running",
+        "role": "app"
+      },
+      {
+        "name": "meuapp-a",
+        "image": "busybox",
+        "status": "running",
+        "role": "auxiliar"
+      },
+      {
+        "name": "meuapp-z",
+        "image": "busybox",
+        "status": "running",
+        "role": "auxiliar"
+      }
+    ]
+  },
+  {
+    "titulo": "container de outro projeto não entra",
+    "entrada": [
+      {
+        "name": "outro",
+        "image": "nginx",
+        "status": "running",
+        "project": "outro",
+        "service": ""
+      }
+    ],
+    "app": "meuapp",
+    "saida": []
+  },
+  {
+    "titulo": "imagem com registro: papel pelo último trecho",
+    "entrada": [
+      {
+        "name": "meuapp-banco",
+        "image": "ghcr.io/x/mariadb:10",
+        "status": "running",
+        "project": "meuapp",
+        "service": "banco"
+      }
+    ],
+    "app": "meuapp",
+    "saida": [
+      {
+        "name": "meuapp-banco",
+        "image": "ghcr.io/x/mariadb:10",
+        "status": "running",
+        "role": "banco"
+      }
+    ]
+  },
+  {
+    "titulo": "sem serviço: nome do app vale como app",
+    "entrada": [
+      {
+        "name": "meuapp",
+        "image": "nginx",
+        "status": "running",
+        "project": "meuapp",
+        "service": ""
+      }
+    ],
+    "app": "meuapp",
+    "saida": [
+      {
+        "name": "meuapp",
+        "image": "nginx",
+        "status": "running",
+        "role": "app"
+      }
+    ]
+  },
+  {
+    "titulo": "status diferente de running é mantido",
+    "entrada": [
+      {
+        "name": "meuapp",
+        "image": "nginx",
+        "status": "exited",
+        "project": "meuapp",
+        "service": ""
+      }
+    ],
+    "app": "meuapp",
+    "saida": [
+      {
+        "name": "meuapp",
+        "image": "nginx",
+        "status": "exited",
+        "role": "app"
+      }
+    ]
+  }
+]

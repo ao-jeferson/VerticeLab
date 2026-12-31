@@ -83,6 +83,40 @@ mod todos;
 mod wallpapers;
 mod shortcuts;
 mod system;
+mod host_servicos;
+mod komodo_cliente;
+mod komodo_servidores;
+mod komodo_visao;
+mod komodo_rotas;
+mod host_storage;
+mod host_orfas;
+mod host_tuning;
+mod host_restos;
+mod host_restos_leitura;
+mod host_conferencias;
+mod host_certificados;
+mod host_rede;
+mod cloudflare_status;
+mod setup_config_leitura;
+mod dns_status;
+mod commits_app;
+mod dados_risco;
+mod recursos_app;
+mod version_notes;
+mod app_options;
+mod app_problemas;
+mod app_endereco;
+mod apps_versoes;
+mod apps_diff;
+mod apps_compose;
+mod apps_opcoes;
+mod versao_detalhe;
+mod tunel_motivo;
+mod tunel_estado;
+mod disco_pastas;
+mod unificacao;
+use host_servicos as rotas_host_servicos;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 mod leituras;
 mod metricas;
 mod sensores;
@@ -215,10 +249,30 @@ async fn main() {
         .route("/api/containers", get(list_containers))
         .route("/api/host/volumes", get(host_volumes_view))
         .route("/api/disks/smart", get(disks_smart))
+        .route("/api/host/services", get(host_services))
+        .route("/api/host/logs", get(host_logs))
+        .route("/api/host/docker", get(host_docker))
+        .route("/api/host/storage", get(host_storage))
+        .route("/api/host/tuning", get(host_tuning))
+        .route("/api/host/arquivos-orfaos", get(host_arquivos_orfaos))
+        .route("/api/host/conferencias", get(host_conferencias))
+        .route("/api/host/certificados-portas", get(host_certificados_portas))
+        .route("/api/cloudflare", get(cloudflare_status_rota))
+        .route("/api/setup/tunnel", get(setup_tunnel_rota))
+        .route("/api/servidores", get(komodo_rotas::servidores))
+        .route("/api/servidores/containers", get(komodo_rotas::containers))
+        .route("/api/servidores/resumo", get(komodo_rotas::resumo))
+        .route("/api/komodo/status", get(komodo_rotas::status))
+        .route("/api/komodo/stacks", get(komodo_rotas::stacks))
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
+        .route("/api/apps/:nome/versions", get(app_versions_rota))
+        .route("/api/apps/:nome/diff", get(app_diff_rota))
+        .route("/api/apps/:nome/compose", get(app_compose_rota))
+        .route("/api/apps/:nome/options", get(app_options_rota))
+        .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/files", get(files_list))
@@ -543,6 +597,257 @@ async fn host_volumes_view() -> Response {
     Json(json!({"volumes": rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))})).into_response()
 }
 
+/// Roda um script no host pelo auxiliar (igual a host_admin._on_host). Erro vira (status, detalhe) como no Python.
+async fn roda_no_host(script: &str, args: &[String]) -> Result<String, (StatusCode, String)> {
+    const DOCKER: &str = "Não foi possível acessar o servidor pelo Docker. Veja os logs do verticelab-ui.";
+    let docker = docker::connect().map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
+    let imagem = auxiliar_host::imagem_do_painel(&docker).await.map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
+    let cfg = auxiliar_host::configura_host(script, args);
+    match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(30)).await {
+        Ok(s) if s.codigo == 0 => Ok(s.stdout),
+        Ok(s) => {
+            let ultima = s.stderr.trim().lines().last().unwrap_or("").to_string();
+            let detalhe = if ultima.is_empty() { format!("O comando terminou com código {}.", s.codigo) } else { ultima };
+            let status = match s.codigo {
+                64 => StatusCode::BAD_REQUEST,
+                75 => StatusCode::CONFLICT,
+                _ => StatusCode::BAD_GATEWAY,
+            };
+            Err((status, detalhe))
+        }
+        Err(e) if e.starts_with("não terminou") => Err((StatusCode::BAD_GATEWAY, "O servidor não respondeu a tempo.".to_string())),
+        Err(_) => Err((StatusCode::BAD_GATEWAY, DOCKER.to_string())),
+    }
+}
+
+/// Igual a GET /api/host/services do Python.
+async fn host_services() -> Response {
+    match roda_no_host(rotas_host_servicos::SCRIPT_SERVICOS, &[]).await {
+        Ok(saida) => Json(json!({"services": host_servicos::servicos(&saida, host_servicos::NAO_REINICIAR)})).into_response(),
+        Err((status, detalhe)) => err(status, detalhe),
+    }
+}
+
+/// GET /api/host/storage do Python: pastas (metadados) e plano de unificação.
+/// Docker indisponível vira 502 com a mesma mensagem do Python.
+async fn host_storage() -> Response {
+    let pastas = match roda_no_host(host_storage::SCRIPT_METADADOS, &[]).await {
+        Ok(saida) => host_storage::metadados(&saida),
+        Err((status, detalhe)) => return err(status, detalhe),
+    };
+    let containers = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let raizes = unificacao::raizes(containers.as_array().map(Vec::as_slice).unwrap_or(&[]));
+    let dispositivos = match roda_no_host(host_storage::SCRIPT_DISPOSITIVOS, &raizes).await {
+        Ok(saida) => saida,
+        Err((status, detalhe)) => return err(status, detalhe),
+    };
+    let lista = containers.as_array().cloned().unwrap_or_default();
+    Json(json!({"folders": pastas, "unify": unificacao::plano(&lista, &dispositivos)})).into_response()
+}
+
+/// GET /api/host/arquivos-orfaos do Python: restos de apps removidos. Sem Docker, 502 (como no Python).
+async fn host_arquivos_orfaos() -> Response {
+    let containers = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: Docker indisponível"),
+    };
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: Docker indisponível"),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: Docker indisponível"),
+    };
+    let saida = match auxiliar_host::roda(&docker, &imagem, &host_restos_leitura::configura_du(), Duration::from_secs(120)).await {
+        Ok(s) => s.stdout,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: leitura do disco falhou"),
+    };
+    let linhas: Vec<String> = saida.lines().map(String::from).collect();
+    let nomes = host_restos_leitura::instalados(containers.as_array().map(Vec::as_slice).unwrap_or(&[]));
+    Json(host_restos::orfaos(&linhas, &nomes)).into_response()
+}
+
+/// GET /api/host/conferencias do Python. Sem o caminho do infra (VERTICELAB_HOST_INFRA) não há como conferir:
+/// responde 503 em vez de "ok"; em produção a rota segue em pendentes e o Python responde.
+async fn host_conferencias() -> Response {
+    let caminho = match infra_env::caminho() {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::SERVICE_UNAVAILABLE, "Não consegui conferir: caminho do infra ausente."),
+    };
+    let env = host_conferencias::env_do_caminho(&caminho);
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não consegui conferir: Docker indisponível."),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não consegui conferir: Docker indisponível."),
+    };
+    let cfg = host_conferencias::configura_gravaveis();
+    let saida = match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(120)).await {
+        Ok(s) => s.stdout,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não consegui conferir as pastas."),
+    };
+    let gravaveis = host_conferencias::gravaveis_de(&saida);
+    Json(host_conferencias::conferencias(&env, &gravaveis)).into_response()
+}
+
+/// GET /api/host/certificados-portas do Python: certificados do acme.json, portas em escuta e donos.
+/// Sem o caminho do infra, certificados ficam "arquivo: false", como no Python.
+async fn host_certificados_portas() -> Response {
+    let acme: Option<Value> = infra_env::caminho()
+        .ok()
+        .map(|c| c.parent().unwrap_or(std::path::Path::new("")).join("traefik/letsencrypt/acme.json"))
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let agora = chrono::Utc::now().timestamp();
+    let certificados = host_certificados::certificados(acme.as_ref(), agora);
+
+    let mut arquivos: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let raiz = std::path::PathBuf::from(std::env::var("HOST_PROC").unwrap_or_else(|_| "/host/proc".into()));
+    for nome in ["tcp", "tcp6", "udp", "udp6"] {
+        let linhas = std::fs::read_to_string(raiz.join("1/net").join(nome)).map(|t| t.lines().map(String::from).collect()).unwrap_or_default();
+        arquivos.insert(nome.to_string(), linhas);
+    }
+    let sockets = host_rede::parse_sockets(&arquivos);
+    let (publicadas, por_id) = match rotas_host_servicos::containers_docker().await {
+        Ok(lista) => publicadas_e_nomes(&lista),
+        Err(_) => (Default::default(), Default::default()),
+    };
+    let inodes: BTreeSet<String> = sockets.iter().filter_map(|s| s["inode"].as_str().map(String::from)).collect();
+    let processos: HashMap<String, Value> = host_rede::socket_owners(&inodes, &raiz);
+    let escuta = host_rede::identificar(&sockets, &publicadas, &processos, &por_id);
+    let tcp: BTreeSet<u32> = sockets.iter().filter(|s| s["protocolo"] == "tcp").filter_map(|s| s["porta"].as_u64().map(|p| p as u32)).collect();
+    let pub_portas: HashMap<u32, String> = publicadas.iter().map(|((p, _), (c, _))| (*p, c.clone())).collect();
+    Json(json!({
+        "certificados": certificados,
+        "portas": tcp.iter().collect::<Vec<_>>(),
+        "donos": host_rede::donos(&tcp, &pub_portas),
+        "escuta": escuta,
+    })).into_response()
+}
+
+/// Portas publicadas por containers em execução e mapa id -> nome (igual a publicadas_por_container).
+fn publicadas_e_nomes(lista: &Value) -> (host_rede::Publicadas, HashMap<String, String>) {
+    let mut publicadas: host_rede::Publicadas = HashMap::new();
+    let mut por_id: HashMap<String, String> = HashMap::new();
+    for c in lista.as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        let nome = c["Names"][0].as_str().unwrap_or("").trim_start_matches('/').to_string();
+        if let Some(id) = c["Id"].as_str() {
+            por_id.insert(id.to_string(), nome.clone());
+        }
+        if c["State"].as_str() != Some("running") {
+            continue;
+        }
+        for p in c["Ports"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+            let Some(publica) = p["PublicPort"].as_u64() else { continue };
+            let protocolo = p["Type"].as_str().unwrap_or("tcp").to_string();
+            let interna = p["PrivatePort"].as_u64().map(|v| v as u32);
+            publicadas.entry((publica as u32, protocolo)).or_insert((nome.clone(), interna));
+        }
+    }
+    (publicadas, por_id)
+}
+
+/// GET /api/cloudflare do Python (status). Dominio vem de DOMAIN no ambiente; no Python ele pode vir do infra/.env
+/// (ressalva registrada), por isso a rota segue em pendentes. Erro de banco vira 502 genérico.
+async fn cloudflare_status_rota() -> Response {
+    match setup_config_leitura::todas().await {
+        Ok(cfg) => {
+            let dominio = std::env::var("DOMAIN").unwrap_or_default();
+            Json(cloudflare_status::status(&cfg, &dominio)).into_response()
+        }
+        Err(detalhe) => err(StatusCode::BAD_GATEWAY, detalhe),
+    }
+}
+
+/// GET /api/dns/status do Python: status do AdGuard ou Pi-hole pela URL do ambiente. Pendente até o CI provar.
+async fn dns_status_rota() -> Response {
+    Json(dns_status::consulta().await).into_response()
+}
+
+/// GET /api/setup/tunnel do Python: estado da conexão com a Cloudflare. Docker sem resposta: 503.
+async fn setup_tunnel_rota() -> Response {
+    let lista = match rotas_host_servicos::containers_docker().await {
+        Ok(l) => l,
+        Err(_) => return err(StatusCode::SERVICE_UNAVAILABLE, "O Docker não respondeu."),
+    };
+    let id = lista
+        .as_array()
+        .and_then(|a| a.iter().find(|c| c["Names"].as_array().is_some_and(|n| n.iter().any(|x| x.as_str() == Some(&format!("/{}", tunel_estado::CONTAINER))))))
+        .and_then(|c| c["Id"].as_str().map(String::from))
+        .unwrap_or_default();
+    let logs = async {
+        if id.is_empty() {
+            Ok(Vec::new())
+        } else {
+            tunel_estado::logs_do_socket(&id).await
+        }
+    };
+    match tunel_estado::resposta(&lista, logs).await {
+        Ok(r) => Json(r).into_response(),
+        Err(_) => err(StatusCode::SERVICE_UNAVAILABLE, "O Docker não respondeu."),
+    }
+}
+
+/// GET /api/host/tuning do Python: sugestões de ajuste. Sem Docker, as órfãs ficam de fora (como no Python).
+async fn host_tuning() -> Response {
+    let saida = match roda_no_host(host_tuning::SCRIPT_AJUSTE, &[]).await {
+        Ok(s) => s,
+        Err((status, detalhe)) => return err(status, detalhe),
+    };
+    let v = host_tuning::valores(&saida);
+    let pastas: Vec<String> = v.get("stacks").map(|s| s.split_whitespace().map(String::from).collect()).unwrap_or_default();
+    let orfas = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => host_orfas::orfas(&pastas, c.as_array().map(Vec::as_slice).unwrap_or(&[])),
+        Err(_) => Vec::new(),
+    };
+    Json(json!({"items": host_tuning::itens(&v, &orfas)})).into_response()
+}
+
+/// Igual a GET /api/host/docker do Python: uso do Docker pelo socket, com a mesma leitura e o mesmo erro (502).
+async fn host_docker() -> Response {
+    match rotas_host_servicos::df_docker().await {
+        Ok(usage) => Json(rotas_host_servicos::uso_docker(&usage)).into_response(),
+        Err(_) => err(StatusCode::BAD_GATEWAY, "Não foi possível ler o espaço usado pelo Docker."),
+    }
+}
+
+#[derive(Deserialize)]
+struct HostLogsQuery {
+    service: Option<String>,
+    errors: Option<String>,
+}
+
+/// Igual a GET /api/host/logs do Python: ValueError vira 400 e HostError vira 502.
+async fn host_logs(Query(q): Query<HostLogsQuery>) -> Response {
+    let unidade = q.service.unwrap_or_default();
+    let mut args: Vec<String> = Vec::new();
+    if !unidade.is_empty() {
+        if !rotas_host_servicos::unidade_valida(&unidade) {
+            return err(StatusCode::BAD_REQUEST, "Serviço inválido.");
+        }
+        args.push(format!("--unit={unidade}"));
+    }
+    let erros = match q.errors.as_deref().map(|v| v.to_ascii_lowercase()) {
+        None => false,
+        Some(v) if matches!(v.as_str(), "true" | "1" | "yes" | "on") => true,
+        Some(v) if matches!(v.as_str(), "false" | "0" | "no" | "off" | "") => false,
+        Some(_) => return err(StatusCode::UNPROCESSABLE_ENTITY, "valor booleano inválido"),
+    };
+    if erros {
+        args.push("--priority=err".to_string());
+    }
+    match roda_no_host(rotas_host_servicos::SCRIPT_LOGS, &args).await {
+        Ok(saida) => Json(json!({"lines": saida.lines().collect::<Vec<_>>()})).into_response(),
+        Err((_, detalhe)) => err(StatusCode::BAD_GATEWAY, detalhe),
+    }
+}
+
 /// Igual a /api/disks/smart do Python: a leitura de cada disco pelo auxiliar, com as mudanças gravadas no histórico.
 async fn disks_smart() -> Response {
     let data = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
@@ -707,6 +1012,96 @@ async fn authelia_present() -> Option<bool> {
         Ok(d) => docker::creates_authelia(&d).await,
         Err(_) => None,
     }
+}
+
+/// GET /api/apps/{nome}/versions: igual ao Python (ver apps_versoes.rs). Pendente até o _ensure_apps_repo sair do Python.
+async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let repo = clone_apps::caminho();
+    let docker = docker::connect().ok();
+    match apps_versoes::versoes(&repo, &nome, &st.catalog, docker.as_ref()).await {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+#[derive(Deserialize)]
+struct DiffQuery {
+    commit: Option<String>,
+    to_apply: Option<String>,
+}
+
+/// GET /api/apps/{nome}/diff: igual ao Python (ver apps_diff.rs). Erros de Query saem como 422 do FastAPI.
+async fn app_diff_rota(Path(nome): Path<String>, Query(q): Query<DiffQuery>) -> Response {
+    if let Err(corpo) = apps_diff::valida_commit(q.commit.as_deref()) {
+        return (StatusCode::UNPROCESSABLE_ENTITY, Json(corpo)).into_response();
+    }
+    let para_aplicar = matches!(q.to_apply.as_deref().map(str::to_ascii_lowercase).as_deref(), Some("1" | "true" | "on" | "yes"));
+    let repo = clone_apps::caminho();
+    match apps_diff::diff(&repo, &nome, q.commit.as_deref().unwrap_or(""), para_aplicar) {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{nome}/compose: só administrador (o arquivo traz as variáveis do app). Ver apps_compose.rs.
+async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    let repo = clone_apps::caminho();
+    match apps_compose::compose(&repo, &nome, &st.catalog, &st.cfg.domain) {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{nome}/options: formulário do app já publicado para a Loja. Ver apps_opcoes.rs.
+async fn app_options_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let repo = clone_apps::caminho();
+    match apps_opcoes::opcoes(&repo, &nome, &st.catalog, &st.cfg.domain) {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{nome}/diagnostico (admin): por que o app parou, pelo fim do log. Só lê o Docker. Ver app_problemas.rs.
+/// Erro não tratado no FastAPI: 500 com corpo de texto puro "Internal Server Error", sem JSON.
+fn erro_interno_fastapi() -> Response {
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        [(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        "Internal Server Error",
+    )
+        .into_response()
+}
+
+async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    // CONTAINER_NAME_RE do Python: ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,126}$
+    let valido = !nome.is_empty()
+        && nome.len() <= 127
+        && nome.as_bytes()[0].is_ascii_alphanumeric()
+        && nome.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    let Ok(bruto) = host_servicos::get_bruto(&format!("/containers/{nome}/json")).await else {
+        return erro_interno_fastapi();
+    };
+    let Ok(info) = serde_json::from_slice::<Value>(&bruto) else {
+        return erro_interno_fastapi();
+    };
+    if info.get("message").is_some() && info.get("State").is_none() {
+        return Json(json!({"status": "missing", "problemas": []})).into_response();
+    }
+    let status = info["State"]["Status"].as_str().unwrap_or("").to_string();
+    let logs = match host_servicos::get_bruto(&format!("/containers/{nome}/logs?stdout=1&stderr=1&tail=300")).await {
+        Ok(quadros) => tunel_estado::logs_sem_quadros(&quadros),
+        Err(_) => return erro_interno_fastapi(),
+    };
+    Json(json!({"status": status, "problemas": app_problemas::diagnose(&logs, &status)})).into_response()
 }
 
 async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> Response {

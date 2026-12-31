@@ -1,0 +1,47 @@
+{
+  "casos": [
+    {
+      "nome": "sem DNS_API_URL",
+      "url": "",
+      "tipo": "adguard",
+      "resultado": {
+        "configured": false,
+        "type": "adguard",
+        "status": "Não configurado (defina DNS_API_URL)"
+      }
+    },
+    {
+      "nome": "AdGuard no ar",
+      "url": "http://127.0.0.1:43973",
+      "tipo": "adguard",
+      "entrada": 200,
+      "resultado": {
+        "configured": true,
+        "type": "adguard",
+        "status": "online"
+      }
+    },
+    {
+      "nome": "Pi-hole com erro",
+      "url": "http://127.0.0.1:43973",
+      "tipo": "pihole",
+      "entrada": 503,
+      "resultado": {
+        "configured": true,
+        "type": "pihole",
+        "status": "HTTP 503"
+      }
+    },
+    {
+      "nome": "serviço fora do ar",
+      "url": "http://127.0.0.1:1",
+      "tipo": "adguard",
+      "entrada": "erro",
+      "resultado": {
+        "configured": true,
+        "type": "adguard",
+        "status": "offline (All connection attempts failed)"
+      }
+    }
+  ]
+}

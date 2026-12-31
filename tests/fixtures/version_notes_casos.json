@@ -1,0 +1,150 @@
+{
+  "mudancas": [
+    {
+      "nome": "imagem muda",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:2\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "esperado": [
+        "Imagem: nginx:1 passa a nginx:2"
+      ]
+    },
+    {
+      "nome": "variavel entra",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n      NOVA: y\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "esperado": [
+        "Entra a variável NOVA"
+      ]
+    },
+    {
+      "nome": "variavel sai",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "esperado": [
+        "Sai a variável SAI"
+      ]
+    },
+    {
+      "nome": "valor muda (sem mostrar o valor)",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: b\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "esperado": [
+        "Muda o valor da variável MODO"
+      ]
+    },
+    {
+      "nome": "pasta entra",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n      - /srv/y:/outra\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "esperado": [
+        "Entra a pasta /outra"
+      ]
+    },
+    {
+      "nome": "porta sai",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "esperado": [
+        "Sai a porta 8080:80"
+      ]
+    },
+    {
+      "nome": "endereco muda",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`outro.exemplo.com`)\n    restart: always\n",
+      "esperado": [
+        "Muda o endereço"
+      ]
+    },
+    {
+      "nome": "outra opcao muda",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: no\n",
+      "esperado": [
+        "Mudam outras opções"
+      ]
+    },
+    {
+      "nome": "servico entra",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n  extra:\n    image: redis\n",
+      "esperado": [
+        "Entra o serviço extra (redis)"
+      ]
+    },
+    {
+      "nome": "servico sai",
+      "antes": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n  extra:\n    image: redis\n",
+      "depois": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n",
+      "esperado": [
+        "Sai o serviço extra (redis)"
+      ]
+    }
+  ],
+  "imagens": [
+    {
+      "entrada": "services:\n  meuapp:\n    image: nginx:1\n    environment:\n      MODO: a\n      SAI: x\n    volumes:\n      - /srv/x:/dados\n    ports:\n      - \"8080:80\"\n    labels:\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n    restart: always\n  outro:\n    build: .\n",
+      "esperado": {
+        "meuapp": "nginx:1"
+      }
+    }
+  ],
+  "mensagem": [
+    {
+      "entrada": {
+        "assunto": "Atualiza meuapp",
+        "quem": "Fulano",
+        "origem": "painel",
+        "instalado": {
+          "meuapp": "nginx:1"
+        },
+        "entrando": {
+          "meuapp": "nginx:2"
+        },
+        "mudancas": [
+          "Imagem: nginx:1 passa a nginx:2"
+        ]
+      },
+      "esperado": "Atualiza meuapp\n\nPublicado por: Fulano\nOrigem: painel\nInstalado antes:\n- meuapp: nginx:1\nVai entrar:\n- meuapp: nginx:2\nO que muda:\n- Imagem: nginx:1 passa a nginx:2"
+    },
+    {
+      "entrada": {
+        "assunto": "Vazio",
+        "quem": "x",
+        "origem": "y",
+        "instalado": {},
+        "entrando": {},
+        "mudancas": []
+      },
+      "esperado": "Vazio\n\nPublicado por: x\nOrigem: y\nInstalado antes:\n- nada"
+    }
+  ],
+  "leitura": [
+    {
+      "entrada": "Atualiza meuapp\n\nPublicado por: Fulano\nOrigem: painel\nInstalado antes:\n- meuapp: nginx:1\nVai entrar:\n- meuapp: nginx:2\nO que muda:\n- Imagem: nginx:1 passa a nginx:2",
+      "esperado": {
+        "by": "Fulano",
+        "origin": "painel",
+        "installed": [
+          "meuapp: nginx:1"
+        ],
+        "entering": [
+          "meuapp: nginx:2"
+        ],
+        "changes": [
+          "Imagem: nginx:1 passa a nginx:2"
+        ]
+      }
+    },
+    {
+      "entrada": "Commit antigo\n\nfeito à mão",
+      "esperado": {
+        "by": "",
+        "origin": "",
+        "installed": null,
+        "entering": [],
+        "changes": []
+      }
+    }
+  ]
+}

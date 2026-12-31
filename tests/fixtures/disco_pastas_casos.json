@@ -1,0 +1,88 @@
+{
+  "containers": [
+    {
+      "Names": [
+        "/web"
+      ],
+      "Labels": {
+        "com.docker.compose.project": "blog"
+      },
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/srv/stacks/blog/data/"
+        },
+        {
+          "Type": "bind",
+          "Source": "/srv/stacks/blog"
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/x"
+        },
+        {
+          "Type": "bind",
+          "Source": "/var/run/docker.sock"
+        },
+        {
+          "Type": "bind",
+          "Source": "/srv"
+        }
+      ]
+    },
+    {
+      "Names": [
+        "/api"
+      ],
+      "Labels": {},
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/mnt/disco2/apps/api"
+        },
+        {
+          "Type": "bind",
+          "Source": "/mnt/disco2/apps/api/cache"
+        },
+        {
+          "Type": "tmpfs",
+          "Source": "/tmp/x"
+        },
+        {
+          "Type": "bind",
+          "Source": "relativo"
+        }
+      ]
+    },
+    {
+      "Names": [
+        "/outro"
+      ],
+      "Labels": {
+        "com.docker.compose.project": "blog"
+      },
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/mnt/disco2/apps/api"
+        },
+        {
+          "Type": "bind",
+          "Source": "/mnt/disco2/apps/api/cache"
+        }
+      ]
+    }
+  ],
+  "saida": {
+    "/mnt/disco2/apps/api": [
+      "api",
+      "blog"
+    ],
+    "/srv/stacks/blog": [
+      "blog"
+    ],
+    "/var/lib/docker/volumes/x": [
+      "blog"
+    ]
+  }
+}

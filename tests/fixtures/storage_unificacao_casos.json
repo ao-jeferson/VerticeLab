@@ -1,0 +1,88 @@
+{
+  "containers": [
+    {
+      "Names": [
+        "/web"
+      ],
+      "State": "running",
+      "Labels": {
+        "com.docker.compose.project": "blog"
+      },
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/mnt/disco2/apps/blog"
+        }
+      ]
+    },
+    {
+      "Names": [
+        "/api"
+      ],
+      "State": "exited",
+      "Labels": {},
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/mnt/disco2/apps/api"
+        }
+      ]
+    },
+    {
+      "Names": [
+        "/loja"
+      ],
+      "State": "running",
+      "Labels": {},
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/srv/stacks/loja"
+        }
+      ]
+    },
+    {
+      "Names": [
+        "/outro"
+      ],
+      "State": "running",
+      "Labels": {},
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/mnt/disco3/x"
+        }
+      ]
+    }
+  ],
+  "dispositivos": "1\t/srv/stacks\n2\t/mnt/disco2/apps/blog\n2\t/mnt/disco2/apps/api\n3\t/mnt/disco3/x\n",
+  "saida": {
+    "target": "/srv/stacks",
+    "items": [
+      {
+        "path": "/mnt/disco2/apps/api",
+        "target": "/srv/stacks/api",
+        "busy": false,
+        "apps": [
+          "api"
+        ]
+      },
+      {
+        "path": "/mnt/disco2/apps/blog",
+        "target": "/srv/stacks/blog",
+        "busy": true,
+        "apps": [
+          "blog"
+        ]
+      },
+      {
+        "path": "/mnt/disco3/x",
+        "target": "/srv/stacks/x",
+        "busy": true,
+        "apps": [
+          "outro"
+        ]
+      }
+    ]
+  }
+}
