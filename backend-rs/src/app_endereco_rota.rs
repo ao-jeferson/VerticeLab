@@ -4,7 +4,7 @@
 
 use crate::app_alcance::{alcance_do_host, decisao, problema_do_container, Entradas};
 use crate::host_servicos::get_bruto;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -74,6 +74,67 @@ pub async fn checa(
         direto: exposicao_direta(cfg),
         codigo_final,
     })
+}
+
+/// Identificador desta execução do backend Rust (o painel compara a prova de alcance com ele).
+pub fn boot_id() -> &'static str {
+    static BOOT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    BOOT.get_or_init(|| {
+        let agora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        format!("{}-{agora}", std::process::id())
+    })
+}
+
+/// Endereço do Traefik: TRAEFIK_API_URL, com o mesmo padrão do Python.
+pub fn traefik_url() -> String {
+    std::env::var("TRAEFIK_API_URL").unwrap_or_else(|_| "http://verticelab-traefik:8080".into())
+}
+
+/// Domínio do app pelos rótulos do compose, na ordem do YAML (como o dict do Python). Vazio se não há.
+pub fn host_do_compose(compose: &str, nome: &str) -> String {
+    let Ok(raiz) = serde_yaml_ng::from_str::<Value>(compose) else { return String::new() };
+    let Some(servico) = raiz.get("services").and_then(|s| s.get(nome)).filter(|s| s.is_object()) else {
+        return String::new();
+    };
+    let rotulos: Vec<String> = match servico.get("labels") {
+        Some(Value::Object(mapa)) => mapa
+            .iter()
+            .map(|(k, v)| match v {
+                Value::String(t) => format!("{k}={t}"),
+                outro => format!("{k}={}", outro.as_str().map(String::from).unwrap_or_else(|| outro.to_string())),
+            })
+            .collect(),
+        Some(Value::Array(lista)) => lista.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+        _ => Vec::new(),
+    };
+    crate::app_endereco::host_de(&rotulos)
+}
+
+/// Lê o compose do app. Ausente: Ok(None). Ilegível (não é UTF-8, sem permissão): Err, que vira 500
+/// como a exceção não tratada do Python. Antes de olhar o domínio, como no Python.
+pub fn le_compose(caminho: &std::path::Path) -> Result<Option<String>, ()> {
+    if !caminho.exists() {
+        return Ok(None);
+    }
+    std::fs::read_to_string(caminho).map(Some).map_err(|_| ())
+}
+
+/// O que a rota faz com o compose, antes da checagem: Err = 500; Ok(None) = state none; Ok(Some(host)) = checa.
+pub fn passo_do_compose(lido: Result<Option<String>, ()>, dominio: &str, nome: &str) -> Result<Option<String>, ()> {
+    let texto = lido?;
+    let host = match texto {
+        Some(t) => host_do_compose(&t, nome),
+        None => String::new(),
+    };
+    if dominio.is_empty() || host.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(host))
+}
+
+/// Corpo da prova de alcance (GET /.well-known/verticelab): o identificador desta execução.
+pub fn prova_de_alcance() -> Value {
+    json!({"boot_id": boot_id()})
 }
 
 #[cfg(test)]
@@ -208,5 +269,55 @@ mod testes {
         unsafe { std::env::set_var("VERTICELAB_DATABASE_URL", "postgres://postgres@127.0.0.1:1/postgres") };
         assert!(crate::credenciais::ler_config().await.is_err());
         unsafe { std::env::set_var("VERTICELAB_DATABASE_URL", url) };
+    }
+
+    /// Domínio pelo compose: a mesma saída do app_address.host_of com o app_options do Python.
+    #[test]
+    fn host_do_compose_bate_com_o_python() {
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/host_compose_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for caso in f["casos"].as_array().unwrap() {
+            let obtido = host_do_compose(caso["compose"].as_str().unwrap(), caso["nome"].as_str().unwrap());
+            if Value::from(obtido.clone()) != caso["resultado"] {
+                falhas.push(format!("{}: obtido {obtido:?}, esperado {}", caso["titulo"], caso["resultado"]));
+            }
+        }
+        assert!(falhas.is_empty(), "host do compose diferente do Python:\n{}", falhas.join("\n"));
+    }
+
+    /// Compose ausente, inválido, ilegível e domínio vazio: a mesma saída do app_public_address do Python.
+    #[test]
+    fn compose_sem_host_bate_com_o_python() {
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/app_endereco_compose_casos.json")).unwrap();
+        let dir = std::env::temp_dir().join(format!("vl-compose-{}", std::process::id()));
+        let mut falhas = Vec::new();
+        for caso in f["casos"].as_array().unwrap() {
+            let _ = std::fs::remove_dir_all(&dir);
+            let pasta = dir.join("App").join("meuapp");
+            let caminho = pasta.join("docker-compose.yml");
+            if let Some(hex) = caso["conteudo_hex"].as_str() {
+                std::fs::create_dir_all(&pasta).unwrap();
+                let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+                std::fs::write(&caminho, bytes).unwrap();
+            }
+            let dominio = caso["dominio"].as_str().unwrap();
+            let obtido = passo_do_compose(le_compose(&caminho), dominio, "meuapp");
+            let esperado = &caso["resultado"];
+            let ok = match (obtido.clone(), esperado.get("erro")) {
+                (Err(()), Some(_)) => true,
+                (Ok(None), None) => esperado["resposta"]["state"] == "none",
+                _ => false,
+            };
+            if !ok {
+                falhas.push(format!("{}: obtido {obtido:?}, esperado {esperado}", caso["titulo"]));
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(falhas.is_empty(), "compose diferente do Python:\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn prova_de_alcance_devolve_o_boot_desta_execucao() {
+        assert_eq!(prova_de_alcance()["boot_id"], json!(boot_id()));
     }
 }

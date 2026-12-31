@@ -58,6 +58,7 @@ export const SETTINGS_SECTIONS = [
     { title: 'Servidor', words: 'nome hostname fuso horário pacotes sistema atualizar host' },
     { title: 'Atualizar o VerticeLab', words: 'versão release atualizar painel notas versão changelog' },
     { title: 'Servidores ligados', words: 'komodo servidores host remoto' },
+    { title: 'Terminal dos hosts da tailnet', words: 'tailscale tailnet terminal ssh host chave sessão' },
     { title: 'Registro de ações', words: 'auditoria histórico ações' },
   ] },
   { id: 'armazenamento', icon: HardDrive, admin: true, items: [

@@ -1,0 +1,352 @@
+{
+  "logs": [
+    {
+      "nome": "journal e containers ordenados, nome pelo Docker",
+      "linhas": [
+        "5000\t/var/log/journal",
+        "300\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-json.log",
+        "900\tbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-json.log",
+        "100\tcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc-json.log",
+        "lixo",
+        "x\t/var/log/journal",
+        "10\t/outro-json.log.bak"
+      ],
+      "containers": [
+        {
+          "Id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "Names": [
+            "/web"
+          ]
+        },
+        {
+          "Id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "Names": [
+            "/banco"
+          ]
+        }
+      ],
+      "resultado": {
+        "journal": 5000,
+        "containers": [
+          {
+            "nome": "banco",
+            "tamanho": 900
+          },
+          {
+            "nome": "web",
+            "tamanho": 300
+          },
+          {
+            "nome": "cccccccccccc",
+            "tamanho": 100
+          }
+        ],
+        "total_containers": 1300
+      }
+    },
+    {
+      "nome": "sem journal nem containers",
+      "linhas": [],
+      "containers": [],
+      "resultado": {
+        "journal": 0,
+        "containers": [],
+        "total_containers": 0
+      }
+    },
+    {
+      "nome": "mais de quinze containers: corta a lista, soma todos",
+      "linhas": [
+        "1000\t0000000000000000000000000000000000000000000000000000000000000000-json.log",
+        "999\t0000000000000000000000000000000000000000000000000000000000000001-json.log",
+        "998\t0000000000000000000000000000000000000000000000000000000000000002-json.log",
+        "997\t0000000000000000000000000000000000000000000000000000000000000003-json.log",
+        "996\t0000000000000000000000000000000000000000000000000000000000000004-json.log",
+        "995\t0000000000000000000000000000000000000000000000000000000000000005-json.log",
+        "994\t0000000000000000000000000000000000000000000000000000000000000006-json.log",
+        "993\t0000000000000000000000000000000000000000000000000000000000000007-json.log",
+        "992\t0000000000000000000000000000000000000000000000000000000000000008-json.log",
+        "991\t0000000000000000000000000000000000000000000000000000000000000009-json.log",
+        "990\t0000000000000000000000000000000000000000000000000000000000000010-json.log",
+        "989\t0000000000000000000000000000000000000000000000000000000000000011-json.log",
+        "988\t0000000000000000000000000000000000000000000000000000000000000012-json.log",
+        "987\t0000000000000000000000000000000000000000000000000000000000000013-json.log",
+        "986\t0000000000000000000000000000000000000000000000000000000000000014-json.log",
+        "985\t0000000000000000000000000000000000000000000000000000000000000015-json.log",
+        "984\t0000000000000000000000000000000000000000000000000000000000000016-json.log",
+        "983\t0000000000000000000000000000000000000000000000000000000000000017-json.log",
+        "982\t0000000000000000000000000000000000000000000000000000000000000018-json.log",
+        "981\t0000000000000000000000000000000000000000000000000000000000000019-json.log"
+      ],
+      "containers": [],
+      "resultado": {
+        "journal": 0,
+        "containers": [
+          {
+            "nome": "000000000000",
+            "tamanho": 1000
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 999
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 998
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 997
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 996
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 995
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 994
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 993
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 992
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 991
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 990
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 989
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 988
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 987
+          },
+          {
+            "nome": "000000000000",
+            "tamanho": 986
+          }
+        ],
+        "total_containers": 19810
+      }
+    }
+  ],
+  "limpeza": [
+    {
+      "nome": "quatro itens com valores",
+      "itens": {
+        "journal": {
+          "saida": "bytes=12345\ncount=3\n"
+        },
+        "apt": {
+          "saida": "bytes=0\ncount=0\n"
+        },
+        "tmp": {
+          "saida": "item=900 /tmp/velho grande.bin\nitem=100 /var/tmp/x\nbytes=1000\ncount=2\n"
+        },
+        "docker": {
+          "uso": {
+            "total": 999,
+            "leftovers": {
+              "count": 2,
+              "size": 300
+            },
+            "unused": [],
+            "cache": 700
+          }
+        }
+      },
+      "resultado": [
+        {
+          "id": "journal",
+          "title": "Logs antigos do sistema",
+          "detail": "Logs do systemd com mais de 14 dias. Logs dos containers e dos apps não entram.",
+          "bytes": 12345,
+          "count": 3,
+          "sample": [],
+          "error": ""
+        },
+        {
+          "id": "apt",
+          "title": "Cache de pacotes do apt",
+          "detail": "Pacotes baixados para instalação que já foram instalados. Não remove programa algum.",
+          "bytes": 0,
+          "count": 0,
+          "sample": [],
+          "error": ""
+        },
+        {
+          "id": "tmp",
+          "title": "Arquivos temporários antigos",
+          "detail": "Arquivos em /tmp e /var/tmp sem mudança nem leitura há mais de 10 dias.",
+          "bytes": 1000,
+          "count": 2,
+          "sample": [
+            {
+              "size": 900,
+              "path": "/tmp/velho grande.bin"
+            },
+            {
+              "size": 100,
+              "path": "/var/tmp/x"
+            }
+          ],
+          "error": ""
+        },
+        {
+          "id": "docker",
+          "title": "Cache de build e imagens sem nome do Docker",
+          "detail": "Só camadas que nenhum container usa. Volumes e containers não são tocados.",
+          "bytes": 1000,
+          "count": 2,
+          "sample": [],
+          "error": ""
+        }
+      ]
+    },
+    {
+      "nome": "um item falha e os outros seguem",
+      "itens": {
+        "journal": {
+          "erro": "O servidor não respondeu a tempo."
+        },
+        "apt": {
+          "saida": "bytes=50\ncount=1\n"
+        },
+        "tmp": {
+          "saida": "bytes=0\ncount=0\n"
+        },
+        "docker": {
+          "erro": "Não foi possível ler o espaço usado pelo Docker."
+        }
+      },
+      "resultado": [
+        {
+          "id": "journal",
+          "title": "Logs antigos do sistema",
+          "detail": "Logs do systemd com mais de 14 dias. Logs dos containers e dos apps não entram.",
+          "bytes": 0,
+          "count": 0,
+          "sample": [],
+          "error": "O servidor não respondeu a tempo."
+        },
+        {
+          "id": "apt",
+          "title": "Cache de pacotes do apt",
+          "detail": "Pacotes baixados para instalação que já foram instalados. Não remove programa algum.",
+          "bytes": 50,
+          "count": 1,
+          "sample": [],
+          "error": ""
+        },
+        {
+          "id": "tmp",
+          "title": "Arquivos temporários antigos",
+          "detail": "Arquivos em /tmp e /var/tmp sem mudança nem leitura há mais de 10 dias.",
+          "bytes": 0,
+          "count": 0,
+          "sample": [],
+          "error": ""
+        },
+        {
+          "id": "docker",
+          "title": "Cache de build e imagens sem nome do Docker",
+          "detail": "Só camadas que nenhum container usa. Volumes e containers não são tocados.",
+          "bytes": 0,
+          "count": 0,
+          "sample": [],
+          "error": "Não foi possível ler o espaço usado pelo Docker."
+        }
+      ]
+    },
+    {
+      "nome": "saída estranha vira zero",
+      "itens": {
+        "journal": {
+          "saida": "bytes=x\ncount=-1\noutra=1\n"
+        },
+        "apt": {
+          "saida": ""
+        },
+        "tmp": {
+          "saida": "item=x /tmp/a\nitem=5\nbytes=5\ncount=1\n"
+        },
+        "docker": {
+          "uso": {
+            "total": 0,
+            "leftovers": {
+              "count": 0,
+              "size": 0
+            },
+            "unused": [],
+            "cache": 0
+          }
+        }
+      },
+      "resultado": [
+        {
+          "id": "journal",
+          "title": "Logs antigos do sistema",
+          "detail": "Logs do systemd com mais de 14 dias. Logs dos containers e dos apps não entram.",
+          "bytes": 0,
+          "count": 0,
+          "sample": [],
+          "error": ""
+        },
+        {
+          "id": "apt",
+          "title": "Cache de pacotes do apt",
+          "detail": "Pacotes baixados para instalação que já foram instalados. Não remove programa algum.",
+          "bytes": 0,
+          "count": 0,
+          "sample": [],
+          "error": ""
+        },
+        {
+          "id": "tmp",
+          "title": "Arquivos temporários antigos",
+          "detail": "Arquivos em /tmp e /var/tmp sem mudança nem leitura há mais de 10 dias.",
+          "bytes": 5,
+          "count": 1,
+          "sample": [
+            {
+              "size": 5,
+              "path": ""
+            }
+          ],
+          "error": ""
+        },
+        {
+          "id": "docker",
+          "title": "Cache de build e imagens sem nome do Docker",
+          "detail": "Só camadas que nenhum container usa. Volumes e containers não são tocados.",
+          "bytes": 0,
+          "count": 0,
+          "sample": [],
+          "error": ""
+        }
+      ]
+    }
+  ],
+  "scripts": {
+    "journal": "find /var/log/journal -type f -name '*@*.journal*' -mtime +14 -printf '%s\\n' 2>/dev/null | awk '{ s += $1; n++ } END { print \"bytes=\" s + 0; print \"count=\" n + 0 }'",
+    "apt": "find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -printf '%s\\n' 2>/dev/null | awk '{ s += $1; n++ } END { print \"bytes=\" s + 0; print \"count=\" n + 0 }'",
+    "tmp": "find /tmp /var/tmp -xdev -type f -mtime +10 -atime +10 -not -path '*/systemd-private-*' -printf '%s %p\\n' 2>/dev/null | sort -rn | awk '{ s += $1; n++; if (n <= 20) print \"item=\" $0 } END { print \"bytes=\" s + 0; print \"count=\" n + 0 }'"
+  }
+}

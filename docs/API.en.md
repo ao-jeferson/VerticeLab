@@ -10,7 +10,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/.well-known/verticelab` | Address Check | Python |
+| GET | `/.well-known/verticelab` | Address Check | Python (Rust port pending parity) |
 
 ## activity history / histórico de atividades
 
@@ -41,10 +41,10 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/alerts` | Get Alerts | Python |
 | POST | `/api/alerts/delete` | Delete Alerts | Python |
-| GET | `/api/alerts/history` | Get Alert History | Python |
-| PUT | `/api/alerts/mute` | Mute Alerts | Python |
-| GET | `/api/alerts/settings` | Get Alert Settings | Python |
-| PUT | `/api/alerts/settings` | Update Alert Settings | Python |
+| GET | `/api/alerts/history` | Get Alert History | Rust (parity proven) |
+| PUT | `/api/alerts/mute` | Mute Alerts | Rust (parity proven) |
+| GET | `/api/alerts/settings` | Get Alert Settings | Rust (parity proven) |
+| PUT | `/api/alerts/settings` | Update Alert Settings | Rust (parity proven) |
 
 ## app backups / cópias dos apps
 
@@ -88,9 +88,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/apps/{app_id}/route` | Set App Route | Python |
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
-| GET | `/api/apps/{name}/address` | App Public Address | Python |
+| GET | `/api/apps/{name}/address` | App Public Address | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/compose` | App Compose Text | Python (Rust port pending parity) |
-| GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Python |
+| GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/diff` | App Diff | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
@@ -98,7 +98,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
 | GET | `/api/apps/{name}/options` | App Install Options | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
-| GET | `/api/apps/{name}/usage` | App Usage | Python |
+| GET | `/api/apps/{name}/usage` | App Usage | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/versions` | App Versions | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 
@@ -278,7 +278,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/host/admin` | Host Admin State | Python |
 | GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (parity proven) |
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Python (Rust port pending parity) |
-| GET | `/api/host/cleanup` | Host Cleanup Preview | Python |
+| GET | `/api/host/cleanup` | Host Cleanup Preview | Python (Rust port pending parity) |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |
 | GET | `/api/host/conferencias` | Host Checks | Python (Rust port pending parity) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
@@ -288,7 +288,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/host/docker/clean` | Host Docker Clean | Python |
 | PUT | `/api/host/hostname` | Host Set Hostname | Python |
 | GET | `/api/host/logs` | Host Logs | Python (Rust port pending parity) |
-| GET | `/api/host/logs-tamanho` | Host Logs Size | Python |
+| GET | `/api/host/logs-tamanho` | Host Logs Size | Python (Rust port pending parity) |
 | GET | `/api/host/networks` | List Networks | Python (Rust port pending parity) |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Python |
 | GET | `/api/host/panel-update` | Panel Update State | Python |
@@ -359,11 +359,11 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/notifications/channels` | Notify Channels | Python |
-| PUT | `/api/notifications/channels/{channel}` | Notify Update | Python |
+| GET | `/api/notifications/channels` | Notify Channels | Rust (parity proven) |
+| PUT | `/api/notifications/channels/{channel}` | Notify Update | Rust (parity proven) |
 | GET | `/api/notifications/push/key` | Notify Push Key | Python |
 | POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python |
-| POST | `/api/notifications/test/{channel}` | Notify Test | Python |
+| POST | `/api/notifications/test/{channel}` | Notify Test | Python (Rust port pending parity) |
 
 ## OpenAPI schema / esquema OpenAPI
 
@@ -439,6 +439,17 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/system` | Get System Metrics | Rust (parity proven) |
 | GET | `/api/system/sensors` | Get System Sensors | Rust (parity proven) |
+
+## Tailscale host terminal / terminal de hosts Tailscale
+
+| Method | Route | Summary | Backend today |
+|---|---|---|---|
+| GET | `/api/tailscale/hosts` | Tailnet hosts / Hosts da tailnet | Rust (parity proven) |
+| PUT | `/api/tailscale/hosts/{id}/ssh` | Configure host SSH / Configurar SSH do host | Rust (parity proven) |
+| DELETE | `/api/tailscale/key` | Remove panel SSH key / Remover chave SSH do painel | Rust (parity proven) |
+| PUT | `/api/tailscale/key` | Save panel SSH key / Guardar chave SSH do painel | Rust (parity proven) |
+| POST | `/api/tailscale/key/generate` | Generate panel SSH key / Gerar chave SSH do painel | Rust (parity proven) |
+| GET | `/api/tailscale/sessions` | Terminal sessions / Sessões do terminal | Rust (parity proven) |
 
 ## to-do items / tarefas
 

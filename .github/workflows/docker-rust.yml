@@ -50,14 +50,14 @@ jobs:
           echo "VERTICELAB_CI_APPS=$d.git" >> "$GITHUB_ENV"
           echo "VERTICELAB_CI_CLONE=$d" >> "$GITHUB_ENV"
       - name: Sobe Postgres, painel Python e backend Rust
-        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-ntfy-falso verticelab-mqtt-falso
       - name: Espera o Rust responder
         run: |
           for i in $(seq 1 90); do
             if curl -fs http://127.0.0.1:8100/api/health >/dev/null 2>&1; then exit 0; fi
             sleep 2
           done
-          echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml --profile rust logs --tail 200; exit 1
+          echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust logs --tail 200; exit 1
       - name: Testes de integração da listagem de Arquivos (auxiliar real)
         env:
           VERTICELAB_EXIGIR_DOCKER: "1"
@@ -157,13 +157,17 @@ jobs:
             -v /opt/vl-teste:/dados busybox sleep 1800
       - name: Semeia histórico falso do infra (env-history) no volume de dados
         run: |
-          docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml --profile rust exec -T verticelab-ui sh -c '
+          docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust exec -T verticelab-ui sh -c '
             d=/var/lib/verticelab/env-history
             mkdir -p "$d"
             printf "TESTE_PUBLICO=antes\nTESTE_SECRET=segredo-falso-ci-r7-nao-usar\nSO_ANTES=1\n" > "$d/civersao1.env"
             printf "TESTE_PUBLICO=depois\nTESTE_SECRET=segredo-falso-ci-r7-outro\nSO_DEPOIS=2\n" > "$d/civersao2.env"
             printf "%s" "{\"current\":\"civersao2\",\"versions\":[{\"id\":\"civersao1\",\"at\":\"2026-01-01T10:00:00+0000\",\"actor\":\"ci\",\"note\":\"antes\"},{\"id\":\"civersao2\",\"at\":\"2026-01-01T11:00:00+0000\",\"actor\":\"ci\",\"note\":\"depois\"}]}" > "$d/index.json"
           '
+      - name: "Semeia alertas no histórico para a paridade ([R5])"
+        run: |
+          # Três linhas: ativa, encerrada e oculta. O histórico é do Python; o Rust lê o mesmo arquivo.
+          docker exec verticelab-ui python3 -c "import sqlite3; db = sqlite3.connect('/var/lib/verticelab/history.db'); cols = 'key, kind, app, text, started, ended, notified, hidden'; db.execute('INSERT INTO alerts (' + cols + ') VALUES (?,?,?,?,?,?,?,?)', ('paridade-ativo', 'disk', 'paridade', 'Disco em 90% (teste)', 1798700000, None, 1, 0)); db.execute('INSERT INTO alerts (' + cols + ') VALUES (?,?,?,?,?,?,?,?)', ('paridade-encerrado', 'memory', 'paridade', 'Memória alta (teste)', 1798600000, 1798600900, 1, 0)); db.execute('INSERT INTO alerts (' + cols + ') VALUES (?,?,?,?,?,?,?,?)', ('paridade-oculto', 'temp', 'paridade', 'Temperatura (teste oculto)', 1798500000, None, 0, 1)); db.commit(); print('alertas de teste semeados')"
       - name: "Paridade HTTP: Python direto contra Rust na frente, rota a rota"
         env:
           VERTICELAB_PARIDADE_USUARIO: admin
@@ -178,8 +182,16 @@ jobs:
           sudo ln -sfn /etc /srv/stacks/paridade-teste/link-fora
           printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-a.txt >/dev/null
           printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-b.txt >/dev/null
+          set +e
           python3 scripts/paridade-http.py \
-            --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100
+            --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100 2>&1 | tee /tmp/paridade.log
+          codigo=${PIPESTATUS[0]}
+          # Anotação do CI com cada divergência, para ler sem abrir o log inteiro.
+          grep -E '^(FALHA|obs )' /tmp/paridade.log | while IFS= read -r linha; do
+            echo "::error title=Paridade HTTP::$linha"
+          done
+          set -e
+          test "$codigo" = "0"
           # Swagger protegido: sem sessão fecha, com sessão de admin abre.
           codigo=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8100/api/docs)
           echo "GET /api/docs sem sessão: $codigo"; test "$codigo" = "401"
@@ -199,7 +211,7 @@ jobs:
           PY
       - name: Logs em caso de falha
         if: failure()
-        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml --profile rust logs --tail 300
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust logs --tail 300
       - name: Derruba o compose
         if: always()
-        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml --profile rust down -v
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust down -v

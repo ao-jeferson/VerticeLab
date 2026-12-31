@@ -1,0 +1,40 @@
+{
+  "casos": [
+    {
+      "titulo": "rótulos em mapa",
+      "nome": "meuapp",
+      "compose": "services:\n  meuapp:\n    image: x\n    labels:\n      traefik.http.routers.meuapp.rule: \"Host(`app.exemplo.com`)\"\n",
+      "resultado": "app.exemplo.com"
+    },
+    {
+      "titulo": "rótulos em lista",
+      "nome": "meuapp",
+      "compose": "services:\n  meuapp:\n    image: x\n    labels:\n      - \"traefik.enable=true\"\n      - \"traefik.http.routers.meuapp.rule=Host(`lista.exemplo.com`)\"\n",
+      "resultado": "lista.exemplo.com"
+    },
+    {
+      "titulo": "duas rotas, vale a primeira",
+      "nome": "meuapp",
+      "compose": "services:\n  meuapp:\n    image: x\n    labels:\n      traefik.http.routers.a.rule: \"Host(`primeiro.exemplo.com`)\"\n      traefik.http.routers.b.rule: \"Host(`segundo.exemplo.com`)\"\n",
+      "resultado": "primeiro.exemplo.com"
+    },
+    {
+      "titulo": "regra sem Host",
+      "nome": "meuapp",
+      "compose": "services:\n  meuapp:\n    image: x\n    labels:\n      traefik.http.routers.meuapp.rule: \"PathPrefix(`/x`)\"\n",
+      "resultado": ""
+    },
+    {
+      "titulo": "serviço sem rótulos",
+      "nome": "meuapp",
+      "compose": "services:\n  meuapp:\n    image: x\n",
+      "resultado": ""
+    },
+    {
+      "titulo": "serviço com outro nome",
+      "nome": "meuapp",
+      "compose": "services:\n  outro:\n    image: x\n    labels:\n      traefik.http.routers.outro.rule: \"Host(`outro.exemplo.com`)\"\n",
+      "resultado": ""
+    }
+  ]
+}

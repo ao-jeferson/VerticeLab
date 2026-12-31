@@ -1,0 +1,56 @@
+{
+  "casos": [
+    {
+      "titulo": "compose ausente",
+      "conteudo_hex": null,
+      "dominio": "exemplo.com",
+      "resultado": {
+        "resposta": {
+          "state": "none",
+          "url": "",
+          "message": ""
+        }
+      }
+    },
+    {
+      "titulo": "yaml inválido",
+      "conteudo_hex": "73657276696365733a205b0a",
+      "dominio": "exemplo.com",
+      "resultado": {
+        "resposta": {
+          "state": "none",
+          "url": "",
+          "message": ""
+        }
+      }
+    },
+    {
+      "titulo": "compose sem serviço do app",
+      "conteudo_hex": "73657276696365733a0a20206f7574726f3a0a20202020696d6167653a20780a",
+      "dominio": "exemplo.com",
+      "resultado": {
+        "resposta": {
+          "state": "none",
+          "url": "",
+          "message": ""
+        }
+      }
+    },
+    {
+      "titulo": "ilegível em UTF-8",
+      "conteudo_hex": "73657276696365733a0a20206d65756170703a0a20202020696d6167653a20fffe0a",
+      "dominio": "exemplo.com",
+      "resultado": {
+        "erro": "UnicodeDecodeError"
+      }
+    },
+    {
+      "titulo": "sem domínio, nada é lido",
+      "conteudo_hex": "fffe",
+      "dominio": "",
+      "resultado": {
+        "erro": "UnicodeDecodeError"
+      }
+    }
+  ]
+}

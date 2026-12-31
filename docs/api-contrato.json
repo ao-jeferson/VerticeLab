@@ -736,6 +736,45 @@
         "title": "HomeLayoutGroup",
         "type": "object"
       },
+      "HomeLayoutHome": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HomeLayoutItem"
+            },
+            "maxItems": 400,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "HomeLayoutHome",
+        "type": "object"
+      },
+      "HomeLayoutItem": {
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "maxLength": 20,
+            "title": "Kind",
+            "type": "string"
+          },
+          "span": {
+            "default": 1,
+            "title": "Span",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "key"
+        ],
+        "title": "HomeLayoutItem",
+        "type": "object"
+      },
       "HomeLayoutSave": {
         "properties": {
           "groups": {
@@ -745,6 +784,16 @@
             "maxItems": 20,
             "title": "Groups",
             "type": "array"
+          },
+          "home": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeLayoutHome"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "order": {
             "items": {
@@ -2549,7 +2598,7 @@
     },
     "/.well-known/verticelab": {
       "get": {
-        "description": "**English:** Reads verticelab. Backend today: Python.\n\n**Português:** Lê verticelab. Backend hoje: Python.\n\nProva de que um domínio chega a este servidor: o Traefik entrega aqui este caminho, em qualquer domínio.",
+        "description": "**English:** Reads verticelab. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê verticelab. Backend hoje: Python (porte Rust aguardando paridade).\n\nProva de que um domínio chega a este servidor: o Traefik entrega aqui este caminho, em qualquer domínio.",
         "operationId": "address_check__well_known_verticelab_get",
         "responses": {
           "200": {
@@ -2565,7 +2614,7 @@
         "tags": [
           ".well-known"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/activity": {
@@ -3068,7 +3117,7 @@
     },
     "/api/alerts/history": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Python.\n\n**Português:** Lê histórico. Backend hoje: Python.",
+        "description": "**English:** Reads history. Backend today: Rust (parity proven).\n\n**Português:** Lê histórico. Backend hoje: Rust (paridade provada).",
         "operationId": "get_alert_history_api_alerts_history_get",
         "parameters": [
           {
@@ -3135,12 +3184,12 @@
         "tags": [
           "alerts"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/alerts/mute": {
       "put": {
-        "description": "**English:** Replaces or updates alerts. Backend today: Python.\n\n**Português:** Substitui ou atualiza alertas. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates alerts. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza alertas. Backend hoje: Rust (paridade provada).",
         "operationId": "mute_alerts_api_alerts_mute_put",
         "requestBody": {
           "content": {
@@ -3187,12 +3236,12 @@
         "tags": [
           "alerts"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/alerts/settings": {
       "get": {
-        "description": "**English:** Reads alerts. Backend today: Python.\n\n**Português:** Lê alertas. Backend hoje: Python.",
+        "description": "**English:** Reads alerts. Backend today: Rust (parity proven).\n\n**Português:** Lê alertas. Backend hoje: Rust (paridade provada).",
         "operationId": "get_alert_settings_api_alerts_settings_get",
         "responses": {
           "200": {
@@ -3219,10 +3268,10 @@
         "tags": [
           "alerts"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       },
       "put": {
-        "description": "**English:** Replaces or updates alerts. Backend today: Python.\n\n**Português:** Substitui ou atualiza alertas. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates alerts. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza alertas. Backend hoje: Rust (paridade provada).",
         "operationId": "update_alert_settings_api_alerts_settings_put",
         "requestBody": {
           "content": {
@@ -3269,7 +3318,7 @@
         "tags": [
           "alerts"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/app-backups": {
@@ -4725,7 +4774,7 @@
     },
     "/api/apps/{name}/address": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nTesta o endereço do app no domínio. state: none, ok, wrong (com o motivo em message) ou unknown.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nTesta o endereço do app no domínio. state: none, ok, wrong (com o motivo em message) ou unknown.",
         "operationId": "app_public_address_api_apps__name__address_get",
         "parameters": [
           {
@@ -4773,7 +4822,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/compose": {
@@ -4831,7 +4880,7 @@
     },
     "/api/apps/{name}/diagnosis": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nPor que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nPor que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada.",
         "operationId": "app_diagnosis_view_api_apps__name__diagnosis_get",
         "parameters": [
           {
@@ -4879,7 +4928,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/diagnostico": {
@@ -5309,7 +5358,7 @@
     },
     "/api/apps/{name}/usage": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "app_usage_api_apps__name__usage_get",
         "parameters": [
           {
@@ -5357,7 +5406,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/versions": {
@@ -9112,7 +9161,7 @@
     },
     "/api/host/cleanup": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "host_cleanup_preview_api_host_cleanup_get",
         "responses": {
           "200": {
@@ -9139,7 +9188,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/cleanup/run": {
@@ -9543,7 +9592,7 @@
     },
     "/api/host/logs-tamanho": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "host_logs_size_api_host_logs_tamanho_get",
         "responses": {
           "200": {
@@ -9570,7 +9619,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/networks": {
@@ -11288,7 +11337,7 @@
     },
     "/api/notifications/channels": {
       "get": {
-        "description": "**English:** Reads notifications. Backend today: Python.\n\n**Português:** Lê notificações. Backend hoje: Python.",
+        "description": "**English:** Reads notifications. Backend today: Rust (parity proven).\n\n**Português:** Lê notificações. Backend hoje: Rust (paridade provada).",
         "operationId": "notify_channels_api_notifications_channels_get",
         "responses": {
           "200": {
@@ -11315,12 +11364,12 @@
         "tags": [
           "notifications"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/notifications/channels/{channel}": {
       "put": {
-        "description": "**English:** Replaces or updates notifications. Backend today: Python.\n\n**Português:** Substitui ou atualiza notificações. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates notifications. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza notificações. Backend hoje: Rust (paridade provada).",
         "operationId": "notify_update_api_notifications_channels__channel__put",
         "parameters": [
           {
@@ -11378,7 +11427,7 @@
         "tags": [
           "notifications"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/notifications/push/key": {
@@ -11469,7 +11518,7 @@
     },
     "/api/notifications/test/{channel}": {
       "post": {
-        "description": "**English:** Creates or runs notifications. Backend today: Python.\n\n**Português:** Cria ou executa notificações. Backend hoje: Python.",
+        "description": "**English:** Creates or runs notifications. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa notificações. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "notify_test_api_notifications_test__channel__post",
         "parameters": [
           {
@@ -11517,7 +11566,7 @@
         "tags": [
           "notifications"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/openapi.json": {
@@ -12626,6 +12675,252 @@
         "summary": "Get System Sensors",
         "tags": [
           "system"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/hosts": {
+      "get": {
+        "description": "**English:** Reads Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Lê terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nLists peers reported by the local Tailscale daemon and the panel SSH key status. Admin only. / Lista os peers informados pelo daemon local do Tailscale e a situação da chave SSH do painel. Só administrador.",
+        "responses": {
+          "200": {
+            "description": "Tailnet hosts and key status / Hosts da tailnet e situação da chave"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Tailnet hosts / Hosts da tailnet",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/hosts/{id}/ssh": {
+      "put": {
+        "description": "**English:** Replaces or updates Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nSets the SSH user and port for a current tailnet peer. The destination address always comes from Tailscale status. / Define usuário e porta SSH de um peer atual da tailnet. O endereço de destino sempre vem do estado do Tailscale.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "port": {
+                    "maximum": 65535,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "user": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "user",
+                  "port"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved / Salvo"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Configure host SSH / Configurar SSH do host",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/key": {
+      "delete": {
+        "description": "**English:** Removes Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Remove terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nRemoves the stored private and public key after panel-password confirmation. / Remove a chave privada e a pública guardadas após confirmar a senha do painel.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Key status / Situação da chave"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Remove panel SSH key / Remover chave SSH do painel",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      },
+      "put": {
+        "description": "**English:** Replaces or updates Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nStores an unencrypted private key after panel-password confirmation. The key is never returned. / Guarda uma chave privada sem senha após confirmar a senha do painel. A chave nunca é devolvida.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password",
+                  "key"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Public key and fingerprint / Chave pública e impressão digital"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Save panel SSH key / Guardar chave SSH do painel",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/key/generate": {
+      "post": {
+        "description": "**English:** Creates or runs Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nGenerates an Ed25519 key in the panel data volume after panel-password confirmation. / Gera uma chave Ed25519 no volume de dados do painel após confirmar a senha do painel.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Public key and fingerprint / Chave pública e impressão digital"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Generate panel SSH key / Gerar chave SSH do painel",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/sessions": {
+      "get": {
+        "description": "**English:** Reads Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Lê terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nActive and recent terminal sessions, without commands or output. Admin only. / Sessões ativas e recentes do terminal, sem comandos nem saída. Só administrador.",
+        "responses": {
+          "200": {
+            "description": "Active and recent sessions / Sessões ativas e recentes"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Terminal sessions / Sessões do terminal",
+        "tags": [
+          "tailscale"
         ],
         "x-verticelab-backend": "liberadas"
       }
@@ -14902,6 +15197,10 @@
     {
       "description": "system status / estado do sistema",
       "name": "system"
+    },
+    {
+      "description": "Tailscale host terminal / terminal de hosts Tailscale",
+      "name": "tailscale"
     },
     {
       "description": "to-do items / tarefas",
