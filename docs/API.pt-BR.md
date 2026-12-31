@@ -486,20 +486,20 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/widgets` | Widgets List | Rust (paridade provada) |
-| POST | `/api/widgets` | Widgets Create | Python (porte Rust aguardando paridade) |
-| PUT | `/api/widgets/order` | Widgets Order | Python (porte Rust aguardando paridade) |
+| POST | `/api/widgets` | Widgets Create | Rust (paridade provada) |
+| PUT | `/api/widgets/order` | Widgets Order | Rust (paridade provada) |
 | GET | `/api/widgets/places` | Widgets Places | Rust (paridade provada) |
-| DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/calendar` | Widgets Calendar | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/feed` | Widgets Feed | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/github` | Widgets Github | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Python (porte Rust aguardando paridade) |
+| PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/minecraft` | Widgets Minecraft | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Python (porte Rust aguardando paridade) |
-| PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Python (porte Rust aguardando paridade) |
+| PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Rust (paridade provada) |
+| PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/rates` | Widgets Rates | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Python (porte Rust aguardando paridade) |
-| PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Python (porte Rust aguardando paridade) |
+| PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Rust (paridade provada) |
+| PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/trello` | Widgets Trello | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/uptime-kuma` | Widgets Uptime Kuma | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/vikunja` | Widgets Vikunja | Rust (paridade provada) |

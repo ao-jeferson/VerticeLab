@@ -292,6 +292,38 @@
     [
       "DELETE",
       "/api/wallpapers/{}"
+    ],
+    [
+      "POST",
+      "/api/widgets"
+    ],
+    [
+      "PUT",
+      "/api/widgets/order"
+    ],
+    [
+      "DELETE",
+      "/api/widgets/{}"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/height"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/note"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/place"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/span"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/tasks"
     ]
   ],
   "pendentes": [
@@ -394,38 +426,6 @@
     [
       "GET",
       "/api/setup/tunnel"
-    ],
-    [
-      "POST",
-      "/api/widgets"
-    ],
-    [
-      "PUT",
-      "/api/widgets/order"
-    ],
-    [
-      "DELETE",
-      "/api/widgets/{}"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/height"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/note"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/place"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/span"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/tasks"
     ],
     [
       "GET",
