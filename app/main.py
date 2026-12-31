@@ -82,6 +82,7 @@ import host_net
 import network_diagram
 import image_ref
 import infra_apply
+import panel_routes
 import panel_update
 import release_notes
 import komodo_setup
@@ -3626,8 +3627,16 @@ def set_app_protection(app_id: str, req: ProtectionRequest, request: Request):
     return _patch_app(app_id, change, "Proteção de acesso alterada", f"feat(traefik): proteção de {app_id} ({actor['username']})", deploy=True)
 
 
+class RouteItem(BaseModel):
+    subdomain: str = ""
+    primary: bool = False
+    port: Optional[int] = None
+    https: bool = False
+
+
 class RouteRequest(BaseModel):
     subdomain: str = ""
+    routes: list[RouteItem] = []
     accept_data_loss: bool = False
 
 
@@ -3646,6 +3655,48 @@ def _other_app_services(app_id: str) -> list[dict]:
     return services
 
 
+class PanelRoutesRequest(BaseModel):
+    extras: list[str] = []
+
+
+@app.get("/api/panel/routes")
+async def panel_routes_state(request: Request):
+    """Rotas do painel: esperadas (principal + extras persistidas) x ativas no Traefik [C18]."""
+    _require_admin(request)
+    try:
+        extras = panel_routes.parse_extras(admin_sync.read_setting(panel_routes.ENV_KEY), DOMAIN)
+    except ValueError:
+        extras = []
+    routers = []
+    if DOMAIN:
+        try:
+            async with httpx.AsyncClient(timeout=3.0) as client:
+                resp = await client.get(f"{TRAEFIK_API_URL}/api/http/routers")
+                routers = resp.json() if resp.status_code == 200 else []
+        except Exception:
+            routers = []
+    return {"domain": DOMAIN, "extras": extras, "routes": panel_routes.diagnose(DOMAIN, extras, routers)}
+
+
+@app.post("/api/panel/routes")
+def set_panel_routes(req: PanelRoutesRequest, request: Request):
+    """Salva as rotas extras do painel na configuração persistida e regenera o overlay [C18].
+    Vale na próxima recriação/atualização do painel; a rota principal não muda."""
+    actor = _require_admin(request)
+    if not DOMAIN:
+        raise HTTPException(status_code=409, detail="Este servidor não tem domínio.")
+    try:
+        extras = panel_routes.parse_extras(",".join(req.extras), DOMAIN)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    admin_sync._update_env({panel_routes.ENV_KEY: ",".join(extras)})
+    infra_apply.panel_routes_overlay()
+    _log_activity("sistema", f"Rotas extras do painel: {', '.join(extras) or 'nenhuma'} ({actor['username']})")
+    return {"status": "ok", "extras": extras,
+            "hosts": panel_routes.expected_hosts(DOMAIN, extras),
+            "message": "Rotas salvas. Elas entram na próxima recriação ou atualização do painel."}
+
+
 @app.get("/api/apps/{app_id}/route")
 def app_route_state(app_id: str, request: Request):
     """Endereço atual do app no domínio, para a tela de detalhe. available: false sem rota com domínio."""
@@ -3658,8 +3709,10 @@ def app_route_state(app_id: str, request: Request):
     host = app_address.host_of(app_options.labels_of(service)) if service and DOMAIN else ""
     risk = _version_risk(app_id, "HEAD", _container_exists(app_id))
     if not host:
-        return {"available": False, "domain": DOMAIN, "host": "", "subdomain": "", "data_risk": risk}
-    return {"available": True, "domain": DOMAIN, "host": host, "subdomain": host.removesuffix(f".{DOMAIN}"), "data_risk": risk}
+        return {"available": False, "domain": DOMAIN, "host": "", "subdomain": "", "routes": [], "data_risk": risk}
+    routes = app_route.parse_routes((service or {}).get("labels") or [], app_id, DOMAIN)
+    return {"available": True, "domain": DOMAIN, "host": host, "subdomain": host.removesuffix(f".{DOMAIN}"),
+            "routes": routes, "data_risk": risk}
 
 
 @app.post("/api/apps/{app_id}/route")
@@ -3669,20 +3722,32 @@ def set_app_route(app_id: str, req: RouteRequest, request: Request):
     if not DOMAIN:
         raise HTTPException(status_code=409, detail="Este servidor não tem domínio. O app abre pelo IP e pela porta.")
     try:
-        host = f"{app_route.subdomain(req.subdomain)}.{DOMAIN}"
+        items = [r.model_dump() for r in req.routes]
+        if not items:  # caminho antigo, uma rota: preserva porta e HTTPS atuais
+            path0 = REPO_DIR / APPS_DIR / app_id / "docker-compose.yml"
+            current = []
+            if path0.exists():
+                svc0 = app_protection.routed_service(yaml.safe_load(path0.read_text(encoding="utf-8")) or {}, app_id)
+                current = app_route.parse_routes((svc0 or {}).get("labels") or [], app_id, DOMAIN)
+            keep = current[0] if current else {}
+            items = [{"subdomain": req.subdomain, "primary": True,
+                      "port": keep.get("port"), "https": keep.get("https", False)}]
+        routes = app_route.normalize_routes(items, DOMAIN)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    host = routes[0]["host"]
     _app_repo_ready(app_id)
     if not (REPO_DIR / APPS_DIR / app_id / "docker-compose.yml").exists():
         raise HTTPException(status_code=404, detail="Este app não está no repositório de apps.")
-    problem = app_route.conflict(_other_app_services(app_id), host)
-    if problem:
-        raise HTTPException(status_code=409, detail=problem)
+    for route in routes:
+        problem = app_route.conflict(_other_app_services(app_id), route["host"])
+        if problem:
+            raise HTTPException(status_code=409, detail=problem)
     _check_data_risk(app_id, "HEAD", req.accept_data_loss)  # O deploy recria o container.
     return _patch_app(
         app_id,
-        lambda labels, direct: app_route.with_host(labels, app_id, host),
-        f"Endereço de {app_id} alterado para {host}",
+        lambda labels, direct: app_route.with_routes(labels, app_id, routes, direct),
+        f"Endereços de {app_id} alterados para {', '.join(r['host'] for r in routes)}",
         f"feat(traefik): endereço de {app_id} via VerticeLab ({actor['username']})",
         deploy=True,
     )

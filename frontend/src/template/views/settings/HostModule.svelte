@@ -18,6 +18,7 @@
   import LogsSizeModule from './LogsSizeModule.svelte';
   import ChecksModule from './ChecksModule.svelte';
   import ServersModule from './ServersModule.svelte';
+  import PanelRoutesModule from './PanelRoutesModule.svelte';
   import SettingsBlock from './SettingsBlock.svelte';
   import Collapsible from '../../../components/Collapsible.svelte';
   import { countBadge } from '../../../lib/collapse.js';
@@ -335,7 +336,7 @@
 
   {#if part === 'armazenamento'}<ChecksModule />{/if}
 
-  {#if part === 'servidor'}<ServersModule />{/if}
+  {#if part === 'servidor'}<ServersModule /><PanelRoutesModule />{/if}
 
   {#if part === 'servidor'}<ReleaseNotesModule />{/if}
 

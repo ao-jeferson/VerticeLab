@@ -21,6 +21,7 @@ import httpx
 
 import admin_sync
 import host_net
+import panel_routes
 
 UI_CONTAINER = "verticelab-ui"
 CLOUDFLARED_CONTAINER = "verticelab-cloudflared"
@@ -149,10 +150,23 @@ def _authelia_on() -> bool | None:
         return None
 
 
+def panel_routes_overlay() -> list[str]:
+    """Overlay das rotas extras do painel [C18], regenerado da configuração persistida.
+    Sem extras (ou sem domínio), volta vazio e o compose fica como antes."""
+    try:
+        domain = admin_sync.read_setting("DOMAIN") or ""
+        extras = panel_routes.parse_extras(admin_sync.read_setting(panel_routes.ENV_KEY), domain)
+        return [panel_routes.OVERLAY] if panel_routes.write_overlay(infra_dir(), domain, extras) else []
+    except Exception:
+        return []
+
+
 def compose_cmd(*args: str) -> list[str]:
     """docker compose com os arquivos do modo salvo no .env: túnel, direto ou só por IP (sem domínio)."""
     infra = infra_dir()
     files = ["-f", str(infra / "docker-compose.yml")]
+    for nome in panel_routes_overlay():
+        files += ["-f", str(infra / nome)]
     for nome in compose_overlays():
         files += ["-f", str(infra / nome)]
     # Rota do painel pelo domínio: só com SSO ligado, domínio real, Authelia na cadeia e segredo.
