@@ -1,0 +1,329 @@
+[
+  {
+    "compose": "services:\n  meuapp:\n    image: nginx:1.27\n",
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [],
+      "reason": "Repositório GitOps ainda não sincronizado. Configure GIT_REPO_URL e GITHUB_TOKEN.",
+      "state": "unknown"
+    },
+    "imagens": {
+      "meuapp": "nginx:1.27"
+    },
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": false,
+    "titulo": "sem repositório sincronizado"
+  },
+  {
+    "compose": null,
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [],
+      "reason": "Este app não tem pasta no repositório.",
+      "state": "unknown"
+    },
+    "imagens": null,
+    "implantando": false,
+    "pasta": false,
+    "sincronizado": true,
+    "titulo": "app sem pasta no repositório"
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: nginx:1.27\n",
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [],
+      "reason": "Deploy em andamento. A comparação volta quando ele terminar.",
+      "state": "deploying"
+    },
+    "imagens": {
+      "meuapp": "nginx:1.27"
+    },
+    "implantando": true,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "deploy em andamento"
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: nginx:1.27\n",
+    "containers": [],
+    "drift": {
+      "items": [],
+      "reason": "Nenhum container com este nome foi encontrado no Docker.",
+      "state": "unknown"
+    },
+    "imagens": {
+      "meuapp": "nginx:1.27"
+    },
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "sem container com o nome"
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: nginx:1.27\n",
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [],
+      "reason": "",
+      "state": "ok"
+    },
+    "imagens": {
+      "meuapp": "nginx:1.27"
+    },
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "imagem igual e rodando"
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: nginx:1.27\n",
+    "containers": [
+      {
+        "image": "nginx:1.25",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [
+        {
+          "field": "imagem",
+          "git": "nginx:1.27",
+          "running": "nginx:1.25"
+        }
+      ],
+      "reason": "",
+      "state": "drift"
+    },
+    "imagens": {
+      "meuapp": "nginx:1.27"
+    },
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "imagem diferente"
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: nginx:1.27\n",
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "exited"
+      }
+    ],
+    "drift": {
+      "items": [
+        {
+          "field": "estado",
+          "git": "running",
+          "running": "exited"
+        }
+      ],
+      "reason": "",
+      "state": "drift"
+    },
+    "imagens": {
+      "meuapp": "nginx:1.27"
+    },
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "container parado"
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: nginx:1.27\n",
+    "containers": [
+      {
+        "image": "nginx:1.25",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "exited"
+      }
+    ],
+    "drift": {
+      "items": [
+        {
+          "field": "imagem",
+          "git": "nginx:1.27",
+          "running": "nginx:1.25"
+        },
+        {
+          "field": "estado",
+          "git": "running",
+          "running": "exited"
+        }
+      ],
+      "reason": "",
+      "state": "drift"
+    },
+    "imagens": {
+      "meuapp": "nginx:1.27"
+    },
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "imagem diferente e parado"
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: docker.io/library/nginx:1.27\n",
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [],
+      "reason": "",
+      "state": "ok"
+    },
+    "imagens": {
+      "meuapp": "docker.io/library/nginx:1.27"
+    },
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "prefixo docker.io/library é o mesmo"
+  },
+  {
+    "compose": "services:\n  outro:\n    image: redis:7\n",
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [
+        {
+          "field": "imagem",
+          "git": "redis:7",
+          "running": "nginx:1.27"
+        }
+      ],
+      "reason": "",
+      "state": "drift"
+    },
+    "imagens": {
+      "outro": "redis:7"
+    },
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "serviço principal some do compose"
+  },
+  {
+    "compose": "services:\n  web:\n    image: nginx:1.27\n",
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [],
+      "reason": "",
+      "state": "ok"
+    },
+    "imagens": {
+      "web": "nginx:1.27"
+    },
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "um só serviço com outro nome vale"
+  },
+  {
+    "compose": "name: x\n",
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [],
+      "reason": "",
+      "state": "unknown"
+    },
+    "imagens": {},
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "compose sem serviços"
+  },
+  {
+    "compose": "services: [\n",
+    "containers": [
+      {
+        "image": "nginx:1.27",
+        "name": "meuapp",
+        "project": "meuapp",
+        "service": "meuapp",
+        "status": "running"
+      }
+    ],
+    "drift": {
+      "items": [],
+      "reason": "Não foi possível ler o docker-compose.yml do app.",
+      "state": "unknown"
+    },
+    "imagens": null,
+    "implantando": false,
+    "pasta": true,
+    "sincronizado": true,
+    "titulo": "compose que não é YAML válido"
+  }
+]
