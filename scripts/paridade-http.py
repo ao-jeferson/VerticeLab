@@ -329,6 +329,10 @@ def compara_dav(python_base, rust_base):
         else:
             igual = s_py == s_rs and c_py == c_rs
         print(f"{'ok  ' if igual else 'FALHA'} dav {metodo} {caminho} ({usuario or 'sem credencial'}): {s_py}/{s_rs}")
+        if not igual and metodo != "HEAD":
+            # Diagnóstico: trecho dos dois corpos (o corpo não traz senha).
+            print(f"     py: {c_py[:200]!r}")
+            print(f"     rs: {c_rs[:200]!r}")
         ok = ok and igual
     return ok
 
