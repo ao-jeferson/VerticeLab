@@ -287,7 +287,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/host/docker` | Host Docker Usage | Python |
 | POST | `/api/host/docker/clean` | Host Docker Clean | Python |
 | PUT | `/api/host/hostname` | Host Set Hostname | Python |
-| GET | `/api/host/logs` | Host Logs | Python |
+| GET | `/api/host/logs` | Host Logs | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/logs-tamanho` | Host Logs Size | Python |
 | GET | `/api/host/networks` | List Networks | Python |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Python |
@@ -296,7 +296,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/host/panel-update/install` | Panel Update Install | Python |
 | POST | `/api/host/power` | Host Power | Python |
 | GET | `/api/host/release-notes` | Release Notes View | Python (porte Rust aguardando paridade) |
-| GET | `/api/host/services` | Host Services | Python |
+| GET | `/api/host/services` | Host Services | Python (porte Rust aguardando paridade) |
 | POST | `/api/host/services/restart` | Host Restart Service | Python |
 | GET | `/api/host/storage` | Host Storage View | Python |
 | PUT | `/api/host/timezone` | Host Set Timezone | Python |

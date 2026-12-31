@@ -9479,7 +9479,7 @@
     },
     "/api/host/logs": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "host_logs_api_host_logs_get",
         "parameters": [
           {
@@ -9538,7 +9538,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/logs-tamanho": {
@@ -9859,7 +9859,7 @@
     },
     "/api/host/services": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "host_services_api_host_services_get",
         "responses": {
           "200": {
@@ -9886,7 +9886,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/services/restart": {
