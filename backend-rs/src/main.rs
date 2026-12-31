@@ -53,6 +53,7 @@ mod publish;
 mod shortcuts;
 mod system;
 mod host_servicos;
+use host_servicos as rotas_host_servicos;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
@@ -175,6 +176,7 @@ async fn main() {
         .route("/api/containers", get(list_containers))
         .route("/api/host/volumes", get(host_volumes_view))
         .route("/api/disks/smart", get(disks_smart))
+        .route("/api/host/services", get(host_services))
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
@@ -466,6 +468,32 @@ async fn system_metrics(State(st): State<AppState>) -> impl IntoResponse {
 async fn host_volumes_view() -> Response {
     let mountinfo = std::fs::read_to_string(PathBuf::from(env_or("HOST_PROC", "/proc")).join("1/mountinfo")).unwrap_or_default();
     Json(json!({"volumes": rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))})).into_response()
+}
+
+/// Igual a GET /api/host/services do Python: systemctl no host pelo auxiliar, com a mesma ordem e as mesmas travas.
+async fn host_services() -> Response {
+    const DOCKER: &str = "Não foi possível acessar o servidor pelo Docker. Veja os logs do verticelab-ui.";
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, DOCKER),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, DOCKER),
+    };
+    let cfg = auxiliar_host::configura_host(rotas_host_servicos::SCRIPT_SERVICOS, &[]);
+    match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(30)).await {
+        Ok(s) if s.codigo == 0 => {
+            Json(json!({"services": host_servicos::servicos(&s.stdout, host_servicos::NAO_REINICIAR)})).into_response()
+        }
+        Ok(s) => {
+            let ultima = s.stderr.trim().lines().last().unwrap_or("").to_string();
+            let detalhe = if ultima.is_empty() { format!("O comando terminou com código {}.", s.codigo) } else { ultima };
+            err(StatusCode::BAD_GATEWAY, detalhe)
+        }
+        Err(e) if e.starts_with("não terminou") => err(StatusCode::BAD_GATEWAY, "O servidor não respondeu a tempo."),
+        Err(_) => err(StatusCode::BAD_GATEWAY, DOCKER),
+    }
 }
 
 /// Igual a /api/disks/smart do Python: a leitura de cada disco pelo auxiliar, com as mudanças gravadas no histórico.

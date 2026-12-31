@@ -41,6 +41,8 @@ EXIGIDAS = [
 # isso fica só observada até o porte do sistema bater campo a campo.
 OBSERVADAS = [
     "/api/system",
+    # [R6] serviços do host pelo auxiliar: relata sem reprovar até o CI provar.
+    "/api/host/services",
 ]
 
 # [R2] Leituras de widgets: rotas com :id, comparadas com widget semeado.

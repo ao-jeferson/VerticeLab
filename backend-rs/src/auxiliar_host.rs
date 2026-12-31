@@ -69,7 +69,8 @@ fn monta_config(imagem: &str, cfg: &Value) -> Config<String> {
         cap_add: texto_lista(&cfg["cap_add"]),
         devices: Some(devices),
         binds: Some(binds),
-        privileged: Some(false),
+        privileged: Some(cfg["privileged"].as_bool().unwrap_or(false)),
+        pid_mode: cfg["pid_mode"].as_str().map(String::from),
         ..Default::default()
     };
     let mut labels = HashMap::new();
@@ -181,6 +182,33 @@ pub fn configura_uso(montagens: &[String]) -> Value {
         "volumes": {"/": {"bind": "/host", "mode": "ro"}},
         "pid_mode": null,
         "privileged": false,
+    })
+}
+
+/// Mesmo ENTER_HOST de app/host_admin.py: entra nos namespaces do PID 1 do host e roda `sh -c <script> sh <args>`.
+/// Igual a host_helper.run com pid_mode host, privileged e sem capacidades cortadas.
+pub fn configura_host(script: &str, args: &[String]) -> Value {
+    let mut comando = vec![
+        "-t".to_string(), "1".to_string(), "-m".to_string(), "-u".to_string(), "-i".to_string(),
+        "-n".to_string(), "--".to_string(), "sh".to_string(), "-c".to_string(), script.to_string(), "sh".to_string(),
+    ];
+    comando.extend(args.iter().cloned());
+    json!({
+        "entrypoint": ["nsenter"],
+        "command": comando,
+        "labels": {LABEL: "<dono>"},
+        "network_mode": "none",
+        "environment": {},
+        "mounts": [],
+        "tmpfs": {},
+        "read_only": true,
+        "security_opt": ["no-new-privileges"],
+        "cap_drop": [],
+        "cap_add": [],
+        "devices": [],
+        "volumes": {},
+        "pid_mode": "host",
+        "privileged": true,
     })
 }
 

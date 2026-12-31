@@ -24,6 +24,13 @@ fn divide_cinco(linha: &str) -> Vec<&str> {
     campos
 }
 
+/// Mesmo SERVICES_SCRIPT de app/host_admin.py: serviços em execução ou com falha, mais timers com falha.
+pub const SCRIPT_SERVICOS: &str = "
+LC_ALL=C systemctl list-units --type=service --state=running,failed --plain --no-legend --no-pager
+LC_ALL=C systemctl list-units --type=timer --state=failed --plain --no-legend --no-pager
+exit 0
+";
+
 /// Igual a host_admin.services: a linha do systemctl vira um serviço, depois ordenado (falhas primeiro, nome sem caixa).
 pub fn servicos(saida: &str, nao_reiniciar: &[&str]) -> Vec<Value> {
     let mut itens: Vec<Value> = Vec::new();
