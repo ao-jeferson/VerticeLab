@@ -105,6 +105,27 @@ pub fn conferir(texto: &str, app_id: &str) -> Value {
     json!({"errors": erros, "warnings": avisos})
 }
 
+/// Imagens distintas dos serviços, na ordem do arquivo (images no Python).
+pub fn imagens(texto: &str) -> Vec<String> {
+    let Ok(raiz) = serde_yaml_ng::from_str::<Value>(texto) else { return Vec::new() };
+    let mut vistas: Vec<String> = Vec::new();
+    let servicos = raiz.get("services").and_then(Value::as_object).cloned().unwrap_or_default();
+    for servico in servicos.values().filter(|s| s.is_object()) {
+        let imagem = servico.get("image");
+        if !verdadeiro(imagem) {
+            continue;
+        }
+        let texto = match imagem.unwrap() {
+            Value::String(s) => s.clone(),
+            outro => outro.to_string(),
+        };
+        if !vistas.contains(&texto) {
+            vistas.push(texto);
+        }
+    }
+    vistas
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,5 +141,15 @@ mod tests {
             }
         }
         assert!(falhas.is_empty(), "divergências:\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn imagens_batem_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/imagens_compose_casos.json")).unwrap();
+        for caso in casos {
+            let obtido: Vec<String> = imagens(caso["entrada"].as_str().unwrap());
+            let esperado: Vec<String> = serde_json::from_value(caso["esperado"].clone()).unwrap();
+            assert_eq!(obtido, esperado, "{}", caso["entrada"]);
+        }
     }
 }
