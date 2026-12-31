@@ -16,6 +16,7 @@ mod catalog;
 mod containers_view;
 mod gitops_drift;
 mod app_endereco;
+mod app_options;
 mod app_route;
 mod compose_conferencia;
 mod compose_variaveis;
