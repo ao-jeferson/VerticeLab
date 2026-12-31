@@ -115,6 +115,9 @@ OBSERVADAS = [
     "/api/host/logs?service=verticelab-ui.service&errors=true",
     # [R5] Histórico: fica observado até o CI provar com linhas de teste.
     "/api/alerts/history",
+    # [R6] Tamanho dos logs e prévia de limpeza: só leitura, observadas até o CI provar.
+    "/api/host/logs-tamanho",
+    "/api/host/cleanup",
     "/api/history",
 ]
 
@@ -175,6 +178,8 @@ VOLATEIS = {
     # chamadas. Nome, modelo, rótulo, total e estrutura continuam exatos.
     "load_1m", "cpu_percent_est", "sampled_at", "temp_c", "mem_used_gb",
     "disk_used_gb", "used_gb", "percent", "rx_bps", "tx_bps",
+    # [R6] Log cresce entre as duas chamadas: tamanho mascara, nome e ordem conferem.
+    "tamanho", "journal", "total_containers",
     "rx_total_gb", "tx_total_gb", "memory_mb", "desc", "t", "end",
 }
 

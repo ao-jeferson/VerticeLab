@@ -99,6 +99,8 @@ mod host_tuning;
 mod host_restos;
 mod host_restos_leitura;
 mod host_conferencias;
+mod host_limpeza;
+mod host_logs_tamanho;
 mod host_certificados;
 mod host_rede;
 mod cloudflare_status;
@@ -270,6 +272,8 @@ async fn main() {
         .route("/api/host/storage", get(host_storage))
         .route("/api/host/tuning", get(host_tuning))
         .route("/api/host/arquivos-orfaos", get(host_arquivos_orfaos))
+        .route("/api/host/logs-tamanho", get(host_logs_tamanho_rota))
+        .route("/api/host/cleanup", get(host_cleanup_preview_rota))
         .route("/api/host/conferencias", get(host_conferencias))
         .route("/api/host/certificados-portas", get(host_certificados_portas))
         .route("/api/cloudflare", get(cloudflare_status_rota))
@@ -663,11 +667,15 @@ async fn host_volumes_view() -> Response {
 
 /// Roda um script no host pelo auxiliar (igual a host_admin._on_host). Erro vira (status, detalhe) como no Python.
 async fn roda_no_host(script: &str, args: &[String]) -> Result<String, (StatusCode, String)> {
+    roda_no_host_prazo(script, args, 30).await
+}
+
+async fn roda_no_host_prazo(script: &str, args: &[String], prazo_s: u64) -> Result<String, (StatusCode, String)> {
     const DOCKER: &str = "Não foi possível acessar o servidor pelo Docker. Veja os logs do verticelab-ui.";
     let docker = docker::connect().map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
     let imagem = auxiliar_host::imagem_do_painel(&docker).await.map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
     let cfg = auxiliar_host::configura_host(script, args);
-    match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(30)).await {
+    match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(prazo_s)).await {
         Ok(s) if s.codigo == 0 => Ok(s.stdout),
         Ok(s) => {
             let ultima = s.stderr.trim().lines().last().unwrap_or("").to_string();
@@ -733,6 +741,58 @@ async fn host_arquivos_orfaos() -> Response {
     let linhas: Vec<String> = saida.lines().map(String::from).collect();
     let nomes = host_restos_leitura::instalados(containers.as_array().map(Vec::as_slice).unwrap_or(&[]));
     Json(host_restos::orfaos(&linhas, &nomes)).into_response()
+}
+
+/// GET /api/host/logs-tamanho do Python: journal e logs dos containers, só leitura.
+/// Falha do auxiliar vira 502 com o detalhe próprio da rota, como no Python.
+async fn host_logs_tamanho_rota() -> Response {
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return err(StatusCode::BAD_GATEWAY, format!("não consegui medir os logs: {e}")),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(e) => return err(StatusCode::BAD_GATEWAY, format!("não consegui medir os logs: {e}")),
+    };
+    let saida = match auxiliar_host::roda(&docker, &imagem, &host_logs_tamanho::configura(), Duration::from_secs(120)).await {
+        Ok(s) => s.stdout,
+        Err(e) if e.starts_with("não terminou") => {
+            return err(StatusCode::BAD_GATEWAY, "não consegui medir os logs: sh não terminou em 120 s")
+        }
+        Err(e) => return err(StatusCode::BAD_GATEWAY, format!("não consegui medir os logs: {e}")),
+    };
+    let linhas: Vec<String> = saida.lines().map(String::from).collect();
+    // Sem lista de containers, os nomes caem para o id curto, como no Python.
+    let nomes = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => host_logs_tamanho::nomes_por_id(c.as_array().map(Vec::as_slice).unwrap_or(&[])),
+        Err(_) => Default::default(),
+    };
+    Json(host_logs_tamanho::tamanhos(&linhas, &nomes)).into_response()
+}
+
+/// GET /api/host/cleanup do Python: o que cada limpeza apagaria, sem apagar nada.
+/// Um item que falhou traz o erro e não derruba os outros, como no Python.
+async fn host_cleanup_preview_rota() -> Response {
+    let mut items = Vec::new();
+    for (id, titulo, detalhe) in host_limpeza::itens() {
+        let (previa, erro) = if id == "docker" {
+            match rotas_host_servicos::df_docker().await {
+                Ok(uso) => (host_limpeza::previa_docker(&rotas_host_servicos::uso_docker(&uso)), String::new()),
+                Err(_) => (
+                    json!({"bytes": 0, "count": 0, "sample": []}),
+                    "Não foi possível ler o espaço usado pelo Docker.".to_string(),
+                ),
+            }
+        } else {
+            let script = host_limpeza::script_previa(id).unwrap_or_default();
+            match roda_no_host_prazo(&script, &[], 120).await {
+                Ok(saida) => (host_limpeza::analisa_previa(&saida), String::new()),
+                Err((_, detalhe)) => (json!({"bytes": 0, "count": 0, "sample": []}), detalhe),
+            }
+        };
+        items.push(host_limpeza::entrada(id, &titulo, &detalhe, &previa, &erro));
+    }
+    Json(json!({"items": items})).into_response()
 }
 
 /// GET /api/host/conferencias do Python. Sem o caminho do infra (VERTICELAB_HOST_INFRA) não há como conferir:

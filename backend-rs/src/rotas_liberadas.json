@@ -454,6 +454,14 @@
     [
       "POST",
       "/api/notifications/test/{}"
+    ],
+    [
+      "GET",
+      "/api/host/logs-tamanho"
+    ],
+    [
+      "GET",
+      "/api/host/cleanup"
     ]
   ],
   "soNoRust": [
