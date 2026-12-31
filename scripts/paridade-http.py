@@ -946,6 +946,8 @@ def main():
     igual, detalhe = confere_layout_inicio(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/home-layout (estado, erro e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
+    if not igual and os.environ.get("GITHUB_ACTIONS"):
+        print(f"::error title=Paridade HTTP::PUT /api/home-layout — {detalhe}")
     falhou = falhou or not igual
     igual, detalhe = confere_largura_widget(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/{{id}}/span (estado, erro e sem sessão)"
