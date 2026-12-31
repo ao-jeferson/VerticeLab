@@ -4831,7 +4831,7 @@
     },
     "/api/apps/{name}/diagnosis": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nPor que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nPor que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada.",
         "operationId": "app_diagnosis_view_api_apps__name__diagnosis_get",
         "parameters": [
           {
@@ -4879,7 +4879,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/diagnostico": {

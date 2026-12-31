@@ -422,6 +422,10 @@
     [
       "GET",
       "/api/apps/{}/usage"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diagnosis"
     ]
   ],
   "soNoRust": [

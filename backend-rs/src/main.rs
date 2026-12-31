@@ -112,6 +112,7 @@ mod app_diagnostico;
 mod app_diagnostico_leitura;
 mod app_diagnostico_sonda;
 mod app_uso;
+mod app_diagnosis_completo;
 mod app_alcance;
 mod app_endereco_rota;
 mod app_update_visao;
@@ -287,6 +288,7 @@ async fn main() {
         .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
         .route("/api/apps/:nome/address", get(app_address_rota))
         .route("/api/apps/:nome/usage", get(app_usage_rota))
+        .route("/api/apps/:nome/diagnosis", get(app_diagnosis_rota))
         .route("/.well-known/verticelab", get(alcance_de_boot_rota))
         .route("/api/apps", get(apps_lista_rota))
         .route("/api/host/networks", get(host_networks_rota))
@@ -1113,6 +1115,44 @@ async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension
 /// GET /.well-known/verticelab: prova de que um domínio chega a este servidor. Sem login e sem cache.
 async fn alcance_de_boot_rota() -> Response {
     ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(app_endereco_rota::prova_de_alcance())).into_response()
+}
+
+/// GET /api/apps/{nome}/diagnosis: por que o app não responde, só lendo Docker, porta, Traefik e atualização.
+/// Ver app_diagnosis_completo.rs. Falha ao falar com o Docker vira 502, como no Python.
+async fn app_diagnosis_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let valido = !nome.is_empty()
+        && nome.len() <= 127
+        && nome.as_bytes()[0].is_ascii_alphanumeric()
+        && nome.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    let rotas = alertas_rotas::monta(&st.http, &app_endereco_rota::traefik_url(), &st.cfg.domain)
+        .await
+        .get("routes")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let dados = std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into());
+    let estado = std::fs::read_to_string(std::path::Path::new(&dados).join("app-updates.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .unwrap_or_else(|| json!({"apps": {}}));
+    let pasta = clone_apps::caminho().join(versao_do_app::APPS_DIR);
+    let apps: Vec<String> = std::fs::read_dir(pasta)
+        .map(|entradas| {
+            entradas
+                .filter_map(|e| e.ok())
+                .filter(|e| e.path().join("docker-compose.yml").is_file())
+                .filter_map(|e| e.file_name().into_string().ok())
+                .collect()
+        })
+        .unwrap_or_default();
+    let atualizacao = app_diagnosis_completo::atualizacao_do_app(&estado, &apps, &nome);
+    match app_diagnosis_completo::diagnostico(&nome, &rotas, atualizacao).await {
+        Ok(v) => Json(v).into_response(),
+        Err(()) => err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    }
 }
 
 /// GET /api/apps/{nome}/usage: CPU, memória e rede de cada container do app, pelo socket do Docker. Ver app_uso.rs.
