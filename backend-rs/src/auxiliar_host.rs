@@ -142,7 +142,8 @@ pub async fn roda_com_entrada(docker: &Docker, imagem: &str, cfg: &Value, entrad
         .await
         .map_err(|e| format!("auxiliar não criou: {e}"))?;
     let resultado = async {
-        docker.start_container::<String>(&nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
+        // Anexa antes de iniciar, como o Python: iniciar antes fecha a entrada
+        // padrão e o comando lê um arquivo vazio, conforme o tempo do Docker.
         let mut anexo = docker
             .attach_container::<String>(
                 &nome,
@@ -150,6 +151,7 @@ pub async fn roda_com_entrada(docker: &Docker, imagem: &str, cfg: &Value, entrad
             )
             .await
             .map_err(|e| format!("auxiliar não recebeu a entrada: {e}"))?;
+        docker.start_container::<String>(&nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
         anexo.input.write_all(entrada.as_bytes()).await.map_err(|e| e.to_string())?;
         anexo.input.shutdown().await.map_err(|e| e.to_string())?;
         drop(anexo);

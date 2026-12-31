@@ -123,11 +123,13 @@ pub fn escutando_do_proc(tcp: &str, tcp6: &str) -> BTreeSet<i64> {
     portas
 }
 
-/// Lê /proc/net do host (HOST_PROC, padrão /proc). Sem leitura, nada aparece como ocupado.
+/// Lê a rede do PID 1 do host (HOST_PROC, padrão /proc), como host_net._net_file:
+/// /proc/net seria a rede deste container, não a do servidor.
+/// Sem leitura, nada aparece como ocupado.
 pub fn le_escutando() -> BTreeSet<i64> {
     let raiz = std::env::var("HOST_PROC").unwrap_or_else(|_| "/proc".into());
-    let tcp = std::fs::read_to_string(format!("{raiz}/net/tcp")).unwrap_or_default();
-    let tcp6 = std::fs::read_to_string(format!("{raiz}/net/tcp6")).unwrap_or_default();
+    let tcp = std::fs::read_to_string(format!("{raiz}/1/net/tcp")).unwrap_or_default();
+    let tcp6 = std::fs::read_to_string(format!("{raiz}/1/net/tcp6")).unwrap_or_default();
     escutando_do_proc(&tcp, &tcp6)
 }
 

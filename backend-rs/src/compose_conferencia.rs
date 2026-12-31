@@ -202,7 +202,15 @@ fn erro_de_sintaxe(texto: &str, erro: &serde_yaml_ng::Error) -> Value {
     } else if mensagem.starts_with("found incompatible YAML document") {
         "found incompatible YAML document (version 1.* is required)".into()
     } else if mensagem.contains("more than one document") {
-        let segunda = texto.lines().enumerate().filter(|(_, l)| l.trim() == "---" || l.starts_with("--- ")).nth(1).map(|(i, _)| i + 1);
+        // O segundo documento começa no --- depois do conteúdo; se o arquivo abre
+        // com ---, é o segundo --- que marca o documento a mais.
+        let marcas: Vec<usize> = texto
+            .lines()
+            .enumerate()
+            .filter(|(_, l)| l.trim() == "---" || l.starts_with("--- "))
+            .map(|(i, _)| i + 1)
+            .collect();
+        let segunda = if marcas.first() == Some(&1) { marcas.get(1).copied() } else { marcas.first().copied() };
         return problema(traduz("but found another document"), segunda);
     } else if mensagem.starts_with("found unknown escape character") {
         format!("found unknown escape character '{}'", caractere_em(texto, indice + 1))
