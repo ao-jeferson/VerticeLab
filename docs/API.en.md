@@ -41,7 +41,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/alerts` | Get Alerts | Python |
 | POST | `/api/alerts/delete` | Delete Alerts | Python |
-| GET | `/api/alerts/history` | Get Alert History | Rust (parity proven) |
+| GET | `/api/alerts/history` | Get Alert History | Python (Rust port pending parity) |
 | PUT | `/api/alerts/mute` | Mute Alerts | Python |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (parity proven) |
 | PUT | `/api/alerts/settings` | Update Alert Settings | Python |

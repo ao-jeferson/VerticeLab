@@ -3068,7 +3068,7 @@
     },
     "/api/alerts/history": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Rust (parity proven).\n\n**Português:** Lê histórico. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads history. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê histórico. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_alert_history_api_alerts_history_get",
         "parameters": [
           {
@@ -3135,7 +3135,7 @@
         "tags": [
           "alerts"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/alerts/mute": {

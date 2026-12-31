@@ -2,10 +2,6 @@
   "liberadas": [
     [
       "GET",
-      "/api/alerts/history"
-    ],
-    [
-      "GET",
       "/api/alerts/settings"
     ],
     [
@@ -89,6 +85,10 @@
     [
       "DELETE",
       "/api/widgets/{}"
+    ],
+    [
+      "GET",
+      "/api/alerts/history"
     ],
     [
       "GET",
