@@ -2,6 +2,10 @@
   "liberadas": [
     [
       "GET",
+      "/api/alerts/history"
+    ],
+    [
+      "GET",
       "/api/alerts/settings"
     ],
     [
@@ -75,6 +79,18 @@
     [
       "GET",
       "/api/widgets/{}/weather"
+    ],
+    [
+      "PUT",
+      "/api/alerts/mute"
+    ],
+    [
+      "PUT",
+      "/api/alerts/settings"
+    ],
+    [
+      "PUT",
+      "/api/notifications/channels/{}"
     ]
   ],
   "pendentes": [
@@ -85,10 +101,6 @@
     [
       "DELETE",
       "/api/widgets/{}"
-    ],
-    [
-      "GET",
-      "/api/alerts/history"
     ],
     [
       "GET",
@@ -121,18 +133,6 @@
     [
       "POST",
       "/api/widgets"
-    ],
-    [
-      "PUT",
-      "/api/alerts/mute"
-    ],
-    [
-      "PUT",
-      "/api/alerts/settings"
-    ],
-    [
-      "PUT",
-      "/api/notifications/channels/{}"
     ],
     [
       "PUT",
