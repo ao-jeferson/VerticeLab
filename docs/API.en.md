@@ -385,7 +385,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | POST | `/api/publish` | Publish App | Python (Rust port pending parity) |
-| POST | `/api/publish/preview` | Preview Publish | Python |
+| POST | `/api/publish/preview` | Preview Publish | Python (Rust port pending parity) |
 
 ## routes / rotas
 

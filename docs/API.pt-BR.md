@@ -385,7 +385,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | POST | `/api/publish` | Publish App | Python (porte Rust aguardando paridade) |
-| POST | `/api/publish/preview` | Preview Publish | Python |
+| POST | `/api/publish/preview` | Preview Publish | Python (porte Rust aguardando paridade) |
 
 ## routes / rotas
 

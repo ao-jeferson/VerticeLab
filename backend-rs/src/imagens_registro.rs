@@ -57,3 +57,19 @@ mod tests {
         }
     }
 }
+
+/// Consulta de verdade: primeiro o servidor, depois o registro (como image_state no Python).
+/// Imagem com "$" não sai daqui: o nome ainda tem variável e nada é consultado.
+pub async fn consulta(docker: &bollard::Docker, imagem: &str) -> Value {
+    if imagem.contains('$') {
+        return classifica(imagem, Resultado::ErroRede(String::new()));
+    }
+    if docker.inspect_image(imagem).await.is_ok() {
+        return classifica(imagem, Resultado::Local);
+    }
+    match docker.inspect_registry_image(imagem, None).await {
+        Ok(_) => classifica(imagem, Resultado::Registro),
+        Err(bollard::errors::Error::DockerResponseServerError { message, .. }) => classifica(imagem, Resultado::ErroApi(message)),
+        Err(_) => classifica(imagem, Resultado::ErroRede("ConnectionError".into())),
+    }
+}
