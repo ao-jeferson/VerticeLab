@@ -24,6 +24,8 @@ mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
 mod credenciais;
+mod infra_env;
+mod infra_historico;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -230,6 +232,10 @@ async fn main() {
         .route("/api/widgets/:id/trello", get(widgets_trello))
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
+        .route("/api/credentials", get(credentials_list))
+        .route("/api/env", get(env_list))
+        .route("/api/env/history", get(env_history))
+        .route("/api/env/history/compare", get(env_history_compare))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -845,6 +851,63 @@ async fn widgets_weather(State(st): State<AppState>, Extension(user): Extension<
     match weather::forecast(&st.http, lat, lon).await {
         Ok(view) => Json(view).into_response(),
         Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
+}
+
+/// Só administrador. Lista nomes, rótulos e situação de Chaves e credenciais. Nunca devolve o valor.
+async fn credentials_list(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match credenciais::ler_config().await {
+        Ok(cfg) => Json(json!({"items": credenciais::monta_itens(&cfg)})).into_response(),
+        Err(motivo) => err(StatusCode::SERVICE_UNAVAILABLE, motivo),
+    }
+}
+
+/// Só administrador. Lê o infra/.env. Segredo volta sem valor.
+async fn env_list(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    let caminho = match infra_env::caminho() {
+        Ok(c) => c,
+        Err(motivo) => return err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+    };
+    let texto = match std::fs::read_to_string(&caminho) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Não foi possível ler o infra/.env."),
+    };
+    Json(json!({"items": infra_env::lista(&infra_env::le_pares(&texto))})).into_response()
+}
+
+/// Só administrador. Lista as versões do infra/.env (sem valor). Só lê o histórico.
+async fn env_history(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match infra_historico::ler() {
+        Ok(view) => Json(view).into_response(),
+        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+    }
+}
+
+#[derive(Deserialize)]
+struct CompareQuery {
+    a: String,
+    b: String,
+}
+
+/// Só administrador. Diferença entre duas versões do infra/.env. Segredo sai mascarado.
+async fn env_history_compare(Extension(user): Extension<SessionUser>, Query(q): Query<CompareQuery>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match infra_historico::comparacao(&q.a, &q.b) {
+        Ok(view) => Json(view).into_response(),
+        Err(motivo) if motivo == "Versão não encontrada." => err(StatusCode::NOT_FOUND, motivo),
+        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
     }
 }
 

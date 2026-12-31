@@ -29,14 +29,14 @@ jobs:
       - name: Rede externa do Traefik (o compose a declara como externa)
         run: docker network create proxy || true
       - name: Sobe Postgres, painel Python e backend Rust
-        run: docker compose -f infra/docker-compose.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust
       - name: Espera o Rust responder
         run: |
           for i in $(seq 1 90); do
             if curl -fs http://127.0.0.1:8100/api/health >/dev/null 2>&1; then exit 0; fi
             sleep 2
           done
-          echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml --profile rust logs --tail 200; exit 1
+          echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml --profile rust logs --tail 200; exit 1
       - name: Health do Rust
         run: |
           curl -fs http://127.0.0.1:8100/api/health | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["backend"]=="rust", d; print("health ok:", d["backend"])'
@@ -110,10 +110,21 @@ jobs:
           # 7. Mesma sessão do administrador vale direto no Python (8000)
           c=$(codigo -b /tmp/admin.jar http://127.0.0.1:8000/api/auth/me)
           echo "me admin direto no Python: $c"; test "$c" = "200"
+      - name: Semeia histórico falso do infra (env-history) no volume de dados
+        run: |
+          docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml --profile rust exec -T verticelab-ui sh -c '
+            d=/var/lib/verticelab/env-history
+            mkdir -p "$d"
+            printf "TESTE_PUBLICO=antes\nTESTE_SECRET=segredo-falso-ci-r7-nao-usar\nSO_ANTES=1\n" > "$d/civersao1.env"
+            printf "TESTE_PUBLICO=depois\nTESTE_SECRET=segredo-falso-ci-r7-outro\nSO_DEPOIS=2\n" > "$d/civersao2.env"
+            printf "%s" "{\"current\":\"civersao2\",\"versions\":[{\"id\":\"civersao1\",\"at\":\"2026-01-01T10:00:00+0000\",\"actor\":\"ci\",\"note\":\"antes\"},{\"id\":\"civersao2\",\"at\":\"2026-01-01T11:00:00+0000\",\"actor\":\"ci\",\"note\":\"depois\"}]}" > "$d/index.json"
+          '
       - name: "Paridade HTTP: Python direto contra Rust na frente, rota a rota"
         env:
           VERTICELAB_PARIDADE_USUARIO: admin
           VERTICELAB_PARIDADE_SENHA: senha-ci-admin-12345
+          VERTICELAB_PARIDADE_USUARIO_COMUM: comum
+          VERTICELAB_PARIDADE_SENHA_COMUM: senha-ci-comum-12345
         run: |
           python3 scripts/paridade-http.py \
             --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100
@@ -136,7 +147,7 @@ jobs:
           PY
       - name: Logs em caso de falha
         if: failure()
-        run: docker compose -f infra/docker-compose.yml --profile rust logs --tail 300
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml --profile rust logs --tail 300
       - name: Derruba o compose
         if: always()
-        run: docker compose -f infra/docker-compose.yml --profile rust down -v
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml --profile rust down -v
