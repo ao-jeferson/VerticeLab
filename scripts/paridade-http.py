@@ -45,7 +45,7 @@ WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
                 "rates", "uptime-kuma", "github", "vikunja"]
 
 # [R7] Leitura de Chaves e credenciais (só GET): administrador, sem valor na resposta.
-R7_ROTAS = ["/api/credentials", "/api/env"]
+R7_ROTAS = ["/api/credentials", "/api/env", "/api/env/history"]
 # Valor falso criado só para o teste. Não pode aparecer em nenhuma resposta.
 R7_VALOR_FALSO = "segredo-falso-ci-r7-nao-usar"
 R7_NOME = "teste_paridade"

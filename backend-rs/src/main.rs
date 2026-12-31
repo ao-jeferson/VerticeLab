@@ -20,6 +20,7 @@ mod docker;
 mod networks;
 mod credenciais;
 mod infra_env;
+mod infra_historico;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -206,6 +207,7 @@ async fn main() {
         .route("/api/widgets/:id/vikunja", get(widgets_vikunja))
         .route("/api/credentials", get(credentials_list))
         .route("/api/env", get(env_list))
+        .route("/api/env/history", get(env_history))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -829,6 +831,17 @@ async fn env_list(Extension(user): Extension<SessionUser>) -> Response {
         Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Não foi possível ler o infra/.env."),
     };
     Json(json!({"items": infra_env::lista(&infra_env::le_pares(&texto))})).into_response()
+}
+
+/// Só administrador. Lista as versões do infra/.env (sem valor). Só lê o histórico.
+async fn env_history(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match infra_historico::ler() {
+        Ok(view) => Json(view).into_response(),
+        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+    }
 }
 
 async fn widgets_rates(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
