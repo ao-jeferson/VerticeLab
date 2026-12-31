@@ -3,14 +3,14 @@
   // Grade de apps com filtro por nome e estado, modo compacto e grupos (containers com nome).
   // Organizar: arrastar cards entre grupos e reordenar grupos; setas e campo Grupo servem ao teclado.
   import { onMount } from 'svelte';
-  import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FolderPlus, GripVertical, LayoutGrid, Link2, List, Pencil, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FolderPlus, Grid2x2, GripVertical, LayoutGrid, Link2, List, Pencil, Rows3, SlidersHorizontal, Trash2 } from 'lucide-svelte';
   import AppCard from './AppCard.svelte';
   import { prefs, toggleCollapsed, toggleHidden } from '../lib/prefs.js';
   import { openAppPanel } from '../template/store.js';
   import { me } from '../lib/live.js';
   import { shortcutForm } from '../template/store.js';
   import { filterApps, isHidden } from '../lib/apps.js';
-  import { resolveAppsView, withAppsView } from '../lib/apps-view.js';
+  import { APPS_LAYOUTS, APPS_SIZES, flattenSections, resolveAppsLayout, variantForMode, withAppsLayout } from '../lib/apps-view.js';
   import { addGroup, groupOf, moveGroup, nudgeGroup, nudgeInSection, placeApp, removeGroup, renameGroup, sectionsFor } from '../lib/layout.js';
   import { homeLayout, layoutError, changeLayout, loadLayout } from '../lib/home-layout.js';
   export let apps;
@@ -92,8 +92,11 @@
   onMount(loadLayout);
 
   $: compact = forceCompact;
-  // Tela Apps: cards estilo Átrio por padrão, lista se a pessoa escolher; a escolha fica salva.
-  $: view = forceCompact ? 'compact' : resolveAppsView($prefs);
+  // [C22] Layout de Apps/Início deste aparelho: modo, tamanho, campos e agrupamento.
+  $: layout = forceCompact ? { ...resolveAppsLayout($prefs), mode: 'compacto' } : resolveAppsLayout($prefs);
+  $: view = layout.mode;
+  const LAYOUT_ICONS = { atrio: Grid2x2, cards: LayoutGrid, lista: List, compacto: Rows3 };
+  const setLayout = (patch) => prefs.update((p) => withAppsLayout(p, patch));
   $: collapsed = new Set($prefs.collapsedGroups ?? []);
   // Recolher vale só fora de Organizar; em Organizar o grupo sempre aparece aberto, para receber arrasto.
   // Busca/filtro ativo reabre tudo: resultado nunca fica escondido atrás do recolhido.
@@ -102,7 +105,9 @@
   // Filtro que ficou vazio some da tela: volta para todos em vez de prender a lista vazia.
   $: if (state !== 'todos' && !count(state)) state = 'todos';
   $: allowed = new Set(filterApps(listed, query, state).map((a) => a.key));
-  $: sections = sectionsFor(listed, $homeLayout).map((s) => ({ ...s, shown: s.apps.filter((a) => allowed.has(a.key)) }));
+  $: groupedSections = sectionsFor(listed, $homeLayout).map((s) => ({ ...s, shown: s.apps.filter((a) => allowed.has(a.key)) }));
+  // [C22] Tudo junto numa seção só; em Organizar os grupos voltam, para mover entre eles.
+  $: sections = organizing || layout.grouped ? groupedSections : flattenSections(groupedSections);
   // Fora de Organizar, grupo sem app visível some; em Organizar, aparece para receber arrasto.
   $: visible = organizing ? sections : sections.filter((s) => s.shown.length);
 
@@ -172,9 +177,28 @@
   {#if $me.data?.role === 'admin'}<button type="button" class="vl-btn vl-btn-sm" on:click={() => shortcutForm.set(true)}><Link2 size={14} /> {$t('grid.newShortcut')}</button>{/if}
   {#if !forceCompact}
     <div class="view-toggle" role="group" aria-label={$t('grid.view')}>
-      <button type="button" class:active={view === 'cards'} aria-pressed={view === 'cards'} on:click={() => prefs.update((p) => withAppsView(p, 'cards'))}><LayoutGrid size={14} /> {$t('grid.viewCards')}</button>
-      <button type="button" class:active={view === 'lista'} aria-pressed={view === 'lista'} on:click={() => prefs.update((p) => withAppsView(p, 'lista'))}><List size={14} /> {$t('grid.viewList')}</button>
+      {#each APPS_LAYOUTS as mode (mode)}
+        <button type="button" class:active={view === mode} aria-pressed={view === mode} on:click={() => setLayout({ mode })}>
+          <svelte:component this={LAYOUT_ICONS[mode]} size={14} /> {$t(`grid.layout.${mode}`)}
+        </button>
+      {/each}
     </div>
+    <details class="layout-options">
+      <summary><SlidersHorizontal size={14} /> {$t('grid.layoutOptions')}</summary>
+      <div class="layout-panel vl-overlay">
+        <span class="layout-label">{$t('grid.layoutSize')}</span>
+        <div class="view-toggle" role="group" aria-label={$t('grid.layoutSize')}>
+          {#each APPS_SIZES as size (size)}
+            <button type="button" class:active={layout.size === size} aria-pressed={layout.size === size} on:click={() => setLayout({ size })}>{$t(`grid.size.${size}`)}</button>
+          {/each}
+        </div>
+        <label><input type="checkbox" checked={layout.showDomain} on:change={(e) => setLayout({ showDomain: e.currentTarget.checked })} /> {$t('grid.showDomain')}</label>
+        <label><input type="checkbox" checked={layout.showState} on:change={(e) => setLayout({ showState: e.currentTarget.checked })} /> {$t('grid.showState')}</label>
+        <label><input type="checkbox" checked={layout.showDescription} on:change={(e) => setLayout({ showDescription: e.currentTarget.checked })} /> {$t('grid.showDescription')}</label>
+        <label><input type="checkbox" checked={layout.grouped} on:change={(e) => setLayout({ grouped: e.currentTarget.checked })} /> {$t('grid.grouped')}</label>
+        <p>{$t('grid.layoutDeviceHelp')}</p>
+      </div>
+    </details>
   {/if}
 </div>
 
@@ -199,6 +223,7 @@
   {#each visible as s (s.id ?? 'sem-grupo')}
     <section class="section" class:dragging={dragGroup !== null && dragGroup === s.id} aria-label={s.name ?? $t('grid.noGroup')}
       on:dragover|preventDefault on:drop|preventDefault={() => dropOnSection(s)}>
+        {#if organizing || layout.grouped || s.name}
         <div class="section-head" role="group" aria-label={s.name ?? $t('grid.noGroup')} draggable={organizing && !!s.id}
           on:dragstart={() => (dragGroup = s.id)} on:dragend={() => (dragGroup = null)}
           on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnHeader(s)}>
@@ -223,15 +248,17 @@
             </div>
           {/if}
         </div>
+        {/if}
 
       {#if s.shown.length && !isFolded(s)}
-        <div class="grid" class:compact class:cards={view === 'cards'} class:lista={view === 'lista'} class:organizing>
+        <div class="grid mode-{view} size-{layout.size}" class:compact class:organizing>
           {#each s.shown as app, i (app.key)}
             {#if organizing}
               <div class="slot" class:dragging={dragKey === app.key} draggable="true" role="group" aria-label={`Card de ${app.name}`}
                 on:dragstart={() => (dragKey = app.key)} on:dragend={() => (dragKey = null)}
                 on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnCard(s, app.key)}>
-                <AppCard {app} {compact} variant={view === 'cards' ? 'tile' : view === 'lista' ? 'list' : ''} />
+                <AppCard {app} {compact} variant={variantForMode(view)} size={layout.size}
+                  showDomain={layout.showDomain} showState={layout.showState} showDescription={layout.showDescription} />
                 <button type="button" class="hide-app" aria-label={`Remover ${app.name} do Início`} title="Remover do Início (o app continua instalado)" on:click={() => toggleHidden(app.key)}><Trash2 size={14} /></button>
                 <div class="move">
                   <select class="vl-input" aria-label={`Grupo de ${app.name}`} value={groupOf($homeLayout, app.key) ?? ''}
@@ -247,7 +274,8 @@
               <div class="card-wrap">
                 <div class="hold" role="presentation" on:pointerdown={holdStart} on:pointerup={holdEnd} on:pointerleave={holdEnd}
                   on:pointermove={(e) => e.buttons === 0 && holdEnd()} on:click|capture={swallowAfterHold} on:contextmenu={(e) => openAppMenu(e, app)}>
-                  <AppCard {app} {compact} variant={view === 'cards' ? 'tile' : view === 'lista' ? 'list' : ''}
+                  <AppCard {app} {compact} variant={variantForMode(view)} size={layout.size}
+                    showDomain={layout.showDomain} showState={layout.showState} showDescription={layout.showDescription}
                     hidden={isHidden(app, $prefs.hidden)} onToggleHidden={() => toggleFromMenu(app)} />
                 </div>
               </div>
@@ -297,8 +325,23 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; }
   .grid.compact { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
   /* Cards estilo Átrio: duas colunas no celular, mais no desktop, sem apertar. */
-  .grid.cards { grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 12px; }
-  .grid.lista { grid-template-columns: 1fr; gap: 8px; }
+  .grid.mode-cards { grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 12px; }
+  .grid.mode-atrio { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 12px; }
+  .grid.mode-lista { grid-template-columns: 1fr; gap: 8px; }
+  .grid.mode-compacto { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 6px; }
+  .grid.mode-cards.size-pequeno { grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); }
+  .grid.mode-cards.size-grande { grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); }
+  .grid.mode-atrio.size-pequeno { grid-template-columns: repeat(auto-fill, minmax(min(116px, 100%), 1fr)); }
+  .grid.mode-atrio.size-grande { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
+  .grid.mode-compacto.size-pequeno { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
+  .grid.mode-compacto.size-grande { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+  .layout-options { position: relative; }
+  .layout-options summary { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--vl-border); border-radius: 10px; background: var(--vl-surface); color: var(--vl-text-muted); font-size: 13px; cursor: pointer; list-style: none; }
+  .layout-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; display: flex; flex-direction: column; gap: 10px; min-width: 240px; padding: 14px; border-radius: 12px; }
+  .layout-panel label { display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: 13px; cursor: pointer; }
+  .layout-panel input[type="checkbox"] { width: 18px; height: 18px; flex: none; }
+  .layout-label { font-size: 12px; font-weight: 600; color: var(--vl-text-muted); }
+  .layout-panel p { font-size: 12px; }
   /* Organizar precisa de largura para o campo Grupo não cortar o texto: uma coluna no celular. */
   .grid.organizing { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
   .view-toggle { display: inline-flex; border: 1px solid var(--vl-border); border-radius: 10px; overflow: hidden; }
@@ -323,6 +366,8 @@
   :global(.mobile-shell) .chips { order: 1; flex: 1 1 100%; }
   :global(.mobile-shell) .chip { min-height: 38px; }
   :global(.mobile-shell) .view-toggle button { min-height: 44px; }
+  :global(.mobile-shell) .layout-options summary { min-height: 44px; }
+  :global(.mobile-shell) .layout-panel label { min-height: 44px; }
   :global(.mobile-shell) .vl-icon-btn, :global(.mobile-shell) .move .vl-input { min-height: 44px; }
   :global(.mobile-shell) .vl-icon-btn { min-width: 44px; }
 </style>

@@ -113,6 +113,19 @@ ORDEM_INVERTIDA = ("/api/metrics",)
 WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
                 "rates", "uptime-kuma", "github", "vikunja"]
 
+# [R7] Leitura de Chaves e credenciais (só GET): administrador, sem valor na resposta.
+R7_ROTAS = [
+    "/api/credentials",
+    "/api/env",
+    "/api/env/history",
+    # Duas versões semeadas no CI (ids fixos, ver docker-rust.yml) e um id que não existe.
+    "/api/env/history/compare?a=civersao1&b=civersao2",
+    "/api/env/history/compare?a=naoexiste&b=civersao1",
+]
+# Valor falso criado só para o teste. Não pode aparecer em nenhuma resposta.
+R7_VALOR_FALSO = "segredo-falso-ci-r7-nao-usar"
+R7_NOME = "teste_paridade"
+
 # Campo que muda entre duas chamadas seguidas não é divergência de paridade.
 VOLATEIS = {
     "cpu", "cpu_percent", "cpuPercent", "memory", "memory_percent", "mem_percent",
@@ -145,6 +158,7 @@ def mascara(valor, contexto=""):
         if contexto == "resumo":
             return {k: mascara(v, "resumo") for k, v in valor.items()}
         return {k: ("<volátil>" if k in VOLATEIS and not (k in ("cpu", "memory", "rx", "tx", "temp", "swap", "io") and "app" in valor)
+                    else sorted(v, key=str) if k == "mounts" and isinstance(v, list)
                     else mascara(v, "series" if k == "series" else "resumo" if "app" in valor else ""))
                 for k, v in valor.items()}
     if isinstance(valor, list):
@@ -182,6 +196,17 @@ def diferencas(a, b, caminho="$"):
     return []
 
 
+def mesmo_json(a, b):
+    """Compara (status, corpo) já lidos: o JSON inteiro, sem a ordem das chaves."""
+    def le(par):
+        st, txt = par
+        try:
+            return st, json.loads(txt)
+        except (ValueError, TypeError):
+            return st, txt
+    return le(a) == le(b)
+
+
 def prova(cabecalhos, resposta_headers, caminho):
     """Sem a prova de que o Rust respondeu, a comparação não vale: o Python responderia igual.
 
@@ -195,18 +220,20 @@ def prova(cabecalhos, resposta_headers, caminho):
 
 
 class Cliente:
-    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None):
-        """Corpo cru (imagem) com o tipo dele; devolve (status, texto) como pede()."""
+    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream", exige_prova=True):
+        """Corpo cru (imagem ou JSON quebrado) com o tipo dado; devolve (status, texto) como pede()."""
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
-        req.add_header("Content-Type", "application/octet-stream")
+        req.add_header("Content-Type", tipo)
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
             with self.abridor.open(req, timeout=30) as resp:
-                prova(cabecalhos, resp.headers, caminho)
+                if exige_prova:
+                    prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            prova(cabecalhos, e.headers, caminho)
+            if exige_prova:
+                prova(cabecalhos, e.headers, caminho)
             return e.code, e.read().decode("utf-8", "replace")
 
     def __init__(self, base):
@@ -277,6 +304,487 @@ def compara(python, rust, caminho):
         return corpo_py == corpo_rs, "corpo não é JSON e difere"
     diffs = diferencas(mascara(json_py), mascara(json_rs))
     return not diffs, "; ".join(diffs)
+
+
+def sem_campos(itens, campos=("id",)):
+    """Itens de uma lista sem os campos que mudam entre as duas escritas (ids)."""
+    if isinstance(itens, list):
+        return [{k: v for k, v in item.items() if k not in campos}
+                if isinstance(item, dict) else item for item in itens]
+    return itens
+
+
+def confere_escrita(python, rust, caminho, corpo, *, caminho_lista=None,
+                    caminho_remover=None, campos_volateis=("id",), extrai=None):
+    """Compara uma escrita pelos dois lados pelo estado final, não só pela resposta.
+
+    Escreve pelo Python e depois pelo Rust (com o cabeçalho de paridade),
+    lendo caminho_lista pelo Python depois de cada uma. Remove o que criou
+    (caminho_remover recebe o id da resposta) e confere que a lista volta
+    ao estado inicial. Genérico: serve para qualquer POST com GET de conferência.
+    extrai diz onde está a lista na resposta (ex.: lambda j: j["shortcuts"]).
+    Retorna (igual, detalhe).
+    """
+    diffs = []
+    caminho_lista = caminho_lista or caminho
+    extrai = extrai or (lambda j: j)
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    _, texto = python.pede(caminho_lista)
+    antes = extrai(json.loads(texto))
+
+    st_py, txt_py = python.pede(caminho, "POST", corpo)
+    _, lista_py = python.pede(caminho_lista)
+    estado_py = sem_campos(extrai(json.loads(lista_py)), campos_volateis)
+    if st_py == 200 and caminho_remover:
+        python.pede(caminho_remover(json.loads(txt_py)), "DELETE")
+
+    st_rs, txt_rs = rust.pede(caminho, "POST", corpo, cab)
+    _, lista_rs = python.pede(caminho_lista)
+    estado_rs = sem_campos(extrai(json.loads(lista_rs)), campos_volateis)
+    if st_rs == 200 and caminho_remover:
+        rust.pede(caminho_remover(json.loads(txt_rs)), "DELETE", None, cab)
+
+    if st_py != st_rs:
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if estado_py != estado_rs:
+        diffs.append(f"estado final {estado_py} != {estado_rs}")
+    _, depois = python.pede(caminho_lista)
+    if sem_campos(extrai(json.loads(depois)), campos_volateis) != sem_campos(antes, campos_volateis):
+        diffs.append("lista não voltou ao estado inicial")
+    return not diffs, "; ".join(diffs)
+
+
+def ultima_atividade(python):
+    """Última linha do histórico de atividades, sem o horário (ts muda entre as duas escritas)."""
+    _, texto = python.pede("/api/activity?limit=1")
+    itens = json.loads(texto)["activity"]
+    return {k: v for k, v in itens[0].items() if k not in ("id", "ts")} if itens else None
+
+
+def _widget_fresco(cliente, titulo, kind="notes", place=None):
+    corpo = {"kind": kind, "title": titulo}
+    if place:
+        corpo["place"] = place
+    st, txt = cliente.pede("/api/widgets", "POST", corpo)
+    return json.loads(txt)["id"] if st == 200 else None
+
+
+def _widget_lido(python, wid):
+    _, lista = python.pede("/api/widgets")
+    item = next((w for w in json.loads(lista)["widgets"] if w["id"] == wid), None)
+    return {k: v for k, v in item.items() if k not in ("id", "updated_at", "rev_at")} if item else None
+
+
+def confere_put_widget(python, rust, nome, metodo_caminho, corpo_ok, corpo_ruim, kind="notes", place=None):
+    """PUT de widget: mesmo corpo nos dois lados, em widgets novos, e confere o widget gravado.
+
+    Cada lado começa com um widget de notas próprio (criado pelo Python), muda pelo
+    método dele, lê pelo Python e remove. Confere o estado final, o erro de valor
+    ruim e o 401 sem sessão.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+    # Mesmo título nos dois lados: cada lado roda em sequência, então o JSON inteiro é comparado.
+    wid_py = _widget_fresco(python, f"paridade-{nome}", kind, place)
+    wid_rs = _widget_fresco(python, f"paridade-{nome}", kind, place)
+    if not (wid_py and wid_rs):
+        return False, f"criar widget de teste ({kind}) falhou"
+    try:
+        antes_py = _widget_lido(python, wid_py)
+        st_py, _ = python.pede(metodo_caminho(wid_py), "PUT", corpo_ok)
+        est_py = _widget_lido(python, wid_py)
+        antes_rs = _widget_lido(python, wid_rs)
+        st_rs, _ = rust.pede(metodo_caminho(wid_rs), "PUT", corpo_ok, cab)
+        est_rs = _widget_lido(python, wid_rs)
+        if st_py != st_rs:
+            diffs.append(f"status {st_py} != {st_rs}")
+        # Sucesso de verdade: 2xx e estado mudou nos dois lados. Corpo inválido passaria sem isso.
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
+        if est_py == antes_py or est_rs == antes_rs:
+            diffs.append("corpo de sucesso não mudou o estado")
+        if est_py != est_rs:
+            diffs.append(f"estado {est_py} != {est_rs}")
+        ruim_py = python.pede(metodo_caminho(wid_py), "PUT", corpo_ruim)
+        ruim_rs = rust.pede(metodo_caminho(wid_rs), "PUT", corpo_ruim, cab)
+        if not mesmo_json(ruim_py, ruim_rs):
+            diffs.append(f"erro {ruim_py} != {ruim_rs}")
+        s_py, _ = Cliente(python.base).pede(metodo_caminho(wid_py), "PUT", corpo_ok)
+        s_rs, _ = Cliente(rust.base).pede(metodo_caminho(wid_rs), "PUT", corpo_ok, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        for wid in (wid_py, wid_rs):
+            if wid:
+                python.pede(f"/api/widgets/{wid}", "DELETE")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_ordem_widgets(python, rust):
+    """PUT /api/widgets/order: dois widgets por lado, ordem invertida, confere a ordem gravada."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    criados = []
+    diffs = []
+    try:
+        def par(cliente, tag):
+            ids = [_widget_fresco(cliente, f"ordem-{tag}-{k}") for k in ("a", "b")]
+            criados.extend(i for i in ids if i)
+            return ids
+        ids_py = par(python, "py")
+        ids_rs = par(python, "rs")
+        antes_py = [w["id"] for w in json.loads(python.pede("/api/widgets")[1])["widgets"] if w["id"] in ids_py]
+        st_py, _ = python.pede("/api/widgets/order", "PUT", {"ids": list(reversed(ids_py))})
+        ordem_py = [w["id"] for w in json.loads(python.pede("/api/widgets")[1])["widgets"] if w["id"] in ids_py]
+        st_rs, _ = rust.pede("/api/widgets/order", "PUT", {"ids": list(reversed(ids_rs))}, cab)
+        ordem_rs = [w["id"] for w in json.loads(python.pede("/api/widgets")[1])["widgets"] if w["id"] in ids_rs]
+        if st_py != st_rs:
+            diffs.append(f"status {st_py} != {st_rs}")
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"ordem de sucesso recusada: {st_py}/{st_rs}")
+        if len(ordem_py) == 2 and ordem_py == antes_py:
+            diffs.append("ordem de sucesso não mudou o estado")
+        if [ids_py.index(i) for i in ordem_py] != [ids_rs.index(i) for i in ordem_rs]:
+            diffs.append(f"ordem {ordem_py} != {ordem_rs}")
+        ruim = rust.pede("/api/widgets/order", "PUT", {"ids": ["naoexiste"]}, cab)
+        ruim_py = python.pede("/api/widgets/order", "PUT", {"ids": ["naoexiste"]})
+        if not mesmo_json(ruim_py, ruim):
+            diffs.append(f"erro {ruim_py} != {ruim}")
+    finally:
+        for wid in criados:
+            python.pede(f"/api/widgets/{wid}", "DELETE")
+    return not diffs, "; ".join(diffs)
+
+
+# Imagem PNG mínima (1 pixel): prova com arquivo real, pequeno o bastante para o CI.
+PNG_1PX = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360f8cfc0f01f0005000201a5f6c4"
+    "b10000000049454e44ae426082")
+
+
+def confere_papel_de_parede(python, rust):
+    """Papel de parede: envio, lista, arquivo, remoção e erros, pelo estado final.
+
+    Envia a mesma imagem pelos dois lados, confere a lista e o arquivo servido pelo
+    Python, remove, e compara o SVG recusado (415) e o 401 sem sessão.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    def lista(c):
+        return [{k: v for k, v in w.items() if k != "id" and k != "url"}
+                for w in json.loads(c.pede("/api/wallpapers")[1])["wallpapers"]]
+    antes = lista(python)
+    diffs = []
+    chaves = []
+    try:
+        st_py, txt_py = python.pede_bruto("/api/wallpapers?name=paridade", "POST", PNG_1PX)
+        if st_py == 200:
+            chaves.append(json.loads(txt_py)["id"])
+        meio_py = lista(python)
+        if st_py == 200:
+            python.pede(f"/api/wallpapers/{json.loads(txt_py)['id']}", "DELETE")
+        st_rs, txt_rs = rust.pede_bruto("/api/wallpapers?name=paridade", "POST", PNG_1PX, cab)
+        meio_rs = lista(python)
+        if st_rs == 200:
+            chaves.append(json.loads(txt_rs)["id"])
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"envio recusado: {st_py}/{st_rs}")
+        if meio_py == antes or meio_py != meio_rs:
+            diffs.append(f"lista após envio {meio_py} != {meio_rs}")
+        if st_rs == 200:
+            chave_rs = json.loads(txt_rs)["id"]
+            arq_py = python.pede_bruto(f"/api/wallpapers/{chave_rs}", "GET", None)
+            arq_rs = rust.pede_bruto(f"/api/wallpapers/{chave_rs}", "GET", None, cab)
+            if arq_py != arq_rs:
+                diffs.append(f"arquivo servido {arq_py[0]} != {arq_rs[0]}")
+        svg = b"<svg onload=alert(1)></svg>"
+        if python.pede_bruto("/api/wallpapers?name=x", "POST", svg) != rust.pede_bruto("/api/wallpapers?name=x", "POST", svg, cab):
+            diffs.append("erro de formato diferente")
+        s_py, _ = Cliente(python.base).pede_bruto("/api/wallpapers?name=x", "POST", PNG_1PX)
+        s_rs, _ = Cliente(rust.base).pede_bruto("/api/wallpapers?name=x", "POST", PNG_1PX, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        for chave in chaves:
+            python.pede(f"/api/wallpapers/{chave}", "DELETE")
+    depois = lista(python)
+    if depois != antes:
+        diffs.append("lista não voltou ao estado inicial")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_grupos(python, rust):
+    """Grupos: criar (com rede Docker real) e remover, pelo estado final e pelo erro.
+
+    Criar sem containers (a rede `vl-group-<nome>` é criada nos dois lados). Confere a
+    resposta inteira, a lista depois de cada escrita, o erro de nome e de container
+    protegido, e o 401 sem sessão. Remove o que criou.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    def lista(c):
+        return json.loads(c.pede("/api/groups")[1])["groups"]
+    antes = lista(python)
+    diffs = []
+    criados = []
+    try:
+        st_py, txt_py = python.pede("/api/groups", "POST", {"name": "paridade-py", "containers": []})
+        criados.append("paridade-py")
+        meio_py = lista(python)
+        st_rs, txt_rs = rust.pede("/api/groups", "POST", {"name": "paridade-rs", "containers": []}, cab)
+        criados.append("paridade-rs")
+        meio_rs = lista(python)
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"criar recusado: {st_py}/{st_rs} {txt_py[:120]} {txt_rs[:120]}")
+        else:
+            corpo_py, corpo_rs = json.loads(txt_py), json.loads(txt_rs)
+            if corpo_py["network"] != "vl-group-paridade-py" or corpo_rs["network"] != "vl-group-paridade-rs":
+                diffs.append(f"rede diferente do esperado: {corpo_py} {corpo_rs}")
+            if [corpo_py["connected"], corpo_py["failed"]] != [corpo_rs["connected"], corpo_rs["failed"]]:
+                diffs.append("containers ligados ou falhas diferentes")
+            itens_py = [{k: v for k, v in g.items() if k not in ("name", "network")} for g in meio_py if g["name"] == "paridade-py"]
+            itens_rs = [{k: v for k, v in g.items() if k not in ("name", "network")} for g in meio_rs if g["name"] == "paridade-rs"]
+            if itens_py != itens_rs or len(itens_py) != 1:
+                diffs.append(f"lista após criar {itens_py} != {itens_rs}")
+        ruim_py = python.pede("/api/groups", "POST", {"name": "X!"})
+        ruim_rs = rust.pede("/api/groups", "POST", {"name": "X!"}, cab)
+        if not mesmo_json(ruim_py, ruim_rs):
+            diffs.append(f"erro de nome {ruim_py} != {ruim_rs}")
+        prot_py = python.pede("/api/groups", "POST", {"name": "paridade-prot", "containers": ["verticelab-ui"]})
+        prot_rs = rust.pede("/api/groups", "POST", {"name": "paridade-prot", "containers": ["verticelab-ui"]}, cab)
+        if prot_py != prot_rs:
+            diffs.append(f"erro de container protegido {prot_py} != {prot_rs}")
+        s_py, _ = Cliente(python.base).pede("/api/groups", "POST", {"name": "paridade-anon", "containers": []})
+        s_rs, _ = Cliente(rust.base).pede("/api/groups", "POST", {"name": "paridade-anon", "containers": []}, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+        # Cada remoção compara a lista antes e depois do próprio DELETE: o arquivo é
+        # compartilhado, então a lista de antes já traz o grupo criado pelo outro lado.
+        antes_del_py = lista(python)
+        st_del_py, _ = python.pede("/api/groups/paridade-py", "DELETE")
+        apos_py = lista(python)
+        antes_del_rs = lista(python)
+        st_del_rs, _ = rust.pede("/api/groups/paridade-rs", "DELETE", None, cab)
+        apos_rs = lista(python)
+        criados = []
+        if (st_del_py, st_del_rs) != (200, 200):
+            diffs.append(f"remover recusado: {st_del_py}/{st_del_rs}")
+        if apos_py != [g for g in antes_del_py if g["name"] != "paridade-py"]:
+            diffs.append("lista depois de remover (Python) diferente")
+        if apos_rs != [g for g in antes_del_rs if g["name"] != "paridade-rs"]:
+            diffs.append("lista depois de remover (Rust) diferente")
+    finally:
+        for nome in criados:
+            python.pede(f"/api/groups/{nome}", "DELETE")
+    if lista(python) != antes:
+        diffs.append("lista não voltou ao estado inicial")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_todos(python, rust):
+    """Todos: POST e GET em cada lado, pelo próprio estado (arquivo no volume de dados, [R3]).
+
+    Grava a mesma lista pelos dois lados, lê de volta pelo mesmo lado, confere o
+    estado, e restaura o que havia. Erro de corpo inválido: só o status, porque
+    o texto do erro vem do FastAPI e do Axum em formatos diferentes (ressalva no PR).
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    corpo = [{"text": "paridade", "done": True}, {"text": "segunda", "done": False}]
+    ruim = [{"done": True}]
+    _, antes_py = python.pede("/api/todos")
+    _, antes_rs = rust.pede("/api/todos", "GET", None, cab)
+    diffs = []
+    try:
+        st_py, _ = python.pede("/api/todos", "POST", corpo)
+        est_py = json.loads(python.pede("/api/todos")[1])["todos"]
+        st_rs, _ = rust.pede("/api/todos", "POST", corpo, cab)
+        est_rs = json.loads(rust.pede("/api/todos", "GET", None, cab)[1])["todos"]
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
+        if est_py != corpo or est_rs != corpo:
+            diffs.append(f"estado {est_py} / {est_rs} != {corpo}")
+        erro_py = python.pede("/api/todos", "POST", ruim)
+        erro_rs = rust.pede("/api/todos", "POST", ruim, cab)
+        if not mesmo_json(erro_py, erro_rs):
+            diffs.append(f"erro diferente {erro_py} != {erro_rs}")
+        s_py, _ = Cliente(python.base).pede("/api/todos", "POST", corpo)
+        s_rs, _ = Cliente(rust.base).pede("/api/todos", "POST", corpo, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        python.pede("/api/todos", "POST", json.loads(antes_py)["todos"])
+        rust.pede("/api/todos", "POST", json.loads(antes_rs)["todos"], cab)
+    return not diffs, "; ".join(diffs)
+
+
+def confere_diagrama(python, rust):
+    """PUT /api/network/diagram: estado final pelo GET do Python, erro de IP e 401 sem sessão.
+
+    O diagrama é guardado no setup_config. Antes e depois, restaura o que estava.
+    Ids fixos, para o Python não gerar um aleatório diferente em cada lado.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    antes = json.loads(python.pede("/api/network/diagram")[1])["devices"]
+    bom = {"devices": [
+        {"id": "modem01", "name": "Modem paridade", "kind": "modem", "ip": "192.168.0.1", "x": 1.25},
+        {"id": "roteador1", "name": "Roteador paridade", "kind": "router", "parent": "modem01", "port": 3, "trunk": True},
+    ]}
+    ruim = {"devices": [{"id": "modem01", "name": "x", "ip": "999.1.1.1"}]}
+    diffs = []
+    try:
+        st_py, _ = python.pede("/api/network/diagram", "PUT", bom)
+        est_py = json.loads(python.pede("/api/network/diagram")[1])["devices"]
+        python.pede("/api/network/diagram", "PUT", {"devices": antes})
+        st_rs, _ = rust.pede("/api/network/diagram", "PUT", bom, cab)
+        est_rs = json.loads(python.pede("/api/network/diagram")[1])["devices"]
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
+        if est_py == antes:
+            diffs.append("corpo de sucesso não mudou o estado")
+        if est_py != est_rs:
+            diffs.append(f"estado {est_py} != {est_rs}")
+        if not mesmo_json(python.pede("/api/network/diagram", "PUT", ruim), rust.pede("/api/network/diagram", "PUT", ruim, cab)):
+            diffs.append("erro de IP diferente")
+        s_py, _ = Cliente(python.base).pede("/api/network/diagram", "PUT", bom)
+        s_rs, _ = Cliente(rust.base).pede("/api/network/diagram", "PUT", bom, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        python.pede("/api/network/diagram", "PUT", {"devices": antes})
+    return not diffs, "; ".join(diffs)
+
+
+def confere_json_invalido(python, rust):
+    """JSON que não se lê numa rota do Rust: o Rust repassa ao Python, e o 422 sai igual.
+
+    Não exige o cabeçalho de prova: quem respondeu foi o Python, de propósito. Nada é gravado.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    antes = json.loads(python.pede("/api/todos")[1])["todos"]
+    ruim = b'{"items": '
+    diffs = []
+    py = python.pede_bruto("/api/widgets/x/span", "PUT", ruim, tipo="application/json")
+    # Quem responde aqui é o Python (repasse), então não se exige a prova do Rust.
+    rs = rust.pede_bruto("/api/widgets/x/span", "PUT", ruim, cab, tipo="application/json", exige_prova=False)
+    if not mesmo_json(py, rs):
+        diffs.append(f"json inválido {py} != {rs}")
+    if py[0] != 422:
+        diffs.append(f"Python não recusou com 422: {py[0]}")
+    if json.loads(python.pede("/api/todos")[1])["todos"] != antes:
+        diffs.append("estado mudou com JSON inválido")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_layout_inicio(python, rust):
+    """PUT /api/home-layout: estado final (GET pelo Python), erro de nome, 401 sem sessão.
+
+    O layout é da conta do administrador. Antes e depois, restaura o que estava.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    _, texto = python.pede("/api/home-layout")
+    antes = json.loads(texto)
+    bom = {"order": ["paridade-a"], "groups": [{"id": "paridade1", "name": "Teste", "keys": ["paridade-b"]}]}
+    ruim = {"order": [], "groups": [{"id": "paridade1", "name": "x" * 41, "keys": []}]}
+    diffs = []
+    try:
+        st_py, _ = python.pede("/api/home-layout", "PUT", bom)
+        est_py = json.loads(python.pede("/api/home-layout")[1])
+        python.pede("/api/home-layout", "PUT", antes)
+        st_rs, _ = rust.pede("/api/home-layout", "PUT", bom, cab)
+        est_rs = json.loads(python.pede("/api/home-layout")[1])
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
+        if est_py != bom or est_py != est_rs:
+            diffs.append(f"estado {est_py} != {est_rs}")
+        if not mesmo_json(python.pede("/api/home-layout", "PUT", ruim), rust.pede("/api/home-layout", "PUT", ruim, cab)):
+            diffs.append("erro de nome diferente")
+        s_py, _ = Cliente(python.base).pede("/api/home-layout", "PUT", bom)
+        s_rs, _ = Cliente(rust.base).pede("/api/home-layout", "PUT", bom, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        python.pede("/api/home-layout", "PUT", antes)
+    return not diffs, "; ".join(diffs)
+
+
+def confere_largura_widget(python, rust):
+    """PUT /api/widgets/{id}/span: estado final, erro de valor e 401 sem sessão.
+
+    Cria um widget de notas pelo Python, muda a largura pelos dois lados e confere
+    o valor gravado. Depois remove o widget pelo Python.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    st, txt = python.pede("/api/widgets", "POST", {"kind": "notes", "title": "paridade-largura"})
+    if st != 200:
+        return False, f"criar widget de teste: {st}"
+    wid = json.loads(txt)["id"]
+
+    def largura():
+        _, lista = python.pede("/api/widgets")
+        return next((w.get("span") for w in json.loads(lista)["widgets"] if w["id"] == wid), None)
+
+    diffs = []
+    try:
+        st_py, _ = python.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 2})
+        valor_py = largura()
+        python.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 1})
+        st_rs, _ = rust.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 2}, cab)
+        valor_rs = largura()
+        rust.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 1}, cab)
+        if (st_py, valor_py) != (st_rs, valor_rs):
+            diffs.append(f"largura {(st_py, valor_py)} != {(st_rs, valor_rs)}")
+        ruim_py = python.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 9})
+        ruim_rs = rust.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 9}, cab)
+        if not mesmo_json(ruim_py, ruim_rs):
+            diffs.append(f"erro de largura {ruim_py} != {ruim_rs}")
+        anon = Cliente(python.base)
+        s_py, _ = anon.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 2})
+        s_rs, _ = Cliente(rust.base).pede(f"/api/widgets/{wid}/span", "PUT", {"span": 2}, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        python.pede(f"/api/widgets/{wid}", "DELETE")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_escrita_atalho(python, rust):
+    """Atalho: POST /api/shortcuts e DELETE /api/shortcuts/{id}, pelo estado final.
+
+    Também confere a linha do histórico de atividades que cada escrita grava:
+    ação e texto iguais nos dois lados (o horário e o id não entram).
+    """
+    ok, detalhe = confere_escrita(
+        python, rust, "/api/shortcuts",
+        {"name": "paridade", "url": "https://exemplo.com/paridade"},
+        caminho_remover=lambda r: f"/api/shortcuts/{r['id']}",
+        extrai=lambda j: j["shortcuts"])
+    # Mesma escrita pelos dois lados, em sequência, e a linha nova comparada.
+    corpo = {"name": "paridade-log", "url": "https://exemplo.com/log"}
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    st_py, txt_py = python.pede("/api/shortcuts", "POST", corpo)
+    linha_py = ultima_atividade(python)
+    if st_py == 200:
+        python.pede(f"/api/shortcuts/{json.loads(txt_py)['id']}", "DELETE")
+    st_rs, txt_rs = rust.pede("/api/shortcuts", "POST", corpo, cab)
+    linha_rs = ultima_atividade(python)
+    if st_rs == 200:
+        rust.pede(f"/api/shortcuts/{json.loads(txt_rs)['id']}", "DELETE", None, cab)
+    if linha_py != linha_rs:
+        ok = False
+        detalhe = "; ".join(filter(None, [detalhe, f"atividade {linha_py} != {linha_rs}"]))
+    # Erro de validação: mesmo código e mesma mensagem nos dois lados, e nada gravado.
+    ruim = {"name": "x", "url": "javascript:alert(1)"}
+    e_py = python.pede("/api/shortcuts", "POST", ruim)
+    e_rs = rust.pede("/api/shortcuts", "POST", ruim, cab)
+    if e_py != e_rs:
+        ok = False
+        detalhe = "; ".join(filter(None, [detalhe, f"erro {e_py} != {e_rs}"]))
+    # Sem sessão: 401 nos dois lados, sem gravar.
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/shortcuts", "POST", corpo)
+    s_rs, _ = anon_rs.pede("/api/shortcuts", "POST", corpo, cab)
+    if not (s_py == s_rs == 401):
+        ok = False
+        detalhe = "; ".join(filter(None, [detalhe, f"sem sessão {s_py}/{s_rs}"]))
+    return ok, detalhe
 
 
 def semeia_widgets(python):
@@ -381,6 +889,20 @@ def main():
     for cookie in python.cookies:
         rust.cookies.set_cookie(cookie)
 
+    # Usuário comum: o cookie entra nos dois lados, como o do administrador.
+    comum_py = comum_rs = None
+    usuario_comum = os.environ.get("VERTICELAB_PARIDADE_USUARIO_COMUM", "")
+    senha_comum = os.environ.get("VERTICELAB_PARIDADE_SENHA_COMUM", "")
+    if usuario_comum and senha_comum:
+        comum_py, comum_rs = Cliente(args.python), Cliente(args.rust)
+        status, _ = comum_py.pede("/api/auth/login", "POST",
+                                  {"username": usuario_comum, "password": senha_comum})
+        if status != 200:
+            print(f"login do usuário comum no Python falhou: {status}")
+            return 1
+        for cookie in comum_py.cookies:
+            comum_rs.cookies.set_cookie(cookie)
+
     caminhos_widgets, ids_semeados = semeia_widgets(python)
     falhou = caminhos_widgets is None
     if not semeia_leituras(python):
@@ -407,12 +929,71 @@ def main():
             # Anotação do CI: a divergência aparece sem abrir o log inteiro.
             print(f"::error title=Paridade HTTP::{caminho} — {detalhe}")
         falhou = falhou or not igual
+    falhou = falhou or not confere_r7(python, rust, comum_py, comum_rs)
     for caminho in OBSERVADAS + args.observar:
         igual, detalhe = compara(python, rust, caminho)
         print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
+    igual, detalhe = confere_escrita(
+        python, rust, "/api/widgets",
+        {"kind": "notes", "title": "paridade-escrita"},
+        caminho_remover=lambda r: f"/api/widgets/{r['id']}",
+        extrai=lambda j: j["widgets"])
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/widgets (estado final)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    testes_put = [
+        ("place", lambda w: f"/api/widgets/{w}/place", {"lat": -22.9, "lon": -43.2, "name": "Rio", "region": "RJ"}, {"lat": "x"}),
+        ("tasks", lambda w: f"/api/widgets/{w}/tasks", {"items": [{"id": "t1", "text": "tarefa", "done": False}]}, {"items": [{"id": "t1", "text": "x" * 500, "done": False}]}),
+        ("height", lambda w: f"/api/widgets/{w}/height", {"height": 200}, {"height": 99999}),
+        ("note", lambda w: f"/api/widgets/{w}/note", {"rev": 0, "title": "n", "text": "texto"}, {"rev": "x"}),
+    ]
+    tipos_put = {"place": ("weather", {"name": "São Paulo", "region": "SP", "lat": -23.5, "lon": -46.6}),
+                 "tasks": ("tasks", None)}
+    for nome, caminho, ok, ruim in testes_put:
+        tipo, lugar = tipos_put.get(nome, ("notes", None))
+        igual, detalhe = confere_put_widget(python, rust, nome, caminho, ok, ruim, kind=tipo, place=lugar)
+        print(f"{'ok  ' if igual else 'FALHA'} escrita PUT widget {nome} (estado, erro e sem sessão)"
+              + ("" if igual else f" — {detalhe}"))
+        falhou = falhou or not igual
+    igual, detalhe = confere_ordem_widgets(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/order (ordem, erro)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_grupos(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/groups (rede Docker, lista, erros e sem sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_todos(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST /api/todos (estado de cada lado, status de erro e sem sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_papel_de_parede(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/wallpapers (imagem real, erro e sem sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_json_invalido(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita JSON inválido (repassado ao Python, 422 igual, nada gravado)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_diagrama(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/network/diagram (estado, erro e sem sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_layout_inicio(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/home-layout (estado, erro e sem sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_largura_widget(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/{{id}}/span (estado, erro e sem sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_escrita_atalho(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/shortcuts (estado final)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
-    for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + \
+    for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + R7_ROTAS + \
             [f"/api/widgets/naoexiste/{rota}" for rota in WIDGET_ROTAS]:
         s_py, _ = anon_py.pede(caminho)
         s_rs, _ = anon_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
@@ -424,6 +1005,34 @@ def main():
     for widget_id in ids_semeados:
         python.pede(f"/api/widgets/{widget_id}", "DELETE")
     return 1 if falhou else 0
+
+
+def confere_r7(python, rust, comum_py, comum_rs):
+    """Semeia uma credencial falsa pelo Python, compara a lista do administrador e
+    a de um usuário comum (403 nos dois), e confere que o valor falso nunca aparece."""
+    status, texto = python.pede(f"/api/credentials/{R7_NOME}", "PUT",
+                                {"value": R7_VALOR_FALSO, "label": "Teste de paridade"})
+    if status != 200:
+        print(f"semear credencial de teste falhou: {status}")
+        return False
+    falhou = False
+    for caminho in R7_ROTAS:
+        igual, detalhe = compara(python, rust, caminho)
+        print(f"{'ok  ' if igual else 'FALHA'} {caminho}" + ("" if igual else f" — {detalhe}"))
+        falhou = falhou or not igual
+        if comum_py is not None:
+            igual, detalhe = compara(comum_py, comum_rs, caminho)
+            print(f"{'ok  ' if igual else 'FALHA'} {caminho} como usuário comum"
+                  + ("" if igual else f" — {detalhe}"))
+            falhou = falhou or not igual
+        # O valor falso não pode sair em nenhuma resposta: confere sem imprimir o valor.
+        _, corpo_py = python.pede(caminho)
+        _, corpo_rs = rust.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        vazou = R7_VALOR_FALSO in corpo_py or R7_VALOR_FALSO in corpo_rs
+        print(f"{'FALHA' if vazou else 'ok  '} {caminho}: valor da credencial de teste fora da resposta")
+        falhou = falhou or vazou
+    python.pede(f"/api/credentials/{R7_NOME}", "DELETE")
+    return not falhou
 
 
 if __name__ == "__main__":

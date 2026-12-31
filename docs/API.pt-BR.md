@@ -159,7 +159,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/credentials` | Credentials List | Python |
+| GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Python |
 | PUT | `/api/credentials/{name}` | Credentials Save | Python |
 | POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
@@ -209,9 +209,9 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/env` | Env List | Python |
-| GET | `/api/env/history` | Env History | Python |
-| GET | `/api/env/history/compare` | Env History Compare | Python |
+| GET | `/api/env` | Env List | Rust (paridade provada) |
+| GET | `/api/env/history` | Env History | Rust (paridade provada) |
+| GET | `/api/env/history/compare` | Env History Compare | Rust (paridade provada) |
 | POST | `/api/env/history/{direction}` | Env History Move | Python |
 | POST | `/api/env/recreate` | Env Recreate | Python |
 | PUT | `/api/env/{key}` | Env Update | Python |
@@ -249,8 +249,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/groups` | Groups List | Rust (paridade provada) |
-| POST | `/api/groups` | Groups Create | Python |
-| DELETE | `/api/groups/{name}` | Groups Delete | Python |
+| POST | `/api/groups` | Groups Create | Rust (paridade provada) |
+| DELETE | `/api/groups/{name}` | Groups Delete | Rust (paridade provada) |
 
 ## health / health
 
@@ -269,7 +269,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/home-layout` | Home Layout Get | Rust (paridade provada) |
-| PUT | `/api/home-layout` | Home Layout Put | Python |
+| PUT | `/api/home-layout` | Home Layout Put | Rust (paridade provada) |
 
 ## host / servidor
 
@@ -353,7 +353,7 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/network` | Get Network Info | Rust (paridade provada) |
 | GET | `/api/network/diagram` | Get Network Diagram | Rust (paridade provada) |
-| PUT | `/api/network/diagram` | Put Network Diagram | Python |
+| PUT | `/api/network/diagram` | Put Network Diagram | Rust (paridade provada) |
 
 ## notifications / notificações
 
@@ -430,8 +430,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/shortcuts` | List Shortcuts | Rust (paridade provada) |
-| POST | `/api/shortcuts` | Create Shortcut | Python (porte Rust aguardando paridade) |
-| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Python (porte Rust aguardando paridade) |
+| POST | `/api/shortcuts` | Create Shortcut | Rust (paridade provada) |
+| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Rust (paridade provada) |
 
 ## system status / estado do sistema
 
@@ -445,7 +445,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/todos` | Get Todos | Rust (paridade provada) |
-| POST | `/api/todos` | Save Todos | Python |
+| POST | `/api/todos` | Save Todos | Rust (paridade provada) |
 
 ## users / usuários
 
@@ -459,10 +459,10 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/wallpapers` | Wallpapers List | Python |
-| POST | `/api/wallpapers` | Wallpapers Upload | Python |
-| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python |
-| GET | `/api/wallpapers/{key}` | Wallpapers File | Python |
+| GET | `/api/wallpapers` | Wallpapers List | Python (porte Rust aguardando paridade) |
+| POST | `/api/wallpapers` | Wallpapers Upload | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python (porte Rust aguardando paridade) |
+| GET | `/api/wallpapers/{key}` | Wallpapers File | Python (porte Rust aguardando paridade) |
 
 ## weather / clima
 

@@ -6891,7 +6891,7 @@
     },
     "/api/credentials": {
       "get": {
-        "description": "**English:** Reads credentials. Backend today: Python.\n\n**Português:** Lê credenciais. Backend hoje: Python.",
+        "description": "**English:** Reads credentials. Backend today: Rust (parity proven).\n\n**Português:** Lê credenciais. Backend hoje: Rust (paridade provada).",
         "operationId": "credentials_list_api_credentials_get",
         "responses": {
           "200": {
@@ -6918,7 +6918,7 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/credentials/{name}": {
@@ -7312,7 +7312,7 @@
     },
     "/api/env": {
       "get": {
-        "description": "**English:** Reads env. Backend today: Python.\n\n**Português:** Lê env. Backend hoje: Python.",
+        "description": "**English:** Reads env. Backend today: Rust (parity proven).\n\n**Português:** Lê env. Backend hoje: Rust (paridade provada).",
         "operationId": "env_list_api_env_get",
         "responses": {
           "200": {
@@ -7339,12 +7339,12 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/env/history": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Python.\n\n**Português:** Lê histórico. Backend hoje: Python.",
+        "description": "**English:** Reads history. Backend today: Rust (parity proven).\n\n**Português:** Lê histórico. Backend hoje: Rust (paridade provada).",
         "operationId": "env_history_api_env_history_get",
         "responses": {
           "200": {
@@ -7371,12 +7371,12 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/env/history/compare": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Python.\n\n**Português:** Lê histórico. Backend hoje: Python.\n\nDiferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor.",
+        "description": "**English:** Reads history. Backend today: Rust (parity proven).\n\n**Português:** Lê histórico. Backend hoje: Rust (paridade provada).\n\nDiferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor.",
         "operationId": "env_history_compare_api_env_history_compare_get",
         "parameters": [
           {
@@ -7433,7 +7433,7 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/env/history/{direction}": {
@@ -8765,7 +8765,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs groups. Backend today: Python.\n\n**Português:** Cria ou executa grupos. Backend hoje: Python.",
+        "description": "**English:** Creates or runs groups. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa grupos. Backend hoje: Rust (paridade provada).",
         "operationId": "groups_create_api_groups_post",
         "requestBody": {
           "content": {
@@ -8812,12 +8812,12 @@
         "tags": [
           "groups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/groups/{name}": {
       "delete": {
-        "description": "**English:** Removes groups. Backend today: Python.\n\n**Português:** Remove grupos. Backend hoje: Python.",
+        "description": "**English:** Removes groups. Backend today: Rust (parity proven).\n\n**Português:** Remove grupos. Backend hoje: Rust (paridade provada).",
         "operationId": "groups_delete_api_groups__name__delete",
         "parameters": [
           {
@@ -8865,7 +8865,7 @@
         "tags": [
           "groups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/health": {
@@ -8964,7 +8964,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "put": {
-        "description": "**English:** Replaces or updates home layout. Backend today: Python.\n\n**Português:** Substitui ou atualiza layout do Início. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates home layout. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza layout do Início. Backend hoje: Rust (paridade provada).",
         "operationId": "home_layout_put_api_home_layout_put",
         "requestBody": {
           "content": {
@@ -9011,7 +9011,7 @@
         "tags": [
           "home-layout"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/admin": {
@@ -11236,7 +11236,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "put": {
-        "description": "**English:** Replaces or updates diagram. Backend today: Python.\n\n**Português:** Substitui ou atualiza diagram. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates diagram. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza diagram. Backend hoje: Rust (paridade provada).",
         "operationId": "put_network_diagram_api_network_diagram_put",
         "requestBody": {
           "content": {
@@ -11283,7 +11283,7 @@
         "tags": [
           "network"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/notifications/channels": {
@@ -12463,7 +12463,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs shortcuts. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa atalhos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs shortcuts. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa atalhos. Backend hoje: Rust (paridade provada).",
         "operationId": "create_shortcut_api_shortcuts_post",
         "requestBody": {
           "content": {
@@ -12510,12 +12510,12 @@
         "tags": [
           "shortcuts"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/shortcuts/{item_id}": {
       "delete": {
-        "description": "**English:** Removes shortcuts. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove atalhos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Removes shortcuts. Backend today: Rust (parity proven).\n\n**Português:** Remove atalhos. Backend hoje: Rust (paridade provada).",
         "operationId": "delete_shortcut_api_shortcuts__item_id__delete",
         "parameters": [
           {
@@ -12563,7 +12563,7 @@
         "tags": [
           "shortcuts"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/system": {
@@ -12662,7 +12662,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs to-do items. Backend today: Python.\n\n**Português:** Cria ou executa tarefas. Backend hoje: Python.",
+        "description": "**English:** Creates or runs to-do items. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa tarefas. Backend hoje: Rust (paridade provada).",
         "operationId": "save_todos_api_todos_post",
         "requestBody": {
           "content": {
@@ -12713,7 +12713,7 @@
         "tags": [
           "todos"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/users": {
@@ -12853,7 +12853,7 @@
     },
     "/api/wallpapers": {
       "get": {
-        "description": "**English:** Reads wallpapers. Backend today: Python.\n\n**Português:** Lê papéis de parede. Backend hoje: Python.",
+        "description": "**English:** Reads wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "wallpapers_list_api_wallpapers_get",
         "responses": {
           "200": {
@@ -12880,10 +12880,10 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
-        "description": "**English:** Creates or runs wallpapers. Backend today: Python.\n\n**Português:** Cria ou executa papéis de parede. Backend hoje: Python.\n\nRecebe a imagem no corpo da requisição e para de ler assim que passa do limite.",
+        "description": "**English:** Creates or runs wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).\n\nRecebe a imagem no corpo da requisição e para de ler assim que passa do limite.",
         "operationId": "wallpapers_upload_api_wallpapers_post",
         "parameters": [
           {
@@ -12933,12 +12933,12 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/wallpapers/{key}": {
       "delete": {
-        "description": "**English:** Removes wallpapers. Backend today: Python.\n\n**Português:** Remove papéis de parede. Backend hoje: Python.",
+        "description": "**English:** Removes wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "wallpapers_delete_api_wallpapers__key__delete",
         "parameters": [
           {
@@ -12986,10 +12986,10 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "get": {
-        "description": "**English:** Reads wallpapers. Backend today: Python.\n\n**Português:** Lê papéis de parede. Backend hoje: Python.",
+        "description": "**English:** Reads wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "wallpapers_file_api_wallpapers__key__get",
         "parameters": [
           {
@@ -13037,7 +13037,7 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/weather": {

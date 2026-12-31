@@ -2,6 +2,14 @@
   "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "liberadas": [
     [
+      "DELETE",
+      "/api/groups/{}"
+    ],
+    [
+      "DELETE",
+      "/api/shortcuts/{}"
+    ],
+    [
       "GET",
       "/api/activity"
     ],
@@ -27,11 +35,27 @@
     ],
     [
       "GET",
+      "/api/credentials"
+    ],
+    [
+      "GET",
       "/api/disks/smart"
     ],
     [
       "GET",
       "/api/dns/status"
+    ],
+    [
+      "GET",
+      "/api/env"
+    ],
+    [
+      "GET",
+      "/api/env/history"
+    ],
+    [
+      "GET",
+      "/api/env/history/compare"
     ],
     [
       "GET",
@@ -156,60 +180,32 @@
     [
       "GET",
       "/api/widgets/{}/weather"
-    ]
-  ],
-  "sonda": [
-    [
-      "GET",
-      "/api/health"
-    ]
-  ],
-  "soNoRust": [
-    [
-      "GET",
-      "/api/ai/status"
-    ],
-    [
-      "GET",
-      "/api/authelia/plan"
-    ],
-    [
-      "GET",
-      "/api/storage"
-    ],
-    [
-      "GET",
-      "/api/stream"
-    ],
-    [
-      "GET",
-      "/ws/terminal/web"
-    ],
-    [
-      "GET",
-      "/ws/terminal/{}"
     ],
     [
       "POST",
-      "/api/ai/explain"
+      "/api/groups"
     ],
     [
       "POST",
-      "/api/ai/preview"
+      "/api/shortcuts"
     ],
     [
       "POST",
-      "/api/ai/test"
+      "/api/todos"
     ],
     [
-      "POST",
-      "/api/authelia/apply"
+      "PUT",
+      "/api/home-layout"
+    ],
+    [
+      "PUT",
+      "/api/network/diagram"
     ]
   ],
   "pendentes": [
     [
       "DELETE",
-      "/api/shortcuts/{}"
+      "/api/wallpapers/{}"
     ],
     [
       "DELETE",
@@ -288,6 +284,14 @@
       "/api/setup/tunnel"
     ],
     [
+      "GET",
+      "/api/wallpapers"
+    ],
+    [
+      "GET",
+      "/api/wallpapers/{}"
+    ],
+    [
       "POST",
       "/api/containers/{}/action"
     ],
@@ -297,7 +301,7 @@
     ],
     [
       "POST",
-      "/api/shortcuts"
+      "/api/wallpapers"
     ],
     [
       "POST",
@@ -326,6 +330,54 @@
     [
       "PUT",
       "/api/widgets/{}/tasks"
+    ]
+  ],
+  "soNoRust": [
+    [
+      "GET",
+      "/api/ai/status"
+    ],
+    [
+      "GET",
+      "/api/authelia/plan"
+    ],
+    [
+      "GET",
+      "/api/storage"
+    ],
+    [
+      "GET",
+      "/api/stream"
+    ],
+    [
+      "GET",
+      "/ws/terminal/web"
+    ],
+    [
+      "GET",
+      "/ws/terminal/{}"
+    ],
+    [
+      "POST",
+      "/api/ai/explain"
+    ],
+    [
+      "POST",
+      "/api/ai/preview"
+    ],
+    [
+      "POST",
+      "/api/ai/test"
+    ],
+    [
+      "POST",
+      "/api/authelia/apply"
+    ]
+  ],
+  "sonda": [
+    [
+      "GET",
+      "/api/health"
     ]
   ]
 }

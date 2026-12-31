@@ -12,6 +12,11 @@ mod access;
 mod ai;
 mod auth;
 mod authelia;
+#[allow(dead_code)] // [R11] preparo, ainda não montado no roteador
+mod auth_r11;
+#[cfg(test)]
+#[path = "testes/auth_r11_rotas.rs"]
+mod auth_r11_rotas;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
@@ -19,6 +24,8 @@ mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
 mod credenciais;
+mod infra_env;
+mod infra_historico;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -44,12 +51,19 @@ mod weather;
 mod remote;
 mod github_release;
 mod widgets_api;
+mod validacao;
 mod uptime_kuma;
 mod vikunja;
 mod proxy;
 mod rota_liberada;
 mod rates;
 mod publish;
+mod historico_atividade;
+mod groups;
+mod home_layout;
+mod network_diagram;
+mod todos;
+mod wallpapers;
 mod shortcuts;
 mod system;
 mod host_servicos;
@@ -57,7 +71,6 @@ mod komodo_cliente;
 mod komodo_servidores;
 mod komodo_visao;
 mod komodo_rotas;
-mod infra_env;
 mod host_storage;
 mod host_orfas;
 mod host_tuning;
@@ -255,6 +268,16 @@ async fn main() {
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
         .route("/api/widgets", get(widgets_list).post(widgets_create))
+        .route("/api/home-layout", put(home_layout::put))
+        .route("/api/network/diagram", put(network_diagram::put))
+        .route(
+            "/api/wallpapers",
+            get(wallpapers::list).post(wallpapers::upload).layer(axum::extract::DefaultBodyLimit::disable()),
+        )
+        .route("/api/wallpapers/:key", get(wallpapers::file).delete(wallpapers::delete))
+        .route("/api/todos", post(todos::save))
+        .route("/api/groups", post(groups::create))
+        .route("/api/groups/:name", delete(groups::delete))
         .route("/api/widgets/order", put(widgets_order))
         .route("/api/widgets/:id", delete(widgets_delete))
         .route("/api/widgets/:id/place", put(widgets_place))
@@ -268,6 +291,10 @@ async fn main() {
         .route("/api/widgets/:id/trello", get(widgets_trello))
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
+        .route("/api/credentials", get(credentials_list))
+        .route("/api/env", get(env_list))
+        .route("/api/env/history", get(env_history))
+        .route("/api/env/history/compare", get(env_history_compare))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -1117,8 +1144,8 @@ async fn widgets_create(State(st): State<AppState>, Extension(user): Extension<S
     widgets_reply(widgets_api::create(&st.widgets, &user.username, body))
 }
 
-async fn widgets_order(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(body): Json<widgets_api::OrderBody>) -> Response {
-    widgets_reply(widgets_api::order(&st.widgets, &user.username, body))
+async fn widgets_order(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::order(&st.widgets, &user.username, &body))
 }
 
 async fn widgets_delete(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
@@ -1129,20 +1156,20 @@ async fn widgets_place(State(st): State<AppState>, Extension(user): Extension<Se
     widgets_reply(widgets_api::place(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_tasks(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::TasksBody>) -> Response {
-    widgets_reply(widgets_api::tasks(&st.widgets, &user.username, &id, body))
+async fn widgets_tasks(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::tasks(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_span(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::SpanBody>) -> Response {
-    widgets_reply(widgets_api::span(&st.widgets, &user.username, &id, body))
+async fn widgets_span(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::span(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_height(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::HeightBody>) -> Response {
-    widgets_reply(widgets_api::height(&st.widgets, &user.username, &id, body))
+async fn widgets_height(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::height(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_note(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::NoteBody>) -> Response {
-    widgets_reply(widgets_api::note(&st.widgets, &user.username, &id, body))
+async fn widgets_note(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::note(&st.widgets, &user.username, &id, &body))
 }
 
 /// Widget salvo do dono, com o tipo certo. Senão, a resposta de erro (igual ao Python).
@@ -1224,6 +1251,63 @@ async fn widgets_weather(State(st): State<AppState>, Extension(user): Extension<
     match weather::forecast(&st.http, lat, lon).await {
         Ok(view) => Json(view).into_response(),
         Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
+}
+
+/// Só administrador. Lista nomes, rótulos e situação de Chaves e credenciais. Nunca devolve o valor.
+async fn credentials_list(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match credenciais::ler_config().await {
+        Ok(cfg) => Json(json!({"items": credenciais::monta_itens(&cfg)})).into_response(),
+        Err(motivo) => err(StatusCode::SERVICE_UNAVAILABLE, motivo),
+    }
+}
+
+/// Só administrador. Lê o infra/.env. Segredo volta sem valor.
+async fn env_list(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    let caminho = match infra_env::caminho() {
+        Ok(c) => c,
+        Err(motivo) => return err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+    };
+    let texto = match std::fs::read_to_string(&caminho) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Não foi possível ler o infra/.env."),
+    };
+    Json(json!({"items": infra_env::lista(&infra_env::le_pares(&texto))})).into_response()
+}
+
+/// Só administrador. Lista as versões do infra/.env (sem valor). Só lê o histórico.
+async fn env_history(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match infra_historico::ler() {
+        Ok(view) => Json(view).into_response(),
+        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+    }
+}
+
+#[derive(Deserialize)]
+struct CompareQuery {
+    a: String,
+    b: String,
+}
+
+/// Só administrador. Diferença entre duas versões do infra/.env. Segredo sai mascarado.
+async fn env_history_compare(Extension(user): Extension<SessionUser>, Query(q): Query<CompareQuery>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match infra_historico::comparacao(&q.a, &q.b) {
+        Ok(view) => Json(view).into_response(),
+        Err(motivo) if motivo == "Versão não encontrada." => err(StatusCode::NOT_FOUND, motivo),
+        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
     }
 }
 

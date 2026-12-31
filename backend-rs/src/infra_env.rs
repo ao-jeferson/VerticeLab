@@ -4,7 +4,7 @@
 
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 /// Chaves que a tela não lista nem edita (app/main.py ENV_LOCKED_KEYS).
 const TRAVADAS: [&str; 2] = ["VERTICELAB_INSTALLED_AT", "VERTICELAB_HOST_INFRA"];
@@ -12,12 +12,22 @@ const TRAVADAS: [&str; 2] = ["VERTICELAB_INSTALLED_AT", "VERTICELAB_HOST_INFRA"]
 const DICAS_SEGREDO: [&str; 5] = ["PASSWORD", "SECRET", "TOKEN", "PASSKEY", "API_KEY"];
 
 /// Caminho do infra/.env. Erro quando VERTICELAB_HOST_INFRA não existe, como o Python.
+/// Proteção de caminho: só caminho absoluto, sem `..` e fora da raiz; o arquivo é
+/// sempre o `.env` fixo dentro dele. O caminho não vai para log nem para erro.
 pub fn caminho() -> Result<PathBuf, String> {
     let infra = std::env::var("VERTICELAB_HOST_INFRA").unwrap_or_default();
-    if infra.is_empty() {
+    caminho_de(&infra)
+}
+
+fn caminho_de(infra: &str) -> Result<PathBuf, String> {
+    let dir = Path::new(infra.trim());
+    let seguro = dir.is_absolute()
+        && dir.components().count() > 1
+        && !dir.components().any(|c| matches!(c, Component::ParentDir));
+    if !seguro {
         return Err("VERTICELAB_HOST_INFRA ausente: não há infra/.env para ler".into());
     }
-    Ok(PathBuf::from(infra).join(".env"))
+    Ok(dir.join(".env"))
 }
 
 /// Converte o texto do arquivo em pares, igual a admin_sync._read_env(): a última linha vence.
@@ -57,6 +67,15 @@ pub fn lista(valores: &BTreeMap<String, String>) -> Vec<Value> {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn caminho_so_absoluto_sem_voltar() {
+        assert_eq!(caminho_de("/ci-infra").unwrap(), PathBuf::from("/ci-infra/.env"));
+        assert!(caminho_de("").is_err());
+        assert!(caminho_de("infra").is_err());
+        assert!(caminho_de("/").is_err());
+        assert!(caminho_de("/srv/../etc").is_err());
+    }
 
     #[test]
     fn segredo_e_travada_nao_saem_com_valor() {
