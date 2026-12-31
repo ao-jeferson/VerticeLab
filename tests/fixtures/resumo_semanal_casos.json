@@ -1,0 +1,77 @@
+[
+  {
+    "nome": "segunda_8h30_sem_envio",
+    "agora": "2026-12-28T08:30:00-03:00",
+    "ultima": null,
+    "devido": true,
+    "semana": "2026-W53",
+    "series": {},
+    "alertas": [],
+    "uptime": 90061,
+    "texto": "Resumo do servidor, semana 2026-W53\nLigado há 1 dias e 1 horas.\nNenhum aviso na semana."
+  },
+  {
+    "nome": "segunda_7h_ainda_nao",
+    "agora": "2026-12-28T07:59:00-03:00",
+    "ultima": null,
+    "devido": false,
+    "semana": "2026-W53",
+    "series": {},
+    "alertas": [],
+    "uptime": 0,
+    "texto": "Resumo do servidor, semana 2026-W53\nLigado há 0 dias e 0 horas.\nNenhum aviso na semana."
+  },
+  {
+    "nome": "ja_enviada_nesta_semana",
+    "agora": "2026-12-28T08:30:00-03:00",
+    "ultima": "2026-W53",
+    "devido": false,
+    "semana": "2026-W53",
+    "series": {},
+    "alertas": [],
+    "uptime": 0,
+    "texto": "Resumo do servidor, semana 2026-W53\nLigado há 0 dias e 0 horas.\nNenhum aviso na semana."
+  },
+  {
+    "nome": "semana_com_dados_e_avisos",
+    "agora": "2026-12-28T08:30:00-03:00",
+    "ultima": null,
+    "devido": true,
+    "semana": "2026-W53",
+    "series": {
+      "cpu": {
+        "avg": 12.345,
+        "max": 88.0
+      },
+      "memory": {
+        "avg": 40,
+        "max": 91.5
+      },
+      "swap": {
+        "avg": 0,
+        "max": 0
+      },
+      "io": {
+        "avg": 2500000.0,
+        "max": 3200000000.0
+      },
+      "temp": {
+        "avg": 45.5,
+        "max": 71
+      }
+    },
+    "alertas": [
+      {
+        "started": "2026-12-26T08:30:00-03:00"
+      },
+      {
+        "started": "2026-12-19T08:30:00-03:00"
+      },
+      {
+        "started": "nao-e-data"
+      }
+    ],
+    "uptime": 277200,
+    "texto": "Resumo do servidor, semana 2026-W53\nLigado há 3 dias e 5 horas.\nProcessador: média 12.345%, pico 88%\nMemória: média 40%, pico 91.5%\nSwap: média 0%, pico 0%\nDisco: média 2,5 MB/s, pico 3,2 GB/s\nTemperatura: média 45.5 °C, pico 71 °C\nAvisos na semana: 1."
+  }
+]
