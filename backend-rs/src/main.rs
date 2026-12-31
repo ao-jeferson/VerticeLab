@@ -51,6 +51,7 @@ mod rota_liberada;
 mod rates;
 mod publish;
 mod shortcuts;
+mod alertas_api;
 mod system;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
@@ -180,6 +181,8 @@ async fn main() {
         .route("/api/catalog/:id", get(get_catalog_app))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
+        .route("/api/notifications/channels", get(alertas_api::canais))
+        .route("/api/alerts/settings", get(alertas_api::ajustes))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))

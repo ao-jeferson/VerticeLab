@@ -2,6 +2,10 @@
   "liberadas": [
     [
       "GET",
+      "/api/alerts/settings"
+    ],
+    [
+      "GET",
       "/api/catalog"
     ],
     [
@@ -19,6 +23,10 @@
     [
       "GET",
       "/api/host/volumes"
+    ],
+    [
+      "GET",
+      "/api/notifications/channels"
     ],
     [
       "GET",
