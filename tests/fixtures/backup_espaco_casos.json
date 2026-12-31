@@ -1,0 +1,49 @@
+[
+  {
+    "total": 10737418240,
+    "livre": 107374182400,
+    "salvos": [],
+    "esperado": {
+      "ok": true
+    }
+  },
+  {
+    "total": 10737418240,
+    "livre": 10737418240,
+    "salvos": [],
+    "esperado": {
+      "ok": false,
+      "erro": "sem espa\u00e7o no destino: precisa de 11.0 GB e h\u00e1 10.0 GB livres"
+    }
+  },
+  {
+    "total": 10737418240,
+    "livre": 11811160064,
+    "salvos": [
+      {
+        "size": 4294967296
+      }
+    ],
+    "esperado": {
+      "ok": true
+    }
+  },
+  {
+    "total": 1073741824,
+    "livre": 1073741823,
+    "salvos": [],
+    "esperado": {
+      "ok": false,
+      "erro": "sem espa\u00e7o no destino: precisa de 1.5 GB e h\u00e1 1.0 GB livres"
+    }
+  },
+  {
+    "total": null,
+    "livre": 53687091200,
+    "salvos": [],
+    "esperado": {
+      "ok": false,
+      "erro": "n\u00e3o deu tempo de somar o tamanho das pastas, ent\u00e3o n\u00e3o d\u00e1 para saber se o backup cabe"
+    }
+  }
+]
