@@ -1101,7 +1101,9 @@ def confere_previews(python, rust):
         igual = s_py == s_rs and b_py == b_rs
         # Prova de que o Rust respondeu: a resposta parcial traz "parcial"; a do Python nunca traz.
         if not (isinstance(b_rs, dict) and b_rs.get("parcial") is True):
-            print(f"FALHA preview {nome}: a resposta não veio do Rust")
+            # Diagnóstico: status e começo do corpo do Rust, sem cabeçalhos nem credenciais.
+            trecho = json.dumps(b_rs, ensure_ascii=False)[:400] if b_rs is not None else ""
+            print(f"FALHA preview {nome}: a resposta não veio do Rust (rust {s_rs}: {trecho})")
             return False
         print(f"{'ok  ' if igual else 'obs '} preview {nome}: {s_py}/{s_rs}")
     depois = cabeca_do_clone()
