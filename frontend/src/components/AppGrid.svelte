@@ -91,7 +91,8 @@
   $: view = forceCompact ? 'compact' : resolveAppsView($prefs);
   $: collapsed = new Set($prefs.collapsedGroups ?? []);
   // Recolher vale só fora de Organizar; em Organizar o grupo sempre aparece aberto, para receber arrasto.
-  const isFolded = (s) => !organizing && !!s.id && collapsed.has(s.id);
+  // Busca/filtro ativo reabre tudo: resultado nunca fica escondido atrás do recolhido.
+  const isFolded = (s) => !organizing && !query.trim() && state === 'todos' && collapsed.has(s.id ?? 'sem-grupo');
   $: count = (id) => filterApps(listed, '', id).length;
   // Filtro que ficou vazio some da tela: volta para todos em vez de prender a lista vazia.
   $: if (state !== 'todos' && !count(state)) state = 'todos';
@@ -193,12 +194,11 @@
   {#each visible as s (s.id ?? 'sem-grupo')}
     <section class="section" class:dragging={dragGroup !== null && dragGroup === s.id} aria-label={s.name ?? $t('grid.noGroup')}
       on:dragover|preventDefault on:drop|preventDefault={() => dropOnSection(s)}>
-      {#if s.id || organizing}
         <div class="section-head" role="group" aria-label={s.name ?? $t('grid.noGroup')} draggable={organizing && !!s.id}
           on:dragstart={() => (dragGroup = s.id)} on:dragend={() => (dragGroup = null)}
           on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnHeader(s)}>
-          {#if s.id && !organizing}
-            <button type="button" class="fold" aria-expanded={!isFolded(s)} aria-label={`${isFolded(s) ? $t('grid.expand') : $t('grid.collapse')} grupo ${s.name}`} on:click={() => toggleCollapsed(s.id)}>
+          {#if !organizing}
+            <button type="button" class="fold" aria-expanded={!isFolded(s)} aria-label={`${isFolded(s) ? $t('grid.expand') : $t('grid.collapse')} grupo ${s.name ?? $t('grid.noGroup')}`} on:click={() => toggleCollapsed(s.id ?? 'sem-grupo')}>
               {#if isFolded(s)}<ChevronRight size={16} />{:else}<ChevronDown size={16} />{/if}
             </button>
           {/if}
@@ -207,7 +207,7 @@
               bind:value={renameText} on:blur={() => finishRename(s)}
               on:keydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') renamingId = null; }} />
           {:else}
-            <h3>{s.name ?? $t('grid.noGroup')}</h3>
+            <h3>{s.name ?? $t('grid.noGroup')} <span class="group-count">{s.shown.length}</span></h3>
           {/if}
           {#if organizing && s.id}
             <div class="group-actions">
@@ -218,7 +218,6 @@
             </div>
           {/if}
         </div>
-      {/if}
 
       {#if s.shown.length && !isFolded(s)}
         <div class="grid" class:compact class:cards={view === 'cards'} class:lista={view === 'lista'} class:organizing>
@@ -287,6 +286,7 @@
   .section { display: flex; flex-direction: column; gap: 10px; min-width: 0; border-radius: 14px; }
   .section.dragging { opacity: 0.6; }
   .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .group-count { font-weight: 500; color: var(--vl-text-dim); font-variant-numeric: tabular-nums; }
   .section-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--vl-text-muted); }
   .section-head .rename { flex: 1; max-width: 280px; }
   .section-head .fold { display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--vl-text-muted); cursor: pointer; }

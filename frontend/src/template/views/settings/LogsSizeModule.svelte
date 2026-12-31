@@ -3,6 +3,8 @@
   import { ScrollText, RefreshCw } from 'lucide-svelte';
   import { api } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
+  import Collapsible from '../../../components/Collapsible.svelte';
+  import { countBadge } from '../../../lib/collapse.js';
 
   let data = null;
   let loading = true;
@@ -39,11 +41,13 @@
   {:else if data}
     <p>Sistema (journald): <strong>{tamanho(data.journal)}</strong> · Containers: <strong>{tamanho(data.total_containers)}</strong></p>
     {#if data.containers.length}
+      <Collapsible id="logs-containers" title="Logs por container" badge={countBadge(data.containers.length)} defaultOpen={false}>
       <ul class="lista">
         {#each data.containers as c (c.nome)}
           <li>{c.nome} <span class="muted">· {tamanho(c.tamanho)}</span></li>
         {/each}
       </ul>
+      </Collapsible>
     {/if}
     <div class="row">
       <button class="vl-btn vl-btn-sm" disabled={loading} on:click={load}><RefreshCw size={14} /> Atualizar</button>

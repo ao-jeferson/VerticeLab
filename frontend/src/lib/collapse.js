@@ -12,3 +12,15 @@ export function toggleSectionMap(map, id, defaultOpen = true) {
   else next[id] = open;
   return next;
 }
+
+// Busca/filtro ativo reabre a lista recolhida: resultado nunca fica escondido.
+export function searchForcesOpen(query) {
+  return typeof query === 'string' && query.trim().length > 0;
+}
+
+// Contador do cabeçalho: visível mesmo recolhida; com filtro, mostra x de y.
+export function countBadge(shown, total = shown) {
+  const s = Number(shown) || 0;
+  const t = Number(total) || 0;
+  return s === t ? String(t) : `${s} de ${t}`;
+}

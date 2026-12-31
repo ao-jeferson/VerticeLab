@@ -14,6 +14,7 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { iconSlug } from '../../lib/apps.js';
   import Collapsible from '../../components/Collapsible.svelte';
+  import { countBadge, searchForcesOpen } from '../../lib/collapse.js';
   import { apiPost } from '../../lib/api.js';
   import { groupAlerts } from '../../lib/alerts.js';
   import { classifyContainers } from '../../lib/accessories.js';
@@ -186,10 +187,9 @@
         </div>
 
         <div class="panel vl-glass">
-          <div class="panel-head">
-            <h3><Container size={16} /> Containers por host</h3>
-            <span>{running} em execução de {list.length}</span>
-          </div>
+          <Collapsible id="operacao-containers" title="Containers por host" badge={`${running} em execução de ${list.length}`} forceOpen={searchForcesOpen(containerQuery)}>
+            <Container size={16} slot="icon" />
+            <input slot="actions" class="vl-input op-search" type="search" placeholder="Buscar container…" aria-label="Buscar container" bind:value={containerQuery} />
           <div class="host-bars">
             <div class="host-bar-row">
               <span class="hb-name">{s?.hostname ?? 'Host'}</span>
@@ -208,7 +208,6 @@
                 </svelte:fragment>
               </PlatformStack>
             {/if}
-            <input class="vl-input op-search" type="search" placeholder="Buscar container…" aria-label="Buscar container" bind:value={containerQuery} />
             {#if hiddenRows.length && !searching}
               <button type="button" class="vl-btn vl-btn-sm" aria-pressed={showHidden} on:click={() => (showHidden = !showHidden)}>{$t('grid.hiddenApps')} ({hiddenRows.length})</button>
             {/if}
@@ -264,6 +263,7 @@
               </Collapsible>
             {/if}
           </div>
+          </Collapsible>
         </div>
       </div>
     </div>
@@ -423,6 +423,7 @@
   .op-search { margin: 8px 0; }
   .undo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
   .accessory-row { opacity: .92; }
+  :global(.collapsible .head) .op-search { margin: 0; max-width: 220px; }
   .open-app { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .open-app:hover { background: var(--vl-surface-hover); }
   .deploy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }

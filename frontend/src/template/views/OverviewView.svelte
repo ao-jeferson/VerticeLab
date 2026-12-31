@@ -22,6 +22,7 @@
   import { activeRoute, hostDetail, openAppPanel, settingsSection } from '../store.js';
   import Loading from '../../components/Loading.svelte';
   import Collapsible from '../../components/Collapsible.svelte';
+  import { countBadge } from '../../lib/collapse.js';
 
   let period = '24h';
   let metricsData = null;
@@ -374,15 +375,10 @@
 
       <div class="bottom-grid">
         <article class="panel network-panel">
-          <header class="panel-head">
-            <div>
-              <h2>Atividade da rede</h2>
-              <p>Tráfego agregado · {hostCount} {hostCount === 1 ? 'host' : 'hosts'}</p>
-            </div>
-            <button type="button" class="text-link" on:click={() => $isAdmin ? openSettings('rede') : activeRoute.set('operacao')}>
+          <Collapsible id="visao-rede" title="Atividade da rede" badge={`Tráfego agregado · ${hostCount} ${hostCount === 1 ? 'host' : 'hosts'}`}>
+            <button slot="actions" type="button" class="text-link" on:click={() => $isAdmin ? openSettings('rede') : activeRoute.set('operacao')}>
               Ver detalhes <ArrowRight size={14} />
             </button>
-          </header>
           <div class="network-legend">
             <span><i class="rx"></i> Download {rate(currentRate?.rx)}</span>
             <span><i class="tx"></i> Upload {rate(currentRate?.tx)}</span>
@@ -406,15 +402,11 @@
               {metricsLoading ? 'Lendo as amostras de rede…' : metricsError || 'Ainda sem amostras de rede neste período.'}
             </div>
           {/if}
+          </Collapsible>
         </article>
 
         <article class="panel containers-panel">
-          <header class="panel-head">
-            <div>
-              <h2>Contêineres por host</h2>
-              <p>{running} em execução · {stopped} parados{#if failed} · {failed} com falha{/if}</p>
-            </div>
-          </header>
+          <Collapsible id="visao-containers" title="Contêineres por host" badge={`${running} em execução · ${stopped} parados${failed ? ` · ${failed} com falha` : ''}`} forceOpen={failed > 0}>
           <div class="container-bars">
             {#each hostCards as host (host.id)}
               <div class="container-row">
@@ -442,16 +434,15 @@
           <button type="button" class="outline-btn wide" on:click={() => activeRoute.set('gitops')}>
             Ver contêineres e apps <ChevronRight size={15} />
           </button>
+          </Collapsible>
         </article>
       </div>
     </div>
 
     <aside class="side-column">
       <article class="panel side-panel">
-        <header class="panel-head">
-          <h2>Alertas {#if groupedAlerts.length}<span class="alert-count">{groupedAlerts.length}</span>{/if}</h2>
-          <button type="button" class="text-link" on:click={() => activeRoute.set('operacao')}>Ver todos <ArrowRight size={14} /></button>
-        </header>
+        <Collapsible id="visao-alertas" title="Alertas" badge={countBadge(groupedAlerts.length)} forceOpen={groupedAlerts.length > 0}>
+          <button slot="actions" type="button" class="text-link" on:click={() => activeRoute.set('operacao')}>Ver todos <ArrowRight size={14} /></button>
         <div class="side-list">
           {#each groupedAlerts.slice(0, 4) as a (a.subject)}
             <div class="alert-item">
@@ -474,6 +465,7 @@
           <strong>{resolvedCount}</strong>
           <ChevronRight size={15} />
         </button>
+        </Collapsible>
       </article>
 
       <article class="panel side-panel">

@@ -8,6 +8,8 @@
   import { appOfContainer } from '../../../lib/apps.js';
   import { filterPorts, ownerName, exposureKey } from '../../../lib/ports.js';
   import { t } from '../../../lib/i18n.js';
+  import Collapsible from '../../../components/Collapsible.svelte';
+  import { countBadge, searchForcesOpen } from '../../../lib/collapse.js';
 
   let data = null;
   let loading = true;
@@ -49,7 +51,7 @@
     <p class="msg-error" role="alert">{failure}</p>
     <div class="row"><button class="vl-btn" on:click={load}>{$t('certs.retry')}</button></div>
   {:else if data}
-    <h4>{$t('certs.traefik')}</h4>
+    <Collapsible id="certs-lista" title={$t('certs.traefik')} badge={countBadge(data.certificados.itens.length)} forceOpen={data.certificados.itens.some((c) => c.dias_restantes <= 15)}>
     {#if !data.certificados.arquivo}
       <p class="muted">{$t('certs.none')}</p>
     {:else if !data.certificados.itens.length}
@@ -65,7 +67,8 @@
         {/each}
       </ul>
     {/if}
-    <h4>{$t('certs.ports')}</h4>
+    </Collapsible>
+    <Collapsible id="certs-portas" title={$t('certs.ports')} badge={countBadge(visiveis.length, escuta.length)} forceOpen={searchForcesOpen(query)}>
     {#if escuta.length}
       <label class="busca">
         <Search size={14} />
@@ -106,6 +109,7 @@
     {:else}
       <p class="muted">{$t('certs.portsEmpty')}</p>
     {/if}
+    </Collapsible>
     <div class="row">
       <button class="vl-btn vl-btn-sm" disabled={loading} on:click={load}><RefreshCw size={14} /> {$t('certs.refresh')}</button>
     </div>

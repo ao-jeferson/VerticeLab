@@ -19,6 +19,8 @@
   import ChecksModule from './ChecksModule.svelte';
   import ServersModule from './ServersModule.svelte';
   import SettingsBlock from './SettingsBlock.svelte';
+  import Collapsible from '../../../components/Collapsible.svelte';
+  import { countBadge } from '../../../lib/collapse.js';
 
   export let part = 'servidor';
   export let onError = () => {};
@@ -353,7 +355,8 @@
   {/if}
 
   {#if part === 'servidor'}<div class="panel vl-glass">
-    <div class="panel-head"><h3><ScrollText size={16} /> {$t('host.actionLog')}</h3></div>
+    <Collapsible id="host-acoes" title={$t('host.actionLog')} badge={countBadge(host.audit.length)} defaultOpen={false}>
+      <ScrollText size={16} slot="icon" />
     {#if host.audit.length}
       <ul class="audit">
         {#each host.audit as a}
@@ -361,6 +364,7 @@
         {/each}
       </ul>
     {:else}<p class="muted">{$t('host.noActions')}</p>{/if}
+    </Collapsible>
   </div>{/if}
 {/if}
 
