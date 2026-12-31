@@ -29,7 +29,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/ai/connections` | Ai Connections List | Python |
+| GET | `/api/ai/connections` | Ai Connections List | Python (Rust port pending parity) |
 | POST | `/api/ai/connections` | Ai Connections Create | Python |
 | DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python |
 | PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python |

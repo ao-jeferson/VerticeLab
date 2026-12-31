@@ -26,6 +26,7 @@ mod networks;
 mod credenciais;
 mod infra_env;
 mod infra_historico;
+mod ai_conexoes;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -186,6 +187,7 @@ async fn main() {
     };
 
     metricas::inicia(state.amostrador.clone());
+    tokio::spawn(ai_conexoes::roda_laco(state.http.clone()));
 
     let app = Router::new()
         .route("/api/health", get(health))
@@ -236,6 +238,7 @@ async fn main() {
         .route("/api/env", get(env_list))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
+        .route("/api/ai/connections", get(ai_connections_list))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -909,6 +912,14 @@ async fn env_history_compare(Extension(user): Extension<SessionUser>, Query(q): 
         Err(motivo) if motivo == "Versão não encontrada." => err(StatusCode::NOT_FOUND, motivo),
         Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
     }
+}
+
+/// Só administrador. Lista as conexões de IA com estado da última checagem. A chave nunca sai.
+async fn ai_connections_list(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    Json(ai_conexoes::lista()).into_response()
 }
 
 async fn widgets_rates(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {

@@ -29,7 +29,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/ai/connections` | Ai Connections List | Python |
+| GET | `/api/ai/connections` | Ai Connections List | Python (porte Rust aguardando paridade) |
 | POST | `/api/ai/connections` | Ai Connections Create | Python |
 | DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python |
 | PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python |
