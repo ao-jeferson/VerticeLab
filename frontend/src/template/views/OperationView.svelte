@@ -13,6 +13,7 @@
   import AiExplain from '../../components/AiExplain.svelte';
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { iconSlug } from '../../lib/apps.js';
+  import Collapsible from '../../components/Collapsible.svelte';
   import { apiPost } from '../../lib/api.js';
   import { groupAlerts } from '../../lib/alerts.js';
 
@@ -153,10 +154,7 @@
 
       <div class="ops-bottom">
         <div class="panel vl-glass">
-          <div class="panel-head">
-            <h3>Atividade da rede</h3>
-            <span>Tráfego agregado</span>
-          </div>
+          <Collapsible id="operacao-rede" title="Atividade da rede" badge="Tráfego agregado">
           {#if rates.length}
             <div class="legend">
               <span><i class="dot rx"></i> Download {fmtRate(rates[rates.length - 1].rx)}</span>
@@ -169,6 +167,7 @@
           {:else}
             <p class="muted">Ainda sem amostras de rede.</p>
           {/if}
+          </Collapsible>
         </div>
 
         <div class="panel vl-glass">
@@ -219,9 +218,8 @@
 
     <aside class="side-col">
       <div class="panel vl-glass">
-        <div class="panel-head">
-          <h3><AlertTriangle size={16} /> Alertas <span class="count">{alerts.length}</span></h3>
-        </div>
+        <Collapsible id="operacao-alertas" title="Alertas" badge={String(alerts.length)} forceOpen={alerts.length > 0}>
+          <AlertTriangle size={16} slot="icon" />
         <div class="deploy-list">
           {#each alerts as a (a.subject)}
             <div class="side-item">
@@ -232,13 +230,12 @@
             <p class="muted">Nenhum alerta ativo.</p>
           {/each}
         </div>
+        </Collapsible>
       </div>
 
       <div class="panel vl-glass">
-        <div class="panel-head">
-          <h3><Rocket size={16} /> Implantações recentes</h3>
-          <span>Repositório de apps</span>
-        </div>
+        <Collapsible id="operacao-implantacoes" title="Implantações recentes" badge="Repositório de apps" defaultOpen={false}>
+          <Rocket size={16} slot="icon" />
         <div class="deploy-list">
           {#each deploys as d}
             <div class="side-item">
@@ -251,6 +248,7 @@
             <p class="muted">Nenhuma mudança salva no repositório de apps ainda.</p>
           {/each}
         </div>
+        </Collapsible>
       </div>
 
       <div class="panel vl-glass">

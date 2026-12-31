@@ -21,6 +21,7 @@
   } from '../../lib/overview.js';
   import { activeRoute, hostDetail, openAppPanel, settingsSection } from '../store.js';
   import Loading from '../../components/Loading.svelte';
+  import Collapsible from '../../components/Collapsible.svelte';
 
   let period = '24h';
   let metricsData = null;
@@ -476,10 +477,8 @@
       </article>
 
       <article class="panel side-panel">
-        <header class="panel-head">
-          <h2>Implantações recentes</h2>
-          <button type="button" class="text-link" on:click={() => activeRoute.set('historico')}>Ver histórico <ArrowRight size={14} /></button>
-        </header>
+        <Collapsible id="visao-implantacoes" title="Implantações recentes" defaultOpen={false}>
+          <button slot="actions" type="button" class="text-link" on:click={() => activeRoute.set('historico')}>Ver histórico <ArrowRight size={14} /></button>
         <div class="side-list">
           {#each deploys as deploy (deploy.id)}
             <div class="deploy-item">
@@ -504,6 +503,7 @@
         <button type="button" class="outline-btn wide" on:click={() => activeRoute.set($isAdmin ? 'loja' : 'gitops')}>
           Novo deploy
         </button>
+        </Collapsible>
       </article>
 
       <article class="panel side-panel backup-panel">
