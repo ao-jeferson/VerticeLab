@@ -15,6 +15,7 @@ mod backup_sizes;
 mod backup_estado;
 mod dados_fora_do_volume;
 mod kopia_lista;
+mod kopia_exec;
 mod ai;
 mod auth;
 mod authelia;
