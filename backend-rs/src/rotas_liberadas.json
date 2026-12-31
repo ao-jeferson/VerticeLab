@@ -115,6 +115,22 @@
       "/api/system"
     ],
     [
+      "GET",
+      "/api/wallpapers"
+    ],
+    [
+      "POST",
+      "/api/wallpapers"
+    ],
+    [
+      "DELETE",
+      "/api/wallpapers/{}"
+    ],
+    [
+      "GET",
+      "/api/wallpapers/{}"
+    ],
+    [
       "POST",
       "/api/widgets"
     ],

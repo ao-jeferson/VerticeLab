@@ -98,6 +98,18 @@ def diferencas(a, b, caminho="$"):
 
 
 class Cliente:
+    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None):
+        """Corpo cru (imagem) com o tipo dele; devolve (status, texto) como pede()."""
+        req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
+        req.add_header("Content-Type", "application/octet-stream")
+        for nome, valor in (cabecalhos or {}).items():
+            req.add_header(nome, valor)
+        try:
+            with self.abridor.open(req, timeout=30) as resp:
+                return resp.status, resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode("utf-8", "replace")
+
     def __init__(self, base):
         self.base = base.rstrip("/")
         self.cookies = http.cookiejar.CookieJar()
@@ -297,6 +309,63 @@ def confere_ordem_widgets(python, rust):
     finally:
         for wid in criados:
             python.pede(f"/api/widgets/{wid}", "DELETE")
+    return not diffs, "; ".join(diffs)
+
+
+# Imagem PNG mínima (1 pixel): prova com arquivo real, pequeno o bastante para o CI.
+PNG_1PX = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360f8cfc0f01f0005000201a5f6c4"
+    "b10000000049454e44ae426082")
+
+
+def confere_papel_de_parede(python, rust):
+    """Papel de parede: envio, lista, arquivo, remoção e erros, pelo estado final.
+
+    Envia a mesma imagem pelos dois lados, confere a lista e o arquivo servido pelo
+    Python, remove, e compara o SVG recusado (415) e o 401 sem sessão.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    def lista(c):
+        return [{k: v for k, v in w.items() if k != "id" and k != "url"}
+                for w in json.loads(c.pede("/api/wallpapers")[1])["wallpapers"]]
+    antes = lista(python)
+    diffs = []
+    chaves = []
+    try:
+        st_py, txt_py = python.pede_bruto("/api/wallpapers?name=paridade", "POST", PNG_1PX)
+        if st_py == 200:
+            chaves.append(json.loads(txt_py)["id"])
+        meio_py = lista(python)
+        if st_py == 200:
+            python.pede(f"/api/wallpapers/{json.loads(txt_py)['id']}", "DELETE")
+        st_rs, txt_rs = rust.pede_bruto("/api/wallpapers?name=paridade", "POST", PNG_1PX, cab)
+        meio_rs = lista(python)
+        if st_rs == 200:
+            chaves.append(json.loads(txt_rs)["id"])
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"envio recusado: {st_py}/{st_rs}")
+        if meio_py == antes or meio_py != meio_rs:
+            diffs.append(f"lista após envio {meio_py} != {meio_rs}")
+        if st_rs == 200:
+            chave_rs = json.loads(txt_rs)["id"]
+            arq_py = python.pede_bruto(f"/api/wallpapers/{chave_rs}", "GET", None)
+            arq_rs = rust.pede_bruto(f"/api/wallpapers/{chave_rs}", "GET", None, cab)
+            if arq_py != arq_rs:
+                diffs.append(f"arquivo servido {arq_py[0]} != {arq_rs[0]}")
+        svg = b"<svg onload=alert(1)></svg>"
+        if python.pede_bruto("/api/wallpapers?name=x", "POST", svg) != rust.pede_bruto("/api/wallpapers?name=x", "POST", svg, cab):
+            diffs.append("erro de formato diferente")
+        s_py, _ = Cliente(python.base).pede_bruto("/api/wallpapers?name=x", "POST", PNG_1PX)
+        s_rs, _ = Cliente(rust.base).pede_bruto("/api/wallpapers?name=x", "POST", PNG_1PX, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        for chave in chaves:
+            python.pede(f"/api/wallpapers/{chave}", "DELETE")
+    depois = lista(python)
+    if depois != antes:
+        diffs.append("lista não voltou ao estado inicial")
     return not diffs, "; ".join(diffs)
 
 
@@ -555,6 +624,10 @@ def main():
         falhou = falhou or not igual
     igual, detalhe = confere_ordem_widgets(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/order (ordem, erro)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_papel_de_parede(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/wallpapers (imagem real, erro e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     igual, detalhe = confere_diagrama(python, rust)

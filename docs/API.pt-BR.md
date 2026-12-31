@@ -459,10 +459,10 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/wallpapers` | Wallpapers List | Python |
-| POST | `/api/wallpapers` | Wallpapers Upload | Python |
-| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python |
-| GET | `/api/wallpapers/{key}` | Wallpapers File | Python |
+| GET | `/api/wallpapers` | Wallpapers List | Python (porte Rust aguardando paridade) |
+| POST | `/api/wallpapers` | Wallpapers Upload | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python (porte Rust aguardando paridade) |
+| GET | `/api/wallpapers/{key}` | Wallpapers File | Python (porte Rust aguardando paridade) |
 
 ## weather / clima
 

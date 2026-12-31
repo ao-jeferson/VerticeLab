@@ -217,3 +217,73 @@ mod tests {
         assert!(add(&d, "bia", "x", PNG).is_ok());
     }
 }
+
+// ----- Rotas (axum). O corpo é a imagem crua; o nome vem na query, como no Python.
+
+use crate::{auth::SessionUser, err, AppState};
+use axum::{
+    body::Bytes,
+    extract::{Extension, Path as UrlPath, Query, State},
+    http::{header, StatusCode},
+    response::{IntoResponse, Response},
+    Json,
+};
+
+#[derive(Deserialize)]
+pub struct NameQuery {
+    #[serde(default)]
+    pub name: String,
+}
+
+pub async fn list(State(_st): State<AppState>, Extension(user): Extension<SessionUser>) -> Response {
+    match list_for(&dir(), &user.username) {
+        Ok(itens) => Json(json!({"wallpapers": itens, "max_bytes": MAX_BYTES, "max_items": MAX_PER_USER})).into_response(),
+        Err(m) => err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    }
+}
+
+pub async fn upload(
+    State(_st): State<AppState>,
+    Extension(user): Extension<SessionUser>,
+    Query(q): Query<NameQuery>,
+    corpo: Bytes,
+) -> Response {
+    match add(&dir(), &user.username, &q.name, &corpo) {
+        Ok(view) => Json(view).into_response(),
+        Err(e) => err(StatusCode::from_u16(e.status).unwrap_or(StatusCode::BAD_REQUEST), e.message),
+    }
+}
+
+pub async fn file(
+    State(_st): State<AppState>,
+    Extension(user): Extension<SessionUser>,
+    UrlPath(key): UrlPath<String>,
+) -> Response {
+    let Some((caminho, tipo)) = find(&dir(), &user.username, &key) else {
+        return err(StatusCode::NOT_FOUND, "Imagem não encontrada.");
+    };
+    match fs::read(&caminho) {
+        Ok(bytes) => (
+            [
+                (header::CONTENT_TYPE, tipo.to_string()),
+                (header::CACHE_CONTROL, "private, max-age=86400".to_string()),
+                (header::HeaderName::from_static("x-content-type-options"), "nosniff".to_string()),
+            ],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => err(StatusCode::NOT_FOUND, "Imagem não encontrada."),
+    }
+}
+
+pub async fn delete(
+    State(_st): State<AppState>,
+    Extension(user): Extension<SessionUser>,
+    UrlPath(key): UrlPath<String>,
+) -> Response {
+    match remove(&dir(), &user.username, Some(&key)) {
+        Ok(0) => err(StatusCode::NOT_FOUND, "Imagem não encontrada."),
+        Ok(_) => Json(json!({"status": "ok"})).into_response(),
+        Err(m) => err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    }
+}
