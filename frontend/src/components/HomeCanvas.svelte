@@ -62,8 +62,10 @@
   });
 
   function saveItems(next) {
-    draft = next;
+    // A store atualiza na hora; soltar o rascunho deixa item novo
+    // (widget/app recém-adicionado) entrar na grade sem recarregar.
     changeHomeItems(next);
+    draft = null;
   }
   function stopEditing() {
     editing = false;
@@ -185,7 +187,7 @@
     if (!name) return;
     const id = newId();
     changeLayout({ ...addGroup($homeLayout, name, id), home: { items: addHomeItem(items, { kind: 'group', key: id, span: 1 }) } });
-    draft = addHomeItem(items, { kind: 'group', key: id, span: 1 });
+    draft = null;
     newFolderName = '';
   }
   function deleteFolder(folder) {
@@ -194,7 +196,7 @@
     let next = removeHomeItem(items, `group:${folder.id}`);
     for (const item of loose) next = addHomeItem(next, item);
     changeLayout({ ...removeGroup($homeLayout, folder.id), home: { items: next } });
-    draft = next;
+    draft = null;
     if (expandedFolder === folder.id) expandedFolder = null;
   }
   function finishRename(folder) {
@@ -208,7 +210,7 @@
     if (!groupId) next = addHomeItem(next, { kind: 'app', key: app.key, span: 1 });
     else next = addHomeItem(next, { kind: 'group', key: groupId, span: 1 });
     changeLayout({ ...placeApp($homeLayout, app.key, groupId, null), home: { items: next } });
-    draft = next;
+    draft = null;
   }
 
   const labelOf = (item) => item.kind === 'app' ? (appByKey.get(item.key)?.name ?? item.key)
