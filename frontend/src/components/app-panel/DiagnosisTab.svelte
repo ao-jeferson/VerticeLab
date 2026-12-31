@@ -7,6 +7,7 @@
   import { DIAGNOSIS_STATES, compareDiagnoses, diagnosisSummary, formatBytes } from '../../lib/diagnosis.js';
   import { t } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
+  import Collapsible from '../Collapsible.svelte';
   export let app;
   export let isAdmin = false;
   export let onTab = () => {};
@@ -56,7 +57,7 @@
   {#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
 
   <section class="facts" aria-label={$t('diag.facts')}>
-    <h3>{$t('diag.facts')}</h3>
+    <Collapsible id="diag-facts" title={$t('diag.facts')} defaultOpen={false}>
     <dl>
       <div><dt>{$t('diag.image')}</dt><dd>{facts.image ?? $t('diag.noReading')}{facts.image_version ? ` · ${$t('diag.version')} ${facts.image_version}` : ''}</dd></div>
       <div><dt>{$t('diag.networks')}</dt><dd>{facts.networks?.length ? facts.networks.map((n) => n.ip ? `${n.name} (${n.ip})` : n.name).join(', ') : $t('diag.noReading')}</dd></div>
@@ -65,6 +66,7 @@
       <div><dt>{$t('diag.cpu')}</dt><dd>{resources ? `${resources.cpu_percent}%` : $t('diag.noReading')}</dd></div>
       <div><dt>{$t('diag.memory')}</dt><dd>{resources ? `${formatBytes(resources.memory_bytes)}${resources.memory_limit_bytes ? ` / ${formatBytes(resources.memory_limit_bytes)} (${resources.memory_percent}%)` : ''}` : $t('diag.noReading')}</dd></div>
     </dl>
+    </Collapsible>
   </section>
 
   {#each data.causes as cause (cause.id)}

@@ -24,6 +24,9 @@
   import AppearanceView from './AppearanceView.svelte';
   import { SETTINGS_SECTIONS, SETTINGS_GROUPS, SETTINGS_ALIASES } from '../settings-sections.js';
   import { settingsSection } from '../store.js';
+  import { ChevronRight } from 'lucide-svelte';
+  import { prefs, toggleSection } from '../../lib/prefs.js';
+  import { sectionOpen } from '../../lib/collapse.js';
 
   let users = [];
   let languages = LANGUAGES;
@@ -75,9 +78,15 @@
   <div class="settings-layout">
     <nav class="sections vl-glass" aria-label={$t('settings.title')}>
       {#each grouped as g (g.title)}
-        <h3 class="group-title">{g.title}</h3>
+        {@const navId = `settings-nav-${g.title}`}
+        {@const navOpen = g.sections.some((s) => s.id === current) || sectionOpen($prefs.collapsedSections, navId, true)}
+        <h3 class="group-title">
+          <button type="button" class="group-toggle" aria-expanded={navOpen} aria-label={`${navOpen ? $t('grid.collapse') : $t('grid.expand')}: ${g.title}`} on:click={() => toggleSection(navId, true)}>
+            <span class="group-chevron" class:open={navOpen}><ChevronRight size={13} /></span>{g.title}
+          </button>
+        </h3>
         {#each g.sections as s (s.id)}
-          <button type="button" class:active={current === s.id} aria-current={current === s.id ? 'page' : undefined} on:click={() => open(s.id)}>
+          <button type="button" hidden={!navOpen} class:active={current === s.id} aria-current={current === s.id ? 'page' : undefined} on:click={() => open(s.id)}>
             <svelte:component this={s.icon} size={15} /> {$t(`settings.section.${s.id}`)}
           </button>
         {/each}
@@ -141,6 +150,11 @@
   .sections button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: var(--vl-text-muted); font: inherit; font-size: 14px; text-align: left; white-space: normal; cursor: pointer; min-height: 40px; }
   .group-title { margin: 10px 12px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--vl-text-muted); }
   .group-title:first-child { margin-top: 2px; }
+  .group-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 4px 2px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; min-height: 32px; }
+  .group-toggle:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: 2px; border-radius: 6px; }
+  .group-chevron { display: flex; transition: transform 0.15s ease; }
+  .group-chevron.open { transform: rotate(90deg); }
+  .sections button[hidden] { display: none; }
   .sections button:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
   .sections button.active { background: var(--vl-accent-soft); color: var(--vl-accent-text); font-weight: 600; }
   .section-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
