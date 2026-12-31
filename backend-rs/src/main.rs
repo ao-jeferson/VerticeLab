@@ -284,6 +284,7 @@ async fn main() {
         .route("/dav/:nome/*rest", axum::routing::any(dav_entrada))
         .route("/api/files/duplicates", get(files_duplicates))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
+        .route("/api/auth/me", get(auth_me))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
@@ -363,6 +364,22 @@ fn session_token(headers: &HeaderMap) -> Option<String> {
         let (k, v) = pair.trim().split_once('=')?;
         (k == SESSION_COOKIE && !v.is_empty()).then(|| v.to_string())
     })
+}
+
+/// [R11] GET /api/auth/me, igual ao Python: 401 sem sessão válida, senão usuário, troca pendente, papel e idioma.
+async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let user = session_token(&headers).and_then(|t| st.auth.user_from_token(&t));
+    let Some(user) = user else {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"detail": "Não autenticado."}))).into_response();
+    };
+    let (papel, idioma) = st.auth.perfil(&user.username).unwrap_or_else(|| ("admin".into(), "pt-BR".into()));
+    Json(json!({
+        "username": user.username,
+        "must_change_password": user.must_change_password,
+        "role": papel,
+        "language": idioma,
+    }))
+    .into_response()
 }
 
 /// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).

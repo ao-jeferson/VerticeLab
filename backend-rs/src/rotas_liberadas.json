@@ -228,6 +228,10 @@
     [
       "PUT",
       "/api/network/diagram"
+    ],
+    [
+      "GET",
+      "/api/auth/me"
     ]
   ],
   "pendentes": [
