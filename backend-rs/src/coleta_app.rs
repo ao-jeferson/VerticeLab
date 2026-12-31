@@ -112,10 +112,16 @@ async fn descritor_do_contenr(id: &str) -> bool {
 }
 
 /// Coleta 5: discos onde está o destino do backup, a partir dos volumes instaláveis do host.
-pub fn discos_do_destino(localizacao: &str) -> Result<std::collections::BTreeSet<String>, String> {
-    let mountinfo = std::fs::read_to_string("/proc/self/mountinfo").map_err(|e| e.to_string())?;
-    let volumes = crate::rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"));
-    Ok(crate::disco_do_backup::disks_of(localizacao, &volumes))
+pub fn discos_do_destino(localizacao: &str) -> std::collections::BTreeSet<String> {
+    crate::disco_do_backup::disks_of(localizacao, &volumes_do_host())
+}
+
+/// Volumes do host, lidos como host_disks.install_volumes: o mountinfo do PID 1 do host (HOST_PROC, padrão
+/// /proc), não o do próprio contêiner. Sem isso, o mesmo disco aparece com outro nome e same_disk erra.
+pub fn volumes_do_host() -> Vec<Value> {
+    let proc_ = std::env::var("HOST_PROC").unwrap_or_else(|_| "/proc".to_string());
+    let mountinfo = std::fs::read_to_string(std::path::Path::new(&proc_).join("1/mountinfo")).unwrap_or_default();
+    crate::rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))
 }
 
 /// Monta o detalhe de um app com a coleta ao vivo, igual a app_backup.detail. Erro é (status, mensagem).
@@ -152,10 +158,7 @@ pub async fn detalhe(docker: &Docker, nome: &str) -> Result<Value, (u16, String)
         }
     }
 
-    let volumes = {
-        let mountinfo = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
-        crate::rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))
-    };
+    let volumes = volumes_do_host();
     let discos = crate::disco_do_backup::disks_of(&localizacao, &volumes);
     let mesmo_disco = !discos.is_empty()
         && incluidas.iter().any(|p| crate::disco_do_backup::disks_of(p, &volumes).iter().any(|d| discos.contains(d)));

@@ -73,3 +73,28 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod fixture_python {
+    use super::*;
+
+    // Casos de scripts/gera-fixture-disco.py: o _disks_of do Python sobre o mountinfo de tests/fixtures/host_proc.
+    // Os discos reais vêm do /sys; o teste põe "d:<ponto>" em cada volume para comparar só o dono e o mergerfs.
+    #[test]
+    fn disks_of_bate_com_o_python_sobre_o_mountinfo_do_host() {
+        let mountinfo = include_str!("../../tests/fixtures/host_proc/1/mountinfo");
+        let mut volumes = crate::rotas_host::install_volumes(mountinfo, std::path::Path::new("/sem/sys"));
+        for v in volumes.iter_mut() {
+            let ponto = v["mount"].as_str().unwrap_or("").to_string();
+            let mergerfs = v["fs"].as_str() == Some("mergerfs");
+            v["disks"] = if mergerfs { serde_json::json!([]) } else { serde_json::json!([format!("d:{ponto}")]) };
+        }
+        let casos: serde_json::Value = serde_json::from_str(include_str!("../../tests/fixtures/disco_do_backup_casos.json")).unwrap();
+        for c in casos.as_array().unwrap() {
+            let caminho = c["caminho"].as_str().unwrap();
+            let obtido: Vec<String> = disks_of(caminho, &volumes).into_iter().collect();
+            let esperado: Vec<String> = c["esperado"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+            assert_eq!(obtido, esperado, "caminho {caminho}");
+        }
+    }
+}
