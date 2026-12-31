@@ -13920,7 +13920,7 @@
     "/dav/{name}": {
       "get": {
         "description": "**English:** Reads dav. Backend today: Python.\n\n**Português:** Lê dav. Backend hoje: Python.",
-        "operationId": "dav_dav__name__get",
+        "operationId": "dav_share_root",
         "parameters": [
           {
             "in": "path",
@@ -13969,7 +13969,7 @@
         "x-verticelab-backend": "python"
       },
       "head": {
-        "operationId": "dav_dav__name__get",
+        "operationId": "dav_share_root",
         "parameters": [
           {
             "in": "path",
@@ -14014,7 +14014,7 @@
         "summary": "Dav"
       },
       "options": {
-        "operationId": "dav_dav__name__get",
+        "operationId": "dav_share_root",
         "parameters": [
           {
             "in": "path",
@@ -14059,7 +14059,7 @@
         "summary": "Dav"
       },
       "propfind": {
-        "operationId": "dav_dav__name__get",
+        "operationId": "dav_share_root",
         "parameters": [
           {
             "in": "path",
@@ -14107,7 +14107,7 @@
     "/dav/{name}/{rest}": {
       "delete": {
         "description": "**English:** Removes dav. Backend today: Python.\n\n**Português:** Remove dav. Backend hoje: Python.",
-        "operationId": "dav_dav__name___rest__mkcol",
+        "operationId": "dav_share_path",
         "parameters": [
           {
             "in": "path",
@@ -14156,7 +14156,7 @@
       },
       "get": {
         "description": "**English:** Reads dav. Backend today: Python.\n\n**Português:** Lê dav. Backend hoje: Python.",
-        "operationId": "dav_dav__name___rest__mkcol",
+        "operationId": "dav_share_path",
         "parameters": [
           {
             "in": "path",
@@ -14204,7 +14204,7 @@
         "x-verticelab-backend": "python"
       },
       "head": {
-        "operationId": "dav_dav__name___rest__mkcol",
+        "operationId": "dav_share_path",
         "parameters": [
           {
             "in": "path",
@@ -14248,7 +14248,7 @@
         "summary": "Dav"
       },
       "mkcol": {
-        "operationId": "dav_dav__name___rest__mkcol",
+        "operationId": "dav_share_path",
         "parameters": [
           {
             "in": "path",
@@ -14292,7 +14292,7 @@
         "summary": "Dav"
       },
       "options": {
-        "operationId": "dav_dav__name___rest__mkcol",
+        "operationId": "dav_share_path",
         "parameters": [
           {
             "in": "path",
@@ -14336,7 +14336,7 @@
         "summary": "Dav"
       },
       "propfind": {
-        "operationId": "dav_dav__name___rest__mkcol",
+        "operationId": "dav_share_path",
         "parameters": [
           {
             "in": "path",
@@ -14381,7 +14381,7 @@
       },
       "put": {
         "description": "**English:** Replaces or updates dav. Backend today: Python.\n\n**Português:** Substitui ou atualiza dav. Backend hoje: Python.",
-        "operationId": "dav_dav__name___rest__mkcol",
+        "operationId": "dav_share_path",
         "parameters": [
           {
             "in": "path",

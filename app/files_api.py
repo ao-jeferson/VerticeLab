@@ -331,8 +331,8 @@ def dav_router() -> APIRouter:
         path = share["path"].rstrip("/") + ("/" + rest.strip("/") if rest.strip("/") else "")
         return str(host_files.allowed(path))
 
-    @api.api_route("/{name}", methods=["OPTIONS", "PROPFIND", "GET", "HEAD"])
-    @api.api_route("/{name}/{rest:path}", methods=["OPTIONS", "PROPFIND", "GET", "HEAD", "PUT", "DELETE", "MKCOL"])
+    @api.api_route("/{name}", methods=["OPTIONS", "PROPFIND", "GET", "HEAD"], operation_id="dav_share_root")
+    @api.api_route("/{name}/{rest:path}", methods=["OPTIONS", "PROPFIND", "GET", "HEAD", "PUT", "DELETE", "MKCOL"], operation_id="dav_share_path")
     async def dav(name: str, request: Request, rest: str = ""):
         share = _auth(name, request)
         method = request.method
