@@ -110,6 +110,18 @@ jobs:
           # 7. Mesma sessão do administrador vale direto no Python (8000)
           c=$(codigo -b /tmp/admin.jar http://127.0.0.1:8000/api/auth/me)
           echo "me admin direto no Python: $c"; test "$c" = "200"
+      - name: Cria backups de teste na pasta compartilhada (lista de backups)
+        run: |
+          # Tamanhos e datas fixos: o harness compara a lista inteira entre Python e Rust.
+          docker exec verticelab-ui sh -c '
+            set -eu
+            mkdir -p /var/lib/verticelab/backups
+            head -c 1000 /dev/zero > /var/lib/verticelab/backups/verticelab-2026-12-01.tar.gz
+            head -c 2500 /dev/zero > /var/lib/verticelab/backups/verticelab-2026-12-30.tar.gz
+            touch -d "2026-12-01 10:00:00 UTC" /var/lib/verticelab/backups/verticelab-2026-12-01.tar.gz
+            touch -d "2026-12-30 18:30:00 UTC" /var/lib/verticelab/backups/verticelab-2026-12-30.tar.gz
+            ls -l /var/lib/verticelab/backups
+          '
       - name: "Paridade HTTP: Python direto contra Rust na frente, rota a rota"
         env:
           VERTICELAB_PARIDADE_USUARIO: admin

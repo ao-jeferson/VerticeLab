@@ -2,6 +2,10 @@
   "liberadas": [
     [
       "GET",
+      "/api/backups"
+    ],
+    [
+      "GET",
       "/api/catalog"
     ],
     [
@@ -77,10 +81,6 @@
     [
       "DELETE",
       "/api/widgets/{}"
-    ],
-    [
-      "GET",
-      "/api/backups"
     ],
     [
       "GET",

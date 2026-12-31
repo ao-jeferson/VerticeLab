@@ -28,6 +28,8 @@ import urllib.request
 # Leitura liberada ou candidata desta etapa: divergência reprova.
 EXIGIDAS = [
     "/api/catalog",
+    # [R10] Lista de backups: o CI cria dois arquivos de teste com tamanho e data fixos.
+    "/api/backups",
     "/api/disks/smart",
     "/api/host/volumes",
     "/api/shortcuts",
@@ -38,8 +40,6 @@ EXIGIDAS = [
 OBSERVADAS = [
     "/api/system",
     "/api/host/release-notes",
-    # [R10] Lista de backups de arquivo: pasta vazia no CI, então prova só a forma.
-    "/api/backups",
 ]
 
 # [R2] Leituras de widgets: rotas com :id, comparadas com widget semeado.

@@ -6033,7 +6033,7 @@
     },
     "/api/backups": {
       "get": {
-        "description": "**English:** Reads backups. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê cópias de segurança. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads backups. Backend today: Rust (parity proven).\n\n**Português:** Lê cópias de segurança. Backend hoje: Rust (paridade provada).",
         "operationId": "list_backups_api_backups_get",
         "responses": {
           "200": {
@@ -6060,7 +6060,7 @@
         "tags": [
           "backups"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "post": {
         "description": "**English:** Creates or runs backups. Backend today: Python.\n\n**Português:** Cria ou executa cópias de segurança. Backend hoje: Python.",

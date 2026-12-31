@@ -123,7 +123,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/backups` | List Backups | Python (Rust port pending parity) |
+| GET | `/api/backups` | List Backups | Rust (parity proven) |
 | POST | `/api/backups` | Create Backup | Python |
 | POST | `/api/backups/restore` | Restore Backup | Python |
 
