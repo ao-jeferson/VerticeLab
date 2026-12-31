@@ -94,7 +94,8 @@ mod testes {
                 let _ = s.write_all(resposta.as_bytes());
             }
         });
-        // SAFETY: o único teste que muda DOCKER_HOST; os outros testes não leem essa variável.
+        let _trava = crate::host_servicos::TRAVA_DOCKER_HOST.lock().unwrap_or_else(|p| p.into_inner());
+        // SAFETY: só este teste e o de /usage mudam DOCKER_HOST, e os dois usam a mesma trava.
         unsafe { std::env::set_var("DOCKER_HOST", format!("unix://{}", caminho.display())) };
         let bruto = crate::host_servicos::get_bruto("/containers/meuapp/json").await;
         let _ = std::fs::remove_file(&caminho);

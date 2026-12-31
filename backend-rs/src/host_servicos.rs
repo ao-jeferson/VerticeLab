@@ -115,6 +115,10 @@ pub fn uso_docker(usage: &Value) -> Value {
     })
 }
 
+/// Trava dos testes que trocam DOCKER_HOST: eles não podem rodar ao mesmo tempo.
+#[cfg(test)]
+pub static TRAVA_DOCKER_HOST: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Caminho do socket do Docker, como o bollard escolhe com connect_with_defaults (DOCKER_HOST ou o padrão).
 pub fn caminho_socket() -> String {
     std::env::var("DOCKER_HOST")

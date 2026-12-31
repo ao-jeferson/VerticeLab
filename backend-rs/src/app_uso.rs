@@ -115,6 +115,33 @@ pub fn monta(containers: &[Value]) -> Value {
     json!({"containers": itens, "total": total_do_app})
 }
 
+/// Lê os containers pelo socket do Docker (lista, inspect e stats só do app). Erro é texto para a rota.
+pub async fn usage_pelo_socket(nome: &str) -> Result<Value, (u16, String)> {
+    use crate::host_servicos::{containers_docker, get_bruto};
+    let lista = containers_docker().await.map_err(|e| (502, format!("Docker indisponível: {e}")))?;
+    let mut todos = Vec::new();
+    for c in lista.as_array().cloned().unwrap_or_default() {
+        let id = texto(&c, "Id");
+        let bruto = get_bruto(&format!("/containers/{id}/json")).await.map_err(|e| (502, format!("Docker indisponível: {e}")))?;
+        let inspect: Value = serde_json::from_slice(&bruto).map_err(|e| (502, format!("Docker indisponível: {e}")))?;
+        let nome_do_container = texto(&inspect, "Name").trim_start_matches('/').to_string();
+        let status = inspect.get("State").map(|e| texto(e, "Status").to_string()).unwrap_or_default();
+        todos.push(json!({"id": id, "name": nome_do_container, "status": status, "attrs": inspect}));
+    }
+    let do_app = containers_do_app(&todos, nome).map_err(|(s, m)| (s, m))?;
+    let mut com_stats = Vec::new();
+    for mut c in do_app {
+        if texto(&c, "status") == "running" {
+            let id = texto(&c, "id").to_string();
+            let bruto = get_bruto(&format!("/containers/{id}/stats?stream=false")).await.map_err(|e| (502, format!("Docker indisponível: {e}")))?;
+            let stats: Value = serde_json::from_slice(&bruto).map_err(|e| (502, format!("Docker indisponível: {e}")))?;
+            c["stats"] = stats;
+        }
+        com_stats.push(c);
+    }
+    Ok(monta(&com_stats))
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -164,5 +191,60 @@ mod testes {
             }
         }
         assert!(falhas.is_empty(), "/usage (stats) diferente do Python:\n{}", falhas.join("\n"));
+    }
+
+    #[tokio::test]
+    async fn usage_completo_pelo_socket_falso() {
+        use std::io::{Read, Write};
+        let _trava = crate::host_servicos::TRAVA_DOCKER_HOST.lock().unwrap_or_else(|p| p.into_inner());
+        let agora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let caminho = std::env::temp_dir().join(format!("vl-usage-{}-{agora}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&caminho);
+        let ouvinte = std::os::unix::net::UnixListener::bind(&caminho).unwrap();
+        let inspect = |nome: &str, status: &str, projeto: Option<&str>, reinicios: i64| {
+            let rotulos = match projeto {
+                Some(p) => json!({"com.docker.compose.project": p}),
+                None => json!({}),
+            };
+            json!({"Name": format!("/{nome}"), "State": {"Status": status, "StartedAt": "2026-12-31T10:00:00.000000000Z"},
+                   "RestartCount": reinicios, "Config": {"Labels": rotulos}})
+        };
+        let stats_web = json!({"cpu_stats": {"cpu_usage": {"total_usage": 3000}, "system_cpu_usage": 20000},
+            "precpu_stats": {"cpu_usage": {"total_usage": 1000}, "system_cpu_usage": 10000},
+            "memory_stats": {"usage": 800, "stats": {"inactive_file": 200}},
+            "networks": {"eth0": {"rx_bytes": 1200, "tx_bytes": 300}, "eth1": {"rx_bytes": 50, "tx_bytes": 7}}});
+        let respostas: std::collections::HashMap<&str, Value> = [
+            ("/containers/json?all=1", json!([{"Id": "a1"}, {"Id": "b2"}, {"Id": "c3"}])),
+            ("/containers/a1/json", inspect("meuapp-web-1", "running", Some("meuapp"), 2)),
+            ("/containers/b2/json", inspect("meuapp-db-1", "exited", Some("meuapp"), 7)),
+            ("/containers/c3/json", inspect("outro", "running", None, 0)),
+            ("/containers/a1/stats?stream=false", stats_web),
+        ].into_iter().collect();
+        std::thread::spawn(move || {
+            for fluxo in ouvinte.incoming() {
+                let Ok(mut s) = fluxo else { continue };
+                let mut buf = [0u8; 4096];
+                let n = s.read(&mut buf).unwrap_or(0);
+                let pedido = String::from_utf8_lossy(&buf[..n]).to_string();
+                let caminho_pedido = pedido.split_whitespace().nth(1).unwrap_or("").to_string();
+                let corpo = respostas.get(caminho_pedido.as_str()).map(|v| v.to_string());
+                let resposta = match corpo {
+                    Some(c) => format!("HTTP/1.0 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{c}", c.len()),
+                    None => "HTTP/1.0 404 Not Found\r\nContent-Length: 0\r\n\r\n".to_string(),
+                };
+                let _ = s.write_all(resposta.as_bytes());
+            }
+        });
+        // SAFETY: trava acima; só os testes com DOCKER_HOST usam essa variável.
+        unsafe { std::env::set_var("DOCKER_HOST", format!("unix://{}", caminho.display())) };
+        let obtido = usage_pelo_socket("meuapp").await.expect("socket falso respondeu");
+        let web = json!({"name": "meuapp-web-1", "status": "running", "started_at": "2026-12-31T10:00:00.000000000Z",
+            "restarts": 2, "usage": {"cpu_percent": 20.0, "memory_bytes": 600, "rx_bytes": 1250, "tx_bytes": 307}});
+        let db = json!({"name": "meuapp-db-1", "status": "exited", "started_at": null, "restarts": 7, "usage": null});
+        let esperado = json!({"containers": [web, db], "total": {"cpu_percent": 20.0, "memory_bytes": 600, "rx_bytes": 1250, "tx_bytes": 307}});
+        assert_eq!(obtido, esperado);
+        let erro = usage_pelo_socket("nao-existe").await.unwrap_err();
+        assert_eq!(erro, (404, "Nenhum container de nao-existe foi encontrado.".to_string()));
+        let _ = std::fs::remove_file(&caminho);
     }
 }
