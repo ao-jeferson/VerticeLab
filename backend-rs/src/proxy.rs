@@ -323,6 +323,92 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn repasse_nao_segue_redirecionamento() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        let hits = Arc::new(AtomicUsize::new(0));
+        let h = hits.clone();
+        let base = spawn(Router::new().route(
+            "/r",
+            any(move || {
+                let h = h.clone();
+                async move {
+                    h.fetch_add(1, Ordering::SeqCst);
+                    (StatusCode::FOUND, [(header::LOCATION, "/destino")], "")
+                }
+            }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let req = Request::builder().uri("/r").body(Body::empty()).unwrap();
+        let resp = forward(&up, req).await;
+        assert_eq!(resp.status(), StatusCode::FOUND);
+        assert_eq!(resp.headers().get(header::LOCATION).unwrap(), "/destino");
+        assert_eq!(hits.load(Ordering::SeqCst), 1, "não pode seguir o redirecionamento");
+    }
+
+    #[tokio::test]
+    async fn repasse_mantem_cabecalhos_repetidos() {
+        let base = spawn(Router::new().route(
+            "/c",
+            any(|| async {
+                let mut r = Response::new(Body::empty());
+                r.headers_mut().append(header::SET_COOKIE, HeaderValue::from_static("a=1; HttpOnly"));
+                r.headers_mut().append(header::SET_COOKIE, HeaderValue::from_static("b=2; HttpOnly"));
+                r
+            }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let resp = forward(&up, Request::builder().uri("/c").body(Body::empty()).unwrap()).await;
+        let cookies: Vec<_> = resp.headers().get_all(header::SET_COOKIE).iter().collect();
+        assert_eq!(cookies.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn repasse_envia_upload_grande_em_fluxo() {
+        let base = spawn(Router::new().route(
+            "/eco",
+            any(|req: Request<Body>| async move { Response::new(req.into_body()) }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let corpo = vec![7u8; 3 * 1024 * 1024];
+        let req = Request::builder().method("POST").uri("/eco").body(Body::from(corpo.clone())).unwrap();
+        let resp = forward(&up, req).await;
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        assert_eq!(bytes.len(), corpo.len());
+        assert!(bytes.iter().all(|b| *b == 7));
+    }
+
+    #[tokio::test]
+    async fn repasse_devolve_resposta_em_pedacos() {
+        use futures_util::stream;
+        let base = spawn(Router::new().route(
+            "/s",
+            any(|| async {
+                let partes = stream::iter(vec![
+                    Ok::<_, std::io::Error>(axum::body::Bytes::from("data: um\n\n")),
+                    Ok(axum::body::Bytes::from("data: dois\n\n")),
+                ]);
+                Response::new(Body::from_stream(partes))
+            }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let resp = forward(&up, Request::builder().uri("/s").body(Body::empty()).unwrap()).await;
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        assert_eq!(&bytes[..], b"data: um\n\ndata: dois\n\n");
+    }
+
+    #[tokio::test]
+    async fn python_fora_do_ar_vira_502() {
+        let up = Upstream::new("http://127.0.0.1:1");
+        let resp = forward(&up, Request::builder().uri("/api/x").body(Body::empty()).unwrap()).await;
+        assert_eq!(resp.status(), StatusCode::BAD_GATEWAY);
+    }
+
+    #[tokio::test]
     async fn repassa_metodo_caminho_corpo_e_cookie() {
         let base = spawn(Router::new().fallback(any(echo_http))).await;
         let up = Upstream::new(&base);
