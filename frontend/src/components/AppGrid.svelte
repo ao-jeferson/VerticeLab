@@ -195,7 +195,7 @@
                 on:dragstart={() => (dragKey = app.key)} on:dragend={() => (dragKey = null)}
                 on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnCard(s, app.key)}>
                 <AppCard {app} {compact} variant={view === 'cards' ? 'tile' : view === 'lista' ? 'list' : ''} />
-                {#if forceCompact}<button type="button" class="hide-app" aria-label={`Remover ${app.name} do Início`} title="Remover do Início (o app continua instalado)" on:click={() => toggleHidden(app.key)}><Trash2 size={14} /></button>{/if}
+                <button type="button" class="hide-app" aria-label={`Remover ${app.name} do Início`} title="Remover do Início (o app continua instalado)" on:click={() => toggleHidden(app.key)}><Trash2 size={14} /></button>
                 <div class="move">
                   <select class="vl-input" aria-label={`Grupo de ${app.name}`} value={groupOf($homeLayout, app.key) ?? ''}
                     on:change={(e) => changeLayout(placeApp($homeLayout, app.key, e.currentTarget.value || null, null))}>

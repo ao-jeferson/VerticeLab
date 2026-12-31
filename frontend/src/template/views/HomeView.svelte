@@ -62,11 +62,11 @@
 
   <div class="section-head">
     <h2>{$t('home.apps')}</h2>
-    <button class="link-muted link-btn" type="button" on:click={() => activeRoute.set('gitops')}>{$t('home.seeAll')} <ArrowRight size={14} /></button>
+    <button class="link-muted link-btn" type="button" on:click={() => activeRoute.set('apps')}>{$t('home.seeAll')} <ArrowRight size={14} /></button>
   </div>
 
   {#if apps.length}
-    <AppGrid {apps} forceCompact />
+    <AppGrid {apps} />
   {:else if $installedApps.loading}
     <Loading text={$t('home.loadingApps')} />
   {:else}
