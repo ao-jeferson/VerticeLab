@@ -212,6 +212,82 @@ def ultima_atividade(python):
     return {k: v for k, v in itens[0].items() if k not in ("id", "ts")} if itens else None
 
 
+def _widget_fresco(cliente, titulo):
+    st, txt = cliente.pede("/api/widgets", "POST", {"kind": "notes", "title": titulo})
+    return json.loads(txt)["id"] if st == 200 else None
+
+
+def _widget_lido(python, wid):
+    _, lista = python.pede("/api/widgets")
+    item = next((w for w in json.loads(lista)["widgets"] if w["id"] == wid), None)
+    return {k: v for k, v in item.items() if k not in ("id", "updated_at", "rev_at")} if item else None
+
+
+def confere_put_widget(python, rust, nome, metodo_caminho, corpo_ok, corpo_ruim):
+    """PUT de widget: mesmo corpo nos dois lados, em widgets novos, e confere o widget gravado.
+
+    Cada lado começa com um widget de notas próprio (criado pelo Python), muda pelo
+    método dele, lê pelo Python e remove. Confere o estado final, o erro de valor
+    ruim e o 401 sem sessão.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+    wid_py = _widget_fresco(python, f"paridade-{nome}-py")
+    wid_rs = _widget_fresco(python, f"paridade-{nome}-rs")
+    try:
+        st_py, _ = python.pede(metodo_caminho(wid_py), "PUT", corpo_ok)
+        est_py = _widget_lido(python, wid_py)
+        st_rs, _ = rust.pede(metodo_caminho(wid_rs), "PUT", corpo_ok, cab)
+        est_rs = _widget_lido(python, wid_rs)
+        if st_py != st_rs:
+            diffs.append(f"status {st_py} != {st_rs}")
+        if est_py != est_rs:
+            diffs.append(f"estado {est_py} != {est_rs}")
+        ruim_py = python.pede(metodo_caminho(wid_py), "PUT", corpo_ruim)
+        ruim_rs = rust.pede(metodo_caminho(wid_rs), "PUT", corpo_ruim, cab)
+        if ruim_py != ruim_rs:
+            diffs.append(f"erro {ruim_py} != {ruim_rs}")
+        s_py, _ = Cliente(python.base).pede(metodo_caminho(wid_py), "PUT", corpo_ok)
+        s_rs, _ = Cliente(rust.base).pede(metodo_caminho(wid_rs), "PUT", corpo_ok, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        for wid in (wid_py, wid_rs):
+            if wid:
+                python.pede(f"/api/widgets/{wid}", "DELETE")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_ordem_widgets(python, rust):
+    """PUT /api/widgets/order: dois widgets por lado, ordem invertida, confere a ordem gravada."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    criados = []
+    diffs = []
+    try:
+        def par(cliente, tag):
+            ids = [_widget_fresco(cliente, f"ordem-{tag}-{k}") for k in ("a", "b")]
+            criados.extend(i for i in ids if i)
+            return ids
+        ids_py = par(python, "py")
+        ids_rs = par(python, "rs")
+        st_py, _ = python.pede("/api/widgets/order", "PUT", {"ids": list(reversed(ids_py))})
+        ordem_py = [w["id"] for w in json.loads(python.pede("/api/widgets")[1])["widgets"] if w["id"] in ids_py]
+        st_rs, _ = rust.pede("/api/widgets/order", "PUT", {"ids": list(reversed(ids_rs))}, cab)
+        ordem_rs = [w["id"] for w in json.loads(python.pede("/api/widgets")[1])["widgets"] if w["id"] in ids_rs]
+        if st_py != st_rs:
+            diffs.append(f"status {st_py} != {st_rs}")
+        if [ids_py.index(i) for i in ordem_py] != [ids_rs.index(i) for i in ordem_rs]:
+            diffs.append(f"ordem {ordem_py} != {ordem_rs}")
+        ruim = rust.pede("/api/widgets/order", "PUT", {"ids": ["naoexiste"]}, cab)
+        ruim_py = python.pede("/api/widgets/order", "PUT", {"ids": ["naoexiste"]})
+        if ruim != ruim_py:
+            diffs.append(f"erro {ruim_py} != {ruim}")
+    finally:
+        for wid in criados:
+            python.pede(f"/api/widgets/{wid}", "DELETE")
+    return not diffs, "; ".join(diffs)
+
+
 def confere_largura_widget(python, rust):
     """PUT /api/widgets/{id}/span: estado final, erro de valor e 401 sem sessão.
 
@@ -383,6 +459,21 @@ def main():
         caminho_remover=lambda r: f"/api/widgets/{r['id']}",
         extrai=lambda j: j["widgets"])
     print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/widgets (estado final)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    testes_put = [
+        ("place", lambda w: f"/api/widgets/{w}/place", {"lat": -23.5, "lon": -46.6, "name": "São Paulo", "region": "SP"}, {"lat": "x"}),
+        ("tasks", lambda w: f"/api/widgets/{w}/tasks", {"items": [{"id": "t1", "text": "tarefa", "done": False}]}, {"items": [{"id": "t1", "text": "x" * 500, "done": False}]}),
+        ("height", lambda w: f"/api/widgets/{w}/height", {"height": 200}, {"height": 99999}),
+        ("note", lambda w: f"/api/widgets/{w}/note", {"rev": 0, "title": "n", "text": "texto"}, {"rev": "x"}),
+    ]
+    for nome, caminho, ok, ruim in testes_put:
+        igual, detalhe = confere_put_widget(python, rust, nome, caminho, ok, ruim)
+        print(f"{'ok  ' if igual else 'FALHA'} escrita PUT widget {nome} (estado, erro e sem sessão)"
+              + ("" if igual else f" — {detalhe}"))
+        falhou = falhou or not igual
+    igual, detalhe = confere_ordem_widgets(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/order (ordem, erro)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     igual, detalhe = confere_largura_widget(python, rust)
