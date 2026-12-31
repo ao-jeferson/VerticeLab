@@ -4,6 +4,7 @@ version = "4.1.0"
 edition = "2021"
 
 [dependencies]
+libc = "0.2"
 regex = "1"
 axum = { version = "0.7", features = ["ws"] }
 tokio = { version = "1", features = ["full"] }
