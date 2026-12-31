@@ -93,3 +93,42 @@ mod paridade_volumes {
         assert!(falhas.is_empty(), "volumes diferentes do Python:\n{}", falhas.join("\n"));
     }
 }
+
+/// Imagem de cada serviço do compose (como service_images no Python): serviço que não é mapa fica de fora.
+pub fn service_images(compose: &str) -> Value {
+    let doc: Value = serde_yaml_ng::from_str(compose).unwrap_or(Value::Null);
+    let servicos = doc.get("services").and_then(Value::as_object).cloned().unwrap_or_default();
+    let mut out = serde_json::Map::new();
+    for (svc, cfg) in servicos {
+        if let Some(m) = cfg.as_object() {
+            let imagem = match m.get("image") {
+                Some(Value::String(s)) => s.clone(),
+                // str(None) no Python: chave com null vira "None"; chave ausente vira "".
+                Some(Value::Null) => "None".to_string(),
+                None => String::new(),
+                Some(x) => x.to_string(),
+            };
+            out.insert(svc, Value::String(imagem));
+        }
+    }
+    Value::Object(out)
+}
+
+#[cfg(test)]
+mod paridade_imagens {
+    use super::*;
+
+    // Casos gerados por tests/gerar_imagens_casos.py a partir de app/recursos_app.py.
+    #[test]
+    fn imagens_batem_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/imagens_servico_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for caso in casos {
+            let obtido = service_images(caso["entrada"].as_str().unwrap());
+            if obtido != caso["saida"] {
+                falhas.push(format!("{}: obtido {obtido} / esperado {}", caso["titulo"], caso["saida"]));
+            }
+        }
+        assert!(falhas.is_empty(), "imagens diferentes do Python:\n{}", falhas.join("\n"));
+    }
+}

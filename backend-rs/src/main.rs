@@ -19,6 +19,7 @@ mod protecao_app;
 mod commits_app;
 mod recursos_app;
 mod clone_apps;
+mod backup_estado;
 mod atividade_app;
 mod dados_risco;
 mod docker;

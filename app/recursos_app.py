@@ -36,3 +36,12 @@ def volumes_do_app(entrada_catalogo: dict | None) -> list | None:
     if not entrada_catalogo or entrada_catalogo.get("origin") != "curado":
         return None
     return entrada_catalogo.get("volumes")
+
+
+def service_images(compose: str) -> dict[str, str]:
+    """Imagem de cada serviço do compose (como _app_service_images, sem ler o arquivo)."""
+    import yaml
+
+    data = yaml.safe_load(compose) or {}
+    services = data.get("services") or {}
+    return {svc: str(cfg.get("image", "")) for svc, cfg in services.items() if isinstance(cfg, dict)}
