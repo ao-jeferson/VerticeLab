@@ -4,10 +4,25 @@ services:
   verticelab-ui:
     environment:
       VERTICELAB_HOST_INFRA: /ci-infra
+      GIT_REPO_URL: file:///ci-apps
+      # Só no CI: a pasta do clone é do runner, e o Git do container recusa o dono dela.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
     volumes:
       - ./ci-infra:/ci-infra:ro
+      - ${VERTICELAB_CI_APPS}:/ci-apps:ro
+      # O Python lê o clone em /tmp/verticelab-gitops (REPO_DIR): o mesmo clone que o Rust lê em /ci-clone.
+      - ${VERTICELAB_CI_CLONE}:/tmp/verticelab-gitops
   verticelab-rust:
     environment:
       VERTICELAB_HOST_INFRA: /ci-infra
+      GIT_REPO_URL: file:///ci-apps
+      VERTICELAB_CLONE_APPS: /ci-clone
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
     volumes:
       - ./ci-infra:/ci-infra:ro
+      - ${VERTICELAB_CI_APPS}:/ci-apps:ro
+      - ${VERTICELAB_CI_CLONE}:/ci-clone:ro
