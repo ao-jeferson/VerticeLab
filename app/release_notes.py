@@ -11,6 +11,7 @@ import re
 import threading
 import time
 import urllib.request
+from pathlib import Path
 
 from version import VERSION
 
@@ -73,13 +74,14 @@ def _fetch() -> tuple[list[dict], dict[str, dict], list[str]]:
     secoes: list[dict] = []
     try:
         secoes = sections(_get(CHANGELOG_URL).decode("utf-8", "replace"))
-    except (OSError, ValueError) as exc:
-        erros.append(f"não consegui ler o CHANGELOG: {exc}")
+    except (OSError, ValueError):
+        # Texto fixo, igual ao Rust: a mensagem da biblioteca difere entre os lados.
+        erros.append("não consegui ler o CHANGELOG")
     publicadas: dict[str, dict] = {}
     try:
         publicadas = releases(json.loads(_get(RELEASES_URL)))
-    except (OSError, ValueError) as exc:
-        erros.append(f"não consegui ler as releases do GitHub: {exc}")
+    except (OSError, ValueError):
+        erros.append("não consegui ler as releases do GitHub")
     return secoes, publicadas, erros
 
 
@@ -114,9 +116,29 @@ def _build() -> dict:
     return montar(secoes, publicadas, erros, VERSION)
 
 
+def _cache_file() -> Path:
+    # Compartilhado com o Rust no volume de dados: quem lê primeiro guarda
+    # por uma hora e os dois lados devolvem o mesmo texto. [R3]
+    return Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "release-notes-cache.json"
+
+
 def view() -> dict:
     with _lock:
+        try:
+            guardado = json.loads(_cache_file().read_text(encoding="utf-8"))
+            if time.time() - guardado["em"] <= TTL:
+                return guardado["dados"]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
         if _cache["dados"] is None or time.time() - _cache["em"] > TTL:
             _cache["dados"] = _build()
             _cache["em"] = time.time()
+            try:
+                arquivo = _cache_file()
+                arquivo.parent.mkdir(parents=True, exist_ok=True)
+                tmp = arquivo.with_suffix(".tmp")
+                tmp.write_text(json.dumps({"em": _cache["em"], "dados": _cache["dados"]}), encoding="utf-8")
+                tmp.replace(arquivo)
+            except OSError:
+                pass
         return _cache["dados"]

@@ -189,6 +189,13 @@ services:
       KOMODO_API_KEY: ${KOMODO_API_KEY:-}
       KOMODO_API_SECRET: ${KOMODO_API_SECRET:-}
       KOMODO_SYNC_NAME: ${KOMODO_SYNC_NAME:-}
+      # Quem grava as métricas no history.db: vazio/python (padrão) ou rust.
+      # Com rust, o profile rust precisa estar no ar. [R3]
+      VERTICELAB_AMOSTRADOR_METRICAS: ${VERTICELAB_AMOSTRADOR_METRICAS:-}
+      # Só o CI liga (paridade): com ele, o amostrador de métricas é o Rust.
+      VERTICELAB_PARIDADE: ${VERTICELAB_PARIDADE:-}
+      DNS_API_URL: ${DNS_API_URL:-}
+      DNS_TYPE: ${DNS_TYPE:-}
       # Usados na troca de senha do admin para entrar no Komodo na primeira sincronização.
       KOMODO_INIT_ADMIN_USERNAME: ${KOMODO_INIT_ADMIN_USERNAME:-admin}
       KOMODO_INIT_ADMIN_PASSWORD: ${KOMODO_INIT_ADMIN_PASSWORD:-}
@@ -245,6 +252,16 @@ services:
       # Só o CI liga: deixa o harness comparar rota pendente pelo Rust.
       VERTICELAB_PARIDADE: ${VERTICELAB_PARIDADE:-}
       DOMAIN: ${DOMAIN:-}
+      # Valores que o Python lê do infra/.env e as leituras da [R3] usam:
+      # chegam pelo ambiente, sem montar o infra neste serviço.
+      LAN_IP: ${LAN_IP:-}
+      TAILSCALE_IP: ${TAILSCALE_IP:-}
+      VERTICELAB_UI_PORT: ${VERTICELAB_UI_PORT:-}
+      TRAEFIK_API_URL: ${TRAEFIK_API_URL:-http://verticelab-traefik:8080}
+      DNS_API_URL: ${DNS_API_URL:-}
+      DNS_TYPE: ${DNS_TYPE:-}
+      # Quem grava as métricas no history.db: vazio/python (padrão) ou rust. [R3]
+      VERTICELAB_AMOSTRADOR_METRICAS: ${VERTICELAB_AMOSTRADOR_METRICAS:-}
       # Mesmo caminho do host que o Python lê (mountinfo do PID 1 em /api/host/volumes).
       HOST_PROC: /host/proc
     volumes:

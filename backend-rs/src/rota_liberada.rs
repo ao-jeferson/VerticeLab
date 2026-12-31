@@ -15,8 +15,10 @@ use std::sync::OnceLock;
 use crate::AppState;
 
 const ARQUIVO: &str = include_str!("rotas_liberadas.json");
-/// Cabeçalho de prova: quem respondeu foi o Rust. Só aparece com a chave de paridade no CI.
-pub const RESPONDEU_HEADER: axum::http::HeaderName = axum::http::HeaderName::from_static("x-verticelab-respondeu");
+
+/// Cabeçalho de prova: sai só quando o harness pediu paridade e o Rust atendeu.
+pub const RESPONDEU_HEADER: axum::http::HeaderName =
+    axum::http::HeaderName::from_static("x-verticelab-respondeu");
 
 #[derive(Deserialize)]
 struct Lista {
@@ -70,11 +72,10 @@ pub fn pendente(metodo: &str, caminho: &str) -> bool {
 }
 
 /// Harness de paridade (scripts/paridade-http.py): com VERTICELAB_PARIDADE=1 no
-/// ambiente (só no CI) e o cabeçalho X-VerticeLab-Paridade: rust, uma rota pendente
-/// responde pelo Rust para ser comparada com o Python, sem ser liberada, leitura
-/// ou escrita. Sem a chave no ambiente o cabeçalho é ignorado, e no servidor de
-/// produção a chave não existe. Escrita passa a valer aqui porque, sem isso, o harness
-/// comparava o Python com ele mesmo (a escrita ia para o Python mesmo com o cabeçalho).
+/// ambiente e o cabeçalho X-VerticeLab-Paridade: rust, uma rota pendente (leitura
+/// ou escrita) responde pelo Rust para ser comparada com o Python, sem ser liberada.
+/// Sem a chave no ambiente o cabeçalho é ignorado. Escrita só entra com a chave
+/// do CI; o harness compara o estado final de cada lado.
 pub fn paridade_pedida(chave_ligada: bool, cabecalho: Option<&str>, metodo: &str, caminho: &str) -> bool {
     chave_ligada && cabecalho == Some("rust") && pendente(metodo, caminho)
 }
@@ -90,6 +91,11 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
         .map(str::to_string);
     let chave = std::env::var("VERTICELAB_PARIDADE").is_ok_and(|v| v == "1");
     let com_paridade = chave && cabecalho.as_deref() == Some("rust");
+    // Pendente ganha de liberada com curinga: /api/catalog/suggestions não pode
+    // cair em GET /api/catalog/{} liberado. Só o harness tira a pendente do Python.
+    if pendente(&metodo, &caminho) && !paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho) {
+        return crate::proxy::forward(&st.upstream, req).await;
+    }
     if liberada(&metodo, &caminho)
         || so_no_rust(&metodo, &caminho)
         || sonda(&metodo, &caminho)
@@ -121,12 +127,14 @@ mod testes {
 
     #[test]
     fn paridade_so_com_chave_cabecalho_e_leitura_pendente() {
-        // /api/system é pendente nesta etapa: serve de exemplo de candidata.
-        assert!(paridade_pedida(true, Some("rust"), "GET", "/api/system"));
-        assert!(!paridade_pedida(false, Some("rust"), "GET", "/api/system"));
-        assert!(!paridade_pedida(true, None, "GET", "/api/system"));
-        assert!(!paridade_pedida(true, Some("python"), "GET", "/api/system"));
-        // Escrita pendente nunca responde pelo Rust só para comparar.
+        // /api/history segue pendente na [R3]: serve de exemplo de candidata.
+        assert!(paridade_pedida(true, Some("rust"), "GET", "/api/history"));
+        assert!(!paridade_pedida(false, Some("rust"), "GET", "/api/history"));
+        assert!(!paridade_pedida(true, None, "GET", "/api/history"));
+        assert!(!paridade_pedida(true, Some("python"), "GET", "/api/history"));
+        // Sugestões pendente não cai no curinga liberado do catálogo.
+        assert!(pendente("GET", "/api/catalog/suggestions"));
+        assert!(liberada("GET", "/api/catalog/suggestions"));
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
         assert!(paridade_pedida(true, Some("rust"), "POST", "/api/widgets"));
         assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/widgets"));

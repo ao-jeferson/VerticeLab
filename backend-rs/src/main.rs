@@ -12,6 +12,11 @@ mod access;
 mod ai;
 mod auth;
 mod authelia;
+#[allow(dead_code)] // [R11] preparo, ainda não montado no roteador
+mod auth_r11;
+#[cfg(test)]
+#[path = "testes/auth_r11_rotas.rs"]
+mod auth_r11_rotas;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
@@ -54,6 +59,9 @@ mod shortcuts;
 mod alertas_api;
 mod resumo_semanal;
 mod system;
+mod leituras;
+mod metricas;
+mod sensores;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
@@ -80,6 +88,7 @@ struct AppState {
     widgets: Arc<home_widgets::Store>,
     upstream: proxy::Upstream,
     sampler: Arc<Mutex<system::Sampler>>,
+    amostrador: Arc<std::sync::Mutex<metricas::Amostrador>>,
     auth: Arc<Auth>,
     catalog: Arc<Catalog>,
     http: reqwest::Client,
@@ -159,11 +168,17 @@ async fn main() {
         widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir).join("home-widgets.json"))),
         upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),
         sampler: Arc::new(Mutex::new(system::Sampler::new())),
+        amostrador: Arc::new(std::sync::Mutex::new(metricas::Amostrador::new(
+            PathBuf::from(env_or("HOST_PROC", "/proc")),
+            PathBuf::from("/sys"),
+        ))),
         auth,
         catalog: Arc::new(catalog),
         http: reqwest::Client::new(),
         cfg: Arc::new(config_from_env()),
     };
+
+    metricas::inicia(state.amostrador.clone());
 
     let app = Router::new()
         .route("/api/health", get(health))
@@ -171,7 +186,7 @@ async fn main() {
         .route("/api/ai/test", post(ai_test))
         .route("/api/ai/preview", post(ai_preview))
         .route("/api/ai/explain", post(ai_explain))
-        .route("/api/system", get(system_metrics))
+        .route("/api/system", get(leituras::system))
         .route("/api/storage", get(storage))
         .route("/api/containers", get(list_containers))
         .route("/api/host/volumes", get(host_volumes_view))
@@ -211,6 +226,21 @@ async fn main() {
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
         .route("/api/widgets/:id/github", get(widgets_github))
         .route("/api/widgets/:id/vikunja", get(widgets_vikunja))
+        .route("/api/system/sensors", get(leituras::system_sensors))
+        .route("/api/containers/:name/inspect", get(container_inspect))
+        .route("/api/weather", get(leituras::weather))
+        .route("/api/todos", get(leituras::todos))
+        .route("/api/groups", get(leituras::groups))
+        .route("/api/home-layout", get(leituras::home_layout))
+        .route("/api/routes", get(leituras::routes))
+        .route("/api/network", get(leituras::network))
+        .route("/api/network/diagram", get(leituras::network_diagram))
+        .route("/api/dns/status", get(leituras::dns_status))
+        .route("/api/settings/network", get(leituras::settings_network))
+        .route("/api/metrics", get(leituras::metrics))
+        .route("/api/metrics/apps", get(leituras::metrics_apps))
+        .route("/api/metrics/apps/:name", get(leituras::metrics_app))
+        .route("/api/activity", get(leituras::activity))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -465,11 +495,6 @@ async fn authelia_apply(State(st): State<AppState>, Extension(user): Extension<S
 
 // ---------- sistema e Docker ----------
 
-async fn system_metrics(State(st): State<AppState>) -> impl IntoResponse {
-    let snap = st.sampler.lock().await.sample();
-    Json(snap)
-}
-
 async fn host_volumes_view() -> Response {
     let mountinfo = std::fs::read_to_string(PathBuf::from(env_or("HOST_PROC", "/proc")).join("1/mountinfo")).unwrap_or_default();
     Json(json!({"volumes": rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))})).into_response()
@@ -522,28 +547,34 @@ async fn list_containers(State(st): State<AppState>) -> Response {
     }
 }
 
-#[derive(Deserialize)]
-struct LogsQuery {
-    #[serde(default = "default_tail")]
-    tail: String,
-}
-fn default_tail() -> String {
-    "200".into()
+/// Igual a get_container_logs do Python: tail 10..5000 ou full. [R3]
+async fn container_logs(Path(name): Path<String>, uri: axum::http::Uri) -> Response {
+    let q = leituras::query(&uri);
+    let tail = match leituras::query_int(&q, "tail", 100, Some(10), Some(5000)) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    let full = match leituras::query_bool(&q, "full", false) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    match docker::logs_leitura(&name, if full { None } else { Some(tail) }).await {
+        Ok(logs) => Json(json!({"name": name, "logs": logs})).into_response(),
+        Err((codigo, detalhe)) => err(
+            StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            detalhe,
+        ),
+    }
 }
 
-async fn container_logs(Path(name): Path<String>, Query(q): Query<LogsQuery>) -> Response {
-    if !docker::is_valid_name(&name) {
-        return err(StatusCode::BAD_REQUEST, "nome inválido");
-    }
-    let tail: String = q.tail.chars().filter(|c| c.is_ascii_digit()).take(5).collect();
-    let tail = if tail.is_empty() { "200".to_string() } else { tail };
-    let docker = match docker::connect() {
-        Ok(d) => d,
-        Err(e) => return err(StatusCode::SERVICE_UNAVAILABLE, e),
-    };
-    match docker::logs(&docker, &name, &tail).await {
-        Ok(logs) => Json(json!({"name": name, "logs": logs})).into_response(),
-        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+/// Igual a inspect_container do Python. [R3]
+async fn container_inspect(Path(name): Path<String>) -> Response {
+    match docker::inspect_leitura(&name).await {
+        Ok(detalhe) => Json(detalhe).into_response(),
+        Err((codigo, detalhe)) => err(
+            StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            detalhe,
+        ),
     }
 }
 
