@@ -3,7 +3,7 @@
   // Grade de apps com filtro por nome e estado, modo compacto e grupos (containers com nome).
   // Organizar: arrastar cards entre grupos e reordenar grupos; setas e campo Grupo servem ao teclado.
   import { onMount } from 'svelte';
-  import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, FolderPlus, GripVertical, LayoutGrid, Link2, List, Pencil, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FolderPlus, GripVertical, LayoutGrid, Link2, List, Pencil, Trash2 } from 'lucide-svelte';
   import AppCard from './AppCard.svelte';
   import { prefs, toggleCollapsed, toggleHidden } from '../lib/prefs.js';
   import { openAppPanel } from '../template/store.js';
@@ -36,6 +36,11 @@
   function hideApp(app) {
     toggleHidden(app.key);
     lastHidden = { key: app.key, name: app.name };
+  }
+  // [C20] Ocultar/Mostrar pelo menu ... do card, com o mesmo desfazer do [C16].
+  function toggleFromMenu(app) {
+    if (isHidden(app, $prefs.hidden)) toggleHidden(app.key);
+    else hideApp(app);
   }
   function undoHide() {
     if (lastHidden) toggleHidden(lastHidden.key);
@@ -242,15 +247,9 @@
               <div class="card-wrap">
                 <div class="hold" role="presentation" on:pointerdown={holdStart} on:pointerup={holdEnd} on:pointerleave={holdEnd}
                   on:pointermove={(e) => e.buttons === 0 && holdEnd()} on:click|capture={swallowAfterHold} on:contextmenu={(e) => openAppMenu(e, app)}>
-                  <AppCard {app} {compact} variant={view === 'cards' ? 'tile' : view === 'lista' ? 'list' : ''} />
+                  <AppCard {app} {compact} variant={view === 'cards' ? 'tile' : view === 'lista' ? 'list' : ''}
+                    hidden={isHidden(app, $prefs.hidden)} onToggleHidden={() => toggleFromMenu(app)} />
                 </div>
-                {#if !forceCompact}
-                  {#if isHidden(app, $prefs.hidden)}
-                    <button type="button" class="hide-toggle" aria-label={`${$t('grid.show')} ${app.name}`} title={$t('grid.show')} on:click={() => toggleHidden(app.key)}><Eye size={15} /></button>
-                  {:else}
-                    <button type="button" class="hide-toggle" aria-label={`${$t('grid.hide')} ${app.name}`} title={$t('grid.hide')} on:click={() => hideApp(app)}><EyeOff size={15} /></button>
-                  {/if}
-                {/if}
               </div>
             {/if}
           {/each}
@@ -307,10 +306,7 @@
   .view-toggle button.active { background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); color: var(--vl-accent-text); font-weight: 600; }
   .hold { display: contents; }
   .card-wrap { position: relative; min-width: 0; }
-  .hide-toggle { position: absolute; top: 8px; right: 42px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--vl-text-muted); cursor: pointer; }
-  .hide-toggle:hover, .hide-toggle:focus-visible { background: var(--vl-surface-hover); color: var(--vl-text); }
   .undo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--vl-border); border-radius: 12px; background: var(--vl-surface); font-size: 13px; }
-  :global(.mobile-shell) .hide-toggle { width: 44px; height: 44px; right: 44px; }
   .hide-app { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; min-width: 30px; min-height: 30px; border-radius: 9px; border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); cursor: pointer; }
   .hide-app:hover { color: var(--vl-red); }
   .app-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; padding: 6px; border-radius: 12px; }

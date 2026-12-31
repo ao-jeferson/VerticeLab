@@ -1,5 +1,5 @@
 <script>
-  import { AlertTriangle, Server, Thermometer, Container, Rocket, Shield, Clock, RotateCcw, ChevronRight, Fan, Eye, EyeOff } from 'lucide-svelte';
+  import { AlertTriangle, Server, Thermometer, Container, Rocket, Shield, Clock, RotateCcw, ChevronRight, Fan } from 'lucide-svelte';
   import { alerts as alertStore, system, containers, history, installedApps, network, backups, smart } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
   import { hostDetail, openAppPanel } from '../store.js';
@@ -14,6 +14,7 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { iconSlug } from '../../lib/apps.js';
   import Collapsible from '../../components/Collapsible.svelte';
+  import ContainerMenu from '../../components/ContainerMenu.svelte';
   import { countBadge, searchForcesOpen } from '../../lib/collapse.js';
   import { apiPost } from '../../lib/api.js';
   import { groupAlerts } from '../../lib/alerts.js';
@@ -230,11 +231,7 @@
                     {statusLabel(c.status)}
                   </span>
                 </button>
-                {#if $prefs.hidden.includes(`c:${c.name}`)}
-                  <button type="button" class="vl-icon-btn" aria-label={`${$t('grid.show')} ${c.name}`} title={$t('grid.show')} on:click={() => toggleHidden(`c:${c.name}`)}><Eye size={15} /></button>
-                {:else}
-                  <button type="button" class="vl-icon-btn" aria-label={`${$t('grid.hide')} ${c.name}`} title={$t('grid.hide')} on:click={() => hideContainer(c)}><EyeOff size={15} /></button>
-                {/if}
+                <ContainerMenu name={c.name} hidden={$prefs.hidden.includes(`c:${c.name}`)} onDetails={() => openContainer(c.name)} onToggleHidden={() => ($prefs.hidden.includes(`c:${c.name}`) ? toggleHidden(`c:${c.name}`) : hideContainer(c))} />
                 <ContainerShortcuts name={c.name} />
               </div>
             {:else}
@@ -252,11 +249,7 @@
                       </div>
                       <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>{statusLabel(c.status)}</span>
                     </button>
-                    {#if $prefs.hidden.includes(`c:${c.name}`)}
-                      <button type="button" class="vl-icon-btn" aria-label={`${$t('grid.show')} ${c.name}`} title={$t('grid.show')} on:click={() => toggleHidden(`c:${c.name}`)}><Eye size={15} /></button>
-                    {:else}
-                      <button type="button" class="vl-icon-btn" aria-label={`${$t('grid.hide')} ${c.name}`} title={$t('grid.hide')} on:click={() => hideContainer(c)}><EyeOff size={15} /></button>
-                    {/if}
+                    <ContainerMenu name={c.name} hidden={$prefs.hidden.includes(`c:${c.name}`)} onDetails={() => openContainer(c.name)} onToggleHidden={() => ($prefs.hidden.includes(`c:${c.name}`) ? toggleHidden(`c:${c.name}`) : hideContainer(c))} />
                     <ContainerShortcuts name={c.name} />
                   </div>
                 {/each}

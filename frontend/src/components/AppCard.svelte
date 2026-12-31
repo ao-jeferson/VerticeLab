@@ -1,7 +1,8 @@
 <script>
   // Cartão de um app: clicar abre o app em outra aba, e o menu abre o painel lateral.
   // Parado ou com vários endereços, o cartão inteiro leva ao painel, onde dá para iniciar ou escolher.
-  import { ArrowUpCircle, ExternalLink, MoreVertical } from 'lucide-svelte';
+  import { ArrowUpCircle, ExternalLink } from 'lucide-svelte';
+  import ContainerMenu from './ContainerMenu.svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import { openAppPanel, themeState } from '../template/store.js';
   import { STATES } from '../lib/apps.js';
@@ -12,6 +13,9 @@
   export let compact = false;
   // 'tile' é o card estilo Átrio da tela Apps; 'list' é a linha da visualização em lista.
   export let variant = '';
+  // [C20] Ocultar/Mostrar no menu ...; a tela dona passa estado e ação ([C16]).
+  export let hidden = false;
+  export let onToggleHidden = null;
   $: tile = variant === 'tile';
   $: list = variant === 'list';
 
@@ -51,14 +55,14 @@
       {#if app.host || opens}<span class="host" title={app.host ?? undefined}>{#if app.host}<span>{app.host}</span>{/if}{#if opens}<span class="open-label" title="Abrir em outra aba"><ExternalLink size={12} /></span>{/if}</span>{/if}
     </span>
   </svelte:element>
-  <button type="button" class="more" aria-label={`Detalhes e controles de ${app.name}`} title="Detalhes e controles" on:click={() => openAppPanel(app, tab)}><MoreVertical size={16} /></button>
+  <span class="more-wrap"><ContainerMenu name={app.name} {hidden} onDetails={() => openAppPanel(app, tab)} {onToggleHidden} /></span>
 </article>
 
 <style>
   .card { position: relative; border-radius: 14px; min-width: 0; }
   .card:hover { border-color: var(--vl-border-strong); }
   .main { display: flex; align-items: flex-start; gap: 12px; width: 100%; height: 100%; padding: 14px 44px 14px 14px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
-  .main:focus-visible, .more:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: -2px; }
+  .main:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: -2px; }
   .icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--vl-surface-hover); }
   .icon.square { width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); border: 1px solid var(--vl-border); }
   .text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
@@ -74,8 +78,7 @@
   .host { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-text-muted); min-width: 0; width: 100%; }
   .host > span:first-child { flex: 1; min-width: 0; }
   .host span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .more { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--vl-text-muted); cursor: pointer; }
-  .more:hover { background: var(--vl-surface-hover); color: var(--vl-text); }
+  .more-wrap { position: absolute; top: 8px; right: 8px; z-index: 3; }
   .compact .main { align-items: center; gap: 10px; padding: 8px 40px 8px 8px; }
   .compact .icon { width: 44px; height: 44px; border-radius: 11px; }
   .desc { font-size: 12px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
@@ -94,7 +97,7 @@
   /* Domínio inteiro, quebrando em vez de truncar com reticências. */
   .tile .host span { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
   .tile .desc { display: none; }
-  .tile .more { top: 4px; right: 4px; width: 36px; height: 36px; }
+  .tile .more-wrap { top: 4px; right: 4px; }
   /* Lista: uma linha por app, ícone pequeno e texto à esquerda. */
   .list .main { align-items: center; gap: 12px; padding: 10px 48px 10px 12px; }
   .list .icon, .list .icon.square { width: 44px; height: 44px; border-radius: 11px; }
