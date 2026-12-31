@@ -128,6 +128,10 @@
     ],
     [
       "PUT",
+      "/api/alerts/settings"
+    ],
+    [
+      "PUT",
       "/api/notifications/channels/{}"
     ],
     [

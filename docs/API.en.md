@@ -44,7 +44,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/alerts/history` | Get Alert History | Python (Rust port pending parity) |
 | PUT | `/api/alerts/mute` | Mute Alerts | Python (Rust port pending parity) |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (parity proven) |
-| PUT | `/api/alerts/settings` | Update Alert Settings | Python |
+| PUT | `/api/alerts/settings` | Update Alert Settings | Python (Rust port pending parity) |
 
 ## app backups / cópias dos apps
 
