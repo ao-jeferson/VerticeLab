@@ -486,6 +486,14 @@
     [
       "GET",
       "/api/host/cleanup"
+    ],
+    [
+      "POST",
+      "/api/servidores"
+    ],
+    [
+      "DELETE",
+      "/api/servidores/{}"
     ]
   ],
   "soNoRust": [
