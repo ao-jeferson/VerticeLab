@@ -305,6 +305,10 @@
     ],
     [
       "GET",
+      "/api/host/networks"
+    ],
+    [
+      "GET",
       "/api/komodo/stacks"
     ],
     [

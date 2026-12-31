@@ -289,7 +289,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | PUT | `/api/host/hostname` | Host Set Hostname | Python |
 | GET | `/api/host/logs` | Host Logs | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/logs-tamanho` | Host Logs Size | Python |
-| GET | `/api/host/networks` | List Networks | Python |
+| GET | `/api/host/networks` | List Networks | Python (porte Rust aguardando paridade) |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Python |
 | GET | `/api/host/panel-update` | Panel Update State | Python |
 | POST | `/api/host/panel-update/check` | Panel Update Check | Python |

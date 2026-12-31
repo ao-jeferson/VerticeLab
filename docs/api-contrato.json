@@ -9575,7 +9575,7 @@
     },
     "/api/host/networks": {
       "get": {
-        "description": "**English:** Reads networks. Backend today: Python.\n\n**Português:** Lê redes. Backend hoje: Python.\n\nRedes Docker deste servidor, para escolher a rede do app. A proxy é a do Traefik e vem como padrão.",
+        "description": "**English:** Reads networks. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê redes. Backend hoje: Python (porte Rust aguardando paridade).\n\nRedes Docker deste servidor, para escolher a rede do app. A proxy é a do Traefik e vem como padrão.",
         "operationId": "list_networks_api_host_networks_get",
         "responses": {
           "200": {
@@ -9602,7 +9602,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/orphans/delete": {

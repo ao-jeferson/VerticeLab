@@ -106,6 +106,7 @@ mod version_notes;
 mod app_options;
 mod app_problemas;
 mod apps_lista;
+mod host_redes;
 mod app_endereco;
 mod apps_versoes;
 mod apps_diff;
@@ -275,6 +276,7 @@ async fn main() {
         .route("/api/apps/:nome/options", get(app_options_rota))
         .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
         .route("/api/apps", get(apps_lista_rota))
+        .route("/api/host/networks", get(host_networks_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/files", get(files_list))
@@ -1128,6 +1130,14 @@ async fn apps_lista_rota(State(st): State<AppState>) -> Response {
     let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
     let docker = docker::connect().ok();
     Json(apps_lista::lista(docker.as_ref(), &st.catalog, &lan_ip).await).into_response()
+}
+
+/// GET /api/host/networks: redes Docker para escolher a rede do app. Ver host_redes.rs.
+async fn host_networks_rota() -> Response {
+    match host_redes::nomes_do_docker().await {
+        Some(nomes) => Json(host_redes::resposta(&nomes)).into_response(),
+        None => err(StatusCode::SERVICE_UNAVAILABLE, "O Docker não respondeu. Não dá para listar as redes."),
+    }
 }
 
 async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> Response {
