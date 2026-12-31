@@ -276,10 +276,6 @@ class Cliente:
         """Corpo cru (imagem ou JSON quebrado) com o tipo dado; devolve (status, texto) como pede()."""
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
         req.add_header("Content-Type", tipo)
-    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None):
-        """Corpo cru (imagem) com o tipo dele; devolve (status, texto) como pede()."""
-        req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
-        req.add_header("Content-Type", "application/octet-stream")
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
@@ -290,10 +286,6 @@ class Cliente:
         except urllib.error.HTTPError as e:
             if exige_prova:
                 prova(cabecalhos, e.headers, caminho)
-                prova(cabecalhos, resp.headers, caminho)
-                return resp.status, resp.read().decode("utf-8", "replace")
-        except urllib.error.HTTPError as e:
-            prova(cabecalhos, e.headers, caminho)
             return e.code, e.read().decode("utf-8", "replace")
 
     def __init__(self, base):
