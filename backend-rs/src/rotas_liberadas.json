@@ -25,6 +25,14 @@
       "/api/shortcuts"
     ],
     [
+      "POST",
+      "/api/shortcuts"
+    ],
+    [
+      "DELETE",
+      "/api/shortcuts/{}"
+    ],
+    [
       "GET",
       "/api/widgets"
     ],
@@ -72,10 +80,6 @@
   "pendentes": [
     [
       "DELETE",
-      "/api/shortcuts/{}"
-    ],
-    [
-      "DELETE",
       "/api/widgets/{}"
     ],
     [
@@ -97,10 +101,6 @@
     [
       "POST",
       "/api/publish"
-    ],
-    [
-      "POST",
-      "/api/shortcuts"
     ],
     [
       "POST",
