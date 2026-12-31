@@ -9,6 +9,9 @@
 //! o FastAPI (o login é o mesmo).
 
 mod access;
+mod boot_id;
+#[allow(dead_code)] // pendente até a prova no CI: ainda não roteado
+mod setup_status;
 mod app_folders;
 mod backups_list;
 mod backup_sizes;
@@ -91,6 +94,7 @@ mod resumo_semanal;
 mod system;
 mod host_servicos;
 mod komodo_cliente;
+mod komodo_escrita;
 mod komodo_servidores;
 mod komodo_visao;
 mod komodo_rotas;
@@ -282,7 +286,8 @@ async fn main() {
         .route("/api/host/certificados-portas", get(host_certificados_portas))
         .route("/api/cloudflare", get(cloudflare_status_rota))
         .route("/api/setup/tunnel", get(setup_tunnel_rota))
-        .route("/api/servidores", get(komodo_rotas::servidores))
+        .route("/api/servidores", get(komodo_rotas::servidores).post(komodo_escrita::cria_servidor))
+        .route("/api/servidores/:ref", axum::routing::delete(komodo_escrita::remove_servidor))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
         .route("/api/komodo/status", get(komodo_rotas::status))
