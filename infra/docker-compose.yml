@@ -270,6 +270,8 @@ services:
       # sem o socket, /api/containers e /api/disks/smart voltam vazios com erro.
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /proc:/host/proc:ro
+      # Só leitura, autorizada pelo Jeferson (2026-12-31): configuração de stacks, como no Python.
+      - /srv/stacks:/srv/stacks:ro
     labels:
       - "traefik.enable=false"
 
