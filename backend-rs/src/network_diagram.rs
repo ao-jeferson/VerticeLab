@@ -98,7 +98,8 @@ fn coordenada(value: Option<&Value>) -> Result<Option<f64>, String> {
     if !(-MAX_COORD..=MAX_COORD).contains(&n) {
         return Err("Posição fora da área do mapa.".into());
     }
-    Ok(Some((n * 10.0).round() / 10.0))
+    // Python round(x, 1): arredonda o valor binário exato, metade para par (1.25 vira 1.2).
+    Ok(Some(format!("{n:.1}").parse::<f64>().unwrap_or(n)))
 }
 
 /// Porta do switch onde o aparelho está ligado; vazia quando não se sabe.
@@ -107,7 +108,8 @@ fn porta(value: Option<&Value>) -> Result<Option<i64>, String> {
         return Ok(None);
     }
     let n = match value {
-        Some(Value::Number(n)) => n.as_i64(),
+        // int() do Python trunca float (2.7 vira 2).
+        Some(Value::Number(n)) => n.as_i64().or_else(|| n.as_f64().filter(|f| f.is_finite()).map(|f| f.trunc() as i64)),
         Some(Value::String(s)) => s.trim().parse::<i64>().ok(),
         _ => None,
     };

@@ -1,0 +1,527 @@
+{
+  "nota_rev_texto": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "int_parsing",
+          "loc": [
+            "body",
+            "rev"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer",
+          "input": "x"
+        }
+      ]
+    }
+  },
+  "nota_rev_ausente": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "missing",
+          "loc": [
+            "body",
+            "rev"
+          ],
+          "msg": "Field required",
+          "input": {
+            "title": "a"
+          }
+        }
+      ]
+    }
+  },
+  "nota_title_numero": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "string_type",
+          "loc": [
+            "body",
+            "title"
+          ],
+          "msg": "Input should be a valid string",
+          "input": 5
+        }
+      ]
+    }
+  },
+  "nota_rev_bool": {
+    "status": 200,
+    "corpo": {}
+  },
+  "nota_rev_decimal": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "int_from_float",
+          "loc": [
+            "body",
+            "rev"
+          ],
+          "msg": "Input should be a valid integer, got a number with a fractional part",
+          "input": 1.5
+        }
+      ]
+    }
+  },
+  "span_3": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "literal_error",
+          "loc": [
+            "body",
+            "span"
+          ],
+          "msg": "Input should be 1 or 2",
+          "input": 3,
+          "ctx": {
+            "expected": "1 or 2"
+          }
+        }
+      ]
+    }
+  },
+  "span_ausente": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "missing",
+          "loc": [
+            "body",
+            "span"
+          ],
+          "msg": "Field required",
+          "input": {}
+        }
+      ]
+    }
+  },
+  "altura_99999": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "less_than_equal",
+          "loc": [
+            "body",
+            "height"
+          ],
+          "msg": "Input should be less than or equal to 800",
+          "input": 99999,
+          "ctx": {
+            "le": 800
+          }
+        }
+      ]
+    }
+  },
+  "altura_negativa": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "greater_than_equal",
+          "loc": [
+            "body",
+            "height"
+          ],
+          "msg": "Input should be greater than or equal to 0",
+          "input": -1,
+          "ctx": {
+            "ge": 0
+          }
+        }
+      ]
+    }
+  },
+  "altura_texto": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "int_parsing",
+          "loc": [
+            "body",
+            "height"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer",
+          "input": "x"
+        }
+      ]
+    }
+  },
+  "tarefa_texto_longo": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "string_too_long",
+          "loc": [
+            "body",
+            "items",
+            0,
+            "text"
+          ],
+          "msg": "String should have at most 400 characters",
+          "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "ctx": {
+            "max_length": 400
+          }
+        }
+      ]
+    }
+  },
+  "tarefa_sem_texto": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "missing",
+          "loc": [
+            "body",
+            "items",
+            0,
+            "text"
+          ],
+          "msg": "Field required",
+          "input": {
+            "id": "a",
+            "done": true
+          }
+        }
+      ]
+    }
+  },
+  "tarefa_done_texto": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "bool_parsing",
+          "loc": [
+            "body",
+            "items",
+            0,
+            "done"
+          ],
+          "msg": "Input should be a valid boolean, unable to interpret input",
+          "input": "talvez"
+        }
+      ]
+    }
+  },
+  "tarefas_nao_lista": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "list_type",
+          "loc": [
+            "body",
+            "items"
+          ],
+          "msg": "Input should be a valid list",
+          "input": "x"
+        }
+      ]
+    }
+  },
+  "ordem_muitos": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "too_long",
+          "loc": [
+            "body",
+            "ids"
+          ],
+          "msg": "List should have at most 20 items after validation, not 201",
+          "input": [
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x"
+          ],
+          "ctx": {
+            "field_type": "List",
+            "max_length": 20,
+            "actual_length": 201
+          }
+        }
+      ]
+    }
+  },
+  "corpo_lista": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "model_attributes_type",
+          "loc": [
+            "body"
+          ],
+          "msg": "Input should be a valid dictionary or object to extract fields from",
+          "input": [
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  },
+  "corpo_texto": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "model_attributes_type",
+          "loc": [
+            "body"
+          ],
+          "msg": "Input should be a valid dictionary or object to extract fields from",
+          "input": "span"
+        }
+      ]
+    }
+  },
+  "corpo_nulo": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "missing",
+          "loc": [
+            "body"
+          ],
+          "msg": "Field required",
+          "input": null
+        }
+      ]
+    }
+  },
+  "json_invalido": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "json_invalid",
+          "loc": [
+            "body",
+            9
+          ],
+          "msg": "JSON decode error",
+          "input": {},
+          "ctx": {
+            "error": "Expecting value"
+          }
+        }
+      ]
+    }
+  }
+}

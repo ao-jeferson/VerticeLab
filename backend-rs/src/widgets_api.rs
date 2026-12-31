@@ -5,7 +5,8 @@
 //! 507 sem espaço em disco. Diferença conhecida: um `kind` desconhecido vira 422 (como no
 //! FastAPI), com o detalhe em texto, e não a lista de erros do pydantic.
 
-use crate::home_widgets::{Store, WidgetError, LIMIT};
+use crate::home_widgets::{Store, WidgetError, LIMIT, MAX_HEIGHT, MAX_TASKS};
+use crate::validacao::{self, Erros};
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -25,35 +26,6 @@ pub struct CreateBody {
     pub target: String,
     #[serde(default)]
     pub place: Option<Value>,
-}
-
-#[derive(Deserialize)]
-pub struct OrderBody {
-    pub ids: Vec<String>,
-}
-
-#[derive(Deserialize)]
-pub struct SpanBody {
-    pub span: i64,
-}
-
-#[derive(Deserialize)]
-pub struct HeightBody {
-    pub height: i64,
-}
-
-#[derive(Deserialize)]
-pub struct NoteBody {
-    pub rev: i64,
-    #[serde(default)]
-    pub title: String,
-    #[serde(default)]
-    pub text: String,
-}
-
-#[derive(Deserialize)]
-pub struct TasksBody {
-    pub items: Vec<Value>,
 }
 
 /// Erro do armazenamento, no formato de resposta do painel.
@@ -90,37 +62,97 @@ pub fn create(store: &Store, owner: &str, body: CreateBody) -> (StatusCode, Valu
     ok(store.add(owner, &body.kind, &body.title, &body.target, body.place.as_ref()), |w| w)
 }
 
-pub fn order(store: &Store, owner: &str, body: OrderBody) -> (StatusCode, Value) {
-    if body.ids.len() > LIMIT {
-        return (StatusCode::UNPROCESSABLE_ENTITY, json!({"detail": "Lista de widgets grande demais."}));
+pub fn order(store: &Store, owner: &str, body: &Value) -> (StatusCode, Value) {
+    let obj = match validacao::objeto(body) {
+        Ok(o) => o,
+        Err(e) => return validacao::resposta(e),
+    };
+    let mut erros: Erros = Vec::new();
+    let ids = validacao::lista(obj, &[json!("body")], "ids", LIMIT, &mut erros, |x, pai, e| validacao::texto_solto(x, pai, e));
+    match validacao::fim(ids, erros) {
+        Ok(Some(ids)) => ok(store.reorder(owner, &ids), |items| json!({"widgets": items})),
+        Ok(None) => (StatusCode::UNPROCESSABLE_ENTITY, json!({"detail": []})),
+        Err(r) => r,
     }
-    ok(store.reorder(owner, &body.ids), |items| json!({"widgets": items}))
 }
 
 pub fn place(store: &Store, owner: &str, id: &str, body: &Value) -> (StatusCode, Value) {
     ok(store.set_place(owner, id, body), |w| w)
 }
 
-pub fn tasks(store: &Store, owner: &str, id: &str, body: TasksBody) -> (StatusCode, Value) {
-    ok(store.set_tasks(owner, id, &body.items), |w| w)
-}
-
-pub fn span(store: &Store, owner: &str, id: &str, body: SpanBody) -> (StatusCode, Value) {
-    if body.span != 1 && body.span != 2 {
-        return (StatusCode::UNPROCESSABLE_ENTITY, json!({"detail": "A largura pode ser 1 ou 2."}));
+pub fn tasks(store: &Store, owner: &str, id: &str, body: &Value) -> (StatusCode, Value) {
+    let obj = match validacao::objeto(body) {
+        Ok(o) => o,
+        Err(e) => return validacao::resposta(e),
+    };
+    let mut erros: Erros = Vec::new();
+    let itens = validacao::lista(obj, &[json!("body")], "items", MAX_TASKS, &mut erros, |x, pai, e| {
+        let Ok(t) = validacao::objeto(x) else {
+            e.push(validacao::erro("model_attributes_type", pai.to_vec(), "Input should be a valid dictionary or object to extract fields from", x, None));
+            return None;
+        };
+        let id = validacao::texto(t, pai, "id", Some(40), None, e);
+        let text = validacao::texto(t, pai, "text", Some(400), None, e);
+        let done = validacao::booleano(t, pai, "done", false, e);
+        Some(json!({"id": id?, "text": text?, "done": done?}))
+    });
+    match validacao::fim(itens, erros) {
+        Ok(Some(itens)) => ok(store.set_tasks(owner, id, &itens), |w| w),
+        Ok(None) => (StatusCode::UNPROCESSABLE_ENTITY, json!({"detail": []})),
+        Err(r) => r,
     }
-    ok(store.set_span(owner, id, body.span), |w| w)
 }
 
-pub fn height(store: &Store, owner: &str, id: &str, body: HeightBody) -> (StatusCode, Value) {
-    if !(0..=crate::home_widgets::MAX_HEIGHT).contains(&body.height) {
-        return (StatusCode::UNPROCESSABLE_ENTITY, json!({"detail": "A altura está fora do limite."}));
+pub fn span(store: &Store, owner: &str, id: &str, body: &Value) -> (StatusCode, Value) {
+    let obj = match validacao::objeto(body) {
+        Ok(o) => o,
+        Err(e) => return validacao::resposta(e),
+    };
+    let mut erros: Erros = Vec::new();
+    let span = validacao::inteiro(obj, &[json!("body")], "span", None, None, &mut erros);
+    let span = match span {
+        Some(v) if v == 1 || v == 2 => Some(v),
+        Some(v) => {
+            erros.push(validacao::erro("literal_error", vec![json!("body"), json!("span")], "Input should be 1 or 2", &json!(v), Some(json!({"expected": "1 or 2"}))));
+            None
+        }
+        None => None,
+    };
+    match validacao::fim(span, erros) {
+        Ok(Some(span)) => ok(store.set_span(owner, id, span), |w| w),
+        Ok(None) => (StatusCode::UNPROCESSABLE_ENTITY, json!({"detail": []})),
+        Err(r) => r,
     }
-    ok(store.set_height(owner, id, body.height), |w| w)
 }
 
-pub fn note(store: &Store, owner: &str, id: &str, body: NoteBody) -> (StatusCode, Value) {
-    ok(store.save_note(owner, id, body.rev, &body.title, &body.text), |w| w)
+pub fn height(store: &Store, owner: &str, id: &str, body: &Value) -> (StatusCode, Value) {
+    let obj = match validacao::objeto(body) {
+        Ok(o) => o,
+        Err(e) => return validacao::resposta(e),
+    };
+    let mut erros: Erros = Vec::new();
+    let altura = validacao::inteiro(obj, &[json!("body")], "height", Some(0), Some(MAX_HEIGHT), &mut erros);
+    match validacao::fim(altura, erros) {
+        Ok(Some(altura)) => ok(store.set_height(owner, id, altura), |w| w),
+        Ok(None) => (StatusCode::UNPROCESSABLE_ENTITY, json!({"detail": []})),
+        Err(r) => r,
+    }
+}
+
+pub fn note(store: &Store, owner: &str, id: &str, body: &Value) -> (StatusCode, Value) {
+    let obj = match validacao::objeto(body) {
+        Ok(o) => o,
+        Err(e) => return validacao::resposta(e),
+    };
+    let mut erros: Erros = Vec::new();
+    let rev = validacao::inteiro(obj, &[json!("body")], "rev", None, None, &mut erros);
+    let title = validacao::texto(obj, &[json!("body")], "title", None, Some(""), &mut erros);
+    let text = validacao::texto(obj, &[json!("body")], "text", None, Some(""), &mut erros);
+    match validacao::fim((rev, title, text), erros) {
+        Ok((Some(rev), Some(title), Some(text))) => ok(store.save_note(owner, id, rev, &title, &text), |w| w),
+        Ok(_) => (StatusCode::UNPROCESSABLE_ENTITY, json!({"detail": []})),
+        Err(r) => r,
+    }
 }
 
 pub fn remove(store: &Store, owner: &str, id: &str) -> (StatusCode, Value) {
@@ -165,7 +197,7 @@ mod tests {
         let s = store("conflito");
         let (_, n) = create(&s, "c", CreateBody { kind: "notes".into(), title: "Lista".into(), target: String::new(), place: None });
         let id = n["id"].as_str().unwrap().to_string();
-        let (st, body) = note(&s, "c", &id, NoteBody { rev: 5, title: "Lista".into(), text: "x".into() });
+        let (st, body) = note(&s, "c", &id, &json!({"rev": 5, "title": "Lista", "text": "x"}));
         assert_eq!(st, StatusCode::CONFLICT);
         assert_eq!(body["code"], "conflict");
     }
@@ -175,8 +207,39 @@ mod tests {
         let s = store("limites");
         let (_, w) = create(&s, "c", CreateBody { kind: "clock".into(), title: String::new(), target: String::new(), place: None });
         let id = w["id"].as_str().unwrap().to_string();
-        assert_eq!(span(&s, "c", &id, SpanBody { span: 3 }).0, StatusCode::UNPROCESSABLE_ENTITY);
-        assert_eq!(height(&s, "c", &id, HeightBody { height: 50 }).0, StatusCode::BAD_REQUEST);
-        assert_eq!(height(&s, "c", &id, HeightBody { height: 0 }).0, StatusCode::OK);
+        assert_eq!(span(&s, "c", &id, &json!({"span": 3})).0, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(height(&s, "c", &id, &json!({"height": 50})).0, StatusCode::BAD_REQUEST);
+        assert_eq!(height(&s, "c", &id, &json!({"height": 0})).0, StatusCode::OK);
+    }
+
+    #[test]
+    fn erros_422_batem_com_o_pydantic() {
+        // Fixtures geradas pelo próprio Pydantic/FastAPI do projeto (tests/fixtures/gerar_erros_pydantic.py).
+        let fixture: serde_json::Map<String, Value> =
+            serde_json::from_str(include_str!("../tests/fixtures/erros_pydantic.json")).unwrap();
+        let s = store("pydantic");
+        let casos: Vec<(&str, (StatusCode, Value))> = vec![
+            ("nota_rev_texto", note(&s, "c", "x", &json!({"rev": "x"}))),
+            ("nota_rev_ausente", note(&s, "c", "x", &json!({"title": "a"}))),
+            ("nota_title_numero", note(&s, "c", "x", &json!({"rev": 1, "title": 5}))),
+            ("nota_rev_decimal", note(&s, "c", "x", &json!({"rev": 1.5}))),
+            ("span_3", span(&s, "c", "x", &json!({"span": 3}))),
+            ("span_ausente", span(&s, "c", "x", &json!({}))),
+            ("altura_99999", height(&s, "c", "x", &json!({"height": 99999}))),
+            ("altura_negativa", height(&s, "c", "x", &json!({"height": -1}))),
+            ("altura_texto", height(&s, "c", "x", &json!({"height": "x"}))),
+            ("tarefa_texto_longo", tasks(&s, "c", "x", &json!({"items": [{"id": "a", "text": "x".repeat(401)}]}))),
+            ("tarefa_sem_texto", tasks(&s, "c", "x", &json!({"items": [{"id": "a", "done": true}]}))),
+            ("tarefa_done_texto", tasks(&s, "c", "x", &json!({"items": [{"id": "a", "text": "t", "done": "talvez"}]}))),
+            ("tarefas_nao_lista", tasks(&s, "c", "x", &json!({"items": "x"}))),
+            ("ordem_muitos", order(&s, "c", &json!({"ids": vec!["x"; 201]}))),
+            ("corpo_lista", span(&s, "c", "x", &json!([1, 2]))),
+            ("corpo_nulo", span(&s, "c", "x", &Value::Null)),
+        ];
+        for (nome, (st, corpo)) in casos {
+            let esperado = &fixture[nome];
+            assert_eq!(st.as_u16() as i64, esperado["status"].as_i64().unwrap(), "status de {nome}");
+            assert_eq!(corpo, esperado["corpo"], "corpo de {nome}");
+        }
     }
 }

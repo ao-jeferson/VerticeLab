@@ -44,6 +44,7 @@ mod weather;
 mod remote;
 mod github_release;
 mod widgets_api;
+mod validacao;
 mod uptime_kuma;
 mod vikunja;
 mod proxy;
@@ -706,8 +707,8 @@ async fn widgets_create(State(st): State<AppState>, Extension(user): Extension<S
     widgets_reply(widgets_api::create(&st.widgets, &user.username, body))
 }
 
-async fn widgets_order(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(body): Json<widgets_api::OrderBody>) -> Response {
-    widgets_reply(widgets_api::order(&st.widgets, &user.username, body))
+async fn widgets_order(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::order(&st.widgets, &user.username, &body))
 }
 
 async fn widgets_delete(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
@@ -718,20 +719,20 @@ async fn widgets_place(State(st): State<AppState>, Extension(user): Extension<Se
     widgets_reply(widgets_api::place(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_tasks(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::TasksBody>) -> Response {
-    widgets_reply(widgets_api::tasks(&st.widgets, &user.username, &id, body))
+async fn widgets_tasks(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::tasks(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_span(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::SpanBody>) -> Response {
-    widgets_reply(widgets_api::span(&st.widgets, &user.username, &id, body))
+async fn widgets_span(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::span(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_height(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::HeightBody>) -> Response {
-    widgets_reply(widgets_api::height(&st.widgets, &user.username, &id, body))
+async fn widgets_height(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::height(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_note(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::NoteBody>) -> Response {
-    widgets_reply(widgets_api::note(&st.widgets, &user.username, &id, body))
+async fn widgets_note(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::note(&st.widgets, &user.username, &id, &body))
 }
 
 /// Widget salvo do dono, com o tipo certo. Senão, a resposta de erro (igual ao Python).

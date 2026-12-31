@@ -97,6 +97,17 @@ def diferencas(a, b, caminho="$"):
     return []
 
 
+def mesmo_json(a, b):
+    """Compara (status, corpo) já lidos: o JSON inteiro, sem a ordem das chaves."""
+    def le(par):
+        st, txt = par
+        try:
+            return st, json.loads(txt)
+        except (ValueError, TypeError):
+            return st, txt
+    return le(a) == le(b)
+
+
 def prova(cabecalhos, resposta_headers, caminho):
     """Sem a prova de que o Rust respondeu, a comparação não vale: o Python responderia igual.
 
@@ -435,13 +446,21 @@ def confere_grupos(python, rust):
         s_rs, _ = Cliente(rust.base).pede("/api/groups", "POST", {"name": "paridade-anon", "containers": []}, cab)
         if not (s_py == s_rs == 401):
             diffs.append(f"sem sessão {s_py}/{s_rs}")
-        python.pede("/api/groups/paridade-py", "DELETE")
+        # Cada remoção compara a lista antes e depois do próprio DELETE: o arquivo é
+        # compartilhado, então a lista de antes já traz o grupo criado pelo outro lado.
+        antes_del_py = lista(python)
+        st_del_py, _ = python.pede("/api/groups/paridade-py", "DELETE")
         apos_py = lista(python)
-        rust.pede("/api/groups/paridade-rs", "DELETE", None, cab)
+        antes_del_rs = lista(python)
+        st_del_rs, _ = rust.pede("/api/groups/paridade-rs", "DELETE", None, cab)
         apos_rs = lista(python)
         criados = []
-        if apos_py != [g for g in meio_py if g["name"] != "paridade-py"] or apos_rs != [g for g in meio_rs if g["name"] != "paridade-rs"]:
-            diffs.append("lista depois de remover diferente")
+        if (st_del_py, st_del_rs) != (200, 200):
+            diffs.append(f"remover recusado: {st_del_py}/{st_del_rs}")
+        if apos_py != [g for g in antes_del_py if g["name"] != "paridade-py"]:
+            diffs.append("lista depois de remover (Python) diferente")
+        if apos_rs != [g for g in antes_del_rs if g["name"] != "paridade-rs"]:
+            diffs.append("lista depois de remover (Rust) diferente")
     finally:
         for nome in criados:
             python.pede(f"/api/groups/{nome}", "DELETE")
@@ -474,7 +493,7 @@ def confere_todos(python, rust):
             diffs.append(f"estado {est_py} / {est_rs} != {corpo}")
         erro_py = python.pede("/api/todos", "POST", ruim)
         erro_rs = rust.pede("/api/todos", "POST", ruim, cab)
-        if erro_py != erro_rs:
+        if not mesmo_json(erro_py, erro_rs):
             diffs.append(f"erro diferente {erro_py} != {erro_rs}")
         s_py, _ = Cliente(python.base).pede("/api/todos", "POST", corpo)
         s_rs, _ = Cliente(rust.base).pede("/api/todos", "POST", corpo, cab)
@@ -512,7 +531,7 @@ def confere_diagrama(python, rust):
             diffs.append("corpo de sucesso não mudou o estado")
         if est_py != est_rs:
             diffs.append(f"estado {est_py} != {est_rs}")
-        if python.pede("/api/network/diagram", "PUT", ruim) != rust.pede("/api/network/diagram", "PUT", ruim, cab):
+        if not mesmo_json(python.pede("/api/network/diagram", "PUT", ruim), rust.pede("/api/network/diagram", "PUT", ruim, cab)):
             diffs.append("erro de IP diferente")
         s_py, _ = Cliente(python.base).pede("/api/network/diagram", "PUT", bom)
         s_rs, _ = Cliente(rust.base).pede("/api/network/diagram", "PUT", bom, cab)
@@ -544,7 +563,7 @@ def confere_layout_inicio(python, rust):
             diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
         if est_py != bom or est_py != est_rs:
             diffs.append(f"estado {est_py} != {est_rs}")
-        if python.pede("/api/home-layout", "PUT", ruim) != rust.pede("/api/home-layout", "PUT", ruim, cab):
+        if not mesmo_json(python.pede("/api/home-layout", "PUT", ruim), rust.pede("/api/home-layout", "PUT", ruim, cab)):
             diffs.append("erro de nome diferente")
         s_py, _ = Cliente(python.base).pede("/api/home-layout", "PUT", bom)
         s_rs, _ = Cliente(rust.base).pede("/api/home-layout", "PUT", bom, cab)
