@@ -232,7 +232,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/files/download` | Files Download | Python |
 | GET | `/api/files/duplicates` | Files Duplicates | Python |
 | GET | `/api/files/hash` | Files Hash | Python |
-| GET | `/api/files/image` | Files Image | Rust (parity proven) |
+| GET | `/api/files/image` | Files Image | Python (Rust port pending parity) |
 | POST | `/api/files/rename` | Files Rename | Python |
 | GET | `/api/files/roots` | Files Roots | Python |
 | PUT | `/api/files/roots` | Files Set Roots | Python |

@@ -232,7 +232,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/files/download` | Files Download | Python |
 | GET | `/api/files/duplicates` | Files Duplicates | Python |
 | GET | `/api/files/hash` | Files Hash | Python |
-| GET | `/api/files/image` | Files Image | Rust (paridade provada) |
+| GET | `/api/files/image` | Files Image | Python (porte Rust aguardando paridade) |
 | POST | `/api/files/rename` | Files Rename | Python |
 | GET | `/api/files/roots` | Files Roots | Python |
 | PUT | `/api/files/roots` | Files Set Roots | Python |
