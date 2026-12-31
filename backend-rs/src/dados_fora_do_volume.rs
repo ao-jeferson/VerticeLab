@@ -137,3 +137,78 @@ mod tests {
         assert_eq!(achados, vec![json!({ "service": "web", "files": ["/app/banco.sqlite"] })]);
     }
 }
+
+/// Caminho do socket do Docker, como o bollard escolhe (DOCKER_HOST ou o padrão).
+fn caminho_socket() -> String {
+    std::env::var("DOCKER_HOST")
+        .ok()
+        .and_then(|h| h.strip_prefix("unix://").map(String::from))
+        .unwrap_or_else(|| "/var/run/docker.sock".to_string())
+}
+
+/// Percent-encoding do caminho da query, como urllib.parse.quote do Python (mantém "/").
+fn codifica(caminho: &str) -> String {
+    caminho
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+/// Lê o modo do cabeçalho X-Docker-Container-Path-Stat (base64 de JSON). None se não vier.
+pub fn modo_do_cabecalho(bruto: &str) -> Option<u64> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let linha = bruto.lines().find(|l| l.to_ascii_lowercase().starts_with("x-docker-container-path-stat:"))?;
+    let valor = linha.splitn(2, ':').nth(1)?.trim();
+    let json: Value = serde_json::from_slice(&STANDARD.decode(valor).ok()?).ok()?;
+    json.get("mode").and_then(Value::as_u64)
+}
+
+/// `e_arquivo` do Python: HEAD em /containers/{id}/archive. Não é arquivo se for pasta (bit de diretório) ou se
+/// o caminho sumiu; qualquer falha de leitura conta como "não é arquivo", como no Python.
+pub async fn e_arquivo_no_container(id: &str, caminho: &str) -> bool {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    const DIR_BIT: u64 = 1 << 31;
+    let Ok(mut socket) = tokio::net::UnixStream::connect(caminho_socket()).await else {
+        return false;
+    };
+    let pedido = format!(
+        "HEAD /containers/{id}/archive?path={} HTTP/1.0\r\nHost: docker\r\n\r\n",
+        codifica(caminho)
+    );
+    if socket.write_all(pedido.as_bytes()).await.is_err() {
+        return false;
+    }
+    let mut bruto = Vec::new();
+    if socket.read_to_end(&mut bruto).await.is_err() {
+        return false;
+    }
+    let texto = String::from_utf8_lossy(&bruto);
+    let primeira = texto.lines().next().unwrap_or("");
+    if !primeira.split_whitespace().nth(1).map_or(false, |c| c == "200") {
+        return false;
+    }
+    modo_do_cabecalho(&texto).map_or(false, |m| m & DIR_BIT == 0)
+}
+
+#[cfg(test)]
+mod stat_tests {
+    use super::*;
+
+    #[test]
+    fn modo_vem_do_cabecalho_em_base64() {
+        // {"mode": 2147484141} em base64: arquivo com bit de diretório.
+        let json = r#"{"name":"x","size":3,"mode":2147484141,"mtime":"2026-01-01T00:00:00Z","linkTarget":""}"#;
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        let cabecalho = format!("HTTP/1.0 200 OK\r\nX-Docker-Container-Path-Stat: {}\r\n\r\n", STANDARD.encode(json));
+        assert_eq!(modo_do_cabecalho(&cabecalho), Some(2147484141));
+        assert_eq!(modo_do_cabecalho("HTTP/1.0 200 OK\r\n\r\n"), None);
+    }
+
+    #[test]
+    fn caminho_e_codificado_mantendo_barra() {
+        assert_eq!(codifica("/app/meu arquivo.db"), "/app/meu%20arquivo.db");
+    }
+}
