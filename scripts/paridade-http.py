@@ -87,6 +87,7 @@ R7_ROTAS = [
     # Duas versões semeadas no CI (ids fixos, ver docker-rust.yml) e um id que não existe.
     "/api/env/history/compare?a=civersao1&b=civersao2",
     "/api/env/history/compare?a=naoexiste&b=civersao1",
+    "/api/ai/connections",
 ]
 # Valor falso criado só para o teste. Não pode aparecer em nenhuma resposta.
 R7_VALOR_FALSO = "segredo-falso-ci-r7-nao-usar"
