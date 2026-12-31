@@ -96,6 +96,8 @@ OBSERVADAS = [
     "/api/apps/meuapp/options",
     # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
     "/api/apps/meuapp/diagnostico",
+    # [setup] Status do assistente: montado em Rust e só observado até o CI provar. Sem chave de boot_id entre processos, a ponta a ponta do endereço público ainda não foi provada.
+    "/api/setup/status",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
