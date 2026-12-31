@@ -1,0 +1,67 @@
+[
+  {
+    "titulo": "vazio",
+    "entrada": "",
+    "saida": []
+  },
+  {
+    "titulo": "um commit",
+    "entrada": "a1b2c3d|2026-12-30T10:00:00-03:00|Jeferson|feat(app): nova versão",
+    "saida": [
+      {
+        "hash": "a1b2c3d",
+        "date": "2026-12-30T10:00:00-03:00",
+        "author": "Jeferson",
+        "message": "feat(app): nova versão"
+      }
+    ]
+  },
+  {
+    "titulo": "três commits com barra no assunto",
+    "entrada": "a1|2026-12-30T10:00:00-03:00|A|fix: a|b\nb2|2026-12-29T09:00:00-03:00|B|chore: troca de porta\nc3|2026-12-28T08:00:00-03:00|C|docs: ok",
+    "saida": [
+      {
+        "hash": "a1",
+        "date": "2026-12-30T10:00:00-03:00",
+        "author": "A",
+        "message": "fix: a|b"
+      },
+      {
+        "hash": "b2",
+        "date": "2026-12-29T09:00:00-03:00",
+        "author": "B",
+        "message": "chore: troca de porta"
+      },
+      {
+        "hash": "c3",
+        "date": "2026-12-28T08:00:00-03:00",
+        "author": "C",
+        "message": "docs: ok"
+      }
+    ]
+  },
+  {
+    "titulo": "linha fora do formato é ignorada",
+    "entrada": "linha sem barras\nx|y|z|w",
+    "saida": [
+      {
+        "hash": "x",
+        "date": "y",
+        "author": "z",
+        "message": "w"
+      }
+    ]
+  },
+  {
+    "titulo": "linha com 3 partes é ignorada",
+    "entrada": "a|b|c\nd|e|f|g",
+    "saida": [
+      {
+        "hash": "d",
+        "date": "e",
+        "author": "f",
+        "message": "g"
+      }
+    ]
+  }
+]

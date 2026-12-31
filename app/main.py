@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 import access
 import admin_sync
 import api_docs
+import git_log
 import alerts
 import app_address
 import app_backup
@@ -1466,12 +1467,7 @@ def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
         ["log", f"-n{limit}", "--pretty=format:%h|%cI|%an|%s", "--", f"{APPS_DIR}/{app_name}"],
         cwd=REPO_DIR,
     )
-    commits = []
-    for line in out.splitlines():
-        parts = line.split("|", 3)
-        if len(parts) == 4:
-            commits.append({"hash": parts[0], "date": parts[1], "author": parts[2], "message": parts[3]})
-    return commits
+    return git_log.parse_commits(out)
 
 
 # ---------- Notificações: canais e alertas periódicos ----------
