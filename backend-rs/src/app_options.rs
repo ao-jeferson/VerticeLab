@@ -276,6 +276,189 @@ pub fn ler(compose: &str, app_id: &str, conhecidas: &[String], dominio: &str) ->
     }))
 }
 
+fn env_re(s: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"^[A-Za-z_][A-Za-z0-9_]{0,99}$").unwrap()).is_match(s)
+}
+
+fn caminho_servidor_re(s: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"^/[^:\x00-\x1f]*$").unwrap()).is_match(s)
+}
+
+fn dispositivo_re(s: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"^/dev/[A-Za-z0-9._/-]+$").unwrap()).is_match(s)
+}
+
+fn tem_controle(s: &str) -> bool {
+    s.chars().any(|c| (c as u32) < 0x20)
+}
+
+/// shlex.split recusa aspas sem fechar e barra no fim (só o que a tela usa).
+fn shlex_valido(s: &str) -> bool {
+    let mut aspas: Option<char> = None;
+    let mut escapa = false;
+    for c in s.chars() {
+        if escapa {
+            escapa = false;
+            continue;
+        }
+        match (aspas, c) {
+            (None, '\\') | (Some('"'), '\\') => escapa = true,
+            (None, '\'') | (None, '"') => aspas = Some(c),
+            (Some(a), x) if x == a => aspas = None,
+            _ => {}
+        }
+    }
+    aspas.is_none() && !escapa
+}
+
+/// Primeira regra que a opção quebra (app_options.check), com a mesma mensagem do Python; None se estiver certa.
+pub fn checar(opts: &Value) -> Option<String> {
+    let texto_de = |v: &Value| v.as_str().unwrap_or("").to_string();
+    let variaveis: Vec<Value> = opts["env"].as_array().cloned().unwrap_or_default();
+    let nomes: Vec<String> = variaveis.iter().map(|e| texto_de(&e["name"]).trim().to_string()).collect();
+    for (e, nome) in variaveis.iter().zip(&nomes) {
+        if !env_re(nome) {
+            return Some(format!("Nome de variável inválido: {}", if nome.is_empty() { "em branco" } else { nome }));
+        }
+        if nomes.iter().filter(|n| *n == nome).count() > 1 {
+            return Some(format!("A variável {nome} aparece mais de uma vez"));
+        }
+        let valor = texto_de(&e["value"]);
+        if tem_controle(&valor) {
+            return Some(format!("A variável {nome} precisa caber em uma linha"));
+        }
+        let segredo = e["secret"].as_bool().unwrap_or(false);
+        if segredo && (valor.contains('\'') || valor.contains(" #") || valor.contains("[[")) {
+            return Some(format!("A senha em {nome} não pode ter aspas simples, espaço seguido de # nem [["));
+        }
+    }
+    let mut portas: Vec<(i64, String)> = opts["ports"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .map(|p| (p["host"].as_i64().unwrap_or(0), texto_de(&p["protocol"])))
+        .collect();
+    if let Some(h) = opts["host_port"].as_i64().filter(|h| *h != 0) {
+        portas.push((h, "tcp".into()));
+    }
+    for (porta, proto) in &portas {
+        if portas.iter().filter(|x| x.0 == *porta && x.1 == *proto).count() > 1 {
+            return Some(format!("A porta {porta}/{proto} do servidor aparece mais de uma vez"));
+        }
+    }
+    let pastas: Vec<Value> = opts["host_folders"].as_array().cloned().unwrap_or_default();
+    for f in &pastas {
+        let host = texto_de(&f["host"]);
+        let host = host.trim();
+        if !caminho_servidor_re(host) || host.split('/').any(|x| x == "..") {
+            return Some(format!("Pasta do servidor inválida: {}. Use o caminho completo, começando com /", if host.is_empty() { "em branco" } else { host }));
+        }
+        let destino = texto_de(&f["container"]);
+        let destino = destino.trim();
+        if !caminho_servidor_re(destino) || destino.split('/').any(|x| x == "..") || caminho(destino) == "/" {
+            return Some(format!("Pasta do container inválida: {}", if destino.is_empty() { "em branco" } else { destino }));
+        }
+    }
+    let alvos: Vec<String> = pastas.iter().map(|f| caminho(&texto_de(&f["container"]))).collect();
+    for (i, a) in alvos.iter().enumerate() {
+        if alvos[..i].contains(a) {
+            return Some("Duas pastas do servidor apontam para a mesma pasta do container".into());
+        }
+    }
+    if opts["docker_socket"].as_bool().unwrap_or(false) && alvos.iter().any(|a| a == DOCKER_SOCKET) {
+        return Some(format!("A pasta {DOCKER_SOCKET} já é o socket do Docker: use a opção de socket, não uma pasta"));
+    }
+    for d in opts["devices"].as_array().cloned().unwrap_or_default() {
+        let host = texto_de(&d["host"]);
+        let contem = texto_de(&d["container"]);
+        for caminho_dev in [host.trim(), contem.trim()].into_iter().filter(|x| !x.is_empty()) {
+            if !dispositivo_re(caminho_dev) || caminho_dev.split('/').any(|x| x == "..") {
+                return Some(format!("Dispositivo inválido: {caminho_dev}. Use um caminho de /dev"));
+            }
+        }
+        if host.trim().is_empty() {
+            return Some("Dispositivo em branco".into());
+        }
+    }
+    for c in opts["capabilities"].as_array().cloned().unwrap_or_default() {
+        let c = texto_de(&c);
+        if !CAPABILITIES.contains(&c.as_str()) {
+            return Some(format!("Permissão desconhecida: {c}"));
+        }
+    }
+    let comando = texto_de(&opts["command"]);
+    if tem_controle(&comando) {
+        return Some("O comando precisa caber em uma linha".into());
+    }
+    if !shlex_valido(&comando) {
+        return Some("Comando com aspas sem fechar".into());
+    }
+    let rede = texto_de(&opts["network"]);
+    if rede == "host" && !opts["ports"].as_array().is_none_or(|a| a.is_empty()) {
+        return Some("Na rede do servidor o app já usa as portas direto: remova as portas adicionais".into());
+    }
+    if rede == "none" {
+        return Some("Sem rede o Traefik não alcança o app: escolha outra rede, ou só a proxy".into());
+    }
+    None
+}
+
+/// Riscos de acesso ao servidor do compose (app_options.risks), na ordem do Python e sem repetir.
+pub fn riscos(compose: &str, app_id: &str) -> Vec<String> {
+    let Ok(raiz) = serde_yaml_ng::from_str::<Value>(compose) else { return Vec::new() };
+    let mut achados: Vec<String> = Vec::new();
+    let servicos = raiz.get("services").and_then(Value::as_object).cloned().unwrap_or_default();
+    let prefixo = format!("{STACKS_DIR}/{app_id}/");
+    for s in servicos.values().filter(|s| s.is_object()) {
+        if verdadeiro(s.get("privileged")) {
+            achados.push("Modo privilegiado: o app controla o servidor inteiro, como se fosse o administrador.".into());
+        }
+        if s.get("network_mode").and_then(Value::as_str) == Some("host") {
+            achados.push("Rede do servidor: o app alcança todos os serviços internos e abre portas sem passar pelo painel.".into());
+        }
+        let caps: Vec<String> = s.get("cap_add").and_then(Value::as_array).cloned().unwrap_or_default().iter().map(texto).collect();
+        if !caps.is_empty() {
+            achados.push(format!("Permissões do sistema ({}): o app faz ações que um container comum não faz.", caps.join(", ")));
+        }
+        let aparelhos: Vec<String> = s
+            .get("devices")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .map(|d| texto(d).split(':').next().unwrap_or("").to_string())
+            .collect();
+        if !aparelhos.is_empty() {
+            achados.push(format!("Dispositivos do servidor ({}): o app acessa o aparelho direto.", aparelhos.join(", ")));
+        }
+        for item in s.get("volumes").and_then(Value::as_array).cloned().unwrap_or_default() {
+            let (origem, _, ro) = montagem(&item);
+            let trecho = if origem.starts_with('/') { caminho(&origem) } else { String::new() };
+            if trecho.is_empty() || trecho.starts_with(&prefixo) {
+                continue;
+            }
+            if trecho.ends_with("docker.sock") {
+                achados.push("Controle do Docker (docker.sock): o app pode criar, alterar e apagar qualquer container, e assim controlar o servidor.".into());
+            } else if trecho == "/" {
+                achados.push(format!("Disco inteiro do servidor: o app pode {} todos os arquivos.", if ro { "ler" } else { "ler, alterar e apagar" }));
+            } else {
+                achados.push(format!("Pasta {trecho} do servidor: o app pode {} o que está nela.", if ro { "ler" } else { "ler, alterar e apagar" }));
+            }
+        }
+    }
+    let mut unicos: Vec<String> = Vec::new();
+    for a in achados {
+        if !unicos.contains(&a) {
+            unicos.push(a);
+        }
+    }
+    unicos
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -293,5 +476,29 @@ mod tests {
             }
         }
         assert!(falhas.is_empty(), "divergências:\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn checagem_bate_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/app_options_check_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for c in casos {
+            let obtido = checar(&c["opcoes"]);
+            let esperado = c["erro"].as_str().map(String::from);
+            if obtido != esperado {
+                falhas.push(format!("{}: obtido {obtido:?}, esperado {esperado:?}", c["nome"]));
+            }
+        }
+        assert!(falhas.is_empty(), "divergências:\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn riscos_batem_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/app_options_risks_casos.json")).unwrap();
+        for c in casos {
+            let obtido = riscos(c["compose"].as_str().unwrap(), c["app"].as_str().unwrap());
+            let esperado: Vec<String> = serde_json::from_value(c["esperado"].clone()).unwrap();
+            assert_eq!(obtido, esperado, "{}", c["nome"]);
+        }
     }
 }

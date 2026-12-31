@@ -1,0 +1,16 @@
+[
+  {
+    "nome": "todos os riscos",
+    "compose": "services:\n  meuapp:\n    image: x\n    privileged: true\n    network_mode: host\n    cap_add: [NET_ADMIN, SYS_TIME]\n    devices: [\"/dev/fuse:/dev/fuse\"]\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n      - /:/host:ro\n      - /srv/dados:/dados\n      - /srv/stacks/meuapp/proprio:/p\n      - ./relativo:/r\n",
+    "app": "meuapp",
+    "esperado": [
+      "Modo privilegiado: o app controla o servidor inteiro, como se fosse o administrador.",
+      "Rede do servidor: o app alcança todos os serviços internos e abre portas sem passar pelo painel.",
+      "Permissões do sistema (NET_ADMIN, SYS_TIME): o app faz ações que um container comum não faz.",
+      "Dispositivos do servidor (/dev/fuse): o app acessa o aparelho direto.",
+      "Controle do Docker (docker.sock): o app pode criar, alterar e apagar qualquer container, e assim controlar o servidor.",
+      "Disco inteiro do servidor: o app pode ler todos os arquivos.",
+      "Pasta /srv/dados do servidor: o app pode ler, alterar e apagar o que está nela."
+    ]
+  }
+]
