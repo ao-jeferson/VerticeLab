@@ -124,6 +124,10 @@
     ],
     [
       "PUT",
+      "/api/notifications/channels/{}"
+    ],
+    [
+      "PUT",
       "/api/widgets/order"
     ],
     [

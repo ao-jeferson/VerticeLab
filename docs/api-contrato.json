@@ -11320,7 +11320,7 @@
     },
     "/api/notifications/channels/{channel}": {
       "put": {
-        "description": "**English:** Replaces or updates notifications. Backend today: Python.\n\n**Português:** Substitui ou atualiza notificações. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates notifications. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza notificações. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "notify_update_api_notifications_channels__channel__put",
         "parameters": [
           {
@@ -11378,7 +11378,7 @@
         "tags": [
           "notifications"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/notifications/push/key": {

@@ -277,6 +277,42 @@ def confere_silencio(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_canal(python, rust):
+    """[R5] PUT /api/notifications/channels/{canal} pelos dois lados, pelo estado final.
+
+    Troca o tópico do MQTT (sem conexão externa), confere a visão pública
+    depois de cada lado e desfaz pelo Python. Depois confere canal que não
+    existe: 400 com a mesma mensagem. Retorna (igual, detalhe).
+    """
+    caminho = "/api/notifications/channels"
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    _, texto = python.pede(caminho)
+    original = json.loads(texto)["mqtt"]["topic"]
+    diffs = []
+
+    def lado(cliente, cabecalhos=None):
+        st, txt = cliente.pede(caminho + "/mqtt", "PUT", {"topic": "verticelab/paridade"}, cabecalhos)
+        _, lista = python.pede(caminho)
+        python.pede(caminho + "/mqtt", "PUT", {"topic": original})
+        return st, txt, json.loads(lista)
+
+    st_py, txt_py, est_py = lado(python)
+    st_rs, txt_rs, est_rs = lado(rust, cab)
+    if st_py != 200 or st_rs != 200:
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if mascara(json.loads(txt_py)) != mascara(json.loads(txt_rs)):
+        diffs.append("resposta diferente")
+    if est_py != est_rs:
+        diffs.append("estado final diferente")
+    if est_py["mqtt"]["topic"] != "verticelab/paridade":
+        diffs.append("o tópico não mudou no arquivo")
+    st_py, txt_py = python.pede(caminho + "/canal-inexistente", "PUT", {})
+    st_rs, txt_rs = rust.pede(caminho + "/canal-inexistente", "PUT", {}, cab)
+    if (st_py, json.loads(txt_py)) != (st_rs, json.loads(txt_rs)):
+        diffs.append(f"canal inexistente: {st_py} no Python, {st_rs} no Rust")
+    return not diffs, "; ".join(diffs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -308,6 +344,9 @@ def main():
     igual_silencio, detalhe_silencio = confere_silencio(python, rust)
     print(f"{'ok  ' if igual_silencio else 'FALHA'} PUT /api/alerts/mute" + ("" if igual_silencio else f" — {detalhe_silencio}"))
     falhou = falhou or not igual_silencio
+    igual_canal, detalhe_canal = confere_canal(python, rust)
+    print(f"{'ok  ' if igual_canal else 'FALHA'} PUT /api/notifications/channels/mqtt" + ("" if igual_canal else f" — {detalhe_canal}"))
+    falhou = falhou or not igual_canal
     for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:

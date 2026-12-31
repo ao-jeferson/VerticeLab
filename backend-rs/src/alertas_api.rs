@@ -4,7 +4,7 @@
 
 use crate::{alertas, alertas_config, alertas_estado, auth::SessionUser, err, AppState};
 use axum::{
-    extract::{Extension, Query, State},
+    extract::{Extension, Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     Json,
@@ -12,6 +12,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::{collections::HashMap, fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
+use std::os::unix::fs::OpenOptionsExt;
 
 fn dados() -> PathBuf {
     PathBuf::from(std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into()))
@@ -290,9 +291,123 @@ pub async fn silencio(
     Json(ajustes_visao(&atual, agora_ts)).into_response()
 }
 
+/// Confere ntfy como notify._check_ntfy: servidor http(s) sem caminho e tópico de até 64 caracteres.
+fn checa_ntfy(v: &Map<String, Value>) -> Result<(), String> {
+    if let Some(servidor) = v.get("server").and_then(Value::as_str) {
+        let limpo = servidor.trim().trim_end_matches('/');
+        let ok = regex::Regex::new(r"^https?://[^\s/?#@]+$").unwrap().is_match(limpo);
+        if !ok {
+            return Err("Servidor do ntfy: use um endereço como https://ntfy.sh, sem o tópico.".into());
+        }
+    }
+    if let Some(topico) = v.get("topic").and_then(Value::as_str) {
+        if !topico.is_empty() && !regex::Regex::new(r"^[A-Za-z0-9_-]{1,64}$").unwrap().is_match(topico.trim()) {
+            return Err("Tópico do ntfy: até 64 letras, números, traço ou underline.".into());
+        }
+    }
+    Ok(())
+}
+
+/// Aplica o corpo a um canal como notify.update_channel. Campo de segredo vazio mantém o salvo;
+/// trocar o servidor do ntfy apaga o token; push só muda por inscrição e pela chave gerada.
+pub fn aplica_canal(cfg: &mut Value, nome: &str, corpo: &Map<String, Value>) -> Result<(), String> {
+    if !alertas_config::CANAIS.contains(&nome) {
+        return Err("Canal desconhecido.".into());
+    }
+    if nome == "ntfy" {
+        checa_ntfy(corpo)?;
+    }
+    if nome == "ntfy" {
+        if let Some(novo) = corpo.get("server").and_then(Value::as_str) {
+            let novo = novo.trim();
+            if !novo.is_empty() && Some(novo) != cfg["ntfy"]["server"].as_str() {
+                cfg["ntfy"]["token"] = json!("");
+            }
+        }
+    }
+    const SEGREDOS: [&str; 3] = ["bot_token", "password", "token"];
+    for (chave, valor) in corpo {
+        if nome == "push" && ["subscriptions", "vapid_private", "vapid_public"].contains(&chave.as_str()) {
+            continue;
+        }
+        if valor.is_null() {
+            continue;
+        }
+        if let Some(t) = valor.as_str() {
+            if t.trim().is_empty() && SEGREDOS.contains(&chave.as_str()) {
+                continue;
+            }
+            cfg[nome][chave] = json!(t.trim());
+        } else {
+            cfg[nome][chave] = valor.clone();
+        }
+    }
+    Ok(())
+}
+
+/// Grava notifications.json com permissão 600, como notify._write.
+fn grava_canais(arquivo: &std::path::Path, cfg: &Value) -> Result<(), String> {
+    if let Some(dir) = arquivo.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = arquivo.with_extension("tmp");
+    let _ = fs::remove_file(&tmp);
+    let mut fh = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&tmp)
+        .map_err(|e| e.to_string())?;
+    use std::io::Write;
+    fh.write_all(serde_json::to_string_pretty(cfg).map_err(|e| e.to_string())?.as_bytes())
+        .map_err(|e| e.to_string())?;
+    drop(fh);
+    fs::rename(&tmp, arquivo).map_err(|e| e.to_string())
+}
+
+pub async fn atualiza_canal(
+    State(_st): State<AppState>,
+    Extension(user): Extension<SessionUser>,
+    Path(canal): Path<String>,
+    Json(corpo): Json<Map<String, Value>>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    let arquivo = dados().join("notifications.json");
+    let texto = match le_opcional(&arquivo) {
+        Ok(t) => t,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let mut cfg = match alertas_config::canais(texto.as_deref()) {
+        Ok(c) => c,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    if let Err(m) = aplica_canal(&mut cfg, &canal, &corpo) {
+        return err(StatusCode::BAD_REQUEST, m);
+    }
+    if let Err(m) = grava_canais(&arquivo, &cfg) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, m);
+    }
+    Json(canais_publicos(&cfg)).into_response()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn canal_trocar_servidor_apaga_token_e_segredo_vazio_mantem() {
+        let mut cfg = alertas_config::canais(Some("{\"ntfy\": {\"server\": \"https://antigo.exemplo\", \"token\": \"tk_SEGREDO\"}}")).unwrap();
+        let corpo = json!({"server": "https://novo.exemplo", "token": "  "});
+        aplica_canal(&mut cfg, "ntfy", corpo.as_object().unwrap()).unwrap();
+        assert_eq!(cfg["ntfy"]["token"], "");
+        assert_eq!(cfg["ntfy"]["server"], "https://novo.exemplo");
+        let ruim = json!({"server": "https://ntfy.sh/topico"});
+        let erro = aplica_canal(&mut cfg, "ntfy", ruim.as_object().unwrap()).unwrap_err();
+        assert!(erro.starts_with("Servidor do ntfy"));
+        assert!(aplica_canal(&mut cfg, "xyz", &Map::new()).is_err());
+    }
 
     #[test]
     fn valida_limite_e_horario_como_o_python() {

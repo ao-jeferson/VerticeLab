@@ -360,7 +360,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/notifications/channels` | Notify Channels | Rust (paridade provada) |
-| PUT | `/api/notifications/channels/{channel}` | Notify Update | Python |
+| PUT | `/api/notifications/channels/{channel}` | Notify Update | Python (porte Rust aguardando paridade) |
 | GET | `/api/notifications/push/key` | Notify Push Key | Python |
 | POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python |
 | POST | `/api/notifications/test/{channel}` | Notify Test | Python |

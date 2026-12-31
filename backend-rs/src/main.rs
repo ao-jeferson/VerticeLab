@@ -185,6 +185,7 @@ async fn main() {
         .route("/api/alerts/settings", get(alertas_api::ajustes).put(alertas_api::atualiza_ajustes))
         .route("/api/alerts/history", get(alertas_api::historico))
         .route("/api/alerts/mute", put(alertas_api::silencio))
+        .route("/api/notifications/channels/:channel", put(alertas_api::atualiza_canal))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))

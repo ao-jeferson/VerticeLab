@@ -360,7 +360,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/notifications/channels` | Notify Channels | Rust (parity proven) |
-| PUT | `/api/notifications/channels/{channel}` | Notify Update | Python |
+| PUT | `/api/notifications/channels/{channel}` | Notify Update | Python (Rust port pending parity) |
 | GET | `/api/notifications/push/key` | Notify Push Key | Python |
 | POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python |
 | POST | `/api/notifications/test/{channel}` | Notify Test | Python |
