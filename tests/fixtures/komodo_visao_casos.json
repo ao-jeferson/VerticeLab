@@ -1,0 +1,245 @@
+{
+  "stats": [
+    {
+      "entrada": {
+        "cpu_perc": 12.5,
+        "mem_used_gb": 3.25,
+        "mem_total_gb": 15.6,
+        "disks": [
+          {
+            "total_gb": 100,
+            "used_gb": 40.5
+          },
+          {
+            "total_gb": 50,
+            "used_gb": "7"
+          }
+        ]
+      },
+      "saida": {
+        "cpu_perc": 12.5,
+        "mem_used_gb": 3.25,
+        "mem_total_gb": 15.6,
+        "disk_used_gb": 47.5,
+        "disk_total_gb": 150.0
+      }
+    },
+    {
+      "entrada": null,
+      "saida": null
+    },
+    {
+      "entrada": [
+        1,
+        2
+      ],
+      "saida": null
+    },
+    {
+      "entrada": {
+        "cpu_perc": null,
+        "disks": null,
+        "mem_total_gb": "2"
+      },
+      "saida": {
+        "cpu_perc": 0.0,
+        "mem_used_gb": 0.0,
+        "mem_total_gb": 2.0,
+        "disk_used_gb": 0,
+        "disk_total_gb": 0
+      }
+    }
+  ],
+  "visao": {
+    "servidores": [
+      {
+        "id": "s1",
+        "name": "Casa",
+        "address": "https://verticelab-komodo-periphery:8120",
+        "state": "Ok",
+        "local": true,
+        "apps": [
+          "a",
+          "b"
+        ],
+        "stats": {
+          "cpu_perc": 1.0,
+          "mem_used_gb": 2.0,
+          "mem_total_gb": 8.0,
+          "disk_used_gb": 10.0,
+          "disk_total_gb": 20.0
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Remoto",
+        "address": "https://10.0.0.5:8120",
+        "state": "NotOk",
+        "local": false,
+        "apps": [],
+        "stats": null
+      },
+      {
+        "id": "s3",
+        "name": "Outro",
+        "address": "https://outro:8120",
+        "state": "Ok",
+        "local": false,
+        "apps": [
+          "x"
+        ],
+        "stats": {
+          "cpu_perc": 3.0,
+          "mem_used_gb": 1.0,
+          "mem_total_gb": 4.0,
+          "disk_used_gb": 5.0,
+          "disk_total_gb": 9.0
+        }
+      }
+    ],
+    "contagens": [
+      {
+        "server_id": "s1",
+        "state": "running"
+      },
+      {
+        "server_id": "s1",
+        "state": "exited"
+      },
+      {
+        "server_id": "s3",
+        "state": "running"
+      },
+      "lixo"
+    ],
+    "saida": [
+      {
+        "id": "s1",
+        "name": "Casa",
+        "local": true,
+        "state": "Ok",
+        "online": true,
+        "cpu_perc": 1.0,
+        "mem_used_gb": 2.0,
+        "mem_total_gb": 8.0,
+        "disk_used_gb": 10.0,
+        "disk_total_gb": 20.0,
+        "address": "https://verticelab-komodo-periphery:8120",
+        "apps": 2,
+        "containers": {
+          "total": 2,
+          "running": 1
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Remoto",
+        "local": false,
+        "state": "NotOk",
+        "online": false,
+        "cpu_perc": null,
+        "mem_used_gb": null,
+        "mem_total_gb": null,
+        "disk_used_gb": null,
+        "disk_total_gb": null,
+        "address": "https://10.0.0.5:8120",
+        "apps": 0,
+        "containers": {
+          "total": 0,
+          "running": 0
+        }
+      },
+      {
+        "id": "s3",
+        "name": "Outro",
+        "local": false,
+        "state": "Ok",
+        "online": true,
+        "cpu_perc": 3.0,
+        "mem_used_gb": 1.0,
+        "mem_total_gb": 4.0,
+        "disk_used_gb": 5.0,
+        "disk_total_gb": 9.0,
+        "address": "https://outro:8120",
+        "apps": 1,
+        "containers": {
+          "total": 1,
+          "running": 1
+        }
+      }
+    ]
+  },
+  "remotos": {
+    "servers": [
+      {
+        "id": "s1",
+        "name": "Casa",
+        "info": {
+          "address": "https://verticelab-komodo-periphery:8120/"
+        }
+      },
+      {
+        "id": "s2",
+        "name": "Remoto",
+        "info": {
+          "address": "https://10.0.0.5:8120"
+        }
+      },
+      {
+        "id": "s3",
+        "name": "Outro",
+        "info": {
+          "address": "https://outro:8120"
+        }
+      }
+    ],
+    "containers": [
+      {
+        "server_id": "s2",
+        "name": "web",
+        "image": "nginx",
+        "state": "running",
+        "status": "Up"
+      },
+      {
+        "server_id": "s3",
+        "name": "api",
+        "image": "",
+        "state": "exited",
+        "status": ""
+      },
+      {
+        "server_id": "s1",
+        "name": "local",
+        "image": "x",
+        "state": "running",
+        "status": "Up"
+      },
+      {
+        "server_id": "s2",
+        "name": "  ",
+        "image": "x",
+        "state": "running",
+        "status": ""
+      }
+    ],
+    "saida": [
+      {
+        "host": "Outro",
+        "server_id": "s3",
+        "name": "api",
+        "image": "",
+        "state": "exited",
+        "status": ""
+      },
+      {
+        "host": "Remoto",
+        "server_id": "s2",
+        "name": "web",
+        "image": "nginx",
+        "state": "running",
+        "status": "Up"
+      }
+    ]
+  }
+}

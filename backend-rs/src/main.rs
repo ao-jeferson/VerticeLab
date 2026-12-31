@@ -55,6 +55,7 @@ mod system;
 mod host_servicos;
 mod komodo_cliente;
 mod komodo_servidores;
+mod komodo_visao;
 use host_servicos as rotas_host_servicos;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
