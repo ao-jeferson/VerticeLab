@@ -421,7 +421,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/setup/progress` | Setup Progress | Python |
 | GET | `/api/setup/public-address` | Setup Public Address | Python |
 | POST | `/api/setup/reset` | Setup Reset | Python |
-| GET | `/api/setup/status` | Setup Status | Python |
+| GET | `/api/setup/status` | Setup Status | Python (porte Rust aguardando paridade) |
 | GET | `/api/setup/tunnel` | Setup Tunnel | Python (porte Rust aguardando paridade) |
 | POST | `/api/setup/tunnel` | Setup Start Tunnel | Python |
 
