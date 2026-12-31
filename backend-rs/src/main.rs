@@ -8,23 +8,28 @@
 //! Escuta em 127.0.0.1:8100 por padrão; para expor, passe pelo Traefik como
 //! o FastAPI (o login é o mesmo).
 
-mod access;
 mod app_folders;
-mod backups_list;
-mod backup_sizes;
 mod backup_estado;
-mod dados_fora_do_volume;
-mod kopia_lista;
-mod kopia_exec;
-mod imagem_em_uso;
-mod disco_do_backup;
-mod versao_do_app;
+mod backup_sizes;
+mod backups_list;
 mod clone_apps;
-mod detalhe_app;
 mod coleta_app;
+mod dados_fora_do_volume;
+mod detalhe_app;
+mod disco_do_backup;
+mod imagem_em_uso;
+mod kopia_exec;
+mod kopia_lista;
+mod versao_do_app;
+mod access;
 mod ai;
 mod auth;
 mod authelia;
+#[allow(dead_code)] // [R11] preparo, ainda não montado no roteador
+mod auth_r11;
+#[cfg(test)]
+#[path = "testes/auth_r11_rotas.rs"]
+mod auth_r11_rotas;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
@@ -65,6 +70,9 @@ mod rates;
 mod publish;
 mod shortcuts;
 mod system;
+mod leituras;
+mod metricas;
+mod sensores;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
@@ -91,6 +99,7 @@ struct AppState {
     widgets: Arc<home_widgets::Store>,
     upstream: proxy::Upstream,
     sampler: Arc<Mutex<system::Sampler>>,
+    amostrador: Arc<std::sync::Mutex<metricas::Amostrador>>,
     auth: Arc<Auth>,
     catalog: Arc<Catalog>,
     http: reqwest::Client,
@@ -170,19 +179,28 @@ async fn main() {
         widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir).join("home-widgets.json"))),
         upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),
         sampler: Arc::new(Mutex::new(system::Sampler::new())),
+        amostrador: Arc::new(std::sync::Mutex::new(metricas::Amostrador::new(
+            PathBuf::from(env_or("HOST_PROC", "/proc")),
+            PathBuf::from("/sys"),
+        ))),
         auth,
         catalog: Arc::new(catalog),
         http: reqwest::Client::new(),
         cfg: Arc::new(config_from_env()),
     };
 
+    metricas::inicia(state.amostrador.clone());
+
     let app = Router::new()
+        .route("/api/backups", get(backups_list_view))
+        .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
+        .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/health", get(health))
         .route("/api/ai/status", get(ai_status))
         .route("/api/ai/test", post(ai_test))
         .route("/api/ai/preview", post(ai_preview))
         .route("/api/ai/explain", post(ai_explain))
-        .route("/api/system", get(system_metrics))
+        .route("/api/system", get(leituras::system))
         .route("/api/storage", get(storage))
         .route("/api/containers", get(list_containers))
         .route("/api/host/volumes", get(host_volumes_view))
@@ -211,14 +229,26 @@ async fn main() {
         .route("/api/widgets/:id/trello", get(widgets_trello))
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
-        .route("/api/backups", get(backups_list_view))
-        .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
-        .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
         .route("/api/widgets/:id/github", get(widgets_github))
         .route("/api/widgets/:id/vikunja", get(widgets_vikunja))
+        .route("/api/system/sensors", get(leituras::system_sensors))
+        .route("/api/containers/:name/inspect", get(container_inspect))
+        .route("/api/weather", get(leituras::weather))
+        .route("/api/todos", get(leituras::todos))
+        .route("/api/groups", get(leituras::groups))
+        .route("/api/home-layout", get(leituras::home_layout))
+        .route("/api/routes", get(leituras::routes))
+        .route("/api/network", get(leituras::network))
+        .route("/api/network/diagram", get(leituras::network_diagram))
+        .route("/api/dns/status", get(leituras::dns_status))
+        .route("/api/settings/network", get(leituras::settings_network))
+        .route("/api/metrics", get(leituras::metrics))
+        .route("/api/metrics/apps", get(leituras::metrics_apps))
+        .route("/api/metrics/apps/:name", get(leituras::metrics_app))
+        .route("/api/activity", get(leituras::activity))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -473,82 +503,6 @@ async fn authelia_apply(State(st): State<AppState>, Extension(user): Extension<S
 
 // ---------- sistema e Docker ----------
 
-async fn system_metrics(State(st): State<AppState>) -> impl IntoResponse {
-    let snap = st.sampler.lock().await.sample();
-    Json(snap)
-}
-
-/// Igual a GET /api/backups do Python: lista os backups de arquivo, sem criar nem apagar nada.
-async fn backups_list_view() -> Response {
-    let dir = PathBuf::from(env_or("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"));
-    Json(backups_list::lista(&dir)).into_response()
-}
-
-/// Igual a GET /api/app-backups/apps/{name}/sizes do Python: tamanho de cada pasta do app, medido no auxiliar.
-/// GET /api/app-backups/apps/{name}: detalhe do app. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
-async fn backup_detail_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
-    let docker = match docker::connect() {
-        Ok(d) => d,
-        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
-    };
-    match coleta_app::detalhe(&docker, &nome).await {
-        Ok(v) => Json(v).into_response(),
-        Err((codigo, msg)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), msg),
-    }
-}
-
-async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
-    let docker = match docker::connect() {
-        Ok(d) => d,
-        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
-    };
-    let lista = match docker.list_containers(Some(bollard::container::ListContainersOptions::<String> { all: true, ..Default::default() })).await {
-        Ok(l) => l,
-        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
-    };
-    let containers: Vec<Value> = lista.iter().filter_map(|c| serde_json::to_value(c).ok()).collect();
-    let app = match backup_sizes::resolve(&nome, &containers) {
-        Some(a) => a,
-        None => return err(StatusCode::NOT_FOUND, format!("{nome} não tem containers neste servidor.")),
-    };
-    let pastas = app_folders::folders(&app, &containers);
-    if pastas.is_empty() {
-        return Json(json!({"sizes": {}})).into_response();
-    }
-    let alvo: Vec<(String, String, bool)> = pastas
-        .iter()
-        .map(|f| (
-            f["key"].as_str().unwrap_or("").to_string(),
-            f["source"].as_str().unwrap_or("").to_string(),
-            f["kind"].as_str() == Some("volume"),
-        ))
-        .collect();
-    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
-        Ok(i) => i,
-        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
-    };
-    let segundos: u64 = 60;
-    let limite = std::time::Duration::from_secs(segundos * alvo.len() as u64 + 60);
-    let saida = match auxiliar_host::roda(&docker, &imagem, &backup_sizes::configura(&alvo, segundos), limite).await {
-        Ok(s) => s,
-        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
-    };
-    if saida.codigo != 0 {
-        let fim: String = saida.stderr.trim().chars().rev().take(200).collect::<Vec<_>>().into_iter().rev().collect();
-        return err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {fim}"));
-    }
-    match backup_sizes::interpreta(&saida.stdout) {
-        Ok(lidos) => {
-            let tamanhos: serde_json::Map<String, Value> = lidos
-                .into_iter()
-                .map(|(chave, v)| (chave, v["size"].clone()))
-                .collect();
-            Json(json!({"sizes": tamanhos})).into_response()
-        }
-        Err(e) => err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {e}")),
-    }
-}
-
 async fn host_volumes_view() -> Response {
     let mountinfo = std::fs::read_to_string(PathBuf::from(env_or("HOST_PROC", "/proc")).join("1/mountinfo")).unwrap_or_default();
     Json(json!({"volumes": rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))})).into_response()
@@ -601,28 +555,34 @@ async fn list_containers(State(st): State<AppState>) -> Response {
     }
 }
 
-#[derive(Deserialize)]
-struct LogsQuery {
-    #[serde(default = "default_tail")]
-    tail: String,
-}
-fn default_tail() -> String {
-    "200".into()
+/// Igual a get_container_logs do Python: tail 10..5000 ou full. [R3]
+async fn container_logs(Path(name): Path<String>, uri: axum::http::Uri) -> Response {
+    let q = leituras::query(&uri);
+    let tail = match leituras::query_int(&q, "tail", 100, Some(10), Some(5000)) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    let full = match leituras::query_bool(&q, "full", false) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    match docker::logs_leitura(&name, if full { None } else { Some(tail) }).await {
+        Ok(logs) => Json(json!({"name": name, "logs": logs})).into_response(),
+        Err((codigo, detalhe)) => err(
+            StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            detalhe,
+        ),
+    }
 }
 
-async fn container_logs(Path(name): Path<String>, Query(q): Query<LogsQuery>) -> Response {
-    if !docker::is_valid_name(&name) {
-        return err(StatusCode::BAD_REQUEST, "nome inválido");
-    }
-    let tail: String = q.tail.chars().filter(|c| c.is_ascii_digit()).take(5).collect();
-    let tail = if tail.is_empty() { "200".to_string() } else { tail };
-    let docker = match docker::connect() {
-        Ok(d) => d,
-        Err(e) => return err(StatusCode::SERVICE_UNAVAILABLE, e),
-    };
-    match docker::logs(&docker, &name, &tail).await {
-        Ok(logs) => Json(json!({"name": name, "logs": logs})).into_response(),
-        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+/// Igual a inspect_container do Python. [R3]
+async fn container_inspect(Path(name): Path<String>) -> Response {
+    match docker::inspect_leitura(&name).await {
+        Ok(detalhe) => Json(detalhe).into_response(),
+        Err((codigo, detalhe)) => err(
+            StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            detalhe,
+        ),
     }
 }
 
@@ -955,3 +915,75 @@ async fn ws_terminal(
     let pq = uri.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| format!("/ws/terminal/{name}"));
     proxy::ws_forward(&st.upstream, ws, &pq, &headers).await
 }
+
+/// Igual a GET /api/backups do Python: lista os backups de arquivo, sem criar nem apagar nada.
+async fn backups_list_view() -> Response {
+    let dir = PathBuf::from(env_or("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"));
+    Json(backups_list::lista(&dir)).into_response()
+}
+
+/// Igual a GET /api/app-backups/apps/{name}/sizes do Python: tamanho de cada pasta do app, medido no auxiliar.
+/// GET /api/app-backups/apps/{name}: detalhe do app. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
+async fn backup_detail_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    match coleta_app::detalhe(&docker, &nome).await {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, msg)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), msg),
+    }
+}
+
+async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let lista = match docker.list_containers(Some(bollard::container::ListContainersOptions::<String> { all: true, ..Default::default() })).await {
+        Ok(l) => l,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let containers: Vec<Value> = lista.iter().filter_map(|c| serde_json::to_value(c).ok()).collect();
+    let app = match backup_sizes::resolve(&nome, &containers) {
+        Some(a) => a,
+        None => return err(StatusCode::NOT_FOUND, format!("{nome} não tem containers neste servidor.")),
+    };
+    let pastas = app_folders::folders(&app, &containers);
+    if pastas.is_empty() {
+        return Json(json!({"sizes": {}})).into_response();
+    }
+    let alvo: Vec<(String, String, bool)> = pastas
+        .iter()
+        .map(|f| (
+            f["key"].as_str().unwrap_or("").to_string(),
+            f["source"].as_str().unwrap_or("").to_string(),
+            f["kind"].as_str() == Some("volume"),
+        ))
+        .collect();
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let segundos: u64 = 60;
+    let limite = std::time::Duration::from_secs(segundos * alvo.len() as u64 + 60);
+    let saida = match auxiliar_host::roda(&docker, &imagem, &backup_sizes::configura(&alvo, segundos), limite).await {
+        Ok(s) => s,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    if saida.codigo != 0 {
+        let fim: String = saida.stderr.trim().chars().rev().take(200).collect::<Vec<_>>().into_iter().rev().collect();
+        return err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {fim}"));
+    }
+    match backup_sizes::interpreta(&saida.stdout) {
+        Ok(lidos) => {
+            let tamanhos: serde_json::Map<String, Value> = lidos
+                .into_iter()
+                .map(|(chave, v)| (chave, v["size"].clone()))
+                .collect();
+            Json(json!({"sizes": tamanhos})).into_response()
+        }
+        Err(e) => err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {e}")),
+    }
+}
+
