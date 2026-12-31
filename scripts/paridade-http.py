@@ -224,18 +224,22 @@ def ultima_atividade(python):
     return {k: v for k, v in itens[0].items() if k not in ("id", "ts")} if itens else None
 
 
-def _widget_fresco(cliente, titulo):
-    st, txt = cliente.pede("/api/widgets", "POST", {"kind": "notes", "title": titulo})
+def _widget_fresco(cliente, titulo, kind="notes", place=None):
+    corpo = {"kind": kind, "title": titulo}
+    if place:
+        corpo["place"] = place
+    st, txt = cliente.pede("/api/widgets", "POST", corpo)
     return json.loads(txt)["id"] if st == 200 else None
 
 
 def _widget_lido(python, wid):
     _, lista = python.pede("/api/widgets")
     item = next((w for w in json.loads(lista)["widgets"] if w["id"] == wid), None)
-    return {k: v for k, v in item.items() if k not in ("id", "updated_at", "rev_at")} if item else None
+    # O título leva o lado no nome (py/rs), então não entra na comparação.
+    return {k: v for k, v in item.items() if k not in ("id", "title", "updated_at", "rev_at")} if item else None
 
 
-def confere_put_widget(python, rust, nome, metodo_caminho, corpo_ok, corpo_ruim):
+def confere_put_widget(python, rust, nome, metodo_caminho, corpo_ok, corpo_ruim, kind="notes", place=None):
     """PUT de widget: mesmo corpo nos dois lados, em widgets novos, e confere o widget gravado.
 
     Cada lado começa com um widget de notas próprio (criado pelo Python), muda pelo
@@ -244,8 +248,10 @@ def confere_put_widget(python, rust, nome, metodo_caminho, corpo_ok, corpo_ruim)
     """
     cab = {"X-VerticeLab-Paridade": "rust"}
     diffs = []
-    wid_py = _widget_fresco(python, f"paridade-{nome}-py")
-    wid_rs = _widget_fresco(python, f"paridade-{nome}-rs")
+    wid_py = _widget_fresco(python, f"paridade-{nome}-py", kind, place)
+    wid_rs = _widget_fresco(python, f"paridade-{nome}-rs", kind, place)
+    if not (wid_py and wid_rs):
+        return False, f"criar widget de teste ({kind}) falhou"
     try:
         antes_py = _widget_lido(python, wid_py)
         st_py, _ = python.pede(metodo_caminho(wid_py), "PUT", corpo_ok)
@@ -646,13 +652,16 @@ def main():
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     testes_put = [
-        ("place", lambda w: f"/api/widgets/{w}/place", {"lat": -23.5, "lon": -46.6, "name": "São Paulo", "region": "SP"}, {"lat": "x"}),
+        ("place", lambda w: f"/api/widgets/{w}/place", {"lat": -22.9, "lon": -43.2, "name": "Rio", "region": "RJ"}, {"lat": "x"}),
         ("tasks", lambda w: f"/api/widgets/{w}/tasks", {"items": [{"id": "t1", "text": "tarefa", "done": False}]}, {"items": [{"id": "t1", "text": "x" * 500, "done": False}]}),
         ("height", lambda w: f"/api/widgets/{w}/height", {"height": 200}, {"height": 99999}),
         ("note", lambda w: f"/api/widgets/{w}/note", {"rev": 0, "title": "n", "text": "texto"}, {"rev": "x"}),
     ]
+    tipos_put = {"place": ("weather", {"name": "São Paulo", "region": "SP", "lat": -23.5, "lon": -46.6}),
+                 "tasks": ("tasks", None)}
     for nome, caminho, ok, ruim in testes_put:
-        igual, detalhe = confere_put_widget(python, rust, nome, caminho, ok, ruim)
+        tipo, lugar = tipos_put.get(nome, ("notes", None))
+        igual, detalhe = confere_put_widget(python, rust, nome, caminho, ok, ruim, kind=tipo, place=lugar)
         print(f"{'ok  ' if igual else 'FALHA'} escrita PUT widget {nome} (estado, erro e sem sessão)"
               + ("" if igual else f" — {detalhe}"))
         falhou = falhou or not igual
