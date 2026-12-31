@@ -9,6 +9,7 @@
 //! o FastAPI (o login é o mesmo).
 
 mod access;
+mod boot_id;
 mod app_folders;
 mod backups_list;
 mod backup_sizes;
