@@ -17,7 +17,7 @@ pub const LABEL: &str = "verticelab.helper";
 pub const UI_CONTAINER: &str = "verticelab-ui";
 
 /// Identifica os auxiliares deste processo, como host_helper.OWNER.
-fn dono_do_processo() -> &'static str {
+pub(crate) fn dono_do_processo() -> &'static str {
     static DONO: OnceLock<String> = OnceLock::new();
     DONO.get_or_init(|| format!("{:032x}", rand::random::<u128>()))
 }
@@ -110,7 +110,7 @@ async fn registro(docker: &Docker, nome: &str, stdout: bool) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-async fn executa(docker: &Docker, nome: &str, limite: Duration) -> Result<Saida, String> {
+pub(crate) async fn executa(docker: &Docker, nome: &str, limite: Duration) -> Result<Saida, String> {
     docker.start_container::<String>(nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
     let mut espera = docker.wait_container(nome, None::<WaitContainerOptions<String>>);
     let codigo = match tokio::time::timeout(limite, espera.next()).await {

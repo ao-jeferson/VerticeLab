@@ -73,3 +73,76 @@ mod tests {
         assert_eq!(cfg["cap_add"], json!(["DAC_OVERRIDE"]));
     }
 }
+
+/// Roda o CLI do Kopia no auxiliar, igual a Repository._run: imagem do contêiner verticelab-kopia, senha no
+/// ambiente, sem rede, e o contêiner é removido ao fim. Sem contêiner do Kopia, erro de "não instalado".
+pub async fn roda_cli(
+    docker: &bollard::Docker,
+    nome_do_repositorio: &str,
+    senha: &str,
+    localizacao: &str,
+    args: &[&str],
+    limite: std::time::Duration,
+) -> Result<crate::auxiliar_host::Saida, String> {
+    use bollard::container::{Config, CreateContainerOptions, RemoveContainerOptions};
+    use bollard::models::HostConfig;
+    use std::collections::HashMap;
+
+    let imagem = docker
+        .inspect_container(CONTAINER, None)
+        .await
+        .map_err(|_| "o Kopia não está instalado neste servidor".to_string())?
+        .image
+        .ok_or_else(|| "o Kopia não está instalado neste servidor".to_string())?;
+    let cfg = configura(nome_do_repositorio, senha, localizacao, args);
+    let ambiente: Vec<String> = cfg["environment"]
+        .as_object()
+        .map(|o| o.iter().map(|(k, v)| format!("{k}={}", v.as_str().unwrap_or(""))).collect())
+        .unwrap_or_default();
+    let ligacoes: Vec<String> = cfg["volumes"]
+        .as_object()
+        .map(|o| {
+            o.iter()
+                .map(|(origem, alvo)| format!("{origem}:{}:{}", alvo["bind"].as_str().unwrap_or(""), alvo["mode"].as_str().unwrap_or("ro")))
+                .collect()
+        })
+        .unwrap_or_default();
+    let tmpfs: HashMap<String, String> = cfg["tmpfs"]
+        .as_object()
+        .map(|o| o.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect())
+        .unwrap_or_default();
+    let texto = |v: &Value| -> Option<Vec<String>> {
+        v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+    };
+    let mut rotulos = HashMap::new();
+    rotulos.insert(crate::auxiliar_host::LABEL.to_string(), crate::auxiliar_host::dono_do_processo().to_string());
+    let config = Config {
+        image: Some(imagem),
+        entrypoint: texto(&cfg["entrypoint"]),
+        cmd: texto(&cfg["command"]),
+        env: Some(ambiente),
+        labels: Some(rotulos),
+        host_config: Some(HostConfig {
+            network_mode: Some("none".to_string()),
+            readonly_rootfs: Some(false),
+            security_opt: texto(&cfg["security_opt"]),
+            cap_drop: texto(&cfg["cap_drop"]),
+            cap_add: texto(&cfg["cap_add"]),
+            binds: Some(ligacoes),
+            tmpfs: Some(tmpfs),
+            privileged: Some(false),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let nome = format!("verticelab-aux-kopia-{:016x}", rand::random::<u64>());
+    docker
+        .create_container(Some(CreateContainerOptions { name: nome.clone(), platform: None }), config)
+        .await
+        .map_err(|e| format!("auxiliar não criou: {e}"))?;
+    let resultado = crate::auxiliar_host::executa(docker, &nome, limite).await;
+    let _ = docker
+        .remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false }))
+        .await;
+    resultado
+}
