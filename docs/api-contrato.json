@@ -1713,6 +1713,112 @@
         "title": "SetupResetRequest",
         "type": "object"
       },
+      "ShareCreate": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "samba",
+              "webdav"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "read_only": {
+            "default": true,
+            "title": "Read Only",
+            "type": "boolean"
+          },
+          "share_password": {
+            "default": "",
+            "title": "Share Password",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "name",
+          "path",
+          "kind",
+          "username"
+        ],
+        "title": "ShareCreate",
+        "type": "object"
+      },
+      "ShareDelete": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "samba",
+              "webdav"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "name",
+          "kind"
+        ],
+        "title": "ShareDelete",
+        "type": "object"
+      },
+      "ShareToggle": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "samba",
+              "webdav"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "name",
+          "kind",
+          "enabled"
+        ],
+        "title": "ShareToggle",
+        "type": "object"
+      },
       "ShortcutCreate": {
         "properties": {
           "name": {
@@ -7808,6 +7914,91 @@
         "x-verticelab-backend": "python"
       }
     },
+    "/api/files/details": {
+      "get": {
+        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.\n\nRich file/folder details. / Detalhes completos de arquivo ou pasta.",
+        "operationId": "files_details_api_files_details_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Files Details",
+        "tags": [
+          "files"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
+    "/api/files/docker-mounts": {
+      "get": {
+        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.\n\nDocker volumes and container mounts via the socket, admin only. / Volumes e mounts do Docker pelo socket, só administrador.",
+        "operationId": "files_docker_mounts_api_files_docker_mounts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Files Docker Mounts",
+        "tags": [
+          "files"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
     "/api/files/download": {
       "get": {
         "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
@@ -7908,6 +8099,59 @@
           }
         ],
         "summary": "Files Duplicates",
+        "tags": [
+          "files"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
+    "/api/files/hash": {
+      "get": {
+        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.\n\nSHA-256 on demand. / SHA-256 sob demanda.",
+        "operationId": "files_hash_api_files_hash_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Files Hash",
         "tags": [
           "files"
         ],
@@ -8101,6 +8345,192 @@
         "x-verticelab-backend": "python"
       }
     },
+    "/api/files/shares": {
+      "get": {
+        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.\n\nSamba (LAN) and WebDAV (domain URL) shares. / Compartilhamentos Samba (rede local) e WebDAV (URL do domínio).",
+        "operationId": "files_shares_api_files_shares_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Files Shares",
+        "tags": [
+          "files"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "post": {
+        "description": "**English:** Creates or runs files. Backend today: Python.\n\n**Português:** Cria ou executa arquivos. Backend hoje: Python.",
+        "operationId": "files_share_create_api_files_shares_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Files Share Create",
+        "tags": [
+          "files"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
+    "/api/files/shares/delete": {
+      "post": {
+        "description": "**English:** Creates or runs files. Backend today: Python.\n\n**Português:** Cria ou executa arquivos. Backend hoje: Python.",
+        "operationId": "files_share_delete_api_files_shares_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareDelete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Files Share Delete",
+        "tags": [
+          "files"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
+    "/api/files/shares/toggle": {
+      "post": {
+        "description": "**English:** Creates or runs files. Backend today: Python.\n\n**Português:** Cria ou executa arquivos. Backend hoje: Python.",
+        "operationId": "files_share_toggle_api_files_shares_toggle_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareToggle"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Files Share Toggle",
+        "tags": [
+          "files"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
     "/api/files/size": {
       "get": {
         "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
@@ -8148,6 +8578,38 @@
           }
         ],
         "summary": "Files Size",
+        "tags": [
+          "files"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
+    "/api/files/units": {
+      "get": {
+        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.\n\nAll host drives/mounts with capacity and usage. / Todas as unidades do servidor, com capacidade e uso.",
+        "operationId": "files_units_api_files_units_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Files Units",
         "tags": [
           "files"
         ],
@@ -13530,6 +13992,553 @@
         "x-verticelab-backend": "pendentes"
       }
     },
+    "/dav/{name}": {
+      "get": {
+        "description": "**English:** Reads WebDAV drive. Backend today: Python.\n\n**Português:** Lê disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_root",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rest",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "head": {
+        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python.\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_root",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rest",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "options": {
+        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python.\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_root",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rest",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "propfind": {
+        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python.\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_root",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rest",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
+    "/dav/{name}/{rest}": {
+      "delete": {
+        "description": "**English:** Removes WebDAV drive. Backend today: Python.\n\n**Português:** Remove disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_path",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rest",
+            "required": true,
+            "schema": {
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "get": {
+        "description": "**English:** Reads WebDAV drive. Backend today: Python.\n\n**Português:** Lê disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_path",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rest",
+            "required": true,
+            "schema": {
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "head": {
+        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python.\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_path",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rest",
+            "required": true,
+            "schema": {
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "mkcol": {
+        "description": "**English:** Creates a folder in WebDAV drive. Backend today: Python.\n\n**Português:** Cria uma pasta em disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_path",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rest",
+            "required": true,
+            "schema": {
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "options": {
+        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python.\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_path",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rest",
+            "required": true,
+            "schema": {
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "propfind": {
+        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python.\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_path",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rest",
+            "required": true,
+            "schema": {
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "put": {
+        "description": "**English:** Replaces or updates WebDAV drive. Backend today: Python.\n\n**Português:** Substitui ou atualiza disco WebDAV. Backend hoje: Python.",
+        "operationId": "dav_share_path",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rest",
+            "required": true,
+            "schema": {
+              "title": "Rest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dav",
+        "tags": [
+          "dav"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
     "/legado": {
       "get": {
         "description": "**English:** Reads legado. Backend today: Python.\n\n**Português:** Lê legado. Backend hoje: Python.\n\nFront antigo preservado, com as funções ainda não migradas.",
@@ -13650,6 +14659,10 @@
     {
       "description": "credentials / credenciais",
       "name": "credentials"
+    },
+    {
+      "description": "WebDAV drive / disco WebDAV",
+      "name": "dav"
     },
     {
       "description": "deployments / implantações",

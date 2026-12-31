@@ -318,3 +318,94 @@ def copy(path: str, dest_dir: str, move: bool = False) -> str:
     if move:
         delete(str(source))
     return str(target_dir / source.name)
+
+
+def details(path: str) -> dict:
+    target = allowed(path, inside=True)
+    header, _ = _call(target, {"op": "details"})
+    return {"path": str(target), "name": target.name, **header}
+
+
+def file_hash(path: str) -> dict:
+    target = allowed(path, inside=True)
+    header, _ = _call(target, {"op": "hash"}, timeout=3600)
+    return {"path": str(target), **header}
+
+
+def units() -> dict:
+    """Todas as unidades/montagens reais do host, com o que dá para abrir no explorador.
+
+    Uma unidade só abre direto se o ponto de montagem já está numa pasta liberada;
+    senão a tela oferece liberar (quando cabe nas bases permitidas). Nada é liberado sozinho.
+    """
+    import host_disks
+
+    liberadas = roots()
+    out = []
+    for disk in host_disks.storage().get("disks", []):
+        volumes = disk.get("volumes") or [disk]
+        for vol in volumes:
+            mount = vol.get("mount") or disk.get("mount") or ""
+            if not mount:
+                continue
+            dentro = [r for r in liberadas if r == mount or r.startswith(mount.rstrip("/") + "/")]
+            abre = dentro[0] if dentro else (mount if any(mount == r or mount.startswith(r + "/") for r in liberadas) else None)
+            pode_liberar = (
+                len(PurePosixPath(mount).parts) >= 3
+                and f"/{PurePosixPath(mount).parts[1]}" in BASES
+                and not is_protected(PurePosixPath(mount))
+            )
+            out.append({
+                "device": disk.get("device", ""), "model": disk.get("model", ""), "type": disk.get("type", ""),
+                "mount": mount, "source": vol.get("source", ""), "fs": vol.get("fs", ""),
+                "read_only": bool(vol.get("read_only")), "total_gb": vol.get("total_gb"),
+                "used_gb": vol.get("used_gb"), "free_gb": vol.get("free_gb"), "percent": vol.get("percent"),
+                "open_path": abre, "can_release": bool(pode_liberar and not abre),
+            })
+    out.sort(key=lambda u: u["mount"])
+    return {"units": out, "roots": liberadas}
+
+
+def docker_mounts() -> dict:
+    """Volumes e mounts dos containers, pelo socket do Docker (só admin chama isto).
+
+    O socket é poder de root no host: ele fica montado só no backend do painel,
+    nunca é exposto à rede, e esta leitura só lista — não cria nem apaga nada.
+    """
+    liberadas = roots()
+
+    def browsable(source: str):
+        if not source.startswith("/"):
+            return None
+        for r in liberadas:
+            if source == r or source.startswith(r + "/"):
+                return source
+            if r.startswith(source.rstrip("/") + "/"):
+                return r
+        return None
+
+    client = docker.from_env(timeout=30)
+    mounts, seen = [], set()
+    for container in client.api.containers(all=True):
+        name = (container.get("Names") or [""])[0].lstrip("/")
+        for mount in container.get("Mounts") or []:
+            source = mount.get("Source") or ""
+            key = (source, mount.get("Destination") or "", name)
+            if key in seen:
+                continue
+            seen.add(key)
+            mounts.append({
+                "container": name, "state": container.get("State", ""), "type": mount.get("Type", ""),
+                "name": mount.get("Name", ""), "source": source, "destination": mount.get("Destination", ""),
+                "read_only": not mount.get("RW", True), "open_path": browsable(source),
+            })
+    volumes = []
+    try:
+        for vol in client.volumes.list():
+            source = vol.attrs.get("Mountpoint", "")
+            volumes.append({"name": vol.name, "driver": vol.attrs.get("Driver", ""), "source": source,
+                            "open_path": browsable(source)})
+    except docker.errors.DockerException:
+        volumes = []
+    mounts.sort(key=lambda m: (m["container"], m["destination"]))
+    return {"mounts": mounts, "volumes": volumes, "socket": "/var/run/docker.sock"}
