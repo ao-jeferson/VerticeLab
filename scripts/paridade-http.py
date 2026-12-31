@@ -313,6 +313,46 @@ def confere_canal(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_ntfy(python, rust):
+    """[R5] POST /api/notifications/test/ntfy pelos dois lados, contra o ntfy falso do CI.
+
+    Aponta o canal para o ntfy falso com um token de teste, envia pelos dois lados
+    e confere o corpo e o cabeçalho Authorization que o falso recebeu. Depois
+    um tópico vazio: 400 com a mesma mensagem. Retorna (igual, detalhe).
+    """
+    falso = "http://127.0.0.1:18080"
+    cfg = {"server": "http://verticelab-ntfy-falso:8080", "topic": "paridade", "token": "tk-ci-teste"}
+    python.pede("/api/notifications/channels/ntfy", "PUT", cfg)
+    diffs = []
+
+    def ultimo():
+        with urllib.request.urlopen(falso + "/_ultimo", timeout=10) as r:
+            return json.loads(r.read().decode())
+
+    st_py, txt_py = python.pede("/api/notifications/test/ntfy", "POST")
+    recebido_py = ultimo()
+    st_rs, txt_rs = rust.pede("/api/notifications/test/ntfy", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    recebido_rs = ultimo()
+    if (st_py, st_rs) != (200, 200):
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append("resposta do teste diferente")
+    if recebido_py != recebido_rs:
+        diffs.append("publicação recebida diferente (corpo ou cabeçalho)")
+    if recebido_rs["autorizacao"] != "Bearer tk-ci-teste":
+        diffs.append("cabeçalho de autorização ausente no Rust")
+
+    python.pede("/api/notifications/channels/ntfy", "PUT", {"topic": ""})
+    st_py, txt_py = python.pede("/api/notifications/test/ntfy", "POST")
+    st_rs, txt_rs = rust.pede("/api/notifications/test/ntfy", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, json.loads(txt_py)) != (st_rs, json.loads(txt_rs)):
+        diffs.append(f"tópico vazio: {st_py} no Python, {st_rs} no Rust")
+    python.pede("/api/notifications/channels/ntfy", "PUT", {"topic": "paridade"})
+    return not diffs, "; ".join(diffs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -345,6 +385,9 @@ def main():
     print(f"{'ok  ' if igual_silencio else 'FALHA'} PUT /api/alerts/mute" + ("" if igual_silencio else f" — {detalhe_silencio}"))
     falhou = falhou or not igual_silencio
     igual_canal, detalhe_canal = confere_canal(python, rust)
+    igual_ntfy, detalhe_ntfy = confere_ntfy(python, rust)
+    print(f"{'ok  ' if igual_ntfy else 'FALHA'} POST /api/notifications/test/ntfy" + ("" if igual_ntfy else f" — {detalhe_ntfy}"))
+    falhou = falhou or not igual_ntfy
     print(f"{'ok  ' if igual_canal else 'FALHA'} PUT /api/notifications/channels/mqtt" + ("" if igual_canal else f" — {detalhe_canal}"))
     falhou = falhou or not igual_canal
     for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:

@@ -1,0 +1,14 @@
+# Usado só pelo job de paridade do CI (docker-rust.yml): sobe um ntfy falso (tests/ntfy_falso.py).
+# O token é de teste e não tem valor real. O ntfy falso fica só na rede do CI, publicado em 127.0.0.1:18080 para o harness.
+services:
+  verticelab-ntfy-falso:
+    image: python:3.12-slim
+    command: ["python3", "-I", "/app/ntfy_falso.py", "--porta", "8080"]
+    volumes:
+      - ../tests:/app:ro
+    ports:
+      - "127.0.0.1:18080:8080"
+    networks:
+      default:
+        aliases:
+          - verticelab-ntfy-falso
