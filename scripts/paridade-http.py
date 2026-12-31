@@ -109,15 +109,27 @@ def mascara(valor, contexto=""):
     Em /api/metrics, cpu/memory/rx/tx são nomes de métrica dentro de
     "series" e do resumo de cada app: ali nada é mascarado, a série inteira
     é comparada (a ordem invertida faz os dois lerem o mesmo banco).
+
+    A série "history" de /api/network (itens t/rx/tx) é amostrada por cada
+    lado desde a subida do contêiner: o comprimento depende da hora em que
+    cada um subiu, não da paridade. Compara a forma e a presença (vazia ou
+    não), não quantos itens cada lado já amostrou.
     """
     if isinstance(valor, dict):
         if contexto == "series":
             return {k: mascara(v, "resumo") for k, v in valor.items()}
         if contexto == "resumo":
             return {k: mascara(v, "resumo") for k, v in valor.items()}
-        return {k: ("<volátil>" if k in VOLATEIS and not (k in ("cpu", "memory", "rx", "tx", "temp", "swap", "io") and "app" in valor)
-                    else mascara(v, "series" if k == "series" else "resumo" if "app" in valor else ""))
-                for k, v in valor.items()}
+        saida = {}
+        for k, v in valor.items():
+            if (k == "history" and isinstance(v, list) and v
+                    and all(isinstance(i, dict) and set(i) == {"t", "rx", "tx"} for i in v)):
+                saida[k] = [{"t": "<volátil>", "rx": "<volátil>", "tx": "<volátil>"}]
+            elif k in VOLATEIS and not (k in ("cpu", "memory", "rx", "tx", "temp", "swap", "io") and "app" in valor):
+                saida[k] = "<volátil>"
+            else:
+                saida[k] = mascara(v, "series" if k == "series" else "resumo" if "app" in valor else "")
+        return saida
     if isinstance(valor, list):
         itens = [mascara(v, contexto) for v in valor]
         if itens and all(isinstance(v, dict) for v in itens):
