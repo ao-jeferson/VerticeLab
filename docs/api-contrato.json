@@ -5677,7 +5677,7 @@
     },
     "/api/auth/me": {
       "get": {
-        "description": "**English:** Reads authentication. Backend today: Rust (parity proven).\n\n**Português:** Lê autenticação. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_me_api_auth_me_get",
         "responses": {
           "200": {
@@ -5704,7 +5704,7 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/password": {
