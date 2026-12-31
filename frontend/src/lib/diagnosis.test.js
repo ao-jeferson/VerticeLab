@@ -19,3 +19,18 @@ test('só aviso não fala em problema', () => {
 test('sem dados não mostra nada', () => {
   assert.equal(diagnosisSummary(null), '');
 });
+
+import { compareDiagnoses, formatBytes } from './diagnosis.js';
+
+test('re-diagnóstico diz resolveu, continua ou piorou', () => {
+  const before = { causes: [{ id: 'stopped' }] };
+  assert.equal(compareDiagnoses(before, { causes: [] }, 'stopped'), 'resolved');
+  assert.equal(compareDiagnoses(before, { causes: [{ id: 'stopped' }] }, 'stopped'), 'still');
+  assert.equal(compareDiagnoses(before, { causes: [{ id: 'oom' }] }, 'stopped'), 'worse');
+  assert.equal(compareDiagnoses(null, before, 'stopped'), null);
+});
+
+test('formatBytes sem leitura devolve null', () => {
+  assert.equal(formatBytes(null), null);
+  assert.equal(formatBytes(1536), '1.5 KB');
+});
