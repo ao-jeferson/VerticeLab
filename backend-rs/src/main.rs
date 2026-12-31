@@ -9,6 +9,7 @@
 //! o FastAPI (o login é o mesmo).
 
 mod access;
+mod app_folders;
 mod ai;
 mod auth;
 mod authelia;
