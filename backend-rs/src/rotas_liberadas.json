@@ -1,5 +1,10 @@
 {
+  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "liberadas": [
+    [
+      "GET",
+      "/api/activity"
+    ],
     [
       "GET",
       "/api/catalog"
@@ -14,7 +19,35 @@
     ],
     [
       "GET",
+      "/api/containers/{}/inspect"
+    ],
+    [
+      "GET",
+      "/api/containers/{}/logs"
+    ],
+    [
+      "GET",
       "/api/disks/smart"
+    ],
+    [
+      "GET",
+      "/api/dns/status"
+    ],
+    [
+      "GET",
+      "/api/groups"
+    ],
+    [
+      "GET",
+      "/api/home-layout"
+    ],
+    [
+      "GET",
+      "/api/host/arquivos-orfaos"
+    ],
+    [
+      "GET",
+      "/api/host/release-notes"
     ],
     [
       "GET",
@@ -22,11 +55,63 @@
     ],
     [
       "GET",
+      "/api/host/storage"
+    ],
+    [
+      "GET",
+      "/api/host/tuning"
+    ],
+    [
+      "GET",
       "/api/host/volumes"
     ],
     [
       "GET",
+      "/api/metrics"
+    ],
+    [
+      "GET",
+      "/api/metrics/apps"
+    ],
+    [
+      "GET",
+      "/api/metrics/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/network"
+    ],
+    [
+      "GET",
+      "/api/network/diagram"
+    ],
+    [
+      "GET",
+      "/api/routes"
+    ],
+    [
+      "GET",
+      "/api/settings/network"
+    ],
+    [
+      "GET",
       "/api/shortcuts"
+    ],
+    [
+      "GET",
+      "/api/system"
+    ],
+    [
+      "GET",
+      "/api/system/sensors"
+    ],
+    [
+      "GET",
+      "/api/todos"
+    ],
+    [
+      "GET",
+      "/api/weather"
     ],
     [
       "GET",
@@ -71,147 +156,14 @@
     [
       "GET",
       "/api/widgets/{}/weather"
-    ],
-    [
-      "GET",
-      "/api/host/storage"
-    ],
-    [
-      "GET",
-      "/api/host/tuning"
-    ],
-    [
-      "GET",
-      "/api/host/arquivos-orfaos"
     ]
   ],
-  "pendentes": [
-    [
-      "DELETE",
-      "/api/shortcuts/{}"
-    ],
-    [
-      "DELETE",
-      "/api/widgets/{}"
-    ],
+  "sonda": [
     [
       "GET",
-      "/api/apps/{}/compose"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/diff"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/options"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/versions"
-    ],
-    [
-      "GET",
-      "/api/cloudflare"
-    ],
-    [
-      "GET",
-      "/api/containers/{}/logs"
-    ],
-    [
-      "GET",
-      "/api/dns/status"
-    ],
-    [
-      "GET",
-      "/api/host/certificados-portas"
-    ],
-    [
-      "GET",
-      "/api/host/conferencias"
-    ],
-    [
-      "GET",
-      "/api/host/docker"
-    ],
-    [
-      "GET",
-      "/api/host/logs"
-    ],
-    [
-      "GET",
-      "/api/host/release-notes"
-    ],
-    [
-      "GET",
-      "/api/komodo/stacks"
-    ],
-    [
-      "GET",
-      "/api/komodo/status"
-    ],
-    [
-      "GET",
-      "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/servidores/containers"
-    ],
-    [
-      "GET",
-      "/api/servidores/resumo"
-    ],
-    [
-      "GET",
-      "/api/setup/tunnel"
-    ],
-    [
-      "GET",
-      "/api/system"
-    ],
-    [
-      "POST",
-      "/api/containers/{}/action"
-    ],
-    [
-      "POST",
-      "/api/publish"
-    ],
-    [
-      "POST",
-      "/api/shortcuts"
-    ],
-    [
-      "POST",
-      "/api/widgets"
-    ],
-    [
-      "PUT",
-      "/api/widgets/order"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/height"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/note"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/place"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/span"
-    ],
-    [
-      "PUT",
-      "/api/widgets/{}/tasks"
+      "/api/health"
     ]
   ],
-  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "soNoRust": [
     [
       "GET",
@@ -254,10 +206,122 @@
       "/api/authelia/apply"
     ]
   ],
-  "sonda": [
+  "pendentes": [
+    [
+      "DELETE",
+      "/api/shortcuts/{}"
+    ],
+    [
+      "DELETE",
+      "/api/widgets/{}"
+    ],
     [
       "GET",
-      "/api/health"
+      "/api/apps/{}/compose"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diff"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/options"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/versions"
+    ],
+    [
+      "GET",
+      "/api/catalog/suggestions"
+    ],
+    [
+      "GET",
+      "/api/cloudflare"
+    ],
+    [
+      "GET",
+      "/api/history"
+    ],
+    [
+      "GET",
+      "/api/host/certificados-portas"
+    ],
+    [
+      "GET",
+      "/api/host/conferencias"
+    ],
+    [
+      "GET",
+      "/api/host/docker"
+    ],
+    [
+      "GET",
+      "/api/host/logs"
+    ],
+    [
+      "GET",
+      "/api/komodo/stacks"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
+    ],
+    [
+      "GET",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores/containers"
+    ],
+    [
+      "GET",
+      "/api/servidores/resumo"
+    ],
+    [
+      "GET",
+      "/api/setup/tunnel"
+    ],
+    [
+      "POST",
+      "/api/containers/{}/action"
+    ],
+    [
+      "POST",
+      "/api/publish"
+    ],
+    [
+      "POST",
+      "/api/shortcuts"
+    ],
+    [
+      "POST",
+      "/api/widgets"
+    ],
+    [
+      "PUT",
+      "/api/widgets/order"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/height"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/note"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/place"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/span"
+    ],
+    [
+      "PUT",
+      "/api/widgets/{}/tasks"
     ]
   ]
 }
