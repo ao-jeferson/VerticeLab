@@ -486,6 +486,30 @@
     [
       "GET",
       "/api/host/cleanup"
+    ],
+    [
+      "PUT",
+      "/dav/{}"
+    ],
+    [
+      "PUT",
+      "/dav/{}/{}"
+    ],
+    [
+      "DELETE",
+      "/dav/{}"
+    ],
+    [
+      "DELETE",
+      "/dav/{}/{}"
+    ],
+    [
+      "MKCOL",
+      "/dav/{}"
+    ],
+    [
+      "MKCOL",
+      "/dav/{}/{}"
     ]
   ],
   "soNoRust": [

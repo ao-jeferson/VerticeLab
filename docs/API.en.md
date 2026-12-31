@@ -172,13 +172,13 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | HEAD | `/dav/{name}` | Dav | Python (Rust port pending parity) |
 | OPTIONS | `/dav/{name}` | Dav | Python (Rust port pending parity) |
 | PROPFIND | `/dav/{name}` | Dav | Python (Rust port pending parity) |
-| DELETE | `/dav/{name}/{rest}` | Dav | Python |
+| DELETE | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
 | GET | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
 | HEAD | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
-| MKCOL | `/dav/{name}/{rest}` | Dav | Python |
+| MKCOL | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
 | OPTIONS | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
 | PROPFIND | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
-| PUT | `/dav/{name}/{rest}` | Dav | Python |
+| PUT | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
 
 ## deployments / implantações
 

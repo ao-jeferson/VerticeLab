@@ -257,6 +257,7 @@ pub fn erro_do_agente(codigo: &str) -> (u16, String) {
         "too_big" => (413, "O editor abre arquivos de até 1 MB."),
         "too_big_imagem" => (413, "A prévia abre imagens de até 20 MB."),
         "binary" => (415, "Este arquivo não é de texto."),
+        "incomplete" => (400, "O envio foi interrompido. Nada foi gravado."),
         "not_image" => (415, "Este arquivo não é uma imagem JPG, PNG, GIF ou WebP."),
         "timeout" => (504, "O servidor não respondeu a tempo. Um disco de rede pode estar fora do ar."),
         _ => (502, "O servidor não concluiu a operação. Veja os logs do verticelab-ui."),
