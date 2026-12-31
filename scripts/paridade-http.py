@@ -37,6 +37,10 @@ EXIGIDAS = [
     "/api/alerts/settings",
     "/api/notifications/channels",
     "/api/catalog",
+    # Catálogo: busca, id que não existe (404 nos dois lados) e detalhe de um app do arquivo.
+    "/api/catalog?q=vikunja",
+    "/api/catalog?q=zzz-sem-resultado",
+    "/api/catalog/naoexiste-paridade",
     # [R10] Lista de backups: o CI cria dois arquivos de teste com tamanho e data fixos.
     "/api/backups",
     # [R10] Tamanho das pastas de um app de teste (contêiner vl-teste-web), e nome que não existe (404).
@@ -115,6 +119,9 @@ OBSERVADAS = [
     "/api/host/logs?service=verticelab-ui.service&errors=true",
     # [R5] Histórico: fica observado até o CI provar com linhas de teste.
     "/api/alerts/history",
+    "/api/alerts/history?limit=5",
+    # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
+    "/api/catalog/vikunja",
     # [R6] Tamanho dos logs e prévia de limpeza: só leitura, observadas até o CI provar.
     "/api/host/logs-tamanho",
     "/api/host/cleanup",
