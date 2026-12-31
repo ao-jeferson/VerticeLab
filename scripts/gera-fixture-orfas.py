@@ -529,7 +529,13 @@ import version_notes as _vn  # noqa: E402
 GIT_USER = "VerticeLab"
 COMPOSE_A = "services:\n  web:\n    image: nginx:1.25\n"
 COMPOSE_B = "services:\n  web:\n    image: nginx:1.27\n  cache:\n    image: redis:7\n"
+COMPOSE_ORDEM = "services:\n    zeta:\n        image: redis:7\n    alfa:\n        image: nginx:1.27\n"
 DETALHE_CASOS = [
+    {
+        "nome": "ordem do compose com indentação de 4 espaços",
+        "version": {"sha": "d" * 40, "subject": "Git publica app", "author": "alguém", "body": ""},
+        "compose": COMPOSE_ORDEM, "compose_antiga": None, "tem_antiga": False,
+    },
     {
         "nome": "versão com notas e mudança",
         "version": {"sha": "b" * 40, "subject": "Painel atualiza app", "author": GIT_USER,

@@ -37,14 +37,12 @@ pub fn detalhe(version: &Value, compose: &str, compose_antiga: Option<&str>) -> 
     };
     let por_nota = notas["by"].as_str().unwrap_or("");
     let por = if por_nota.is_empty() { autor.to_string() } else { por_nota.to_string() };
-    // A ordem é a do compose (como o dict do Python): pela posição da chave do serviço no texto.
+    // A ordem é a do arquivo (como o dict do Python): o mapa do YAML preserva a ordem das chaves.
+    let ordem = ordem_dos_servicos(compose);
     let mut servicos: Vec<(usize, String, Value)> = version_notes::imagens(compose)
         .into_iter()
         .map(|(servico, referencia)| {
-            let posicao = regex::Regex::new(&format!(r"(?m)^ {{2}}{}:", regex::escape(&servico)))
-                .ok()
-                .and_then(|re| re.find(compose).map(|m| m.start()))
-                .unwrap_or(usize::MAX);
+            let posicao = ordem.iter().position(|o| o == &servico).unwrap_or(usize::MAX);
             (posicao, servico, referencia)
         })
         .collect();
@@ -69,6 +67,13 @@ pub fn detalhe(version: &Value, compose: &str, compose_antiga: Option<&str>) -> 
         "installed": notas["installed"],
         "changes": mudancas,
     })
+}
+
+/// Nomes dos serviços na ordem em que aparecem no compose (serde_yaml_ng preserva a ordem do mapa).
+pub fn ordem_dos_servicos(compose: &str) -> Vec<String> {
+    let Ok(raiz) = serde_yaml_ng::from_str::<serde_yaml_ng::Value>(compose) else { return Vec::new() };
+    let Some(mapa) = raiz.get("services").and_then(serde_yaml_ng::Value::as_mapping) else { return Vec::new() };
+    mapa.keys().filter_map(|k| k.as_str().map(String::from)).collect()
 }
 
 #[cfg(test)]
