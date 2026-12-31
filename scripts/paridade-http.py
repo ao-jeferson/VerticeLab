@@ -235,8 +235,7 @@ def _widget_fresco(cliente, titulo, kind="notes", place=None):
 def _widget_lido(python, wid):
     _, lista = python.pede("/api/widgets")
     item = next((w for w in json.loads(lista)["widgets"] if w["id"] == wid), None)
-    # O título leva o lado no nome (py/rs), então não entra na comparação.
-    return {k: v for k, v in item.items() if k not in ("id", "title", "updated_at", "rev_at")} if item else None
+    return {k: v for k, v in item.items() if k not in ("id", "updated_at", "rev_at")} if item else None
 
 
 def confere_put_widget(python, rust, nome, metodo_caminho, corpo_ok, corpo_ruim, kind="notes", place=None):
@@ -248,8 +247,9 @@ def confere_put_widget(python, rust, nome, metodo_caminho, corpo_ok, corpo_ruim,
     """
     cab = {"X-VerticeLab-Paridade": "rust"}
     diffs = []
-    wid_py = _widget_fresco(python, f"paridade-{nome}-py", kind, place)
-    wid_rs = _widget_fresco(python, f"paridade-{nome}-rs", kind, place)
+    # Mesmo título nos dois lados: cada lado roda em sequência, então o JSON inteiro é comparado.
+    wid_py = _widget_fresco(python, f"paridade-{nome}", kind, place)
+    wid_rs = _widget_fresco(python, f"paridade-{nome}", kind, place)
     if not (wid_py and wid_rs):
         return False, f"criar widget de teste ({kind}) falhou"
     try:
@@ -397,8 +397,10 @@ def confere_todos(python, rust):
             diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
         if est_py != corpo or est_rs != corpo:
             diffs.append(f"estado {est_py} / {est_rs} != {corpo}")
-        if python.pede("/api/todos", "POST", ruim)[0] != rust.pede("/api/todos", "POST", ruim, cab)[0]:
-            diffs.append("status de erro diferente")
+        erro_py = python.pede("/api/todos", "POST", ruim)
+        erro_rs = rust.pede("/api/todos", "POST", ruim, cab)
+        if erro_py != erro_rs:
+            diffs.append(f"erro diferente {erro_py} != {erro_rs}")
         s_py, _ = Cliente(python.base).pede("/api/todos", "POST", corpo)
         s_rs, _ = Cliente(rust.base).pede("/api/todos", "POST", corpo, cab)
         if not (s_py == s_rs == 401):
