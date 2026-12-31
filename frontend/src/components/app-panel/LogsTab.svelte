@@ -2,9 +2,10 @@
   // Últimas linhas do log de um container, com filtro. Ao vivo, acompanha o fim, a menos que a pessoa role para cima.
   // O log também pode abrir num modal centralizado, que pode ser expandido na horizontal.
   import { afterUpdate, beforeUpdate, onDestroy } from 'svelte';
-  import { Maximize2, Minimize2, X } from 'lucide-svelte';
+  import { Eraser, Maximize2, Minimize2, RotateCcw, X } from 'lucide-svelte';
   import { api } from '../../lib/api.js';
   import { stripAnsi } from '../../lib/format.js';
+  import { linesAfterClear } from '../../lib/log-view.js';
   import Loading from '../Loading.svelte';
   import AiExplain from '../AiExplain.svelte';
   import LogCopyButtons from './LogCopyButtons.svelte';
@@ -26,6 +27,8 @@
   let timer;
   let turn = 0;
   let modal = false;
+  // Retrato das linhas ao limpar a apresentação [C5]; null = sem limpeza.
+  let cleared = null;
   let wide = false;
   onDestroy(() => { turn = -1; clearTimeout(timer); });
 
@@ -45,7 +48,7 @@
   }
 
   function choose(target) {
-    lines = null; error = ''; stick = true;
+    lines = null; error = ''; stick = true; cleared = null;
     read(target);
   }
   $: choose(name);
@@ -55,9 +58,19 @@
     if (live) read(name); else clearTimeout(timer);
   }
 
+  // Limpar só esconde o que está apresentado; o log do container fica intacto
+  // e as linhas novas continuam entrando. Recarregar mostra o completo de novo.
+  function clearShown() { cleared = lines ? [...lines] : []; stick = true; }
+  function reloadFull() { cleared = null; stick = true; read(name); }
+
   $: q = query.trim().toLowerCase();
-  $: shown = lines && (q ? lines.filter((l) => l.toLowerCase().includes(q)) : lines);
-  $: emptyText = q ? 'Nenhuma linha com este texto nas últimas 500.' : 'Este container ainda não escreveu nada no log.';
+  $: visible = lines && linesAfterClear(lines, cleared);
+  $: shown = visible && (q ? visible.filter((l) => l.toLowerCase().includes(q)) : visible);
+  $: emptyText = q
+    ? 'Nenhuma linha com este texto nas últimas 500.'
+    : cleared
+      ? 'Log limpo da tela. As linhas novas aparecem aqui; o log do container não foi apagado.'
+      : 'Este container ainda não escreveu nada no log.';
 
   function onKey(e) {
     if (modal && e.key === 'Escape') modal = false;
@@ -78,6 +91,8 @@
     {/if}
     <input class="vl-input" type="search" placeholder="Filtrar linhas" aria-label="Filtrar linhas" bind:value={query} />
     <button type="button" class="vl-btn vl-btn-sm" aria-pressed={live} on:click={toggleLive}><span class="vl-dot {live ? 'vl-dot-green' : 'vl-dot-amber'}"></span> {live ? 'Ao vivo' : 'Pausado'}</button>
+    <button type="button" class="vl-btn vl-btn-sm" on:click={clearShown} disabled={!lines?.length}><Eraser size={14} /> Limpar</button>
+    {#if cleared}<button type="button" class="vl-btn vl-btn-sm" on:click={reloadFull}><RotateCcw size={14} /> Recarregar completo</button>{/if}
     <button type="button" class="vl-btn vl-btn-sm" on:click={() => { modal = true; wide = false; }}><Maximize2 size={14} /> Abrir em janela</button>
   </div>
   <LogCopyButtons {name} {query} visibleText={shown ? shown.join('\n') : ''} />
@@ -113,6 +128,8 @@
         {/if}
         <input class="vl-input" type="search" placeholder="Filtrar linhas" aria-label="Filtrar linhas" bind:value={query} />
         <button type="button" class="vl-btn vl-btn-sm" aria-pressed={live} on:click={toggleLive}><span class="vl-dot {live ? 'vl-dot-green' : 'vl-dot-amber'}"></span> {live ? 'Ao vivo' : 'Pausado'}</button>
+        <button type="button" class="vl-btn vl-btn-sm" on:click={clearShown} disabled={!lines?.length}><Eraser size={14} /> Limpar</button>
+        {#if cleared}<button type="button" class="vl-btn vl-btn-sm" on:click={reloadFull}><RotateCcw size={14} /> Recarregar completo</button>{/if}
       </div>
       <LogCopyButtons {name} {query} visibleText={shown ? shown.join('\n') : ''} />
       {#if error}<p role="alert">Não foi possível ler o log: {error}</p>{/if}

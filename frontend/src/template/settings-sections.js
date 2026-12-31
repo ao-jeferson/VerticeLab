@@ -1,6 +1,6 @@
 // Seções de Configurações, por intenção: um assunto, um lugar.
 // A tela e a busca (Ctrl+K) leem esta lista.
-import { ArrowUpCircle, Bell, TriangleAlert, Container, DatabaseBackup, HardDrive, KeyRound, LayoutGrid, Network, Palette, Server, SlidersHorizontal, Users, ArrowDownToLine, Wrench } from 'lucide-svelte';
+import { ArrowUpCircle, Bell, TriangleAlert, Container, DatabaseBackup, HardDrive, KeyRound, LayoutGrid, Network, Palette, Server, SlidersHorizontal, Users, ArrowDownToLine, Smartphone, Wrench } from 'lucide-svelte';
 
 // IDs antigos continuam valendo como atalho para a casa nova do assunto.
 export const SETTINGS_ALIASES = {
@@ -10,7 +10,7 @@ export const SETTINGS_ALIASES = {
 };
 
 export const SETTINGS_GROUPS = [
-  { title: 'Conta', ids: ['geral'] },
+  { title: 'Conta', ids: ['geral', 'pwa'] },
   { title: 'Aparência', ids: ['aparencia', 'widgets'] },
   { title: 'Apps', ids: ['servicos', 'atualizar-apps', 'ferramentas', 'backup'] },
   { title: 'Rede e domínio', ids: ['rede'] },
@@ -24,6 +24,10 @@ export const SETTINGS_SECTIONS = [
   { id: 'geral', icon: SlidersHorizontal, items: [
     { title: 'Idioma', words: 'língua language inglês português conta sessão sair senha' },
     { title: 'Sessão', words: 'sair logout trocar senha conta segundo fator' },
+  ] },
+  { id: 'pwa', icon: Smartphone, items: [
+    { title: 'App instalado (PWA)', words: 'pwa instalar app instalado standalone cache offline atualizar app' },
+    { title: 'Ao abrir um container ou app', words: 'abrir app container nova aba navegador sistema painel perguntar comportamento' },
   ] },
   { id: 'aparencia', icon: Palette, items: [
     { title: 'Tema e cores', words: 'tema escuro claro cor destaque densidade papel de parede fundo' },

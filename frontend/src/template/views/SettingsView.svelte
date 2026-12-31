@@ -18,6 +18,7 @@
   import HostModule from './settings/HostModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
   import OptionalToolsModule from './settings/OptionalToolsModule.svelte';
+  import PwaModule from './settings/PwaModule.svelte';
   import ImportModule from './settings/ImportModule.svelte';
   import AppUpdatesAllModule from './settings/AppUpdatesAllModule.svelte';
   import AppearanceView from './AppearanceView.svelte';
@@ -90,6 +91,8 @@
       {#if current === 'geral'}
         <ConfigModule {languages} onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <SessionModule {me} onError={(m) => (err = m)} />
+      {:else if current === 'pwa'}
+        <PwaModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'usuarios'}
         <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
       {:else if current === 'servicos'}

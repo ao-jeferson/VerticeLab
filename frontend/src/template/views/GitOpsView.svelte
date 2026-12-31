@@ -14,6 +14,7 @@
   import RemoveApp from '../../components/RemoveApp.svelte';
   import { appOfContainer, statusLabel } from '../../lib/apps.js';
   import { openAppPanel } from '../store.js';
+  import { openContainerApp } from '../../lib/open-app.js';
   import Loading from '../../components/Loading.svelte';
 
   let chosen = $gitopsApp;
@@ -136,7 +137,7 @@
           <div class="meta-label">Endereço</div>
           <div class="meta-value addr">{runtime.url.replace(/^https?:\/\//, '').replace(/\./g, '.\u200B')}</div>
           <div class="meta-sub">{runtime.networks?.join(', ') || 'sem rede'}</div>
-          <a class="vl-btn vl-btn-sm meta-action" href={runtime.url} target="_blank" rel="noopener"><ExternalLink size={13} /> Abrir endereço</a>
+          <a class="vl-btn vl-btn-sm meta-action" href={runtime.url} target="_blank" rel="noopener" on:click|preventDefault={() => openContainerApp({ url: runtime.url, name: selected }, () => openAppPanel(runtime), true)}><ExternalLink size={13} /> Abrir endereço</a>
         </div>
       {/if}
       <div class="meta-card vl-glass">
@@ -175,7 +176,7 @@
     </div>
     <!-- No celular, o controle do app fica no botão Controlar do topo; aqui só o endereço, para o drift subir. -->
     <div class="row-actions">
-      {#if runtime?.url}<a class="vl-btn vl-btn-sm" href={runtime.url} target="_blank" rel="noopener"><ExternalLink size={13} /> Abrir endereço</a>{/if}
+      {#if runtime?.url}<a class="vl-btn vl-btn-sm" href={runtime.url} target="_blank" rel="noopener" on:click|preventDefault={() => openContainerApp({ url: runtime.url, name: selected }, () => openAppPanel(runtime), true)}><ExternalLink size={13} /> Abrir endereço</a>{/if}
     </div>
 
     {#if drift?.state === 'drift'}
