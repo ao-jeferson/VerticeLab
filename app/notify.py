@@ -156,7 +156,25 @@ def _send_mqtt(cfg: dict, text: str) -> None:
     if not cfg["host"]:
         raise ValueError("MQTT sem endereço do broker.")
     auth = {"username": cfg["username"], "password": cfg["password"]} if cfg["username"] else None
-    mqtt_publish.single(cfg["topic"], payload=text, hostname=cfg["host"], port=int(cfg["port"]), auth=auth)
+    # paho.publish.single não tem prazo: um broker que aceita a conexão e não responde prenderia o laço de alertas.
+    # Roda o envio numa thread daemon e desiste após 10 s. Thread daemon não trava o encerramento do painel.
+    import threading
+
+    erro: list[BaseException] = []
+
+    def _publica() -> None:
+        try:
+            mqtt_publish.single(cfg["topic"], payload=text, hostname=cfg["host"], port=int(cfg["port"]), auth=auth)
+        except BaseException as exc:  # noqa: BLE001 - repassa qualquer falha ao chamador
+            erro.append(exc)
+
+    envio = threading.Thread(target=_publica, daemon=True, name="mqtt-envio")
+    envio.start()
+    envio.join(timeout=10)
+    if envio.is_alive():
+        raise RuntimeError("MQTT não respondeu em 10 s.")
+    if erro:
+        raise erro[0]
 
 
 def _send_push(cfg: dict, text: str) -> None:
