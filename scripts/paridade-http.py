@@ -305,7 +305,7 @@ def confere_previews(python, rust):
     antes = cabeca_do_clone()
     for nome, corpo in PREVIEWS:
         s_py, b_py = python.pede("/api/publish/preview", "POST", corpo)
-        s_rs, b_rs = rust.pede("/api/publish/preview", "POST", corpo)
+        s_rs, b_rs = rust.pede("/api/publish/preview", "POST", corpo, cabecalhos={"X-VerticeLab-Paridade": "rust"})
         igual = s_py == s_rs and b_py == b_rs
         print(f"{'ok  ' if igual else 'obs '} preview {nome}: {s_py}/{s_rs}")
     depois = cabeca_do_clone()
