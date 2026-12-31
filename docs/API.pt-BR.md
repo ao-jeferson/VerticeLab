@@ -470,10 +470,10 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/wallpapers` | Wallpapers List | Python (porte Rust aguardando paridade) |
-| POST | `/api/wallpapers` | Wallpapers Upload | Python (porte Rust aguardando paridade) |
-| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python (porte Rust aguardando paridade) |
-| GET | `/api/wallpapers/{key}` | Wallpapers File | Python (porte Rust aguardando paridade) |
+| GET | `/api/wallpapers` | Wallpapers List | Rust (paridade provada) |
+| POST | `/api/wallpapers` | Wallpapers Upload | Rust (paridade provada) |
+| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Rust (paridade provada) |
+| GET | `/api/wallpapers/{key}` | Wallpapers File | Rust (paridade provada) |
 
 ## weather / clima
 
