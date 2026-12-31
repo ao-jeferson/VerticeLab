@@ -1,0 +1,124 @@
+//! Regras estruturais de compose_check.check (sem o Docker Compose, que fica para depois).
+//! Os casos saem de tests/gerar_compose_check_casos.py, que roda o Python sem o Docker.
+
+use regex::Regex;
+use serde_json::{json, Value};
+
+fn problema(mensagem: String, linha: Option<usize>) -> Value {
+    json!({"line": linha, "message": mensagem})
+}
+
+/// Número da primeira linha com a chave (como _line no Python), ou None.
+fn linha_de(texto: &str, chave: &str) -> Option<usize> {
+    let re = Regex::new(&format!(r#"^\s*["']?{}["']?\s*:"#, regex::escape(chave))).ok()?;
+    texto.lines().position(|l| re.is_match(l)).map(|i| i + 1)
+}
+
+/// Verdadeiro para o que o Python considera verdadeiro (not not x).
+fn verdadeiro(v: Option<&Value>) -> bool {
+    match v {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(Value::Number(n)) => n.as_f64().is_some_and(|x| x != 0.0),
+        Some(Value::String(s)) => !s.is_empty(),
+        Some(Value::Array(a)) => !a.is_empty(),
+        Some(Value::Object(o)) => !o.is_empty(),
+    }
+}
+
+/// Origem e destino de uma montagem, como app_options.mount.
+fn montagem(item: &Value) -> (String, String) {
+    if let Value::Object(o) = item {
+        let texto = |k: &str| match o.get(k) {
+            None | Some(Value::Null) => String::new(),
+            Some(Value::String(s)) => s.clone(),
+            Some(outro) => outro.to_string(),
+        };
+        return (texto("source"), texto("target"));
+    }
+    let texto = match item {
+        Value::String(s) => s.clone(),
+        outro => outro.to_string(),
+    };
+    let partes: Vec<&str> = texto.split(':').collect();
+    if partes.len() > 1 {
+        (partes[0].to_string(), partes[1].to_string())
+    } else {
+        (String::new(), partes[0].to_string())
+    }
+}
+
+/// {errors, warnings} do compose, sem a conferência do Docker Compose.
+pub fn conferir(texto: &str, app_id: &str) -> Value {
+    let mut erros: Vec<Value> = Vec::new();
+    let mut avisos: Vec<Value> = Vec::new();
+    let raiz: Value = match serde_yaml_ng::from_str(texto) {
+        Ok(v) => v,
+        Err(_) => {
+            erros.push(problema("YAML inválido.".into(), None));
+            return json!({"errors": erros, "warnings": avisos});
+        }
+    };
+    let servicos = raiz.get("services").and_then(Value::as_object).filter(|m| !m.is_empty());
+    let Some(servicos) = servicos else {
+        erros.push(problema("Falta a seção services, com pelo menos um serviço.".into(), linha_de(texto, "services")));
+        return json!({"errors": erros, "warnings": avisos});
+    };
+    for (nome, servico) in servicos {
+        match servico.as_object() {
+            None => erros.push(problema(format!("O serviço {nome} está vazio ou com o recuo errado."), linha_de(texto, nome))),
+            Some(o) if !verdadeiro(o.get("image")) => erros.push(problema(
+                format!("O serviço {nome} não tem image. O painel instala só imagens prontas."),
+                linha_de(texto, nome),
+            )),
+            _ => {}
+        }
+    }
+    match servicos.get(app_id) {
+        None => erros.push(problema(
+            format!("Um dos serviços precisa se chamar {app_id}: é por esse nome que o painel controla o app."),
+            linha_de(texto, "services"),
+        )),
+        Some(s) => {
+            if let Some(o) = s.as_object() {
+                if o.get("container_name").and_then(Value::as_str) != Some(app_id) {
+                    erros.push(problema(format!("O serviço {app_id} precisa de container_name: {app_id}."), linha_de(texto, app_id)));
+                }
+            }
+        }
+    }
+    if !erros.is_empty() {
+        return json!({"errors": erros, "warnings": avisos});
+    }
+    for (nome, servico) in servicos {
+        let volumes = servico.get("volumes").and_then(Value::as_array).cloned().unwrap_or_default();
+        for item in &volumes {
+            let (origem, destino) = montagem(item);
+            if !origem.starts_with('/') {
+                avisos.push(problema(
+                    format!("{nome}: {destino} não usa uma pasta do servidor em /srv/stacks/{app_id}, e fica fora do backup."),
+                    None,
+                ));
+            }
+        }
+    }
+    json!({"errors": erros, "warnings": avisos})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn regras_estruturais_batem_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/compose_check_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for caso in casos {
+            let obtido = conferir(caso["entrada"].as_str().unwrap(), caso["app"].as_str().unwrap());
+            if obtido != caso["esperado"] {
+                falhas.push(format!("{}\n  obtido:   {obtido}\n  esperado: {}", caso["entrada"], caso["esperado"]));
+            }
+        }
+        assert!(falhas.is_empty(), "divergências:\n{}", falhas.join("\n"));
+    }
+}
