@@ -17,6 +17,7 @@ Sai com código 1 se alguma rota exigida divergir. Rota observada só relata.
 """
 
 import argparse
+import secrets
 import http.cookiejar
 import json
 import os
@@ -46,7 +47,7 @@ WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
 
 # [R8] Arquivos (GET /api/files): só administrador. A pasta de teste e o link vêm do
 # override do CI (infra/ci-paridade.yml). Pedidos ruins também precisam bater com o Python.
-ARQUIVOS_TESTE = "/srv/paridade-teste"
+ARQUIVOS_TESTE = "/srv/stacks/paridade-teste"  # criada no CI; /srv/stacks é a raiz liberada por padrão
 ARQUIVOS = [
     f"/api/files?path={ARQUIVOS_TESTE}",
     f"/api/files?path={ARQUIVOS_TESTE}/app",
@@ -208,6 +209,46 @@ def semeia_widgets(python):
     return caminhos, list(ids.values())
 
 
+
+USUARIO_COMUM = "paridade-comum"
+
+
+def sucesso_com_itens(python):
+    """Exige 200 com entradas na listagem de admin: dois erros iguais não contam como prova."""
+    status, corpo = python.pede(ARQUIVOS[0])
+    try:
+        entradas = json.loads(corpo).get("entries", [])
+    except ValueError:
+        entradas = []
+    ok = status == 200 and len(entradas) > 0
+    print(f"{'ok  ' if ok else 'FALHA'} listagem de admin com itens: {status}, {len(entradas)} itens")
+    return ok
+
+
+def comum_recusado(python, rust, senha):
+    """Usuário comum: a listagem é recusada igual nos dois lados (só administrador)."""
+    criado, _ = python.pede("/api/users", "POST",
+                            {"username": USUARIO_COMUM, "password": senha, "role": "user"})
+    if criado != 200:
+        print(f"FALHA criar usuário comum: {criado}")
+        return False
+    comum_py, comum_rs = Cliente(python.base), Cliente(rust.base)
+    status, _ = comum_py.pede("/api/auth/login", "POST", {"username": USUARIO_COMUM, "password": senha})
+    if status != 200:
+        print(f"FALHA login do usuário comum no Python: {status}")
+        return False
+    for cookie in comum_py.cookies:
+        comum_rs.cookies.set_cookie(cookie)
+    ok = True
+    for caminho in ARQUIVOS:
+        s_py, _ = comum_py.pede(caminho)
+        s_rs, _ = comum_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        igual = s_py == s_rs == 403
+        print(f"{'ok  ' if igual else 'FALHA'} usuário comum {caminho}: {s_py}/{s_rs}")
+        ok = ok and igual
+    python.pede(f"/api/users/{USUARIO_COMUM}", "DELETE")
+    return ok
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -233,6 +274,8 @@ def main():
 
     caminhos_widgets, ids_semeados = semeia_widgets(python)
     falhou = caminhos_widgets is None
+    falhou = falhou or not sucesso_com_itens(python)
+    falhou = falhou or not comum_recusado(python, rust, secrets.token_urlsafe(18))
     for caminho in EXIGIDAS + (caminhos_widgets or []) + ARQUIVOS + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:
