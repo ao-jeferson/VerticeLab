@@ -97,7 +97,7 @@
 </div>
 
 <style>
-  .mobile-shell { max-width: 720px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top, 0px)) 0 calc(92px + env(safe-area-inset-bottom, 0px)); gap: 10px; background: var(--vl-bg); }
+  .mobile-shell { max-width: 720px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top, 0px)) 0 calc(92px + env(safe-area-inset-bottom, 0px)); gap: 10px; background: transparent; /* [C14] papel de parede e véu aparecem atrás dos painéis */ }
   .m-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 14px; border-bottom: 1px solid var(--vl-border); }
   .m-brand, .m-back { display: flex; align-items: center; padding: 0; border: 0; background: none; color: var(--vl-text); font: inherit; text-align: left; cursor: pointer; }
   .m-brand { gap: 10px; }

@@ -6,6 +6,7 @@
   import { openAppPanel, themeState } from '../template/store.js';
   import { STATES } from '../lib/apps.js';
   import { openContainerApp } from '../lib/open-app.js';
+  import { t } from '../lib/i18n.js';
   import { isAdmin } from '../lib/live.js';
   export let app;
   export let compact = false;
@@ -45,6 +46,7 @@
       <strong lang="en">{app.name}</strong>
       <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
       {#if app.update}<span class="new"><ArrowUpCircle size={13} /> Versão nova</span>{/if}
+      {#if app.accessory}<span class="accessory">{app.accessory.parent ? `${$t('app.accessoryOf')} ${app.accessory.parent}` : $t('app.accessory')}</span>{/if}
       {#if app.description}<span class="desc">{app.description}</span>{/if}
       {#if app.host || opens}<span class="host" title={app.host ?? undefined}>{#if app.host}<span>{app.host}</span>{/if}{#if opens}<span class="open-label" title="Abrir em outra aba"><ExternalLink size={12} /></span>{/if}</span>{/if}
     </span>
@@ -67,6 +69,7 @@
   .state.red { color: var(--vl-red); }
   .state.blue { color: var(--vl-text-muted); }
   .state.amber { color: var(--vl-amber); }
+  .accessory { font-size: 12px; color: var(--vl-text-muted); }
   .new { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-accent-text); }
   .host { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--vl-text-muted); min-width: 0; width: 100%; }
   .host > span:first-child { flex: 1; min-width: 0; }

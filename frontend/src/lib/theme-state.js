@@ -12,7 +12,7 @@ export const THEME_DEFAULTS = {
   textColor: '', // vazio = automática
   wallpaperId: 'graphite',
   blur: 0,
-  transparency: 95,
+  transparency: 95, // opacidade dos painéis em % (nome antigo); a tela mostra transparência = 100 - isto
   iconStyle: 'square', // 'round' (ícone pequeno e discreto) | 'square' (quadrado e maior)
 };
 

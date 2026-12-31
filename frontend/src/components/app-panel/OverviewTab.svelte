@@ -82,7 +82,7 @@
     {#each app.containers as c (c.name)}
       <li>
         <SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={20} />
-        <div class="who"><strong>{c.name}</strong><small>{shortImage(c.image)}</small></div>
+        <div class="who"><strong>{c.name}</strong>{#if c.accessory}<span class="acc">{$t('app.accessory')}</span>{/if}<small>{shortImage(c.image)}</small></div>
         <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{containerState(c) === 'stopped' ? statusLabel(c.status) : STATES[containerState(c)].label}</span>
         {#if c.url && c.status === 'running'}<a class="open" href={c.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${c.name}`} title={c.url} on:click|preventDefault={() => openContainerApp({ url: c.url, name: c.name }, () => {}, true)}><ExternalLink size={16} /></a>{/if}
         {#if isAdmin && !app.platform && app.containers.length > 1}<ContainerActions container={c} />{/if}
@@ -133,4 +133,5 @@
   small, p { font-size: 12px; color: var(--vl-text-muted); }
   .vl-badge { flex: none; }
   .open { flex: none; display: grid; place-items: center; width: 30px; height: 30px; }
+  .acc { font-size: 11px; color: var(--vl-text-muted); border: 1px solid var(--vl-border); border-radius: 999px; padding: 1px 8px; }
 </style>

@@ -1,5 +1,6 @@
 // Apps do painel: junta os containers do Docker e as rotas do Traefik. Um app com vários containers é um item só.
 import { PLATFORM_PROJECT } from './stacks.js';
+import { classifyContainers } from './accessories.js';
 
 const IP = /^(\d{1,3}\.){3}\d{1,3}$/;
 
@@ -53,6 +54,9 @@ const hostOf = (url) => url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 // Atalho externo tem shortcut: true e nenhum container.
 // id é o projeto do Compose ou, sem projeto, o nome do container.
 export function buildApps(containers = [], routes = [], pageHost = '', shortcuts = []) {
+  // [C15] Banco/cache/fila de outro app é acessório: sai da lista principal,
+  // continua no detalhe do pai e em Operação.
+  const classified = classifyContainers(containers);
   const groups = new Map();
   for (const c of containers) {
     const platform = c.project === PLATFORM_PROJECT;
@@ -61,7 +65,7 @@ export function buildApps(containers = [], routes = [], pageHost = '', shortcuts
     // Chave própria: um container avulso pode ter o mesmo nome de um projeto.
     const key = `${alone ? 'c' : 'p'}:${id}`;
     if (!groups.has(key)) groups.set(key, { key, id, platform, containers: [] });
-    groups.get(key).containers.push({ ...c, url: reachableUrl(c, pageHost) });
+    groups.get(key).containers.push({ ...c, url: reachableUrl(c, pageHost), ...(classified.get(c.name) ?? {}) });
   }
 
   const used = new Set();
@@ -84,6 +88,10 @@ export function buildApps(containers = [], routes = [], pageHost = '', shortcuts
       description: (g.containers.find((c) => c.description) || {}).description || '',
       description_source: (g.containers.find((c) => c.description) || {}).description_source || '',
       state: stateOf(main, route),
+      // App só de acessórios (Postgres avulso, banco da plataforma): não é app principal.
+      accessory: g.containers.every((c) => c.accessory)
+        ? { kind: main.kind, parent: main.parent }
+        : null,
     };
   });
 
@@ -104,16 +112,18 @@ export function buildApps(containers = [], routes = [], pageHost = '', shortcuts
   return apps.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Ocultos em Configurações → Serviços: por container (c:) ou por rota (s:).
-export function isHidden(app, hidden) {
+// Ocultos [C16]: pela chave do app (p:/c:/r:/x:, o que o botão Esconder grava),
+// pelo container principal (c:) ou pela rota (s:), como Configurações → Serviços grava.
+export function isHidden(app, hidden = []) {
+  if (hidden.includes(app.key)) return true;
   if (app.platform && hidden.includes(`p:${PLATFORM_PROJECT}`)) return true;
   if (app.main && hidden.includes(`c:${app.main.name}`)) return true;
-  return app.routes.some((r) => hidden.includes(`s:${r.name}`));
+  return (app.routes ?? []).some((r) => hidden.includes(`s:${r.name}`));
 }
 
 // O Início mostra o que dá para abrir. O próprio painel fica de fora.
 export function homeApps(apps, hidden = []) {
-  return apps.filter((a) => (a.url || a.links.length) && a.id !== `${PLATFORM_PROJECT}-ui` && !isHidden(a, hidden));
+  return apps.filter((a) => (a.url || a.links.length) && !a.accessory && a.id !== `${PLATFORM_PROJECT}-ui` && !isHidden(a, hidden));
 }
 
 // App dono de um container, para abrir o painel a partir de uma lista de containers.
