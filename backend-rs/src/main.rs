@@ -12,6 +12,7 @@ mod access;
 mod app_folders;
 mod backups_list;
 mod backup_sizes;
+mod backup_estado;
 mod ai;
 mod auth;
 mod authelia;
