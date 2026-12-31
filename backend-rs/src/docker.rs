@@ -135,22 +135,6 @@ pub async fn action(docker: &Docker, name: &str, action: &str) -> Result<(), Str
     res.map_err(|e| e.to_string())
 }
 
-pub async fn logs(docker: &Docker, name: &str, tail: &str) -> Result<String, String> {
-    let opts = Some(LogsOptions::<String> {
-        stdout: true,
-        stderr: true,
-        tail: tail.to_string(),
-        ..Default::default()
-    });
-    let mut stream = docker.logs(name, opts);
-    let mut out = String::new();
-    while let Some(item) = stream.next().await {
-        let msg = item.map_err(|e| e.to_string())?;
-        out.push_str(&String::from_utf8_lossy(&msg.into_bytes()));
-    }
-    Ok(out)
-}
-
 fn round1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
 }
@@ -178,4 +162,82 @@ pub async fn names(docker: &Docker) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Erro de leitura de container, com o código que a API devolve. [R3]
+/// Não existe: 404 com o nome. Docker fora: 503. Igual ao Python.
+pub type LeituraErro = (u16, String);
+
+fn erro_leitura(e: bollard::errors::Error, name: &str) -> LeituraErro {
+    match e {
+        bollard::errors::Error::DockerResponseServerError { status_code: 404, .. } => {
+            (404, format!("Container {name} não encontrado."))
+        }
+        _ => (503, "Docker indisponível.".into()),
+    }
+}
+
+/// Logs do container, igual a get_container_logs: tail ou tudo (full).
+pub async fn logs_leitura(name: &str, tail: Option<i64>) -> Result<String, LeituraErro> {
+    let docker = connect().map_err(|_| (503, "Docker indisponível.".to_string()))?;
+    let opts = Some(LogsOptions::<String> {
+        stdout: true,
+        stderr: true,
+        tail: tail.map(|t| t.to_string()).unwrap_or_else(|| "all".into()),
+        ..Default::default()
+    });
+    let mut stream = docker.logs(name, opts);
+    let mut out = String::new();
+    while let Some(item) = stream.next().await {
+        let msg = item.map_err(|e| erro_leitura(e, name))?;
+        out.push_str(&String::from_utf8_lossy(&msg.into_bytes()));
+    }
+    Ok(out)
+}
+
+/// Detalhe de um container, igual a inspect_container do Python. [R3]
+pub async fn inspect_leitura(name: &str) -> Result<serde_json::Value, LeituraErro> {
+    use serde_json::json;
+    let docker = connect().map_err(|_| (503, "Docker indisponível.".to_string()))?;
+    let inspect = docker
+        .inspect_container(name, None)
+        .await
+        .map_err(|e| erro_leitura(e, name))?;
+    let attrs = serde_json::to_value(&inspect).unwrap_or_else(|_| json!({}));
+    let status = attrs["State"]["Status"].as_str().unwrap_or("").to_string();
+    let (mut mem_mb, mut cpu_pct) = (0.0, 0.0);
+    if status == "running" {
+        // Como c.stats(stream=False): espera a segunda leitura do Docker.
+        let opts = Some(StatsOptions { stream: false, one_shot: false });
+        let mut stream = docker.stats(name, opts);
+        if let Some(Ok(s)) = stream.next().await {
+            if let Ok(stats) = serde_json::to_value(&s) {
+                let uso = crate::metricas::usage_from_stats(&stats);
+                mem_mb = crate::metricas::round_casas(
+                    uso["memory_bytes"].as_f64().unwrap_or(0.0) / (1024.0 * 1024.0),
+                    1,
+                );
+                cpu_pct = uso["cpu_percent"].as_f64().unwrap_or(0.0);
+            }
+        }
+    }
+    let mut networks: Vec<String> = attrs["NetworkSettings"]["Networks"]
+        .as_object()
+        .map(|m| m.keys().cloned().collect())
+        .unwrap_or_default();
+    networks.sort();
+    let mounts: Vec<serde_json::Value> = attrs["Mounts"]
+        .as_array()
+        .map(|lista| lista.iter().map(|m| m["Destination"].clone()).collect())
+        .unwrap_or_default();
+    Ok(json!({
+        "name": attrs["Name"].as_str().unwrap_or("").trim_start_matches('/'),
+        "status": status,
+        "cpu_percent": cpu_pct,
+        "memory_mb": mem_mb,
+        "image": attrs["Config"]["Image"].as_str().unwrap_or(""),
+        "networks": networks,
+        "mounts": mounts,
+        "labels": if attrs["Config"]["Labels"].is_object() { attrs["Config"]["Labels"].clone() } else { json!({}) },
+    }))
 }
