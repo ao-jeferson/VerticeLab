@@ -110,3 +110,25 @@ mod tests {
         assert_eq!(imagem_exata("nginx:1@sha256:222", &conhecidos, "id", false), "nginx:1@sha256:222");
     }
 }
+
+#[cfg(test)]
+mod fixture_python {
+    use super::*;
+    use serde_json::Value;
+
+    // Casos gerados por scripts/gera-fixture-imagem.py, rodando o running_images do Python.
+    #[test]
+    fn imagem_exata_bate_com_running_images_do_python() {
+        let casos: Value = serde_json::from_str(include_str!("../../tests/fixtures/imagem_em_uso_casos.json")).unwrap();
+        for c in casos.as_array().unwrap() {
+            let digests: Vec<String> = c["repo_digests"].as_array().unwrap().iter().map(|d| d.as_str().unwrap().to_string()).collect();
+            let obtido = imagem_exata(
+                c["ref"].as_str().unwrap(),
+                &digests,
+                c["id"].as_str().unwrap(),
+                c["tem_descritor"].as_bool().unwrap(),
+            );
+            assert_eq!(obtido, c["esperado"].as_str().unwrap(), "caso {}", c["ref"]);
+        }
+    }
+}

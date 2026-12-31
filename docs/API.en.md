@@ -51,11 +51,11 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/app-backups` | Overview | Python |
-| GET | `/api/app-backups/apps/{name}` | Detail | Python |
+| GET | `/api/app-backups/apps/{name}` | Detail | Python (Rust port pending parity) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
 | POST | `/api/app-backups/apps/{name}/restore` | Restore | Python |
 | POST | `/api/app-backups/apps/{name}/run` | Run | Python |
-| GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Python (Rust port pending parity) |
+| GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Rust (parity proven) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |

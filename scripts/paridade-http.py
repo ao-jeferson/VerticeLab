@@ -43,6 +43,8 @@ EXIGIDAS = [
 OBSERVADAS = [
     "/api/system",
     "/api/host/release-notes",
+    # [R10] Detalhe do app de teste, ocioso: a rota segue em pendentes, então só observa a paridade.
+    "/api/app-backups/apps/vl-teste",
 ]
 
 # [R2] Leituras de widgets: rotas com :id, comparadas com widget semeado.

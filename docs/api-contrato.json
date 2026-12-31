@@ -3306,7 +3306,7 @@
     },
     "/api/app-backups/apps/{name}": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "detail_api_app_backups_apps__name__get",
         "parameters": [
           {
@@ -3354,7 +3354,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "put": {
         "description": "**English:** Replaces or updates apps. Backend today: Python.\n\n**Português:** Substitui ou atualiza apps. Backend hoje: Python.",
@@ -3536,7 +3536,7 @@
     },
     "/api/app-backups/apps/{name}/sizes": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
         "operationId": "sizes_api_app_backups_apps__name__sizes_get",
         "parameters": [
           {
@@ -3584,7 +3584,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/app-backups/connect": {

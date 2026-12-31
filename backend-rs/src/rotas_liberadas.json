@@ -71,6 +71,10 @@
     [
       "GET",
       "/api/widgets/{}/weather"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}/sizes"
     ]
   ],
   "pendentes": [
@@ -81,10 +85,6 @@
     [
       "DELETE",
       "/api/widgets/{}"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}/sizes"
     ],
     [
       "GET",

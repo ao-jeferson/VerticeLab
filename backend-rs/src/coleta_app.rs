@@ -75,16 +75,20 @@ pub async fn imagens(docker: &Docker, containers: &[Value], app: &str) -> Result
         let inspecao = docker.inspect_container(id, None).await.map_err(|e| e.to_string())?;
         let ref_config = inspecao.config.and_then(|cfg| cfg.image).unwrap_or_default();
         let id_imagem = inspecao.image.unwrap_or_default();
-        let imagem = docker.inspect_image(&id_imagem).await.map_err(|e| e.to_string())?;
-        let digests = imagem.repo_digests.unwrap_or_default();
-        let tem = descritor_da_imagem(&id_imagem).await;
+        // Como running_images: imagem que sumiu não dá erro, só fica sem digests conhecidos.
+        let digests = match docker.inspect_image(&id_imagem).await {
+            Ok(imagem) => imagem.repo_digests.unwrap_or_default(),
+            Err(_) => Vec::new(),
+        };
+        let tem = descritor_do_contenr(id).await;
         mapa.insert(servico, Value::String(crate::imagem_em_uso::imagem_exata(&ref_config, &digests, &id_imagem, tem)));
     }
     Ok(mapa)
 }
 
-/// Lê /images/{id}/json pelo socket e diz se o JSON tem "Descriptor". Falha conta como sem descritor.
-async fn descritor_da_imagem(id: &str) -> bool {
+/// Lê o ImageManifestDescriptor do contêiner pelo socket (o bollard 0.18 não expõe o campo), como
+/// running_images faz com attrs["ImageManifestDescriptor"]. Falha conta como sem descritor.
+async fn descritor_do_contenr(id: &str) -> bool {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let caminho = std::env::var("DOCKER_HOST")
         .ok()
@@ -93,7 +97,7 @@ async fn descritor_da_imagem(id: &str) -> bool {
     let Ok(mut socket) = tokio::net::UnixStream::connect(caminho).await else {
         return false;
     };
-    let pedido = format!("GET /images/{id}/json HTTP/1.0\r\nHost: docker\r\n\r\n");
+    let pedido = format!("GET /containers/{id}/json HTTP/1.0\r\nHost: docker\r\n\r\n");
     if socket.write_all(pedido.as_bytes()).await.is_err() {
         return false;
     }
@@ -103,7 +107,8 @@ async fn descritor_da_imagem(id: &str) -> bool {
     }
     let texto = String::from_utf8_lossy(&bruto);
     let corpo = texto.split("\r\n\r\n").nth(1).unwrap_or("");
-    serde_json::from_str::<Value>(corpo).map_or(false, |v| v.get("Descriptor").map_or(false, |d| !d.is_null()))
+    serde_json::from_str::<Value>(corpo)
+        .map_or(false, |v| v.get("ImageManifestDescriptor").map_or(false, |d| !d.is_null()))
 }
 
 /// Coleta 5: discos onde está o destino do backup, a partir dos volumes instaláveis do host.
