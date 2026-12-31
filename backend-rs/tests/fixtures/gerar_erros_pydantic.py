@@ -32,6 +32,17 @@ class Tarefas(BaseModel):
     items: list[Tarefa] = Field(max_length=50)
 
 
+class Lugar(BaseModel):
+    name: str
+    region: str = ""
+    lat: float = Field(allow_inf_nan=False)
+    lon: float = Field(allow_inf_nan=False)
+
+
+@app.put("/lugar")
+def lugar(b: Lugar): return {}
+
+
 class Ordem(BaseModel):
     ids: list[str] = Field(max_length=20)  # home_widgets.LIMIT no app
 
@@ -72,6 +83,13 @@ casos = {
     "tarefa_done_texto": ("/tarefas", "PUT", {"items": [{"id": "a", "text": "t", "done": "talvez"}]}),
     "tarefas_nao_lista": ("/tarefas", "PUT", {"items": "x"}),
     "ordem_muitos": ("/ordem", "PUT", {"ids": ["x"] * 201}),
+    "lugar_lat_texto": ("/lugar", "PUT", {"name": "Rio", "lat": "x", "lon": 1}),
+    "lugar_sem_nome": ("/lugar", "PUT", {"lat": 1, "lon": 1}),
+    "lugar_lon_ausente": ("/lugar", "PUT", {"name": "Rio", "lat": 1}),
+    "lugar_lat_bool": ("/lugar", "PUT", {"name": "Rio", "lat": True, "lon": 1}),
+    "lugar_lat_numero_texto": ("/lugar", "PUT", {"name": "Rio", "lat": "-22.9", "lon": "-43.2"}),
+    "lugar_region_numero": ("/lugar", "PUT", {"name": "Rio", "region": 5, "lat": 1, "lon": 1}),
+    "lugar_lat_fora": ("/lugar", "PUT", {"name": "Rio", "lat": 95, "lon": 1}),
     "corpo_lista": ("/span", "PUT", [1, 2]),
     "corpo_texto": ("/span", "PUT", "span"),
     "corpo_nulo": ("/span", "PUT", None),

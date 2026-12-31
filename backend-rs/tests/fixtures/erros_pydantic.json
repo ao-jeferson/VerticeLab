@@ -457,6 +457,88 @@
       ]
     }
   },
+  "lugar_lat_texto": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "float_parsing",
+          "loc": [
+            "body",
+            "lat"
+          ],
+          "msg": "Input should be a valid number, unable to parse string as a number",
+          "input": "x"
+        }
+      ]
+    }
+  },
+  "lugar_sem_nome": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "missing",
+          "loc": [
+            "body",
+            "name"
+          ],
+          "msg": "Field required",
+          "input": {
+            "lat": 1,
+            "lon": 1
+          }
+        }
+      ]
+    }
+  },
+  "lugar_lon_ausente": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "missing",
+          "loc": [
+            "body",
+            "lon"
+          ],
+          "msg": "Field required",
+          "input": {
+            "name": "Rio",
+            "lat": 1
+          }
+        }
+      ]
+    }
+  },
+  "lugar_lat_bool": {
+    "status": 200,
+    "corpo": {}
+  },
+  "lugar_lat_numero_texto": {
+    "status": 200,
+    "corpo": {}
+  },
+  "lugar_region_numero": {
+    "status": 422,
+    "corpo": {
+      "detail": [
+        {
+          "type": "string_type",
+          "loc": [
+            "body",
+            "region"
+          ],
+          "msg": "Input should be a valid string",
+          "input": 5
+        }
+      ]
+    }
+  },
+  "lugar_lat_fora": {
+    "status": 200,
+    "corpo": {}
+  },
   "corpo_lista": {
     "status": 422,
     "corpo": {

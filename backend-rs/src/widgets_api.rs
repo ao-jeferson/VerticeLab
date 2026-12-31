@@ -77,7 +77,22 @@ pub fn order(store: &Store, owner: &str, body: &Value) -> (StatusCode, Value) {
 }
 
 pub fn place(store: &Store, owner: &str, id: &str, body: &Value) -> (StatusCode, Value) {
-    ok(store.set_place(owner, id, body), |w| w)
+    let obj = match validacao::objeto(body) {
+        Ok(o) => o,
+        Err(e) => return validacao::resposta(e),
+    };
+    let mut erros: Erros = Vec::new();
+    let nome = validacao::texto(obj, &[json!("body")], "name", None, None, &mut erros);
+    let regiao = validacao::texto(obj, &[json!("body")], "region", None, Some(""), &mut erros);
+    let lat = validacao::real(obj, &[json!("body")], "lat", &mut erros);
+    let lon = validacao::real(obj, &[json!("body")], "lon", &mut erros);
+    match validacao::fim((nome, regiao, lat, lon), erros) {
+        Ok((Some(name), Some(region), Some(lat), Some(lon))) => {
+            ok(store.set_place(owner, id, &json!({"name": name, "region": region, "lat": lat, "lon": lon})), |w| w)
+        }
+        Ok(_) => (StatusCode::UNPROCESSABLE_ENTITY, json!({"detail": []})),
+        Err(r) => r,
+    }
 }
 
 pub fn tasks(store: &Store, owner: &str, id: &str, body: &Value) -> (StatusCode, Value) {
@@ -234,6 +249,10 @@ mod tests {
             ("tarefas_nao_lista", tasks(&s, "c", "x", &json!({"items": "x"}))),
             ("ordem_muitos", order(&s, "c", &json!({"ids": vec!["x"; 201]}))),
             ("corpo_lista", span(&s, "c", "x", &json!([1, 2]))),
+            ("lugar_lat_texto", place(&s, "c", "x", &json!({"name": "Rio", "lat": "x", "lon": 1}))),
+            ("lugar_sem_nome", place(&s, "c", "x", &json!({"lat": 1, "lon": 1}))),
+            ("lugar_lon_ausente", place(&s, "c", "x", &json!({"name": "Rio", "lat": 1}))),
+            ("lugar_region_numero", place(&s, "c", "x", &json!({"name": "Rio", "region": 5, "lat": 1, "lon": 1}))),
             ("corpo_nulo", span(&s, "c", "x", &Value::Null)),
         ];
         for (nome, (st, corpo)) in casos {

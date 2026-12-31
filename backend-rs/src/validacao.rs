@@ -195,6 +195,31 @@ pub fn lista<T>(
     Some(saida)
 }
 
+/// Número real (lax, como o Pydantic: aceita bool e texto numérico, recusa inf/nan).
+pub fn real(obj: &Map<String, Value>, pai: &[Value], campo: &str, erros: &mut Erros) -> Option<f64> {
+    let loc = caminho(pai, campo);
+    let Some(v) = obj.get(campo) else {
+        ausente(obj, pai, campo, erros);
+        return None;
+    };
+    let n = match v {
+        Value::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
+        Value::Number(num) => num.as_f64(),
+        Value::String(s) => match s.trim().parse::<f64>() {
+            Ok(f) => Some(f),
+            Err(_) => {
+                erros.push(erro("float_parsing", loc, "Input should be a valid number, unable to parse string as a number", v, None));
+                return None;
+            }
+        },
+        _ => {
+            erros.push(erro("float_type", loc, "Input should be a valid number", v, None));
+            return None;
+        }
+    };
+    n.filter(|f| f.is_finite())
+}
+
 /// Texto solto (item de lista): precisa ser `str`, sem limite.
 pub fn texto_solto(valor: &Value, pai: &[Value], erros: &mut Erros) -> Option<String> {
     match valor.as_str() {
