@@ -228,6 +228,30 @@
     [
       "PUT",
       "/api/network/diagram"
+    ],
+    [
+      "GET",
+      "/api/alerts/history"
+    ],
+    [
+      "GET",
+      "/api/alerts/settings"
+    ],
+    [
+      "GET",
+      "/api/notifications/channels"
+    ],
+    [
+      "PUT",
+      "/api/alerts/settings"
+    ],
+    [
+      "PUT",
+      "/api/alerts/mute"
+    ],
+    [
+      "PUT",
+      "/api/notifications/channels/{}"
     ]
   ],
   "pendentes": [
@@ -426,6 +450,10 @@
     [
       "GET",
       "/api/apps/{}/diagnosis"
+    ],
+    [
+      "POST",
+      "/api/notifications/test/{}"
     ]
   ],
   "soNoRust": [

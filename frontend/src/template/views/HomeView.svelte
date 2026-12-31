@@ -3,13 +3,12 @@
   import { Cpu, MemoryStick, Container, Clock, RefreshCw, Plus, Thermometer, ArrowRight, DatabaseBackup, HardDrive } from 'lucide-svelte';
   import { system, containers, routes, appBackups, installedApps, isAdmin } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
-  import { homeApps } from '../../lib/apps.js';
+  import { homeApps, isHidden } from '../../lib/apps.js';
   import { formatUptime, fullVolumes } from '../../lib/host.js';
   import { backupSummary } from '../../lib/backup.js';
   import { activeRoute, hostDetail, settingsSection, storeApp } from '../store.js';
   import Loading from '../../components/Loading.svelte';
-  import HomeWidgets from '../components/HomeWidgets.svelte';
-  import AppGrid from '../../components/AppGrid.svelte';
+  import HomeCanvas from '../../components/HomeCanvas.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
 
   // Dados reais: /api/system, /api/containers e /api/routes. Nada de exemplo aqui.
@@ -28,6 +27,7 @@
 
   $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
   $: apps = homeApps($installedApps.data ?? [], $prefs.hidden);
+  $: hiddenApps = ($installedApps.data ?? []).filter((a) => isHidden(a, $prefs.hidden));
 </script>
 
 <section class="page">
@@ -58,21 +58,14 @@
     {/each}
   </div>
 
-  <HomeWidgets />
-
-  <div class="section-head">
-    <h2>{$t('home.apps')}</h2>
-    <button class="link-muted link-btn" type="button" on:click={() => activeRoute.set('apps')}>{$t('home.seeAll')} <ArrowRight size={14} /></button>
-  </div>
-
-  {#if apps.length}
-    <AppGrid {apps} />
-  {:else if $installedApps.loading}
+  <!-- [C23] Grade customizável: apps, widgets e pastas numa grade só.
+       A Visão Geral continua sendo a tela padrão; Apps e Loja seguem no menu. -->
+  {#if $installedApps.loading && !apps.length}
     <Loading text={$t('home.loadingApps')} />
   {:else}
-    <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : $t('home.noAppsAddress')}</p>
+    <HomeCanvas {apps} {hiddenApps} />
+    {#if !apps.length && $installedApps.error}<p class="muted">Docker indisponível: {$installedApps.error}</p>{/if}
   {/if}
-  {#if $routes.data?.error}<p class="muted">Traefik indisponível, então os apps com domínio podem não aparecer: {$routes.data.error}</p>{/if}
 
   {#if $isAdmin}<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />{/if}
 

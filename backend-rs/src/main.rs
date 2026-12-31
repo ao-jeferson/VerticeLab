@@ -85,6 +85,8 @@ mod network_diagram;
 mod todos;
 mod wallpapers;
 mod shortcuts;
+mod alertas_api;
+mod resumo_semanal;
 mod system;
 mod host_servicos;
 mod komodo_cliente;
@@ -302,6 +304,12 @@ async fn main() {
         .route("/dav/:nome", axum::routing::any(dav_entrada))
         .route("/dav/:nome/*rest", axum::routing::any(dav_entrada))
         .route("/api/files/duplicates", get(files_duplicates))
+        .route("/api/notifications/channels", get(alertas_api::canais))
+        .route("/api/alerts/settings", get(alertas_api::ajustes).put(alertas_api::atualiza_ajustes))
+        .route("/api/alerts/history", get(alertas_api::historico))
+        .route("/api/alerts/mute", put(alertas_api::silencio))
+        .route("/api/notifications/channels/:channel", put(alertas_api::atualiza_canal))
+        .route("/api/notifications/test/:channel", post(alertas_api::testa_canal))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/auth/me", get(auth_me))
         .route("/api/authelia/plan", get(authelia_plan))

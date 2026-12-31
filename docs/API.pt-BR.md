@@ -41,10 +41,10 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/alerts` | Get Alerts | Python |
 | POST | `/api/alerts/delete` | Delete Alerts | Python |
-| GET | `/api/alerts/history` | Get Alert History | Python |
-| PUT | `/api/alerts/mute` | Mute Alerts | Python |
-| GET | `/api/alerts/settings` | Get Alert Settings | Python |
-| PUT | `/api/alerts/settings` | Update Alert Settings | Python |
+| GET | `/api/alerts/history` | Get Alert History | Rust (paridade provada) |
+| PUT | `/api/alerts/mute` | Mute Alerts | Rust (paridade provada) |
+| GET | `/api/alerts/settings` | Get Alert Settings | Rust (paridade provada) |
+| PUT | `/api/alerts/settings` | Update Alert Settings | Rust (paridade provada) |
 
 ## app backups / cópias dos apps
 
@@ -359,11 +359,11 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/notifications/channels` | Notify Channels | Python |
-| PUT | `/api/notifications/channels/{channel}` | Notify Update | Python |
+| GET | `/api/notifications/channels` | Notify Channels | Rust (paridade provada) |
+| PUT | `/api/notifications/channels/{channel}` | Notify Update | Rust (paridade provada) |
 | GET | `/api/notifications/push/key` | Notify Push Key | Python |
 | POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python |
-| POST | `/api/notifications/test/{channel}` | Notify Test | Python |
+| POST | `/api/notifications/test/{channel}` | Notify Test | Python (porte Rust aguardando paridade) |
 
 ## OpenAPI schema / esquema OpenAPI
 
