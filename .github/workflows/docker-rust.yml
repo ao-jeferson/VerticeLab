@@ -110,6 +110,10 @@ jobs:
           # 7. Mesma sessão do administrador vale direto no Python (8000)
           c=$(codigo -b /tmp/admin.jar http://127.0.0.1:8000/api/auth/me)
           echo "me admin direto no Python: $c"; test "$c" = "200"
+      - name: "Semeia alertas no histórico para a paridade ([R5])"
+        run: |
+          # Três linhas: ativa, encerrada e oculta. O histórico é do Python; o Rust lê o mesmo arquivo.
+          docker exec verticelab-ui python3 -c "import sqlite3; db = sqlite3.connect('/var/lib/verticelab/history.db'); cols = 'key, kind, app, text, started, ended, notified, hidden'; db.execute('INSERT INTO alerts (' + cols + ') VALUES (?,?,?,?,?,?,?,?)', ('paridade-ativo', 'disk', 'paridade', 'Disco em 90% (teste)', 1798700000, None, 1, 0)); db.execute('INSERT INTO alerts (' + cols + ') VALUES (?,?,?,?,?,?,?,?)', ('paridade-encerrado', 'memory', 'paridade', 'Memória alta (teste)', 1798600000, 1798600900, 1, 0)); db.execute('INSERT INTO alerts (' + cols + ') VALUES (?,?,?,?,?,?,?,?)', ('paridade-oculto', 'temp', 'paridade', 'Temperatura (teste oculto)', 1798500000, None, 0, 1)); db.commit(); print('alertas de teste semeados')"
       - name: "Paridade HTTP: Python direto contra Rust na frente, rota a rota"
         env:
           VERTICELAB_PARIDADE_USUARIO: admin
