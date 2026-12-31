@@ -1,0 +1,68 @@
+//! Papel de cada container de um app e a lista de recursos, como app/recursos_app.py.
+//! Recebe a lista de containers já lida do Docker; não fala com o Docker aqui.
+
+use serde_json::{json, Value};
+
+const ORDEM_PAPEIS: [&str; 4] = ["app", "banco", "auxiliar", "proxy"];
+const DICAS_BANCO: [&str; 10] = ["postgres", "mysql", "mariadb", "redis", "valkey", "mongo", "mssql", "cockroach", "clickhouse", "influxdb"];
+const DICAS_PROXY: [&str; 4] = ["traefik", "caddy", "nginx-proxy", "haproxy"];
+
+/// Papel de um container dentro do app: o principal, um banco, um proxy ou um auxiliar.
+pub fn papel(nome: &str, app: &str, servico: &str, imagem: &str) -> &'static str {
+    if nome == app || (!servico.is_empty() && servico == app) {
+        return "app";
+    }
+    // Como rsplit('/', 1)[-1] do Python: o trecho depois da última barra.
+    let fim = imagem.rsplit('/').next().unwrap_or("");
+    let referencia = format!("{servico} {fim}").to_lowercase();
+    if DICAS_BANCO.iter().any(|d| referencia.contains(d)) {
+        return "banco";
+    }
+    if DICAS_PROXY.iter().any(|d| referencia.contains(d)) {
+        return "proxy";
+    }
+    "auxiliar"
+}
+
+/// Containers do app (o projeto dele, mais o de mesmo nome), com o papel, na ordem da tela.
+pub fn recursos(containers: &[Value], app: &str) -> Vec<Value> {
+    let texto = |c: &Value, k: &str| c.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+    let mut membros: Vec<&Value> = containers.iter().filter(|c| texto(c, "project") == app).collect();
+    if let Some(principal) = containers.iter().find(|c| texto(c, "name") == app) {
+        if !membros.iter().any(|m| std::ptr::eq(*m, principal)) {
+            membros.push(principal);
+        }
+    }
+    let mut itens: Vec<(usize, String, Value)> = membros
+        .into_iter()
+        .map(|c| {
+            let nome = texto(c, "name");
+            let imagem = texto(c, "image");
+            let papel = papel(&nome, app, &texto(c, "service"), &imagem);
+            let ordem = ORDEM_PAPEIS.iter().position(|p| *p == papel).unwrap_or(0);
+            (ordem, nome.clone(), json!({"name": nome, "image": imagem, "status": texto(c, "status"), "role": papel}))
+        })
+        .collect();
+    itens.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+    itens.into_iter().map(|(_, _, v)| v).collect()
+}
+
+#[cfg(test)]
+mod paridade_python {
+    use super::*;
+
+    // Casos gerados por tests/gerar_recursos_casos.py a partir de app/recursos_app.py.
+    #[test]
+    fn recursos_batem_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/recursos_app_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for caso in casos {
+            let app = caso["app"].as_str().unwrap();
+            let obtido = json!(recursos(caso["entrada"].as_array().unwrap(), app));
+            if obtido != caso["saida"] {
+                falhas.push(format!("{}: obtido {obtido} / esperado {}", caso["titulo"], caso["saida"]));
+            }
+        }
+        assert!(falhas.is_empty(), "recursos diferentes do Python:\n{}", falhas.join("\n"));
+    }
+}
