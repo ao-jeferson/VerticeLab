@@ -28,6 +28,10 @@ import urllib.request
 # Leitura liberada ou candidata desta etapa: divergência reprova.
 EXIGIDAS = [
     "/api/catalog",
+    # Leituras de apps do clone de teste (protection, gitops, route): o CI provou 200 e igualdade nos dois lados.
+    "/api/apps/meuapp/protection",
+    "/api/apps/meuapp/gitops",
+    "/api/apps/meuapp/route",
     "/api/disks/smart",
     "/api/host/volumes",
     "/api/shortcuts",
@@ -37,12 +41,6 @@ EXIGIDAS = [
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
 OBSERVADAS = [
     "/api/system",
-    # Proteções do app pelo compose do clone de teste: relata sem reprovar até o CI provar a paridade.
-    "/api/apps/meuapp/protection",
-    # GitOps do app (drift, commits, atividade, backup): relata sem reprovar até o CI provar a paridade.
-    "/api/apps/meuapp/gitops",
-    # Endereço atual no domínio (rotas e domínio do compose): relata sem reprovar até o CI provar a paridade.
-    "/api/apps/meuapp/route",
     "/api/host/release-notes",
 ]
 
