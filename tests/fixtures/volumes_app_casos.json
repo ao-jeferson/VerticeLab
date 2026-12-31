@@ -1,0 +1,43 @@
+[
+  {
+    "titulo": "app curado com volumes",
+    "entrada": {
+      "origin": "curado",
+      "volumes": [
+        "/data",
+        "/config"
+      ]
+    },
+    "saida": [
+      "/data",
+      "/config"
+    ]
+  },
+  {
+    "titulo": "app curado sem volumes",
+    "entrada": {
+      "origin": "curado"
+    },
+    "saida": null
+  },
+  {
+    "titulo": "app de outra origem",
+    "entrada": {
+      "origin": "comunidade",
+      "volumes": [
+        "/data"
+      ]
+    },
+    "saida": null
+  },
+  {
+    "titulo": "app fora do catálogo",
+    "entrada": null,
+    "saida": null
+  },
+  {
+    "titulo": "catálogo vazio",
+    "entrada": {},
+    "saida": null
+  }
+]
