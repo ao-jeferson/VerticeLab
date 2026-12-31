@@ -1,7 +1,7 @@
 //! Endereço do app no domínio (app/app_address.py): classificação da resposta, problema do container
 //! e texto de ajuda. Parte pura: a chamada HTTP fica no I/O da rota, em passo próprio.
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 /// Respostas em que o login da Cloudflare vem antes do app: daqui não dá para ver o que há atrás.
 const SUFIXO_CLOUDFLARE_ACESSO: &str = ".cloudflareaccess.com";
@@ -100,10 +100,64 @@ pub async fn alcance_do_host(cliente: &reqwest::Client, base: &str, boot_id: &st
     }
 }
 
+/// Entradas da decisão final do endereço: o que a rota leu do Traefik, do container, do alcance e da configuração.
+pub struct Entradas<'a> {
+    pub host: &'a str,
+    /// None quando o Traefik não respondeu (ou a resposta não é lista).
+    pub roteadores: Option<&'a [Value]>,
+    pub problema_container: &'a str,
+    pub alcance: &'a str,
+    pub direto: bool,
+    /// Código de GET https://host/ quando o alcance é here (504 se a chamada falhou).
+    pub codigo_final: Option<u16>,
+}
+
+fn resposta(estado: &str, mensagem: String, host: &str) -> Value {
+    json!({"state": estado, "url": format!("https://{host}"), "message": mensagem})
+}
+
+/// Decisão final de /address, na ordem do _check_address do Python: Traefik, container, alcance e código.
+pub fn decisao(e: &Entradas) -> Value {
+    let host = e.host;
+    let problema_rota = match e.roteadores {
+        None => Some("O Traefik deste servidor não responde.".to_string()),
+        Some(rotas) => crate::app_endereco::problema_de_rota(rotas, host),
+    };
+    if let Some(problema) = problema_rota {
+        return resposta("wrong", format!("{problema} {}", e.problema_container).trim().to_string(), host);
+    }
+    match e.alcance {
+        "other" | "offline" => {
+            let quem = if e.alcance == "other" { "leva a outro servidor, não a este" } else { "não abre pela internet" };
+            let mensagem = format!("O app está instalado, mas {host} {quem}. {}", ajuda_de_correcao(host, e.direto));
+            let mut r = resposta("wrong", mensagem, host);
+            r["host"] = json!(host);
+            r
+        }
+        "unknown" => resposta(
+            "unknown",
+            format!("Não deu para confirmar daqui se {host} chega a este servidor. Abra o endereço para conferir."),
+            host,
+        ),
+        _ => {
+            let codigo = e.codigo_final.unwrap_or(504);
+            if matches!(codigo, 502 | 503 | 504) {
+                resposta(
+                    "wrong",
+                    "O endereço chega a este servidor, mas o app não responde. Ele pode estar iniciando, ou a porta interna está errada.".into(),
+                    host,
+                )
+            } else {
+                resposta("ok", String::new(), host)
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
-    use serde_json::json;
+
 
     #[test]
     fn alcance_container_e_ajuda_batem_com_o_python() {
@@ -182,5 +236,28 @@ mod testes {
         let porta = fechada.local_addr().unwrap().port();
         drop(fechada);
         assert_eq!(alcance_do_host(&cliente, &format!("http://127.0.0.1:{porta}"), "boot-rede").await, "offline");
+    }
+
+    #[test]
+    fn decisao_bate_com_o_check_address_do_python() {
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/app_endereco_decisao_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for caso in f["casos"].as_array().unwrap() {
+            let e = &caso["entrada"];
+            let rotas: Option<Vec<Value>> = e["roteadores"].as_array().cloned();
+            let entradas = Entradas {
+                host: e["host"].as_str().unwrap(),
+                roteadores: rotas.as_deref(),
+                problema_container: e["problema_container"].as_str().unwrap(),
+                alcance: e["alcance"].as_str().unwrap(),
+                direto: e["direto"].as_bool().unwrap(),
+                codigo_final: e["codigo_final"].as_u64().map(|c| c as u16),
+            };
+            let obtido = decisao(&entradas);
+            if obtido != caso["resultado"] {
+                falhas.push(format!("{}: obtido {obtido}, esperado {}", caso["titulo"], caso["resultado"]));
+            }
+        }
+        assert!(falhas.is_empty(), "decisão diferente do Python:\n{}", falhas.join("\n"));
     }
 }
