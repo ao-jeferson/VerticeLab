@@ -123,6 +123,8 @@ jobs:
           printf 'services: {}\n' | sudo tee /srv/stacks/paridade-teste/app/compose.yml >/dev/null
           printf 'SEGREDO=1\n' | sudo tee /srv/stacks/paridade-teste/app/.env >/dev/null
           sudo ln -sfn /etc /srv/stacks/paridade-teste/link-fora
+          printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-a.txt >/dev/null
+          printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-b.txt >/dev/null
           python3 scripts/paridade-http.py \
             --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100
           # Swagger protegido: sem sessão fecha, com sessão de admin abre.

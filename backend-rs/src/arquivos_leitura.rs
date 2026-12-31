@@ -269,6 +269,42 @@ pub async fn le_imagem(docker: &Docker, imagem: &str, alvo: &str) -> Result<(Vec
     }
 }
 
+/// Roda uma operação de pasta no agente (size ou dupes) e devolve só o cabeçalho, como host_files.
+/// O prazo vem de host_files: 180 s para o tamanho, 600 s para duplicados.
+pub async fn operacao_de_pasta(
+    docker: &Docker,
+    imagem: &str,
+    alvo: &str,
+    op: &str,
+    limite_s: u64,
+) -> Result<Value, String> {
+    let montagem = pasta_montada(alvo).ok_or_else(|| "caminho sem pasta de primeiro nível".to_string())?;
+    let pedido = json!({ "op": op, "parts": partes_do_caminho(alvo) });
+    let (cabecalho, _corpo) =
+        auxiliar_host::troca_leitura(docker, imagem, &montagem, &pedido, Duration::from_secs(limite_s))
+            .await
+            .map_err(|e| if e.starts_with("não terminou") { "timeout".to_string() } else { e })?;
+    if let Some(erro) = cabecalho.get("error").and_then(Value::as_str) {
+        return Err(erro.to_string());
+    }
+    Ok(cabecalho)
+}
+
+/// Tamanho de uma pasta, como host_files.tree_size.
+pub fn tamanho_da_pasta(cabecalho: &Value) -> Value {
+    json!({ "bytes": cabecalho["bytes"], "files": cabecalho["files"], "partial": cabecalho["partial"] })
+}
+
+/// Duplicados de uma pasta, como host_files.duplicates.
+pub fn duplicados_da_pasta(cabecalho: &Value) -> Value {
+    json!({
+        "groups": cabecalho["groups"],
+        "total": cabecalho["total"],
+        "wasted": cabecalho["wasted"],
+        "partial": cabecalho["partial"],
+    })
+}
+
 /// Lê o conteúdo de um arquivo pelo auxiliar, com o limite do editor.
 pub async fn le_texto(docker: &Docker, imagem: &str, alvo: &str) -> Result<Value, String> {
     let montagem = pasta_montada(alvo).ok_or_else(|| "caminho sem pasta de primeiro nível".to_string())?;
@@ -281,6 +317,14 @@ pub async fn le_texto(docker: &Docker, imagem: &str, alvo: &str) -> Result<Value
 #[cfg(test)]
 mod regras_de_resposta {
     use super::*;
+
+    #[test]
+    fn tamanho_e_duplicados_so_com_os_campos_do_python() {
+        let cab = json!({"bytes": 5, "files": 2, "partial": false, "extra": 1});
+        assert_eq!(tamanho_da_pasta(&cab), json!({"bytes": 5, "files": 2, "partial": false}));
+        let dup = json!({"groups": [], "total": 0, "wasted": 0, "partial": false, "x": 2});
+        assert_eq!(duplicados_da_pasta(&dup), json!({"groups": [], "total": 0, "wasted": 0, "partial": false}));
+    }
 
     #[test]
     fn erro_de_imagem_tem_o_limite_da_previa() {

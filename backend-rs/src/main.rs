@@ -185,6 +185,8 @@ async fn main() {
         .route("/api/files", get(files_list))
         .route("/api/files/content", get(files_content))
         .route("/api/files/image", get(files_image))
+        .route("/api/files/size", get(files_size))
+        .route("/api/files/duplicates", get(files_duplicates))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
@@ -938,6 +940,12 @@ async fn arquivos_responde(st: &AppState, req: Request, modo: &str) -> Response 
         Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
             Ok(imagem) => match modo {
                 "conteudo" => arquivos_leitura::le_texto(&d, &imagem, &alvo).await,
+                "tamanho" => arquivos_leitura::operacao_de_pasta(&d, &imagem, &alvo, "size", 180)
+                    .await
+                    .map(|c| arquivos_leitura::tamanho_da_pasta(&c)),
+                "duplicados" => arquivos_leitura::operacao_de_pasta(&d, &imagem, &alvo, "dupes", 600)
+                    .await
+                    .map(|c| arquivos_leitura::duplicados_da_pasta(&c)),
                 _ => arquivos_leitura::lista(&d, &imagem, &alvo, &extra).await,
             },
             Err(e) => Err(e),
@@ -964,4 +972,12 @@ async fn files_content(State(st): State<AppState>, req: Request) -> Response {
 
 async fn files_image(State(st): State<AppState>, req: Request) -> Response {
     arquivos_responde(&st, req, "imagem").await
+}
+
+async fn files_size(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "tamanho").await
+}
+
+async fn files_duplicates(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "duplicados").await
 }

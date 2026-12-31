@@ -230,7 +230,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/files/details` | Files Details | Python |
 | GET | `/api/files/docker-mounts` | Files Docker Mounts | Python |
 | GET | `/api/files/download` | Files Download | Python |
-| GET | `/api/files/duplicates` | Files Duplicates | Python |
+| GET | `/api/files/duplicates` | Files Duplicates | Python (porte Rust aguardando paridade) |
 | GET | `/api/files/hash` | Files Hash | Python |
 | GET | `/api/files/image` | Files Image | Python (porte Rust aguardando paridade) |
 | POST | `/api/files/rename` | Files Rename | Python |
@@ -240,7 +240,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/files/shares` | Files Share Create | Python |
 | POST | `/api/files/shares/delete` | Files Share Delete | Python |
 | POST | `/api/files/shares/toggle` | Files Share Toggle | Python |
-| GET | `/api/files/size` | Files Size | Python |
+| GET | `/api/files/size` | Files Size | Python (porte Rust aguardando paridade) |
 | GET | `/api/files/units` | Files Units | Python |
 | PUT | `/api/files/upload` | Files Upload | Python |
 
