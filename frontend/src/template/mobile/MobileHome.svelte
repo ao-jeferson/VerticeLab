@@ -8,6 +8,7 @@
   import { formatUptime } from '../../lib/host.js';
   import { notifications } from '../../lib/notifications.js';
   import { prefs } from '../../lib/prefs.js';
+  import { openContainerApp } from '../../lib/open-app.js';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
   import Loading from '../../components/Loading.svelte';
   import HomeWidgets from '../components/HomeWidgets.svelte';
@@ -72,7 +73,7 @@
         type={opens ? undefined : 'button'}
         role={opens ? 'link' : 'button'}
         aria-label={`${app.name}, ${STATES[app.state].label}${app.update ? ', versão nova' : ''}`}
-        on:click={() => opens || openAppPanel(app)}
+        on:click={(e) => { if (!opens) { openAppPanel(app); return; } e.preventDefault(); openContainerApp(app, () => openAppPanel(app)); }}
       >
         <span class="icon vl-glass">
           <SelfhIcon slug={app.icon} alt="" size={30} />
