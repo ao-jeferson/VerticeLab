@@ -34,6 +34,7 @@ const CATEGORY_RULES: &[(&str, &[&str])] = &[
 
 /// Os mesmos padrões de app/catalog.py (ID_RE, IMAGE_RE, ICON_RE, ENV_RE) e de app/app_data.py (PATH_RE).
 struct Patterns {
+    user: Regex,
     id: Regex,
     image: Regex,
     icon: Regex,
@@ -44,6 +45,7 @@ struct Patterns {
 fn patterns() -> &'static Patterns {
     static P: OnceLock<Patterns> = OnceLock::new();
     P.get_or_init(|| Patterns {
+        user: Regex::new(r"^\d+(:\d+)?$").unwrap(),
         id: Regex::new(r"^[a-z0-9][a-z0-9._-]{0,80}$").unwrap(),
         image: Regex::new(r"^[a-z0-9][a-z0-9.:/_-]*:[A-Za-z0-9_][\w.-]{0,127}(@sha256:[0-9a-f]{64})?$").unwrap(),
         icon: Regex::new(r"^apps/[a-z0-9._-]+/icon\.(svg|png|webp)$").unwrap(),
@@ -168,6 +170,9 @@ fn parse_app(raw: &Map<String, Value>) -> Option<Map<String, Value>> {
     app.insert("version".into(), json!(texto(campo(raw, "version"), 60)));
     if let Some(p) = campo(raw, "port").as_i64().filter(|p| (1..=65535).contains(p)) {
         app.insert("port".into(), json!(p));
+    }
+    if let Some(u) = campo(raw, "user").as_str().filter(|u| patterns().user.is_match(u)) {
+        app.insert("user".into(), json!(u));
     }
     if let Some(p) = campo(raw, "https_port").as_i64().filter(|p| (1..=65535).contains(p)) {
         app.insert("https_port".into(), json!(p));
@@ -640,7 +645,8 @@ mod porte_test_catalog {
         let total = raw["apps"].as_array().unwrap().iter().filter(|a| a.get("compose").is_some()).count();
         assert_eq!(apps.len(), total);
         assert!(apps.iter().filter(|a| a.contains_key("image")).count() > 600);
-        // O campo "user" do Python ainda não é copiado pelo Rust: conferido só na paridade da lista.
+        let vik = apps.iter().find(|a| a["id"] == "vikunja").expect("vikunja");
+        assert_eq!(vik["user"], json!("1000:0"));
         let ntfy = apps.iter().find(|a| a["id"] == "ntfy").expect("ntfy");
         assert_eq!(ntfy["defaults"], json!({"command": "serve"}));
     }
@@ -661,6 +667,7 @@ mod porte_test_catalog {
         let ids: Vec<&str> = apps.iter().map(|a| a["id"].as_str().unwrap()).collect();
         assert_eq!(ids, vec!["ok"]);
         assert!(um(json!({"user": "0; rm -rf /"})).unwrap().get("user").is_none());
+        assert_eq!(um(json!({"user": "1000:0"})).unwrap()["user"], json!("1000:0"));
         let defs = um(json!({"defaults": {"env": [{"name": "A B"}, {"name": "OK"}]}})).unwrap();
         assert_eq!(defs["defaults"], json!({"env": [{"name": "OK"}]}));
         let ids2 = parse(&arquivo(vec![json!({"id": "../x", "image": "a/x:1", "port": 80, "compose": "apps/x/docker-compose.yml"}), app_pronto(json!({"id": "ok"}))], 1));
