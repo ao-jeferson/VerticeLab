@@ -647,14 +647,15 @@ async fn app_protection_read(State(st): State<AppState>, Path(name): Path<String
     if !clone_apps::pronto(&dir) {
         return err(StatusCode::CONFLICT, "Repositório de apps ainda não configurado.");
     }
-    let compose = clone_apps::compose_do_app(&dir, &name, "apps");
+    let trabalho = clone_apps::compose_do_app(&dir, &name, "apps");
+    let head = clone_apps::compose_do_head(&dir, &name, "apps");
     let volumes = protecao_app::volumes_do_app_catalogo(&st.catalog, &name);
     // _container_exists do Python: qualquer falha conta como "não existe".
     let em_uso = match docker::connect() {
         Ok(d) => d.inspect_container(&name, None).await.is_ok(),
         Err(_) => false,
     };
-    match protecao_app::resposta(compose.as_deref(), &name, &volumes, em_uso) {
+    match protecao_app::resposta(trabalho.as_deref(), head.as_deref(), &name, &volumes, em_uso) {
         Ok(v) => Json(v).into_response(),
         Err(msg) => err(StatusCode::NOT_FOUND, msg),
     }

@@ -17,6 +17,23 @@ pub fn pronto(dir: &Path) -> bool {
     dir.join(".git").exists()
 }
 
+/// Conteúdo do compose do app no commit HEAD do clone (git show HEAD:...), ou None se faltar.
+/// Usa o Git, não o arquivo da árvore de trabalho: o Python grava no clone antes do commit.
+pub fn compose_do_head(dir: &Path, app: &str, apps_dir: &str) -> Option<String> {
+    let caminho = format!("{apps_dir}/{app}/docker-compose.yml");
+    let saida = std::process::Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .arg("show")
+        .arg(format!("HEAD:{caminho}"))
+        .output()
+        .ok()?;
+    if !saida.status.success() {
+        return None;
+    }
+    String::from_utf8(saida.stdout).ok()
+}
+
 /// Conteúdo do docker-compose.yml de um app no clone, ou None se faltar.
 pub fn compose_do_app(dir: &Path, app: &str, apps_dir: &str) -> Option<String> {
     std::fs::read_to_string(dir.join(apps_dir).join(app).join("docker-compose.yml")).ok()
@@ -30,6 +47,28 @@ mod testes {
     fn caminho_padrao_e_o_do_python() {
         std::env::remove_var("VERTICELAB_CLONE_APPS");
         assert_eq!(caminho(), PathBuf::from("/tmp/verticelab-gitops"));
+    }
+
+    #[test]
+    fn head_difere_da_arvore_de_trabalho() {
+        let dir = std::env::temp_dir().join(format!("vl-clone-head-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("apps/meuapp")).unwrap();
+        let rodar = |args: &[&str]| {
+            assert!(std::process::Command::new("git").arg("-C").arg(&dir).args(args).status().unwrap().success());
+        };
+        rodar(&["init", "-q", "-b", "main"]);
+        rodar(&["config", "user.name", "ci"]);
+        rodar(&["config", "user.email", "ci@example.invalid"]);
+        std::fs::write(dir.join("apps/meuapp/docker-compose.yml"), "services: {a: {}}\n").unwrap();
+        rodar(&["add", "-A"]);
+        rodar(&["commit", "-q", "-m", "inicial"]);
+        // Mudança não gravada na árvore de trabalho: o HEAD não pode mudar com ela.
+        std::fs::write(dir.join("apps/meuapp/docker-compose.yml"), "services: {b: {}}\n").unwrap();
+        assert_eq!(compose_do_head(&dir, "meuapp", "apps").as_deref(), Some("services: {a: {}}\n"));
+        assert_eq!(compose_do_app(&dir, "meuapp", "apps").as_deref(), Some("services: {b: {}}\n"));
+        assert_eq!(compose_do_head(&dir, "outro", "apps"), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

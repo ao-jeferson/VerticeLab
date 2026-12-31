@@ -139,32 +139,33 @@ pub fn read_labels(labels: &[String], app_id: &str) -> Value {
 }
 
 /// Resposta de GET /api/apps/{nome}/protection (app_protection_state no Python).
-/// `compose` None é 404; `volumes` vem do catálogo (volumes_do_app); `em_uso` diz se o container existe.
-pub fn resposta(compose: Option<&str>, app_id: &str, volumes: &Value, em_uso: bool) -> Result<Value, &'static str> {
-    let compose = compose.ok_or("Este app não está no repositório de apps.")?;
-    let mut base = match routed_service(compose, app_id) {
+/// `trabalho` é o compose da árvore de trabalho (o que read() lê e o que é "publicado" no data_risk);
+/// `head` é o compose do commit HEAD (o destino do data_risk). None no trabalho é 404.
+pub fn resposta(trabalho: Option<&str>, head: Option<&str>, app_id: &str, volumes: &Value, em_uso: bool) -> Result<Value, &'static str> {
+    let trabalho = trabalho.ok_or("Este app não está no repositório de apps.")?;
+    let mut base = match routed_service(trabalho, app_id) {
         Some(labels) => read_labels(&labels, app_id),
         None => json!({"available": false, "ratelimit": false, "geoblock": false, "countries": "", "direct": false}),
     };
-    let risco = data_risk(compose, app_id, volumes, em_uso);
-    base["data_risk"] = risco;
+    let destino = head.unwrap_or(trabalho);
+    base["data_risk"] = data_risk(trabalho, destino, app_id, volumes, em_uso);
     Ok(base)
+}
+
+/// _version_risk do Python: sem volumes do catálogo não há risco; senão compara as montagens do trabalho com as do HEAD.
+fn data_risk(trabalho: &str, head: &str, app_id: &str, volumes: &Value, em_uso: bool) -> Value {
+    let caminhos: Vec<String> = volumes.as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    if caminhos.is_empty() {
+        return Value::Null;
+    }
+    let publicadas = crate::dados_risco::montagens(trabalho, app_id);
+    let do_head = crate::dados_risco::montagens(head, app_id);
+    crate::dados_risco::version_risk(&caminhos, &publicadas, &do_head, em_uso).unwrap_or(Value::Null)
 }
 
 /// Volumes do app pelo catálogo (volumes_do_app), lidos da entrada normalizada.
 pub fn volumes_do_app_catalogo(catalogo: &crate::catalog::Catalog, app_id: &str) -> Value {
     crate::recursos_app::volumes_do_app(&catalogo.entrada(app_id))
-}
-
-/// _version_risk do Python: sem volumes do catálogo não há risco; senão compara montagens publicadas com as do HEAD.
-fn data_risk(compose: &str, app_id: &str, volumes: &Value, em_uso: bool) -> Value {
-    let caminhos: Vec<String> = volumes.as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
-    if caminhos.is_empty() {
-        return Value::Null;
-    }
-    let atual = crate::dados_risco::montagens(compose, app_id);
-    let destino = atual.clone();
-    crate::dados_risco::version_risk(&caminhos, &atual, &destino, em_uso).unwrap_or(Value::Null)
 }
 
 #[cfg(test)]
