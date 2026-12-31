@@ -21,6 +21,7 @@ import http.cookiejar
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -51,7 +52,9 @@ VOLATEIS = {
     "generated_at", "checked_at", "updated_at", "finished", "started_at",
     "rx", "tx", "download", "upload",
     # Quando o dado externo foi lido e o tempo agora: muda entre chamadas.
-    "at", "feels_like", "humidity", "wind_kmh",
+    # A conversão da previsão é provada por fixture; aqui vale a forma.
+    "at", "feels_like", "humidity", "wind_kmh", "code", "is_day",
+    "max", "min", "rain",
 }
 
 
@@ -196,6 +199,14 @@ def main():
     falhou = caminhos_widgets is None
     for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
+        if not igual:
+            # Serviço externo pode virar a leitura entre as duas chamadas;
+            # divergência de verdade repete na segunda.
+            time.sleep(5)
+            igual, detalhe = compara(python, rust, caminho)
+            if igual:
+                print(f"ok   {caminho} (na segunda leitura)")
+                continue
         print(f"{'ok  ' if igual else 'FALHA'} {caminho}" + ("" if igual else f" — {detalhe}"))
         falhou = falhou or not igual
     for caminho in OBSERVADAS + args.observar:
