@@ -113,3 +113,15 @@ class RecuperacaoParidade(unittest.TestCase):
         self.assertEqual(gerador.casos_confirmacao(), CASOS["recuperacao"]["confirmacao"])
         self.assertEqual(auth.RECOVERY_TTL, CASOS["recuperacao"]["ttl"])
         self.assertEqual(auth.RECOVERY_MAX_ATTEMPTS, CASOS["recuperacao"]["max_tentativas"])
+
+
+class HttpAuthParidade(unittest.TestCase):
+    """Item 2: as respostas HTTP do app Python (TestClient) são as que o Rust de teste reproduz."""
+
+    def test_fixture_http_bate_com_o_python_atual(self):
+        sys.path.insert(0, str(RAIZ / "scripts"))
+        import gerar_auth_r11_http as gerador  # noqa: E402
+        atual = gerador.gera()
+        esperado = CASOS["http"]
+        self.assertEqual(atual["passos"], esperado["passos"])
+        self.assertEqual(atual["contador"], esperado["contador"])
