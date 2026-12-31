@@ -24,6 +24,7 @@ import totp as _totp
 AUTH_FILE = Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))
 SESSIONS_FILE = Path(os.getenv("VERTICELAB_SESSIONS_FILE", "/var/lib/verticelab/sessions.json"))
 PENDING_FILE = Path(os.getenv("VERTICELAB_PENDING_FILE", "/var/lib/verticelab/login_pendente.json"))
+FAILURES_FILE = Path(os.getenv("VERTICELAB_FAILURES_FILE", "/var/lib/verticelab/falhas_login.json"))
 SESSION_COOKIE = "vl_session"
 SESSION_TTL = 12 * 3600
 MIN_PASSWORD_LEN = 3
@@ -36,7 +37,7 @@ LOCK_MAX_FAILURES = 5
 
 _lock = threading.RLock()
 _sessions: dict[str, tuple[str, float]] = {}  # sha256(token) -> (usuário, expira em)
-_failures: dict[str, list[float]] = {}  # ip -> instantes das falhas recentes
+# Falhas de login por IP ficam em FAILURES_FILE: {ip: [instantes]}. Entre processos, o limite é um só.
 
 
 def _b64(data: bytes) -> str:
@@ -355,22 +356,50 @@ def replace_first_admin(current_username: str, current: str, username: str, pass
         _save_sessions()
 
 
+def _ler_falhas() -> dict:
+    if not FAILURES_FILE.exists():
+        return {}
+    try:
+        return json.loads(FAILURES_FILE.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return {}
+
+
+def _gravar_falhas(falhas: dict) -> None:
+    """Chamar só com arquivo_travado(FAILURES_FILE) já aberto por quem chama."""
+    FAILURES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = FAILURES_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(falhas, indent=2), encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    tmp.replace(FAILURES_FILE)
+
+
 def is_locked(ip: str) -> bool:
+    """Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela. Se a trava do arquivo não sair, fecha: bloqueado."""
     now = time.time()
-    with _lock:
-        recent = [t for t in _failures.get(ip, []) if now - t < LOCK_WINDOW]
-        _failures[ip] = recent
-        return len(recent) >= LOCK_MAX_FAILURES
+    try:
+        with _lock, arquivo_travado(FAILURES_FILE):
+            falhas = _ler_falhas()
+            recent = [t for t in falhas.get(ip, []) if now - t < LOCK_WINDOW]
+            falhas[ip] = recent
+            _gravar_falhas(falhas)
+            return len(recent) >= LOCK_MAX_FAILURES
+    except TimeoutError:
+        return True
 
 
 def register_failure(ip: str) -> None:
-    with _lock:
-        _failures.setdefault(ip, []).append(time.time())
+    with _lock, arquivo_travado(FAILURES_FILE):
+        falhas = _ler_falhas()
+        falhas.setdefault(ip, []).append(time.time())
+        _gravar_falhas(falhas)
 
 
 def clear_failures(ip: str) -> None:
-    with _lock:
-        _failures.pop(ip, None)
+    with _lock, arquivo_travado(FAILURES_FILE):
+        falhas = _ler_falhas()
+        falhas.pop(ip, None)
+        _gravar_falhas(falhas)
 
 
 # Carrega as sessões salvas ao importar o módulo (sobrevive a reinícios do container).

@@ -66,6 +66,15 @@ impl Drop for Trava {
 }
 
 /// Mesmo padrão de app/auth.py: sem papel gravado, vale administrador.
+/// Caminho de um arquivo compartilhado: variável de ambiente, ou o nome ao lado do auth.json (como no Python).
+fn arquivo_ao_lado(auth_json: &Path, variavel: &str, nome: &str) -> PathBuf {
+    std::env::var(variavel)
+        .ok()
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| auth_json.with_file_name(nome))
+}
+
 fn default_role() -> String {
     "admin".into()
 }
@@ -111,7 +120,10 @@ pub struct SessionUser {
 pub struct Auth {
     path: PathBuf,
     sessions_path: PathBuf,
-    failures: Mutex<HashMap<IpAddr, Vec<Instant>>>,
+    /// Falhas de login por IP, no arquivo compartilhado com o Python (falhas_login.json).
+    falhas: PathBuf,
+    /// Tokens de segundo fator pendentes, no arquivo compartilhado (login_pendente.json).
+    pendente: PathBuf,
     write_lock: Mutex<()>,
 }
 
@@ -214,10 +226,13 @@ fn edita_json(caminho: &Path, padrao: serde_json::Value, edita: impl FnOnce(&mut
 
 impl Auth {
     pub fn new(path: PathBuf, sessions_path: PathBuf) -> Self {
+        let falhas = arquivo_ao_lado(&path, "VERTICELAB_FAILURES_FILE", "falhas_login.json");
+        let pendente = arquivo_ao_lado(&path, "VERTICELAB_PENDING_FILE", "login_pendente.json");
         Self {
             path,
             sessions_path,
-            failures: Mutex::new(HashMap::new()),
+            falhas,
+            pendente,
             write_lock: Mutex::new(()),
         }
     }
@@ -302,15 +317,6 @@ impl Auth {
         edita_json(&self.path, serde_json::json!({ "users": {} }), edita)
     }
 
-    /// Arquivo do segundo fator pendente: VERTICELAB_PENDING_FILE, ou login_pendente.json ao lado do auth.json.
-    fn pendente_path(&self) -> PathBuf {
-        std::env::var("VERTICELAB_PENDING_FILE")
-            .ok()
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_else(|| self.path.with_file_name("login_pendente.json"))
-    }
-
     /// Consome um token de segundo fator pendente, no formato compartilhado com o Python (login_pendente.json).
     /// `valida` recebe o usuário e diz se o código bate. Igual a take_pending_login do Python: token
     /// expirado ou desconhecido não serve; acerto apaga o token; erro soma uma tentativa e a quinta apaga.
@@ -319,7 +325,7 @@ impl Auth {
         let chave = session_key(token);
         let mut devolvido = None;
         let _g = self.write_lock.lock().unwrap();
-        let _ = edita_json(&self.pendente_path(), serde_json::json!({}), |raiz| {
+        let _ = edita_json(&self.pendente, serde_json::json!({}), |raiz| {
             let Some(mapa) = raiz.as_object_mut() else { return };
             let Some(item) = mapa.get(&chave).cloned() else { return };
             let usuario = item["user"].as_str().unwrap_or_default().to_string();
@@ -383,23 +389,55 @@ impl Auth {
     }
 
     pub fn is_locked(&self, ip: IpAddr) -> bool {
-        let mut failures = self.failures.lock().unwrap();
-        let now = Instant::now();
-        let recent: Vec<Instant> = failures
-            .get(&ip)
-            .map(|v| v.iter().copied().filter(|t| now.duration_since(*t) < LOCK_WINDOW).collect())
-            .unwrap_or_default();
-        let locked = recent.len() >= LOCK_MAX_FAILURES;
-        failures.insert(ip, recent);
-        locked
+        self.bloqueado_em(ip, epoch_now())
     }
 
     pub fn register_failure(&self, ip: IpAddr) {
-        self.failures.lock().unwrap().entry(ip).or_default().push(Instant::now());
+        self.registra_em(ip, epoch_now());
     }
 
     pub fn clear_failures(&self, ip: IpAddr) {
-        self.failures.lock().unwrap().remove(&ip);
+        let _g = self.write_lock.lock().unwrap();
+        let chave = ip.to_string();
+        let _ = edita_json(&self.falhas, serde_json::json!({}), |raiz| {
+            if let Some(mapa) = raiz.as_object_mut() {
+                mapa.remove(&chave);
+            }
+        });
+    }
+
+    /// Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela. Se a trava não sair, fecha: bloqueado.
+    fn bloqueado_em(&self, ip: IpAddr, agora: f64) -> bool {
+        let _g = self.write_lock.lock().unwrap();
+        let chave = ip.to_string();
+        let janela = LOCK_WINDOW.as_secs_f64();
+        let mut bloqueado = false;
+        let gravou = edita_json(&self.falhas, serde_json::json!({}), |raiz| {
+            let Some(mapa) = raiz.as_object_mut() else { return };
+            let recentes: Vec<f64> = mapa
+                .get(&chave)
+                .and_then(|v| v.as_array())
+                .map(|v| v.iter().filter_map(|t| t.as_f64()).filter(|t| agora - t < janela).collect())
+                .unwrap_or_default();
+            bloqueado = recentes.len() >= LOCK_MAX_FAILURES;
+            mapa.insert(chave.clone(), serde_json::json!(recentes));
+        });
+        if gravou.is_err() {
+            return true;
+        }
+        bloqueado
+    }
+
+    fn registra_em(&self, ip: IpAddr, agora: f64) {
+        let _g = self.write_lock.lock().unwrap();
+        let chave = ip.to_string();
+        let _ = edita_json(&self.falhas, serde_json::json!({}), |raiz| {
+            let Some(mapa) = raiz.as_object_mut() else { return };
+            let entrada = mapa.entry(chave.clone()).or_insert_with(|| serde_json::json!([]));
+            if let Some(lista) = entrada.as_array_mut() {
+                lista.push(serde_json::json!(agora));
+            }
+        });
     }
 }
 
@@ -608,8 +646,8 @@ mod pendente_no_arquivo {
         let dir = std::env::temp_dir().join(format!("vl-pendente-{nanos}"));
         fs::create_dir_all(&dir).unwrap();
         let arquivo = dir.join("login_pendente.json");
-        let auth = Auth::new(dir.join("auth.json"), dir.join("sessions.json"));
-        std::env::set_var("VERTICELAB_PENDING_FILE", &arquivo);
+        let mut auth = Auth::new(dir.join("auth.json"), dir.join("sessions.json"));
+        auth.pendente = arquivo.clone();
 
         for caso in fixture["casos"].as_array().unwrap() {
             let nome = caso["nome"].as_str().unwrap();
@@ -630,7 +668,71 @@ mod pendente_no_arquivo {
                 n => assert_eq!(depois[&chave]["attempts"], *n, "{nome}"),
             }
         }
-        std::env::remove_var("VERTICELAB_PENDING_FILE");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+
+#[cfg(test)]
+mod falhas_no_arquivo {
+    use super::*;
+
+    /// Mesmo fixture que tests/test_falhas_r11.py lê no Python.
+    #[test]
+    fn casos_do_fixture_batem_com_o_python() {
+        let fixture: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/auth_r11_falhas.json")).unwrap(),
+        )
+        .unwrap();
+        let agora = fixture["agora"].as_f64().unwrap();
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("vl-falhas-{nanos}"));
+        fs::create_dir_all(&dir).unwrap();
+        let arquivo = dir.join("falhas_login.json");
+        let mut auth = Auth::new(dir.join("auth.json"), dir.join("sessions.json"));
+        auth.falhas = arquivo.clone();
+
+        for caso in fixture["casos"].as_array().unwrap() {
+            let nome = caso["nome"].as_str().unwrap();
+            let ip: IpAddr = caso["ip"].as_str().unwrap().parse().unwrap();
+            let antes: serde_json::Value = caso["antes"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(k, v)| {
+                    let lista: Vec<f64> = v.as_array().unwrap().iter().map(|d| agora + d.as_f64().unwrap()).collect();
+                    (k.clone(), serde_json::json!(lista))
+                })
+                .collect::<serde_json::Map<_, _>>()
+                .into();
+            fs::write(&arquivo, serde_json::to_string(&antes).unwrap()).unwrap();
+
+            let resultado = match caso["acao"].as_str().unwrap() {
+                "bloqueado" => Some(auth.bloqueado_em(ip, agora)),
+                "registra" => {
+                    auth.registra_em(ip, agora);
+                    None
+                }
+                _ => {
+                    auth.clear_failures(ip);
+                    None
+                }
+            };
+            assert_eq!(resultado, caso["devolve"].as_bool(), "{nome}");
+
+            let depois: serde_json::Value = serde_json::from_str(&fs::read_to_string(&arquivo).unwrap()).unwrap();
+            let esperado: serde_json::Value = caso["depois"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(k, v)| {
+                    let lista: Vec<f64> = v.as_array().unwrap().iter().map(|d| agora + d.as_f64().unwrap()).collect();
+                    (k.clone(), serde_json::json!(lista))
+                })
+                .collect::<serde_json::Map<_, _>>()
+                .into();
+            assert_eq!(depois, esperado, "{nome}");
+        }
         let _ = fs::remove_dir_all(&dir);
     }
 }
