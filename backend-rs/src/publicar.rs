@@ -81,3 +81,28 @@ mod tests {
         assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
     }
 }
+
+/// Pastas de dados do pedido (_data_folders): `volumes` do pedido, ou as do catálogo, ou ["/data"];
+/// as pastas do servidor escolhidas em options.host_folders ocupam o lugar delas.
+pub fn pastas_do_pedido(corpo: &Value, do_catalogo: Option<&[String]>) -> Option<Vec<String>> {
+    let volumes: Option<Vec<String>> = corpo["volumes"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect());
+    let escolhidas: Vec<String> = corpo["options"]["host_folders"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|f| f["container"].as_str().map(String::from)).collect())
+        .unwrap_or_default();
+    crate::app_dados_pastas::pastas_de_dados(volumes.as_deref(), do_catalogo, &escolhidas)
+}
+
+#[cfg(test)]
+mod pastas_tests {
+    use super::*;
+
+    #[test]
+    fn pastas_seguem_o_pedido_o_catalogo_e_as_escolhidas() {
+        let cat = vec!["/var/lib/app".to_string()];
+        assert_eq!(pastas_do_pedido(&json!({}), Some(&cat)).unwrap(), vec!["/var/lib/app"]);
+        assert_eq!(pastas_do_pedido(&json!({}), None).unwrap(), vec!["/data"]);
+        let c = json!({"volumes": ["/a", "/b"], "options": {"host_folders": [{"container": "/a/"}]}});
+        assert_eq!(pastas_do_pedido(&c, None).unwrap(), vec!["/b"]);
+    }
+}
