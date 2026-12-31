@@ -105,6 +105,7 @@ mod recursos_app;
 mod version_notes;
 mod app_options;
 mod app_problemas;
+mod app_diagnostico;
 mod apps_lista;
 mod host_redes;
 mod app_endereco;
