@@ -13,6 +13,8 @@
   import UploadDialog from '../../components/files/UploadDialog.svelte';
   import FolderRoots from '../../components/files/FolderRoots.svelte';
   import SharesPanel from '../../components/files/SharesPanel.svelte';
+  import Collapsible from '../../components/Collapsible.svelte';
+  import { countBadge, searchForcesOpen } from '../../lib/collapse.js';
 
   let roots = [], bases = [], dir = null;
   let loading = true, error = '', info = '';
@@ -235,6 +237,7 @@
           <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" disabled={bulkBusy || bulkConfirm !== String(chosen.size)} on:click={deleteChosen}><Trash2 size={14} /> Apagar escolhidos</button>
         </div>
       {/if}
+      <Collapsible id="arquivos-entradas" title="Itens da pasta" badge={countBadge(shown.length, dir.entries.length)} forceOpen={searchForcesOpen(query) || chosen.size > 0}>
       <ul class="entries" class:loading aria-busy={loading}>
         {#each shown as e (e.kind + e.name)}
           <li class:managed={manageable(e)}>
@@ -251,8 +254,10 @@
           </li>
         {/each}
       </ul>
+      </Collapsible>
       {#if dupes}
         <section class="dupes" aria-label="Arquivos iguais">
+          <Collapsible id="arquivos-duplicatas" title="Arquivos iguais" badge={countBadge(dupes.groups.length)}>
           <div class="bulk">
             <span>{dupes.total ? `${dupes.total} ${dupes.total === 1 ? 'grupo' : 'grupos'} de arquivos iguais. Dá para liberar ${formatBytes(dupes.wasted)} apagando as cópias.` : 'Nenhum arquivo igual nesta pasta.'}</span>
             {#if dupes.partial}<small class="muted">A busca parou antes do fim: a pasta tem itens demais.</small>{/if}
@@ -264,6 +269,7 @@
               <ul>{#each g.paths as p (p)}<li>{p}</li>{/each}</ul>
             </div>
           {/each}
+          </Collapsible>
         </section>
       {/if}
       {#if !dir.entries.length}<div class="vl-empty"><Folder size={22} /><p>Pasta vazia.</p></div>

@@ -19,6 +19,8 @@
   import DataWarning from '../../components/DataWarning.svelte';
   import RemoveApp from '../../components/RemoveApp.svelte';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
+  import Collapsible from '../../components/Collapsible.svelte';
+  import { countBadge, searchForcesOpen } from '../../lib/collapse.js';
   import ComposeCheck from '../../components/ComposeCheck.svelte';
   import { apps, containers } from '../../lib/live.js';
   import { nextCopyId, readFavorites, toggleFavorite, writeFavorites } from '../../lib/favorites.js';
@@ -582,7 +584,7 @@
     {/if}
     {#if loading && !list}<Loading text=${$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text=${$t('store.loadingCatalog')} />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
 
-    <h2>{$t('store.catalog')}</h2>
+    <Collapsible id="loja-catalogo" title={$t('store.catalog')} badge={list ? countBadge(shownApps.length, list.total) : ''} forceOpen={searchForcesOpen(q) || !!category || onlyFavorites}>
     {#if shownApps.length}
       <div class="st-grid">
         {#each shownApps as item (item.id)}
@@ -640,6 +642,7 @@
     {:else if list && !loading}
       <div class="st-panel vl-glass st-empty"><ShoppingBag size={22} /> {$t('store.noMatch')}</div>
     {/if}
+    </Collapsible>
   {/if}
 </section>
 

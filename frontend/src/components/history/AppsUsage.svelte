@@ -10,6 +10,8 @@
   import { PAGE_SIZES, pageSize } from '../../lib/page-size.js';
   import Loading from '../Loading.svelte';
   import PageSize from '../PageSize.svelte';
+  import Collapsible from '../Collapsible.svelte';
+  import { countBadge } from '../../lib/collapse.js';
 
   export let period;
 
@@ -35,10 +37,8 @@
 </script>
 
 <section class="card vl-glass" class:stale={data && loaded !== period}>
-  <div>
-    <h2><LayoutGrid size={16} /> Consumo por app</h2>
-    <p>Médias do período. O processador é a parte do servidor inteiro.</p>
-  </div>
+  <Collapsible id="historico-consumo" title="Consumo por app" badge={countBadge(rows.length)} hint="Médias do período. O processador é a parte do servidor inteiro.">
+    <LayoutGrid size={16} slot="icon" />
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if rows.length}
     <table>
@@ -71,6 +71,7 @@
   {:else if !error}
     <Loading text="Lendo o consumo…" />
   {/if}
+  </Collapsible>
 </section>
 
 <style>

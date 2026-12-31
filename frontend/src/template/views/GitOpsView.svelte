@@ -17,6 +17,7 @@
   import { openContainerApp } from '../../lib/open-app.js';
   import Loading from '../../components/Loading.svelte';
   import Collapsible from '../../components/Collapsible.svelte';
+  import { countBadge, searchForcesOpen } from '../../lib/collapse.js';
 
   let chosen = $gitopsApp;
   let query = '';
@@ -77,6 +78,7 @@
       <p class="muted" role="status">A lista de apps não pôde ser lida agora, mas o Início mostra {$installedApps.data.length} apps. Atualize a página ou veja os containers em Operação.</p>
     {/if}
     <input class="vl-input apps-search" type="search" placeholder="Buscar app…" aria-label="Buscar app" bind:value={query} />
+    <Collapsible id="gitops-apps" title="Apps" badge={countBadge(choices.others.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())).length, choices.others.length)} forceOpen={searchForcesOpen(query)}>
     <div class="apps-list">
       {#each choices.others.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) as a}
         {@const rt = runtimeOf(a.name)}
@@ -100,6 +102,7 @@
         </button>
       {/if}
     </div>
+    </Collapsible>
   {:else}
     <div class="app-hero vl-glass">
       <div class="hero-left">
@@ -218,10 +221,8 @@
 
     <div class="split-grid">
       <div class="panel vl-glass">
-        <div class="panel-head">
-          <h3>{$t('apps.timeline')}</h3>
-          <button type="button" class="link-btn" on:click={() => (tab = 'versoes')}>Ver histórico completo →</button>
-        </div>
+        <Collapsible id="gitops-timeline-resumo" title={$t('apps.timeline')} badge={countBadge(Math.min(5, timeline.length), timeline.length)}>
+          <button slot="actions" type="button" class="link-btn" on:click={() => (tab = 'versoes')}>Ver histórico completo →</button>
         <div class="timeline">
           {#each timeline.slice(0, 5) as item}
             <div class="tl-item">
@@ -235,9 +236,10 @@
             <p class="muted">{$t('apps.noHistory')}</p>
           {/each}
         </div>
+        </Collapsible>
       </div>
       <div class="panel vl-glass">
-        <div class="panel-head"><h3>{$t('apps.resources')}</h3><span class="panel-meta">{$t('apps.containers')}</span></div>
+        <Collapsible id="gitops-recursos" title={$t('apps.resources')} badge={countBadge(members.length)} forceOpen={members.some((c) => c.status !== 'running')}>
         <div class="res-list">
           {#each resourceGroups as group}
             <h4 class="res-group">{group.label}</h4>
@@ -251,6 +253,7 @@
             <p class="muted">Nenhum container encontrado para {selected}.</p>
           {/each}
         </div>
+        </Collapsible>
       </div>
     </div>
 
@@ -283,10 +286,7 @@
       </div>
 
       <div class="panel vl-glass">
-        <div class="panel-head">
-          <h3>{$t('apps.resources')}</h3>
-          <span class="panel-meta">{$t('apps.containers')}</span>
-        </div>
+        <Collapsible id="gitops-recursos-aba" title={$t('apps.resources')} badge={countBadge(members.length)} forceOpen={members.some((c) => c.status !== 'running')}>
         <div class="res-list">
           {#each resourceGroups as group}
             <h4 class="res-group">{group.label}</h4>
@@ -303,6 +303,7 @@
             <p class="muted">Nenhum container encontrado para {selected}.</p>
           {/each}
         </div>
+        </Collapsible>
       </div>
     </div>
     {/if}

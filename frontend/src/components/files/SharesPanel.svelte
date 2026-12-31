@@ -4,6 +4,8 @@
   import { HardDrive, Network, Plus, Trash2 } from 'lucide-svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { t } from '../../lib/i18n.js';
+  import Collapsible from '../Collapsible.svelte';
+  import { countBadge } from '../../lib/collapse.js';
 
   export let currentPath = '';
   export let onOpen = () => {};
@@ -55,7 +57,8 @@
 </script>
 
 <section class="panel vl-glass" aria-label={$t('files.units')}>
-  <h2><HardDrive size={16} /> {$t('files.units')}</h2>
+  <Collapsible id="arquivos-unidades" title={$t('files.units')} badge={countBadge(units.length)} forceOpen={!!error}>
+    <HardDrive size={16} slot="icon" />
   <p class="muted">{$t('files.units.help')}</p>
   {#if error}<p class="vl-alert vl-alert-red" role="alert">{error}</p>{/if}
   {#if info}<p class="vl-alert vl-alert-green" role="status">{info}</p>{/if}
@@ -71,8 +74,10 @@
       </li>
     {/each}
   </ul>
+  </Collapsible>
 
-  <h2><Network size={16} /> {$t('files.dockerMounts')}</h2>
+  <Collapsible id="arquivos-mounts" title={$t('files.dockerMounts')} badge={countBadge(volumes.length + mounts.length)} defaultOpen={false}>
+    <Network size={16} slot="icon" />
   <p class="muted">{$t('files.dockerMounts.help')}</p>
   <ul class="rows">
     {#each volumes as v (v.name)}
@@ -85,12 +90,11 @@
         {#if m.open_path}<button type="button" class="vl-btn vl-btn-sm" on:click={() => onOpen(m.open_path)}>{$t('files.open')}</button>{/if}</li>
     {/each}
   </ul>
+  </Collapsible>
 
-  <div class="head">
-    <h2>{$t('files.shares')}</h2>
-    <button type="button" class="vl-btn vl-btn-sm" on:click={() => { creating = !creating; form.path = currentPath; }}>
+  <Collapsible id="arquivos-compartilhamentos" title={$t('files.shares')} badge={countBadge(shares.length)} forceOpen={creating}>
+    <button slot="actions" type="button" class="vl-btn vl-btn-sm" on:click={() => { creating = !creating; form.path = currentPath; }}>
       <Plus size={14} /> {$t('files.share.new')}</button>
-  </div>
   <p class="muted">{$t('files.shares.help')}{#if samba} Samba: {samba.state}.{/if}</p>
   <ul class="rows">
     {#each shares as share (share.kind + share.name)}
@@ -130,6 +134,7 @@
       </div>
     </form>
   {/if}
+  </Collapsible>
 </section>
 
 <style>

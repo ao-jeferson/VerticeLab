@@ -7,6 +7,8 @@
   import { pageSize } from '../../lib/page-size.js';
   import Loading from '../Loading.svelte';
   import PageSize from '../PageSize.svelte';
+  import Collapsible from '../Collapsible.svelte';
+  import { countBadge, searchForcesOpen } from '../../lib/collapse.js';
 
   let size = pageSize('atividades', 20);
   let items = [];
@@ -44,14 +46,12 @@
 </script>
 
 <section class="card vl-glass">
-  <div class="head">
-    <div>
-      <h2><ListTree size={16} /> Atividades</h2>
-      <p>Ficam guardadas por 90 dias.</p>
-    </div>
-    <input class="vl-input" type="search" placeholder="Buscar app, pessoa ou ação" aria-label="Buscar nas atividades" bind:value={search} on:input={onSearch} />
-    <PageSize list="atividades" bind:value={size} onChange={() => load()} />
-  </div>
+  <Collapsible id="historico-atividades" title="Atividades" badge={countBadge(items.length)} hint="Ficam guardadas por 90 dias." forceOpen={searchForcesOpen(search)}>
+    <ListTree size={16} slot="icon" />
+    <svelte:fragment slot="actions">
+      <input class="vl-input" type="search" placeholder="Buscar app, pessoa ou ação" aria-label="Buscar nas atividades" bind:value={search} on:input={onSearch} />
+      <PageSize list="atividades" bind:value={size} onChange={() => load()} />
+    </svelte:fragment>
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <ul>
@@ -62,6 +62,7 @@
   {#if loading && !items.length}<Loading text="Lendo as atividades…" />
   {:else if !items.length && !error}<p>{search.trim() ? 'Nada encontrado para essa busca.' : 'Nenhuma atividade registrada.'}</p>{/if}
   {#if more}<button type="button" class="vl-btn vl-btn-sm" disabled={loading} on:click={() => load(true)}>Mostrar mais antigas</button>{/if}
+  </Collapsible>
 </section>
 
 <style>
