@@ -5,7 +5,7 @@
 //! simbólico em qualquer ponto é recusado. Passo 1: operação `list`.
 
 use std::ffi::{CStr, CString};
-use std::io::{BufRead, Write};
+use std::io::{BufRead, Read, Write};
 
 use serde_json::{json, Value};
 
@@ -269,12 +269,307 @@ fn lista(req: &Value) -> Result<Value, Erro> {
     Ok(json!({"entries": entradas, "truncated": truncado}))
 }
 
-fn responde(req: &Value) -> Result<(Value, Corpo), Erro> {
+
+/// Pasta-pai e nome do último pedaço do caminho.
+fn pai_e_nome(req: &Value) -> Result<(Pasta, CString), Erro> {
+    let partes = le_partes(req);
+    let (ultimo, pais) = partes.split_last().ok_or_else(|| recusado("bad_name"))?;
+    let pasta = abre_pasta(pais)?;
+    let nome = CString::new(ultimo.as_bytes()).map_err(|_| recusado("bad_name"))?;
+    Ok((pasta, nome))
+}
+
+fn stat_em(pasta: &Pasta, nome: &CString) -> Result<libc::stat, i32> {
+    let mut info: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: descritor válido; nome terminado em NUL; estrutura de retorno válida.
+    let ok = unsafe { libc::fstatat(pasta.0, nome.as_ptr(), &mut info, libc::AT_SYMLINK_NOFOLLOW) } == 0;
+    if ok { Ok(info) } else { Err(ultimo_errno()) }
+}
+
+fn tipo_do_stat(info: &libc::stat) -> u32 {
+    info.st_mode & libc::S_IFMT
+}
+
+/// Cria pasta ou arquivo vazio, com o dono da pasta-pai. Nunca substitui (como create do Python).
+fn cria(req: &Value) -> Result<(Value, Corpo), Erro> {
+    let (pasta, nome) = pai_e_nome(req)?;
+    let mut dono: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: descritor da pasta-pai válido; estrutura de retorno válida.
+    if unsafe { libc::fstat(pasta.0, &mut dono) } != 0 {
+        return Err(erro_do_sistema(ultimo_errno()));
+    }
+    if req.get("kind").and_then(Value::as_str) == Some("dir") {
+        // SAFETY: descritor e nome válidos.
+        if unsafe { libc::mkdirat(pasta.0, nome.as_ptr(), 0o755) } != 0 {
+            return Err(erro_do_sistema(ultimo_errno()));
+        }
+        // SAFETY: descritor e nome válidos; abre a pasta criada sem seguir link.
+        let fd = unsafe {
+            libc::openat(pasta.0, nome.as_ptr(), libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)
+        };
+        if fd < 0 {
+            return Err(erro_do_sistema(ultimo_errno()));
+        }
+        let novo = Pasta(fd);
+        // SAFETY: descritor aberto acima.
+        unsafe { libc::fchown(novo.0, dono.st_uid, dono.st_gid) };
+    } else {
+        // SAFETY: descritor e nome válidos; O_EXCL falha se já existir.
+        let fd = unsafe {
+            libc::openat(
+                pasta.0,
+                nome.as_ptr(),
+                libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                0o644,
+            )
+        };
+        if fd < 0 {
+            return Err(erro_do_sistema(ultimo_errno()));
+        }
+        let novo = Pasta(fd);
+        // SAFETY: descritor aberto acima.
+        unsafe { libc::fchown(novo.0, dono.st_uid, dono.st_gid) };
+    }
+    Ok((json!({}), Corpo::Nada))
+}
+
+/// Recebe o conteúdo em um arquivo temporário e troca o nome só no fim (como upload do Python).
+fn envia(req: &Value, entrada: &mut impl Read) -> Result<(Value, Corpo), Erro> {
+    let (pasta, nome) = pai_e_nome(req)?;
+    let sobrescreve = req.get("overwrite").and_then(Value::as_bool).unwrap_or(false);
+    let mut dono: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: descritor da pasta-pai válido.
+    if unsafe { libc::fstat(pasta.0, &mut dono) } != 0 {
+        return Err(erro_do_sistema(ultimo_errno()));
+    }
+    let mut modo: libc::mode_t = 0o644;
+    match stat_em(&pasta, &nome) {
+        Ok(atual) => {
+            if !sobrescreve {
+                return Err(recusado("exists"));
+            }
+            if tipo_do_stat(&atual) != libc::S_IFREG {
+                return Err(recusado("not_file"));
+            }
+            dono = atual;
+            modo = atual.st_mode & 0o7777;
+        }
+        Err(errno) if errno == libc::ENOENT => {}
+        Err(errno) => return Err(erro_do_sistema(errno)),
+    }
+    let temporario = CString::new(format!(".verticelab-{}-{}.tmp", std::process::id(), nanos()))
+        .map_err(|_| recusado("bad_name"))?;
+    // SAFETY: descritor e nome válidos; O_EXCL e O_NOFOLLOW.
+    let fd = unsafe {
+        libc::openat(
+            pasta.0,
+            temporario.as_ptr(),
+            libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+            0o600,
+        )
+    };
+    if fd < 0 {
+        return Err(erro_do_sistema(ultimo_errno()));
+    }
+    let arquivo = Pasta(fd);
+    let resultado = (|| -> Result<(), Erro> {
+        let mut falta = le_tamanho(req);
+        let mut pedaco = vec![0u8; PEDACO];
+        while falta > 0 {
+            let quer = falta.min(PEDACO as u64) as usize;
+            let n = entrada.read(&mut pedaco[..quer]).unwrap_or(0);
+            if n == 0 {
+                return Err(recusado("incomplete"));
+            }
+            escreve_tudo(arquivo.0, &pedaco[..n])?;
+            falta -= n as u64;
+        }
+        // SAFETY: descritor aberto acima.
+        unsafe {
+            libc::fchown(arquivo.0, dono.st_uid, dono.st_gid);
+            libc::fchmod(arquivo.0, modo);
+            libc::fsync(arquivo.0);
+        }
+        if sobrescreve {
+            // SAFETY: descritores e nomes válidos; rename substitui o destino.
+            if unsafe { libc::renameat(pasta.0, temporario.as_ptr(), pasta.0, nome.as_ptr()) } != 0 {
+                return Err(erro_do_sistema(ultimo_errno()));
+            }
+        } else {
+            troca_nome_sem_substituir(&pasta, &temporario, &nome)?;
+        }
+        Ok(())
+    })();
+    if resultado.is_err() {
+        // SAFETY: nome do temporário válido; apaga o que sobrou do envio.
+        unsafe { libc::unlinkat(pasta.0, temporario.as_ptr(), 0) };
+    }
+    resultado.map(|_| (json!({}), Corpo::Nada))
+}
+
+fn troca_nome_sem_substituir(pasta: &Pasta, origem: &CString, destino: &CString) -> Result<(), Erro> {
+    match stat_em(pasta, destino) {
+        Ok(_) => Err(recusado("exists")),
+        Err(errno) if errno == libc::ENOENT => {
+            // SAFETY: descritores e nomes válidos.
+            if unsafe { libc::renameat(pasta.0, origem.as_ptr(), pasta.0, destino.as_ptr()) } != 0 {
+                return Err(erro_do_sistema(ultimo_errno()));
+            }
+            Ok(())
+        }
+        Err(errno) => Err(erro_do_sistema(errno)),
+    }
+}
+
+fn escreve_tudo(fd: i32, mut dados: &[u8]) -> Result<(), Erro> {
+    while !dados.is_empty() {
+        // SAFETY: buffer válido com `dados.len()` bytes; fd aberto para escrita.
+        let n = unsafe { libc::write(fd, dados.as_ptr() as *const libc::c_void, dados.len()) };
+        if n < 0 {
+            return Err(erro_do_sistema(ultimo_errno()));
+        }
+        dados = &dados[n as usize..];
+    }
+    Ok(())
+}
+
+fn le_tamanho(req: &Value) -> u64 {
+    req.get("size").and_then(Value::as_u64).unwrap_or(0)
+}
+
+fn nanos() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0)
+}
+
+/// Apaga um item sem seguir links: link e arquivo com unlinkat, pasta recursivamente (como rmtree).
+fn apaga_arvore(pai: i32, nome: &CString) -> Result<(), i32> {
+    let mut info: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: descritor e nome válidos; estrutura de retorno válida.
+    if unsafe { libc::fstatat(pai, nome.as_ptr(), &mut info, libc::AT_SYMLINK_NOFOLLOW) } != 0 {
+        return Err(ultimo_errno());
+    }
+    if tipo_do_stat(&info) != libc::S_IFDIR {
+        // SAFETY: descritor e nome válidos.
+        return if unsafe { libc::unlinkat(pai, nome.as_ptr(), 0) } == 0 { Ok(()) } else { Err(ultimo_errno()) };
+    }
+    // SAFETY: descritor e nome válidos; abre a pasta sem seguir link.
+    let fd = unsafe {
+        libc::openat(pai, nome.as_ptr(), libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)
+    };
+    if fd < 0 {
+        return Err(ultimo_errno());
+    }
+    let pasta = Pasta(fd);
+    let filhos = nomes_da_pasta(&pasta)?;
+    for filho in filhos {
+        apaga_arvore(pasta.0, &filho)?;
+    }
+    // SAFETY: descritor e nome válidos; AT_REMOVEDIR para pasta.
+    if unsafe { libc::unlinkat(pai, nome.as_ptr(), libc::AT_REMOVEDIR) } == 0 {
+        Ok(())
+    } else {
+        Err(ultimo_errno())
+    }
+}
+
+fn nomes_da_pasta(pasta: &Pasta) -> Result<Vec<CString>, i32> {
+    // SAFETY: duplica o descritor, porque fdopendir assume a posse dele.
+    let copia = unsafe { libc::dup(pasta.0) };
+    if copia < 0 {
+        return Err(ultimo_errno());
+    }
+    // SAFETY: cópia válida; fdopendir assume a posse.
+    let dir = unsafe { libc::fdopendir(copia) };
+    if dir.is_null() {
+        let e = ultimo_errno();
+        // SAFETY: a cópia não foi assumida.
+        unsafe { libc::close(copia) };
+        return Err(e);
+    }
+    let mut nomes = Vec::new();
+    loop {
+        // SAFETY: dir é um DIR válido até closedir.
+        let item = unsafe { libc::readdir(dir) };
+        if item.is_null() {
+            break;
+        }
+        // SAFETY: d_name é terminado em NUL.
+        let bruto = unsafe { CStr::from_ptr((*item).d_name.as_ptr()) }.to_bytes();
+        if bruto == b"." || bruto == b".." {
+            continue;
+        }
+        if let Ok(c) = CString::new(bruto) {
+            nomes.push(c);
+        }
+    }
+    // SAFETY: dir aberto por fdopendir.
+    unsafe { libc::closedir(dir) };
+    Ok(nomes)
+}
+
+/// Igual a `mounted_inside` do Python: alguma montagem dentro do caminho.
+fn montado_dentro(caminho: &str) -> bool {
+    let tabela = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
+    tabela.lines().any(|linha| {
+        let Some(ponto) = linha.split_whitespace().nth(4) else { return false };
+        let ponto = desfaz_escapes(ponto);
+        ponto == caminho || ponto.starts_with(&format!("{caminho}/"))
+    })
+}
+
+/// Desfaz escapes octais do mountinfo (\040 é espaço).
+fn desfaz_escapes(texto: &str) -> String {
+    let mut saida = String::new();
+    let mut resto = texto;
+    while let Some(i) = resto.find('\\') {
+        saida.push_str(&resto[..i]);
+        let oct = resto.get(i + 1..(i + 4).min(resto.len())).unwrap_or("");
+        match u8::from_str_radix(oct, 8) {
+            Ok(b) if oct.len() == 3 => {
+                saida.push(b as char);
+                resto = &resto[i + 4..];
+            }
+            _ => {
+                saida.push('\\');
+                resto = &resto[i + 1..];
+            }
+        }
+    }
+    saida.push_str(resto);
+    saida
+}
+
+fn apaga(req: &Value) -> Result<(Value, Corpo), Erro> {
+    let (pasta, nome) = pai_e_nome(req)?;
+    let info = stat_em(&pasta, &nome).map_err(erro_do_sistema)?;
+    if tipo_do_stat(&info) != libc::S_IFDIR {
+        // SAFETY: descritor e nome válidos; um link é apagado como link.
+        if unsafe { libc::unlinkat(pasta.0, nome.as_ptr(), 0) } != 0 {
+            return Err(erro_do_sistema(ultimo_errno()));
+        }
+        return Ok((json!({}), Corpo::Nada));
+    }
+    let raiz = std::env::var("VERTICELAB_AGENTE_MONTAGEM").unwrap_or_else(|_| "/files".to_string());
+    let caminho = [raiz].iter().cloned().chain(le_partes(req)).collect::<Vec<_>>().join("/");
+    if montado_dentro(&caminho) {
+        return Err(recusado("mounted"));
+    }
+    apaga_arvore(pasta.0, &nome).map_err(erro_do_sistema)?;
+    Ok((json!({}), Corpo::Nada))
+}
+
+fn responde(req: &Value, entrada: &mut impl Read) -> Result<(Value, Corpo), Erro> {
     let op = req.get("op").and_then(Value::as_str).unwrap_or("");
     match op {
         "list" => lista(req).map(|v| (v, Corpo::Nada)),
         "read" => le_arquivo(req),
         "download" => baixa(req),
+        "create" => cria(req),
+        "upload" => envia(req, entrada),
+        "delete" => apaga(req),
         _ => Err(recusado("unknown_op")),
     }
 }
@@ -288,12 +583,15 @@ fn erro_em_json(erro: Erro) -> Value {
 
 fn main() {
     let mut linha = String::new();
-    let _ = std::io::stdin().lock().read_line(&mut linha);
+    let mut entrada = std::io::stdin().lock();
+    let _ = entrada.read_line(&mut linha);
     let mut saida = std::io::stdout().lock();
     let resultado = match serde_json::from_str::<Value>(&linha) {
-        Ok(req) => responde(&req),
+        Ok(req) => responde(&req, &mut entrada),
         Err(_) => Err(recusado("failed")),
     };
+    // Como o Python: o que sobrou do conteúdo enviado é descartado antes da resposta.
+    let _ = std::io::copy(&mut entrada, &mut std::io::sink());
     match resultado {
         Ok((cabecalho, corpo)) => {
             let _ = writeln!(saida, "{cabecalho}");
