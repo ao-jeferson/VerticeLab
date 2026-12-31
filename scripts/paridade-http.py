@@ -351,11 +351,11 @@ def confere_ntfy(python, rust):
     if (st_py, st_rs) != (200, 200):
         diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
     if json.loads(txt_py) != json.loads(txt_rs):
-        diffs.append("resposta do teste diferente")
+        diffs.append(f"resposta do teste diferente: {txt_py[:200]} x {txt_rs[:200]}")
     if recebido_py != recebido_rs:
         diffs.append("publicação recebida diferente (corpo ou cabeçalho)")
     if recebido_rs["autorizacao"] != "Bearer tk-ci-teste":
-        diffs.append("cabeçalho de autorização ausente no Rust")
+        diffs.append(f"cabeçalho de autorização ausente no Rust (resposta Python: {txt_py[:200]}; Rust: {txt_rs[:200]})")
 
     python.pede("/api/notifications/channels/ntfy", "PUT", {"topic": ""})
     st_py, txt_py = python.pede("/api/notifications/test/ntfy", "POST")
@@ -390,11 +390,11 @@ def confere_telegram(python, rust):
     if (st_py, st_rs) != (200, 200):
         diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
     if json.loads(txt_py) != json.loads(txt_rs):
-        diffs.append("resposta do teste diferente")
+        diffs.append(f"resposta do teste diferente: {txt_py[:200]} x {txt_rs[:200]}")
     if recebido_py != recebido_rs:
         diffs.append("mensagem recebida diferente (caminho, corpo ou cabeçalho)")
     if recebido_rs["caminho"] != "/bot123:TESTE-CI/sendMessage":
-        diffs.append("caminho da API do Telegram diferente do esperado")
+        diffs.append(f"caminho da API do Telegram diferente do esperado (recebido: {recebido_rs['caminho']!r}, resposta: {txt_py[:200]})")
 
     # Token vazio não apaga o salvo (segredo); o chat_id vazio é que faz faltar a configuração.
     python.pede("/api/notifications/channels/telegram", "PUT", {"chat_id": ""})
@@ -434,7 +434,7 @@ def confere_mqtt(python, rust):
     if (st_py, st_rs) != (200, 200):
         diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
     if json.loads(txt_py) != json.loads(txt_rs):
-        diffs.append("resposta do teste diferente")
+        diffs.append(f"resposta do teste diferente: {txt_py[:200]} x {txt_rs[:200]}")
     if rec_py != rec_rs or "Teste de notificação do VerticeLab." not in rec_rs:
         diffs.append(f"mensagem recebida diferente: {rec_py!r} x {rec_rs!r}")
 
