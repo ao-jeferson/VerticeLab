@@ -50,7 +50,7 @@ jobs:
           echo "VERTICELAB_CI_APPS=$d.git" >> "$GITHUB_ENV"
           echo "VERTICELAB_CI_CLONE=$d" >> "$GITHUB_ENV"
       - name: Sobe Postgres, painel Python e backend Rust
-        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-ntfy-falso verticelab-mqtt-falso
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-komodo-core verticelab-ntfy-falso verticelab-mqtt-falso
       - name: Espera o Rust responder
         run: |
           for i in $(seq 1 90); do
@@ -187,8 +187,11 @@ jobs:
             --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100 2>&1 | tee /tmp/paridade.log
           codigo=${PIPESTATUS[0]}
           # Anotação do CI com cada divergência, para ler sem abrir o log inteiro.
-          grep -E '^(FALHA|obs )' /tmp/paridade.log | while IFS= read -r linha; do
+          grep '^FALHA' /tmp/paridade.log | while IFS= read -r linha; do
             echo "::error title=Paridade HTTP::$linha"
+          done
+          grep '^obs ' /tmp/paridade.log | while IFS= read -r linha; do
+            echo "::warning title=Paridade HTTP::$linha"
           done
           set -e
           test "$codigo" = "0"
