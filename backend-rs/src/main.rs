@@ -1150,7 +1150,8 @@ async fn ws_terminal(
 
 /// POST /api/publish/preview: confere o pedido e mostra o compose, sem tocar no Git nem no Komodo.
 /// Parcial: o compose só sai quando há domínio e nenhum volume de instalação ou de dados escolhido.
-/// `faltam` lista o que ainda vem do Python (checagens de Docker, registro, aviso de dados, riscos e diferença com o Git).
+/// `faltam` lista o que ainda vem do Python (porta escolhida pela pessoa, volume escolhido e o
+/// restante de `_check_compose`); a rota segue em `pendentes` até a resposta igualar a do Python.
 async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -> Response {
     if let Err((status, detalhe)) = publicar::valida(&corpo) {
         return (status, Json(detalhe)).into_response();
@@ -1209,10 +1210,13 @@ async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -
         }
         None => Vec::new(),
     };
+    // Um cliente Docker para o aviso de dados, a conferência do compose e o registro de imagens.
+    // Sem cliente é o `_registry_client` None do Python: images [] e erro do Compose "".
+    let docker = bollard::Docker::connect_with_defaults().ok();
     // Aviso de dados (_publish_data_warning): só com container do app no Docker e compose gravado.
-    let existe = match bollard::Docker::connect_with_defaults() {
-        Ok(d) => d.inspect_container(&app, None).await.is_ok(),
-        Err(_) => false,
+    let existe = match &docker {
+        Some(d) => d.inspect_container(&app, None).await.is_ok(),
+        None => false,
     };
     let pastas_pedido = publicar::pastas_do_pedido(&corpo, do_catalogo.as_deref()).unwrap_or_default();
     let gravado = clone_apps::compose_do_app(&clone_apps::caminho(), &app, clone_apps::APPS_DIR);
@@ -1226,13 +1230,23 @@ async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -
         }
         None => Vec::new(),
     };
-    // Erros e avisos estruturais do compose (compose_check.check). O erro do Docker entra na etapa seguinte.
-    let (erros, avisos) = match compose.as_str() {
-        Some(texto) => match compose_conferencia::conferir(texto, &app, "") {
-            Some(c) => (c["errors"].clone(), c["warnings"].clone()),
-            None => (json!([]), json!([])),
-        },
-        None => (json!([]), json!([])),
+    // Conferência do compose (compose_check.check): estrutural e, só sem erro estrutural, o
+    // erro do Docker Compose (erro_do_compose). YAML inválido segue sem mensagem (é do Python),
+    // por isso as duas faltas só saem quando a conferência rodou.
+    let conferencia = match compose.as_str() {
+        Some(texto) => compose_conferencia::conferir_com_docker(docker.as_ref(), texto, &app).await,
+        None => None,
     };
-    Json(json!({"compose": compose, "changes": changes, "data_warning": aviso, "risks": riscos, "errors": erros, "warnings": avisos, "parcial": true, "faltam": faltam})).into_response()
+    let (erros, avisos, sem_erros) = match &conferencia {
+        Some(c) => {
+            faltam.retain(|f| *f != "checagem do compose pelo Docker" && *f != "imagens no registro");
+            let sem_erros = c["errors"].as_array().is_some_and(|e| e.is_empty());
+            (c["errors"].clone(), c["warnings"].clone(), sem_erros)
+        }
+        None => (json!([]), json!([]), false),
+    };
+    // Imagens no registro (compose_check.images + image_state): images [] com erro na
+    // conferência, sem compose ou sem cliente Docker, como no Python.
+    let imagens = imagens_registro::estados(docker.as_ref(), compose.as_str(), sem_erros).await;
+    Json(json!({"compose": compose, "changes": changes, "data_warning": aviso, "risks": riscos, "images": imagens, "errors": erros, "warnings": avisos, "parcial": true, "faltam": faltam})).into_response()
 }

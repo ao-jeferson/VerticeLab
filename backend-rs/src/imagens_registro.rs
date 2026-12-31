@@ -56,6 +56,34 @@ mod tests {
             assert_eq!(classifica(imagem, resultado), c["esperado"], "{}", c["nome"]);
         }
     }
+
+    #[tokio::test]
+    async fn images_zera_como_no_python() {
+        let compose = "services:\n  meuapp:\n    image: nginx:1\n    container_name: meuapp\n";
+        // Sem cliente Docker (_registry_client None): images [] mesmo sem erro.
+        assert!(estados(None, Some(compose), true).await.is_empty());
+        // Sem compose montado: images [].
+        assert!(estados(None, None, true).await.is_empty());
+        // Com erro na conferência: images [], sem consultar o registro.
+        assert!(estados(None, Some(compose), false).await.is_empty());
+    }
+}
+
+/// O `images` do preview: estado de cada imagem distinta do compose, na ordem do arquivo,
+/// no máximo 4 consultas por vez (o ThreadPoolExecutor do Python).
+/// Lista vazia nos casos em que o Python zera: sem compose montado, com erro na conferência
+/// do compose (`sem_erros` falso, inclusive YAML inválido) ou sem cliente Docker
+/// (`_registry_client` devolve None e o preview responde `images: []`).
+pub async fn estados(docker: Option<&bollard::Docker>, compose: Option<&str>, sem_erros: bool) -> Vec<Value> {
+    let (Some(docker), Some(texto)) = (docker, compose) else { return Vec::new() };
+    if !sem_erros {
+        return Vec::new();
+    }
+    let mut saida = Vec::new();
+    for lote in crate::compose_conferencia::imagens(texto).chunks(4) {
+        saida.extend(futures_util::future::join_all(lote.iter().map(|imagem| consulta(docker, imagem))).await);
+    }
+    saida
 }
 
 /// Consulta de verdade: primeiro o servidor, depois o registro (como image_state no Python).

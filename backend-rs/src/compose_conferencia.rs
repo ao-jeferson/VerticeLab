@@ -1,5 +1,5 @@
-//! Regras estruturais de compose_check.check (sem o Docker Compose, que fica para depois).
-//! Os casos saem de tests/gerar_compose_check_casos.py, que roda o Python sem o Docker.
+//! compose_check.check: regras estruturais e, sem erro estrutural, o erro do Docker Compose.
+//! Os casos estruturais saem de tests/gerar_compose_check_casos.py, que roda o Python sem o Docker.
 
 use regex::Regex;
 use serde_json::{json, Value};
@@ -129,6 +129,22 @@ pub async fn erro_do_compose(docker: &bollard::Docker, texto: &str) -> String {
     ultima.chars().take(300).collect()
 }
 
+/// compose_check.check inteiro: o Docker Compose só é chamado sem erro estrutural, como no
+/// Python (que devolve os erros estruturais antes de rodar `_compose_error`). Sem cliente
+/// Docker o erro é "" e ficam só as regras estruturais, também como no Python.
+/// None quando o YAML é inválido (a mensagem de sintaxe ainda é do Python).
+pub async fn conferir_com_docker(docker: Option<&bollard::Docker>, texto: &str, app_id: &str) -> Option<Value> {
+    let estrutural = conferir(texto, app_id, "")?;
+    if !estrutural["errors"].as_array().is_some_and(|e| e.is_empty()) {
+        return Some(estrutural);
+    }
+    let erro = match docker {
+        Some(d) => erro_do_compose(d, texto).await,
+        None => String::new(),
+    };
+    conferir(texto, app_id, &erro)
+}
+
 /// Imagens distintas dos serviços, na ordem do arquivo (images no Python).
 pub fn imagens(texto: &str) -> Vec<String> {
     let Ok(raiz) = serde_yaml_ng::from_str::<Value>(texto) else { return Vec::new() };
@@ -165,6 +181,23 @@ mod tests {
             }
         }
         assert!(falhas.is_empty(), "divergências:\n{}", falhas.join("\n"));
+    }
+
+    #[tokio::test]
+    async fn docker_so_sem_erro_estrutural_e_sem_cliente_fica_o_estrutural() {
+        // Erro estrutural (sem image): devolve o estrutural, sem precisar do Docker.
+        let ruim = "services:\n  meuapp:\n    container_name: meuapp\n";
+        let obtido = conferir_com_docker(None, ruim, "meuapp").await.unwrap();
+        assert_eq!(obtido, conferir(ruim, "meuapp", "").unwrap());
+        assert!(!obtido["errors"].as_array().unwrap().is_empty());
+        // Sem erro estrutural e sem cliente: erro do Compose é "", avisos estruturais ficam.
+        let bom = "services:\n  meuapp:\n    image: nginx:1\n    container_name: meuapp\n    volumes:\n      - dados:/data\n";
+        let obtido = conferir_com_docker(None, bom, "meuapp").await.unwrap();
+        assert_eq!(obtido, conferir(bom, "meuapp", "").unwrap());
+        assert!(obtido["errors"].as_array().unwrap().is_empty());
+        assert_eq!(obtido["warnings"].as_array().unwrap().len(), 1);
+        // YAML inválido: None, como conferir.
+        assert!(conferir_com_docker(None, "services: [", "meuapp").await.is_none());
     }
 
     #[test]
