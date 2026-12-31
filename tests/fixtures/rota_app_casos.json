@@ -1,0 +1,88 @@
+[
+  {
+    "compose": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    labels:\n      - traefik.enable=true\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n      - traefik.http.routers.meuapp.tls=true\n      - traefik.http.routers.meuapp.entrypoints=websecure\n      - traefik.http.services.meuapp.loadbalancer.server.port=8080\n",
+    "dominio": "exemplo.com",
+    "esperado": {
+      "available": true,
+      "domain": "exemplo.com",
+      "host": "meuapp.exemplo.com",
+      "subdomain": "meuapp",
+      "routes": [
+        {
+          "subdomain": "meuapp",
+          "host": "meuapp.exemplo.com",
+          "primary": true,
+          "port": 8080,
+          "https": true
+        }
+      ]
+    }
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    labels:\n      - traefik.enable=true\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n      - traefik.http.routers.meuapp.tls=true\n      - traefik.http.routers.meuapp.entrypoints=websecure\n      - traefik.http.routers.meuapp-2.rule=Host(`outro.exemplo.com`)\n      - traefik.http.services.meuapp.loadbalancer.server.port=8080\n      - traefik.http.services.meuapp.loadbalancer.server.scheme=https\n",
+    "dominio": "exemplo.com",
+    "esperado": {
+      "available": true,
+      "domain": "exemplo.com",
+      "host": "meuapp.exemplo.com",
+      "subdomain": "meuapp",
+      "routes": [
+        {
+          "subdomain": "meuapp",
+          "host": "meuapp.exemplo.com",
+          "primary": true,
+          "port": 8080,
+          "https": true
+        },
+        {
+          "subdomain": "outro",
+          "host": "outro.exemplo.com",
+          "primary": false,
+          "port": null,
+          "https": false
+        }
+      ]
+    }
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n",
+    "dominio": "exemplo.com",
+    "esperado": {
+      "available": false,
+      "domain": "exemplo.com",
+      "host": "",
+      "subdomain": "",
+      "routes": []
+    }
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    labels:\n      - traefik.enable=true\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n      - traefik.http.routers.meuapp.tls=true\n      - traefik.http.routers.meuapp.entrypoints=websecure\n      - traefik.http.services.meuapp.loadbalancer.server.port=8080\n",
+    "dominio": "",
+    "esperado": {
+      "available": false,
+      "domain": "",
+      "host": "",
+      "subdomain": "",
+      "routes": []
+    }
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    labels:\n      - traefik.enable=true\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.outro.net`)\n      - traefik.http.routers.meuapp.tls=true\n      - traefik.http.routers.meuapp.entrypoints=websecure\n      - traefik.http.services.meuapp.loadbalancer.server.port=8080\n",
+    "dominio": "exemplo.com",
+    "esperado": {
+      "available": true,
+      "domain": "exemplo.com",
+      "host": "meuapp.outro.net",
+      "subdomain": "meuapp.outro.net",
+      "routes": [
+        {
+          "subdomain": "meuapp.outro.net",
+          "host": "meuapp.outro.net",
+          "primary": true,
+          "port": 8080,
+          "https": true
+        }
+      ]
+    }
+  }
+]

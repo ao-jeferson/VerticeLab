@@ -4485,7 +4485,7 @@
     },
     "/api/apps/{app_id}/route": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nEndereço atual do app no domínio, para a tela de detalhe. available: false sem rota com domínio.",
+        "description": "**English:** Reads the app's current address on the domain. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê o endereço atual do app no domínio. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "app_route_state_api_apps__app_id__route_get",
         "parameters": [
           {
@@ -4533,7 +4533,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
         "description": "**English:** Creates or runs apps. Backend today: Python.\n\n**Português:** Cria ou executa apps. Backend hoje: Python.\n\nTroca o endereço do app no domínio: um commit e um deploy, como a proteção de acesso.",

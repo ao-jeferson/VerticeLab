@@ -41,6 +41,8 @@ OBSERVADAS = [
     "/api/apps/meuapp/protection",
     # GitOps do app (drift, commits, atividade, backup): relata sem reprovar até o CI provar a paridade.
     "/api/apps/meuapp/gitops",
+    # Endereço atual no domínio (rotas e domínio do compose): relata sem reprovar até o CI provar a paridade.
+    "/api/apps/meuapp/route",
     "/api/host/release-notes",
 ]
 

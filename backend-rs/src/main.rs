@@ -15,6 +15,8 @@ mod authelia;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
+mod app_endereco;
+mod app_route;
 mod compose_variaveis;
 mod protecao_app;
 mod commits_app;
@@ -185,6 +187,7 @@ async fn main() {
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/apps/:name/protection", get(app_protection_read))
         .route("/api/apps/:name/gitops", get(app_gitops_read))
+        .route("/api/apps/:name/route", get(app_route_read))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
@@ -747,6 +750,27 @@ async fn app_protection_read(State(st): State<AppState>, Path(name): Path<String
     match protecao_app::resposta(trabalho.as_deref(), head.as_deref(), &name, &volumes, em_uso) {
         Ok(v) => Json(v).into_response(),
         Err(msg) => err(StatusCode::NOT_FOUND, msg),
+    }
+}
+
+/// GET /api/apps/{name}/route: endereço atual do app no domínio (app_route_state).
+async fn app_route_read(State(st): State<AppState>, Path(name): Path<String>) -> Response {
+    let dir = clone_apps::caminho();
+    if !clone_apps::pronto(&dir) {
+        return err(StatusCode::CONFLICT, "Repositório de apps ainda não configurado.");
+    }
+    let trabalho = clone_apps::compose_do_app(&dir, &name, "apps");
+    let head = clone_apps::compose_do_head(&dir, &name, "apps");
+    let volumes = protecao_app::volumes_do_app_catalogo(&st.catalog, &name);
+    let em_uso = match docker::connect() {
+        Ok(d) => d.inspect_container(&name, None).await.is_ok(),
+        Err(_) => false,
+    };
+    let risco = protecao_app::risco_de_dados(trabalho.as_deref(), head.as_deref(), &name, &volumes, em_uso);
+    let dominio = env_or("DOMAIN", "seudominio.com");
+    match app_route::estado(trabalho.as_deref(), &name, &dominio, risco) {
+        Some(v) => Json(v).into_response(),
+        None => err(StatusCode::NOT_FOUND, "Este app não está no repositório de apps."),
     }
 }
 

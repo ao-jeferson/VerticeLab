@@ -152,6 +152,12 @@ pub fn resposta(trabalho: Option<&str>, head: Option<&str>, app_id: &str, volume
     Ok(base)
 }
 
+/// _version_risk do Python, para quem já tem o compose do trabalho e do HEAD.
+pub fn risco_de_dados(trabalho: Option<&str>, head: Option<&str>, app_id: &str, volumes: &Value, em_uso: bool) -> Value {
+    let Some(trabalho) = trabalho else { return Value::Null };
+    data_risk(trabalho, head.unwrap_or(trabalho), app_id, volumes, em_uso)
+}
+
 /// _version_risk do Python: sem volumes do catálogo não há risco; senão compara as montagens do trabalho com as do HEAD.
 fn data_risk(trabalho: &str, head: &str, app_id: &str, volumes: &Value, em_uso: bool) -> Value {
     let caminhos: Vec<String> = volumes.as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
