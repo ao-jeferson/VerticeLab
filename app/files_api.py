@@ -13,6 +13,11 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+import base64
+import html
+import io
+
+import file_shares
 import host_admin
 import host_files
 
@@ -220,5 +225,161 @@ def router(_require_admin: Callable, _confirm_admin: Callable) -> APIRouter:
             except host_files.FilesError as exc:
                 failed.append({"path": path, "error": str(exc)})
         return {"status": "ok", "deleted": deleted, "failed": failed}
+
+    @api.get("/units")
+    def files_units(request: Request):
+        """All host drives/mounts with capacity and usage. / Todas as unidades do servidor, com capacidade e uso."""
+        _require_admin(request)
+        return host_files.units()
+
+    @api.get("/docker-mounts")
+    def files_docker_mounts(request: Request):
+        """Docker volumes and container mounts via the socket, admin only. / Volumes e mounts do Docker pelo socket, só administrador."""
+        _require_admin(request)
+        return host_files.docker_mounts()
+
+    @api.get("/details")
+    def files_details(path: str, request: Request):
+        """Rich file/folder details. / Detalhes completos de arquivo ou pasta."""
+        _require_admin(request)
+        return host_files.details(path)
+
+    @api.get("/hash")
+    def files_hash(path: str, request: Request):
+        """SHA-256 on demand. / SHA-256 sob demanda."""
+        _require_admin(request)
+        return host_files.file_hash(path)
+
+    class ShareCreate(BaseModel):
+        password: str  # senha do administrador, para confirmar
+        name: str
+        path: str
+        kind: Literal["samba", "webdav"]
+        read_only: bool = True
+        username: str
+        share_password: str = ""
+
+    class ShareToggle(BaseModel):
+        password: str
+        name: str
+        kind: Literal["samba", "webdav"]
+        enabled: bool
+
+    class ShareDelete(BaseModel):
+        password: str
+        name: str
+        kind: Literal["samba", "webdav"]
+
+    def _share(fn, *args):
+        try:
+            return fn(*args)
+        except file_shares.ShareError as exc:
+            raise HTTPException(status_code=exc.status, detail=str(exc))
+
+    @api.get("/shares")
+    def files_shares(request: Request):
+        """Samba (LAN) and WebDAV (domain URL) shares. / Compartilhamentos Samba (rede local) e WebDAV (URL do domínio)."""
+        _require_admin(request)
+        return file_shares.list_shares()
+
+    @api.post("/shares")
+    def files_share_create(req: ShareCreate, request: Request):
+        actor = _confirm_admin(request, req.password)
+        result = _share(file_shares.create, req.name, req.path, req.kind, req.read_only, req.username, req.share_password)
+        host_admin.record(actor["username"], f"criar compartilhamento {req.kind} {req.name} de {req.path}", "aceito")
+        return result
+
+    @api.post("/shares/toggle")
+    def files_share_toggle(req: ShareToggle, request: Request):
+        actor = _confirm_admin(request, req.password)
+        result = _share(file_shares.set_enabled, req.name, req.kind, req.enabled)
+        host_admin.record(actor["username"], f"{'ligar' if req.enabled else 'desligar'} compartilhamento {req.kind} {req.name}", "aceito")
+        return result
+
+    @api.post("/shares/delete")
+    def files_share_delete(req: ShareDelete, request: Request):
+        actor = _confirm_admin(request, req.password)
+        result = _share(file_shares.delete, req.name, req.kind)
+        host_admin.record(actor["username"], f"revogar compartilhamento {req.kind} {req.name}", "aceito")
+        return result
+
+    return api
+
+
+def dav_router() -> APIRouter:
+    """Disco WebDAV em /dav/<nome>/, com usuário e senha do próprio compartilhamento.
+
+    Não usa a sessão do painel: é para montar como disco no sistema ou abrir pela
+    URL do domínio. Desligar ou revogar o compartilhamento corta o acesso na hora.
+    """
+    api = APIRouter(prefix="/dav")
+
+    def _auth(name: str, request: Request) -> dict:
+        header = request.headers.get("authorization", "")
+        if header.startswith("Basic "):
+            try:
+                user, _, password = base64.b64decode(header[6:]).decode().partition(":")
+            except (ValueError, UnicodeDecodeError):
+                user = password = ""
+            share = file_shares.authenticate(name, user, password)
+            if share:
+                return share
+        raise HTTPException(status_code=401, detail="Usuário ou senha do disco inválidos.",
+                            headers={"WWW-Authenticate": 'Basic realm="VerticeLab"'})
+
+    def _target(share: dict, rest: str) -> str:
+        path = share["path"].rstrip("/") + ("/" + rest.strip("/") if rest.strip("/") else "")
+        return str(host_files.allowed(path))
+
+    @api.api_route("/{name}", methods=["OPTIONS", "PROPFIND", "GET", "HEAD"])
+    @api.api_route("/{name}/{rest:path}", methods=["OPTIONS", "PROPFIND", "GET", "HEAD", "PUT", "DELETE", "MKCOL"])
+    async def dav(name: str, request: Request, rest: str = ""):
+        share = _auth(name, request)
+        method = request.method
+        if method == "OPTIONS":
+            return Response(status_code=200, headers={"DAV": "1", "Allow": "OPTIONS, PROPFIND, GET, HEAD, PUT, DELETE, MKCOL"})
+        target = _target(share, rest)
+        if method in ("PUT", "DELETE", "MKCOL") and share["read_only"]:
+            raise HTTPException(status_code=403, detail="Este disco é somente leitura.")
+        if method == "PROPFIND":
+            try:
+                listing = host_files.list_dir(target)
+                entries = listing["entries"]
+                is_dir = True
+            except host_files.FilesError:
+                entries, is_dir = [], False
+            base = f"/dav/{name}/" + (rest.strip("/") + "/" if rest.strip("/") else "")
+            rows = [f'<D:response><D:href>{html.escape(base)}</D:href><D:propstat><D:prop>'
+                    f'<D:displayname>{html.escape(name)}</D:displayname>'
+                    f'{"<D:resourcetype><D:collection/></D:resourcetype>" if is_dir else "<D:resourcetype/>"}</D:prop>'
+                    f'<D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>']
+            for entry in entries:
+                href = base + quote(entry["name"]) + ("/" if entry["kind"] == "dir" else "")
+                rows.append(
+                    f'<D:response><D:href>{html.escape(href)}</D:href><D:propstat><D:prop>'
+                    f'<D:displayname>{html.escape(entry["name"])}</D:displayname>'
+                    f'<D:getcontentlength>{entry["size"]}</D:getcontentlength>'
+                    f'{"<D:resourcetype><D:collection/></D:resourcetype>" if entry["kind"] == "dir" else "<D:resourcetype/>"}</D:prop>'
+                    f'<D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>')
+            body = '<?xml version="1.0" encoding="utf-8"?><D:multistatus xmlns:D="DAV:">' + "".join(rows) + "</D:multistatus>"
+            return Response(body, status_code=207, media_type="application/xml")
+        if method in ("GET", "HEAD"):
+            size, content = host_files.download(target)
+            if method == "HEAD":
+                content.close()
+                return Response(status_code=200, headers={"Content-Length": str(size)})
+            return StreamingResponse(content, media_type="application/octet-stream",
+                                     headers={"Content-Length": str(size)})
+        if method == "PUT":
+            data = await request.body()
+            if len(data) > host_files.UPLOAD_LIMIT:
+                raise HTTPException(status_code=413, detail="Arquivo grande demais.")
+            host_files.upload(target, io.BytesIO(data), len(data), overwrite=True)
+            return Response(status_code=201)
+        if method == "MKCOL":
+            host_files.create(target, "dir")
+            return Response(status_code=201)
+        host_files.delete(target)  # DELETE
+        return Response(status_code=204)
 
     return api

@@ -3281,6 +3281,7 @@ def _version_of_backup(app: str, backup: dict, actor: str) -> str:
 
 app.include_router(backup_api.router(_require_admin, _confirm_admin, _version_of_backup))
 app.include_router(files_api.router(_require_admin, _confirm_admin))
+app.include_router(files_api.dav_router())
 
 
 class _AppsGit:
