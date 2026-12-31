@@ -7,6 +7,7 @@
 """
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -124,14 +125,61 @@ def _load_sessions() -> dict[str, tuple[str, float]]:
     return loaded
 
 
+# Chaves de sessão que este processo já viu no arquivo. Serve para saber, ao gravar, se uma chave some do
+# arquivo por obra de outro processo (logout pelo Rust) ou se é nova (criada pelo Rust e ainda não lida).
+_known_sessions: set[str] = set()
+
+
+LOCK_TIMEOUT = 5.0   # segundos esperando a trava de outro processo
+LOCK_STALE = 30.0    # trava com mais que isso de idade foi deixada por processo morto
+
+
+@contextlib.contextmanager
+def arquivo_travado(caminho: Path):
+    """Trava entre processos por criação exclusiva de <arquivo>.lock. Quem não consegue em LOCK_TIMEOUT
+    recebe TimeoutError (um OSError: o chamador já trata). Trava velha, de processo morto, é removida."""
+    trava = caminho.with_name(caminho.name + ".lock")
+    trava.parent.mkdir(parents=True, exist_ok=True)
+    inicio = time.time()
+    while True:
+        try:
+            fd = os.open(trava, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            break
+        except FileExistsError:
+            try:
+                if time.time() - trava.stat().st_mtime > LOCK_STALE:
+                    trava.unlink(missing_ok=True)
+                    continue
+            except OSError:
+                continue
+            if time.time() - inicio > LOCK_TIMEOUT:
+                raise TimeoutError(f"arquivo travado: {caminho.name}")
+            time.sleep(0.01)
+    try:
+        os.close(fd)
+        yield
+    finally:
+        trava.unlink(missing_ok=True)
+
+
 def _save_sessions() -> None:
     """Grava as sessões de forma atômica, com permissão 600. Chamar sob _lock."""
     try:
-        SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = SESSIONS_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(_sessions), encoding="utf-8")
-        os.chmod(tmp, 0o600)
-        tmp.replace(SESSIONS_FILE)
+        with arquivo_travado(SESSIONS_FILE):
+            disco = _load_sessions()
+            for key, item in disco.items():
+                if key not in _known_sessions and key not in _sessions:
+                    _sessions[key] = item
+            for key in list(_known_sessions):
+                if key not in disco:
+                    _sessions.pop(key, None)
+            SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = SESSIONS_FILE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(_sessions), encoding="utf-8")
+            os.chmod(tmp, 0o600)
+            tmp.replace(SESSIONS_FILE)
+            _known_sessions.clear()
+            _known_sessions.update(_sessions)
     except OSError:
         # Sem escrita o login continua valendo em memória; só não sobrevive a reinício.
         pass
