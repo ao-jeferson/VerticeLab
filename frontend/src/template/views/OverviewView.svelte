@@ -570,6 +570,8 @@
   .panel {
     border: 1px solid var(--vl-border); border-radius: 9px;
     background: var(--vl-surface); box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+    backdrop-filter: blur(var(--vl-blur));
+    -webkit-backdrop-filter: blur(var(--vl-blur));
   }
   .page-head {
     display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap;

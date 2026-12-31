@@ -1,5 +1,5 @@
 <script>
-  import { AlertTriangle, Server, Thermometer, Container, Rocket, Shield, Clock, RotateCcw, ChevronRight, Fan } from 'lucide-svelte';
+  import { AlertTriangle, Server, Thermometer, Container, Rocket, Shield, Clock, RotateCcw, ChevronRight, Fan, Eye, EyeOff } from 'lucide-svelte';
   import { alerts as alertStore, system, containers, history, installedApps, network, backups, smart } from '../../lib/live.js';
   import { formatUptime } from '../../lib/host.js';
   import { hostDetail, openAppPanel } from '../store.js';
@@ -17,6 +17,9 @@
   import { countBadge, searchForcesOpen } from '../../lib/collapse.js';
   import { apiPost } from '../../lib/api.js';
   import { groupAlerts } from '../../lib/alerts.js';
+  import { classifyContainers } from '../../lib/accessories.js';
+  import { prefs, toggleHidden } from '../../lib/prefs.js';
+  import { t } from '../../lib/i18n.js';
 
   // Tudo vem de APIs reais: /api/system, /api/containers, /api/alerts, /api/history, /api/network e /api/backups.
   // Ainda é um host só: o layout de vários hosts entra quando a API listar mais de um.
@@ -27,7 +30,19 @@
   $: list = $containers.data?.containers ?? [];
   // A busca filtra só a lista de containers; a imagem aparece apenas quando é diferente do nome.
   let containerQuery = '';
-  $: otherRows = (platform.others ?? []).filter((c) => c.name.toLowerCase().includes(containerQuery.trim().toLowerCase()));
+  // [C15] Acessórios agrupados à parte, com o pai nomeado; [C16] escondidos fora
+  // da lista, com contador para revelar. Buscar pelo nome revela os dois.
+  let showHidden = false;
+  let lastHidden = null;
+  $: classified = classifyContainers(list);
+  $: annotated = (platform.others ?? []).map((c) => ({ ...c, ...(classified.get(c.name) ?? {}) }));
+  $: searching = containerQuery.trim().length > 0;
+  $: matches = annotated.filter((c) => c.name.toLowerCase().includes(containerQuery.trim().toLowerCase()));
+  $: hiddenRows = matches.filter((c) => $prefs.hidden.includes(`c:${c.name}`));
+  $: visibleRows = matches.filter((c) => searching || showHidden || !$prefs.hidden.includes(`c:${c.name}`));
+  $: otherRows = visibleRows.filter((c) => searching || !c.accessory);
+  $: accessoryRows = searching ? [] : visibleRows.filter((c) => c.accessory);
+  function hideContainer(c) { toggleHidden(`c:${c.name}`); lastHidden = c.name; }
   const imageDiffers = (c) => (c.image ?? '').split(':')[0] !== c.name;
   $: platform = splitPlatform(list);
   $: running = list.filter((c) => c.status === 'running').length;
@@ -193,23 +208,60 @@
                 </svelte:fragment>
               </PlatformStack>
             {/if}
+            {#if hiddenRows.length && !searching}
+              <button type="button" class="vl-btn vl-btn-sm" aria-pressed={showHidden} on:click={() => (showHidden = !showHidden)}>{$t('grid.hiddenApps')} ({hiddenRows.length})</button>
+            {/if}
+            {#if lastHidden}
+              <p class="undo-bar" role="status"><strong>{lastHidden}</strong> {$t('grid.hiddenMsg')}
+                <button type="button" class="vl-btn vl-btn-sm" on:click={() => { toggleHidden(`c:${lastHidden}`); lastHidden = null; }}>{$t('grid.undo')}</button>
+                <button type="button" class="vl-btn vl-btn-sm" on:click={() => (lastHidden = null)}>OK</button>
+              </p>
+            {/if}
             {#each otherRows as c}
               <div class="deploy-row">
                 <button type="button" class="deploy-item open-app" title={`Detalhes e controles de ${c.name}`} on:click={() => openContainer(c.name)}>
                   <span class="c-icon"><SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={26} /></span>
                   <div class="c-who">
                     <strong>{c.name}</strong>
+                    {#if c.accessory}<div class="d-host">{c.parent ? `${$t('app.accessoryOf')} ${c.parent}` : $t('app.accessory')}</div>{/if}
                     {#if imageDiffers(c)}<div class="d-host">{c.image}{c.project && c.project !== c.name ? ` · ${c.project}` : ''}</div>{/if}
                   </div>
                   <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
                     {statusLabel(c.status)}
                   </span>
                 </button>
+                {#if $prefs.hidden.includes(`c:${c.name}`)}
+                  <button type="button" class="vl-icon-btn" aria-label={`${$t('grid.show')} ${c.name}`} title={$t('grid.show')} on:click={() => toggleHidden(`c:${c.name}`)}><Eye size={15} /></button>
+                {:else}
+                  <button type="button" class="vl-icon-btn" aria-label={`${$t('grid.hide')} ${c.name}`} title={$t('grid.hide')} on:click={() => hideContainer(c)}><EyeOff size={15} /></button>
+                {/if}
                 <ContainerShortcuts name={c.name} />
               </div>
             {:else}
               {#if $containers.loading}<Loading text="Carregando containers…" />{:else if !platform.stack}<p class="muted">{$containers.data?.error ? `Docker indisponível: ${$containers.data.error}` : 'Nenhum container.'}</p>{/if}
             {/each}
+            {#if accessoryRows.length}
+              <Collapsible id="operacao-acessorios" title={$t('grid.accessories')} badge={String(accessoryRows.length)} defaultOpen={false}>
+                {#each accessoryRows as c}
+                  <div class="deploy-row accessory-row">
+                    <button type="button" class="deploy-item open-app" title={`Detalhes e controles de ${c.name}`} on:click={() => openContainer(c.name)}>
+                      <span class="c-icon"><SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={26} /></span>
+                      <div class="c-who">
+                        <strong>{c.name}</strong>
+                        <div class="d-host">{c.parent ? `${$t('app.accessoryOf')} ${c.parent}` : $t('app.accessory')}{imageDiffers(c) ? ` · ${c.image}` : ''}</div>
+                      </div>
+                      <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>{statusLabel(c.status)}</span>
+                    </button>
+                    {#if $prefs.hidden.includes(`c:${c.name}`)}
+                      <button type="button" class="vl-icon-btn" aria-label={`${$t('grid.show')} ${c.name}`} title={$t('grid.show')} on:click={() => toggleHidden(`c:${c.name}`)}><Eye size={15} /></button>
+                    {:else}
+                      <button type="button" class="vl-icon-btn" aria-label={`${$t('grid.hide')} ${c.name}`} title={$t('grid.hide')} on:click={() => hideContainer(c)}><EyeOff size={15} /></button>
+                    {/if}
+                    <ContainerShortcuts name={c.name} />
+                  </div>
+                {/each}
+              </Collapsible>
+            {/if}
           </div>
           </Collapsible>
         </div>
@@ -369,6 +421,8 @@
   .deploy-item { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
   .deploy-item > div { min-width: 0; flex: 1; overflow-wrap: break-word; word-break: normal; }
   .op-search { margin: 8px 0; }
+  .undo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+  .accessory-row { opacity: .92; }
   :global(.collapsible .head) .op-search { margin: 0; max-width: 220px; }
   .open-app { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .open-app:hover { background: var(--vl-surface-hover); }
