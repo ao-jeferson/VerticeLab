@@ -1079,15 +1079,34 @@ async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -
     let dominio = domain_env();
     let mut faltam: Vec<&str> = vec!["checagem de portas do host", "checagem do compose pelo Docker", "imagens no registro", "aviso de dados", "riscos", "diferença com o compose do Git"];
     let sem_volume = corpo["install_volume"].as_str().unwrap_or("").is_empty() && corpo["data_volume"].is_null();
-    let compose = if dominio.is_empty() || !sem_volume {
-        if dominio.is_empty() {
-            faltam.insert(0, "porta do host sem domínio");
-        } else {
-            faltam.insert(0, "volume de instalação ou de dados escolhido");
+    let porta_host = if dominio.is_empty() {
+        let clone = clone_apps::caminho();
+        let composes = portas_host::composes_do_clone(&clone.join(clone_apps::APPS_DIR));
+        let escutando = portas_host::le_escutando();
+        let (usadas, proprias) = portas_host::em_uso(&composes, &app, &escutando);
+        let extra: std::collections::BTreeSet<i64> = corpo["options"]["ports"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|p| p["host"].as_i64()).collect())
+            .unwrap_or_default();
+        let porta = corpo["port"].as_i64().unwrap_or(80);
+        let host_port = corpo["options"]["host_port"].as_i64();
+        match portas_host::porta_do_app(porta, host_port, &usadas, &proprias, &extra) {
+            Some(p) => Some(p),
+            None => {
+                return (StatusCode::CONFLICT, Json(json!({"detail": "Não há porta livre no servidor para este app."}))).into_response();
+            }
         }
+    } else {
+        None
+    };
+    if porta_host.is_some() {
+        faltam.retain(|f| *f != "checagem de portas do host");
+    }
+    let compose = if !sem_volume || (dominio.is_empty() && porta_host.is_none()) {
+        faltam.insert(0, "volume de instalação ou de dados escolhido");
         Value::Null
     } else {
-        match publicar::compose_do_pedido(&corpo, do_catalogo.as_deref(), &dominio, direta, None, app_dados_pastas::RAIZ_STACKS) {
+        match publicar::compose_do_pedido(&corpo, do_catalogo.as_deref(), &dominio, direta, porta_host, app_dados_pastas::RAIZ_STACKS) {
             Some(texto) => json!(texto),
             None => Value::Null,
         }

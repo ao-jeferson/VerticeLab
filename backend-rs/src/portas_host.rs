@@ -103,3 +103,58 @@ mod tests {
         }
     }
 }
+
+/// Portas TCP em LISTEN no /proc/net (tcp e tcp6), como host_net.listening_ports() do Python.
+/// Estado 0A é LISTEN; a porta é o hex depois de ":" no endereço local.
+pub fn escutando_do_proc(tcp: &str, tcp6: &str) -> BTreeSet<i64> {
+    let mut portas = BTreeSet::new();
+    for texto in [tcp, tcp6] {
+        for linha in texto.lines().skip(1) {
+            let campos: Vec<&str> = linha.split_whitespace().collect();
+            if campos.len() > 3 && campos[3] == "0A" {
+                if let Some(hex) = campos[1].rsplit(':').next() {
+                    if let Ok(p) = i64::from_str_radix(hex, 16) {
+                        portas.insert(p);
+                    }
+                }
+            }
+        }
+    }
+    portas
+}
+
+/// Lê /proc/net do host (HOST_PROC, padrão /proc). Sem leitura, nada aparece como ocupado.
+pub fn le_escutando() -> BTreeSet<i64> {
+    let raiz = std::env::var("HOST_PROC").unwrap_or_else(|_| "/proc".into());
+    let tcp = std::fs::read_to_string(format!("{raiz}/net/tcp")).unwrap_or_default();
+    let tcp6 = std::fs::read_to_string(format!("{raiz}/net/tcp6")).unwrap_or_default();
+    escutando_do_proc(&tcp, &tcp6)
+}
+
+#[cfg(test)]
+mod escuta_tests {
+    use super::*;
+
+    #[test]
+    fn so_listen_conta() {
+        let tcp = "  sl  local_address rem_address   st\n   0: 00000000:0050 00000000:0000 0A 0\n   1: 0100007F:1F90 0100007F:9999 01 0\n";
+        let tcp6 = "  sl  local_address rem_address   st\n   0: 00000000000000000000000000000000:01BB 00000000000000000000000000000000:0000 0A 0\n";
+        let p = escutando_do_proc(tcp, tcp6);
+        assert_eq!(p.iter().copied().collect::<Vec<_>>(), vec![80, 443]);
+    }
+}
+
+/// Composes dos outros apps no clone: (pasta, texto), como o glob de _host_ports_in_use no Python.
+pub fn composes_do_clone(apps_dir: &std::path::Path) -> Vec<(String, String)> {
+    let Ok(entradas) = std::fs::read_dir(apps_dir) else { return Vec::new() };
+    let mut saida: Vec<(String, String)> = entradas
+        .flatten()
+        .filter_map(|e| {
+            let pasta = e.file_name().to_string_lossy().to_string();
+            let texto = std::fs::read_to_string(e.path().join("docker-compose.yml")).ok()?;
+            Some((pasta, texto))
+        })
+        .collect();
+    saida.sort();
+    saida
+}
