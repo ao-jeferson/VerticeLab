@@ -47,7 +47,7 @@ fn verdadeiro(v: Option<&Value>) -> bool {
 }
 
 /// _path: sem espaços nas pontas e sem barra final; "/" se vazio.
-fn caminho(p: &str) -> String {
+pub(crate) fn caminho(p: &str) -> String {
     let t = p.trim().trim_end_matches('/');
     if t.is_empty() { "/".into() } else { t.into() }
 }
@@ -355,7 +355,7 @@ pub fn shlex_split(texto: &str) -> Option<Vec<String>> {
     Some(tokens)
 }
 
-fn shlex_valido(texto: &str) -> bool {
+pub(crate) fn shlex_valido(texto: &str) -> bool {
     shlex_split(texto).is_some()
 }
 
