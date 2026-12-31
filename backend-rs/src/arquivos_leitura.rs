@@ -177,15 +177,96 @@ pub fn erro_do_agente(codigo: &str) -> (u16, String) {
         "no_space" => (507, "Não há espaço no disco. O arquivo não foi alterado."),
         "bad_name" => (400, "Nome longo demais."),
         "mounted" => (409, "Há um disco ou uma pasta montada neste item. Desmonte no servidor antes."),
+        "too_big" => (413, "O editor abre arquivos de até 1 MB."),
+        "binary" => (415, "Este arquivo não é de texto."),
+        "not_image" => (415, "Este arquivo não é uma imagem JPG, PNG, GIF ou WebP."),
         "timeout" => (504, "O servidor não respondeu a tempo. Um disco de rede pode estar fora do ar."),
         _ => (502, "O servidor não concluiu a operação. Veja os logs do verticelab-ui."),
     };
     (status, texto.to_string())
 }
 
+/// Mesmo limite do editor em app/host_files.py (EDIT_LIMIT) e da prévia de imagem (PREVIEW_LIMIT).
+pub const EDIT_LIMIT: usize = 1024 * 1024;
+pub const PREVIEW_LIMIT: usize = 20 * 1024 * 1024;
+
+/// Texto de um arquivo lido pelo agente. Igual a read_text: tamanho tem de bater, UTF-8 e sem NUL.
+pub fn conteudo_texto(cabecalho: &Value, corpo: &[u8], alvo: &str) -> Result<Value, String> {
+    if let Some(erro) = cabecalho.get("error").and_then(Value::as_str) {
+        return Err(erro.to_string());
+    }
+    if cabecalho["size"].as_u64() != Some(corpo.len() as u64) {
+        return Err("failed".to_string());
+    }
+    let texto = std::str::from_utf8(corpo).map_err(|_| "binary".to_string())?;
+    if texto.contains('\0') {
+        return Err("binary".to_string());
+    }
+    Ok(json!({
+        "path": alvo,
+        "content": texto,
+        "size": cabecalho["size"],
+        "mtime": cabecalho["mtime"],
+        "version": cabecalho["version"],
+    }))
+}
+
+/// Tipo de imagem pelo conteúdo, como host_files.image. SVG não entra: abre como texto.
+pub fn tipo_imagem(dados: &[u8]) -> Option<&'static str> {
+    if dados.starts_with(b"\xff\xd8\xff") {
+        return Some("image/jpeg");
+    }
+    if dados.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Some("image/png");
+    }
+    if dados.starts_with(b"GIF87a") || dados.starts_with(b"GIF89a") {
+        return Some("image/gif");
+    }
+    if dados.len() >= 12 && &dados[..4] == b"RIFF" && &dados[8..12] == b"WEBP" {
+        return Some("image/webp");
+    }
+    None
+}
+
+/// Lê o conteúdo de um arquivo pelo auxiliar, com o limite do editor.
+pub async fn le_texto(docker: &Docker, imagem: &str, alvo: &str) -> Result<Value, String> {
+    let montagem = pasta_montada(alvo).ok_or_else(|| "caminho sem pasta de primeiro nível".to_string())?;
+    let pedido = json!({ "op": "read", "parts": partes_do_caminho(alvo), "limit": EDIT_LIMIT });
+    let (cabecalho, corpo) =
+        auxiliar_host::troca_leitura(docker, imagem, &montagem, &pedido, Duration::from_secs(30)).await?;
+    conteudo_texto(&cabecalho, &corpo, alvo)
+}
+
 #[cfg(test)]
 mod regras_de_resposta {
     use super::*;
+
+    #[test]
+    fn texto_so_com_tamanho_certo_utf8_e_sem_nul() {
+        let cab = json!({"size": 3, "mtime": 1, "version": "v"});
+        assert_eq!(conteudo_texto(&cab, b"abc", "/srv/stacks/a").unwrap()["content"], "abc");
+        assert_eq!(conteudo_texto(&cab, b"ab", "/x").unwrap_err(), "failed");
+        let bin = json!({"size": 2, "mtime": 1, "version": "v"});
+        assert_eq!(conteudo_texto(&bin, &[0xff, 0xfe], "/x").unwrap_err(), "binary");
+        assert_eq!(conteudo_texto(&json!({"size": 2}), b"a\0", "/x").unwrap_err(), "binary");
+        assert_eq!(conteudo_texto(&json!({"error": "too_big"}), b"", "/x").unwrap_err(), "too_big");
+    }
+
+    #[test]
+    fn tipo_de_imagem_pelo_conteudo() {
+        assert_eq!(tipo_imagem(b"\x89PNG\r\n\x1a\nresto"), Some("image/png"));
+        assert_eq!(tipo_imagem(b"\xff\xd8\xffx"), Some("image/jpeg"));
+        assert_eq!(tipo_imagem(b"GIF89a.."), Some("image/gif"));
+        assert_eq!(tipo_imagem(b"RIFF\0\0\0\0WEBPVP8 "), Some("image/webp"));
+        assert_eq!(tipo_imagem(b"<svg onload=x>"), None);
+    }
+
+    #[test]
+    fn erro_de_conteudo_tem_status_do_python() {
+        assert_eq!(erro_do_agente("too_big").0, 413);
+        assert_eq!(erro_do_agente("binary").0, 415);
+        assert_eq!(erro_do_agente("not_image").0, 415);
+    }
 
     #[test]
     fn recusa_de_regra_tem_o_codigo_do_python() {
