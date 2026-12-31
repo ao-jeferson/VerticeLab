@@ -140,6 +140,41 @@ mod docker_tests {
 
     #[tokio::test]
     #[ignore]
+    async fn cliente_que_desconecta_derruba_o_auxiliar() {
+        let docker = Docker::connect_with_defaults().unwrap();
+        let imagem = auxiliar_host::imagem_do_painel(&docker).await.unwrap();
+        let base = pasta_de_teste();
+        std::fs::write(base.join("app/grande.bin"), vec![7u8; 8 * 1024 * 1024]).unwrap();
+        let montagem = base.to_string_lossy().to_string();
+        let pedido = json!({ "op": "download", "parts": ["app", "grande.bin"] });
+        let mut fluxo = auxiliar_host::troca_leitura_fluxo(docker.clone(), imagem, montagem, pedido, Duration::from_secs(60))
+            .await
+            .unwrap();
+        assert_eq!(fluxo.cabecalho["size"], 8 * 1024 * 1024);
+        let primeiro = fluxo.corpo.recv().await;
+        assert!(matches!(primeiro, Some(Ok(_))));
+        // O cliente vai embora no meio: o canal fecha e o auxiliar tem de sumir.
+        drop(fluxo);
+        let mut sobrou = true;
+        for _ in 0..40 {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            let mut filtro = std::collections::HashMap::new();
+            filtro.insert("name", vec!["verticelab-aux-"]);
+            let lista = docker
+                .list_containers(Some(bollard::container::ListContainersOptions { all: true, filters: filtro, ..Default::default() }))
+                .await
+                .unwrap();
+            if lista.is_empty() {
+                sobrou = false;
+                break;
+            }
+        }
+        assert!(!sobrou, "o auxiliar do download continuou depois que o cliente saiu");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[tokio::test]
+    #[ignore]
     async fn listagem_real_marca_protegido_e_recusa_link() {
         let docker = Docker::connect_with_defaults().unwrap();
         let imagem = auxiliar_host::imagem_do_painel(&docker).await.unwrap();

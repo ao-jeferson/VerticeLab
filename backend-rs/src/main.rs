@@ -1015,6 +1015,9 @@ async fn files_download(State(st): State<AppState>, req: Request) -> Response {
         Ok(f) => f,
         Err(e) => return erro_do(e),
     };
+    if let Some(codigo) = fluxo.cabecalho.get("error").and_then(|v| v.as_str()) {
+        return erro_do(codigo.to_string());
+    }
     let tamanho = fluxo.cabecalho["size"].as_u64().unwrap_or(0);
     let nome = alvo.as_str().rsplit('/').next().unwrap_or("").to_string();
     let corpo = futures_util::stream::unfold(fluxo.corpo, |mut rx| async move {
