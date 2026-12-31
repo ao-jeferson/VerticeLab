@@ -124,14 +124,32 @@ def _load_sessions() -> dict[str, tuple[str, float]]:
     return loaded
 
 
+# Chaves de sessão que este processo já viu no arquivo. Serve para saber, ao gravar, se uma chave some do
+# arquivo por obra de outro processo (logout pelo Rust) ou se é nova (criada pelo Rust e ainda não lida).
+_known_sessions: set[str] = set()
+
+
 def _save_sessions() -> None:
-    """Grava as sessões de forma atômica, com permissão 600. Chamar sob _lock."""
+    """Grava as sessões de forma atômica, com permissão 600. Chamar sob _lock.
+
+    Mescla com o arquivo antes de gravar: sessão nova de outro processo entra na memória; sessão que este
+    processo já conhecia e não está mais no arquivo sai da memória (foi encerrada por outro processo).
+    """
     try:
+        disco = _load_sessions()
+        for key, item in disco.items():
+            if key not in _known_sessions and key not in _sessions:
+                _sessions[key] = item
+        for key in list(_known_sessions):
+            if key not in disco:
+                _sessions.pop(key, None)
         SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
         tmp = SESSIONS_FILE.with_suffix(".tmp")
         tmp.write_text(json.dumps(_sessions), encoding="utf-8")
         os.chmod(tmp, 0o600)
         tmp.replace(SESSIONS_FILE)
+        _known_sessions.clear()
+        _known_sessions.update(_sessions)
     except OSError:
         # Sem escrita o login continua valendo em memória; só não sobrevive a reinício.
         pass
@@ -172,7 +190,12 @@ def user_from_token(token: Optional[str]) -> Optional[dict]:
     with _lock:
         item = _sessions.get(_key(token))
         if not item:
-            return None
+            # Sessão criada por outro processo (o Rust, em extinção do Python): lê o arquivo uma vez.
+            item = _load_sessions().get(_key(token))
+            if not item:
+                return None
+            _sessions[_key(token)] = item
+            _known_sessions.add(_key(token))
         username, expires = item
         if time.time() >= expires:
             _sessions.pop(_key(token), None)
@@ -316,6 +339,7 @@ def clear_failures(ip: str) -> None:
 
 # Carrega as sessões salvas ao importar o módulo (sobrevive a reinícios do container).
 _sessions.update(_load_sessions())
+_known_sessions.update(_sessions)
 
 
 SUPPORTED_LANGUAGES = {"en": "English", "pt-BR": "Português (Brasil)", "es": "Español"}
