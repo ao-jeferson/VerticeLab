@@ -210,8 +210,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/env` | Env List | Python (porte Rust aguardando paridade) |
-| GET | `/api/env/history` | Env History | Python (porte Rust aguardando paridade) |
-| GET | `/api/env/history/compare` | Env History Compare | Python (porte Rust aguardando paridade) |
+| GET | `/api/env/history` | Env History | Rust (paridade provada) |
+| GET | `/api/env/history/compare` | Env History Compare | Rust (paridade provada) |
 | POST | `/api/env/history/{direction}` | Env History Move | Python |
 | POST | `/api/env/recreate` | Env Recreate | Python |
 | PUT | `/api/env/{key}` | Env Update | Python |

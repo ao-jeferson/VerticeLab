@@ -210,8 +210,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/env` | Env List | Python (Rust port pending parity) |
-| GET | `/api/env/history` | Env History | Python (Rust port pending parity) |
-| GET | `/api/env/history/compare` | Env History Compare | Python (Rust port pending parity) |
+| GET | `/api/env/history` | Env History | Rust (parity proven) |
+| GET | `/api/env/history/compare` | Env History Compare | Rust (parity proven) |
 | POST | `/api/env/history/{direction}` | Env History Move | Python |
 | POST | `/api/env/recreate` | Env Recreate | Python |
 | PUT | `/api/env/{key}` | Env Update | Python |
