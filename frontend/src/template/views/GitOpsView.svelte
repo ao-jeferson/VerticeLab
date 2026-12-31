@@ -12,7 +12,7 @@
   import AppVersions from '../../components/AppVersions.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
   import RemoveApp from '../../components/RemoveApp.svelte';
-  import { appOfContainer, statusLabel } from '../../lib/apps.js';
+  import { STATES, appOfContainer, statusLabel } from '../../lib/apps.js';
   import { openAppPanel } from '../store.js';
   import { openContainerApp } from '../../lib/open-app.js';
   import Loading from '../../components/Loading.svelte';
@@ -48,6 +48,10 @@
   $: members = d?.containers ?? (runtime ? [{ ...runtime, role: 'app' }] : []);
   $: resourceGroups = ROLES.map(([role, label]) => ({ label, items: members.filter((c) => c.role === role) })).filter((g) => g.items.length);
   $: panelApp = ($installedApps.data ?? []).find((a) => a.id === selected) ?? appOfContainer($installedApps.data ?? [], selected);
+  // Lista enriquecida ([C13]): ícone, estado e domínio vêm dos apps instalados;
+  // "com/sem repositório" vira detalhe secundário, não a única informação.
+  const runtimeOf = (name) => ($installedApps.data ?? []).find((a) => a.id === name)
+    ?? appOfContainer($installedApps.data ?? [], name);
   let removedMsg = '', removedTone = 'ok';
   // Detalhe em três abas: Visão geral, Versões e Recursos. A ação perigosa fica na aba própria.
   let tab = 'visao', lastSelected = null;
@@ -74,15 +78,25 @@
     <input class="vl-input apps-search" type="search" placeholder="Buscar app…" aria-label="Buscar app" bind:value={query} />
     <div class="apps-list">
       {#each choices.others.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) as a}
+        {@const rt = runtimeOf(a.name)}
         <button type="button" class="app-row vl-glass" on:click={() => (chosen = a.name)}>
-          <strong>{a.name}</strong>
-          <span>{a.source === 'docker' ? 'sem repositório' : 'com repositório'}</span>
+          <span class="app-row-icon">{#if rt?.icon}<SelfhIcon slug={rt.icon} alt="" size={22} />{:else}<FolderGit2 size={20} />{/if}</span>
+          <span class="app-row-body">
+            <strong>{a.name}</strong>
+            {#if rt?.host}<span class="app-row-host">{rt.host}</span>{/if}
+            <span>{a.source === 'docker' ? 'sem repositório' : 'com repositório'}</span>
+          </span>
+          {#if rt}<span class="app-row-state"><span class="vl-dot vl-dot-{STATES[rt.state]?.tone ?? 'red'}"></span>{STATES[rt.state]?.label ?? rt.state}</span>{/if}
         </button>
       {:else}
         <p class="muted">Nenhum app encontrado.</p>
       {/each}
       {#if choices.platform && 'verticelab'.includes(query.trim().toLowerCase())}
-        <button type="button" class="app-row vl-glass" on:click={() => (chosen = PLATFORM_PROJECT)}><strong>VerticeLab</strong><span>plataforma</span></button>
+        <button type="button" class="app-row vl-glass" on:click={() => (chosen = PLATFORM_PROJECT)}>
+          <span class="app-row-icon"><FolderGit2 size={20} /></span>
+          <span class="app-row-body"><strong>VerticeLab</strong><span>plataforma</span></span>
+          {#if platform}<span class="app-row-state"><span class="vl-dot {platform.ok ? 'vl-dot-green' : 'vl-dot-red'}"></span>{platform.ok ? $t('status.running') : $t('apps.incomplete')}</span>{/if}
+        </button>
       {/if}
     </div>
   {:else}
@@ -583,7 +597,11 @@
   :global(.mobile-shell) .panel-head { flex-wrap: wrap; gap: 2px 12px; }
   .apps-search { max-width: 360px; }
   .apps-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-  .app-row { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .app-row { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
   .app-row strong { overflow-wrap: anywhere; }
   .app-row span { font-size: 12px; color: var(--vl-text-muted); }
+  .app-row-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--vl-accent-soft); color: var(--vl-accent-text); display: flex; align-items: center; justify-content: center; }
+  .app-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .app-row-host { overflow-wrap: anywhere; }
+  .app-row-state { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 </style>
