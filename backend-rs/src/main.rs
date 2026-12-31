@@ -109,6 +109,7 @@ mod app_diagnostico;
 mod app_diagnostico_leitura;
 mod app_diagnostico_sonda;
 mod app_uso;
+mod app_alcance;
 mod app_update_visao;
 mod apps_lista;
 mod host_redes;
