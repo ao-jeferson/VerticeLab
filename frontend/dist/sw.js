@@ -2,7 +2,7 @@
 // a versão e a lista de assets reais daquela build.
 // Shell e assets com hash em cache para abrir instalado e offline;
 // /api nunca é cacheada: dado do homelab velho fingindo ser fresco, não.
-const VERSION = 'a2ae2ea693e0';
+const VERSION = '712ca68aea6c';
 const PRECACHE = [
   "/",
   "/index.html",
@@ -14,7 +14,7 @@ const PRECACHE = [
   "/assets/addon-fit-YJmn1quW.js",
   "/assets/geist-latin-ext-wght-normal-uV_q8Aq_.woff2",
   "/assets/geist-latin-wght-normal-BQdwXu15.woff2",
-  "/assets/index-C6fwvfxk.js",
+  "/assets/index-BCPdELxn.js",
   "/assets/index-Dbuntmyx.css",
   "/assets/xterm-BT7tBf8A.js"
 ];
