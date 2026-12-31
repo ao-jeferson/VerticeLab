@@ -53,15 +53,36 @@ pub fn from_routers(routers: &[Value]) -> Vec<Value> {
         .collect()
 }
 
+static SAUDE: std::sync::Mutex<Option<std::collections::HashMap<String, (f64, bool, u16)>>> =
+    std::sync::Mutex::new(None);
+
 /// Checagem de uma rota: (ok, código). Erro de conexão vira ok false, código 0.
+/// Guardada por 60 s, como ROUTES_HEALTH_CACHE do Python.
 pub async fn checa(client: &reqwest::Client, url: &str) -> (bool, u16) {
-    match client.get(url).timeout(Duration::from_secs(2)).send().await {
+    let agora = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0);
+    {
+        let guard = SAUDE.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((em, ok, code)) = guard.as_ref().and_then(|m| m.get(url)) {
+            if agora - em < 60.0 {
+                return (*ok, *code);
+            }
+        }
+    }
+    let resultado = match client.get(url).timeout(Duration::from_secs(2)).send().await {
         Ok(r) => {
             let code = r.status().as_u16();
             (responds(code), code)
         }
         Err(_) => (false, 0),
-    }
+    };
+    let mut guard = SAUDE.lock().unwrap_or_else(|p| p.into_inner());
+    guard
+        .get_or_insert_with(std::collections::HashMap::new)
+        .insert(url.to_string(), (agora, resultado.0, resultado.1));
+    resultado
 }
 
 /// Monta a lista do alerta como _build_routes: routers do Traefik, depois a saúde de cada rota.
@@ -75,12 +96,13 @@ pub async fn monta(client: &reqwest::Client, traefik_url: &str, domain: &str) ->
         .send()
         .await
         .and_then(|r| r.error_for_status());
+    // Erro com texto fixo, igual ao Python: a mensagem da biblioteca difere entre os lados.
     let routers: Vec<Value> = match resp {
         Ok(r) => match r.json().await {
             Ok(v) => v,
-            Err(e) => return json!({"routes": [], "error": e.to_string()}),
+            Err(_) => return json!({"routes": [], "error": "Não foi possível ler as rotas do Traefik."}),
         },
-        Err(e) => return json!({"routes": [], "error": e.to_string()}),
+        Err(_) => return json!({"routes": [], "error": "Não foi possível ler as rotas do Traefik."}),
     };
     let mut routes = from_routers(&routers);
     let checagens = futures_util::future::join_all(routes.iter().map(|r| {

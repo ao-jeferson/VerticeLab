@@ -52,7 +52,7 @@ class ApiDocsTest(unittest.TestCase):
     def test_backend_marca_rota_liberada_e_pendente(self):
         liberada = self.esquema["paths"]["/api/containers"]["get"]
         self.assertEqual(liberada["x-verticelab-backend"], "liberadas")
-        pendente = self.esquema["paths"]["/api/system"]["get"]
+        pendente = self.esquema["paths"]["/api/history"]["get"]
         self.assertEqual(pendente["x-verticelab-backend"], "pendentes")
 
     def test_referencia_gerada_bate_com_os_arquivos(self):
@@ -78,6 +78,19 @@ class ParidadeHttpTest(unittest.TestCase):
         b = {"containers": [{"name": "a", "cpu_percent": 9}, {"name": "b", "cpu_percent": 8}]}
         self.assertEqual(self.harness.diferencas(
             self.harness.mascara(a), self.harness.mascara(b)), [])
+
+    def test_mascara_nao_esconde_serie_de_metricas(self):
+        # cpu/memory são nomes de métrica: a série é comparada inteira. [R3]
+        a = {"start": 1, "end": 100, "step": 300,
+             "series": {"cpu": {"points": [[1, 10.0, 5.0, 20.0]], "avg": 10.0}}}
+        b = {"start": 1, "end": 101, "step": 300,
+             "series": {"cpu": {"points": [[1, 11.0, 5.0, 20.0]], "avg": 11.0}}}
+        self.assertTrue(self.harness.diferencas(
+            self.harness.mascara(a), self.harness.mascara(b)))
+        c = {"apps": [{"app": "wiki", "memory": {"avg": 1.0}}]}
+        d = {"apps": [{"app": "wiki", "memory": {"avg": 2.0}}]}
+        self.assertTrue(self.harness.diferencas(
+            self.harness.mascara(c), self.harness.mascara(d)))
 
     def test_diferenca_aponta_o_campo(self):
         diffs = self.harness.diferencas({"x": 1, "y": {"z": 2}}, {"x": 1, "y": {"z": 3, "w": 4}})
