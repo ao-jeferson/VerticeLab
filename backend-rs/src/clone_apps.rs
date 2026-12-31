@@ -34,6 +34,20 @@ pub fn compose_do_head(dir: &Path, app: &str, apps_dir: &str) -> Option<String> 
     String::from_utf8(saida.stdout).ok()
 }
 
+/// Saída do `git log` dos últimos commits que mexem na pasta do app (só leitura), como _repo_commits no Python.
+pub fn log_do_app(dir: &Path, app: &str, apps_dir: &str, limite: usize) -> Option<String> {
+    let saida = std::process::Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["log", &format!("-n{limite}"), "--pretty=format:%h|%cI|%an|%s", "--", &format!("{apps_dir}/{app}")])
+        .output()
+        .ok()?;
+    if !saida.status.success() {
+        return None;
+    }
+    String::from_utf8(saida.stdout).ok()
+}
+
 /// Conteúdo do docker-compose.yml de um app no clone, ou None se faltar.
 pub fn compose_do_app(dir: &Path, app: &str, apps_dir: &str) -> Option<String> {
     std::fs::read_to_string(dir.join(apps_dir).join(app).join("docker-compose.yml")).ok()
@@ -68,6 +82,31 @@ mod testes {
         assert_eq!(compose_do_head(&dir, "meuapp", "apps").as_deref(), Some("services: {a: {}}\n"));
         assert_eq!(compose_do_app(&dir, "meuapp", "apps").as_deref(), Some("services: {b: {}}\n"));
         assert_eq!(compose_do_head(&dir, "outro", "apps"), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn log_do_app_le_so_a_pasta_do_app() {
+        let dir = std::env::temp_dir().join(format!("vl-clone-log-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("apps/meuapp")).unwrap();
+        std::fs::create_dir_all(dir.join("apps/outro")).unwrap();
+        let rodar = |args: &[&str]| {
+            assert!(std::process::Command::new("git").arg("-C").arg(&dir).args(args).status().unwrap().success());
+        };
+        rodar(&["init", "-q", "-b", "main"]);
+        rodar(&["config", "user.name", "ci"]);
+        rodar(&["config", "user.email", "ci@example.invalid"]);
+        std::fs::write(dir.join("apps/meuapp/docker-compose.yml"), "a\n").unwrap();
+        rodar(&["add", "-A"]);
+        rodar(&["commit", "-q", "-m", "publicar meuapp"]);
+        std::fs::write(dir.join("apps/outro/docker-compose.yml"), "b\n").unwrap();
+        rodar(&["add", "-A"]);
+        rodar(&["commit", "-q", "-m", "publicar outro"]);
+        let saida = log_do_app(&dir, "meuapp", "apps", 10).unwrap();
+        let linhas: Vec<&str> = saida.lines().collect();
+        assert_eq!(linhas.len(), 1);
+        assert!(linhas[0].ends_with("|ci|publicar meuapp"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
