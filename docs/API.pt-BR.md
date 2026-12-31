@@ -284,7 +284,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
 | POST | `/api/host/disk-usage` | Host Disk Usage Start | Python |
 | GET | `/api/host/disk-usage/files` | Host Disk Usage Files | Python |
-| GET | `/api/host/docker` | Host Docker Usage | Python |
+| GET | `/api/host/docker` | Host Docker Usage | Python (porte Rust aguardando paridade) |
 | POST | `/api/host/docker/clean` | Host Docker Clean | Python |
 | PUT | `/api/host/hostname` | Host Set Hostname | Python |
 | GET | `/api/host/logs` | Host Logs | Python (porte Rust aguardando paridade) |

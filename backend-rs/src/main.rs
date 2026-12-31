@@ -178,6 +178,7 @@ async fn main() {
         .route("/api/disks/smart", get(disks_smart))
         .route("/api/host/services", get(host_services))
         .route("/api/host/logs", get(host_logs))
+        .route("/api/host/docker", get(host_docker))
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
@@ -499,6 +500,14 @@ async fn host_services() -> Response {
     match roda_no_host(rotas_host_servicos::SCRIPT_SERVICOS, &[]).await {
         Ok(saida) => Json(json!({"services": host_servicos::servicos(&saida, host_servicos::NAO_REINICIAR)})).into_response(),
         Err((status, detalhe)) => err(status, detalhe),
+    }
+}
+
+/// Igual a GET /api/host/docker do Python: uso do Docker pelo socket, com a mesma leitura e o mesmo erro (502).
+async fn host_docker() -> Response {
+    match rotas_host_servicos::df_docker().await {
+        Ok(usage) => Json(rotas_host_servicos::uso_docker(&usage)).into_response(),
+        Err(_) => err(StatusCode::BAD_GATEWAY, "Não foi possível ler o espaço usado pelo Docker."),
     }
 }
 

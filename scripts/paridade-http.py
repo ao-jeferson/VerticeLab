@@ -43,6 +43,8 @@ EXIGIDAS = [
 # isso fica só observada até o porte do sistema bater campo a campo.
 OBSERVADAS = [
     "/api/system",
+    # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
+    "/api/host/docker",
     # Logs variam a cada leitura: só relata. O 400 de unidade inválida é conferido.
     "/api/host/logs?service=x",
     "/api/host/logs?service=verticelab-ui.service&errors=true",

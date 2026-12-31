@@ -115,6 +115,58 @@ pub fn uso_docker(usage: &Value) -> Value {
     })
 }
 
+/// Caminho do socket do Docker, como o bollard escolhe com connect_with_defaults (DOCKER_HOST ou o padrão).
+pub fn caminho_socket() -> String {
+    std::env::var("DOCKER_HOST")
+        .ok()
+        .and_then(|h| h.strip_prefix("unix://").map(String::from))
+        .unwrap_or_else(|| "/var/run/docker.sock".to_string())
+}
+
+/// Tira o cabeçalho HTTP e, se vier em partes, junta os pedaços. Recusa status diferente de 200.
+pub fn corpo_http(bruto: &[u8]) -> Result<Vec<u8>, String> {
+    let fim = bruto.windows(4).position(|w| w == b"\r\n\r\n").ok_or("resposta sem cabeçalho")?;
+    let cabecalho = String::from_utf8_lossy(&bruto[..fim]).to_string();
+    let corpo = &bruto[fim + 4..];
+    let primeira = cabecalho.lines().next().unwrap_or("");
+    if !primeira.split_whitespace().nth(1).map(|c| c == "200").unwrap_or(false) {
+        return Err(format!("status inesperado: {primeira}"));
+    }
+    let em_partes = cabecalho.lines().any(|l| l.to_ascii_lowercase().starts_with("transfer-encoding:") && l.to_ascii_lowercase().contains("chunked"));
+    if !em_partes {
+        return Ok(corpo.to_vec());
+    }
+    let mut saida = Vec::new();
+    let mut resto = corpo;
+    loop {
+        let linha_fim = resto.windows(2).position(|w| w == b"\r\n").ok_or("pedaço sem tamanho")?;
+        let tamanho = usize::from_str_radix(String::from_utf8_lossy(&resto[..linha_fim]).trim(), 16).map_err(|_| "tamanho de pedaço inválido")?;
+        resto = &resto[linha_fim + 2..];
+        if tamanho == 0 {
+            return Ok(saida);
+        }
+        if resto.len() < tamanho {
+            return Err("pedaço incompleto".into());
+        }
+        saida.extend_from_slice(&resto[..tamanho]);
+        resto = &resto[tamanho + 2..];
+    }
+}
+
+/// Chama GET /system/df com type=image e type=build-cache direto no socket, como o Python faz pelo SDK.
+pub async fn df_docker() -> Result<Value, String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut socket = tokio::net::UnixStream::connect(caminho_socket()).await.map_err(|e| format!("socket: {e}"))?;
+    socket
+        .write_all(b"GET /system/df?type=image&type=build-cache HTTP/1.0\r\nHost: docker\r\n\r\n")
+        .await
+        .map_err(|e| format!("envio: {e}"))?;
+    let mut bruto = Vec::new();
+    socket.read_to_end(&mut bruto).await.map_err(|e| format!("leitura: {e}"))?;
+    let corpo = corpo_http(&bruto)?;
+    serde_json::from_slice(&corpo).map_err(|e| format!("json: {e}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -122,6 +174,15 @@ mod tests {
     fn fixture() -> Value {
         let texto = include_str!("../../tests/fixtures/host_servicos_docker_casos.json");
         serde_json::from_str(texto).expect("fixture inválido")
+    }
+
+    #[test]
+    fn corpo_http_lida_com_corpo_simples_e_em_pedacos() {
+        let simples = b"HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\n{}";
+        assert_eq!(corpo_http(simples).unwrap(), b"{}".to_vec());
+        let em_pedacos = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4\r\n{\"a\"\r\n3\r\n:1}\r\n0\r\n\r\n";
+        assert_eq!(corpo_http(em_pedacos).unwrap(), b"{\"a\":1}".to_vec());
+        assert!(corpo_http(b"HTTP/1.0 500 X\r\n\r\n").is_err());
     }
 
     #[test]
