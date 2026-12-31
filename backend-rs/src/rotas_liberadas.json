@@ -67,6 +67,26 @@
     ],
     [
       "GET",
+      "/api/files"
+    ],
+    [
+      "GET",
+      "/api/files/content"
+    ],
+    [
+      "GET",
+      "/api/files/duplicates"
+    ],
+    [
+      "GET",
+      "/api/files/image"
+    ],
+    [
+      "GET",
+      "/api/files/size"
+    ],
+    [
+      "GET",
       "/api/groups"
     ],
     [
@@ -253,6 +273,10 @@
     ],
     [
       "GET",
+      "/api/files/download"
+    ],
+    [
+      "GET",
       "/api/history"
     ],
     [
@@ -304,6 +328,30 @@
       "/api/wallpapers/{}"
     ],
     [
+      "GET",
+      "/dav/{}"
+    ],
+    [
+      "GET",
+      "/dav/{}/{}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}/{}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}/{}"
+    ],
+    [
       "POST",
       "/api/containers/{}/action"
     ],
@@ -318,6 +366,14 @@
     [
       "POST",
       "/api/widgets"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}/{}"
     ],
     [
       "PUT",

@@ -35,6 +35,7 @@ mod catalog;
 mod containers_view;
 mod gitops_drift;
 mod docker;
+mod files_rules;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
 mod credenciais;
@@ -53,6 +54,8 @@ mod alertas_envio;
 mod alertas_laco;
 mod rotas_host;
 mod discos_host;
+mod arquivos_leitura;
+mod compartilhamentos;
 mod auxiliar_host;
 mod notify;
 mod webpush;
@@ -272,6 +275,14 @@ async fn main() {
         .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
+        .route("/api/files", get(files_list))
+        .route("/api/files/content", get(files_content))
+        .route("/api/files/image", get(files_image))
+        .route("/api/files/size", get(files_size))
+        .route("/api/files/download", get(files_download))
+        .route("/dav/:nome", axum::routing::any(dav_entrada))
+        .route("/dav/:nome/*rest", axum::routing::any(dav_entrada))
+        .route("/api/files/duplicates", get(files_duplicates))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
@@ -1463,4 +1474,281 @@ async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String
         }
         Err(e) => err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {e}")),
     }
+}
+// ---------- Arquivos do servidor: leitura (só administradores, pelo middleware) ----------
+
+/// Caminho da query (?path=...). Sem ele, a rota não atende e o pedido segue ao Python.
+fn caminho_da_query(req: &Request) -> Option<String> {
+    url::form_urlencoded::parse(req.uri().query().unwrap_or("").as_bytes())
+        .find(|(k, _)| k == "path")
+        .map(|(_, v)| v.into_owned())
+}
+
+/// Sem VERTICELAB_HOST_INFRA a proteção da instalação não existe aqui, então o Python atende (como antes).
+fn arquivos_no_rust() -> bool {
+    !env_or("VERTICELAB_HOST_INFRA", "").is_empty()
+}
+
+/// Confere o caminho, lê pelo auxiliar e responde como host_files: listagem, conteúdo ou imagem.
+async fn arquivos_responde(st: &AppState, req: Request, modo: &str) -> Response {
+    if !arquivos_no_rust() {
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let Some(caminho) = caminho_da_query(&req) else {
+        return proxy::forward(&st.upstream, req).await;
+    };
+    let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let raizes = arquivos_leitura::raizes(&dir);
+    let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
+    let alvo = match files_rules::allowed(&caminho, &raizes, &extra, modo == "conteudo" || modo == "imagem") {
+        Ok(a) => a,
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    if modo == "imagem" {
+        let resultado = match docker::connect() {
+            Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
+                Ok(imagem) => arquivos_leitura::le_imagem(&d, &imagem, &alvo).await,
+                Err(e) => Err(e),
+            },
+            Err(e) => Err(e),
+        };
+        return match resultado {
+            Ok((bytes, tipo)) => (
+                StatusCode::OK,
+                [
+                    (header::CONTENT_TYPE, tipo),
+                    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                    (header::CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox"),
+                    (header::CACHE_CONTROL, "no-store"),
+                ],
+                bytes,
+            )
+                .into_response(),
+            Err(codigo) => {
+                let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+                (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+                    Json(json!({"detail": texto, "code": codigo}))).into_response()
+            }
+        };
+    }
+    let resultado = match docker::connect() {
+        Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
+            Ok(imagem) => match modo {
+                "conteudo" => arquivos_leitura::le_texto(&d, &imagem, &alvo).await,
+                "tamanho" => arquivos_leitura::operacao_de_pasta(&d, &imagem, &alvo, "size", 180)
+                    .await
+                    .map(|c| arquivos_leitura::tamanho_da_pasta(&c)),
+                "duplicados" => arquivos_leitura::operacao_de_pasta(&d, &imagem, &alvo, "dupes", 600)
+                    .await
+                    .map(|c| arquivos_leitura::duplicados_da_pasta(&c)),
+                _ => arquivos_leitura::lista(&d, &imagem, &alvo, &extra).await,
+            },
+            Err(e) => Err(e),
+        },
+        Err(e) => Err(e),
+    };
+    match resultado {
+        Ok(v) => Json(v).into_response(),
+        Err(codigo) => {
+            let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+            (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+                Json(json!({"detail": texto, "code": codigo}))).into_response()
+        }
+    }
+}
+
+async fn files_list(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "lista").await
+}
+
+async fn files_content(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "conteudo").await
+}
+
+async fn files_image(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "imagem").await
+}
+
+/// GET /api/files/download: o corpo vai em fluxo, do auxiliar até o cliente. Se o cliente sair, o container é removido.
+async fn files_download(State(st): State<AppState>, req: Request) -> Response {
+    if !arquivos_no_rust() {
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let Some(caminho) = caminho_da_query(&req) else {
+        return proxy::forward(&st.upstream, req).await;
+    };
+    let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let raizes = arquivos_leitura::raizes(&dir);
+    let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
+    let alvo = match files_rules::allowed(&caminho, &raizes, &extra, true) {
+        Ok(a) => a,
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let erro_do = |codigo: String| {
+        let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+        (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+            Json(json!({"detail": texto, "code": codigo}))).into_response()
+    };
+    let d = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return erro_do(e),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&d).await {
+        Ok(i) => i,
+        Err(e) => return erro_do(e),
+    };
+    let Some(montagem) = arquivos_leitura::pasta_montada(&alvo.as_str()) else {
+        return erro_do("caminho sem pasta de primeiro nível".to_string());
+    };
+    let pedido = json!({ "op": "download", "parts": arquivos_leitura::partes_do_caminho(&alvo.as_str()) });
+    let fluxo = match auxiliar_host::troca_leitura_fluxo(d, imagem, montagem, pedido, Duration::from_secs(3600)).await {
+        Ok(f) => f,
+        Err(e) => return erro_do(e),
+    };
+    if let Some(codigo) = fluxo.cabecalho.get("error").and_then(|v| v.as_str()) {
+        return erro_do(codigo.to_string());
+    }
+    let tamanho = fluxo.cabecalho["size"].as_u64().unwrap_or(0);
+    let nome = alvo.as_str().rsplit('/').next().unwrap_or("").to_string();
+    let corpo = futures_util::stream::unfold(fluxo.corpo, |mut rx| async move {
+        rx.recv().await.map(|item| {
+            let pedaco = item.map(axum::body::Bytes::from).map_err(std::io::Error::other);
+            (pedaco, rx)
+        })
+    });
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+            (header::CONTENT_LENGTH, tamanho.to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", arquivos_leitura::quota_nome(&nome))),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+            (header::CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox".to_string()),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+        axum::body::Body::from_stream(corpo),
+    )
+        .into_response()
+}
+
+async fn files_size(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "tamanho").await
+}
+
+async fn files_duplicates(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "duplicados").await
+}
+
+// ---------- Disco WebDAV /dav/{nome}: PROPFIND, GET e HEAD (o resto segue ao Python) ----------
+
+/// Entrada do /dav: autenticação Basic por compartilhamento, como dav_router. Sem sessão do painel.
+async fn dav_entrada(State(st): State<AppState>, Path(params): Path<Vec<String>>, req: Request) -> Response {
+    let metodo = req.method().as_str().to_string();
+    if !arquivos_no_rust() || !matches!(metodo.as_str(), "PROPFIND" | "GET" | "HEAD" | "OPTIONS") {
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let nome = params.first().cloned().unwrap_or_default();
+    let rest = params.get(1).cloned().unwrap_or_default();
+    let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let raizes = arquivos_leitura::raizes(&dir);
+    let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
+    let nao_autorizado = || {
+        (
+            StatusCode::UNAUTHORIZED,
+            [(header::WWW_AUTHENTICATE, "Basic realm=\"VerticeLab\"")],
+            Json(json!({"detail": "Usuário ou senha do disco inválidos."})),
+        )
+            .into_response()
+    };
+    let cabecalho = req.headers().get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let Some((usuario, senha)) = compartilhamentos::credenciais_basic(&cabecalho) else {
+        return nao_autorizado();
+    };
+    let lista = compartilhamentos::le_compartilhamentos(&dir);
+    let Some(share) = compartilhamentos::autentica(&lista, &nome, &usuario, &senha, &raizes, &extra) else {
+        return nao_autorizado();
+    };
+    if metodo == "OPTIONS" {
+        return (StatusCode::OK, [("DAV", "1"), ("Allow", "OPTIONS, PROPFIND, GET, HEAD, PUT, DELETE, MKCOL")]).into_response();
+    }
+    let resto = rest.trim_matches('/');
+    let alvo_texto = format!("{}{}", share.path.trim_end_matches('/'), if resto.is_empty() { String::new() } else { format!("/{resto}") });
+    let alvo = match files_rules::allowed(&alvo_texto, &raizes, &extra, false) {
+        Ok(a) => a,
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let alvo_texto = alvo.as_str().to_string();
+    let erro_do = |codigo: String| {
+        let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+        (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+            Json(json!({"detail": texto, "code": codigo}))).into_response()
+    };
+    let docker_ok = docker::connect();
+    let d = match docker_ok {
+        Ok(d) => d,
+        Err(e) => return erro_do(e),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&d).await {
+        Ok(i) => i,
+        Err(e) => return erro_do(e),
+    };
+    if metodo == "PROPFIND" {
+        let (entradas, e_pasta) = match arquivos_leitura::lista(&d, &imagem, &alvo_texto, &extra).await {
+            Ok(v) => (v["entries"].as_array().cloned().unwrap_or_default(), true),
+            Err(_) => (Vec::new(), false),
+        };
+        let corpo = compartilhamentos::xml_propfind(&nome, &rest, &entradas, e_pasta);
+        return (StatusCode::MULTI_STATUS, [(header::CONTENT_TYPE, "application/xml")], corpo).into_response();
+    }
+    // GET e HEAD: o arquivo sai em fluxo. Como o Python, a pasta liberada em si não serve, só o que está dentro.
+    let alvo_arquivo = match files_rules::allowed(&alvo_texto, &raizes, &extra, true) {
+        Ok(a) => a.as_str().to_string(),
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let Some(montagem) = arquivos_leitura::pasta_montada(&alvo_arquivo) else {
+        return erro_do("caminho sem pasta de primeiro nível".to_string());
+    };
+    let pedido = json!({ "op": "download", "parts": arquivos_leitura::partes_do_caminho(&alvo_arquivo) });
+    let fluxo = match auxiliar_host::troca_leitura_fluxo(d, imagem, montagem, pedido, Duration::from_secs(3600)).await {
+        Ok(f) => f,
+        Err(e) => return erro_do(e),
+    };
+    if let Some(codigo) = fluxo.cabecalho.get("error").and_then(|v| v.as_str()) {
+        return erro_do(codigo.to_string());
+    }
+    let tamanho = fluxo.cabecalho["size"].as_u64().unwrap_or(0);
+    if metodo == "HEAD" {
+        return (StatusCode::OK, [(header::CONTENT_LENGTH, tamanho.to_string())]).into_response();
+    }
+    let corpo = futures_util::stream::unfold(fluxo.corpo, |mut rx| async move {
+        rx.recv().await.map(|item| {
+            let pedaco = item.map(axum::body::Bytes::from).map_err(std::io::Error::other);
+            (pedaco, rx)
+        })
+    });
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+            (header::CONTENT_LENGTH, tamanho.to_string()),
+        ],
+        axum::body::Body::from_stream(corpo),
+    )
+        .into_response()
 }

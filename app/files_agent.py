@@ -14,7 +14,8 @@ import stat
 import sys
 import uuid
 
-MOUNT = "/files"
+# Em produção é /files. O teste de paridade local aponta outra pasta por esta variável; o container não a recebe.
+MOUNT = os.environ.get("VERTICELAB_AGENTE_MONTAGEM", "/files")
 MAX_ENTRIES = 2000
 MAX_HASH = 2 * 1024**3  # bytes lidos para comparar arquivos de mesmo tamanho
 MAX_GROUPS = 50
