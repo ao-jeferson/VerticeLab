@@ -52,6 +52,7 @@ mod rates;
 mod publish;
 mod historico_atividade;
 mod home_layout;
+mod network_diagram;
 mod shortcuts;
 mod system;
 
