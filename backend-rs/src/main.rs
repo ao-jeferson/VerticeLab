@@ -23,6 +23,7 @@ mod version_notes;
 mod app_route;
 mod compose_conferencia;
 mod compose_variaveis;
+mod portas_host;
 mod protecao_app;
 mod commits_app;
 mod recursos_app;
