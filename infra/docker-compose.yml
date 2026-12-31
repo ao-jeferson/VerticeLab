@@ -267,6 +267,8 @@ services:
       # [R7] Leitura do infra/.env (GET /api/env), decisão do dono em 2026-12-31:
       # o Rust lê o infra somente leitura; segredo nunca sai na resposta nem em log.
       VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
+      # Só CI: única pasta onde o Rust grava no /dav. Vazio = escrita segue no Python.
+      VERTICELAB_ESCRITA_PASTA_DE_TESTE: ${VERTICELAB_ESCRITA_PASTA_DE_TESTE:-}
       # Terminal de hosts da tailnet: estado lido da LocalAPI do Tailscale do host.
       VERTICELAB_TAILSCALE_SOCKET: /var/run/tailscale/tailscaled.sock
     volumes:
