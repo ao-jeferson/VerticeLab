@@ -86,3 +86,91 @@ def from_routers(routers: list[dict]) -> list[dict]:
             "geoblock": any(x.split("@")[0] == f"{app_name}-geoblock" for x in middlewares),
         })
     return routes
+
+
+# ---------- várias rotas por container [C19] ----------
+# Cada rota vira um router: a principal usa o nome do app, as extras app-2, app-3...
+# Porta interna e HTTPS são por rota; middlewares da rota principal valem para todas.
+
+def normalize_routes(items: list, domain: str) -> list[dict]:
+    """Valida a lista pedida: subdomínio, duplicado, porta, exatamente uma principal."""
+    routes, seen = [], set()
+    for item in items or []:
+        sub = subdomain(str(item.get("subdomain") or ""))
+        if sub in seen:
+            raise ValueError(f"O endereço {sub}.{domain} aparece duas vezes na lista.")
+        seen.add(sub)
+        port = item.get("port")
+        if port is not None and not (isinstance(port, int) and 1 <= port <= 65535):
+            raise ValueError("A porta interna de cada rota precisa ser um número de 1 a 65535.")
+        routes.append({"subdomain": sub, "host": f"{sub}.{domain}", "primary": bool(item.get("primary")),
+                       "port": port, "https": bool(item.get("https"))})
+    if not routes:
+        raise ValueError("O app precisa de pelo menos uma rota.")
+    primaries = [r for r in routes if r["primary"]]
+    if len(primaries) > 1:
+        raise ValueError("Só uma rota pode ser a principal.")
+    if not primaries:
+        routes[0]["primary"] = True
+    routes.sort(key=lambda r: not r["primary"])  # principal primeiro, resto na ordem pedida
+    return routes
+
+
+def _router_names(app_id: str, count: int) -> list[str]:
+    return [app_id] + [f"{app_id}-{i}" for i in range(2, count + 1)]
+
+
+def _is_own_router(label: str, app_id: str) -> bool:
+    return bool(re.match(rf"traefik\.http\.(routers|services)\.{re.escape(app_id)}(-\d+)?\.", label))
+
+
+def parse_routes(labels: list, app_id: str, domain: str) -> list[dict]:
+    """Rotas atuais a partir das labels do compose (principal = router com o nome do app)."""
+    pairs: dict[str, str] = {}
+    for label in labels or []:
+        text = str(label)
+        if "=" in text:
+            key, _, value = text.partition("=")
+            pairs[key.strip()] = value.strip()
+    routes = []
+    names = sorted({m.group(1) for key in pairs
+                    for m in [re.match(rf"traefik\.http\.routers\.({re.escape(app_id)}(?:-\d+)?)\.rule$", key)] if m},
+                   key=lambda n: (n != app_id, n))
+    for name in names:
+        port = pairs.get(f"traefik.http.services.{name}.loadbalancer.server.port", "")
+        https = pairs.get(f"traefik.http.routers.{name}.tls") == "true" or \
+            pairs.get(f"traefik.http.services.{name}.loadbalancer.server.scheme") == "https"
+        for host in _HOST_RE.findall(pairs.get(f"traefik.http.routers.{name}.rule", "")):
+            routes.append({"subdomain": host.removesuffix(f".{domain}") if domain else host, "host": host,
+                           "primary": name == app_id and not any(r["primary"] for r in routes),
+                           "port": int(port) if port.isdigit() else None, "https": https})
+    return routes
+
+
+def with_routes(labels: list, app_id: str, routes: list[dict], direct: bool) -> list:
+    """Troca as rotas do app pela lista, preservando middlewares e o resto das labels."""
+    pairs = {}
+    for label in labels or []:
+        text = str(label)
+        if "=" in text:
+            key, _, value = text.partition("=")
+            pairs[key.strip()] = value.strip()
+    middlewares = pairs.get(f"traefik.http.routers.{app_id}.middlewares", "")
+    out = [label for label in labels if not _is_own_router(str(label), app_id)
+           and not str(label).startswith(f"traefik.http.serversTransports.{app_id}")]
+    if "traefik.enable=true" not in map(str, out):
+        out.append("traefik.enable=true")
+    for name, route in zip(_router_names(app_id, len(routes)), routes):
+        out.append(rule_label(name, route["host"]))
+        if direct or route["https"]:
+            out += [f"traefik.http.routers.{name}.entrypoints=websecure",
+                    f"traefik.http.routers.{name}.tls=true",
+                    f"traefik.http.routers.{name}.tls.certresolver=le"]
+        else:
+            out.append(f"traefik.http.routers.{name}.entrypoints=web")
+        if middlewares:
+            out.append(f"traefik.http.routers.{name}.middlewares={middlewares}")
+        if route.get("port"):
+            out.append(f"traefik.http.services.{name}.loadbalancer.server.port={route['port']}")
+            out.append(f"traefik.http.routers.{name}.service={name}")
+    return out

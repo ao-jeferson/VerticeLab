@@ -123,8 +123,25 @@ def _sso_overlays() -> list[str]:
         return []
 
 
+def _panel_routes_overlays() -> list[str]:
+    """Rotas extras do painel [C18]: regenera o overlay da configuração persistida no
+    infra/.env e inclui sempre, para a rota extra sobreviver à atualização."""
+    try:
+        import admin_sync
+        import panel_routes
+
+        domain = admin_sync.read_setting("DOMAIN") or ""
+        extras = panel_routes.parse_extras(admin_sync.read_setting(panel_routes.ENV_KEY), domain)
+        return [panel_routes.OVERLAY] if panel_routes.write_overlay(INFRA, domain, extras) else []
+    except Exception as exc:
+        print(f"[atualização] rotas extras do painel não aplicadas ({exc}).", file=sys.stderr, flush=True)
+        return []
+
+
 def _compose(*args: str, commit: str = "") -> subprocess.CompletedProcess:
     files = ["-f", str(INFRA / "docker-compose.yml")]
+    for nome in _panel_routes_overlays():
+        files += ["-f", str(INFRA / nome)]
     for nome in OVERLAYS:
         files += ["-f", str(INFRA / nome)]
     # A rota do SSO só entra com a opção ligada. Desligada, o atualizador nem tenta importar nada.

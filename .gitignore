@@ -12,3 +12,6 @@ infra/traefik/letsencrypt/acme.json
 
 # Login do Kopia (hash)
 infra/kopia/
+
+# Overlay gerado das rotas extras do painel [C18]
+infra/docker-compose.panel-routes.yml
