@@ -248,9 +248,9 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/groups` | Groups List | Python (porte Rust aguardando paridade) |
-| POST | `/api/groups` | Groups Create | Python (porte Rust aguardando paridade) |
-| DELETE | `/api/groups/{name}` | Groups Delete | Python (porte Rust aguardando paridade) |
+| GET | `/api/groups` | Groups List | Rust (paridade provada) |
+| POST | `/api/groups` | Groups Create | Rust (paridade provada) |
+| DELETE | `/api/groups/{name}` | Groups Delete | Rust (paridade provada) |
 
 ## health / health
 
@@ -268,8 +268,8 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/home-layout` | Home Layout Get | Python (porte Rust aguardando paridade) |
-| PUT | `/api/home-layout` | Home Layout Put | Python (porte Rust aguardando paridade) |
+| GET | `/api/home-layout` | Home Layout Get | Rust (paridade provada) |
+| PUT | `/api/home-layout` | Home Layout Put | Rust (paridade provada) |
 
 ## host / servidor
 
@@ -352,8 +352,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/network` | Get Network Info | Python |
-| GET | `/api/network/diagram` | Get Network Diagram | Python (porte Rust aguardando paridade) |
-| PUT | `/api/network/diagram` | Put Network Diagram | Python (porte Rust aguardando paridade) |
+| GET | `/api/network/diagram` | Get Network Diagram | Rust (paridade provada) |
+| PUT | `/api/network/diagram` | Put Network Diagram | Rust (paridade provada) |
 
 ## notifications / notificações
 
@@ -444,8 +444,8 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/todos` | Get Todos | Python (porte Rust aguardando paridade) |
-| POST | `/api/todos` | Save Todos | Python (porte Rust aguardando paridade) |
+| GET | `/api/todos` | Get Todos | Rust (paridade provada) |
+| POST | `/api/todos` | Save Todos | Rust (paridade provada) |
 
 ## users / usuários
 

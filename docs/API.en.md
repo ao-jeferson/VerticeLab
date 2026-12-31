@@ -248,9 +248,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/groups` | Groups List | Python (Rust port pending parity) |
-| POST | `/api/groups` | Groups Create | Python (Rust port pending parity) |
-| DELETE | `/api/groups/{name}` | Groups Delete | Python (Rust port pending parity) |
+| GET | `/api/groups` | Groups List | Rust (parity proven) |
+| POST | `/api/groups` | Groups Create | Rust (parity proven) |
+| DELETE | `/api/groups/{name}` | Groups Delete | Rust (parity proven) |
 
 ## health / health
 
@@ -268,8 +268,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/home-layout` | Home Layout Get | Python (Rust port pending parity) |
-| PUT | `/api/home-layout` | Home Layout Put | Python (Rust port pending parity) |
+| GET | `/api/home-layout` | Home Layout Get | Rust (parity proven) |
+| PUT | `/api/home-layout` | Home Layout Put | Rust (parity proven) |
 
 ## host / servidor
 
@@ -352,8 +352,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/network` | Get Network Info | Python |
-| GET | `/api/network/diagram` | Get Network Diagram | Python (Rust port pending parity) |
-| PUT | `/api/network/diagram` | Put Network Diagram | Python (Rust port pending parity) |
+| GET | `/api/network/diagram` | Get Network Diagram | Rust (parity proven) |
+| PUT | `/api/network/diagram` | Put Network Diagram | Rust (parity proven) |
 
 ## notifications / notificações
 
@@ -444,8 +444,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/todos` | Get Todos | Python (Rust port pending parity) |
-| POST | `/api/todos` | Save Todos | Python (Rust port pending parity) |
+| GET | `/api/todos` | Get Todos | Rust (parity proven) |
+| POST | `/api/todos` | Save Todos | Rust (parity proven) |
 
 ## users / usuários
 

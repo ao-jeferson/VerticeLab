@@ -18,7 +18,35 @@
     ],
     [
       "GET",
+      "/api/groups"
+    ],
+    [
+      "POST",
+      "/api/groups"
+    ],
+    [
+      "DELETE",
+      "/api/groups/{}"
+    ],
+    [
+      "GET",
+      "/api/home-layout"
+    ],
+    [
+      "PUT",
+      "/api/home-layout"
+    ],
+    [
+      "GET",
       "/api/host/volumes"
+    ],
+    [
+      "GET",
+      "/api/network/diagram"
+    ],
+    [
+      "PUT",
+      "/api/network/diagram"
     ],
     [
       "GET",
@@ -31,6 +59,14 @@
     [
       "DELETE",
       "/api/shortcuts/{}"
+    ],
+    [
+      "GET",
+      "/api/todos"
+    ],
+    [
+      "POST",
+      "/api/todos"
     ],
     [
       "GET",
@@ -88,35 +124,7 @@
     ],
     [
       "GET",
-      "/api/groups"
-    ],
-    [
-      "POST",
-      "/api/groups"
-    ],
-    [
-      "DELETE",
-      "/api/groups/{}"
-    ],
-    [
-      "GET",
-      "/api/home-layout"
-    ],
-    [
-      "PUT",
-      "/api/home-layout"
-    ],
-    [
-      "GET",
       "/api/host/release-notes"
-    ],
-    [
-      "GET",
-      "/api/network/diagram"
-    ],
-    [
-      "PUT",
-      "/api/network/diagram"
     ],
     [
       "POST",
@@ -125,14 +133,6 @@
     [
       "GET",
       "/api/system"
-    ],
-    [
-      "GET",
-      "/api/todos"
-    ],
-    [
-      "POST",
-      "/api/todos"
     ],
     [
       "GET",
