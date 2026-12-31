@@ -1218,5 +1218,13 @@ async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -
     let gravado = clone_apps::compose_do_app(&clone_apps::caminho(), &app, clone_apps::APPS_DIR);
     let aviso = app_dados_copia::aviso_de_dados(existe, gravado.as_deref(), &app, &pastas_pedido);
     faltam.retain(|f| *f != "aviso de dados");
-    Json(json!({"compose": compose, "changes": changes, "data_warning": aviso, "parcial": true, "faltam": faltam})).into_response()
+    // Riscos do app (app_options.risks): só com o compose montado, como no Python.
+    let riscos: Vec<String> = match compose.as_str() {
+        Some(texto) => {
+            faltam.retain(|f| *f != "riscos");
+            app_options::riscos(texto, &app)
+        }
+        None => Vec::new(),
+    };
+    Json(json!({"compose": compose, "changes": changes, "data_warning": aviso, "risks": riscos, "parcial": true, "faltam": faltam})).into_response()
 }
