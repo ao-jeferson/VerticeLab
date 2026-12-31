@@ -31,6 +31,9 @@ mod auth_r11;
 #[cfg(test)]
 #[path = "testes/auth_r11_rotas.rs"]
 mod auth_r11_rotas;
+#[cfg(test)]
+#[path = "testes/auth_sessao.rs"]
+mod auth_sessao;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
@@ -377,20 +380,40 @@ fn session_token(headers: &HeaderMap) -> Option<String> {
     })
 }
 
-/// [R11] GET /api/auth/me, igual ao Python: 401 sem sessão válida, senão usuário, troca pendente, papel e idioma.
-async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    let user = session_token(&headers).and_then(|t| st.auth.user_from_token(&t));
+/// [R11] Resposta de GET /api/auth/me, igual ao Python: 401 sem sessão válida, senão usuário, troca
+/// pendente, papel e idioma. Pura: recebe a sessão já lida do arquivo compartilhado.
+pub fn me_resposta(auth: &Auth, token: Option<&str>) -> (StatusCode, Value) {
+    let user = token.and_then(|t| auth.user_from_token(t));
     let Some(user) = user else {
-        return (StatusCode::UNAUTHORIZED, Json(json!({"detail": "Não autenticado."}))).into_response();
+        return (StatusCode::UNAUTHORIZED, json!({"detail": "Não autenticado."}));
     };
-    let (papel, idioma) = st.auth.perfil(&user.username).unwrap_or_else(|| ("admin".into(), "pt-BR".into()));
-    Json(json!({
-        "username": user.username,
-        "must_change_password": user.must_change_password,
-        "role": papel,
-        "language": idioma,
-    }))
-    .into_response()
+    let (papel, idioma) = auth.perfil(&user.username).unwrap_or_else(|| ("admin".into(), "pt-BR".into()));
+    (
+        StatusCode::OK,
+        json!({
+            "username": user.username,
+            "must_change_password": user.must_change_password,
+            "role": papel,
+            "language": idioma,
+        }),
+    )
+}
+
+/// [R11] Resposta de GET /api/auth/totp (status do segundo fator), igual ao Python.
+pub fn totp_status_resposta(auth: &Auth, token: Option<&str>) -> (StatusCode, Value) {
+    let user = token.and_then(|t| auth.user_from_token(t));
+    let Some(user) = user else {
+        return (StatusCode::UNAUTHORIZED, json!({"detail": "Não autenticado."}));
+    };
+    let ativo = auth.totp_ativo(&user.username).unwrap_or(false);
+    (StatusCode::OK, json!({ "enabled": ativo }))
+}
+
+/// Handler montado no roteador. Hoje só /api/auth/me está montado, e a rota segue em pendentes:
+/// o Python responde até a família de auth ir a um único PR.
+async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let (status, corpo) = me_resposta(&st.auth, session_token(&headers).as_deref());
+    (status, Json(corpo)).into_response()
 }
 
 /// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).
