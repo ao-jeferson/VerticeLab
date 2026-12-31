@@ -17,6 +17,7 @@ mod containers_view;
 mod gitops_drift;
 mod app_endereco;
 mod app_options;
+mod imagens_registro;
 mod version_notes;
 mod app_route;
 mod compose_conferencia;
