@@ -17,7 +17,7 @@ const CAPABILITIES: &[&str] = &[
 ];
 
 /// str(x) do Python para um valor do YAML.
-fn texto(v: &Value) -> String {
+pub(crate) fn texto(v: &Value) -> String {
     match v {
         Value::Null => "None".into(),
         Value::Bool(b) => if *b { "True" } else { "False" }.into(),
@@ -53,7 +53,7 @@ fn caminho(p: &str) -> String {
 }
 
 /// Montagem (app_options.mount): origem, destino e somente leitura.
-fn montagem(item: &Value) -> (String, String, bool) {
+pub(crate) fn montagem(item: &Value) -> (String, String, bool) {
     if let Value::Object(o) = item {
         let s = |k: &str| o.get(k).filter(|v| verdadeiro(Some(v))).map(texto).unwrap_or_default();
         let ro = o.get("read_only").is_some_and(|v| verdadeiro(Some(v)));
@@ -69,7 +69,7 @@ fn montagem(item: &Value) -> (String, String, bool) {
 }
 
 /// Rótulos do serviço como dict: a última ocorrência da chave vale.
-fn rotulos(servico: &Value) -> HashMap<String, String> {
+pub(crate) fn rotulos(servico: &Value) -> HashMap<String, String> {
     let mut m = HashMap::new();
     match servico.get("labels") {
         Some(Value::Object(o)) => {
