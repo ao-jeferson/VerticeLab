@@ -175,3 +175,34 @@ mod testes {
         assert!(!liberada("POST", "/api/containers/web/action"));
     }
 }
+
+#[cfg(test)]
+mod dav_portao {
+    use super::*;
+
+    const CAMINHOS: [&str; 2] = ["/dav/fotos", "/dav/fotos/ano/foto.jpg"];
+
+    #[test]
+    fn sem_liberacao_propfind_head_e_options_vao_ao_python() {
+        for metodo in ["PROPFIND", "HEAD", "OPTIONS", "GET"] {
+            for caminho in CAMINHOS {
+                assert!(!liberada(metodo, caminho), "{metodo} {caminho} não deveria estar liberada");
+                assert!(!so_no_rust(metodo, caminho));
+                // Sem a chave de paridade (produção), o cabeçalho não muda nada.
+                assert!(!paridade_pedida(false, Some("rust"), metodo, caminho));
+            }
+        }
+    }
+
+    #[test]
+    fn escritas_do_dav_vao_sempre_ao_python_mesmo_com_a_chave() {
+        for metodo in ["PUT", "DELETE", "MKCOL", "MOVE", "COPY", "LOCK", "PROPPATCH"] {
+            for caminho in CAMINHOS {
+                assert!(!liberada(metodo, caminho), "{metodo} {caminho} liberada indevidamente");
+                assert!(!so_no_rust(metodo, caminho));
+                assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
+                assert!(!paridade_pedida(true, Some("rust"), metodo, caminho));
+            }
+        }
+    }
+}

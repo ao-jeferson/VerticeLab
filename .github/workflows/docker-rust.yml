@@ -37,6 +37,12 @@ jobs:
             sleep 2
           done
           echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml --profile rust logs --tail 200; exit 1
+          echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml --profile rust logs --tail 200; exit 1
+      - name: Testes de integração da listagem de Arquivos (auxiliar real)
+        env:
+          VERTICELAB_EXIGIR_DOCKER: "1"
+        run: |
+          cd backend-rs && cargo test arquivos_leitura -- --ignored --nocapture
       - name: Health do Rust
         run: |
           curl -fs http://127.0.0.1:8100/api/health | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["backend"]=="rust", d; print("health ok:", d["backend"])'
@@ -145,6 +151,13 @@ jobs:
           VERTICELAB_PARIDADE_USUARIO_COMUM: comum
           VERTICELAB_PARIDADE_SENHA_COMUM: senha-ci-comum-12345
         run: |
+          # Pasta de teste de Arquivos dentro da raiz liberada por padrão (/srv/stacks), só no CI.
+          sudo mkdir -p /srv/stacks/paridade-teste/app
+          printf 'services: {}\n' | sudo tee /srv/stacks/paridade-teste/app/compose.yml >/dev/null
+          printf 'SEGREDO=1\n' | sudo tee /srv/stacks/paridade-teste/app/.env >/dev/null
+          sudo ln -sfn /etc /srv/stacks/paridade-teste/link-fora
+          printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-a.txt >/dev/null
+          printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-b.txt >/dev/null
           python3 scripts/paridade-http.py \
             --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100
           # Swagger protegido: sem sessão fecha, com sessão de admin abre.

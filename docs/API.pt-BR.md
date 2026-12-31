@@ -168,16 +168,16 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/dav/{name}` | Dav | Python |
-| HEAD | `/dav/{name}` | Dav | Python |
-| OPTIONS | `/dav/{name}` | Dav | Python |
-| PROPFIND | `/dav/{name}` | Dav | Python |
+| GET | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
+| HEAD | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
+| OPTIONS | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
+| PROPFIND | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
 | DELETE | `/dav/{name}/{rest}` | Dav | Python |
-| GET | `/dav/{name}/{rest}` | Dav | Python |
-| HEAD | `/dav/{name}/{rest}` | Dav | Python |
+| GET | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
+| HEAD | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
 | MKCOL | `/dav/{name}/{rest}` | Dav | Python |
-| OPTIONS | `/dav/{name}/{rest}` | Dav | Python |
-| PROPFIND | `/dav/{name}/{rest}` | Dav | Python |
+| OPTIONS | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
+| PROPFIND | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
 | PUT | `/dav/{name}/{rest}` | Dav | Python |
 
 ## deployments / implantações
@@ -220,8 +220,8 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/files` | Files List | Python |
-| GET | `/api/files/content` | Files Read | Python |
+| GET | `/api/files` | Files List | Rust (paridade provada) |
+| GET | `/api/files/content` | Files Read | Rust (paridade provada) |
 | PUT | `/api/files/content` | Files Write | Python |
 | POST | `/api/files/copy` | Files Copy | Python |
 | POST | `/api/files/create` | Files Create | Python |
@@ -229,10 +229,10 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/files/delete-many` | Files Delete Many | Python |
 | GET | `/api/files/details` | Files Details | Python |
 | GET | `/api/files/docker-mounts` | Files Docker Mounts | Python |
-| GET | `/api/files/download` | Files Download | Python |
-| GET | `/api/files/duplicates` | Files Duplicates | Python |
+| GET | `/api/files/download` | Files Download | Python (porte Rust aguardando paridade) |
+| GET | `/api/files/duplicates` | Files Duplicates | Rust (paridade provada) |
 | GET | `/api/files/hash` | Files Hash | Python |
-| GET | `/api/files/image` | Files Image | Python |
+| GET | `/api/files/image` | Files Image | Rust (paridade provada) |
 | POST | `/api/files/rename` | Files Rename | Python |
 | GET | `/api/files/roots` | Files Roots | Python |
 | PUT | `/api/files/roots` | Files Set Roots | Python |
@@ -240,7 +240,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/files/shares` | Files Share Create | Python |
 | POST | `/api/files/shares/delete` | Files Share Delete | Python |
 | POST | `/api/files/shares/toggle` | Files Share Toggle | Python |
-| GET | `/api/files/size` | Files Size | Python |
+| GET | `/api/files/size` | Files Size | Rust (paridade provada) |
 | GET | `/api/files/units` | Files Units | Python |
 | PUT | `/api/files/upload` | Files Upload | Python |
 
