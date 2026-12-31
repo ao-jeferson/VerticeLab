@@ -413,5 +413,102 @@
         }
       }
     }
+  },
+  "segundo_fator": {
+    "ativacao": [
+      {
+        "nome": "sem_configuracao_pendente",
+        "extra": {},
+        "codigo": "324550",
+        "agora": 1700000000.0,
+        "mensagem": "Comece a configuração antes de confirmar o código.",
+        "ativo_depois": false
+      },
+      {
+        "nome": "codigo_errado",
+        "extra": {
+          "totp_pending": "JBSWY3DPEHPK3PXP"
+        },
+        "codigo": "000000",
+        "agora": 1700000000.0,
+        "mensagem": "Código inválido. Confira o horário do celular e tente de novo.",
+        "ativo_depois": false
+      },
+      {
+        "nome": "ativacao_ok",
+        "extra": {
+          "totp_pending": "JBSWY3DPEHPK3PXP"
+        },
+        "codigo": "324550",
+        "agora": 1700000000.0,
+        "mensagem": "ok",
+        "ativo_depois": true
+      }
+    ],
+    "consumo": {
+      "agora": 1700000000.0,
+      "recuperacao_em_texto": [
+        "aaaa1111-bbbb2222",
+        "cccc3333-dddd4444"
+      ],
+      "hashes": [
+        "scrypt$16384$8$1$4dWIQ78da+hi7IpmeCxK9Q==$lzYlYHobYS9xYLKniTK6CyKzy1+dC4pxpjZhplNmCNT8GHoOVO7gjzyo/NDoLaknYeuRgDvup2lUP5pVGfktRg==",
+        "scrypt$16384$8$1$D2NbQ0/VHSrre9Rq/FRCzw==$2iR0GHYoTfP5DNumNY7sNpqjdx5DAW4rrc7iyMP7t9iPunmKGAyR2SHCFoueo4FlksuRMAAsKYtK0VL1vJzqUw=="
+      ],
+      "passos": [
+        {
+          "nome": "codigo_do_app",
+          "codigo": "324550",
+          "aceito": true
+        },
+        {
+          "nome": "mesmo_codigo_do_app_de_novo",
+          "codigo": "324550",
+          "aceito": false
+        },
+        {
+          "nome": "recuperacao_com_maiusculas",
+          "codigo": "AAAA1111-BBBB2222",
+          "aceito": true
+        },
+        {
+          "nome": "recuperacao_ja_usada",
+          "codigo": "aaaa1111-bbbb2222",
+          "aceito": false
+        },
+        {
+          "nome": "recuperacao_errada",
+          "codigo": "eeee5555-ffff6666",
+          "aceito": false
+        },
+        {
+          "nome": "segunda_recuperacao_ok",
+          "codigo": "cccc3333-dddd4444",
+          "aceito": true
+        }
+      ]
+    },
+    "pendente": {
+      "agora": 1700000000.0,
+      "max_tentativas": 5,
+      "ttl": 300,
+      "quatro_erros_depois_codigo_certo_aceito": true,
+      "cinco_erros_depois_codigo_certo": null,
+      "vencido_depois_de_5_minutos": null
+    },
+    "desativacao": [
+      {
+        "nome": "senha_errada",
+        "senha": "errada-r11",
+        "mensagem": "Senha atual incorreta.",
+        "ativo_depois": true
+      },
+      {
+        "nome": "senha_certa",
+        "senha": "senha-r11-totp",
+        "mensagem": "ok",
+        "ativo_depois": false
+      }
+    ]
   }
 }

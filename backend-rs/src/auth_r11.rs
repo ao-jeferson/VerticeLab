@@ -190,6 +190,85 @@ pub fn tira_papeis_do_dono(mut indice: serde_json::Value, dono: &str) -> serde_j
     indice
 }
 
+/// Segundo fator de uma conta: segredo TOTP, último contador aceito e hashes dos códigos de recuperação.
+/// Espelha o bloco "totp" de app/auth.py.
+pub struct SegundoFator {
+    pub segredo: String,
+    pub ultimo: i64,
+    pub recuperacao: Vec<String>,
+}
+
+/// Mesma regra de app/auth.py:check_second_factor. Código do app vale uma vez (contador); código de
+/// recuperação vale uma vez (o hash sai da lista).
+pub fn confere_segundo_fator(t: &mut SegundoFator, codigo: &str, agora: i64) -> bool {
+    if let Some(contador) = verifica(&t.segredo, codigo, t.ultimo, agora) {
+        t.ultimo = contador;
+        return true;
+    }
+    let limpo = codigo.trim().to_lowercase();
+    if limpo.is_empty() {
+        return false;
+    }
+    if let Some(i) = t.recuperacao.iter().position(|h| crate::auth::verify_password(&limpo, h)) {
+        t.recuperacao.remove(i);
+        return true;
+    }
+    false
+}
+
+/// Mesma ordem e mensagens de app/auth.py:totp_confirm_setup (sem a gravação).
+pub fn confirma_ativacao(pendente: Option<&str>, codigo: &str, agora: i64) -> Result<i64, &'static str> {
+    let segredo = pendente.ok_or("Comece a configuração antes de confirmar o código.")?;
+    verifica(segredo, codigo, -1, agora).ok_or("Código inválido. Confira o horário do celular e tente de novo.")
+}
+
+/// Mesma ordem de app/auth.py:totp_disable.
+pub fn valida_desativacao(senha_confere: bool) -> Result<(), &'static str> {
+    if senha_confere { Ok(()) } else { Err("Senha atual incorreta.") }
+}
+
+/// Token de primeira etapa do login (create_pending_login / take_pending_login).
+pub struct Pendente {
+    pub usuario: String,
+    pub expira: f64,
+    pub tentativas: usize,
+}
+
+pub const PENDENTE_TTL: f64 = 300.0;
+pub const PENDENTE_MAX_TENTATIVAS: usize = 5;
+
+/// Confere o código do app na primeira etapa. Vencido ou com 5 erros, o token some.
+pub fn tenta_pendente(p: &mut Option<Pendente>, codigo: &str, agora: i64, t: &mut SegundoFator) -> Option<String> {
+    let item = p.as_mut()?;
+    if agora as f64 >= item.expira {
+        *p = None;
+        return None;
+    }
+    if confere_segundo_fator(t, codigo, agora) {
+        return p.take().map(|x| x.usuario);
+    }
+    item.tentativas += 1;
+    if item.tentativas >= PENDENTE_MAX_TENTATIVAS {
+        *p = None;
+    }
+    None
+}
+
+/// Gera n códigos de recuperação (8 hex, traço, 8 hex) e devolve (texto, hash). Só o hash é guardado.
+pub fn gera_recuperacao(n: usize) -> Vec<(String, String)> {
+    use rand::{rngs::OsRng, RngCore};
+    (0..n)
+        .map(|_| {
+            let mut b = [0u8; 8];
+            OsRng.fill_bytes(&mut b);
+            let texto: String = b.iter().map(|x| format!("{:02x}", x)).collect();
+            let texto = format!("{}-{}", &texto[..8], &texto[8..]);
+            let hash = crate::auth::hash_password(&texto);
+            (texto, hash)
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -287,6 +366,58 @@ mod testes {
         let l = &u["limpeza"];
         assert_eq!(tira_widgets_do_dono(l["widgets"].clone(), "ana"), l["widgets_depois_de_remover_ana"]);
         assert_eq!(tira_papeis_do_dono(l["papeis_de_parede"].clone(), "ana"), l["papeis_depois_de_remover_ana"]);
+    }
+
+    #[test]
+    fn segundo_fator_bate_com_o_python() {
+        let t = &casos()["segundo_fator"];
+        let agora = t["consumo"]["agora"].as_f64().unwrap() as i64;
+        for c in t["ativacao"].as_array().unwrap() {
+            let pendente = c["extra"].get("totp_pending").and_then(|v| v.as_str());
+            let got = confirma_ativacao(pendente, c["codigo"].as_str().unwrap(), c["agora"].as_f64().unwrap() as i64);
+            let msg = got.map(|_| "ok".to_string()).unwrap_or_else(|e| e.to_string());
+            assert_eq!(msg, c["mensagem"].as_str().unwrap(), "ativação {}", c["nome"]);
+        }
+        let mut conta = SegundoFator {
+            segredo: "JBSWY3DPEHPK3PXP".into(),
+            ultimo: -1,
+            recuperacao: t["consumo"]["hashes"].as_array().unwrap().iter().map(|h| h.as_str().unwrap().to_string()).collect(),
+        };
+        for passo in t["consumo"]["passos"].as_array().unwrap() {
+            let got = confere_segundo_fator(&mut conta, passo["codigo"].as_str().unwrap(), agora);
+            assert_eq!(got, passo["aceito"].as_bool().unwrap(), "passo {}", passo["nome"]);
+        }
+        assert_eq!(valida_desativacao(false).err(), Some("Senha atual incorreta."));
+        assert!(valida_desativacao(true).is_ok());
+        let p = &t["pendente"];
+        let base_agora = p["agora"].as_f64().unwrap() as i64;
+        let mut conta = SegundoFator { segredo: "JBSWY3DPEHPK3PXP".into(), ultimo: -1, recuperacao: vec![] };
+        let codigo_certo = codigo_em("JBSWY3DPEHPK3PXP", base_agora / 30).unwrap();
+        let mut pend = Some(Pendente { usuario: "jef".into(), expira: base_agora as f64 + PENDENTE_TTL, tentativas: 0 });
+        for _ in 0..4 {
+            assert!(tenta_pendente(&mut pend, "000000", base_agora, &mut conta).is_none());
+        }
+        assert_eq!(tenta_pendente(&mut pend, &codigo_certo, base_agora, &mut conta).as_deref(), Some("jef"));
+        let mut conta = SegundoFator { segredo: "JBSWY3DPEHPK3PXP".into(), ultimo: -1, recuperacao: vec![] };
+        let mut pend = Some(Pendente { usuario: "jef".into(), expira: base_agora as f64 + PENDENTE_TTL, tentativas: 0 });
+        for _ in 0..5 {
+            tenta_pendente(&mut pend, "000000", base_agora, &mut conta);
+        }
+        assert!(tenta_pendente(&mut pend, &codigo_certo, base_agora, &mut conta).is_none());
+        let mut conta = SegundoFator { segredo: "JBSWY3DPEHPK3PXP".into(), ultimo: -1, recuperacao: vec![] };
+        let mut pend = Some(Pendente { usuario: "jef".into(), expira: base_agora as f64 + PENDENTE_TTL, tentativas: 0 });
+        assert!(tenta_pendente(&mut pend, &codigo_certo, base_agora + 301, &mut conta).is_none());
+    }
+
+    #[test]
+    fn recuperacao_gerada_tem_formato_e_confere_pelo_hash() {
+        let codigos = gera_recuperacao(8);
+        assert_eq!(codigos.len(), 8);
+        for (texto, hash) in &codigos {
+            assert_eq!(texto.len(), 17);
+            assert_eq!(texto.as_bytes()[8], b'-');
+            assert!(crate::auth::verify_password(texto, hash));
+        }
     }
 
     #[test]

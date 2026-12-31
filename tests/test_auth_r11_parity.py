@@ -84,3 +84,20 @@ class UsuariosParidade(unittest.TestCase):
         self.assertEqual(gerador.casos_remocao(), CASOS["usuarios"]["remocao"])
         self.assertEqual(gerador.casos_limpeza(), CASOS["usuarios"]["limpeza"])
         self.assertEqual(auth.MIN_PASSWORD_LEN, CASOS["usuarios"]["minimo_senha"])
+
+
+class SegundoFatorCompletoParidade(unittest.TestCase):
+    """Grupo 3: ativação, consumo de códigos, token de primeira etapa e desativação."""
+
+    def test_fixture_bate_com_o_python_atual(self):
+        sys.path.insert(0, str(RAIZ / "scripts"))
+        import gerar_auth_r11_totp as gerador  # noqa: E402
+        self.assertEqual(gerador.ativacao_casos(), CASOS["segundo_fator"]["ativacao"])
+        # Os hashes têm sal aleatório: a comparação é do resultado e de cada hash guardado no fixture.
+        consumo = gerador.consumo_casos()
+        self.assertEqual(consumo["passos"], CASOS["segundo_fator"]["consumo"]["passos"])
+        for texto, hash_ in zip(CASOS["segundo_fator"]["consumo"]["recuperacao_em_texto"],
+                                CASOS["segundo_fator"]["consumo"]["hashes"]):
+            self.assertTrue(auth.verify_password(texto, hash_))
+        self.assertEqual(gerador.pendente_casos(), CASOS["segundo_fator"]["pendente"])
+        self.assertEqual(gerador.desativacao_casos(), CASOS["segundo_fator"]["desativacao"])
