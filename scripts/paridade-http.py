@@ -33,12 +33,47 @@ EXIGIDAS = [
     "/api/shortcuts",
     "/api/widgets",
     "/api/containers",
+    # [R3] Leituras puras restantes.
+    "/api/system",
+    "/api/system/sensors",
+    "/api/host/release-notes",
+    "/api/weather",
+    "/api/todos",
+    "/api/groups",
+    "/api/home-layout",
+    "/api/routes",
+    "/api/network",
+    "/api/network/diagram",
+    "/api/dns/status",
+    "/api/settings/network",
+    "/api/metrics",
+    "/api/metrics?period=7d",
+    "/api/metrics/apps",
+    "/api/metrics/apps/verticelab-ui",
+    "/api/activity?limit=5",
+    "/api/containers/verticelab-rust/logs?tail=10",
+    "/api/containers/verticelab-ui/inspect",
+    # Erros iguais nos dois lados.
+    "/api/containers/naoexiste-paridade/logs",
+    "/api/containers/naoexiste-paridade/inspect",
+    "/api/containers/verticelab-ui/logs?tail=5",
+    "/api/metrics?period=1h",
+    "/api/metrics/apps/nome%20invalido",
+    "/api/activity?limit=-1",
+    "/api/activity?search=" + "x" * 81,
 ]
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
+# /api/history lê o clone GitOps em /tmp, que cada container tem o seu:
+# fica pendente até o clone morar em lugar compartilhado. Sugestões do
+# catálogo são sorteio a cada chamada: sem paridade exata possível, ficam
+# no Python (e a rota pendente não cai no curinga liberado do catálogo).
 OBSERVADAS = [
-    "/api/system",
-    "/api/host/release-notes",
+    "/api/history",
 ]
+
+# Métricas: o Rust descarrega o que amostrou ao ler; chamando ele primeiro,
+# o Python lê o mesmo banco já descarregado e os dois veem a mesma série.
+ORDEM_INVERTIDA = ("/api/metrics",)
 
 # [R2] Leituras de widgets: rotas com :id, comparadas com widget semeado.
 WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
@@ -55,15 +90,31 @@ VOLATEIS = {
     # A conversão da previsão é provada por fixture; aqui vale a forma.
     "at", "feels_like", "humidity", "wind_kmh", "code", "is_day",
     "max", "min", "rain",
+    # [R3] Leitura instantânea do host/rede e o relógio da série: muda entre
+    # chamadas. Nome, modelo, rótulo, total e estrutura continuam exatos.
+    "load_1m", "cpu_percent_est", "sampled_at", "temp_c", "mem_used_gb",
+    "disk_used_gb", "used_gb", "percent", "rx_bps", "tx_bps",
+    "rx_total_gb", "tx_total_gb", "memory_mb", "desc", "t", "end",
 }
 
 
-def mascara(valor):
-    """Troca campo volátil por marcador e ordena lista de objetos por nome/id."""
+def mascara(valor, contexto=""):
+    """Troca campo volátil por marcador e ordena lista de objetos por nome/id.
+
+    Em /api/metrics, cpu/memory/rx/tx são nomes de métrica dentro de
+    "series" e do resumo de cada app: ali nada é mascarado, a série inteira
+    é comparada (a ordem invertida faz os dois lerem o mesmo banco).
+    """
     if isinstance(valor, dict):
-        return {k: ("<volátil>" if k in VOLATEIS else mascara(v)) for k, v in valor.items()}
+        if contexto == "series":
+            return {k: mascara(v, "resumo") for k, v in valor.items()}
+        if contexto == "resumo":
+            return {k: mascara(v, "resumo") for k, v in valor.items()}
+        return {k: ("<volátil>" if k in VOLATEIS and not (k in ("cpu", "memory", "rx", "tx", "temp", "swap", "io") and "app" in valor)
+                    else mascara(v, "series" if k == "series" else "resumo" if "app" in valor else ""))
+                for k, v in valor.items()}
     if isinstance(valor, list):
-        itens = [mascara(v) for v in valor]
+        itens = [mascara(v, contexto) for v in valor]
         if itens and all(isinstance(v, dict) for v in itens):
             itens.sort(key=lambda v: json.dumps(
                 {k: v.get(k) for k in ("name", "id", "path") if k in v}, sort_keys=True))
@@ -129,8 +180,12 @@ ERROS_EQUIVALENTES = [
 
 def compara(python, rust, caminho):
     """Devolve (igual, detalhe). O Rust recebe o cabeçalho de paridade."""
-    status_py, corpo_py = python.pede(caminho)
-    status_rs, corpo_rs = rust.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+    if caminho.startswith(ORDEM_INVERTIDA):
+        status_rs, corpo_rs = rust.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        status_py, corpo_py = python.pede(caminho)
+    else:
+        status_py, corpo_py = python.pede(caminho)
+        status_rs, corpo_rs = rust.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
     if status_py == status_rs == 502:
         try:
             detalhes = {json.loads(corpo_py).get("detail"), json.loads(corpo_rs).get("detail")}
@@ -197,6 +252,45 @@ def semeia_widgets(python):
     return caminhos, list(ids.values())
 
 
+def semeia_leituras(python):
+    """Grava pelo Python o que as leituras da [R3] leem do lugar compartilhado.
+
+    Devolve True se semeou tudo. A limpeza fica em limpa_leituras.
+    """
+    sementes = [
+        ("/api/todos", "POST", [{"text": "paridade", "done": True},
+                                {"text": "outra tarefa", "done": False}]),
+        ("/api/groups", "POST", {"name": "paridade", "containers": []}),
+        ("/api/home-layout", "PUT", {"order": ["wiki", "jellyfin"],
+                                     "groups": [{"id": "abc123", "name": "Casa", "keys": ["jellyfin"]}]}),
+        ("/api/network/diagram", "PUT", {"devices": [
+            {"id": "modem1", "name": "Modem", "kind": "modem", "ip": "192.168.0.1",
+             "parent": "", "note": "", "group": "", "speed": "1G", "port": None,
+             "trunk": False, "x": 10.0, "y": 20.0},
+            {"id": "router1", "name": "Roteador", "kind": "router", "ip": "192.168.0.2",
+             "parent": "modem1", "note": "sala", "group": "", "speed": "2.5G", "port": 1,
+             "trunk": True, "x": None, "y": None},
+        ]}),
+    ]
+    for caminho, metodo, corpo in sementes:
+        status, texto = python.pede(caminho, metodo, corpo)
+        if status != 200:
+            print(f"semear {caminho} falhou: {status} {texto}")
+            return False
+    return True
+
+
+def limpa_leituras(python):
+    python.pede("/api/todos", "POST", [
+        {"text": "Configurar Webhook GitHub \u2192 Komodo", "done": False},
+        {"text": "Proteger rotas no Cloudflare Access", "done": False},
+        {"text": "Agendar backup no Kopia", "done": False},
+    ])
+    python.pede("/api/groups/paridade", "DELETE")
+    python.pede("/api/home-layout", "PUT", {"order": [], "groups": []})
+    python.pede("/api/network/diagram", "PUT", {"devices": []})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -222,6 +316,15 @@ def main():
 
     caminhos_widgets, ids_semeados = semeia_widgets(python)
     falhou = caminhos_widgets is None
+    if not semeia_leituras(python):
+        falhou = True
+    # Aquece os caches de leitura em segundo plano (uso/SMART dos discos) dos
+    # dois lados: a primeira leitura devolve "carregando", a seguinte já traz
+    # o valor, e é essa que a comparação confere.
+    for cliente in (python, rust):
+        cliente.pede("/api/system")
+        cliente.pede("/api/system/sensors")
+    time.sleep(5)
     for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:
@@ -250,6 +353,7 @@ def main():
         print(f"{'ok  ' if igual else 'FALHA'} sem sessão {caminho}: {s_py}/{s_rs}")
         falhou = falhou or not igual
     # Limpa o que semeou, pelo Python.
+    limpa_leituras(python)
     for widget_id in ids_semeados:
         python.pede(f"/api/widgets/{widget_id}", "DELETE")
     return 1 if falhou else 0

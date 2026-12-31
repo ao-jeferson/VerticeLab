@@ -487,6 +487,12 @@ DISK_LAST: dict = {}  # última leitura, para calcular a taxa entre duas amostra
 RECORDER = metrics.Recorder(HISTORY)
 
 
+def _rust_amostra() -> bool:
+    """VERTICELAB_AMOSTRADOR_METRICAS=rust: o Rust grava as métricas e o
+    Python só mantém as leituras instantâneas. Padrão: o Python grava."""
+    return os.getenv("VERTICELAB_AMOSTRADOR_METRICAS", "").strip().lower() == "rust"
+
+
 def _record_host(seconds: float, now: float, ifaces: list[dict]) -> None:
     used, total = _read_memory()
     counted = metrics.physical(i["name"] for i in ifaces)
@@ -530,6 +536,9 @@ async def start_app_sampler():
     async def _watch():
         failure = ""
         while True:
+            if _rust_amostra():
+                await asyncio.sleep(metrics.APP_SAMPLE_EVERY)
+                continue
             try:
                 await asyncio.to_thread(_sample)
                 failure = ""
@@ -587,7 +596,7 @@ async def _metrics_loop() -> None:
                     if total_d > 0:
                         METRICS["cpu_percent"] = round(100.0 * (1 - idle_d / total_d), 1)
                 # Relógio acertado ou servidor suspenso: o intervalo não diz nada sobre o uso.
-                if now - prev_time < 60:
+                if now - prev_time < 60 and not _rust_amostra():
                     _record_host(dt, now, ifaces)
             prev_net, prev_cpu, prev_time = counters, cpu, now
             METRICS["sampled_at"] = round(now)
@@ -681,7 +690,7 @@ def get_metrics(period: Literal["24h", "7d", "30d"] = "24h"):
 
 @app.get("/api/metrics/apps")
 def get_apps_metrics(period: Literal["24h", "7d", "30d"] = "24h"):
-    return {"apps": [{"app": name, **values} for name, values in RECORDER.apps(period).items()]}
+    return {"apps": [{"app": name, **values} for name, values in sorted(RECORDER.apps(period).items())]}
 
 
 @app.get("/api/metrics/apps/{name}")
@@ -774,8 +783,10 @@ def get_container_logs(name: str, tail: int = Query(100, ge=10, le=5000), full: 
         container = client.containers.get(name)
         logs = container.logs(tail="all" if full else tail).decode("utf-8", errors="replace")
         return {"name": name, "logs": logs}
-    except Exception as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+    except docker.errors.NotFound:
+        raise HTTPException(status_code=404, detail=f"Container {name} não encontrado.")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Docker indisponível.")
 
 
 @app.get("/api/containers/{name}/inspect")
@@ -798,12 +809,14 @@ def inspect_container(name: str):
             "cpu_percent": cpu_pct,
             "memory_mb": mem_mb,
             "image": c.attrs["Config"]["Image"],
-            "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
+            "networks": sorted(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
             "mounts": [m.get("Destination") for m in c.attrs.get("Mounts", [])],
             "labels": c.labels,
         }
-    except Exception as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+    except docker.errors.NotFound:
+        raise HTTPException(status_code=404, detail=f"Container {name} não encontrado.")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Docker indisponível.")
 
 
 def _installed_container_names() -> set[str]:
@@ -933,7 +946,7 @@ def _build_containers():
                     "image": c.attrs["Config"]["Image"],
                     "status": c.status,
                     "project": c.labels.get("com.docker.compose.project", "avulso"),
-                    "networks": list(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
+                    "networks": sorted(c.attrs.get("NetworkSettings", {}).get("Networks", {}).keys()),
                     "url": _extract_container_url(c),
                     "port": _direct_port(c)[1],
                     "health": app_control.health(c.attrs),
@@ -1007,8 +1020,9 @@ async def _build_routes():
             route["ok"] = h["ok"]
             route["http_code"] = h["code"]
         return {"routes": routes}
-    except Exception as exc:
-        return {"routes": [], "error": str(exc)}
+    except Exception:
+        # Texto fixo, igual ao Rust: a mensagem da biblioteca difere entre os lados.
+        return {"routes": [], "error": "Não foi possível ler as rotas do Traefik."}
 
 
 @app.get("/api/routes")

@@ -198,37 +198,72 @@ async fn get_text(http: &reqwest::Client, url: &str) -> Result<String, String> {
 async fn build(http: &reqwest::Client) -> Value {
     let repo = repo();
     let mut erros: Vec<String> = Vec::new();
+    // Erro com texto fixo, igual ao Python: a mensagem da biblioteca difere entre os lados.
     let secoes = match get_text(http, &format!("https://raw.githubusercontent.com/{repo}/main/CHANGELOG.md")).await {
         Ok(text) => sections(&text),
-        Err(e) => {
-            erros.push(format!("não consegui ler o CHANGELOG: {e}"));
+        Err(_) => {
+            erros.push("não consegui ler o CHANGELOG".into());
             Vec::new()
         }
     };
     let publicadas = match get_text(http, &format!("https://api.github.com/repos/{repo}/releases?per_page=30")).await {
         Ok(text) => match serde_json::from_str::<Vec<Value>>(&text) {
             Ok(list) => releases(&list),
-            Err(e) => {
-                erros.push(format!("não consegui ler as releases do GitHub: {e}"));
+            Err(_) => {
+                erros.push("não consegui ler as releases do GitHub".into());
                 json!({})
             }
         },
-        Err(e) => {
-            erros.push(format!("não consegui ler as releases do GitHub: {e}"));
+        Err(_) => {
+            erros.push("não consegui ler as releases do GitHub".into());
             json!({})
         }
     };
     montar(&secoes, &publicadas, &erros, &app_version())
 }
 
-/// Notas com cache de uma hora.
+/// Cache compartilhado com o Python no volume de dados: quem lê primeiro
+/// guarda por uma hora e os dois lados devolvem o mesmo texto. [R3]
+fn cache_file() -> std::path::PathBuf {
+    let dir = std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into());
+    std::path::PathBuf::from(dir).join("release-notes-cache.json")
+}
+
+fn cache_ler() -> Option<Value> {
+    let texto = std::fs::read_to_string(cache_file()).ok()?;
+    let dados: Value = serde_json::from_str(&texto).ok()?;
+    let em = dados["em"].as_f64()?;
+    if now() - em <= TTL {
+        Some(dados["dados"].clone())
+    } else {
+        None
+    }
+}
+
+fn cache_gravar(value: &Value) {
+    let file = cache_file();
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let tmp = file.with_extension("tmp");
+    let texto = json!({"em": now(), "dados": value}).to_string();
+    if std::fs::write(&tmp, texto).is_ok() {
+        let _ = std::fs::rename(&tmp, &file);
+    }
+}
+
+/// Notas com cache de uma hora, compartilhado com o Python.
 pub async fn view(http: &reqwest::Client) -> Value {
+    if let Some(value) = cache_ler() {
+        return value;
+    }
     if let Some((at, value)) = CACHE.lock().unwrap().as_ref() {
         if now() - at <= TTL {
             return value.clone();
         }
     }
     let value = build(http).await;
+    cache_gravar(&value);
     *CACHE.lock().unwrap() = Some((now(), value.clone()));
     value
 }
