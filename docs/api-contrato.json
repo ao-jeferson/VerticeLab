@@ -13148,7 +13148,7 @@
     },
     "/api/wallpapers": {
       "get": {
-        "description": "**English:** Reads wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Lê papéis de parede. Backend hoje: Rust (paridade provada).",
         "operationId": "wallpapers_list_api_wallpapers_get",
         "responses": {
           "200": {
@@ -13175,10 +13175,10 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).\n\nRecebe a imagem no corpo da requisição e para de ler assim que passa do limite.",
+        "description": "**English:** Creates or runs wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa papéis de parede. Backend hoje: Rust (paridade provada).\n\nRecebe a imagem no corpo da requisição e para de ler assim que passa do limite.",
         "operationId": "wallpapers_upload_api_wallpapers_post",
         "parameters": [
           {
@@ -13228,12 +13228,12 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/wallpapers/{key}": {
       "delete": {
-        "description": "**English:** Removes wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Removes wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Remove papéis de parede. Backend hoje: Rust (paridade provada).",
         "operationId": "wallpapers_delete_api_wallpapers__key__delete",
         "parameters": [
           {
@@ -13281,10 +13281,10 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "get": {
-        "description": "**English:** Reads wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Lê papéis de parede. Backend hoje: Rust (paridade provada).",
         "operationId": "wallpapers_file_api_wallpapers__key__get",
         "parameters": [
           {
@@ -13332,7 +13332,7 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/weather": {

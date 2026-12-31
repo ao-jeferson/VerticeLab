@@ -276,6 +276,22 @@
     [
       "GET",
       "/api/tailscale/sessions"
+    ],
+    [
+      "GET",
+      "/api/wallpapers"
+    ],
+    [
+      "POST",
+      "/api/wallpapers"
+    ],
+    [
+      "GET",
+      "/api/wallpapers/{}"
+    ],
+    [
+      "DELETE",
+      "/api/wallpapers/{}"
     ]
   ],
   "pendentes": [
@@ -378,22 +394,6 @@
     [
       "GET",
       "/api/setup/tunnel"
-    ],
-    [
-      "GET",
-      "/api/wallpapers"
-    ],
-    [
-      "POST",
-      "/api/wallpapers"
-    ],
-    [
-      "DELETE",
-      "/api/wallpapers/{}"
-    ],
-    [
-      "GET",
-      "/api/wallpapers/{}"
     ],
     [
       "POST",

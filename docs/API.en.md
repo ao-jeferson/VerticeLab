@@ -470,10 +470,10 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/wallpapers` | Wallpapers List | Python (Rust port pending parity) |
-| POST | `/api/wallpapers` | Wallpapers Upload | Python (Rust port pending parity) |
-| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python (Rust port pending parity) |
-| GET | `/api/wallpapers/{key}` | Wallpapers File | Python (Rust port pending parity) |
+| GET | `/api/wallpapers` | Wallpapers List | Rust (parity proven) |
+| POST | `/api/wallpapers` | Wallpapers Upload | Rust (parity proven) |
+| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Rust (parity proven) |
+| GET | `/api/wallpapers/{key}` | Wallpapers File | Rust (parity proven) |
 
 ## weather / clima
 
