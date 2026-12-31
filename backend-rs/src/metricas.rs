@@ -738,3 +738,15 @@ mod tests {
         assert!(!disco_fisico("sda1") && !disco_fisico("loop0") && !disco_fisico("nvme0n1p2"));
     }
 }
+
+/// Porte de tests/test_history.py::MetricsRange (faixa de 30 dias). As partes de atividade e
+/// arquivo corrompido do history.py ainda não têm equivalente no Rust: ficam pendentes.
+#[cfg(test)]
+mod porte_test_history {
+    use super::ranges;
+
+    #[test]
+    fn faixa_30d_e_retencao() {
+        assert_eq!(ranges("30d"), (30 * 86400, 6 * 3600, 6 * 3600));
+    }
+}
