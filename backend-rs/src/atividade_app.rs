@@ -2,6 +2,7 @@
 //! Este módulo filtra linhas já lidas; a consulta ao history.db fica ao lado, no mesmo formato do Python.
 
 use chrono::{DateTime, Utc};
+use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
 
 /// Uma linha da tabela `activity`.
@@ -76,5 +77,47 @@ mod paridade_python {
             }
         }
         assert!(falhas.is_empty(), "atividade diferente do Python:\n{}", falhas.join("\n"));
+    }
+}
+
+/// Lê o history.db só para leitura e aplica os mesmos filtros de `activity`.
+/// Carrega as linhas e filtra em memória, então o resultado é o mesmo da função pura provada pela fixture.
+pub fn le_do_banco(caminho: &std::path::Path, limite: usize, busca: &str, acao: &str, ocultas: &[&str]) -> rusqlite::Result<Vec<Value>> {
+
+    let conn = Connection::open_with_flags(caminho, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let mut sql = conn.prepare("SELECT id, ts, action, detail FROM activity ORDER BY id DESC")?;
+    let linhas: Vec<Linha> = sql
+        .query_map([], |r| Ok(Linha { id: r.get(0)?, ts: r.get(1)?, action: r.get(2)?, detail: r.get(3)? }))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(activity(&linhas, limite, busca, acao, ocultas))
+}
+
+#[cfg(test)]
+mod banco_temporario {
+    use super::*;
+
+    #[test]
+    fn le_banco_so_leitura_com_os_mesmos_filtros() {
+        let dir = std::env::temp_dir().join(format!("vl-atividade-banco-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let caminho = dir.join("history.db");
+        {
+            let conn = Connection::open(&caminho).unwrap();
+            conn.execute_batch("CREATE TABLE activity (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);").unwrap();
+            conn.execute("INSERT INTO activity (ts, action, detail) VALUES (1700000000, 'publicar', 'publicar meuapp (admin)')", []).unwrap();
+            conn.execute("INSERT INTO activity (ts, action, detail) VALUES (1700000100, 'login', 'admin entrou')", []).unwrap();
+            conn.execute("INSERT INTO activity (ts, action, detail) VALUES (1700000400, 'publicar', 'publicar meuapp (comum)')", []).unwrap();
+        }
+        let ultimo = le_do_banco(&caminho, 1, "publicar meuapp ", "publicar", &[]).unwrap();
+        assert_eq!(ultimo.len(), 1);
+        assert_eq!(ultimo[0]["id"], 3);
+        assert_eq!(ultimo[0]["time"], "2023-11-14T22:20:00Z");
+        let sem_login = le_do_banco(&caminho, 10, "", "", &["login"]).unwrap();
+        assert_eq!(sem_login.len(), 2);
+        // Somente leitura: gravar falha.
+        let ro = Connection::open_with_flags(&caminho, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        assert!(ro.execute("INSERT INTO activity (ts, action, detail) VALUES (1, 'x', 'y')", []).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
