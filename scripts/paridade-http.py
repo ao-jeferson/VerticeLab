@@ -102,6 +102,18 @@ def diferencas(a, b, caminho="$"):
     return []
 
 
+def prova(cabecalhos, resposta_headers, caminho):
+    """Sem a prova de que o Rust respondeu, a comparação não vale: o Python responderia igual.
+
+    Quando a chamada pede o lado Rust (cabeçalho de paridade), a resposta tem de trazer
+    X-VerticeLab-Respondeu: rust. Reprova em vez de comparar o Python com ele mesmo.
+    """
+    if (cabecalhos or {}).get("X-VerticeLab-Paridade") != "rust":
+        return
+    if resposta_headers.get("X-VerticeLab-Respondeu") != "rust":
+        raise AssertionError(f"{caminho} não foi respondido pelo Rust (sem X-VerticeLab-Respondeu)")
+
+
 class Cliente:
     def __init__(self, base):
         self.base = base.rstrip("/")
@@ -118,8 +130,10 @@ class Cliente:
             req.add_header(nome, valor)
         try:
             with self.abridor.open(req, timeout=30) as resp:
+                prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
+            prova(cabecalhos, e.headers, caminho)
             return e.code, e.read().decode("utf-8", "replace")
 
 
