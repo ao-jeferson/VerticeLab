@@ -1138,6 +1138,20 @@
         "title": "PanelInstall",
         "type": "object"
       },
+      "PanelRoutesRequest": {
+        "properties": {
+          "extras": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Extras",
+            "type": "array"
+          }
+        },
+        "title": "PanelRoutesRequest",
+        "type": "object"
+      },
       "Password": {
         "properties": {
           "password": {
@@ -1499,12 +1513,52 @@
         "title": "RestoreBackupRequest",
         "type": "object"
       },
+      "RouteItem": {
+        "properties": {
+          "https": {
+            "default": false,
+            "title": "Https",
+            "type": "boolean"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "primary": {
+            "default": false,
+            "title": "Primary",
+            "type": "boolean"
+          },
+          "subdomain": {
+            "default": "",
+            "title": "Subdomain",
+            "type": "string"
+          }
+        },
+        "title": "RouteItem",
+        "type": "object"
+      },
       "RouteRequest": {
         "properties": {
           "accept_data_loss": {
             "default": false,
             "title": "Accept Data Loss",
             "type": "boolean"
+          },
+          "routes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RouteItem"
+            },
+            "title": "Routes",
+            "type": "array"
           },
           "subdomain": {
             "default": "",
@@ -11494,6 +11548,88 @@
         "summary": "Api Openapi",
         "tags": [
           "openapi.json"
+        ],
+        "x-verticelab-backend": "python"
+      }
+    },
+    "/api/panel/routes": {
+      "get": {
+        "description": "**English:** Reads routes. Backend today: Python.\n\n**Português:** Lê rotas. Backend hoje: Python.\n\nRotas do painel: esperadas (principal + extras persistidas) x ativas no Traefik [C18].",
+        "operationId": "panel_routes_state_api_panel_routes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Panel Routes State",
+        "tags": [
+          "panel"
+        ],
+        "x-verticelab-backend": "python"
+      },
+      "post": {
+        "description": "**English:** Creates or runs routes. Backend today: Python.\n\n**Português:** Cria ou executa rotas. Backend hoje: Python.\n\nSalva as rotas extras do painel na configuração persistida e regenera o overlay [C18].\nVale na próxima recriação/atualização do painel; a rota principal não muda.",
+        "operationId": "set_panel_routes_api_panel_routes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelRoutesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Set Panel Routes",
+        "tags": [
+          "panel"
         ],
         "x-verticelab-backend": "python"
       }

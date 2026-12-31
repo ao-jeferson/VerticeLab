@@ -376,6 +376,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/` | Index | Python |
+| GET | `/api/panel/routes` | Panel Routes State | Python |
+| POST | `/api/panel/routes` | Set Panel Routes | Python |
 | GET | `/{path}` | Frontend Fallback | Python |
 
 ## publishing / publicação
