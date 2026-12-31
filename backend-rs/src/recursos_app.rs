@@ -66,3 +66,30 @@ mod paridade_python {
         assert!(falhas.is_empty(), "recursos diferentes do Python:\n{}", falhas.join("\n"));
     }
 }
+
+/// Volumes do app pelo catálogo: só para app curado; null quando não há o campo (volumes_do_app no Python).
+pub fn volumes_do_app(entrada: &Value) -> Value {
+    if entrada.is_null() || entrada.get("origin").and_then(Value::as_str) != Some("curado") {
+        return Value::Null;
+    }
+    entrada.get("volumes").cloned().unwrap_or(Value::Null)
+}
+
+#[cfg(test)]
+mod paridade_volumes {
+    use super::*;
+
+    // Casos gerados por tests/gerar_volumes_app_casos.py a partir de app/recursos_app.py.
+    #[test]
+    fn volumes_batem_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/volumes_app_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for caso in casos {
+            let obtido = volumes_do_app(&caso["entrada"]);
+            if obtido != caso["saida"] {
+                falhas.push(format!("{}: obtido {obtido} / esperado {}", caso["titulo"], caso["saida"]));
+            }
+        }
+        assert!(falhas.is_empty(), "volumes diferentes do Python:\n{}", falhas.join("\n"));
+    }
+}

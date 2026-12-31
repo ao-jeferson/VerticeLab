@@ -29,3 +29,10 @@ def resources(containers: list, name: str) -> list[dict]:
         for c in members
     ]
     return sorted(items, key=lambda c: (ROLE_ORDER.index(c["role"]), c["name"]))
+
+
+def volumes_do_app(entrada_catalogo: dict | None) -> list | None:
+    """Volumes do app pelo catálogo: só para app curado (origin "curado"); None quando não há o campo (como _app_details(...).get("volumes"))."""
+    if not entrada_catalogo or entrada_catalogo.get("origin") != "curado":
+        return None
+    return entrada_catalogo.get("volumes")
