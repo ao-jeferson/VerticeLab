@@ -18,6 +18,7 @@ mod gitops_drift;
 mod protecao_app;
 mod commits_app;
 mod recursos_app;
+mod clone_apps;
 mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;

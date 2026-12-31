@@ -12,6 +12,8 @@ services:
     environment:
       VERTICELAB_HOST_INFRA: /ci-infra
       GIT_REPO_URL: file:///ci-apps
+      VERTICELAB_CLONE_APPS: /ci-clone
     volumes:
       - ./ci-infra:/ci-infra:ro
       - ${VERTICELAB_CI_APPS}:/ci-apps:ro
+      - ${VERTICELAB_CI_CLONE}:/ci-clone:ro
