@@ -49,12 +49,19 @@ mod weather;
 mod remote;
 mod github_release;
 mod widgets_api;
+mod validacao;
 mod uptime_kuma;
 mod vikunja;
 mod proxy;
 mod rota_liberada;
 mod rates;
 mod publish;
+mod historico_atividade;
+mod groups;
+mod home_layout;
+mod network_diagram;
+mod todos;
+mod wallpapers;
 mod shortcuts;
 mod system;
 mod leituras;
@@ -200,6 +207,16 @@ async fn main() {
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
         .route("/api/widgets", get(widgets_list).post(widgets_create))
+        .route("/api/home-layout", put(home_layout::put))
+        .route("/api/network/diagram", put(network_diagram::put))
+        .route(
+            "/api/wallpapers",
+            get(wallpapers::list).post(wallpapers::upload).layer(axum::extract::DefaultBodyLimit::disable()),
+        )
+        .route("/api/wallpapers/:key", get(wallpapers::file).delete(wallpapers::delete))
+        .route("/api/todos", post(todos::save))
+        .route("/api/groups", post(groups::create))
+        .route("/api/groups/:name", delete(groups::delete))
         .route("/api/widgets/order", put(widgets_order))
         .route("/api/widgets/:id", delete(widgets_delete))
         .route("/api/widgets/:id/place", put(widgets_place))
@@ -721,8 +738,8 @@ async fn widgets_create(State(st): State<AppState>, Extension(user): Extension<S
     widgets_reply(widgets_api::create(&st.widgets, &user.username, body))
 }
 
-async fn widgets_order(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(body): Json<widgets_api::OrderBody>) -> Response {
-    widgets_reply(widgets_api::order(&st.widgets, &user.username, body))
+async fn widgets_order(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::order(&st.widgets, &user.username, &body))
 }
 
 async fn widgets_delete(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
@@ -733,20 +750,20 @@ async fn widgets_place(State(st): State<AppState>, Extension(user): Extension<Se
     widgets_reply(widgets_api::place(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_tasks(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::TasksBody>) -> Response {
-    widgets_reply(widgets_api::tasks(&st.widgets, &user.username, &id, body))
+async fn widgets_tasks(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::tasks(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_span(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::SpanBody>) -> Response {
-    widgets_reply(widgets_api::span(&st.widgets, &user.username, &id, body))
+async fn widgets_span(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::span(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_height(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::HeightBody>) -> Response {
-    widgets_reply(widgets_api::height(&st.widgets, &user.username, &id, body))
+async fn widgets_height(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::height(&st.widgets, &user.username, &id, &body))
 }
 
-async fn widgets_note(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<widgets_api::NoteBody>) -> Response {
-    widgets_reply(widgets_api::note(&st.widgets, &user.username, &id, body))
+async fn widgets_note(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>, Json(body): Json<Value>) -> Response {
+    widgets_reply(widgets_api::note(&st.widgets, &user.username, &id, &body))
 }
 
 /// Widget salvo do dono, com o tipo certo. Senão, a resposta de erro (igual ao Python).

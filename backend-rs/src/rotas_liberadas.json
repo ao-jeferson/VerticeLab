@@ -37,7 +37,19 @@
       "/api/groups"
     ],
     [
+      "POST",
+      "/api/groups"
+    ],
+    [
+      "DELETE",
+      "/api/groups/{}"
+    ],
+    [
       "GET",
+      "/api/home-layout"
+    ],
+    [
+      "PUT",
       "/api/home-layout"
     ],
     [
@@ -69,6 +81,10 @@
       "/api/network/diagram"
     ],
     [
+      "PUT",
+      "/api/network/diagram"
+    ],
+    [
       "GET",
       "/api/routes"
     ],
@@ -81,6 +97,14 @@
       "/api/shortcuts"
     ],
     [
+      "POST",
+      "/api/shortcuts"
+    ],
+    [
+      "DELETE",
+      "/api/shortcuts/{}"
+    ],
+    [
       "GET",
       "/api/system"
     ],
@@ -90,6 +114,10 @@
     ],
     [
       "GET",
+      "/api/todos"
+    ],
+    [
+      "POST",
       "/api/todos"
     ],
     [
@@ -159,12 +187,20 @@
       "/api/publish"
     ],
     [
+      "GET",
+      "/api/wallpapers"
+    ],
+    [
       "POST",
-      "/api/shortcuts"
+      "/api/wallpapers"
     ],
     [
       "DELETE",
-      "/api/shortcuts/{}"
+      "/api/wallpapers/{}"
+    ],
+    [
+      "GET",
+      "/api/wallpapers/{}"
     ],
     [
       "POST",
