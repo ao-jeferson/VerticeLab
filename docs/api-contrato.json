@@ -357,6 +357,18 @@
         "title": "Connect",
         "type": "object"
       },
+      "ContainerDescriptionRequest": {
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "title": "ContainerDescriptionRequest",
+        "type": "object"
+      },
       "CredentialReveal": {
         "properties": {
           "password": {
@@ -6524,6 +6536,69 @@
           "containers"
         ],
         "x-verticelab-backend": "pendentes"
+      }
+    },
+    "/api/containers/{name}/description": {
+      "put": {
+        "description": "**English:** Replaces or updates containers. Backend today: Python.\n\n**Português:** Substitui ou atualiza contêineres. Backend hoje: Python.\n\nDescrição manual do que o app faz; vazia apaga e volta à fonte automática.",
+        "operationId": "put_container_description_api_containers__name__description_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContainerDescriptionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Put Container Description",
+        "tags": [
+          "containers"
+        ],
+        "x-verticelab-backend": "python"
       }
     },
     "/api/containers/{name}/inspect": {

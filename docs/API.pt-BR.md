@@ -151,6 +151,7 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/containers` | Get Containers | Rust (paridade provada) |
 | POST | `/api/containers/{name}/action` | Container Action | Python (porte Rust aguardando paridade) |
+| PUT | `/api/containers/{name}/description` | Put Container Description | Python |
 | GET | `/api/containers/{name}/inspect` | Inspect Container | Python |
 | GET | `/api/containers/{name}/logs` | Get Container Logs | Python (porte Rust aguardando paridade) |
 

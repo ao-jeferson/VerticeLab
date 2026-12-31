@@ -6,6 +6,13 @@ export const LANGUAGES = { en: 'English', 'pt-BR': 'Português (Brasil)', es: 'E
 
 export const DICT = {
   'pt-BR': {
+    'app.description': 'O que este app faz',
+    'app.description.empty': 'Sem descrição cadastrada.',
+    'app.description.add': 'Adicionar descrição',
+    'app.description.edit': 'Editar descrição',
+    'app.description.save': 'Salvar',
+    'app.description.cancel': 'Cancelar',
+    'app.description.placeholder': 'Descreva em uma frase o que este app faz…',
     'wizard.language': 'Idioma',
     'nav.home': 'Início',
     'nav.homeApps': 'Início e widgets',
@@ -645,6 +652,13 @@ export const DICT = {
     'common.clean': 'Limpar',
   },
   en: {
+    'app.description': 'What this app does',
+    'app.description.empty': 'No description registered.',
+    'app.description.add': 'Add description',
+    'app.description.edit': 'Edit description',
+    'app.description.save': 'Save',
+    'app.description.cancel': 'Cancel',
+    'app.description.placeholder': 'Describe in one sentence what this app does…',
     'wizard.language': 'Language',
     'nav.home': 'Home',
     'nav.homeApps': 'Home and widgets',
@@ -1284,6 +1298,13 @@ export const DICT = {
     'common.clean': 'Clean',
   },
   es: {
+    'app.description': 'Qué hace esta app',
+    'app.description.empty': 'Sin descripción registrada.',
+    'app.description.add': 'Añadir descripción',
+    'app.description.edit': 'Editar descripción',
+    'app.description.save': 'Guardar',
+    'app.description.cancel': 'Cancelar',
+    'app.description.placeholder': 'Describe en una frase qué hace esta app…',
     'wizard.language': 'Idioma',
     'nav.home': 'Inicio',
     'nav.homeApps': 'Inicio y widgets',

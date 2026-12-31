@@ -81,6 +81,8 @@ export function buildApps(containers = [], routes = [], pageHost = '', shortcuts
       host: url ? hostOf(url) : links.length ? `${links.length} endereços` : '',
       image: main.image,
       icon: main.icon || iconSlug(main.image),
+      description: (g.containers.find((c) => c.description) || {}).description || '',
+      description_source: (g.containers.find((c) => c.description) || {}).description_source || '',
       state: stateOf(main, route),
     };
   });
