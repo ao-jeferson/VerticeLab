@@ -660,7 +660,10 @@ def confere_layout_inicio(python, rust):
     cab = {"X-VerticeLab-Paridade": "rust"}
     _, texto = python.pede("/api/home-layout")
     antes = json.loads(texto)
-    bom = {"order": ["paridade-a"], "groups": [{"id": "paridade1", "name": "Teste", "keys": ["paridade-b"]}]}
+    bom = {"order": ["paridade-a"], "groups": [{"id": "paridade1", "name": "Teste", "keys": ["paridade-b"]}],
+           "home": {"items": [{"kind": "app", "key": "paridade-a", "span": 1},
+                              {"kind": "widget", "key": "w-paridade", "span": 2},
+                              {"kind": "group", "key": "paridade1", "span": 1}]}}
     ruim = {"order": [], "groups": [{"id": "paridade1", "name": "x" * 41, "keys": []}]}
     diffs = []
     try:
@@ -1211,6 +1214,8 @@ def main():
     igual, detalhe = confere_layout_inicio(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/home-layout (estado, erro e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
+    if not igual and os.environ.get("GITHUB_ACTIONS"):
+        print(f"::error title=Paridade HTTP::PUT /api/home-layout — {detalhe}")
     falhou = falhou or not igual
     igual, detalhe = confere_largura_widget(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/{{id}}/span (estado, erro e sem sessão)"

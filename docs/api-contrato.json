@@ -736,6 +736,45 @@
         "title": "HomeLayoutGroup",
         "type": "object"
       },
+      "HomeLayoutHome": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HomeLayoutItem"
+            },
+            "maxItems": 400,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "HomeLayoutHome",
+        "type": "object"
+      },
+      "HomeLayoutItem": {
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "maxLength": 20,
+            "title": "Kind",
+            "type": "string"
+          },
+          "span": {
+            "default": 1,
+            "title": "Span",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "key"
+        ],
+        "title": "HomeLayoutItem",
+        "type": "object"
+      },
       "HomeLayoutSave": {
         "properties": {
           "groups": {
@@ -745,6 +784,16 @@
             "maxItems": 20,
             "title": "Groups",
             "type": "array"
+          },
+          "home": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeLayoutHome"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "order": {
             "items": {

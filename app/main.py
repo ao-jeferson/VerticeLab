@@ -1906,9 +1906,20 @@ class HomeLayoutGroup(BaseModel):
     keys: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
 
 
+class HomeLayoutItem(BaseModel):
+    kind: str = Field(max_length=20)
+    key: str = Field(max_length=200)
+    span: int = 1
+
+
+class HomeLayoutHome(BaseModel):
+    items: list[HomeLayoutItem] = Field(default_factory=list, max_length=home_layout.MAX_HOME_ITEMS)
+
+
 class HomeLayoutSave(BaseModel):
     order: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
     groups: list[HomeLayoutGroup] = Field(default_factory=list, max_length=home_layout.MAX_GROUPS)
+    home: HomeLayoutHome | None = None
 
 
 @app.get("/api/home-layout")
@@ -1920,7 +1931,8 @@ def home_layout_get(request: Request):
 def home_layout_put(req: HomeLayoutSave, request: Request):
     user = _require_session(request)["username"]
     groups = [g.model_dump() for g in req.groups]
-    return _widget_call(home_layout.save, user, req.order, groups)
+    home = req.home.model_dump() if req.home is not None else None
+    return _widget_call(home_layout.save, user, req.order, groups, home)
 
 
 # ---------- Recuperação de senha ----------
