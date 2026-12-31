@@ -352,8 +352,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/network` | Get Network Info | Python |
-| GET | `/api/network/diagram` | Get Network Diagram | Python |
-| PUT | `/api/network/diagram` | Put Network Diagram | Python |
+| GET | `/api/network/diagram` | Get Network Diagram | Python (Rust port pending parity) |
+| PUT | `/api/network/diagram` | Put Network Diagram | Python (Rust port pending parity) |
 
 ## notifications / notificações
 

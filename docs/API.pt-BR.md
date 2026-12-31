@@ -352,8 +352,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/network` | Get Network Info | Python |
-| GET | `/api/network/diagram` | Get Network Diagram | Python |
-| PUT | `/api/network/diagram` | Put Network Diagram | Python |
+| GET | `/api/network/diagram` | Get Network Diagram | Python (porte Rust aguardando paridade) |
+| PUT | `/api/network/diagram` | Put Network Diagram | Python (porte Rust aguardando paridade) |
 
 ## notifications / notificações
 

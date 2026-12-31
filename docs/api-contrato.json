@@ -11206,7 +11206,7 @@
     },
     "/api/network/diagram": {
       "get": {
-        "description": "**English:** Reads diagram. Backend today: Python.\n\n**Português:** Lê diagram. Backend hoje: Python.",
+        "description": "**English:** Reads diagram. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê diagram. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_network_diagram_api_network_diagram_get",
         "responses": {
           "200": {
@@ -11233,10 +11233,10 @@
         "tags": [
           "network"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "put": {
-        "description": "**English:** Replaces or updates diagram. Backend today: Python.\n\n**Português:** Substitui ou atualiza diagram. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates diagram. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza diagram. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "put_network_diagram_api_network_diagram_put",
         "requestBody": {
           "content": {
@@ -11283,7 +11283,7 @@
         "tags": [
           "network"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/notifications/channels": {
