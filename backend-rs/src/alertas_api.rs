@@ -241,6 +241,55 @@ pub async fn atualiza_ajustes(
     Json(ajustes_visao(&novo, agora())).into_response()
 }
 
+#[derive(Deserialize)]
+pub struct SilencioBody {
+    pub app: String,
+    pub muted: bool,
+    #[serde(default)]
+    pub hours: i64,
+}
+
+/// PUT /api/alerts/mute, igual a mute_alerts + alerts.Settings.mute: 0 horas silencia sem prazo.
+/// Só grava alerts.json: o laço lê os ajustes de novo a cada ciclo. A linha de atividade fica no Python.
+pub async fn silencio(
+    State(_st): State<AppState>,
+    Extension(user): Extension<SessionUser>,
+    Json(corpo): Json<SilencioBody>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    if corpo.app.is_empty() || corpo.app.chars().count() > 128 {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "app fora da faixa de 1 a 128 caracteres");
+    }
+    if !(0..=24 * 365).contains(&corpo.hours) {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "hours fora da faixa de 0 a 8760");
+    }
+    let arquivo = dados().join("alerts.json");
+    let texto = match le_opcional(&arquivo) {
+        Ok(t) => t,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let mut atual = alertas_config::ajustes(texto.as_deref());
+    let agora_ts = agora();
+    // Python: muted e sem horas guarda 0; muted com horas guarda agora + horas; desmutar tira a entrada.
+    let fim: Option<f64> = if corpo.muted {
+        Some(if corpo.hours != 0 { agora_ts + corpo.hours as f64 * 3600.0 } else { 0.0 })
+    } else {
+        None
+    };
+    if let Some(mapa) = atual["muted"].as_object_mut() {
+        mapa.remove(&corpo.app);
+        if let Some(f) = fim {
+            mapa.insert(corpo.app.clone(), json!(f));
+        }
+    }
+    if let Err(m) = grava(&arquivo, &atual) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, m);
+    }
+    Json(ajustes_visao(&atual, agora_ts)).into_response()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -3140,7 +3140,7 @@
     },
     "/api/alerts/mute": {
       "put": {
-        "description": "**English:** Replaces or updates alerts. Backend today: Python.\n\n**Português:** Substitui ou atualiza alertas. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates alerts. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza alertas. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "mute_alerts_api_alerts_mute_put",
         "requestBody": {
           "content": {
@@ -3187,7 +3187,7 @@
         "tags": [
           "alerts"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/alerts/settings": {

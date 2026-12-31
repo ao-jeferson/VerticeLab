@@ -247,6 +247,36 @@ def confere_ajustes(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_silencio(python, rust):
+    """[R5] PUT /api/alerts/mute pelos dois lados, pelo estado final e pela resposta.
+
+    Silencia um app de teste sem prazo, confere a lista de silenciados nos dois
+    lados e desfaz pelo Python. Retorna (igual, detalhe).
+    """
+    caminho = "/api/alerts/mute"
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    corpo = {"app": "paridade-silencio", "muted": True, "hours": 0}
+    diffs = []
+
+    def lado(cliente, cabecalhos=None):
+        st, txt = cliente.pede(caminho, "PUT", corpo, cabecalhos)
+        _, lista = python.pede("/api/alerts/settings")
+        python.pede(caminho, "PUT", {"app": "paridade-silencio", "muted": False, "hours": 0})
+        return st, txt, json.loads(lista)
+
+    st_py, txt_py, est_py = lado(python)
+    st_rs, txt_rs, est_rs = lado(rust, cab)
+    if st_py != 200 or st_rs != 200:
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if mascara(json.loads(txt_py)) != mascara(json.loads(txt_rs)):
+        diffs.append("resposta diferente")
+    if est_py.get("muted") != est_rs.get("muted"):
+        diffs.append("lista de silenciados diferente")
+    if not any(m["app"] == "paridade-silencio" for m in est_py.get("muted", [])):
+        diffs.append("o silêncio não entrou no arquivo")
+    return not diffs, "; ".join(diffs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -275,6 +305,9 @@ def main():
     igual_ajustes, detalhe_ajustes = confere_ajustes(python, rust)
     print(f"{'ok  ' if igual_ajustes else 'FALHA'} PUT /api/alerts/settings" + ("" if igual_ajustes else f" — {detalhe_ajustes}"))
     falhou = falhou or not igual_ajustes
+    igual_silencio, detalhe_silencio = confere_silencio(python, rust)
+    print(f"{'ok  ' if igual_silencio else 'FALHA'} PUT /api/alerts/mute" + ("" if igual_silencio else f" — {detalhe_silencio}"))
+    falhou = falhou or not igual_silencio
     for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:

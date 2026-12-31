@@ -120,6 +120,10 @@
     ],
     [
       "PUT",
+      "/api/alerts/mute"
+    ],
+    [
+      "PUT",
       "/api/widgets/order"
     ],
     [

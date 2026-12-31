@@ -42,7 +42,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/alerts` | Get Alerts | Python |
 | POST | `/api/alerts/delete` | Delete Alerts | Python |
 | GET | `/api/alerts/history` | Get Alert History | Python (porte Rust aguardando paridade) |
-| PUT | `/api/alerts/mute` | Mute Alerts | Python |
+| PUT | `/api/alerts/mute` | Mute Alerts | Python (porte Rust aguardando paridade) |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (paridade provada) |
 | PUT | `/api/alerts/settings` | Update Alert Settings | Python |
 
