@@ -16,6 +16,7 @@
   import { openAppPanel } from '../store.js';
   import { openContainerApp } from '../../lib/open-app.js';
   import Loading from '../../components/Loading.svelte';
+  import Collapsible from '../../components/Collapsible.svelte';
 
   let chosen = $gitopsApp;
   let query = '';
@@ -247,10 +248,7 @@
     {#if tab === 'recursos'}
     <div class="split-grid">
       <div class="panel vl-glass">
-        <div class="panel-head">
-          <h3>{$t('apps.timeline')}</h3>
-          <span class="panel-meta">{$t('apps.timelineSub')}</span>
-        </div>
+        <Collapsible id="gitops-timeline" title={$t('apps.timeline')} badge={$t('apps.timelineSub')} defaultOpen={false}>
         <div class="timeline">
           {#each timeline as item}
             <div class="tl-item">
@@ -267,6 +265,7 @@
             <p class="muted">{$t('apps.noHistory')}</p>
           {/each}
         </div>
+        </Collapsible>
       </div>
 
       <div class="panel vl-glass">

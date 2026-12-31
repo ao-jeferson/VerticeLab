@@ -1,9 +1,10 @@
 // Preferências do painel: itens ocultos e grupos. Ficam no navegador (localStorage).
 import { get, writable } from 'svelte/store';
 import { apiPost } from './api.js';
+import { toggleSectionMap } from './collapse.js';
 
 const KEY = 'vl-prefs';
-const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false, appsView: null, appOrder: [], collapsedGroups: [], openBehavior: 'auto' };
+const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false, appsView: null, appOrder: [], collapsedGroups: [], collapsedSections: {}, openBehavior: 'auto' };
 
 function load() {
   try {
@@ -32,6 +33,11 @@ export function toggleCollapsed(id) {
     const list = p.collapsedGroups ?? [];
     return { ...p, collapsedGroups: list.includes(id) ? list.filter((g) => g !== id) : [...list, id] };
   });
+}
+
+// Seção recolhível lembrada neste aparelho; só o desvio do padrão fica guardado.
+export function toggleSection(id, defaultOpen = true) {
+  prefs.update((p) => ({ ...p, collapsedSections: toggleSectionMap(p.collapsedSections, id, defaultOpen) }));
 }
 
 // Ordem dos cards de apps no Início, por key. Fica no navegador, como os grupos.

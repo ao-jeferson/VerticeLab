@@ -198,7 +198,7 @@
   </div>
 {:else}
 {#if part === 'servidor'}
-  <SettingsBlock title={$t('host.server')} hint="Nome e fuso horário do servidor, como aparecem no painel e nas notificações.">
+  <SettingsBlock collapseId="settings-host-server" title={$t('host.server')} hint="Nome e fuso horário do servidor, como aparecem no painel e nas notificações.">
     <svelte:fragment slot="icon"><Server size={16} /></svelte:fragment>
     <p class="muted">{host.os} · kernel {host.kernel}</p>
     <form on:submit|preventDefault={saveIdentity}>
@@ -219,7 +219,7 @@
     </form>
   </SettingsBlock>
 
-  <SettingsBlock title={$t('host.updateHost')} hint="Pacotes do sistema operacional. Nada é instalado sem você confirmar.">
+  <SettingsBlock collapseId="settings-host-update" defaultOpen={false} title={$t('host.updateHost')} hint="Pacotes do sistema operacional. Nada é instalado sem você confirmar.">
     <svelte:fragment slot="icon"><PackageCheck size={16} /></svelte:fragment>
     {#if !updates.supported}
       <p class="muted">{$t('host.aptOnly')}</p>
@@ -269,7 +269,7 @@
   {#if part === 'armazenamento'}<UnionModule onDone={() => load(true)} />{/if}
 
 {#if part === 'perigo'}
-  <SettingsBlock title={$t('host.power')} hint="Reinicia ou desliga o servidor. Pede a senha antes.">
+  <SettingsBlock collapseId="settings-host-power" title={$t('host.power')} hint="Reinicia ou desliga o servidor. Pede a senha antes.">
     <svelte:fragment slot="icon"><Power size={16} /></svelte:fragment>
     <div class="row">
       <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>{$t('host.restartServer')}</button>
@@ -279,7 +279,7 @@
 {/if}
 
   {#if part === 'servidor' && panel}
-    <SettingsBlock title={$t('host.updateVerticelabShort')} hint="Versão em uso e a mais nova. A troca volta sozinha se der errado.">
+    <SettingsBlock collapseId="settings-host-verticelab" title={$t('host.updateVerticelabShort')} hint="Versão em uso e a mais nova. A troca volta sozinha se der errado.">
       <svelte:fragment slot="icon"><Download size={16} /></svelte:fragment>
       <p>{$t('host.inUse')} <strong>{panel.versao}</strong>{#if panel.ultima} · última: <strong>{panel.ultima.tag}</strong>{/if}</p>
       {#if !panel.clone_git}
