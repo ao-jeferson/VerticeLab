@@ -15,6 +15,8 @@ use std::sync::OnceLock;
 use crate::AppState;
 
 const ARQUIVO: &str = include_str!("rotas_liberadas.json");
+/// Cabeçalho de prova: quem respondeu foi o Rust. Só aparece com a chave de paridade no CI.
+pub const RESPONDEU_HEADER: axum::http::HeaderName = axum::http::HeaderName::from_static("x-verticelab-respondeu");
 
 #[derive(Deserialize)]
 struct Lista {
@@ -68,10 +70,11 @@ pub fn pendente(metodo: &str, caminho: &str) -> bool {
 }
 
 /// Harness de paridade (scripts/paridade-http.py): com VERTICELAB_PARIDADE=1 no
-/// ambiente e o cabeçalho X-VerticeLab-Paridade: rust, uma rota pendente de
-/// leitura responde pelo Rust para ser comparada com o Python, sem ser liberada.
-/// Sem a chave no ambiente o cabeçalho é ignorado. Escrita nunca entra: comparar
-/// não pode alterar o servidor duas vezes.
+/// ambiente (só no CI) e o cabeçalho X-VerticeLab-Paridade: rust, uma rota pendente
+/// responde pelo Rust para ser comparada com o Python, sem ser liberada, leitura
+/// ou escrita. Sem a chave no ambiente o cabeçalho é ignorado, e no servidor de
+/// produção a chave não existe. Escrita passa a valer aqui porque, sem isso, o harness
+/// comparava o Python com ele mesmo (a escrita ia para o Python mesmo com o cabeçalho).
 pub fn paridade_pedida(chave_ligada: bool, cabecalho: Option<&str>, metodo: &str, caminho: &str) -> bool {
     chave_ligada && cabecalho == Some("rust") && pendente(metodo, caminho)
 }
@@ -96,7 +99,14 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
         || sonda(&metodo, &caminho)
         || paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho)
     {
-        return next.run(req).await;
+        let mut resposta = next.run(req).await;
+        if chave && cabecalho.as_deref() == Some("rust") {
+            // Prova para o harness: só sai no CI (chave ligada) e só quando o Rust atendeu.
+            resposta
+                .headers_mut()
+                .insert(RESPONDEU_HEADER, axum::http::HeaderValue::from_static("rust"));
+        }
+        return resposta;
     }
     crate::proxy::forward(&st.upstream, req).await
 }

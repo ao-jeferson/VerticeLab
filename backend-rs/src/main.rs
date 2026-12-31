@@ -8,20 +8,20 @@
 //! Escuta em 127.0.0.1:8100 por padrão; para expor, passe pelo Traefik como
 //! o FastAPI (o login é o mesmo).
 
-mod app_folders;
-mod backup_estado;
-mod backup_sizes;
-mod backups_list;
-mod clone_apps;
-mod coleta_app;
-mod dados_fora_do_volume;
-mod detalhe_app;
-mod disco_do_backup;
-mod imagem_em_uso;
-mod kopia_exec;
-mod kopia_lista;
-mod versao_do_app;
 mod access;
+mod app_folders;
+mod backups_list;
+mod backup_sizes;
+mod backup_estado;
+mod dados_fora_do_volume;
+mod kopia_lista;
+mod kopia_exec;
+mod imagem_em_uso;
+mod disco_do_backup;
+mod versao_do_app;
+mod clone_apps;
+mod detalhe_app;
+mod coleta_app;
 mod ai;
 mod auth;
 mod authelia;
@@ -192,9 +192,6 @@ async fn main() {
     metricas::inicia(state.amostrador.clone());
 
     let app = Router::new()
-        .route("/api/backups", get(backups_list_view))
-        .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
-        .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/health", get(health))
         .route("/api/ai/status", get(ai_status))
         .route("/api/ai/test", post(ai_test))
@@ -229,6 +226,9 @@ async fn main() {
         .route("/api/widgets/:id/trello", get(widgets_trello))
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
+        .route("/api/backups", get(backups_list_view))
+        .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
+        .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -916,6 +916,8 @@ async fn ws_terminal(
     proxy::ws_forward(&st.upstream, ws, &pq, &headers).await
 }
 
+// ---------- [R10] leitura de backups ----------
+
 /// Igual a GET /api/backups do Python: lista os backups de arquivo, sem criar nem apagar nada.
 async fn backups_list_view() -> Response {
     let dir = PathBuf::from(env_or("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"));
@@ -986,4 +988,3 @@ async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String
         Err(e) => err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {e}")),
     }
 }
-

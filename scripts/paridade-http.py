@@ -73,10 +73,6 @@ EXIGIDAS = [
 # catálogo são sorteio a cada chamada: sem paridade exata possível, ficam
 # no Python (e a rota pendente não cai no curinga liberado do catálogo).
 OBSERVADAS = [
-    "/api/system",
-    "/api/host/release-notes",
-    # [R10] Detalhe do app de teste, ocioso: a rota segue em pendentes, então só observa a paridade.
-    "/api/app-backups/apps/vl-teste",
     "/api/history",
 ]
 
@@ -87,6 +83,9 @@ ORDEM_INVERTIDA = ("/api/metrics",)
 # [R2] Leituras de widgets: rotas com :id, comparadas com widget semeado.
 WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
                 "rates", "uptime-kuma", "github", "vikunja"]
+
+# [R10] Detalhe do app de teste, ocioso: a rota segue em pendentes, então só observa a paridade.
+OBSERVADAS += ["/api/app-backups/apps/vl-teste"]
 
 # Campo que muda entre duas chamadas seguidas não é divergência de paridade.
 VOLATEIS = {
