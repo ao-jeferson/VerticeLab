@@ -49,6 +49,8 @@ OBSERVADAS = [
     "/api/apps/meuapp/versions",
     # Diff: hash de teste muda a cada CI; o caso observado é o erro de validação (commit curto), igual nos dois lados.
     "/api/apps/meuapp/diff?commit=zzz",
+    # Compose publicado (admin): pendente porque o Python baixa o repositório antes de ler.
+    "/api/apps/meuapp/compose",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.

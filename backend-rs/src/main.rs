@@ -81,6 +81,7 @@ mod app_folders;
 mod coleta_app;
 mod apps_versoes;
 mod apps_diff;
+mod apps_compose;
 mod versao_detalhe;
 mod tunel_motivo;
 mod tunel_estado;
@@ -232,6 +233,7 @@ async fn main() {
         .route("/api/catalog/:id", get(get_catalog_app))
         .route("/api/apps/:nome/versions", get(app_versions_rota))
         .route("/api/apps/:nome/diff", get(app_diff_rota))
+        .route("/api/apps/:nome/compose", get(app_compose_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
@@ -956,6 +958,18 @@ async fn app_diff_rota(Path(nome): Path<String>, Query(q): Query<DiffQuery>) -> 
     let para_aplicar = matches!(q.to_apply.as_deref().map(str::to_ascii_lowercase).as_deref(), Some("1" | "true" | "on" | "yes"));
     let repo = clone_apps::caminho();
     match apps_diff::diff(&repo, &nome, q.commit.as_deref().unwrap_or(""), para_aplicar) {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{nome}/compose: só administrador (o arquivo traz as variáveis do app). Ver apps_compose.rs.
+async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    let repo = clone_apps::caminho();
+    match apps_compose::compose(&repo, &nome, &st.catalog, &st.cfg.domain) {
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
