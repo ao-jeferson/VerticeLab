@@ -88,6 +88,14 @@
     ],
     [
       "GET",
+      "/api/home-layout"
+    ],
+    [
+      "PUT",
+      "/api/home-layout"
+    ],
+    [
+      "GET",
       "/api/host/release-notes"
     ],
     [

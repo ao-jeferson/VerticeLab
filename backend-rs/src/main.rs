@@ -51,6 +51,7 @@ mod rota_liberada;
 mod rates;
 mod publish;
 mod historico_atividade;
+mod home_layout;
 mod shortcuts;
 mod system;
 
@@ -186,6 +187,7 @@ async fn main() {
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
         .route("/api/widgets", get(widgets_list).post(widgets_create))
+        .route("/api/home-layout", get(home_layout::get).put(home_layout::put))
         .route("/api/widgets/order", put(widgets_order))
         .route("/api/widgets/:id", delete(widgets_delete))
         .route("/api/widgets/:id/place", put(widgets_place))

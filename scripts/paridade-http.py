@@ -300,6 +300,38 @@ def confere_ordem_widgets(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_layout_inicio(python, rust):
+    """PUT /api/home-layout: estado final (GET pelo Python), erro de nome, 401 sem sessão.
+
+    O layout é da conta do administrador. Antes e depois, restaura o que estava.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    _, texto = python.pede("/api/home-layout")
+    antes = json.loads(texto)
+    bom = {"order": ["paridade-a"], "groups": [{"id": "paridade1", "name": "Teste", "keys": ["paridade-b"]}]}
+    ruim = {"order": [], "groups": [{"id": "paridade1", "name": "x" * 41, "keys": []}]}
+    diffs = []
+    try:
+        st_py, _ = python.pede("/api/home-layout", "PUT", bom)
+        est_py = json.loads(python.pede("/api/home-layout")[1])
+        python.pede("/api/home-layout", "PUT", antes)
+        st_rs, _ = rust.pede("/api/home-layout", "PUT", bom, cab)
+        est_rs = json.loads(python.pede("/api/home-layout")[1])
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
+        if est_py != bom or est_py != est_rs:
+            diffs.append(f"estado {est_py} != {est_rs}")
+        if python.pede("/api/home-layout", "PUT", ruim) != rust.pede("/api/home-layout", "PUT", ruim, cab):
+            diffs.append("erro de nome diferente")
+        s_py, _ = Cliente(python.base).pede("/api/home-layout", "PUT", bom)
+        s_rs, _ = Cliente(rust.base).pede("/api/home-layout", "PUT", bom, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        python.pede("/api/home-layout", "PUT", antes)
+    return not diffs, "; ".join(diffs)
+
+
 def confere_largura_widget(python, rust):
     """PUT /api/widgets/{id}/span: estado final, erro de valor e 401 sem sessão.
 
@@ -486,6 +518,10 @@ def main():
         falhou = falhou or not igual
     igual, detalhe = confere_ordem_widgets(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/order (ordem, erro)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_layout_inicio(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/home-layout (estado, erro e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     igual, detalhe = confere_largura_widget(python, rust)
