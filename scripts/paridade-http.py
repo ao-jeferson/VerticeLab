@@ -30,8 +30,6 @@ EXIGIDAS = [
     "/api/host/storage",
     "/api/host/tuning",
     "/api/host/arquivos-orfaos",
-    # Conferências: lê o modo do infra/.env e as pastas de /srv; só relata até o CI provar.
-    "/api/host/conferencias",
     "/api/catalog",
     "/api/disks/smart",
     "/api/host/volumes",
@@ -47,6 +45,8 @@ EXIGIDAS = [
 # /api/system diverge hoje na forma do JSON (chaves e nomes de campo), por
 # isso fica só observada até o porte do sistema bater campo a campo.
 OBSERVADAS = [
+    # Conferências: lê o modo do infra/.env e as pastas de /srv; só relata até o CI provar.
+    "/api/host/conferencias",
     "/api/system",
     # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
     "/api/host/docker",
