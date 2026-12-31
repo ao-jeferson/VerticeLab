@@ -77,6 +77,7 @@ mod widgets_api;
 mod validacao;
 mod uptime_kuma;
 mod vikunja;
+mod estatico;
 mod proxy;
 mod rota_liberada;
 mod rates;
@@ -1644,7 +1645,13 @@ async fn host_release_notes(State(st): State<AppState>) -> Response {
     Json(release_notes::view(&st.http).await).into_response()
 }
 
+/// [R12] O front compilado sai daqui; o que não é do front segue para o Python.
 async fn proxy_fallback(State(st): State<AppState>, req: Request) -> Response {
+    let dist = PathBuf::from(env_or("FRONTEND_DIST_DIR", "/app/frontend-dist"));
+    let caminho = req.uri().path().trim_start_matches('/').to_string();
+    if let Some(resp) = estatico::resposta(&dist, req.method(), &caminho) {
+        return resp;
+    }
     proxy::forward(&st.upstream, req).await
 }
 
