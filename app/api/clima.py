@@ -19,8 +19,9 @@ async def _fetch_weather(city: str) -> dict:
                 "desc": cur["weatherDesc"][0]["value"],
                 "humidity": cur["humidity"],
             }
-    except Exception as exc:
-        return {"city": city, "error": str(exc)}
+    except Exception:
+        # Texto fixo, igual ao Rust: a mensagem da biblioteca difere entre os lados.
+        return {"city": city, "error": "Não foi possível ler o clima agora."}
 
 
 @router.get("/api/weather")
