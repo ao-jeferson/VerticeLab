@@ -168,12 +168,12 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/dav/{name}` | Dav | Python |
+| GET | `/dav/{name}` | Dav | Python (Rust port pending parity) |
 | HEAD | `/dav/{name}` | Dav | Python |
 | OPTIONS | `/dav/{name}` | Dav | Python |
 | PROPFIND | `/dav/{name}` | Dav | Python |
 | DELETE | `/dav/{name}/{rest}` | Dav | Python |
-| GET | `/dav/{name}/{rest}` | Dav | Python |
+| GET | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
 | HEAD | `/dav/{name}/{rest}` | Dav | Python |
 | MKCOL | `/dav/{name}/{rest}` | Dav | Python |
 | OPTIONS | `/dav/{name}/{rest}` | Dav | Python |

@@ -168,12 +168,12 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/dav/{name}` | Dav | Python |
+| GET | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
 | HEAD | `/dav/{name}` | Dav | Python |
 | OPTIONS | `/dav/{name}` | Dav | Python |
 | PROPFIND | `/dav/{name}` | Dav | Python |
 | DELETE | `/dav/{name}/{rest}` | Dav | Python |
-| GET | `/dav/{name}/{rest}` | Dav | Python |
+| GET | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
 | HEAD | `/dav/{name}/{rest}` | Dav | Python |
 | MKCOL | `/dav/{name}/{rest}` | Dav | Python |
 | OPTIONS | `/dav/{name}/{rest}` | Dav | Python |

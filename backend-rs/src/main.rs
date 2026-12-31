@@ -188,6 +188,8 @@ async fn main() {
         .route("/api/files/image", get(files_image))
         .route("/api/files/size", get(files_size))
         .route("/api/files/download", get(files_download))
+        .route("/dav/:nome", axum::routing::any(dav_entrada))
+        .route("/dav/:nome/*rest", axum::routing::any(dav_entrada))
         .route("/api/files/duplicates", get(files_duplicates))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
@@ -1048,4 +1050,110 @@ async fn files_size(State(st): State<AppState>, req: Request) -> Response {
 
 async fn files_duplicates(State(st): State<AppState>, req: Request) -> Response {
     arquivos_responde(&st, req, "duplicados").await
+}
+
+// ---------- Disco WebDAV /dav/{nome}: PROPFIND, GET e HEAD (o resto segue ao Python) ----------
+
+/// Entrada do /dav: autenticação Basic por compartilhamento, como dav_router. Sem sessão do painel.
+async fn dav_entrada(State(st): State<AppState>, Path(params): Path<Vec<String>>, req: Request) -> Response {
+    let metodo = req.method().as_str().to_string();
+    if !arquivos_no_rust() || !matches!(metodo.as_str(), "PROPFIND" | "GET" | "HEAD" | "OPTIONS") {
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let nome = params.first().cloned().unwrap_or_default();
+    let rest = params.get(1).cloned().unwrap_or_default();
+    let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let raizes = arquivos_leitura::raizes(&dir);
+    let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
+    let nao_autorizado = || {
+        (
+            StatusCode::UNAUTHORIZED,
+            [(header::WWW_AUTHENTICATE, "Basic realm=\"VerticeLab\"")],
+            Json(json!({"detail": "Usuário ou senha do disco inválidos."})),
+        )
+            .into_response()
+    };
+    let cabecalho = req.headers().get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let Some((usuario, senha)) = compartilhamentos::credenciais_basic(&cabecalho) else {
+        return nao_autorizado();
+    };
+    let lista = compartilhamentos::le_compartilhamentos(&dir);
+    let Some(share) = compartilhamentos::autentica(&lista, &nome, &usuario, &senha, &raizes, &extra) else {
+        return nao_autorizado();
+    };
+    if metodo == "OPTIONS" {
+        return (StatusCode::OK, [("DAV", "1"), ("Allow", "OPTIONS, PROPFIND, GET, HEAD, PUT, DELETE, MKCOL")]).into_response();
+    }
+    let resto = rest.trim_matches('/');
+    let alvo_texto = format!("{}{}", share.path.trim_end_matches('/'), if resto.is_empty() { String::new() } else { format!("/{resto}") });
+    let alvo = match files_rules::allowed(&alvo_texto, &raizes, &extra, false) {
+        Ok(a) => a,
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let alvo_texto = alvo.as_str().to_string();
+    let erro_do = |codigo: String| {
+        let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+        (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+            Json(json!({"detail": texto, "code": codigo}))).into_response()
+    };
+    let docker_ok = docker::connect();
+    let d = match docker_ok {
+        Ok(d) => d,
+        Err(e) => return erro_do(e),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&d).await {
+        Ok(i) => i,
+        Err(e) => return erro_do(e),
+    };
+    if metodo == "PROPFIND" {
+        let (entradas, e_pasta) = match arquivos_leitura::lista(&d, &imagem, &alvo_texto, &extra).await {
+            Ok(v) => (v["entries"].as_array().cloned().unwrap_or_default(), true),
+            Err(_) => (Vec::new(), false),
+        };
+        let corpo = compartilhamentos::xml_propfind(&nome, &rest, &entradas, e_pasta);
+        return (StatusCode::MULTI_STATUS, [(header::CONTENT_TYPE, "application/xml")], corpo).into_response();
+    }
+    // GET e HEAD: o arquivo sai em fluxo. Como o Python, a pasta liberada em si não serve, só o que está dentro.
+    let alvo_arquivo = match files_rules::allowed(&alvo_texto, &raizes, &extra, true) {
+        Ok(a) => a.as_str().to_string(),
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let Some(montagem) = arquivos_leitura::pasta_montada(&alvo_arquivo) else {
+        return erro_do("caminho sem pasta de primeiro nível".to_string());
+    };
+    let pedido = json!({ "op": "download", "parts": arquivos_leitura::partes_do_caminho(&alvo_arquivo) });
+    let fluxo = match auxiliar_host::troca_leitura_fluxo(d, imagem, montagem, pedido, Duration::from_secs(3600)).await {
+        Ok(f) => f,
+        Err(e) => return erro_do(e),
+    };
+    if let Some(codigo) = fluxo.cabecalho.get("error").and_then(|v| v.as_str()) {
+        return erro_do(codigo.to_string());
+    }
+    let tamanho = fluxo.cabecalho["size"].as_u64().unwrap_or(0);
+    if metodo == "HEAD" {
+        return (StatusCode::OK, [(header::CONTENT_LENGTH, tamanho.to_string())]).into_response();
+    }
+    let corpo = futures_util::stream::unfold(fluxo.corpo, |mut rx| async move {
+        rx.recv().await.map(|item| {
+            let pedaco = item.map(axum::body::Bytes::from).map_err(std::io::Error::other);
+            (pedaco, rx)
+        })
+    });
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+            (header::CONTENT_LENGTH, tamanho.to_string()),
+        ],
+        axum::body::Body::from_stream(corpo),
+    )
+        .into_response()
 }

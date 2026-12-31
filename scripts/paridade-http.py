@@ -286,6 +286,67 @@ def comum_recusado(python, rust, senha):
     python.pede(f"/api/users/{USUARIO_COMUM}", "DELETE")
     return ok
 
+COMPARTILHAMENTO = "paridade-fotos"
+SENHA_DAV = "senha-dav-paridade-12345"
+
+
+def dav(base, caminho, metodo, usuario=None, senha=None, rust=False):
+    """Pedido ao /dav sem sessão do painel, com Basic (ou sem credencial). Devolve (status, corpo bruto)."""
+    req = urllib.request.Request(base.rstrip("/") + caminho, method=metodo)
+    if usuario is not None:
+        import base64
+        cred = base64.b64encode(f"{usuario}:{senha}".encode()).decode()
+        req.add_header("Authorization", f"Basic {cred}")
+    if rust:
+        req.add_header("X-VerticeLab-Paridade", "rust")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def compara_dav(python_base, rust_base):
+    """Autenticação, PROPFIND, GET e HEAD do /dav: os dois lados têm de responder igual."""
+    ok = True
+    casos = [
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", "ana", SENHA_DAV, True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/app", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/app/compose.yml", "ana", SENHA_DAV, True),
+        ("HEAD", f"/dav/{COMPARTILHAMENTO}/app/compose.yml", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/app/.env", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/link-fora", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/../../etc", "ana", SENHA_DAV, True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", "ana", "errada", True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", None, None, True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", "outro", SENHA_DAV, True),
+    ]
+    for metodo, caminho, usuario, senha, _ in casos:
+        s_py, c_py = dav(python_base, caminho, metodo, usuario, senha)
+        s_rs, c_rs = dav(rust_base, caminho, metodo, usuario, senha, rust=True)
+        if metodo == "HEAD":
+            igual = s_py == s_rs
+        else:
+            igual = s_py == s_rs and c_py == c_rs
+        print(f"{'ok  ' if igual else 'FALHA'} dav {metodo} {caminho} ({usuario or 'sem credencial'}): {s_py}/{s_rs}")
+        ok = ok and igual
+    return ok
+
+
+def cria_compartilhamento(python, senha_admin):
+    """Cria o disco de teste pela API do Python, apontando para a pasta de teste."""
+    status, _ = python.pede("/api/files/shares", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO, "path": ARQUIVOS_TESTE,
+        "kind": "webdav", "read_only": True, "username": "ana", "share_password": SENHA_DAV,
+    })
+    return status == 200
+
+
+def apaga_compartilhamento(python, senha_admin):
+    python.pede("/api/files/shares/delete", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO, "kind": "webdav"})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -313,6 +374,12 @@ def main():
     falhou = caminhos_widgets is None
     falhou = falhou or not sucesso_com_itens(python)
     falhou = falhou or not comum_recusado(python, rust, secrets.token_urlsafe(18))
+    if cria_compartilhamento(python, senha):
+        falhou = falhou or not compara_dav(args.python, args.rust)
+        apaga_compartilhamento(python, senha)
+    else:
+        print("FALHA criar o compartilhamento WebDAV de teste")
+        falhou = True
     for caminho in EXIGIDAS + (caminhos_widgets or []) + ARQUIVOS + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:
