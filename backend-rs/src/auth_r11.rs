@@ -113,6 +113,83 @@ pub fn verifica(segredo: &str, codigo: &str, ultimo: i64, agora: i64) -> Option<
     None
 }
 
+/// Mínimo da senha no Python (MIN_PASSWORD_LEN). Divergência com o Rust em uso (8): ver ressalvas do PR.
+pub const MIN_SENHA_PYTHON: usize = 3;
+const PAPEIS: [&str; 2] = ["admin", "user"];
+
+fn nome_valido(usuario: &str) -> bool {
+    let n = usuario.chars().count();
+    (3..=32).contains(&n) && usuario.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
+/// Mesma ordem e mensagens de app/auth.py:change_password.
+pub fn valida_troca_senha(atual_confere: bool, atual: &str, nova: &str, usuario: &str) -> Result<(), &'static str> {
+    if !atual_confere {
+        return Err("Senha atual incorreta.");
+    }
+    if nova.chars().count() < MIN_SENHA_PYTHON {
+        return Err("A nova senha precisa ter pelo menos 3 caracteres.");
+    }
+    if nova == atual {
+        return Err("A nova senha precisa ser diferente da atual.");
+    }
+    if nova.to_lowercase() == usuario.to_lowercase() {
+        return Err("A senha não pode ser igual ao usuário.");
+    }
+    Ok(())
+}
+
+/// Mesma ordem e mensagens de app/auth.py:create_user. Note: aqui não há a regra "senha igual ao usuário".
+pub fn valida_criacao(usuario: &str, senha: &str, papel: &str, idioma_ok: bool, ja_existe: bool) -> Result<(), &'static str> {
+    let _ = idioma_ok; // checado por último, como check_language
+    if !nome_valido(usuario) {
+        return Err("Usuário: de 3 a 32 caracteres, letras, números, ponto, traço ou underline.");
+    }
+    if senha.chars().count() < MIN_SENHA_PYTHON {
+        return Err("A senha precisa ter pelo menos 3 caracteres.");
+    }
+    if !PAPEIS.contains(&papel) {
+        return Err("Papel inválido: use admin ou user.");
+    }
+    if ja_existe {
+        return Err("Já existe um usuário com este nome.");
+    }
+    if !idioma_ok {
+        return Err("Idioma não suportado.");
+    }
+    Ok(())
+}
+
+/// Mesma ordem de app/auth.py:delete_user. Devolve "nao_encontrado" quando o alvo não existe (KeyError).
+pub fn valida_remocao(alvo: &str, ator: &str, alvo_existe: bool, alvo_admin: bool, admins_total: usize) -> Result<(), &'static str> {
+    if alvo == ator {
+        return Err("Você não pode remover a própria conta.");
+    }
+    if !alvo_existe {
+        return Err("nao_encontrado");
+    }
+    if alvo_admin && admins_total <= 1 {
+        return Err("Não é possível remover o último administrador.");
+    }
+    Ok(())
+}
+
+/// Limpeza ao remover conta: os widgets do dono saem (home_widgets.remove_owner).
+pub fn tira_widgets_do_dono(mut widgets: serde_json::Value, dono: &str) -> serde_json::Value {
+    if let Some(mapa) = widgets.as_object_mut() {
+        mapa.remove(dono);
+    }
+    widgets
+}
+
+/// Limpeza ao remover conta: as imagens de fundo do dono saem do índice (wallpapers.remove).
+pub fn tira_papeis_do_dono(mut indice: serde_json::Value, dono: &str) -> serde_json::Value {
+    if let Some(mapa) = indice.as_object_mut() {
+        mapa.retain(|_, v| v.get("owner").and_then(|o| o.as_str()) != Some(dono));
+    }
+    indice
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -177,6 +254,39 @@ mod testes {
                 .map(|s| agora - s.as_f64().unwrap()).collect();
             assert_eq!(bloqueado(&falhas, agora), c["bloqueado"].as_bool().unwrap(), "caso {}", c["nome"]);
         }
+    }
+
+    #[test]
+    fn usuarios_batem_com_o_python() {
+        let u = &casos()["usuarios"];
+        assert_eq!(u["minimo_senha"].as_u64().unwrap() as usize, MIN_SENHA_PYTHON);
+        for c in u["troca_senha"].as_array().unwrap() {
+            let got = valida_troca_senha(c["atual_confere"].as_bool().unwrap(), c["atual"].as_str().unwrap(),
+                c["nova"].as_str().unwrap(), c["usuario"].as_str().unwrap());
+            let msg = got.err().map(str::to_string).unwrap_or_else(|| "ok".into());
+            assert_eq!(msg, c["mensagem"].as_str().unwrap(), "troca {}", c["nome"]);
+        }
+        for c in u["criacao"].as_array().unwrap() {
+            let idioma_ok = ["en", "pt-BR", "es"].contains(&c["idioma"].as_str().unwrap());
+            // "repetido" é o único nome que já existe no caso base (jef).
+            let ja = c["usuario"].as_str().unwrap() == "jef";
+            let got = valida_criacao(c["usuario"].as_str().unwrap(), c["senha"].as_str().unwrap(),
+                c["papel"].as_str().unwrap(), idioma_ok, ja);
+            let msg = got.err().map(str::to_string).unwrap_or_else(|| "ok".into());
+            assert_eq!(msg, c["mensagem"].as_str().unwrap(), "criação {}", c["nome"]);
+        }
+        for c in u["remocao"].as_array().unwrap() {
+            let contas = c["contas"].as_object().unwrap();
+            let alvo = c["alvo"].as_str().unwrap();
+            let alvo_admin = contas.get(alvo).is_some_and(|x| x["papel"] == "admin");
+            let admins = contas.values().filter(|x| x["papel"] == "admin").count();
+            let got = valida_remocao(alvo, c["ator"].as_str().unwrap(), contas.contains_key(alvo), alvo_admin, admins);
+            let msg = got.err().map(str::to_string).unwrap_or_else(|| "ok".into());
+            assert_eq!(msg, c["mensagem"].as_str().unwrap(), "remoção {}", c["nome"]);
+        }
+        let l = &u["limpeza"];
+        assert_eq!(tira_widgets_do_dono(l["widgets"].clone(), "ana"), l["widgets_depois_de_remover_ana"]);
+        assert_eq!(tira_papeis_do_dono(l["papeis_de_parede"].clone(), "ana"), l["papeis_depois_de_remover_ana"]);
     }
 
     #[test]

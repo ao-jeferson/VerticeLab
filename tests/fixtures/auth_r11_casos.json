@@ -178,5 +178,240 @@
       "Path=/",
       "SameSite=strict"
     ]
+  },
+  "usuarios": {
+    "minimo_senha": 3,
+    "troca_senha": [
+      {
+        "nome": "troca_ok",
+        "atual": "senha-atual-r11",
+        "nova": "nova-senha-r11",
+        "usuario": "ana",
+        "atual_confere": true,
+        "mensagem": "ok"
+      },
+      {
+        "nome": "atual_errada",
+        "atual": "outra-senha",
+        "nova": "nova-senha-r11",
+        "usuario": "ana",
+        "atual_confere": false,
+        "mensagem": "Senha atual incorreta."
+      },
+      {
+        "nome": "nova_curta",
+        "atual": "senha-atual-r11",
+        "nova": "ab",
+        "usuario": "ana",
+        "atual_confere": true,
+        "mensagem": "A nova senha precisa ter pelo menos 3 caracteres."
+      },
+      {
+        "nome": "nova_igual_a_atual",
+        "atual": "senha-atual-r11",
+        "nova": "senha-atual-r11",
+        "usuario": "ana",
+        "atual_confere": true,
+        "mensagem": "A nova senha precisa ser diferente da atual."
+      },
+      {
+        "nome": "nova_igual_ao_usuario",
+        "atual": "senha-atual-r11",
+        "nova": "ANA",
+        "usuario": "ana",
+        "atual_confere": true,
+        "mensagem": "A senha não pode ser igual ao usuário."
+      }
+    ],
+    "criacao": [
+      {
+        "nome": "usuario_curto",
+        "usuario": "a",
+        "senha": "senha-r11",
+        "papel": "user",
+        "idioma": "en",
+        "mensagem": "Usuário: de 3 a 32 caracteres, letras, números, ponto, traço ou underline."
+      },
+      {
+        "nome": "senha_curta",
+        "usuario": "bia",
+        "senha": "ab",
+        "papel": "user",
+        "idioma": "en",
+        "mensagem": "A senha precisa ter pelo menos 3 caracteres."
+      },
+      {
+        "nome": "papel_invalido",
+        "usuario": "bia",
+        "senha": "senha-r11",
+        "papel": "dono",
+        "idioma": "en",
+        "mensagem": "Papel inválido: use admin ou user."
+      },
+      {
+        "nome": "nome_repetido",
+        "usuario": "jef",
+        "senha": "senha-r11",
+        "papel": "user",
+        "idioma": "en",
+        "mensagem": "Já existe um usuário com este nome."
+      },
+      {
+        "nome": "idioma_invalido",
+        "usuario": "bia",
+        "senha": "senha-r11",
+        "papel": "user",
+        "idioma": "fr",
+        "mensagem": "Idioma não suportado."
+      },
+      {
+        "nome": "senha_igual_ao_usuario",
+        "usuario": "bia",
+        "senha": "BIA",
+        "papel": "user",
+        "idioma": "en",
+        "mensagem": "ok"
+      },
+      {
+        "nome": "criacao_ok",
+        "usuario": "bia",
+        "senha": "senha-r11",
+        "papel": "user",
+        "idioma": "pt-BR",
+        "mensagem": "ok"
+      }
+    ],
+    "remocao": [
+      {
+        "nome": "remover_a_propria_conta",
+        "alvo": "jef",
+        "ator": "jef",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          },
+          "ana": {
+            "papel": "user",
+            "criado": 2
+          }
+        },
+        "mensagem": "Você não pode remover a própria conta.",
+        "restantes": [
+          "ana",
+          "jef"
+        ]
+      },
+      {
+        "nome": "usuario_inexistente",
+        "alvo": "ze",
+        "ator": "jef",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          }
+        },
+        "mensagem": "nao_encontrado",
+        "restantes": [
+          "jef"
+        ]
+      },
+      {
+        "nome": "ultimo_administrador",
+        "alvo": "jef",
+        "ator": "ana",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          },
+          "ana": {
+            "papel": "user",
+            "criado": 2
+          }
+        },
+        "mensagem": "Não é possível remover o último administrador.",
+        "restantes": [
+          "ana",
+          "jef"
+        ]
+      },
+      {
+        "nome": "remover_usuario_comum",
+        "alvo": "ana",
+        "ator": "jef",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          },
+          "ana": {
+            "papel": "user",
+            "criado": 2
+          }
+        },
+        "mensagem": "ok",
+        "restantes": [
+          "jef"
+        ]
+      },
+      {
+        "nome": "um_admin_entre_dois",
+        "alvo": "ana",
+        "ator": "jef",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          },
+          "ana": {
+            "papel": "admin",
+            "criado": 2
+          }
+        },
+        "mensagem": "ok",
+        "restantes": [
+          "jef"
+        ]
+      }
+    ],
+    "limpeza": {
+      "widgets": {
+        "jef": [
+          {
+            "id": "w1"
+          }
+        ],
+        "ana": [
+          {
+            "id": "w2"
+          }
+        ]
+      },
+      "widgets_depois_de_remover_ana": {
+        "jef": [
+          {
+            "id": "w1"
+          }
+        ]
+      },
+      "papeis_de_parede": {
+        "ana/abc.png": {
+          "owner": "ana",
+          "ext": "png"
+        },
+        "jef/xyz.jpg": {
+          "owner": "jef",
+          "ext": "jpg"
+        }
+      },
+      "papeis_depois_de_remover_ana": {
+        "jef/xyz.jpg": {
+          "owner": "jef",
+          "ext": "jpg"
+        }
+      }
+    }
   }
 }

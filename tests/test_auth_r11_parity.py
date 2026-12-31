@@ -71,3 +71,16 @@ class SenhaParidade(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UsuariosParidade(unittest.TestCase):
+    """Grupo 2: mensagens de troca de senha, criação e remoção, geradas pelo próprio app/auth.py."""
+
+    def test_fixture_bate_com_o_python_atual(self):
+        sys.path.insert(0, str(RAIZ / "scripts"))
+        import gerar_auth_r11_usuarios as gerador  # noqa: E402
+        self.assertEqual(gerador.casos_senha(), CASOS["usuarios"]["troca_senha"])
+        self.assertEqual(gerador.casos_criacao(), CASOS["usuarios"]["criacao"])
+        self.assertEqual(gerador.casos_remocao(), CASOS["usuarios"]["remocao"])
+        self.assertEqual(gerador.casos_limpeza(), CASOS["usuarios"]["limpeza"])
+        self.assertEqual(auth.MIN_PASSWORD_LEN, CASOS["usuarios"]["minimo_senha"])
