@@ -230,9 +230,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/files/details` | Files Details | Python |
 | GET | `/api/files/docker-mounts` | Files Docker Mounts | Python |
 | GET | `/api/files/download` | Files Download | Python (Rust port pending parity) |
-| GET | `/api/files/duplicates` | Files Duplicates | Python (Rust port pending parity) |
+| GET | `/api/files/duplicates` | Files Duplicates | Rust (parity proven) |
 | GET | `/api/files/hash` | Files Hash | Python |
-| GET | `/api/files/image` | Files Image | Python (Rust port pending parity) |
+| GET | `/api/files/image` | Files Image | Rust (parity proven) |
 | POST | `/api/files/rename` | Files Rename | Python |
 | GET | `/api/files/roots` | Files Roots | Python |
 | PUT | `/api/files/roots` | Files Set Roots | Python |
@@ -240,7 +240,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/files/shares` | Files Share Create | Python |
 | POST | `/api/files/shares/delete` | Files Share Delete | Python |
 | POST | `/api/files/shares/toggle` | Files Share Toggle | Python |
-| GET | `/api/files/size` | Files Size | Python (Rust port pending parity) |
+| GET | `/api/files/size` | Files Size | Rust (parity proven) |
 | GET | `/api/files/units` | Files Units | Python |
 | PUT | `/api/files/upload` | Files Upload | Python |
 

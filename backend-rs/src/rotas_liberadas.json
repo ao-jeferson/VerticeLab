@@ -75,6 +75,18 @@
     [
       "GET",
       "/api/files/content"
+    ],
+    [
+      "GET",
+      "/api/files/image"
+    ],
+    [
+      "GET",
+      "/api/files/size"
+    ],
+    [
+      "GET",
+      "/api/files/duplicates"
     ]
   ],
   "pendentes": [
@@ -137,18 +149,6 @@
     [
       "PUT",
       "/api/widgets/{}/tasks"
-    ],
-    [
-      "GET",
-      "/api/files/image"
-    ],
-    [
-      "GET",
-      "/api/files/size"
-    ],
-    [
-      "GET",
-      "/api/files/duplicates"
     ],
     [
       "GET",

@@ -8108,7 +8108,7 @@
     },
     "/api/files/duplicates": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê arquivos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_duplicates_api_files_duplicates_get",
         "parameters": [
           {
@@ -8156,7 +8156,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/hash": {
@@ -8214,7 +8214,7 @@
     },
     "/api/files/image": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê arquivos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_image_api_files_image_get",
         "parameters": [
           {
@@ -8262,7 +8262,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/rename": {
@@ -8587,7 +8587,7 @@
     },
     "/api/files/size": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê arquivos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_size_api_files_size_get",
         "parameters": [
           {
@@ -8635,7 +8635,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/units": {
