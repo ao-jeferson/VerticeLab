@@ -99,3 +99,74 @@ mod paridade_python {
         assert!(falhas.is_empty(), "dados de risco diferentes do Python:\n{}", falhas.join("\n"));
     }
 }
+
+const RAIZ_STACKS: &str = "/srv/stacks";
+
+/// Nome final de uma pasta como PurePosixPath(p).name.lstrip("."): sem barra final, sem pontos iniciais.
+fn nome_final(p: &str) -> String {
+    let limpo = p.trim_end_matches('/');
+    limpo.rsplit('/').next().unwrap_or("").trim_start_matches('.').to_string()
+}
+
+/// {pasta no container: pasta no servidor}; o que já estava montado continua igual (mounts do app_data.py).
+pub fn mounts(app_id: &str, caminhos: &[String], atual: &[(String, String)]) -> Vec<(String, String)> {
+    let mut resultado: Vec<(String, String)> = atual.to_vec();
+    let nomes: Vec<String> = caminhos.iter().map(|p| nome_final(p)).collect();
+    for (caminho, nome) in caminhos.iter().zip(nomes.iter()) {
+        if resultado.iter().any(|(k, _)| k == caminho) {
+            continue;
+        }
+        let mut host = format!("{RAIZ_STACKS}/{app_id}/{nome}");
+        let repetido = nomes.iter().filter(|n| *n == nome).count() > 1;
+        if repetido || resultado.iter().any(|(_, v)| *v == host) {
+            host = format!("{RAIZ_STACKS}/{app_id}/{}", caminho.trim_matches('/').replace('/', "-"));
+        }
+        resultado.push((caminho.clone(), host));
+    }
+    resultado
+}
+
+/// Passos para copiar os dados antes de publicar de novo (copy_commands do app_data.py).
+pub fn copy_commands(app_id: &str, faltando: &[String], atual: &[(String, String)]) -> Vec<String> {
+    let destino = mounts(app_id, faltando, atual);
+    let mut cmds = vec![format!("sudo docker stop {app_id}")];
+    for caminho in faltando {
+        let alvo = destino.iter().find(|(k, _)| k == caminho).map(|(_, v)| v.clone()).unwrap_or_default();
+        cmds.push(format!("sudo mkdir -p {alvo}"));
+        cmds.push(format!("sudo docker cp -a {app_id}:{caminho}/. {alvo}/"));
+    }
+    cmds
+}
+
+/// Aviso de dados só dentro do container (_data_warning do main, com o compose já lido). Null sem compose ou sem risco.
+pub fn data_warning(app_id: &str, pastas: &[String], compose: Option<&str>) -> Value {
+    let Some(compose) = compose else { return Value::Null };
+    let atual = montagens(compose, app_id);
+    let faltando: Vec<String> = unsaved(pastas, &atual);
+    if faltando.is_empty() {
+        return Value::Null;
+    }
+    json!({"folders": faltando, "commands": copy_commands(app_id, &faltando, &atual)})
+}
+
+#[cfg(test)]
+mod paridade_aviso {
+    use super::*;
+
+    // Casos gerados por tests/gerar_aviso_dados_casos.py a partir de app/recursos_app.py.
+    #[test]
+    fn aviso_de_dados_bate_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/aviso_dados_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for caso in casos {
+            let pastas: Vec<String> = caso["pastas"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+            let compose = caso["compose"].as_str();
+            let app = caso["app"].as_str().unwrap_or("");
+            let obtido = data_warning(app, &pastas, compose);
+            if obtido != caso["saida"] {
+                falhas.push(format!("{}: obtido {obtido} / esperado {}", caso["titulo"], caso["saida"]));
+            }
+        }
+        assert!(falhas.is_empty(), "aviso de dados diferente do Python:\n{}", falhas.join("\n"));
+    }
+}

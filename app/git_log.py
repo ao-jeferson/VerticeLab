@@ -9,3 +9,11 @@ def parse_commits(out: str) -> list[dict]:
         if len(parts) == 4:
             commits.append({"hash": parts[0], "date": parts[1], "author": parts[2], "message": parts[3]})
     return commits
+
+
+import re as _re
+
+
+def erro_git(stderr: str) -> str:
+    """Texto do erro do Git como _run_git monta: o token do remoto nunca vai para a tela."""
+    return "Erro Git: " + _re.sub(r"//[^@/\s]+@", "//", stderr.strip())

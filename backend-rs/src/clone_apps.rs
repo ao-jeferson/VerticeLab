@@ -124,3 +124,24 @@ mod testes {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+/// Texto do erro do Git como _run_git no Python: o token do remoto (//usuario:senha@) sai antes de mostrar.
+pub fn formata_erro_git(stderr: &str) -> String {
+    let re = regex::Regex::new(r"//[^@/\s]+@").expect("regex fixa");
+    format!("Erro Git: {}", re.replace_all(stderr.trim(), "//"))
+}
+
+#[cfg(test)]
+mod paridade_erro_git {
+    use super::*;
+
+    // Casos gerados por tests/gerar_git_casos.py a partir de app/git_log.py (erro_git).
+    #[test]
+    fn erro_git_bate_com_o_python() {
+        let casos: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../tests/fixtures/erro_git_casos.json")).unwrap();
+        for caso in casos {
+            let obtido = formata_erro_git(caso["entrada"].as_str().unwrap());
+            assert_eq!(obtido, caso["saida"].as_str().unwrap(), "{}", caso["titulo"]);
+        }
+    }
+}

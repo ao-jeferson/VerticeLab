@@ -45,3 +45,16 @@ def service_images(compose: str) -> dict[str, str]:
     data = yaml.safe_load(compose) or {}
     services = data.get("services") or {}
     return {svc: str(cfg.get("image", "")) for svc, cfg in services.items() if isinstance(cfg, dict)}
+
+
+def data_warning(app_id: str, folders: list[str], compose: str | None) -> dict | None:
+    """Aviso de dados só dentro do container (como _data_warning do main, com o compose já lido). None sem compose ou sem risco."""
+    import app_data
+
+    if compose is None:
+        return None
+    current = app_data.service_mounts(compose, app_id)
+    missing = app_data.unsaved(folders, current)
+    if not missing:
+        return None
+    return {"folders": missing, "commands": app_data.copy_commands(app_id, missing, current)}
