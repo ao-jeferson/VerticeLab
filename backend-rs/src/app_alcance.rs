@@ -76,9 +76,34 @@ pub fn ajuda_de_correcao(host: &str, direto: bool) -> String {
     }
 }
 
+/// Caminho que o Traefik entrega ao painel em qualquer domínio (CHECK_PATH no Python).
+pub const CAMINHO_DE_PROVA: &str = "/.well-known/verticelab";
+const LIMITE: std::time::Duration = std::time::Duration::from_secs(6);
+
+/// Pede o caminho de prova na base dada (https://host em produção) e classifica a resposta.
+/// O cliente deve ser montado sem seguir redirecionamentos, como o httpx padrão do Python.
+pub async fn alcance_do_host(cliente: &reqwest::Client, base: &str, boot_id: &str) -> &'static str {
+    let url = format!("{base}{CAMINHO_DE_PROVA}");
+    match cliente.get(url).timeout(LIMITE).send().await {
+        Err(e) if e.is_timeout() => classifica(&Alcance::Timeout, boot_id),
+        Err(_) => classifica(&Alcance::ErroDeConexao, boot_id),
+        Ok(r) => {
+            let status = r.status().as_u16();
+            let location = r.headers().get(reqwest::header::LOCATION).and_then(|v| v.to_str().ok()).map(str::to_string);
+            let cf = r.headers().contains_key("cf-mitigated");
+            let corpo: Option<Value> = r.json().await.ok();
+            classifica(
+                &Alcance::Resposta { status, location: location.as_deref(), cf_mitigado: cf, corpo: corpo.as_ref() },
+                boot_id,
+            )
+        }
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn alcance_container_e_ajuda_batem_com_o_python() {
@@ -118,5 +143,44 @@ mod testes {
             }
         }
         assert!(falhas.is_empty(), "endereço diferente do Python:\n{}", falhas.join("\n"));
+    }
+
+    /// Servidor HTTP local de teste: responde sempre com a mesma resposta crua.
+    async fn servidor_com(resposta: String) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let ouvinte = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", ouvinte.local_addr().unwrap());
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut s, _)) = ouvinte.accept().await else { break };
+                let resposta = resposta.clone();
+                tokio::spawn(async move {
+                    let mut buf = [0u8; 2048];
+                    let _ = s.read(&mut buf).await;
+                    let _ = s.write_all(resposta.as_bytes()).await;
+                });
+            }
+        });
+        base
+    }
+
+    #[tokio::test]
+    async fn alcance_pela_rede_bate_com_as_regras() {
+        let cliente = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+        let corpo = r#"{"boot_id":"boot-rede"}"#;
+
+        // Painel certo: 200 com o boot desta execução.
+        let base = servidor_com(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{corpo}", corpo.len())).await;
+        assert_eq!(alcance_do_host(&cliente, &base, "boot-rede").await, "here");
+
+        // Login da Cloudflare antes do app: redirecionamento que não dá para ver.
+        let base = servidor_com("HTTP/1.1 302 Found\r\nLocation: https://equipe.cloudflareaccess.com/login\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".into()).await;
+        assert_eq!(alcance_do_host(&cliente, &base, "boot-rede").await, "unknown");
+
+        // Porta sem nada escutando: recusa conexão, então offline.
+        let fechada = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let porta = fechada.local_addr().unwrap().port();
+        drop(fechada);
+        assert_eq!(alcance_do_host(&cliente, &format!("http://127.0.0.1:{porta}"), "boot-rede").await, "offline");
     }
 }
