@@ -14,6 +14,12 @@ services:
       KOMODO_API_URL: http://verticelab-komodo-core:9120
       KOMODO_API_KEY: chave-ci
       KOMODO_API_SECRET: segredo-ci
+      # O Python lê o clone em /tmp/verticelab-gitops (REPO_DIR): o mesmo clone que o Rust lê em /ci-clone.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+    volumes:
+      - ${VERTICELAB_CI_CLONE}:/tmp/verticelab-gitops
   verticelab-rust:
     environment:
       KOMODO_API_URL: http://verticelab-komodo-core:9120
@@ -21,5 +27,11 @@ services:
       KOMODO_API_SECRET: segredo-ci
       # Mesmo infra que o painel Python lê (o .env de teste que o CI grava): as conferências leem o modo dele.
       VERTICELAB_HOST_INFRA: /ci-infra
+      VERTICELAB_CLONE_APPS: /ci-clone
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
     volumes:
       - .:/ci-infra:ro
+      - ${VERTICELAB_CI_APPS}:/ci-apps:ro
+      - ${VERTICELAB_CI_CLONE}:/ci-clone:ro

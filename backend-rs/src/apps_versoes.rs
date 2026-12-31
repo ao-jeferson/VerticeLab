@@ -72,7 +72,6 @@ async fn em_execucao(docker: &Docker, nome: &str) -> Vec<Value> {
     imagens
         .iter()
         .map(|(servico, referencia)| {
-            let referencia = referencia.as_str().unwrap_or("");
             let imagem = referencia.split('@').next().unwrap_or("");
             let digest = referencia.split_once('@').map(|(_, d)| d).unwrap_or("");
             json!({"service": servico, "image": imagem, "digest": digest})

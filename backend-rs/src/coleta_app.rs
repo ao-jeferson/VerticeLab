@@ -2,7 +2,6 @@
 //! só contineres, versao, imagens e o descritor; o resto (Kopia, disco do backup, detalhe) fica fora desta etapa.
 
 use bollard::container::ListContainersOptions;
-use serde_json::json;
 use bollard::Docker;
 use serde_json::Value;
 
@@ -25,8 +24,9 @@ pub fn versao(app: &str) -> String {
 }
 
 /// Coleta 4b: imagens em uso do app. `tem_descritor` vem do socket, porque o bollard 0.18 não expõe o campo.
-pub async fn imagens(docker: &Docker, containers: &[Value], app: &str) -> Result<serde_json::Map<String, Value>, String> {
-    let mut mapa = serde_json::Map::new();
+/// Mantém a ordem dos contêineres, como o dict do Python; serviço repetido troca o valor no mesmo lugar.
+pub async fn imagens(docker: &Docker, containers: &[Value], app: &str) -> Result<Vec<(String, String)>, String> {
+    let mut lista: Vec<(String, String)> = Vec::new();
     for c in containers.iter().filter(|c| crate::app_folders::app_of(c) == app) {
         let servico = crate::app_folders::service_of(c);
         let id = c.get("Id").and_then(Value::as_str).unwrap_or("");
@@ -39,9 +39,13 @@ pub async fn imagens(docker: &Docker, containers: &[Value], app: &str) -> Result
             Err(_) => Vec::new(),
         };
         let tem = descritor_do_contenr(id).await;
-        mapa.insert(servico, Value::String(crate::imagem_em_uso::imagem_exata(&ref_config, &digests, &id_imagem, tem)));
+        let imagem = crate::imagem_em_uso::imagem_exata(&ref_config, &digests, &id_imagem, tem);
+        match lista.iter_mut().find(|(s, _)| *s == servico) {
+            Some(par) => par.1 = imagem,
+            None => lista.push((servico, imagem)),
+        }
     }
-    Ok(mapa)
+    Ok(lista)
 }
 
 /// Lê o ImageManifestDescriptor do contêiner pelo socket (o bollard 0.18 não expõe o campo), como
