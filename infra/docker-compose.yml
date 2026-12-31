@@ -192,6 +192,8 @@ services:
       # Quem grava as métricas no history.db: vazio/python (padrão) ou rust.
       # Com rust, o profile rust precisa estar no ar. [R3]
       VERTICELAB_AMOSTRADOR_METRICAS: ${VERTICELAB_AMOSTRADOR_METRICAS:-}
+      # Só o CI liga (paridade): com ele, o amostrador de métricas é o Rust.
+      VERTICELAB_PARIDADE: ${VERTICELAB_PARIDADE:-}
       DNS_API_URL: ${DNS_API_URL:-}
       DNS_TYPE: ${DNS_TYPE:-}
       # Usados na troca de senha do admin para entrar no Komodo na primeira sincronização.

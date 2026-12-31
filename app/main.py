@@ -490,7 +490,11 @@ RECORDER = metrics.Recorder(HISTORY)
 def _rust_amostra() -> bool:
     """VERTICELAB_AMOSTRADOR_METRICAS=rust: o Rust grava as métricas e o
     Python só mantém as leituras instantâneas. Padrão: o Python grava."""
-    return os.getenv("VERTICELAB_AMOSTRADOR_METRICAS", "").strip().lower() == "rust"
+    # No job de paridade (VERTICELAB_PARIDADE=1, só CI) o Rust também é o
+    # amostrador: ele descarrega ao ler e o Python lê o mesmo banco depois,
+    # sem um segundo gravador mudando a série entre as duas leituras. [R3]
+    return (os.getenv("VERTICELAB_AMOSTRADOR_METRICAS", "").strip().lower() == "rust"
+            or os.getenv("VERTICELAB_PARIDADE", "").strip() == "1")
 
 
 def _record_host(seconds: float, now: float, ifaces: list[dict]) -> None:

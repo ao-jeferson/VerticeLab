@@ -36,7 +36,10 @@ const PROJECT_LABEL: &str = "com.docker.compose.project";
 const PLATFORM_PROJECT: &str = "verticelab";
 
 pub fn rust_amostra() -> bool {
+    // No job de paridade (VERTICELAB_PARIDADE=1, só CI) o Rust é o
+    // amostrador, igual ao lado Python: um gravador só. [R3]
     std::env::var(VARIAVEL).map(|v| v.trim().eq_ignore_ascii_case("rust")).unwrap_or(false)
+        || std::env::var("VERTICELAB_PARIDADE").map(|v| v.trim() == "1").unwrap_or(false)
 }
 
 pub fn agora() -> f64 {
