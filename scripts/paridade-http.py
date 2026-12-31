@@ -337,6 +337,14 @@ def main():
     for caminho in OBSERVADAS + args.observar:
         igual, detalhe = compara(python, rust, caminho)
         print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
+    igual, detalhe = confere_escrita(
+        python, rust, "/api/widgets",
+        {"kind": "notes", "title": "paridade-escrita"},
+        caminho_remover=lambda r: f"/api/widgets/{r['id']}",
+        extrai=lambda j: j["widgets"])
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/widgets (estado final)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
     igual, detalhe = confere_escrita_atalho(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/shortcuts (estado final)"
           + ("" if igual else f" — {detalhe}"))

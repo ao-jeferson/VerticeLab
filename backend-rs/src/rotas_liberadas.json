@@ -37,8 +37,16 @@
       "/api/widgets"
     ],
     [
+      "POST",
+      "/api/widgets"
+    ],
+    [
       "GET",
       "/api/widgets/places"
+    ],
+    [
+      "DELETE",
+      "/api/widgets/{}"
     ],
     [
       "GET",
@@ -79,10 +87,6 @@
   ],
   "pendentes": [
     [
-      "DELETE",
-      "/api/widgets/{}"
-    ],
-    [
       "GET",
       "/api/containers/{}/logs"
     ],
@@ -101,10 +105,6 @@
     [
       "POST",
       "/api/publish"
-    ],
-    [
-      "POST",
-      "/api/widgets"
     ],
     [
       "PUT",
