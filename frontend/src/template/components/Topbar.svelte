@@ -3,7 +3,7 @@
   import { Bell, RefreshCw, Search } from 'lucide-svelte';
   import BrandMark from '../../components/BrandMark.svelte';
   import NotificationsPanel from './NotificationsPanel.svelte';
-  import { TOP_TABS, accountFor, activeNavId } from '../nav.js';
+  import { TOP_TABS, topTabsFor, accountFor, activeNavId } from '../nav.js';
   import { activeRoute, hostDetail, searchOpen, settingsSection } from '../store.js';
   import { alerts, containers, me, system } from '../../lib/live.js';
   import { groupAlerts } from '../../lib/alerts.js';
@@ -54,7 +54,7 @@
   </button>
 
   <nav class="top-tabs" aria-label="Seções principais">
-    {#each TOP_TABS as tab (tab.id)}
+    {#each topTabsFor($me.data?.role) as tab (tab.id)}
       <button
         type="button"
         class:active={current === tab.id}
