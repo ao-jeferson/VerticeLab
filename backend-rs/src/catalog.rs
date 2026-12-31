@@ -477,3 +477,95 @@ mod paridade_python {
         assert!(falhas.is_empty(), "detalhes diferentes do Python:\n{}", falhas.join("\n"));
     }
 }
+
+/// Porte de tests/test_catalog.py (só a parte de leitura do arquivo). Download, cache e
+/// recusa de catálogo que encolheu ainda não têm equivalente no Rust: ficam pendentes.
+#[cfg(test)]
+mod porte_test_catalog {
+    use super::*;
+    use serde_json::json;
+    use std::path::Path;
+
+    fn arquivo(apps: Vec<Value>, schema: i64) -> Value {
+        json!({ "schema": schema, "apps": apps })
+    }
+
+    fn app_pronto(extra: Value) -> Value {
+        let mut base = json!({"id": "x", "image": "a/x:1", "port": 80});
+        for (k, v) in extra.as_object().unwrap() {
+            base[k] = v.clone();
+        }
+        let id = base["id"].as_str().unwrap().to_string();
+        if base.get("compose").is_none() {
+            base["compose"] = json!(format!("apps/{id}/docker-compose.yml"));
+        }
+        base
+    }
+
+    fn um(extra: Value) -> Option<Value> {
+        parse(&arquivo(vec![app_pronto(extra)], 1)).into_iter().find(|a| a["id"] == "x").map(Value::Object)
+    }
+
+    #[test]
+    fn socket_do_docker_vem_nos_defaults_so_quando_marcado() {
+        assert_eq!(defaults(&json!({"docker_socket": true}))["docker_socket"], json!(true));
+        assert!(defaults(&json!({"docker_socket": false})).get("docker_socket").is_none());
+        assert!(defaults(&json!({})).get("docker_socket").is_none());
+    }
+
+    #[test]
+    fn copia_que_vem_com_o_painel() {
+        let raw: Value = serde_json::from_str(&std::fs::read_to_string("../app/data/catalogo.json").unwrap()).unwrap();
+        let apps = parse(&raw);
+        let total = raw["apps"].as_array().unwrap().iter().filter(|a| a.get("compose").is_some()).count();
+        assert_eq!(apps.len(), total);
+        assert!(apps.iter().filter(|a| a.contains_key("image")).count() > 600);
+        // O campo "user" do Python ainda não é copiado pelo Rust: conferido só na paridade da lista.
+        let ntfy = apps.iter().find(|a| a["id"] == "ntfy").expect("ntfy");
+        assert_eq!(ntfy["defaults"], json!({"command": "serve"}));
+    }
+
+    #[test]
+    fn formato_desconhecido_vira_vazio() {
+        assert!(parse(&json!([])).is_empty());
+        assert!(parse(&arquivo(vec![app_pronto(json!({}))], 2)).is_empty());
+        assert!(parse(&arquivo(vec![], 1)).is_empty());
+    }
+
+    #[test]
+    fn dado_perigoso_nao_entra() {
+        let apps = parse(&arquivo(
+            vec![json!({"id": "x", "image": "a/x:1", "port": 80, "compose": "apps/x/docker-compose.yml", "volumes": ["/proc/x"]}), app_pronto(json!({"id": "ok"}))],
+            1,
+        ));
+        let ids: Vec<&str> = apps.iter().map(|a| a["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, vec!["ok"]);
+        assert!(um(json!({"user": "0; rm -rf /"})).unwrap().get("user").is_none());
+        let defs = um(json!({"defaults": {"env": [{"name": "A B"}, {"name": "OK"}]}})).unwrap();
+        assert_eq!(defs["defaults"], json!({"env": [{"name": "OK"}]}));
+        let ids2 = parse(&arquivo(vec![json!({"id": "../x", "image": "a/x:1", "port": 80, "compose": "apps/x/docker-compose.yml"}), app_pronto(json!({"id": "ok"}))], 1));
+        assert_eq!(ids2.len(), 1);
+    }
+
+    #[test]
+    fn app_sem_imagem_porta_ou_compose_fica_fora_da_loja() {
+        for ruim in [json!({"image": ""}), json!({"image": "a/x:1\n    privileged: true"}), json!({"port": "80\n"}), json!({"port": null}), json!({"compose": null})] {
+            let apps = parse(&arquivo(vec![app_pronto(ruim.clone()), app_pronto(json!({"id": "ok"}))], 1));
+            let ids: Vec<&str> = apps.iter().map(|a| a["id"].as_str().unwrap()).collect();
+            assert_eq!(ids, vec!["ok"], "{ruim}");
+        }
+    }
+
+    #[test]
+    fn icone_do_repositorio_ou_do_selfhst() {
+        let do_repo = um(json!({"icon": "apps/x/icon.png"})).unwrap();
+        assert_eq!(do_repo["icon"], json!(format!("{FILES_URL}/apps/x/icon.png")));
+        let externo = um(json!({"icon": "https://outro.exemplo/x.svg"})).unwrap();
+        assert_eq!(externo["icon"], json!(format!("{SELFHST_ICONS}svg/x.svg")));
+    }
+
+    #[test]
+    fn catalogo_do_painel_carrega_pelo_caminho_real() {
+        assert!(!Catalog::load(Path::new("../app/data/catalogo.json")).apps.is_empty());
+    }
+}

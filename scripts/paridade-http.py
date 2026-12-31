@@ -37,6 +37,10 @@ EXIGIDAS = [
     "/api/alerts/settings",
     "/api/notifications/channels",
     "/api/catalog",
+    # Catálogo: busca, id que não existe (404 nos dois lados) e detalhe de um app do arquivo.
+    "/api/catalog?q=vikunja",
+    "/api/catalog?q=zzz-sem-resultado",
+    "/api/catalog/naoexiste-paridade",
     # [R10] Lista de backups: o CI cria dois arquivos de teste com tamanho e data fixos.
     "/api/backups",
     # [R10] Tamanho das pastas de um app de teste (contêiner vl-teste-web), e nome que não existe (404).
@@ -115,6 +119,9 @@ OBSERVADAS = [
     "/api/host/logs?service=verticelab-ui.service&errors=true",
     # [R5] Histórico: fica observado até o CI provar com linhas de teste.
     "/api/alerts/history",
+    "/api/alerts/history?limit=5",
+    # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
+    "/api/catalog/vikunja",
     # [R6] Tamanho dos logs e prévia de limpeza: só leitura, observadas até o CI provar.
     "/api/host/logs-tamanho",
     "/api/host/cleanup",
@@ -276,10 +283,6 @@ class Cliente:
         """Corpo cru (imagem ou JSON quebrado) com o tipo dado; devolve (status, texto) como pede()."""
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
         req.add_header("Content-Type", tipo)
-    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None):
-        """Corpo cru (imagem) com o tipo dele; devolve (status, texto) como pede()."""
-        req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
-        req.add_header("Content-Type", "application/octet-stream")
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
@@ -290,10 +293,6 @@ class Cliente:
         except urllib.error.HTTPError as e:
             if exige_prova:
                 prova(cabecalhos, e.headers, caminho)
-                prova(cabecalhos, resp.headers, caminho)
-                return resp.status, resp.read().decode("utf-8", "replace")
-        except urllib.error.HTTPError as e:
-            prova(cabecalhos, e.headers, caminho)
             return e.code, e.read().decode("utf-8", "replace")
 
     def __init__(self, base):
