@@ -16,7 +16,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/activity` | Get Activity | Python |
+| GET | `/api/activity` | Get Activity | Rust (parity proven) |
 
 ## administration / administração
 
@@ -132,7 +132,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/catalog` | Get Catalog | Rust (parity proven) |
-| GET | `/api/catalog/suggestions` | Get Catalog Suggestions | Python |
+| GET | `/api/catalog/suggestions` | Get Catalog Suggestions | Python (Rust port pending parity) |
 | GET | `/api/catalog/{app_id}` | Get Catalog App | Rust (parity proven) |
 
 ## Cloudflare / Cloudflare
@@ -152,8 +152,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/containers` | Get Containers | Rust (parity proven) |
 | POST | `/api/containers/{name}/action` | Container Action | Python (Rust port pending parity) |
 | PUT | `/api/containers/{name}/description` | Put Container Description | Python |
-| GET | `/api/containers/{name}/inspect` | Inspect Container | Python |
-| GET | `/api/containers/{name}/logs` | Get Container Logs | Python (Rust port pending parity) |
+| GET | `/api/containers/{name}/inspect` | Inspect Container | Rust (parity proven) |
+| GET | `/api/containers/{name}/logs` | Get Container Logs | Rust (parity proven) |
 
 ## credentials / credenciais
 
@@ -197,7 +197,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/dns/status` | Get Dns Status | Python |
+| GET | `/api/dns/status` | Get Dns Status | Rust (parity proven) |
 
 ## API documentation / documentação da API
 
@@ -248,7 +248,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/groups` | Groups List | Python |
+| GET | `/api/groups` | Groups List | Rust (parity proven) |
 | POST | `/api/groups` | Groups Create | Python |
 | DELETE | `/api/groups/{name}` | Groups Delete | Python |
 
@@ -262,13 +262,13 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/history` | Get Deploy History | Python |
+| GET | `/api/history` | Get Deploy History | Python (Rust port pending parity) |
 
 ## home layout / layout do Início
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/home-layout` | Home Layout Get | Python |
+| GET | `/api/home-layout` | Home Layout Get | Rust (parity proven) |
 | PUT | `/api/home-layout` | Home Layout Put | Python |
 
 ## host / servidor
@@ -295,7 +295,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/host/panel-update/check` | Panel Update Check | Python |
 | POST | `/api/host/panel-update/install` | Panel Update Install | Python |
 | POST | `/api/host/power` | Host Power | Python |
-| GET | `/api/host/release-notes` | Release Notes View | Python (Rust port pending parity) |
+| GET | `/api/host/release-notes` | Release Notes View | Rust (parity proven) |
 | GET | `/api/host/services` | Host Services | Python |
 | POST | `/api/host/services/restart` | Host Restart Service | Python |
 | GET | `/api/host/storage` | Host Storage View | Python |
@@ -343,16 +343,16 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/metrics` | Get Metrics | Python |
-| GET | `/api/metrics/apps` | Get Apps Metrics | Python |
-| GET | `/api/metrics/apps/{name}` | Get App Metrics | Python |
+| GET | `/api/metrics` | Get Metrics | Rust (parity proven) |
+| GET | `/api/metrics/apps` | Get Apps Metrics | Rust (parity proven) |
+| GET | `/api/metrics/apps/{name}` | Get App Metrics | Rust (parity proven) |
 
 ## network / network
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/network` | Get Network Info | Python |
-| GET | `/api/network/diagram` | Get Network Diagram | Python |
+| GET | `/api/network` | Get Network Info | Rust (parity proven) |
+| GET | `/api/network/diagram` | Get Network Diagram | Rust (parity proven) |
 | PUT | `/api/network/diagram` | Put Network Diagram | Python |
 
 ## notifications / notificações
@@ -391,7 +391,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/routes` | Get Traefik Routes | Python |
+| GET | `/api/routes` | Get Traefik Routes | Rust (parity proven) |
 
 ## servidores / servidores
 
@@ -407,7 +407,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/settings/network` | Get Network Settings | Python |
+| GET | `/api/settings/network` | Get Network Settings | Rust (parity proven) |
 
 ## first-run setup / instalação inicial
 
@@ -437,14 +437,14 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/system` | Get System Metrics | Python (Rust port pending parity) |
-| GET | `/api/system/sensors` | Get System Sensors | Python |
+| GET | `/api/system` | Get System Metrics | Rust (parity proven) |
+| GET | `/api/system/sensors` | Get System Sensors | Rust (parity proven) |
 
 ## to-do items / tarefas
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/todos` | Get Todos | Python |
+| GET | `/api/todos` | Get Todos | Rust (parity proven) |
 | POST | `/api/todos` | Save Todos | Python |
 
 ## users / usuários
@@ -468,7 +468,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/weather` | Get Weather | Python |
+| GET | `/api/weather` | Get Weather | Rust (parity proven) |
 
 ## widgets / widgets
 
