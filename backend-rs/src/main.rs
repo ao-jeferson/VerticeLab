@@ -34,6 +34,7 @@ mod alertas_laco;
 mod rotas_host;
 mod discos_host;
 mod arquivos_leitura;
+mod compartilhamentos;
 mod auxiliar_host;
 mod notify;
 mod webpush;
