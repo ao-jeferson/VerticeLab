@@ -53,6 +53,7 @@ mod publish;
 mod historico_atividade;
 mod home_layout;
 mod network_diagram;
+mod wallpapers;
 mod shortcuts;
 mod system;
 
