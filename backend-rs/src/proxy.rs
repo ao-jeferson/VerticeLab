@@ -10,8 +10,10 @@ use axum::{
     extract::ws::{CloseFrame as AxCloseFrame, Message as AxMessage, WebSocket, WebSocketUpgrade},
     http::{header, HeaderMap, HeaderName, HeaderValue, Request, Response, StatusCode, Uri},
     response::IntoResponse,
+    Json,
 };
 use futures_util::{SinkExt, StreamExt};
+use serde_json::json;
 use std::time::Duration;
 use tokio_tungstenite::tungstenite::{
     client::IntoClientRequest, protocol::CloseFrame as TgCloseFrame, Message as TgMessage,
@@ -102,7 +104,24 @@ pub fn response_headers(upstream: &HeaderMap) -> HeaderMap {
 }
 
 /// Repassa uma requisição HTTP e devolve a resposta do backend, em fluxo (sem juntar tudo na memória).
+/// Segmento de caminho que volta um nível (`.`, `..`, com %2e em qualquer letra).
+/// O cliente HTTP do Rust normaliza isso ao montar a URL do Python: `/dav/x/../../etc` virava `/etc`.
+pub fn tem_segmento_de_ponto(caminho: &str) -> bool {
+    caminho.split('/').any(|seg| {
+        let baixo = seg.to_ascii_lowercase();
+        matches!(baixo.as_str(), "." | "..") || matches!(baixo.as_str(), "%2e" | "%2e%2e" | ".%2e" | "%2e.")
+    })
+}
+
 pub async fn forward(upstream: &Upstream, req: Request<Body>) -> Response<Body> {
+    if tem_segmento_de_ponto(req.uri().path()) {
+        // Recusa igual ao Python (clean() em host_files): sem mandar um caminho diferente ao Python.
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"detail": "Caminho inválido.", "code": "bad_path"})),
+        )
+            .into_response();
+    }
     let (parts, body) = req.into_parts();
     let url = target_url(&upstream.base, &parts.uri);
     let stream = body.into_data_stream();
@@ -220,6 +239,23 @@ where
     }
 }
 
+
+#[cfg(test)]
+mod segmentos_de_ponto {
+    use super::*;
+
+    #[test]
+    fn detecta_voltar_um_nivel_em_qualquer_forma() {
+        assert!(tem_segmento_de_ponto("/dav/x/../../etc"));
+        assert!(tem_segmento_de_ponto("/dav/x/%2e%2e/etc"));
+        assert!(tem_segmento_de_ponto("/dav/x/.%2e/etc"));
+        assert!(tem_segmento_de_ponto("/dav/x/.."));
+        assert!(tem_segmento_de_ponto("/dav/x/%2E%2E"));
+        assert!(tem_segmento_de_ponto("/dav/x/./y"));
+        assert!(!tem_segmento_de_ponto("/dav/x/arquivo..txt"));
+        assert!(!tem_segmento_de_ponto("/dav/paridade-fotos/app/compose.yml"));
+    }
+}
 
 #[cfg(test)]
 mod tests {
