@@ -48,9 +48,9 @@ fn montagem(item: &Value) -> (String, String) {
     }
 }
 
-/// {errors, warnings} do compose, sem a conferência do Docker Compose.
+/// {errors, warnings} do compose. `erro_compose` é o que o Docker Compose disse ("" se aceitou ou não rodou).
 /// None quando o YAML é inválido: a mensagem de erro é do PyYAML, então quem responde é o Python.
-pub fn conferir(texto: &str, app_id: &str) -> Option<Value> {
+pub fn conferir(texto: &str, app_id: &str, erro_compose: &str) -> Option<Value> {
     let mut erros: Vec<Value> = Vec::new();
     let mut avisos: Vec<Value> = Vec::new();
     let raiz: Value = match serde_yaml_ng::from_str(texto) {
@@ -88,6 +88,10 @@ pub fn conferir(texto: &str, app_id: &str) -> Option<Value> {
     if !erros.is_empty() {
         return Some(json!({"errors": erros, "warnings": avisos}));
     }
+    if !erro_compose.is_empty() {
+        erros.push(problema(format!("O Docker Compose recusou o arquivo: {erro_compose}"), None));
+        return Some(json!({"errors": erros, "warnings": avisos}));
+    }
     for (nome, servico) in servicos {
         let volumes = servico.get("volumes").and_then(Value::as_array).cloned().unwrap_or_default();
         for item in &volumes {
@@ -101,6 +105,28 @@ pub fn conferir(texto: &str, app_id: &str) -> Option<Value> {
         }
     }
     Some(json!({"errors": erros, "warnings": avisos}))
+}
+
+/// O que o Docker Compose diz do arquivo (_compose_error): roda `docker compose config` no auxiliar, pela entrada padrão.
+/// "" se aceitou, se o comando não existe no painel ou se não rodou (como no Python).
+pub async fn erro_do_compose(docker: &bollard::Docker, texto: &str) -> String {
+    let Ok(imagem) = crate::auxiliar_host::imagem_do_painel(docker).await else { return String::new() };
+    let cfg = json!({
+        "network_mode": "none",
+        "read_only": true,
+        "cap_drop": ["ALL"],
+        "security_opt": ["no-new-privileges"],
+        "entrypoint": ["sh", "-c"],
+        "command": ["docker compose -p conferencia -f - config --quiet --no-interpolate"],
+    });
+    let Ok(saida) = crate::auxiliar_host::roda_com_entrada(docker, &imagem, &cfg, texto, std::time::Duration::from_secs(15)).await else {
+        return String::new();
+    };
+    if saida.codigo == 0 || saida.stderr.contains("not a docker command") || saida.stderr.contains("unknown shorthand flag") {
+        return String::new();
+    }
+    let ultima = saida.stderr.trim().lines().last().unwrap_or("");
+    ultima.chars().take(300).collect()
 }
 
 /// Imagens distintas dos serviços, na ordem do arquivo (images no Python).
@@ -133,7 +159,7 @@ mod tests {
         let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/compose_check_casos.json")).unwrap();
         let mut falhas = Vec::new();
         for caso in casos {
-            let obtido = conferir(caso["entrada"].as_str().unwrap(), caso["app"].as_str().unwrap()).unwrap();
+            let obtido = conferir(caso["entrada"].as_str().unwrap(), caso["app"].as_str().unwrap(), "").unwrap();
             if obtido != caso["esperado"] {
                 falhas.push(format!("{}\n  obtido:   {obtido}\n  esperado: {}", caso["entrada"], caso["esperado"]));
             }
