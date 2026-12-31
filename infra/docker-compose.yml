@@ -252,8 +252,6 @@ services:
       # Só o CI liga: deixa o harness comparar rota pendente pelo Rust.
       VERTICELAB_PARIDADE: ${VERTICELAB_PARIDADE:-}
       DOMAIN: ${DOMAIN:-}
-      # Só texto: a pasta da instalação, para proteger o que a listagem não pode mostrar (como o Python).
-      VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA:-}
       # Valores que o Python lê do infra/.env e as leituras da [R3] usam:
       # chegam pelo ambiente, sem montar o infra neste serviço.
       LAN_IP: ${LAN_IP:-}
