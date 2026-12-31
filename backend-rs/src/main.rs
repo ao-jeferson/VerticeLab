@@ -24,6 +24,7 @@ mod app_dados_pastas;
 mod app_endereco;
 mod compose_gerado;
 mod publicar;
+mod app_dados_copia;
 mod setup_leitura;
 mod validacao;
 mod app_endereco_compose;
