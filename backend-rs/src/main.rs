@@ -157,6 +157,7 @@ use axum::{
     Json, Router,
 };
 use catalog::Catalog;
+const CATALOGO_URL: &str = "https://raw.githubusercontent.com/ao-jeferson/verticelab-catalogo/main/catalogo.json";
 use futures_util::{stream::unfold, Stream};
 use publish::{GitConfig, GitOutcome, KomodoConfig, PublishRequest};
 use serde::Deserialize;
@@ -171,7 +172,7 @@ struct AppState {
     sampler: Arc<Mutex<system::Sampler>>,
     amostrador: Arc<std::sync::Mutex<metricas::Amostrador>>,
     auth: Arc<Auth>,
-    catalog: Arc<Catalog>,
+    catalog: catalog::CatalogoVivo,
     http: reqwest::Client,
     cfg: Arc<Config>,
     tailscale_terminal: Arc<tailscale_terminal::TerminalState>,
@@ -245,7 +246,11 @@ async fn main() {
     if let Err(e) = auth.ensure_store() {
         eprintln!("aviso: não foi possível criar o usuário padrão: {e}");
     }
-    let catalog = Catalog::load(&PathBuf::from(env_or("CATALOG_FILE", "data/catalogo.json")));
+    // CATALOG_FILE, se definido, manda (testes e CI). Sem ele: a cópia guardada, e a do painel se ela não servir.
+    let catalog = match std::env::var("CATALOG_FILE") {
+        Ok(caminho) => Catalog::load(&PathBuf::from(caminho)),
+        Err(_) => Catalog::load_com_copia(&catalog::caminho_guardado(), &PathBuf::from("data/catalogo.json")),
+    };
     let state = AppState {
         widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir.clone()).join("home-widgets.json"))),
         upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),
@@ -255,13 +260,14 @@ async fn main() {
             PathBuf::from("/sys"),
         ))),
         auth,
-        catalog: Arc::new(catalog),
+        catalog: Arc::new(std::sync::RwLock::new(Arc::new(catalog))),
         http: reqwest::Client::new(),
         cfg: Arc::new(config_from_env()),
         tailscale_terminal: Arc::new(tailscale_terminal::TerminalState::new(PathBuf::from(data_dir.clone()))),
     };
 
     metricas::inicia(state.amostrador.clone());
+    tokio::spawn(catalog::vigiar(state.catalog.clone(), CATALOGO_URL));
 
     let app = Router::new()
         .route("/api/health", get(health))
@@ -1028,7 +1034,7 @@ async fn storage() -> Response {
 async fn list_containers(State(st): State<AppState>) -> Response {
     let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
     let resultado = match docker::connect() {
-        Ok(d) => containers_view::lista_ao_vivo(&d, &st.catalog, &lan_ip).await,
+        Ok(d) => containers_view::lista_ao_vivo(&d, &catalog::atual(&st.catalog), &lan_ip).await,
         Err(e) => Err(e),
     };
     match resultado {
@@ -1146,7 +1152,7 @@ async fn get_catalog(State(st): State<AppState>, Query(q): Query<CatalogQuery>) 
     let installed = installed_names().await;
     // Sem domínio o Python nem checa o Authelia (None).
     let authelia = if st.cfg.domain.is_empty() { None } else { authelia_present().await };
-    Json(st.catalog.list(&q.q, &q.category, &q.sort, q.page, q.per_page, &installed, &st.cfg.domain, authelia)).into_response()
+    Json(catalog::atual(&st.catalog).list(&q.q, &q.category, &q.sort, q.page, q.per_page, &installed, &st.cfg.domain, authelia)).into_response()
 }
 
 async fn authelia_present() -> Option<bool> {
@@ -1160,7 +1166,7 @@ async fn authelia_present() -> Option<bool> {
 async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
     let repo = clone_apps::caminho();
     let docker = docker::connect().ok();
-    match apps_versoes::versoes(&repo, &nome, &st.catalog, docker.as_ref()).await {
+    match apps_versoes::versoes(&repo, &nome, &catalog::atual(&st.catalog), docker.as_ref()).await {
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
@@ -1191,7 +1197,7 @@ async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension
         return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
     }
     let repo = clone_apps::caminho();
-    match apps_compose::compose(&repo, &nome, &st.catalog, &st.cfg.domain) {
+    match apps_compose::compose(&repo, &nome, &catalog::atual(&st.catalog), &st.cfg.domain) {
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
@@ -1294,7 +1300,7 @@ async fn app_address_rota(Extension(user): Extension<SessionUser>, State(st): St
 
 async fn app_options_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
     let repo = clone_apps::caminho();
-    match apps_opcoes::opcoes(&repo, &nome, &st.catalog, &st.cfg.domain) {
+    match apps_opcoes::opcoes(&repo, &nome, &catalog::atual(&st.catalog), &st.cfg.domain) {
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
@@ -1344,7 +1350,7 @@ async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome
 async fn apps_lista_rota(State(st): State<AppState>) -> Response {
     let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
     let docker = docker::connect().ok();
-    Json(apps_lista::lista(docker.as_ref(), &st.catalog, &lan_ip).await).into_response()
+    Json(apps_lista::lista(docker.as_ref(), &catalog::atual(&st.catalog), &lan_ip).await).into_response()
 }
 
 /// GET /api/host/networks: redes Docker para escolher a rede do app. Ver host_redes.rs.
@@ -1365,7 +1371,7 @@ async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> 
     }
     let installed = installed_names().await;
     let is_installed = installed.iter().any(|n| n.contains(&id));
-    match st.catalog.detail(&id, is_installed) {
+    match catalog::atual(&st.catalog).detail(&id, is_installed) {
         Some(v) => Json(v).into_response(),
         None => err(StatusCode::NOT_FOUND, "App não encontrado no catálogo"),
     }

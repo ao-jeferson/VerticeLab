@@ -3,7 +3,7 @@
 
 use regex::Regex;
 use serde_json::{json, Map, Value};
-use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::OnceLock};
+use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::{Arc, OnceLock, RwLock}};
 
 const REPO: &str = "ao-jeferson/verticelab-catalogo";
 const FILES_URL: &str = "https://cdn.jsdelivr.net/gh/ao-jeferson/verticelab-catalogo@main";
@@ -479,6 +479,54 @@ pub async fn buscar(client: &reqwest::Client, url: &str, etag: &str) -> Result<O
     Ok(Some((corpo.to_vec(), novo_etag)))
 }
 
+/// Catálogo em uso, trocável quando a busca periódica traz uma cópia nova (como CATALOG = ... no Python).
+pub type CatalogoVivo = Arc<RwLock<Arc<Catalog>>>;
+
+/// Foto do catálogo em uso. Quem lê guarda a foto; a troca não mexe nela.
+pub fn atual(vivo: &CatalogoVivo) -> Arc<Catalog> {
+    vivo.read().map(|c| c.clone()).unwrap_or_else(|e| e.into_inner().clone())
+}
+
+/// Um ciclo da busca: aceita o conteúdo baixado (accept do Python) e troca o catálogo em uso.
+/// Erro: o catálogo anterior continua, como no Python.
+pub fn aplicar(vivo: &CatalogoVivo, bytes: &[u8], guardado: &Path) -> Result<(), String> {
+    let novo = aceitar(bytes, atual(vivo).apps.len(), guardado)?;
+    let mut escrita = vivo.write().unwrap_or_else(|e| e.into_inner());
+    *escrita = Arc::new(novo);
+    Ok(())
+}
+
+/// Laço de fundo do Python (start_catalog_watcher): busca com ETag a cada hora, sem parar com erro.
+pub async fn vigiar(vivo: CatalogoVivo, url: &'static str) {
+    let cliente = reqwest::Client::builder().timeout(std::time::Duration::from_secs(30)).build();
+    let Ok(cliente) = cliente else { return };
+    let guardado = caminho_guardado();
+    let mut etag = String::new();
+    let mut ultimo_problema = String::new();
+    loop {
+        match buscar(&cliente, url, &etag).await {
+            Ok(Some((bytes, novo))) => match aplicar(&vivo, &bytes, &guardado) {
+                Ok(()) => {
+                    etag = novo;
+                    ultimo_problema.clear();
+                }
+                Err(e) => registra(&mut ultimo_problema, &e),
+            },
+            Ok(None) => ultimo_problema.clear(),
+            Err(e) => registra(&mut ultimo_problema, &e),
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+    }
+}
+
+/// O aviso sai uma vez por problema, igual ao Python.
+fn registra(ultimo: &mut String, erro: &str) {
+    if ultimo != erro {
+        *ultimo = erro.to_string();
+        eprintln!("[catálogo] não foi possível atualizar: {erro}");
+    }
+}
+
 #[cfg(test)]
 mod paridade_python {
     use super::*;
@@ -699,5 +747,55 @@ mod porte_test_catalog_cache {
         assert!(ler_conferido(b"[]").is_err());
         assert!(ler_conferido(br#"{"schema": 2, "apps": []}"#).is_err());
         assert!(ler_conferido(br#"{"schema": 1, "apps": []}"#).is_err());
+    }
+}
+
+#[cfg(test)]
+mod porte_test_catalog_startup {
+    use super::*;
+
+    #[test]
+    fn startup_prefere_a_copia_guardada_valida() {
+        let dir = std::env::temp_dir().join(format!("vl-startup-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let guardado = dir.join("catalogo.json");
+        fs::write(&guardado, br#"{"schema":1,"apps":[{"id":"so-guardado","image":"a/x:1","port":80,"compose":"apps/so-guardado/docker-compose.yml"}]}"#).unwrap();
+        let cat = Catalog::load_com_copia(&guardado, Path::new("../app/data/catalogo.json"));
+        assert_eq!(cat.apps.len(), 1);
+        assert_eq!(cat.apps[0]["id"], "so-guardado");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod porte_test_catalog_vivo {
+    use super::*;
+
+    fn bytes(ids: &[&str]) -> Vec<u8> {
+        let apps: Vec<Value> = ids
+            .iter()
+            .map(|id| serde_json::json!({"id": id, "image": "a/x:1", "port": 80, "compose": format!("apps/{id}/docker-compose.yml")}))
+            .collect();
+        serde_json::to_vec(&serde_json::json!({"schema": 1, "apps": apps})).unwrap()
+    }
+
+    #[test]
+    fn aplicar_troca_o_catalogo_em_uso_e_recusa_o_que_encolheu() {
+        let dir = std::env::temp_dir().join(format!("vl-vivo-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let guardado = dir.join("catalogo.json");
+        let vivo: CatalogoVivo = Arc::new(RwLock::new(Arc::new(Catalog { apps: Vec::new(), ids_icone: HashSet::new() })));
+        let foto_antiga = atual(&vivo);
+        aplicar(&vivo, &bytes(&["a", "b"]), &guardado).unwrap();
+        assert_eq!(atual(&vivo).apps.len(), 2);
+        assert_eq!(foto_antiga.apps.len(), 0, "quem guardou a foto antiga não muda");
+        // Depois de 2 apps, cair para 1 é menos da metade de 2? Não: 1 < 1 é falso, então aceita.
+        assert!(aplicar(&vivo, &bytes(&["a"]), &guardado).is_ok());
+        // De 1 para 0 apps não passa: formato vazio já é recusado antes.
+        assert!(aplicar(&vivo, &bytes(&[]), &guardado).is_err());
+        assert_eq!(atual(&vivo).apps.len(), 1);
+        let _ = fs::remove_dir_all(&dir);
     }
 }
