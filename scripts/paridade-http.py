@@ -50,6 +50,8 @@ OBSERVADAS = [
     "/api/system",
     # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
     "/api/host/docker",
+    # Certificados e portas em escuta: lê o acme.json e /proc do host; só relata até o CI provar.
+    "/api/host/certificados-portas",
     # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
     "/api/servidores",
     "/api/servidores/containers",

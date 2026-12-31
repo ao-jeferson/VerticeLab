@@ -65,9 +65,11 @@ mod host_restos;
 mod host_restos_leitura;
 mod host_conferencias;
 mod host_certificados;
+mod host_rede;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
@@ -197,6 +199,7 @@ async fn main() {
         .route("/api/host/tuning", get(host_tuning))
         .route("/api/host/arquivos-orfaos", get(host_arquivos_orfaos))
         .route("/api/host/conferencias", get(host_conferencias))
+        .route("/api/host/certificados-portas", get(host_certificados_portas))
         .route("/api/servidores", get(komodo_rotas::servidores))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
@@ -592,6 +595,63 @@ async fn host_conferencias() -> Response {
     };
     let gravaveis = host_conferencias::gravaveis_de(&saida);
     Json(host_conferencias::conferencias(&env, &gravaveis)).into_response()
+}
+
+/// GET /api/host/certificados-portas do Python: certificados do acme.json, portas em escuta e donos.
+/// Sem o caminho do infra, certificados ficam "arquivo: false", como no Python.
+async fn host_certificados_portas() -> Response {
+    let acme: Option<Value> = infra_env::caminho()
+        .ok()
+        .map(|c| c.parent().unwrap_or(std::path::Path::new("")).join("traefik/letsencrypt/acme.json"))
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let agora = chrono::Utc::now().timestamp();
+    let certificados = host_certificados::certificados(acme.as_ref(), agora);
+
+    let mut arquivos: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let raiz = std::path::PathBuf::from(std::env::var("HOST_PROC").unwrap_or_else(|_| "/host/proc".into()));
+    for nome in ["tcp", "tcp6", "udp", "udp6"] {
+        let linhas = std::fs::read_to_string(raiz.join("1/net").join(nome)).map(|t| t.lines().map(String::from).collect()).unwrap_or_default();
+        arquivos.insert(nome.to_string(), linhas);
+    }
+    let sockets = host_rede::parse_sockets(&arquivos);
+    let (publicadas, por_id) = match rotas_host_servicos::containers_docker().await {
+        Ok(lista) => publicadas_e_nomes(&lista),
+        Err(_) => (Default::default(), Default::default()),
+    };
+    let inodes: BTreeSet<String> = sockets.iter().filter_map(|s| s["inode"].as_str().map(String::from)).collect();
+    let processos: HashMap<String, Value> = host_rede::socket_owners(&inodes, &raiz);
+    let escuta = host_rede::identificar(&sockets, &publicadas, &processos, &por_id);
+    let tcp: BTreeSet<u32> = sockets.iter().filter(|s| s["protocolo"] == "tcp").filter_map(|s| s["porta"].as_u64().map(|p| p as u32)).collect();
+    let pub_portas: HashMap<u32, String> = publicadas.iter().map(|((p, _), (c, _))| (*p, c.clone())).collect();
+    Json(json!({
+        "certificados": certificados,
+        "portas": tcp.iter().collect::<Vec<_>>(),
+        "donos": host_rede::donos(&tcp, &pub_portas),
+        "escuta": escuta,
+    })).into_response()
+}
+
+/// Portas publicadas por containers em execução e mapa id -> nome (igual a publicadas_por_container).
+fn publicadas_e_nomes(lista: &Value) -> (host_rede::Publicadas, HashMap<String, String>) {
+    let mut publicadas: host_rede::Publicadas = HashMap::new();
+    let mut por_id: HashMap<String, String> = HashMap::new();
+    for c in lista.as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        let nome = c["Names"][0].as_str().unwrap_or("").trim_start_matches('/').to_string();
+        if let Some(id) = c["Id"].as_str() {
+            por_id.insert(id.to_string(), nome.clone());
+        }
+        if c["State"].as_str() != Some("running") {
+            continue;
+        }
+        for p in c["Ports"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+            let Some(publica) = p["PublicPort"].as_u64() else { continue };
+            let protocolo = p["Type"].as_str().unwrap_or("tcp").to_string();
+            let interna = p["PrivatePort"].as_u64().map(|v| v as u32);
+            publicadas.entry((publica as u32, protocolo)).or_insert((nome.clone(), interna));
+        }
+    }
+    (publicadas, por_id)
 }
 
 /// GET /api/host/tuning do Python: sugestões de ajuste. Sem Docker, as órfãs ficam de fora (como no Python).

@@ -286,3 +286,57 @@ with open(destino_certs, "w", encoding="utf-8") as f:
     json.dump({"casos": certs_saida}, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"fixture gravada: {destino_certs}")
+
+
+# --- Portas e donos (GET /api/host/certificados-portas): lógica real de host_net e host_certs ---
+
+import host_net  # noqa: E402
+
+PROC_TCP = [
+    "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
+    "   0: 00000000:0016 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1001 1 0000000000000000 100 0 0 10 0",
+    "   1: 0100007F:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 2002 1 0000000000000000 100 0 0 10 0",
+    "   2: 00000000:01BB 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 3003 1 0000000000000000 100 0 0 10 0",
+    "   3: 0100007F:1F90 0100007F:9999 01 00000000:00000000 00:00000000 00000000     0        0 4004 1 0000000000000000 100 0 0 10 0",
+]
+PROC_UDP = [
+    "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
+    "   0: 00000000:1435 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 5005 2 0000000000000000 0",
+]
+PROC_TCP6 = [
+    "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
+    "   0: 00000000000000000000000001000000:0050 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6006 1 0000000000000000 100 0 0 10 0",
+]
+PROC_NET = {"tcp": PROC_TCP, "tcp6": PROC_TCP6, "udp": PROC_UDP, "udp6": []}
+PUBLICADAS_PORTAS = [
+    {"porta": 80, "protocolo": "tcp", "container": "proxy", "porta_interna": 8080},
+]
+PROCESSOS = {
+    "1001": {"processo": "sshd", "pid": 812, "container_id": ""},
+    "3003": {"processo": "nginx", "pid": 2210, "container_id": "abc"},
+    "5005": {"processo": "avahi-daemon", "pid": 640, "container_id": ""},
+}
+CONTAINERS_POR_ID = {"abc": "proxy"}
+
+sockets_saida = host_net.parse_sockets(PROC_NET)
+publicadas_dict = {(p["porta"], p["protocolo"]): {"container": p["container"], "porta_interna": p["porta_interna"]} for p in PUBLICADAS_PORTAS}
+escuta_saida = host_certs.identificar(sockets_saida, publicadas_dict, PROCESSOS, CONTAINERS_POR_ID)
+tcp_portas = sorted({s["porta"] for s in sockets_saida if s["protocolo"] == "tcp"})
+donos_saida = host_certs.donos_das_portas(
+    set(tcp_portas), {porta: dados["container"] for (porta, _), dados in publicadas_dict.items()})
+rede = {
+    "proc_net": PROC_NET,
+    "publicadas": PUBLICADAS_PORTAS,
+    "processos": PROCESSOS,
+    "containers_por_id": CONTAINERS_POR_ID,
+    "sockets": sockets_saida,
+    "escuta": escuta_saida,
+    "portas": tcp_portas,
+    "donos": donos_saida,
+}
+destino_rede = os.path.join(RAIZ, "tests", "fixtures", "host_portas_casos.json")
+with open(destino_rede, "w", encoding="utf-8") as f:
+    json.dump(rede, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_rede}")
+print("portas:", tcp_portas, "escuta:", len(escuta_saida))
