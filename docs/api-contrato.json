@@ -10871,7 +10871,7 @@
     },
     "/api/komodo/stacks": {
       "get": {
-        "description": "**English:** Reads Komodo. Backend today: Python.\n\n**Português:** Lê Komodo. Backend hoje: Python.",
+        "description": "**English:** Reads Komodo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Komodo. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_komodo_stacks_api_komodo_stacks_get",
         "responses": {
           "200": {
@@ -10898,7 +10898,7 @@
         "tags": [
           "komodo"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/komodo/stacks/{name}/deploy": {
@@ -10956,7 +10956,7 @@
     },
     "/api/komodo/status": {
       "get": {
-        "description": "**English:** Reads Komodo. Backend today: Python.\n\n**Português:** Lê Komodo. Backend hoje: Python.",
+        "description": "**English:** Reads Komodo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Komodo. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_komodo_status_api_komodo_status_get",
         "responses": {
           "200": {
@@ -10983,7 +10983,7 @@
         "tags": [
           "komodo"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/metrics": {

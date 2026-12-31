@@ -187,6 +187,8 @@ async fn main() {
         .route("/api/servidores", get(komodo_rotas::servidores))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
+        .route("/api/komodo/status", get(komodo_rotas::status))
+        .route("/api/komodo/stacks", get(komodo_rotas::stacks))
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))

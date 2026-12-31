@@ -329,9 +329,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/komodo/stacks` | Get Komodo Stacks | Python |
+| GET | `/api/komodo/stacks` | Get Komodo Stacks | Python (Rust port pending parity) |
 | POST | `/api/komodo/stacks/{name}/deploy` | Deploy Komodo Stack | Python |
-| GET | `/api/komodo/status` | Get Komodo Status | Python |
+| GET | `/api/komodo/status` | Get Komodo Status | Python (Rust port pending parity) |
 
 ## legado / legado
 

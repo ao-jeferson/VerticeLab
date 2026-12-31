@@ -49,6 +49,9 @@ OBSERVADAS = [
     "/api/servidores",
     "/api/servidores/containers",
     "/api/servidores/resumo",
+    # Komodo: status e stacks, observadas até o CI com Komodo falso provar.
+    "/api/komodo/status",
+    "/api/komodo/stacks",
     # Logs variam a cada leitura: só relata. O 400 de unidade inválida é conferido.
     "/api/host/logs?service=x",
     "/api/host/logs?service=verticelab-ui.service&errors=true",

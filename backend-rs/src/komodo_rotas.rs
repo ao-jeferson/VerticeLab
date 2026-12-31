@@ -102,3 +102,52 @@ pub async fn resumo() -> Response {
     };
     Json(json!({"servers": komodo_visao::visao_geral(&servidores, itens.as_ref())})).into_response()
 }
+
+/// Igual a GET /api/komodo/status do Python.
+pub async fn status() -> Response {
+    let Some(cred) = credenciais() else { return sem_credenciais() };
+    match le(&cred, "GetVersion", json!({})).await {
+        Ok(versao) => Json(json!({"installed": true, "url": base(), "status": "online", "version": versao})).into_response(),
+        Err(e) => resposta_erro(e),
+    }
+}
+
+/// Igual a _fetch_komodo_stacks: versão e stacks com servidor e estado.
+fn stacks_normalizadas(raw: &Value) -> Vec<Value> {
+    let itens: Vec<Value> = match raw {
+        Value::Array(a) => a.clone(),
+        Value::Object(o) => o.get("stacks").and_then(|s| s.as_array()).cloned().unwrap_or_default(),
+        _ => Vec::new(),
+    };
+    let mut saida = Vec::new();
+    for item in itens.iter().filter(|i| i.is_object()) {
+        let info = item.get("info").cloned().unwrap_or(json!({}));
+        let nome = item.get("name").and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+            .or_else(|| item.get("id").and_then(|v| v.as_str()))
+            .unwrap_or("?");
+        let servidor = info.get("server_id").and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+            .or_else(|| item.get("server").and_then(|v| v.as_str()))
+            .unwrap_or("");
+        let estado = info.get("state").and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+            .or_else(|| item.get("state").and_then(|v| v.as_str()))
+            .unwrap_or("");
+        saida.push(json!({"name": nome, "server": servidor, "state": estado}));
+    }
+    saida
+}
+
+/// Igual a GET /api/komodo/stacks do Python: sem credencial ou Komodo fora do ar, available=false (sem erro).
+pub async fn stacks() -> Response {
+    let Some(cred) = credenciais() else {
+        return Json(json!({"available": false, "stacks": [], "message": "Komodo sem credenciais: defina KOMODO_API_KEY e KOMODO_API_SECRET no infra/.env"})).into_response();
+    };
+    let versao = le(&cred, "GetVersion", json!({})).await;
+    let bruto = le(&cred, "ListStacks", json!({})).await;
+    match (versao, bruto) {
+        (Ok(v), Ok(raw)) => Json(json!({"available": true, "version": v, "stacks": stacks_normalizadas(&raw)})).into_response(),
+        (Err(e), _) | (_, Err(e)) if e.status == 502 || e.status == 503 => {
+            Json(json!({"available": false, "stacks": [], "message": e.detalhe})).into_response()
+        }
+        (Err(e), _) | (_, Err(e)) => resposta_erro(e),
+    }
+}
