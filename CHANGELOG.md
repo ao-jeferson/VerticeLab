@@ -2,6 +2,35 @@
 
 ## Não lançado
 
+## v4.15.0 — 30/12/2026
+
+Release agrupada das correções e melhorias notadas no uso diário
+([C5]–[C13]).
+
+### Novidades
+- **[C8] Explorador de arquivos completo:** todas as unidades reais,
+  renomear com confirmação, detalhes ricos com SHA-256 sob demanda, volumes
+  e mounts do Docker só para administrador, Samba gerenciado só na rede
+  local e disco WebDAV autenticado e revogável na URL do domínio.
+- **[C6] Configurações do app instalado (PWA)** e preferência de como abrir
+  container/app: automático, painel, nova aba, navegador do sistema ou
+  perguntar.
+- **[C13] Apps, Loja, Arquivos e Operação visíveis** de novo na navegação
+  do desktop, com cards completos.
+- **[C10] Descrição do que o app faz** no detalhe e ícones nos contêineres.
+- **[C12] Collapse e expandir** nas seções longas, estado lembrado.
+
+### Correções
+- **[C5] Limpar o log apresentado** sem apagar o log do container.
+- **[C7] Diagnóstico do container** com evidência, fonte, ações por risco e
+  re-diagnóstico antes/depois.
+- **[C9] Banner de alerta some em 10 segundos** e só volta com novidade.
+- **[C11] Portas em escuta identificadas em lista**, sem dono inventado.
+
+### Antes de atualizar
+- Atualize pela tela Configurações > Servidor, como nas versões anteriores.
+- Samba e WebDAV pedem prova na sua rede; Samba fica só na rede local.
+
 ## v4.14.0 — 30/12/2026
 
 Correções e melhorias notadas no uso diário: copiar log, notificações,
