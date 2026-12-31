@@ -32,6 +32,5 @@ services:
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: "*"
     volumes:
-      - .:/ci-infra:ro
       - ${VERTICELAB_CI_APPS}:/ci-apps:ro
       - ${VERTICELAB_CI_CLONE}:/ci-clone:ro
