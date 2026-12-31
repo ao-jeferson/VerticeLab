@@ -2723,6 +2723,7 @@ dependencies = [
  "futures-util",
  "hex",
  "hkdf",
+ "hyper-util",
  "p256",
  "pbkdf2",
  "rand 0.8.8",

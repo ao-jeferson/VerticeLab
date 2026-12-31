@@ -10,10 +10,8 @@ use axum::{
     extract::ws::{CloseFrame as AxCloseFrame, Message as AxMessage, WebSocket, WebSocketUpgrade},
     http::{header, HeaderMap, HeaderName, HeaderValue, Request, Response, StatusCode, Uri},
     response::IntoResponse,
-    Json,
 };
 use futures_util::{SinkExt, StreamExt};
-use serde_json::json;
 use std::time::Duration;
 use tokio_tungstenite::tungstenite::{
     client::IntoClientRequest, protocol::CloseFrame as TgCloseFrame, Message as TgMessage,
@@ -36,7 +34,15 @@ const HOP_BY_HOP: [&str; 8] = [
 pub struct Upstream {
     base: String,
     client: reqwest::Client,
+    /// Cliente sem normalização de URL: o `reqwest` resolve `..` e `%2e%2e` ao montar a URL,
+    /// e o Python recebia `/etc` no lugar de `/dav/x/../../etc`.
+    cru: HyperCliente,
 }
+
+type HyperCliente = hyper_util::client::legacy::Client<
+    hyper_util::client::legacy::connect::HttpConnector,
+    Body,
+>;
 
 impl Upstream {
     pub fn new(base: &str) -> Self {
@@ -45,7 +51,9 @@ impl Upstream {
             .timeout(Duration::from_secs(120))
             .build()
             .expect("cliente HTTP do repasse");
-        Self { base: base.trim_end_matches('/').to_string(), client }
+        let cru = hyper_util::client::legacy::Client::builder(hyper_util::rt::TokioExecutor::new())
+            .build_http();
+        Self { base: base.trim_end_matches('/').to_string(), client, cru }
     }
 
     /// GET de um JSON do Python, com prazo curto. Qualquer falha vira None.
@@ -104,43 +112,26 @@ pub fn response_headers(upstream: &HeaderMap) -> HeaderMap {
 }
 
 /// Repassa uma requisição HTTP e devolve a resposta do backend, em fluxo (sem juntar tudo na memória).
-/// Segmento de caminho que volta um nível (`.`, `..`, com %2e em qualquer letra).
-pub fn tem_segmento_de_ponto(caminho: &str) -> bool {
-    caminho.split('/').any(|seg| {
-        let baixo = seg.to_ascii_lowercase();
-        matches!(baixo.as_str(), "." | "..") || matches!(baixo.as_str(), "%2e" | "%2e%2e" | ".%2e" | "%2e.")
-    })
-}
-
 pub async fn forward(upstream: &Upstream, req: Request<Body>) -> Response<Body> {
-    // Só o disco (/dav): o Python recusa esses caminhos com 400 bad_path. Demais rotas seguem intactas.
-    if req.uri().path().starts_with("/dav/") && tem_segmento_de_ponto(req.uri().path()) {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({"detail": "Caminho inválido.", "code": "bad_path"})),
-        )
-            .into_response();
-    }
     let (parts, body) = req.into_parts();
     let url = target_url(&upstream.base, &parts.uri);
-    let stream = body.into_data_stream();
-    let result = upstream
-        .client
-        .request(parts.method.clone(), url)
-        .headers(request_headers(&parts.headers))
-        .body(reqwest::Body::wrap_stream(stream))
-        .send()
-        .await;
-    match result {
-        Ok(resp) => {
-            let status = resp.status();
-            let headers = response_headers(resp.headers());
-            let mut out = Response::new(Body::from_stream(resp.bytes_stream()));
-            *out.status_mut() = status;
-            *out.headers_mut() = headers;
+    let Ok(uri) = url.parse::<Uri>() else {
+        return (StatusCode::BAD_REQUEST, "Caminho inválido.").into_response();
+    };
+    let mut pedido = Request::new(body);
+    *pedido.method_mut() = parts.method.clone();
+    *pedido.uri_mut() = uri;
+    *pedido.headers_mut() = request_headers(&parts.headers);
+    let envio = tokio::time::timeout(Duration::from_secs(120), upstream.cru.request(pedido));
+    match envio.await {
+        Ok(Ok(resp)) => {
+            let (partes, corpo) = resp.into_parts();
+            let mut out = Response::new(Body::new(corpo));
+            *out.status_mut() = partes.status;
+            *out.headers_mut() = response_headers(&partes.headers);
             out
         }
-        Err(_) => (StatusCode::BAD_GATEWAY, "O backend não respondeu.").into_response(),
+        _ => (StatusCode::BAD_GATEWAY, "O backend não respondeu.").into_response(),
     }
 }
 
@@ -240,23 +231,6 @@ where
 
 
 #[cfg(test)]
-mod segmentos_de_ponto {
-    use super::*;
-
-    #[test]
-    fn detecta_voltar_um_nivel_em_qualquer_forma() {
-        assert!(tem_segmento_de_ponto("/dav/x/../../etc"));
-        assert!(tem_segmento_de_ponto("/dav/x/%2e%2e/etc"));
-        assert!(tem_segmento_de_ponto("/dav/x/.%2e/etc"));
-        assert!(tem_segmento_de_ponto("/dav/x/.."));
-        assert!(tem_segmento_de_ponto("/dav/x/%2E%2E"));
-        assert!(tem_segmento_de_ponto("/dav/x/./y"));
-        assert!(!tem_segmento_de_ponto("/dav/x/arquivo..txt"));
-        assert!(!tem_segmento_de_ponto("/dav/paridade-fotos/app/compose.yml"));
-    }
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
     use axum::{
@@ -328,7 +302,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn dav_com_voltar_recusado_outras_rotas_intactas() {
+    async fn caminho_com_voltar_chega_ao_backend_cru() {
         let upstream = spawn(Router::new().fallback(any(echo_http))).await;
         let up = Upstream::new(&upstream);
         let front = spawn(Router::new().fallback(any(move |req: Request<Body>| {
@@ -336,13 +310,16 @@ mod tests {
             async move { forward(&up, req).await }
         })))
         .await;
-        for caminho in ["/dav/paridade-fotos/../../etc", "/dav/paridade-fotos/%2e%2e/%2e%2e/etc", "/dav/x/.."] {
-            let resp = cru(&front, &format!("GET {caminho} HTTP/1.1")).await;
-            assert!(resp.starts_with("HTTP/1.1 400"), "{caminho}: {resp}");
-            assert!(resp.contains("bad_path"));
+        for (enviado, esperado) in [
+            ("/dav/paridade-fotos/../../etc", "/dav/paridade-fotos/../../etc"),
+            ("/dav/paridade-fotos/%2e%2e/%2e%2e/etc", "/dav/paridade-fotos/%2e%2e/%2e%2e/etc"),
+            ("/dav/x/..", "/dav/x/.."),
+        ] {
+            let resp = cru(&front, &format!("GET {enviado} HTTP/1.1")).await;
+            let corpo = resp.split("\r\n\r\n").nth(1).unwrap_or("");
+            let v: Value = serde_json::from_str(corpo).unwrap();
+            assert_eq!(v["path"], esperado, "{enviado}");
         }
-        let resp = cru(&front, "GET /api/x/.. HTTP/1.1").await;
-        assert!(resp.starts_with("HTTP/1.1 200"), "fora do /dav nada muda: {resp}");
     }
 
     #[tokio::test]
