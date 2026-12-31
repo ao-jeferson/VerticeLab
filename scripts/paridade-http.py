@@ -215,6 +215,9 @@ def mascara(valor, contexto=""):
                 saida[k] = [{"t": "<volátil>", "rx": "<volátil>", "tx": "<volátil>"}]
             elif k in VOLATEIS and not (k in ("cpu", "memory", "rx", "tx", "temp", "swap", "io") and "app" in valor):
                 saida[k] = "<volátil>"
+            elif k == "nome" and isinstance(v, str) and len(v) == 12 and all(c in "0123456789abcdef" for c in v):
+                # [R6] logs-tamanho: o auxiliar de cada chamada entra na lista com o id curto dele.
+                saida[k] = "<id-curto>"
             elif k == "mounts" and isinstance(v, list):
                 saida[k] = sorted(v, key=str)
             else:
@@ -224,7 +227,7 @@ def mascara(valor, contexto=""):
         itens = [mascara(v, contexto) for v in valor]
         if itens and all(isinstance(v, dict) for v in itens):
             itens.sort(key=lambda v: json.dumps(
-                {k: v.get(k) for k in ("name", "id", "path") if k in v}, sort_keys=True))
+                {k: v.get(k) for k in ("name", "nome", "id", "path") if k in v}, sort_keys=True))
         return itens
     return valor
 
