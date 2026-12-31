@@ -195,6 +195,7 @@ async fn main() {
         .route("/api/host/storage", get(host_storage))
         .route("/api/host/tuning", get(host_tuning))
         .route("/api/host/arquivos-orfaos", get(host_arquivos_orfaos))
+        .route("/api/host/conferencias", get(host_conferencias))
         .route("/api/servidores", get(komodo_rotas::servidores))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
@@ -565,6 +566,31 @@ async fn host_arquivos_orfaos() -> Response {
     let linhas: Vec<String> = saida.lines().map(String::from).collect();
     let nomes = host_restos_leitura::instalados(containers.as_array().map(Vec::as_slice).unwrap_or(&[]));
     Json(host_restos::orfaos(&linhas, &nomes)).into_response()
+}
+
+/// GET /api/host/conferencias do Python. Sem o caminho do infra (VERTICELAB_HOST_INFRA) não há como conferir:
+/// responde 503 em vez de "ok"; em produção a rota segue em pendentes e o Python responde.
+async fn host_conferencias() -> Response {
+    let caminho = match infra_env::caminho() {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::SERVICE_UNAVAILABLE, "Não consegui conferir: caminho do infra ausente."),
+    };
+    let env = host_conferencias::env_do_caminho(&caminho);
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não consegui conferir: Docker indisponível."),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não consegui conferir: Docker indisponível."),
+    };
+    let cfg = host_conferencias::configura_gravaveis();
+    let saida = match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(120)).await {
+        Ok(s) => s.stdout,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não consegui conferir as pastas."),
+    };
+    let gravaveis = host_conferencias::gravaveis_de(&saida);
+    Json(host_conferencias::conferencias(&env, &gravaveis)).into_response()
 }
 
 /// GET /api/host/tuning do Python: sugestões de ajuste. Sem Docker, as órfãs ficam de fora (como no Python).

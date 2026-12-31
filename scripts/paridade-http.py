@@ -30,6 +30,8 @@ EXIGIDAS = [
     "/api/host/storage",
     "/api/host/tuning",
     "/api/host/arquivos-orfaos",
+    # Conferências: lê o modo do infra/.env e as pastas de /srv; só relata até o CI provar.
+    "/api/host/conferencias",
     "/api/catalog",
     "/api/disks/smart",
     "/api/host/volumes",
