@@ -154,7 +154,13 @@ pub async fn roda_com_entrada(docker: &Docker, imagem: &str, cfg: &Value, entrad
         docker.start_container::<String>(&nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
         anexo.input.write_all(entrada.as_bytes()).await.map_err(|e| e.to_string())?;
         anexo.input.shutdown().await.map_err(|e| e.to_string())?;
-        drop(anexo);
+        // A conexão fica aberta até o comando terminar, como o socket do Python:
+        // fechar logo depois de escrever faz o Docker descartar a entrada que o
+        // processo ainda não leu, e o comando enxerga um arquivo vazio às vezes.
+        let dreno = tokio::spawn(async move {
+            let mut saida = anexo.output;
+            while saida.next().await.is_some() {}
+        });
         let mut espera = docker.wait_container(&nome, None::<WaitContainerOptions<String>>);
         let codigo = match tokio::time::timeout(limite, espera.next()).await {
             Err(_) => return Err(format!("não terminou em {} s", limite.as_secs())),
@@ -163,6 +169,7 @@ pub async fn roda_com_entrada(docker: &Docker, imagem: &str, cfg: &Value, entrad
             Ok(Some(Err(DockerError::DockerContainerWaitError { code, .. }))) => code,
             Ok(Some(Err(e))) => return Err(e.to_string()),
         };
+        dreno.abort();
         Ok(Saida { codigo, stdout: registro(docker, &nome, true).await, stderr: registro(docker, &nome, false).await })
     }
     .await;
