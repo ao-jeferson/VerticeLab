@@ -183,6 +183,7 @@ async fn main() {
         .route("/api/disks/smart", get(disks_smart))
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/apps/:name/protection", get(app_protection_read))
+        .route("/api/apps/:name/gitops", get(app_gitops_read))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
@@ -633,6 +634,92 @@ async fn authelia_present() -> Option<bool> {
         Ok(d) => docker::creates_authelia(&d).await,
         Err(_) => None,
     }
+}
+
+/// Ações de administrador que não aparecem para usuário comum (ADMIN_ACTIVITY em app/api/deps.py).
+const ATIVIDADE_ADMIN: [&str; 8] = ["servidor", "auth", "autenticação", "usuários", "setup", "configuração", "terminal", "notificações"];
+
+/// GET /api/apps/{name}/gitops: o que o compose pede contra o que roda, com commits, atividade e backup (app_gitops do Python).
+/// Pendente: o Python responde até a paridade do CI; o estado "deploying" depende da fila em memória do Python.
+async fn app_gitops_read(State(st): State<AppState>, Path(name): Path<String>) -> Response {
+    let valido = !name.is_empty()
+        && name.len() <= 127
+        && name.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido");
+    }
+    let dir = clone_apps::caminho();
+    let repo_ready = clone_apps::pronto(&dir);
+    let compose = clone_apps::compose_do_app(&dir, &name, "apps");
+    let app_exists = repo_ready && compose.is_some();
+    let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
+    let containers: Vec<Value> = match docker::connect() {
+        Ok(d) => containers_view::lista_ao_vivo(&d, &st.catalog, &lan_ip).await.unwrap_or_default(),
+        Err(_) => Vec::new(),
+    };
+    let running = containers.iter().find(|c| c.get("name").and_then(Value::as_str) == Some(name.as_str())).cloned();
+    let resources = recursos_app::recursos(&containers, &name);
+    let imagens: Option<std::collections::HashMap<String, String>> = compose.as_deref().map(|c| {
+        recursos_app::service_images(c)
+            .as_object()
+            .map(|m| m.iter().map(|(k, x)| (k.clone(), x.as_str().unwrap_or("").to_string())).collect())
+            .unwrap_or_default()
+    });
+    let drift = gitops_drift::drift(&gitops_drift::Estado {
+        nome: &name,
+        repo_sincronizado: repo_ready,
+        pasta_existe: app_exists,
+        implantando: false,
+        container: running.as_ref(),
+        imagens,
+    });
+    // Commits: o erro do Git vem formatado como _run_git no Python.
+    let (commits, commits_error) = if repo_ready {
+        match clone_apps::log_do_app(&dir, &name, "apps", 10) {
+            Ok(saida) => (commits_app::parse_commits(&saida), String::new()),
+            Err(stderr) => (Vec::new(), clone_apps::formata_erro_git(&stderr)),
+        }
+    } else {
+        (Vec::new(), String::new())
+    };
+    let banco = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab")).join("history.db");
+    let activity = atividade_app::le_do_banco(&banco, 10, &name, "", &ATIVIDADE_ADMIN[..]).unwrap_or_default();
+    let last_deploy = atividade_app::le_do_banco(&banco, 1, &format!("publicar {name} "), "publicar", &[])
+        .ok()
+        .and_then(|v| v.into_iter().next())
+        .unwrap_or(Value::Null);
+    let volumes = protecao_app::volumes_do_app_catalogo(&st.catalog, &name);
+    let data_warning = if running.is_some() && volumes.as_array().is_some_and(|v| !v.is_empty()) {
+        dados_risco::data_warning(&name, &volumes.as_array().unwrap().iter().filter_map(|x| x.as_str().map(str::to_string)).collect::<Vec<_>>(), compose.as_deref())
+    } else {
+        Value::Null
+    };
+    let backup = match backup_estado::carrega(&backup_estado::caminho_padrao()) {
+        Ok(estado) => backup_estado::visao_do_app(&estado, &name),
+        Err(_) => json!({"frequency": "off", "last": null, "last_ok": null}),
+    };
+    let last_commit = commits.first().cloned().unwrap_or(Value::Null);
+    Json(json!({
+        "app": name,
+        "data_warning": data_warning,
+        "git": {
+            "configured": !st.cfg.git.repo_url.is_empty(),
+            "synced": repo_ready,
+            "branch": st.cfg.git.branch,
+            "app_path": format!("apps/{name}"),
+            "app_exists": app_exists,
+            "last_commit": last_commit,
+            "error": commits_error,
+        },
+        "runtime": running,
+        "containers": resources,
+        "drift": drift,
+        "timeline": {"commits": commits, "activity": activity},
+        "last_deploy": last_deploy,
+        "backup": backup,
+    }))
+    .into_response()
 }
 
 /// GET /api/apps/{name}/protection: proteções do app pelo compose do clone, com data_risk (pendente: o Python responde).

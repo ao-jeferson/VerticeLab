@@ -39,6 +39,8 @@ OBSERVADAS = [
     "/api/system",
     # Proteções do app pelo compose do clone de teste: relata sem reprovar até o CI provar a paridade.
     "/api/apps/meuapp/protection",
+    # GitOps do app (drift, commits, atividade, backup): relata sem reprovar até o CI provar a paridade.
+    "/api/apps/meuapp/gitops",
     "/api/host/release-notes",
 ]
 
