@@ -386,3 +386,27 @@ mod regras_de_resposta {
         assert_eq!(raizes(&vazio), vec!["/srv/stacks".to_string()]);
     }
 }
+
+/// Nome para Content-Disposition, igual a urllib.parse.quote(name, safe="") do Python.
+pub fn quota_nome(nome: &str) -> String {
+    let mut out = String::new();
+    for byte in nome.as_bytes() {
+        match *byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => out.push(*byte as char),
+            outro => out.push_str(&format!("%{outro:02X}")),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod quota_tests {
+    use super::*;
+
+    #[test]
+    fn nome_quotado_como_no_python() {
+        assert_eq!(quota_nome("relatorio final.pdf"), "relatorio%20final.pdf");
+        assert_eq!(quota_nome("á.txt"), "%C3%A1.txt");
+        assert_eq!(quota_nome("a/b"), "a%2Fb");
+    }
+}

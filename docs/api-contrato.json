@@ -8055,7 +8055,7 @@
     },
     "/api/files/download": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
+        "description": "**English:** Reads files. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê arquivos. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "files_download_api_files_download_get",
         "parameters": [
           {
@@ -8103,7 +8103,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/files/duplicates": {

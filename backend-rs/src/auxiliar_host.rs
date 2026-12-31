@@ -588,3 +588,150 @@ mod troca_tests {
         assert_eq!(host.binds.unwrap(), vec!["/srv:/files:ro".to_string()]);
     }
 }
+
+/// Separa o cabeçalho da saída que chega em pedaços. O cabeçalho termina na primeira quebra de linha.
+#[derive(Default)]
+pub struct Cabecalho {
+    buf: Vec<u8>,
+    pronto: bool,
+}
+
+impl Cabecalho {
+    /// Devolve o cabeçalho e o início do corpo quando a linha de cabeçalho termina neste pedaço.
+    pub fn alimenta(&mut self, bytes: &[u8]) -> Result<Option<(Value, Vec<u8>)>, String> {
+        if self.pronto {
+            return Ok(None);
+        }
+        self.buf.extend_from_slice(bytes);
+        let Some(fim) = self.buf.iter().position(|b| *b == b'\n') else {
+            return Ok(None);
+        };
+        let cabecalho: Value = serde_json::from_slice(&self.buf[..fim]).map_err(|e| format!("resposta inválida: {e}"))?;
+        let resto = self.buf[fim + 1..].to_vec();
+        self.buf.clear();
+        self.pronto = true;
+        Ok(Some((cabecalho, resto)))
+    }
+}
+
+#[cfg(test)]
+mod cabecalho_em_pedacos {
+    use super::*;
+
+    #[test]
+    fn cabecalho_partido_em_varios_pedacos() {
+        let mut c = Cabecalho::default();
+        assert!(c.alimenta(b"{\"size\":").unwrap().is_none());
+        let (cab, resto) = c.alimenta(b"3}\nab").unwrap().unwrap();
+        assert_eq!(cab["size"], 3);
+        assert_eq!(resto, b"ab");
+        assert!(c.alimenta(b"c").unwrap().is_none(), "depois do cabeçalho não devolve mais nada");
+    }
+
+    #[test]
+    fn cabecalho_invalido_erra() {
+        let mut c = Cabecalho::default();
+        assert!(c.alimenta(b"nao json\n").is_err());
+    }
+}
+
+/// Download em fluxo: o cabeçalho volta logo e o corpo chega em pedaços por `corpo`.
+/// Quando quem recebe desiste (cliente desconectou), o container é removido na hora.
+pub struct Fluxo {
+    pub cabecalho: Value,
+    pub corpo: tokio::sync::mpsc::Receiver<Result<Vec<u8>, String>>,
+}
+
+/// Sobe o auxiliar, envia o pedido e lê a saída até o fim, repassando o corpo em pedaços. Remove o container
+/// no fim, no prazo, em erro ou quando quem lê o corpo não quer mais.
+pub async fn troca_leitura_fluxo(
+    docker: Docker,
+    imagem: String,
+    montagem: String,
+    pedido: Value,
+    limite: Duration,
+) -> Result<Fluxo, String> {
+    use bollard::container::AttachContainerOptions;
+    use tokio::io::AsyncWriteExt;
+    use tokio::sync::{mpsc, oneshot};
+
+    let nome = format!("verticelab-aux-{:016x}", rand::random::<u64>());
+    let mut config = monta_config(&imagem, &configura_leitura(&montagem));
+    config.open_stdin = Some(true);
+    config.attach_stdin = Some(true);
+    config.attach_stdout = Some(true);
+    config.attach_stderr = Some(true);
+    config.tty = Some(false);
+    docker
+        .create_container(Some(CreateContainerOptions { name: nome.clone(), platform: None }), config)
+        .await
+        .map_err(|e| format!("auxiliar não criou: {e}"))?;
+    let anexo = AttachContainerOptions::<String> {
+        stdin: Some(true),
+        stdout: Some(true),
+        stderr: Some(true),
+        stream: Some(true),
+        logs: None,
+        detach_keys: None,
+    };
+    let mut conexao = match docker.attach_container(&nome, Some(anexo)).await {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = docker.remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false })).await;
+            return Err(format!("auxiliar não anexou: {e}"));
+        }
+    };
+    if let Err(e) = docker.start_container::<String>(&nome, None).await {
+        let _ = docker.remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false })).await;
+        return Err(format!("auxiliar não iniciou: {e}"));
+    }
+    let _ = conexao.input.write_all(&pedido_linha(&pedido)).await;
+
+    let (tx_cabecalho, rx_cabecalho) = oneshot::channel::<Result<Value, String>>();
+    let (tx_corpo, rx_corpo) = mpsc::channel::<Result<Vec<u8>, String>>(8);
+    tokio::spawn(async move {
+        let mut tx_cabecalho = Some(tx_cabecalho);
+        let mut cabecalho = Cabecalho::default();
+        let prazo = tokio::time::Instant::now() + limite;
+        let erro: Option<String> = loop {
+            tokio::select! {
+                _ = tokio::time::sleep_until(prazo) => break Some(format!("não terminou em {} s", limite.as_secs())),
+                _ = tx_corpo.closed() => break None,
+                item = conexao.output.next() => match item {
+                    None => break None,
+                    Some(Err(e)) => break Some(e.to_string()),
+                    Some(Ok(LogOutput::StdOut { message })) => {
+                        if let Some(sender) = tx_cabecalho.take() {
+                            match cabecalho.alimenta(&message) {
+                                Ok(Some((cab, resto))) => {
+                                    let _ = sender.send(Ok(cab));
+                                    if !resto.is_empty() && tx_corpo.send(Ok(resto)).await.is_err() {
+                                        break None;
+                                    }
+                                }
+                                Ok(None) => tx_cabecalho = Some(sender),
+                                Err(e) => {
+                                    let _ = sender.send(Err(e));
+                                    break None;
+                                }
+                            }
+                        } else if tx_corpo.send(Ok(message.to_vec())).await.is_err() {
+                            break None;
+                        }
+                    }
+                    Some(Ok(_)) => {}
+                },
+            }
+        };
+        if let Some(sender) = tx_cabecalho.take() {
+            let _ = sender.send(Err(erro.clone().unwrap_or_else(|| "sem resposta do auxiliar".to_string())));
+        } else if let Some(e) = erro {
+            let _ = tx_corpo.send(Err(e)).await;
+        }
+        drop(conexao);
+        let _ = docker.remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false })).await;
+    });
+
+    let cabecalho = rx_cabecalho.await.map_err(|_| "auxiliar sem resposta".to_string())??;
+    Ok(Fluxo { cabecalho, corpo: rx_corpo })
+}

@@ -229,7 +229,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/files/delete-many` | Files Delete Many | Python |
 | GET | `/api/files/details` | Files Details | Python |
 | GET | `/api/files/docker-mounts` | Files Docker Mounts | Python |
-| GET | `/api/files/download` | Files Download | Python |
+| GET | `/api/files/download` | Files Download | Python (porte Rust aguardando paridade) |
 | GET | `/api/files/duplicates` | Files Duplicates | Python (porte Rust aguardando paridade) |
 | GET | `/api/files/hash` | Files Hash | Python |
 | GET | `/api/files/image` | Files Image | Python (porte Rust aguardando paridade) |

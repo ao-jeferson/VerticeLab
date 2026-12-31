@@ -61,6 +61,8 @@ ARQUIVOS = [
     f"/api/files/image?path={ARQUIVOS_TESTE}/app/.env",
     f"/api/files/size?path={ARQUIVOS_TESTE}",
     f"/api/files/duplicates?path={ARQUIVOS_TESTE}",
+    f"/api/files/download?path={ARQUIVOS_TESTE}/app/.env",
+    f"/api/files/download?path={ARQUIVOS_TESTE}/nao-existe",
 ]
 
 # Campo que muda entre duas chamadas seguidas não é divergência de paridade.

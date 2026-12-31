@@ -186,6 +186,7 @@ async fn main() {
         .route("/api/files/content", get(files_content))
         .route("/api/files/image", get(files_image))
         .route("/api/files/size", get(files_size))
+        .route("/api/files/download", get(files_download))
         .route("/api/files/duplicates", get(files_duplicates))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
@@ -972,6 +973,69 @@ async fn files_content(State(st): State<AppState>, req: Request) -> Response {
 
 async fn files_image(State(st): State<AppState>, req: Request) -> Response {
     arquivos_responde(&st, req, "imagem").await
+}
+
+/// GET /api/files/download: o corpo vai em fluxo, do auxiliar até o cliente. Se o cliente sair, o container é removido.
+async fn files_download(State(st): State<AppState>, req: Request) -> Response {
+    if !arquivos_no_rust() {
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let Some(caminho) = caminho_da_query(&req) else {
+        return proxy::forward(&st.upstream, req).await;
+    };
+    let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let raizes = arquivos_leitura::raizes(&dir);
+    let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
+    let alvo = match files_rules::allowed(&caminho, &raizes, &extra, true) {
+        Ok(a) => a,
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let erro_do = |codigo: String| {
+        let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+        (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+            Json(json!({"detail": texto, "code": codigo}))).into_response()
+    };
+    let d = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return erro_do(e),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&d).await {
+        Ok(i) => i,
+        Err(e) => return erro_do(e),
+    };
+    let Some(montagem) = arquivos_leitura::pasta_montada(&alvo.as_str()) else {
+        return erro_do("caminho sem pasta de primeiro nível".to_string());
+    };
+    let pedido = json!({ "op": "download", "parts": arquivos_leitura::partes_do_caminho(&alvo.as_str()) });
+    let fluxo = match auxiliar_host::troca_leitura_fluxo(d, imagem, montagem, pedido, Duration::from_secs(3600)).await {
+        Ok(f) => f,
+        Err(e) => return erro_do(e),
+    };
+    let tamanho = fluxo.cabecalho["size"].as_u64().unwrap_or(0);
+    let nome = alvo.as_str().rsplit('/').next().unwrap_or("").to_string();
+    let corpo = futures_util::stream::unfold(fluxo.corpo, |mut rx| async move {
+        rx.recv().await.map(|item| {
+            let pedaco = item.map(axum::body::Bytes::from).map_err(std::io::Error::other);
+            (pedaco, rx)
+        })
+    });
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+            (header::CONTENT_LENGTH, tamanho.to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", arquivos_leitura::quota_nome(&nome))),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+            (header::CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox".to_string()),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+        axum::body::Body::from_stream(corpo),
+    )
+        .into_response()
 }
 
 async fn files_size(State(st): State<AppState>, req: Request) -> Response {
