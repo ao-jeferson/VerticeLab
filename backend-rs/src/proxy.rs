@@ -112,27 +112,55 @@ pub fn response_headers(upstream: &HeaderMap) -> HeaderMap {
 }
 
 /// Repassa uma requisição HTTP e devolve a resposta do backend, em fluxo (sem juntar tudo na memória).
+/// Prazo total do repasse, como o `timeout` do `reqwest` que existia antes: cobre o envio,
+/// os cabeçalhos e o corpo da resposta inteira.
+const PRAZO_DO_REPASSE: Duration = Duration::from_secs(120);
+
 pub async fn forward(upstream: &Upstream, req: Request<Body>) -> Response<Body> {
+    forward_com_prazo(upstream, req, PRAZO_DO_REPASSE).await
+}
+
+async fn forward_com_prazo(upstream: &Upstream, req: Request<Body>, prazo: Duration) -> Response<Body> {
     let (parts, body) = req.into_parts();
     let url = target_url(&upstream.base, &parts.uri);
     let Ok(uri) = url.parse::<Uri>() else {
         return (StatusCode::BAD_REQUEST, "Caminho inválido.").into_response();
     };
+    let limite = tokio::time::Instant::now() + prazo;
     let mut pedido = Request::new(body);
     *pedido.method_mut() = parts.method.clone();
     *pedido.uri_mut() = uri;
     *pedido.headers_mut() = request_headers(&parts.headers);
-    let envio = tokio::time::timeout(Duration::from_secs(120), upstream.cru.request(pedido));
-    match envio.await {
+    match tokio::time::timeout_at(limite, upstream.cru.request(pedido)).await {
         Ok(Ok(resp)) => {
             let (partes, corpo) = resp.into_parts();
-            let mut out = Response::new(Body::new(corpo));
+            let mut out = Response::new(limita_ate(Body::new(corpo), limite));
             *out.status_mut() = partes.status;
             *out.headers_mut() = response_headers(&partes.headers);
             out
         }
         _ => (StatusCode::BAD_GATEWAY, "O backend não respondeu.").into_response(),
     }
+}
+
+/// Corta o corpo da resposta quando o prazo total acaba, mesmo no meio do fluxo.
+fn limita_ate(corpo: Body, limite: tokio::time::Instant) -> Body {
+    let fluxo = Box::pin(corpo.into_data_stream());
+    let estado = (fluxo, false);
+    Body::from_stream(futures_util::stream::unfold(estado, move |(mut fluxo, parou)| async move {
+        if parou {
+            return None;
+        }
+        match tokio::time::timeout_at(limite, fluxo.next()).await {
+            Ok(Some(Ok(pedaco))) => Some((Ok::<_, std::io::Error>(pedaco), (fluxo, false))),
+            Ok(Some(Err(erro))) => Some((Err(std::io::Error::other(erro)), (fluxo, true))),
+            Ok(None) => None,
+            Err(_) => Some((
+                Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "prazo do repasse")),
+                (fluxo, true),
+            )),
+        }
+    }))
 }
 
 fn to_tungstenite(msg: AxMessage) -> TgMessage {
@@ -363,6 +391,30 @@ mod tests {
         let resp = forward(&up, Request::builder().uri("/c").body(Body::empty()).unwrap()).await;
         let cookies: Vec<_> = resp.headers().get_all(header::SET_COOKIE).iter().collect();
         assert_eq!(cookies.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn prazo_total_corta_corpo_lento() {
+        let base = spawn(Router::new().route(
+            "/lento",
+            any(|| async {
+                let partes = futures_util::stream::unfold(0u32, |n| async move {
+                    if n >= 50 {
+                        return None;
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    Some((Ok::<_, std::io::Error>(axum::body::Bytes::from("x")), n + 1))
+                });
+                Response::new(Body::from_stream(partes))
+            }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let req = Request::builder().uri("/lento").body(Body::empty()).unwrap();
+        let resp = forward_com_prazo(&up, req, Duration::from_millis(500)).await;
+        assert_eq!(resp.status(), StatusCode::OK);
+        let r = axum::body::to_bytes(resp.into_body(), usize::MAX).await;
+        assert!(r.is_err(), "o corpo lento tem de ser cortado pelo prazo total");
     }
 
     #[tokio::test]
