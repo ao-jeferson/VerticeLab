@@ -1,12 +1,27 @@
 //! Validação do diagrama de rede (app/network_diagram.py.validate): mesmas regras, limites e
 //! mensagens. Sem rota ligada nesta etapa: a gravação em setup_config e o harness vêm depois.
 
+use crate::{auth::SessionUser, err, AppState};
+use axum::{
+    extract::{Extension, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    Json,
+};
 use rand::Rng;
-use serde_json::{json, Value};
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
 use std::{collections::HashSet, net::IpAddr};
+use tokio_postgres::NoTls;
 
 pub const KINDS: &[&str] = &[
     "internet", "modem", "router", "switch", "wifi", "server", "computer", "vm", "container", "devboard", "other",
+];
+/// Rótulos de cada tipo, como em app/network_diagram.py KINDS.
+pub const LABELS: &[(&str, &str)] = &[
+    ("internet", "Internet"), ("modem", "Modem"), ("router", "Roteador"), ("switch", "Switch"), ("wifi", "Wi-Fi"),
+    ("server", "Servidor"), ("computer", "Computador"), ("vm", "VM"), ("container", "Container"),
+    ("devboard", "Placa de desenvolvimento"), ("other", "Outro"),
 ];
 pub const MAX_DEVICES: usize = 60;
 pub const MAX_NAME: usize = 40;
@@ -240,4 +255,114 @@ mod tests {
         ]))
         .is_err());
     }
+}
+
+/// Texto guardado no banco, como app/network_diagram.dump: lista validada em JSON compacto.
+pub fn dump(devices: &[Value]) -> Result<String, String> {
+    serde_json::to_string(devices).map_err(|e| e.to_string())
+}
+
+/// Lê o JSON guardado; se estiver quebrado, o diagrama fica vazio em vez de derrubar a tela.
+pub fn load(raw: Option<&str>) -> Vec<Value> {
+    let Some(raw) = raw.filter(|r| !r.is_empty()) else {
+        return vec![];
+    };
+    match serde_json::from_str::<Value>(raw).ok().and_then(|v| validate(&v).ok()) {
+        Some(lista) => lista,
+        None => vec![],
+    }
+}
+
+fn kinds_json() -> Value {
+    let mut m = Map::new();
+    for (id, label) in LABELS {
+        m.insert(id.to_string(), json!(label));
+    }
+    Value::Object(m)
+}
+
+/// Lê a chave network_diagram do setup_config. Sem banco, a leitura falha com erro fixo.
+async fn le_guardado() -> Result<Option<String>, String> {
+    let url = std::env::var("VERTICELAB_DATABASE_URL").unwrap_or_default();
+    if url.is_empty() {
+        return Err("Banco de configuração indisponível.".into());
+    }
+    let (client, connection) = tokio::time::timeout(std::time::Duration::from_secs(5), tokio_postgres::connect(&url, NoTls))
+        .await
+        .map_err(|_| "Banco de configuração indisponível.".to_string())?
+        .map_err(|_| "Banco de configuração indisponível.".to_string())?;
+    tokio::spawn(async move {
+        let _ = connection.await;
+    });
+    let rows = client
+        .query("SELECT value FROM setup_config WHERE key = $1", &[&"network_diagram"])
+        .await
+        .map_err(|_| "Banco de configuração indisponível.".to_string())?;
+    Ok(rows.first().map(|r| r.get::<_, String>(0)))
+}
+
+/// Grava a chave network_diagram (mesmo INSERT ... ON CONFLICT do Python).
+async fn grava(texto: &str) -> Result<(), String> {
+    let url = std::env::var("VERTICELAB_DATABASE_URL").unwrap_or_default();
+    if url.is_empty() {
+        return Err("Banco de configuração indisponível.".into());
+    }
+    let (client, connection) = tokio::time::timeout(std::time::Duration::from_secs(5), tokio_postgres::connect(&url, NoTls))
+        .await
+        .map_err(|_| "Banco de configuração indisponível.".to_string())?
+        .map_err(|_| "Banco de configuração indisponível.".to_string())?;
+    tokio::spawn(async move {
+        let _ = connection.await;
+    });
+    client
+        .execute(
+            "INSERT INTO setup_config (key, value) VALUES ($1, $2) \
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()",
+            &[&"network_diagram", &texto],
+        )
+        .await
+        .map(|_| ())
+        .map_err(|_| "Banco de configuração indisponível.".to_string())
+}
+
+pub async fn get(State(_st): State<AppState>, Extension(_user): Extension<SessionUser>) -> Response {
+    match le_guardado().await {
+        Ok(raw) => Json(json!({"devices": load(raw.as_deref()), "kinds": kinds_json()})).into_response(),
+        Err(m) => err(StatusCode::SERVICE_UNAVAILABLE, m),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct DiagramUpdate {
+    pub devices: Value,
+}
+
+pub async fn put(
+    State(_st): State<AppState>,
+    Extension(user): Extension<SessionUser>,
+    Json(req): Json<DiagramUpdate>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    let lista = match validate(&req.devices) {
+        Ok(l) => l,
+        Err(m) => return err(StatusCode::BAD_REQUEST, m),
+    };
+    let texto = match dump(&lista) {
+        Ok(t) => t,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    if let Err(m) = grava(&texto).await {
+        return err(StatusCode::SERVICE_UNAVAILABLE, m);
+    }
+    let dir = std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into());
+    if let Err(e) = crate::historico_atividade::registra(
+        std::path::Path::new(&dir),
+        "rede",
+        &format!("diagrama de rede com {} dispositivo(s)", lista.len()),
+    ) {
+        eprintln!("[historico] não gravou rede: {e}");
+    }
+    Json(json!({"devices": lista})).into_response()
 }

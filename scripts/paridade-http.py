@@ -300,6 +300,43 @@ def confere_ordem_widgets(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_diagrama(python, rust):
+    """PUT /api/network/diagram: estado final pelo GET do Python, erro de IP e 401 sem sessão.
+
+    O diagrama é guardado no setup_config. Antes e depois, restaura o que estava.
+    Ids fixos, para o Python não gerar um aleatório diferente em cada lado.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    antes = json.loads(python.pede("/api/network/diagram")[1])["devices"]
+    bom = {"devices": [
+        {"id": "modem01", "name": "Modem paridade", "kind": "modem", "ip": "192.168.0.1", "x": 1.25},
+        {"id": "roteador1", "name": "Roteador paridade", "kind": "router", "parent": "modem01", "port": 3, "trunk": True},
+    ]}
+    ruim = {"devices": [{"id": "modem01", "name": "x", "ip": "999.1.1.1"}]}
+    diffs = []
+    try:
+        st_py, _ = python.pede("/api/network/diagram", "PUT", bom)
+        est_py = json.loads(python.pede("/api/network/diagram")[1])["devices"]
+        python.pede("/api/network/diagram", "PUT", {"devices": antes})
+        st_rs, _ = rust.pede("/api/network/diagram", "PUT", bom, cab)
+        est_rs = json.loads(python.pede("/api/network/diagram")[1])["devices"]
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
+        if est_py == antes:
+            diffs.append("corpo de sucesso não mudou o estado")
+        if est_py != est_rs:
+            diffs.append(f"estado {est_py} != {est_rs}")
+        if python.pede("/api/network/diagram", "PUT", ruim) != rust.pede("/api/network/diagram", "PUT", ruim, cab):
+            diffs.append("erro de IP diferente")
+        s_py, _ = Cliente(python.base).pede("/api/network/diagram", "PUT", bom)
+        s_rs, _ = Cliente(rust.base).pede("/api/network/diagram", "PUT", bom, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        python.pede("/api/network/diagram", "PUT", {"devices": antes})
+    return not diffs, "; ".join(diffs)
+
+
 def confere_layout_inicio(python, rust):
     """PUT /api/home-layout: estado final (GET pelo Python), erro de nome, 401 sem sessão.
 
@@ -518,6 +555,10 @@ def main():
         falhou = falhou or not igual
     igual, detalhe = confere_ordem_widgets(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/order (ordem, erro)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_diagrama(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/network/diagram (estado, erro e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     igual, detalhe = confere_layout_inicio(python, rust)

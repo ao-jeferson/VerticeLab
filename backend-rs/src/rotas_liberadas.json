@@ -99,6 +99,14 @@
       "/api/host/release-notes"
     ],
     [
+      "GET",
+      "/api/network/diagram"
+    ],
+    [
+      "PUT",
+      "/api/network/diagram"
+    ],
+    [
       "POST",
       "/api/publish"
     ],
