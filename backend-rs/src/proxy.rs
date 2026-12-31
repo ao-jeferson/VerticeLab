@@ -105,7 +105,6 @@ pub fn response_headers(upstream: &HeaderMap) -> HeaderMap {
 
 /// Repassa uma requisição HTTP e devolve a resposta do backend, em fluxo (sem juntar tudo na memória).
 /// Segmento de caminho que volta um nível (`.`, `..`, com %2e em qualquer letra).
-/// O cliente HTTP do Rust normaliza isso ao montar a URL do Python: `/dav/x/../../etc` virava `/etc`.
 pub fn tem_segmento_de_ponto(caminho: &str) -> bool {
     caminho.split('/').any(|seg| {
         let baixo = seg.to_ascii_lowercase();
@@ -114,8 +113,8 @@ pub fn tem_segmento_de_ponto(caminho: &str) -> bool {
 }
 
 pub async fn forward(upstream: &Upstream, req: Request<Body>) -> Response<Body> {
-    if tem_segmento_de_ponto(req.uri().path()) {
-        // Recusa igual ao Python (clean() em host_files): sem mandar um caminho diferente ao Python.
+    // Só o disco (/dav): o Python recusa esses caminhos com 400 bad_path. Demais rotas seguem intactas.
+    if req.uri().path().starts_with("/dav/") && tem_segmento_de_ponto(req.uri().path()) {
         return (
             StatusCode::BAD_REQUEST,
             Json(json!({"detail": "Caminho inválido.", "code": "bad_path"})),
@@ -316,6 +315,34 @@ mod tests {
         assert_eq!(out.get(header::HOST).unwrap(), "evil.example");
         assert!(out.get(header::CONNECTION).is_none());
         assert_eq!(out.get(header::COOKIE).unwrap(), "s=abc");
+    }
+
+    /// Socket cru: manda a linha de requisição exata e devolve o corpo da resposta.
+    async fn cru(addr: &str, linha: &str) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut s = tokio::net::TcpStream::connect(addr.trim_start_matches("http://")).await.unwrap();
+        s.write_all(format!("{linha}\r\nHost: t\r\nConnection: close\r\n\r\n").as_bytes()).await.unwrap();
+        let mut bruto = Vec::new();
+        s.read_to_end(&mut bruto).await.unwrap();
+        String::from_utf8_lossy(&bruto).into_owned()
+    }
+
+    #[tokio::test]
+    async fn dav_com_voltar_recusado_outras_rotas_intactas() {
+        let upstream = spawn(Router::new().fallback(any(echo_http))).await;
+        let up = Upstream::new(&upstream);
+        let front = spawn(Router::new().fallback(any(move |req: Request<Body>| {
+            let up = up.clone();
+            async move { forward(&up, req).await }
+        })))
+        .await;
+        for caminho in ["/dav/paridade-fotos/../../etc", "/dav/paridade-fotos/%2e%2e/%2e%2e/etc", "/dav/x/.."] {
+            let resp = cru(&front, &format!("GET {caminho} HTTP/1.1")).await;
+            assert!(resp.starts_with("HTTP/1.1 400"), "{caminho}: {resp}");
+            assert!(resp.contains("bad_path"));
+        }
+        let resp = cru(&front, "GET /api/x/.. HTTP/1.1").await;
+        assert!(resp.starts_with("HTTP/1.1 200"), "fora do /dav nada muda: {resp}");
     }
 
     #[tokio::test]
