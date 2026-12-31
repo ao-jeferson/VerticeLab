@@ -12,6 +12,7 @@ mod access;
 mod app_folders;
 mod backups_list;
 mod backup_sizes;
+mod backup_espaco;
 mod backup_estado;
 mod dados_fora_do_volume;
 mod kopia_lista;
