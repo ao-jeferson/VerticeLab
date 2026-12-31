@@ -75,6 +75,8 @@ mod dados_risco;
 mod imagem_em_uso;
 mod recursos_app;
 mod versao_do_app;
+mod version_notes;
+mod app_options;
 mod tunel_motivo;
 mod tunel_estado;
 mod disco_pastas;
