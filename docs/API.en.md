@@ -169,15 +169,15 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/dav/{name}` | Dav | Python (Rust port pending parity) |
-| HEAD | `/dav/{name}` | Dav | Python |
-| OPTIONS | `/dav/{name}` | Dav | Python |
-| PROPFIND | `/dav/{name}` | Dav | Python |
+| HEAD | `/dav/{name}` | Dav | Python (Rust port pending parity) |
+| OPTIONS | `/dav/{name}` | Dav | Python (Rust port pending parity) |
+| PROPFIND | `/dav/{name}` | Dav | Python (Rust port pending parity) |
 | DELETE | `/dav/{name}/{rest}` | Dav | Python |
 | GET | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
-| HEAD | `/dav/{name}/{rest}` | Dav | Python |
+| HEAD | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
 | MKCOL | `/dav/{name}/{rest}` | Dav | Python |
-| OPTIONS | `/dav/{name}/{rest}` | Dav | Python |
-| PROPFIND | `/dav/{name}/{rest}` | Dav | Python |
+| OPTIONS | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
+| PROPFIND | `/dav/{name}/{rest}` | Dav | Python (Rust port pending parity) |
 | PUT | `/dav/{name}/{rest}` | Dav | Python |
 
 ## deployments / implantações
