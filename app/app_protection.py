@@ -78,12 +78,17 @@ def read(compose: str, app_id: str) -> dict:
         service = None
     if not service:
         return {"available": False, "ratelimit": False, "geoblock": False, "countries": "", "direct": False}
-    pairs = dict(str(x).partition("=")[::2] for x in service["labels"])
+    return read_labels(service["labels"], app_id)
+
+
+def read_labels(labels: list, app_id: str) -> dict:
+    """O estado das proteções a partir das labels já lidas do serviço (mesma regra de read)."""
+    pairs = dict(str(x).partition("=")[::2] for x in labels)
     chain = {c.strip().split("@")[0] for c in pairs.get(f"traefik.http.routers.{app_id}.middlewares", "").split(",")}
     return {
         "available": True,
         "ratelimit": f"{app_id}-ratelimit" in chain,
         "geoblock": f"{app_id}-geoblock" in chain,
         "countries": pairs.get(f"traefik.http.middlewares.{app_id}-geoblock.plugin.geoblock.countries", ""),
-        "direct": is_direct(service["labels"], app_id),
+        "direct": is_direct(labels, app_id),
     }

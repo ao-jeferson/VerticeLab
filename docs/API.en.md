@@ -81,10 +81,10 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/apps` | List Apps | Python |
 | POST | `/api/apps/{app_id}/geoblock` | Toggle Geoblock | Python |
-| GET | `/api/apps/{app_id}/protection` | App Protection State | Python |
+| GET | `/api/apps/{app_id}/protection` | App Protection State | Python (Rust port pending parity) |
 | POST | `/api/apps/{app_id}/protection` | Set App Protection | Python |
 | POST | `/api/apps/{app_id}/ratelimit` | Toggle Ratelimit | Python |
-| GET | `/api/apps/{app_id}/route` | App Route State | Python |
+| GET | `/api/apps/{app_id}/route` | App Route State | Python (Rust port pending parity) |
 | POST | `/api/apps/{app_id}/route` | Set App Route | Python |
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
@@ -94,7 +94,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python |
 | GET | `/api/apps/{name}/diff` | App Diff | Python |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
-| GET | `/api/apps/{name}/gitops` | App Gitops | Python |
+| GET | `/api/apps/{name}/gitops` | App Gitops | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
 | GET | `/api/apps/{name}/options` | App Install Options | Python |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
@@ -385,7 +385,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | POST | `/api/publish` | Publish App | Python (Rust port pending parity) |
-| POST | `/api/publish/preview` | Preview Publish | Python |
+| POST | `/api/publish/preview` | Preview Publish | Python (Rust port pending parity) |
 
 ## routes / rotas
 

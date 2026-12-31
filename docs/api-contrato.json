@@ -4309,7 +4309,7 @@
     },
     "/api/apps/{app_id}/protection": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "app_protection_state_api_apps__app_id__protection_get",
         "parameters": [
           {
@@ -4357,7 +4357,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
         "description": "**English:** Creates or runs apps. Backend today: Python.\n\n**Português:** Cria ou executa apps. Backend hoje: Python.\n\nAplica as duas proteções de uma vez: um commit e um deploy.",
@@ -4485,7 +4485,7 @@
     },
     "/api/apps/{app_id}/route": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nEndereço atual do app no domínio, para a tela de detalhe. available: false sem rota com domínio.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nEndereço atual do app no domínio, para a tela de detalhe. available: false sem rota com domínio.",
         "operationId": "app_route_state_api_apps__app_id__route_get",
         "parameters": [
           {
@@ -4533,7 +4533,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
         "description": "**English:** Creates or runs apps. Backend today: Python.\n\n**Português:** Cria ou executa apps. Backend hoje: Python.\n\nTroca o endereço do app no domínio: um commit e um deploy, como a proteção de acesso.",
@@ -5064,7 +5064,7 @@
     },
     "/api/apps/{name}/gitops": {
       "get": {
-        "description": "**English:** Reads GitOps state. Backend today: Python.\n\n**Português:** Lê estado GitOps. Backend hoje: Python.",
+        "description": "**English:** Reads GitOps state. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê estado GitOps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "app_gitops_api_apps__name__gitops_get",
         "parameters": [
           {
@@ -5112,7 +5112,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/history/{direction}": {
@@ -11688,7 +11688,7 @@
     },
     "/api/publish/preview": {
       "post": {
-        "description": "**English:** Creates or runs publishing. Backend today: Python.\n\n**Português:** Cria ou executa publicação. Backend hoje: Python.\n\nGera ou confere o docker-compose.yml sem tocar no Git nem no Komodo: a tela mostra antes de confirmar.",
+        "description": "**English:** Creates or runs publishing. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa publicação. Backend hoje: Python (porte Rust aguardando paridade).\n\nGera ou confere o docker-compose.yml sem tocar no Git nem no Komodo: a tela mostra antes de confirmar.",
         "operationId": "preview_publish_api_publish_preview_post",
         "requestBody": {
           "content": {
@@ -11735,7 +11735,7 @@
         "tags": [
           "publish"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/routes": {

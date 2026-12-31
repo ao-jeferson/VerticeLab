@@ -1,0 +1,388 @@
+[
+  {
+    "titulo": "sem filtro, limite 10",
+    "linhas": [
+      [
+        1700000000,
+        "publicar",
+        "publicar meuapp (admin)"
+      ],
+      [
+        1700000100,
+        "login",
+        "admin entrou"
+      ],
+      [
+        1700000200,
+        "publicar",
+        "publicar outro (admin)"
+      ],
+      [
+        1700000300,
+        "container",
+        "MeuApp reiniciado"
+      ],
+      [
+        1700000400,
+        "publicar",
+        "publicar meuapp (comum)"
+      ],
+      [
+        1700000500,
+        "usuários",
+        "criado comum"
+      ]
+    ],
+    "entrada": {
+      "limit": 10
+    },
+    "saida": [
+      {
+        "id": 6,
+        "time": "2023-11-14T22:21:40Z",
+        "action": "usuários",
+        "detail": "criado comum"
+      },
+      {
+        "id": 5,
+        "time": "2023-11-14T22:20:00Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (comum)"
+      },
+      {
+        "id": 4,
+        "time": "2023-11-14T22:18:20Z",
+        "action": "container",
+        "detail": "MeuApp reiniciado"
+      },
+      {
+        "id": 3,
+        "time": "2023-11-14T22:16:40Z",
+        "action": "publicar",
+        "detail": "publicar outro (admin)"
+      },
+      {
+        "id": 2,
+        "time": "2023-11-14T22:15:00Z",
+        "action": "login",
+        "detail": "admin entrou"
+      },
+      {
+        "id": 1,
+        "time": "2023-11-14T22:13:20Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (admin)"
+      }
+    ]
+  },
+  {
+    "titulo": "busca por nome, limite 10",
+    "linhas": [
+      [
+        1700000000,
+        "publicar",
+        "publicar meuapp (admin)"
+      ],
+      [
+        1700000100,
+        "login",
+        "admin entrou"
+      ],
+      [
+        1700000200,
+        "publicar",
+        "publicar outro (admin)"
+      ],
+      [
+        1700000300,
+        "container",
+        "MeuApp reiniciado"
+      ],
+      [
+        1700000400,
+        "publicar",
+        "publicar meuapp (comum)"
+      ],
+      [
+        1700000500,
+        "usuários",
+        "criado comum"
+      ]
+    ],
+    "entrada": {
+      "limit": 10,
+      "search": "meuapp"
+    },
+    "saida": [
+      {
+        "id": 5,
+        "time": "2023-11-14T22:20:00Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (comum)"
+      },
+      {
+        "id": 4,
+        "time": "2023-11-14T22:18:20Z",
+        "action": "container",
+        "detail": "MeuApp reiniciado"
+      },
+      {
+        "id": 1,
+        "time": "2023-11-14T22:13:20Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (admin)"
+      }
+    ]
+  },
+  {
+    "titulo": "último publicar do app",
+    "linhas": [
+      [
+        1700000000,
+        "publicar",
+        "publicar meuapp (admin)"
+      ],
+      [
+        1700000100,
+        "login",
+        "admin entrou"
+      ],
+      [
+        1700000200,
+        "publicar",
+        "publicar outro (admin)"
+      ],
+      [
+        1700000300,
+        "container",
+        "MeuApp reiniciado"
+      ],
+      [
+        1700000400,
+        "publicar",
+        "publicar meuapp (comum)"
+      ],
+      [
+        1700000500,
+        "usuários",
+        "criado comum"
+      ]
+    ],
+    "entrada": {
+      "limit": 1,
+      "search": "publicar meuapp ",
+      "action": "publicar"
+    },
+    "saida": [
+      {
+        "id": 5,
+        "time": "2023-11-14T22:20:00Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (comum)"
+      }
+    ]
+  },
+  {
+    "titulo": "oculta ações de administrador",
+    "linhas": [
+      [
+        1700000000,
+        "publicar",
+        "publicar meuapp (admin)"
+      ],
+      [
+        1700000100,
+        "login",
+        "admin entrou"
+      ],
+      [
+        1700000200,
+        "publicar",
+        "publicar outro (admin)"
+      ],
+      [
+        1700000300,
+        "container",
+        "MeuApp reiniciado"
+      ],
+      [
+        1700000400,
+        "publicar",
+        "publicar meuapp (comum)"
+      ],
+      [
+        1700000500,
+        "usuários",
+        "criado comum"
+      ]
+    ],
+    "entrada": {
+      "limit": 10,
+      "hide": [
+        "login",
+        "usuários"
+      ]
+    },
+    "saida": [
+      {
+        "id": 5,
+        "time": "2023-11-14T22:20:00Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (comum)"
+      },
+      {
+        "id": 4,
+        "time": "2023-11-14T22:18:20Z",
+        "action": "container",
+        "detail": "MeuApp reiniciado"
+      },
+      {
+        "id": 3,
+        "time": "2023-11-14T22:16:40Z",
+        "action": "publicar",
+        "detail": "publicar outro (admin)"
+      },
+      {
+        "id": 1,
+        "time": "2023-11-14T22:13:20Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (admin)"
+      }
+    ]
+  },
+  {
+    "titulo": "só uma ação",
+    "linhas": [
+      [
+        1700000000,
+        "publicar",
+        "publicar meuapp (admin)"
+      ],
+      [
+        1700000100,
+        "login",
+        "admin entrou"
+      ],
+      [
+        1700000200,
+        "publicar",
+        "publicar outro (admin)"
+      ],
+      [
+        1700000300,
+        "container",
+        "MeuApp reiniciado"
+      ],
+      [
+        1700000400,
+        "publicar",
+        "publicar meuapp (comum)"
+      ],
+      [
+        1700000500,
+        "usuários",
+        "criado comum"
+      ]
+    ],
+    "entrada": {
+      "limit": 10,
+      "action": "publicar"
+    },
+    "saida": [
+      {
+        "id": 5,
+        "time": "2023-11-14T22:20:00Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (comum)"
+      },
+      {
+        "id": 3,
+        "time": "2023-11-14T22:16:40Z",
+        "action": "publicar",
+        "detail": "publicar outro (admin)"
+      },
+      {
+        "id": 1,
+        "time": "2023-11-14T22:13:20Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (admin)"
+      }
+    ]
+  },
+  {
+    "titulo": "limite zero traz todos",
+    "linhas": [
+      [
+        1700000000,
+        "publicar",
+        "publicar meuapp (admin)"
+      ],
+      [
+        1700000100,
+        "login",
+        "admin entrou"
+      ],
+      [
+        1700000200,
+        "publicar",
+        "publicar outro (admin)"
+      ],
+      [
+        1700000300,
+        "container",
+        "MeuApp reiniciado"
+      ],
+      [
+        1700000400,
+        "publicar",
+        "publicar meuapp (comum)"
+      ],
+      [
+        1700000500,
+        "usuários",
+        "criado comum"
+      ]
+    ],
+    "entrada": {
+      "limit": 0
+    },
+    "saida": [
+      {
+        "id": 6,
+        "time": "2023-11-14T22:21:40Z",
+        "action": "usuários",
+        "detail": "criado comum"
+      },
+      {
+        "id": 5,
+        "time": "2023-11-14T22:20:00Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (comum)"
+      },
+      {
+        "id": 4,
+        "time": "2023-11-14T22:18:20Z",
+        "action": "container",
+        "detail": "MeuApp reiniciado"
+      },
+      {
+        "id": 3,
+        "time": "2023-11-14T22:16:40Z",
+        "action": "publicar",
+        "detail": "publicar outro (admin)"
+      },
+      {
+        "id": 2,
+        "time": "2023-11-14T22:15:00Z",
+        "action": "login",
+        "detail": "admin entrou"
+      },
+      {
+        "id": 1,
+        "time": "2023-11-14T22:13:20Z",
+        "action": "publicar",
+        "detail": "publicar meuapp (admin)"
+      }
+    ]
+  }
+]

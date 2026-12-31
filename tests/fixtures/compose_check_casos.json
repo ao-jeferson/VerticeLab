@@ -1,0 +1,135 @@
+[
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n",
+    "esperado": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "O serviço meuapp precisa de container_name: meuapp."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  outro:\n    image: x\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "Um dos serviços precisa se chamar meuapp: é por esse nome que o painel controla o app."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    container_name: meuapp\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "O serviço meuapp não tem image. O painel instala só imagens prontas."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n  outro:\n    image: x\n    container_name: meuapp\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "O serviço meuapp está vazio ou com o recuo errado."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services: {}\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "Falta a seção services, com pelo menos um serviço."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "sem_servicos: 1\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": null,
+          "message": "Falta a seção services, com pelo menos um serviço."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp: 3\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "O serviço meuapp está vazio ou com o recuo errado."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    volumes:\n      - ./dados:/var/lib/app\n      - /srv/x:/dados:ro\n",
+    "esperado": {
+      "errors": [],
+      "warnings": [
+        {
+          "line": null,
+          "message": "meuapp: /var/lib/app não usa uma pasta do servidor em /srv/stacks/meuapp, e fica fora do backup."
+        }
+      ]
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    volumes:\n      - /srv/x:/dados\n      - /srv/y:/y\n",
+    "esperado": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    volumes:\n      - dados:/dados\nvolumes:\n  dados: {}\n",
+    "esperado": {
+      "errors": [],
+      "warnings": [
+        {
+          "line": null,
+          "message": "meuapp: /dados não usa uma pasta do servidor em /srv/stacks/meuapp, e fica fora do backup."
+        }
+      ]
+    }
+  }
+]

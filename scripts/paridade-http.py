@@ -1077,6 +1077,81 @@ def confere_mqtt(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+# Preview por POST: três casos no App/meuapp (igual ao gravado, com mudança e com erro de regra).
+# Observados até a resposta do Rust ficar completa; o clone não pode mudar com o preview.
+PREVIEWS = [
+    ("igual ao gravado", {"app_id": "meuapp", "image": "nginx:1", "port": 80}),
+    ("com mudança", {"app_id": "meuapp", "image": "nginx:1", "port": 8080}),
+    ("erro de regra", {"app_id": "Meu App", "image": "nginx:1", "port": 80}),
+]
+
+
+def cabeca_do_clone():
+    clone = os.environ.get("VERTICELAB_CI_CLONE", "")
+    if not clone:
+        return None
+    return subprocess.run(["git", "-C", clone, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+def confere_previews(python, rust):
+    antes = cabeca_do_clone()
+    for nome, corpo in PREVIEWS:
+        s_py, b_py = python.pede("/api/publish/preview", "POST", corpo)
+        s_rs, b_rs = rust.pede("/api/publish/preview", "POST", corpo, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        igual = s_py == s_rs and b_py == b_rs
+        # Prova de que o Rust respondeu: a resposta parcial traz "parcial"; a do Python nunca traz.
+        if not (isinstance(b_rs, dict) and b_rs.get("parcial") is True):
+            print(f"FALHA preview {nome}: a resposta não veio do Rust")
+            return False
+        print(f"{'ok  ' if igual else 'obs '} preview {nome}: {s_py}/{s_rs}")
+    depois = cabeca_do_clone()
+    if antes is not None and antes != depois:
+        print("FALHA clone mudou com o preview")
+        return False
+    return True
+
+
+
+
+def semeia_leituras(python):
+    """Grava pelo Python o que as leituras da [R3] leem do lugar compartilhado.
+
+    Devolve True se semeou tudo. A limpeza fica em limpa_leituras.
+    """
+    sementes = [
+        ("/api/todos", "POST", [{"text": "paridade", "done": True},
+                                {"text": "outra tarefa", "done": False}]),
+        ("/api/groups", "POST", {"name": "paridade", "containers": []}),
+        ("/api/home-layout", "PUT", {"order": ["wiki", "jellyfin"],
+                                     "groups": [{"id": "abc123", "name": "Casa", "keys": ["jellyfin"]}]}),
+        ("/api/network/diagram", "PUT", {"devices": [
+            {"id": "modem1", "name": "Modem", "kind": "modem", "ip": "192.168.0.1",
+             "parent": "", "note": "", "group": "", "speed": "1G", "port": None,
+             "trunk": False, "x": 10.0, "y": 20.0},
+            {"id": "router1", "name": "Roteador", "kind": "router", "ip": "192.168.0.2",
+             "parent": "modem1", "note": "sala", "group": "", "speed": "2.5G", "port": 1,
+             "trunk": True, "x": None, "y": None},
+        ]}),
+    ]
+    for caminho, metodo, corpo in sementes:
+        status, texto = python.pede(caminho, metodo, corpo)
+        if status != 200:
+            print(f"semear {caminho} falhou: {status} {texto}")
+            return False
+    return True
+
+
+def limpa_leituras(python):
+    python.pede("/api/todos", "POST", [
+        {"text": "Configurar Webhook GitHub \u2192 Komodo", "done": False},
+        {"text": "Proteger rotas no Cloudflare Access", "done": False},
+        {"text": "Agendar backup no Kopia", "done": False},
+    ])
+    python.pede("/api/groups/paridade", "DELETE")
+    python.pede("/api/home-layout", "PUT", {"order": [], "groups": []})
+    python.pede("/api/network/diagram", "PUT", {"devices": []})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -1220,6 +1295,7 @@ def main():
     print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/shortcuts (estado final)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
+    falhou = (not confere_previews(python, rust)) or falhou
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
     for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + R7_ROTAS + \

@@ -20,6 +20,28 @@ mod auth_r11_rotas;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
+mod app_dados_pastas;
+mod app_endereco;
+mod compose_gerado;
+mod publicar;
+mod setup_leitura;
+mod validacao;
+mod app_endereco_compose;
+mod app_compose_linhas;
+mod app_options;
+mod imagens_registro;
+mod version_notes;
+mod app_route;
+mod compose_conferencia;
+mod compose_variaveis;
+mod portas_host;
+mod protecao_app;
+mod commits_app;
+mod recursos_app;
+mod clone_apps;
+mod backup_estado;
+mod atividade_app;
+mod dados_risco;
 mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
@@ -51,7 +73,6 @@ mod weather;
 mod remote;
 mod github_release;
 mod widgets_api;
-mod validacao;
 mod uptime_kuma;
 mod vikunja;
 mod proxy;
@@ -201,10 +222,14 @@ async fn main() {
         .route("/api/host/volumes", get(host_volumes_view))
         .route("/api/disks/smart", get(disks_smart))
         .route("/api/containers/:name/logs", get(container_logs))
+        .route("/api/apps/:name/protection", get(app_protection_read))
+        .route("/api/apps/:name/gitops", get(app_gitops_read))
+        .route("/api/apps/:name/route", get(app_route_read))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
         .route("/api/publish", post(publish_app))
+        .route("/api/publish/preview", post(publish_preview))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/notifications/channels", get(alertas_api::canais))
         .route("/api/alerts/settings", get(alertas_api::ajustes).put(alertas_api::atualiza_ajustes))
@@ -689,6 +714,140 @@ async fn authelia_present() -> Option<bool> {
     }
 }
 
+/// Ações de administrador que não aparecem para usuário comum (ADMIN_ACTIVITY em app/api/deps.py).
+const ATIVIDADE_ADMIN: [&str; 8] = ["servidor", "auth", "autenticação", "usuários", "setup", "configuração", "terminal", "notificações"];
+
+/// GET /api/apps/{name}/gitops: o que o compose pede contra o que roda, com commits, atividade e backup (app_gitops do Python).
+/// Pendente: o Python responde até a paridade do CI; o estado "deploying" depende da fila em memória do Python.
+async fn app_gitops_read(State(st): State<AppState>, Path(name): Path<String>) -> Response {
+    let valido = !name.is_empty()
+        && name.len() <= 127
+        && name.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido");
+    }
+    let dir = clone_apps::caminho();
+    let repo_ready = clone_apps::pronto(&dir);
+    let compose = clone_apps::compose_do_app(&dir, &name, clone_apps::APPS_DIR);
+    let app_exists = repo_ready && compose.is_some();
+    let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
+    let containers: Vec<Value> = match docker::connect() {
+        Ok(d) => containers_view::lista_ao_vivo(&d, &st.catalog, &lan_ip).await.unwrap_or_default(),
+        Err(_) => Vec::new(),
+    };
+    let running = containers.iter().find(|c| c.get("name").and_then(Value::as_str) == Some(name.as_str())).cloned();
+    let resources = recursos_app::recursos(&containers, &name);
+    let imagens: Option<std::collections::HashMap<String, String>> = compose.as_deref().map(|c| {
+        recursos_app::service_images(c)
+            .as_object()
+            .map(|m| m.iter().map(|(k, x)| (k.clone(), x.as_str().unwrap_or("").to_string())).collect())
+            .unwrap_or_default()
+    });
+    let drift = gitops_drift::drift(&gitops_drift::Estado {
+        nome: &name,
+        repo_sincronizado: repo_ready,
+        pasta_existe: app_exists,
+        implantando: false,
+        container: running.as_ref(),
+        imagens,
+    });
+    // Commits: o erro do Git vem formatado como _run_git no Python.
+    let (commits, commits_error) = if repo_ready {
+        match clone_apps::log_do_app(&dir, &name, clone_apps::APPS_DIR, 10) {
+            Ok(saida) => (commits_app::parse_commits(&saida), String::new()),
+            Err(stderr) => (Vec::new(), clone_apps::formata_erro_git(&stderr)),
+        }
+    } else {
+        (Vec::new(), String::new())
+    };
+    let banco = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab")).join("history.db");
+    let activity = atividade_app::le_do_banco(&banco, 10, &name, "", &ATIVIDADE_ADMIN[..]).unwrap_or_default();
+    let last_deploy = atividade_app::le_do_banco(&banco, 1, &format!("publicar {name} "), "publicar", &[])
+        .ok()
+        .and_then(|v| v.into_iter().next())
+        .unwrap_or(Value::Null);
+    let volumes = protecao_app::volumes_do_app_catalogo(&st.catalog, &name);
+    let data_warning = if running.is_some() && volumes.as_array().is_some_and(|v| !v.is_empty()) {
+        dados_risco::data_warning(&name, &volumes.as_array().unwrap().iter().filter_map(|x| x.as_str().map(str::to_string)).collect::<Vec<_>>(), compose.as_deref())
+    } else {
+        Value::Null
+    };
+    let backup = match backup_estado::carrega(&backup_estado::caminho_padrao()) {
+        Ok(estado) => backup_estado::visao_do_app(&estado, &name),
+        Err(_) => json!({"frequency": "off", "last": null, "last_ok": null}),
+    };
+    let last_commit = commits.first().cloned().unwrap_or(Value::Null);
+    Json(json!({
+        "app": name,
+        "data_warning": data_warning,
+        "git": {
+            "configured": !st.cfg.git.repo_url.is_empty(),
+            "synced": repo_ready,
+            "branch": st.cfg.git.branch,
+            "app_path": format!("{}/{name}", clone_apps::APPS_DIR),
+            "app_exists": app_exists,
+            "last_commit": last_commit,
+            "error": commits_error,
+        },
+        "runtime": running,
+        "containers": resources,
+        "drift": drift,
+        "timeline": {"commits": commits, "activity": activity},
+        "last_deploy": last_deploy,
+        "backup": backup,
+    }))
+    .into_response()
+}
+
+/// GET /api/apps/{name}/protection: proteções do app pelo compose do clone, com data_risk (pendente: o Python responde).
+async fn app_protection_read(State(st): State<AppState>, Path(name): Path<String>) -> Response {
+    let valido = !name.is_empty()
+        && name.len() <= 127
+        && name.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    let dir = clone_apps::caminho();
+    if !clone_apps::pronto(&dir) {
+        return err(StatusCode::CONFLICT, "Repositório de apps ainda não configurado.");
+    }
+    let trabalho = clone_apps::compose_do_app(&dir, &name, clone_apps::APPS_DIR);
+    let head = clone_apps::compose_do_head(&dir, &name, clone_apps::APPS_DIR);
+    let volumes = protecao_app::volumes_do_app_catalogo(&st.catalog, &name);
+    // _container_exists do Python: qualquer falha conta como "não existe".
+    let em_uso = match docker::connect() {
+        Ok(d) => d.inspect_container(&name, None).await.is_ok(),
+        Err(_) => false,
+    };
+    match protecao_app::resposta(trabalho.as_deref(), head.as_deref(), &name, &volumes, em_uso) {
+        Ok(v) => Json(v).into_response(),
+        Err(msg) => err(StatusCode::NOT_FOUND, msg),
+    }
+}
+
+/// GET /api/apps/{name}/route: endereço atual do app no domínio (app_route_state).
+async fn app_route_read(State(st): State<AppState>, Path(name): Path<String>) -> Response {
+    let dir = clone_apps::caminho();
+    if !clone_apps::pronto(&dir) {
+        return err(StatusCode::CONFLICT, "Repositório de apps ainda não configurado.");
+    }
+    let trabalho = clone_apps::compose_do_app(&dir, &name, clone_apps::APPS_DIR);
+    let head = clone_apps::compose_do_head(&dir, &name, clone_apps::APPS_DIR);
+    let volumes = protecao_app::volumes_do_app_catalogo(&st.catalog, &name);
+    let em_uso = match docker::connect() {
+        Ok(d) => d.inspect_container(&name, None).await.is_ok(),
+        Err(_) => false,
+    };
+    let risco = protecao_app::risco_de_dados(trabalho.as_deref(), head.as_deref(), &name, &volumes, em_uso);
+    let dominio = domain_env();
+    match app_route::estado(trabalho.as_deref(), &name, &dominio, risco) {
+        Some(v) => Json(v).into_response(),
+        None => err(StatusCode::NOT_FOUND, "Este app não está no repositório de apps."),
+    }
+}
+
 async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> Response {
     let valid = !id.is_empty()
         && id.len() <= 81
@@ -986,4 +1145,68 @@ async fn ws_terminal(
 ) -> Response {
     let pq = uri.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| format!("/ws/terminal/{name}"));
     proxy::ws_forward(&st.upstream, ws, &pq, &headers).await
+}
+
+/// POST /api/publish/preview: confere o pedido e mostra o compose, sem tocar no Git nem no Komodo.
+/// Parcial: o compose só sai quando há domínio e nenhum volume de instalação ou de dados escolhido.
+/// `faltam` lista o que ainda vem do Python (checagens de Docker, registro, aviso de dados, riscos e diferença com o Git).
+async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -> Response {
+    if let Err((status, detalhe)) = publicar::valida(&corpo) {
+        return (status, Json(detalhe)).into_response();
+    }
+    let exposure = match setup_leitura::valor("exposure").await {
+        Ok(v) => v,
+        Err(e) => return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"detail": e}))).into_response(),
+    };
+    let direta = setup_leitura::direta(exposure.as_deref());
+    let app = corpo["app_id"].as_str().unwrap_or("").to_string();
+    let do_catalogo: Option<Vec<String>> = st.catalog.entrada(&app)["volumes"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect());
+    let dominio = domain_env();
+    let mut faltam: Vec<&str> = vec!["checagem de portas do host", "checagem do compose pelo Docker", "imagens no registro", "aviso de dados", "riscos", "diferença com o compose do Git"];
+    let sem_volume = corpo["install_volume"].as_str().unwrap_or("").is_empty() && corpo["data_volume"].is_null();
+    let porta_host = if dominio.is_empty() {
+        let clone = clone_apps::caminho();
+        let composes = portas_host::composes_do_clone(&clone.join(clone_apps::APPS_DIR));
+        let escutando = portas_host::le_escutando();
+        let (usadas, proprias) = portas_host::em_uso(&composes, &app, &escutando);
+        let extra: std::collections::BTreeSet<i64> = corpo["options"]["ports"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|p| p["host"].as_i64()).collect())
+            .unwrap_or_default();
+        let porta = corpo["port"].as_i64().unwrap_or(80);
+        let host_port = corpo["options"]["host_port"].as_i64();
+        match portas_host::porta_do_app(porta, host_port, &usadas, &proprias, &extra) {
+            Some(p) => Some(p),
+            None => {
+                return (StatusCode::CONFLICT, Json(json!({"detail": "Não há porta livre no servidor para este app."}))).into_response();
+            }
+        }
+    } else {
+        None
+    };
+    if porta_host.is_some() {
+        faltam.retain(|f| *f != "checagem de portas do host");
+    }
+    let compose = if !sem_volume || (dominio.is_empty() && porta_host.is_none()) {
+        faltam.insert(0, "volume de instalação ou de dados escolhido");
+        Value::Null
+    } else {
+        match publicar::compose_do_pedido(&corpo, do_catalogo.as_deref(), &dominio, direta, porta_host, app_dados_pastas::RAIZ_STACKS) {
+            Some(texto) => json!(texto),
+            None => Value::Null,
+        }
+    };
+    // Diferença com o compose gravado no Git (_publish_changes): sem versão anterior, a lista fica vazia.
+    let changes: Vec<String> = match compose.as_str() {
+        Some(texto) => {
+            faltam.retain(|f| *f != "diferença com o compose do Git");
+            clone_apps::compose_do_head(&clone_apps::caminho(), &app, clone_apps::APPS_DIR)
+                .map(|atual| version_notes::mudancas(&atual, texto))
+                .unwrap_or_default()
+        }
+        None => Vec::new(),
+    };
+    Json(json!({"compose": compose, "changes": changes, "parcial": true, "faltam": faltam})).into_response()
 }

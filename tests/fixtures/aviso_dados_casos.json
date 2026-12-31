@@ -1,0 +1,82 @@
+[
+  {
+    "titulo": "sem compose",
+    "app": null,
+    "pastas": [
+      "/data"
+    ],
+    "compose": null,
+    "saida": null
+  },
+  {
+    "titulo": "pasta só no container",
+    "app": "meuapp",
+    "pastas": [
+      "/data",
+      "/cache/x"
+    ],
+    "compose": "services:\n  meuapp:\n    image: nginx\n",
+    "saida": {
+      "folders": [
+        "/data",
+        "/cache/x"
+      ],
+      "commands": [
+        "sudo docker stop meuapp",
+        "sudo mkdir -p /srv/stacks/meuapp/data",
+        "sudo docker cp -a meuapp:/data/. /srv/stacks/meuapp/data/",
+        "sudo mkdir -p /srv/stacks/meuapp/x",
+        "sudo docker cp -a meuapp:/cache/x/. /srv/stacks/meuapp/x/"
+      ]
+    }
+  },
+  {
+    "titulo": "pasta já montada não avisa",
+    "app": "meuapp",
+    "pastas": [
+      "/data"
+    ],
+    "compose": "services:\n  meuapp:\n    image: nginx\n    volumes:\n      - /srv/stacks/meuapp/data:/data\n",
+    "saida": null
+  },
+  {
+    "titulo": "nome com ponto e barra",
+    "app": "meuapp",
+    "pastas": [
+      "/var/lib/.dados/"
+    ],
+    "compose": "services:\n  meuapp:\n    image: nginx\n",
+    "saida": {
+      "folders": [
+        "/var/lib/.dados/"
+      ],
+      "commands": [
+        "sudo docker stop meuapp",
+        "sudo mkdir -p /srv/stacks/meuapp/dados",
+        "sudo docker cp -a meuapp:/var/lib/.dados//. /srv/stacks/meuapp/dados/"
+      ]
+    }
+  },
+  {
+    "titulo": "nomes iguais ganham o caminho completo",
+    "app": "meuapp",
+    "pastas": [
+      "/a/data",
+      "/b/data"
+    ],
+    "compose": "services:\n  meuapp:\n    image: nginx\n",
+    "saida": {
+      "folders": [
+        "/a/data",
+        "/b/data"
+      ],
+      "commands": [
+        "sudo docker stop meuapp",
+        "sudo mkdir -p /srv/stacks/meuapp/a-data",
+        "sudo docker cp -a meuapp:/a/data/. /srv/stacks/meuapp/a-data/",
+        "sudo mkdir -p /srv/stacks/meuapp/b-data",
+        "sudo docker cp -a meuapp:/b/data/. /srv/stacks/meuapp/b-data/"
+      ]
+    }
+  }
+]

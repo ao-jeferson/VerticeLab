@@ -3,12 +3,13 @@
 //! pelo Python com o Docker simulado, prova que as duas pontas pedem o mesmo container.
 
 use bollard::{
-    container::{Config, CreateContainerOptions, LogOutput, LogsOptions, RemoveContainerOptions, WaitContainerOptions},
+    container::{AttachContainerOptions, Config, CreateContainerOptions, LogOutput, LogsOptions, RemoveContainerOptions, WaitContainerOptions},
     errors::Error as DockerError,
     models::{DeviceMapping, HostConfig},
     Docker,
 };
 use futures_util::StreamExt;
+use tokio::io::AsyncWriteExt;
 use serde_json::{json, Value};
 use std::{collections::HashMap, sync::OnceLock, time::Duration};
 
@@ -126,6 +127,47 @@ async fn executa(docker: &Docker, nome: &str, limite: Duration) -> Result<Saida,
         stdout: registro(docker, nome, true).await,
         stderr: registro(docker, nome, false).await,
     })
+}
+
+/// Como roda, mas o texto vai pela entrada padrão do container (sem variável de ambiente nem arquivo).
+/// Sem rede, sem montagem e sem privilégios, como nas outras rodadas do auxiliar.
+pub async fn roda_com_entrada(docker: &Docker, imagem: &str, cfg: &Value, entrada: &str, limite: Duration) -> Result<Saida, String> {
+    let nome = format!("verticelab-aux-{:016x}", rand::random::<u64>());
+    let mut config = monta_config(imagem, cfg);
+    config.open_stdin = Some(true);
+    config.attach_stdin = Some(true);
+    config.stdin_once = Some(true);
+    docker
+        .create_container(Some(CreateContainerOptions { name: nome.clone(), platform: None }), config)
+        .await
+        .map_err(|e| format!("auxiliar não criou: {e}"))?;
+    let resultado = async {
+        docker.start_container::<String>(&nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
+        let mut anexo = docker
+            .attach_container::<String>(
+                &nome,
+                Some(AttachContainerOptions { stdin: Some(true), stream: Some(true), stdout: Some(true), stderr: Some(true), logs: Some(false), detach_keys: None }),
+            )
+            .await
+            .map_err(|e| format!("auxiliar não recebeu a entrada: {e}"))?;
+        anexo.input.write_all(entrada.as_bytes()).await.map_err(|e| e.to_string())?;
+        anexo.input.shutdown().await.map_err(|e| e.to_string())?;
+        drop(anexo);
+        let mut espera = docker.wait_container(&nome, None::<WaitContainerOptions<String>>);
+        let codigo = match tokio::time::timeout(limite, espera.next()).await {
+            Err(_) => return Err(format!("não terminou em {} s", limite.as_secs())),
+            Ok(None) => return Err("sem resposta do auxiliar".to_string()),
+            Ok(Some(Ok(r))) => r.status_code,
+            Ok(Some(Err(DockerError::DockerContainerWaitError { code, .. }))) => code,
+            Ok(Some(Err(e))) => return Err(e.to_string()),
+        };
+        Ok(Saida { codigo, stdout: registro(docker, &nome, true).await, stderr: registro(docker, &nome, false).await })
+    }
+    .await;
+    let _ = docker
+        .remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false }))
+        .await;
+    resultado
 }
 
 /// Roda a configuração num container de vida curta e o remove em todo caminho, inclusive em erro ou prazo.
