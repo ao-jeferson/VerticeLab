@@ -18,3 +18,11 @@ services:
   verticelab-rust:
     environment:
       VERTICELAB_TELEGRAM_API: http://verticelab-ntfy-falso:8080
+  verticelab-mqtt-falso:
+    image: eclipse-mosquitto:2
+    container_name: verticelab-mqtt-falso
+    command: ["sh", "-c", "printf 'listener 1883\\nallow_anonymous true\\n' > /tmp/m.conf && exec mosquitto -c /tmp/m.conf"]
+    networks:
+      default:
+        aliases:
+          - verticelab-mqtt-falso

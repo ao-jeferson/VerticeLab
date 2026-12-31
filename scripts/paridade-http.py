@@ -392,6 +392,48 @@ def confere_telegram(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_mqtt(python, rust):
+    """[R5] POST /api/notifications/test/mqtt pelos dois lados, com assinante no broker falso do CI.
+
+    Um mosquitto_sub roda dentro do broker antes de cada envio e devolve a
+    primeira mensagem do tópico. Confere resposta, tópico e corpo dos dois
+    lados. Depois, broker sem endereço: 400 com a mesma mensagem.
+    Retorna (igual, detalhe).
+    """
+    import subprocess
+    cfg = {"host": "verticelab-mqtt-falso", "port": 1883, "topic": "verticelab/paridade", "username": "", "password": ""}
+    python.pede("/api/notifications/channels/mqtt", "PUT", cfg)
+    diffs = []
+
+    def envia_e_ouve(cliente, cabecalhos=None):
+        ouvinte = subprocess.Popen(
+            ["docker", "exec", "verticelab-mqtt-falso", "mosquitto_sub", "-h", "localhost",
+             "-t", "verticelab/paridade", "-C", "1", "-W", "10"],
+            stdout=subprocess.PIPE, text=True)
+        time.sleep(1)
+        st, txt = cliente.pede("/api/notifications/test/mqtt", "POST", None, cabecalhos)
+        recebido, _ = ouvinte.communicate(timeout=20)
+        return st, txt, recebido
+
+    st_py, txt_py, rec_py = envia_e_ouve(python)
+    st_rs, txt_rs, rec_rs = envia_e_ouve(rust, {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, st_rs) != (200, 200):
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append("resposta do teste diferente")
+    if rec_py != rec_rs or "Teste de notificação do VerticeLab." not in rec_rs:
+        diffs.append(f"mensagem recebida diferente: {rec_py!r} x {rec_rs!r}")
+
+    python.pede("/api/notifications/channels/mqtt", "PUT", {"host": ""})
+    st_py, txt_py = python.pede("/api/notifications/test/mqtt", "POST")
+    st_rs, txt_rs = rust.pede("/api/notifications/test/mqtt", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, json.loads(txt_py)) != (st_rs, json.loads(txt_rs)):
+        diffs.append(f"sem broker: {st_py} no Python, {st_rs} no Rust")
+    python.pede("/api/notifications/channels/mqtt", "PUT", {"host": "verticelab-mqtt-falso"})
+    return not diffs, "; ".join(diffs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -426,6 +468,9 @@ def main():
     igual_canal, detalhe_canal = confere_canal(python, rust)
     igual_ntfy, detalhe_ntfy = confere_ntfy(python, rust)
     igual_tg, detalhe_tg = confere_telegram(python, rust)
+    igual_mq, detalhe_mq = confere_mqtt(python, rust)
+    print(f"{'ok  ' if igual_mq else 'FALHA'} POST /api/notifications/test/mqtt" + ("" if igual_mq else f" — {detalhe_mq}"))
+    falhou = falhou or not igual_mq
     print(f"{'ok  ' if igual_tg else 'FALHA'} POST /api/notifications/test/telegram" + ("" if igual_tg else f" — {detalhe_tg}"))
     falhou = falhou or not igual_tg
     print(f"{'ok  ' if igual_ntfy else 'FALHA'} POST /api/notifications/test/ntfy" + ("" if igual_ntfy else f" — {detalhe_ntfy}"))
