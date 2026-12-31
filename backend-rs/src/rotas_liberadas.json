@@ -2,7 +2,7 @@
   "liberadas": [
     [
       "GET",
-      "/api/backups"
+      "/api/activity"
     ],
     [
       "GET",
@@ -18,7 +18,31 @@
     ],
     [
       "GET",
+      "/api/containers/{}/inspect"
+    ],
+    [
+      "GET",
+      "/api/containers/{}/logs"
+    ],
+    [
+      "GET",
       "/api/disks/smart"
+    ],
+    [
+      "GET",
+      "/api/dns/status"
+    ],
+    [
+      "GET",
+      "/api/groups"
+    ],
+    [
+      "GET",
+      "/api/home-layout"
+    ],
+    [
+      "GET",
+      "/api/host/release-notes"
     ],
     [
       "GET",
@@ -26,7 +50,51 @@
     ],
     [
       "GET",
+      "/api/metrics"
+    ],
+    [
+      "GET",
+      "/api/metrics/apps"
+    ],
+    [
+      "GET",
+      "/api/metrics/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/network"
+    ],
+    [
+      "GET",
+      "/api/network/diagram"
+    ],
+    [
+      "GET",
+      "/api/routes"
+    ],
+    [
+      "GET",
+      "/api/settings/network"
+    ],
+    [
+      "GET",
       "/api/shortcuts"
+    ],
+    [
+      "GET",
+      "/api/system"
+    ],
+    [
+      "GET",
+      "/api/system/sensors"
+    ],
+    [
+      "GET",
+      "/api/todos"
+    ],
+    [
+      "GET",
+      "/api/weather"
     ],
     [
       "GET",
@@ -74,33 +142,25 @@
     ],
     [
       "GET",
+      "/api/backups"
+    ],
+    [
+      "GET",
       "/api/app-backups/apps/{}/sizes"
     ]
   ],
   "pendentes": [
     [
-      "DELETE",
-      "/api/shortcuts/{}"
-    ],
-    [
-      "DELETE",
-      "/api/widgets/{}"
-    ],
-    [
       "GET",
-      "/api/containers/{}/logs"
-    ],
-    [
-      "GET",
-      "/api/host/release-notes"
-    ],
-    [
-      "GET",
-      "/api/system"
+      "/api/catalog/suggestions"
     ],
     [
       "POST",
       "/api/containers/{}/action"
+    ],
+    [
+      "GET",
+      "/api/history"
     ],
     [
       "POST",
@@ -111,12 +171,20 @@
       "/api/shortcuts"
     ],
     [
+      "DELETE",
+      "/api/shortcuts/{}"
+    ],
+    [
       "POST",
       "/api/widgets"
     ],
     [
       "PUT",
       "/api/widgets/order"
+    ],
+    [
+      "DELETE",
+      "/api/widgets/{}"
     ],
     [
       "PUT",

@@ -1,0 +1,1234 @@
+{
+  "totp": [
+    {
+      "nome": "rfc6238_t59",
+      "segredo": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "codigo": "287082",
+      "agora": 59,
+      "ultimo_contador": -1,
+      "esperado": 1
+    },
+    {
+      "nome": "rfc6238_t1111111109",
+      "segredo": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "codigo": "081804",
+      "agora": 1111111109,
+      "ultimo_contador": -1,
+      "esperado": 37037036
+    },
+    {
+      "nome": "janela_passo_anterior",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "822542",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": 56666665
+    },
+    {
+      "nome": "janela_passo_seguinte",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "367665",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": 56666667
+    },
+    {
+      "nome": "replay_recusado",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "324550",
+      "agora": 1700000000,
+      "ultimo_contador": 56666666,
+      "esperado": null
+    },
+    {
+      "nome": "passo_antigo_recusado",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "822542",
+      "agora": 1700000000,
+      "ultimo_contador": 56666666,
+      "esperado": null
+    },
+    {
+      "nome": "codigo_errado",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "000000",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": null
+    },
+    {
+      "nome": "codigo_curto",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "12345",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": null
+    },
+    {
+      "nome": "codigo_com_letras",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "12a456",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": null
+    },
+    {
+      "nome": "fora_da_janela",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "870960",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": null
+    }
+  ],
+  "senha": {
+    "senha": "senha-de-teste-r11",
+    "hash_python": "scrypt$16384$8$1$V2tnuZLzXDehWdPPIpGyhA==$6TsFMFY23Pak6knza3Tgjrft3CdQ8D7Rjc7ePdfO2v+iOlHgLnAGfxMyZUWUOR2t5BRLDJLzeR34aZtNffzbwQ==",
+    "errada": "senha-errada-r11"
+  },
+  "sessao": {
+    "arquivo": {
+      "9bb20c718774a3fd6a80a4d884fc43923433d321cfd1aef6d19d7b1e29a0ae23": [
+        "jef",
+        1700000100.0
+      ],
+      "6bd00d790e62877e3bfa98345dcb49d9bd7d9457c1a5e0e12e5f739a5613a208": [
+        "jef",
+        1699999999.0
+      ],
+      "8e385eec3f179d600d73e71ed46dccea3a58239105e2c860276948de2f602f62": "nao-e-lista",
+      "chave-curta": [
+        "ana",
+        1700000005.0
+      ]
+    },
+    "agora": 1700000000.0,
+    "validas": {
+      "9bb20c718774a3fd6a80a4d884fc43923433d321cfd1aef6d19d7b1e29a0ae23": "jef",
+      "chave-curta": "ana"
+    },
+    "tokens": [
+      {
+        "token": "token-valido-r11",
+        "usuario": "jef"
+      },
+      {
+        "token": "token-vencido-r11",
+        "usuario": null
+      },
+      {
+        "token": "token-inexistente-r11",
+        "usuario": null
+      }
+    ]
+  },
+  "bloqueio": [
+    {
+      "nome": "quatro_falhas_recentes_nao_bloqueia",
+      "falhas_segundos_atras": [
+        10,
+        20,
+        30,
+        40
+      ],
+      "agora": 1700000000.0,
+      "bloqueado": false
+    },
+    {
+      "nome": "cinco_falhas_recentes_bloqueia",
+      "falhas_segundos_atras": [
+        10,
+        20,
+        30,
+        40,
+        50
+      ],
+      "agora": 1700000000.0,
+      "bloqueado": true
+    },
+    {
+      "nome": "cinco_falhas_antigas_nao_bloqueia",
+      "falhas_segundos_atras": [
+        301,
+        302,
+        303,
+        304,
+        305
+      ],
+      "agora": 1700000000.0,
+      "bloqueado": false
+    },
+    {
+      "nome": "mistura_so_conta_as_recentes",
+      "falhas_segundos_atras": [
+        301,
+        10,
+        20,
+        30,
+        40
+      ],
+      "agora": 1700000000.0,
+      "bloqueado": false
+    }
+  ],
+  "cookie": {
+    "max_age": 43200,
+    "atributos": [
+      "HttpOnly",
+      "Path=/",
+      "SameSite=strict"
+    ]
+  },
+  "usuarios": {
+    "minimo_senha": 3,
+    "troca_senha": [
+      {
+        "nome": "troca_ok",
+        "atual": "senha-atual-r11",
+        "nova": "nova-senha-r11",
+        "usuario": "ana",
+        "atual_confere": true,
+        "mensagem": "ok"
+      },
+      {
+        "nome": "atual_errada",
+        "atual": "outra-senha",
+        "nova": "nova-senha-r11",
+        "usuario": "ana",
+        "atual_confere": false,
+        "mensagem": "Senha atual incorreta."
+      },
+      {
+        "nome": "nova_curta",
+        "atual": "senha-atual-r11",
+        "nova": "ab",
+        "usuario": "ana",
+        "atual_confere": true,
+        "mensagem": "A nova senha precisa ter pelo menos 3 caracteres."
+      },
+      {
+        "nome": "nova_igual_a_atual",
+        "atual": "senha-atual-r11",
+        "nova": "senha-atual-r11",
+        "usuario": "ana",
+        "atual_confere": true,
+        "mensagem": "A nova senha precisa ser diferente da atual."
+      },
+      {
+        "nome": "nova_igual_ao_usuario",
+        "atual": "senha-atual-r11",
+        "nova": "ANA",
+        "usuario": "ana",
+        "atual_confere": true,
+        "mensagem": "A senha não pode ser igual ao usuário."
+      }
+    ],
+    "criacao": [
+      {
+        "nome": "usuario_curto",
+        "usuario": "a",
+        "senha": "senha-r11",
+        "papel": "user",
+        "idioma": "en",
+        "mensagem": "Usuário: de 3 a 32 caracteres, letras, números, ponto, traço ou underline."
+      },
+      {
+        "nome": "senha_curta",
+        "usuario": "bia",
+        "senha": "ab",
+        "papel": "user",
+        "idioma": "en",
+        "mensagem": "A senha precisa ter pelo menos 3 caracteres."
+      },
+      {
+        "nome": "papel_invalido",
+        "usuario": "bia",
+        "senha": "senha-r11",
+        "papel": "dono",
+        "idioma": "en",
+        "mensagem": "Papel inválido: use admin ou user."
+      },
+      {
+        "nome": "nome_repetido",
+        "usuario": "jef",
+        "senha": "senha-r11",
+        "papel": "user",
+        "idioma": "en",
+        "mensagem": "Já existe um usuário com este nome."
+      },
+      {
+        "nome": "idioma_invalido",
+        "usuario": "bia",
+        "senha": "senha-r11",
+        "papel": "user",
+        "idioma": "fr",
+        "mensagem": "Idioma não suportado."
+      },
+      {
+        "nome": "senha_igual_ao_usuario",
+        "usuario": "bia",
+        "senha": "BIA",
+        "papel": "user",
+        "idioma": "en",
+        "mensagem": "ok"
+      },
+      {
+        "nome": "criacao_ok",
+        "usuario": "bia",
+        "senha": "senha-r11",
+        "papel": "user",
+        "idioma": "pt-BR",
+        "mensagem": "ok"
+      }
+    ],
+    "remocao": [
+      {
+        "nome": "remover_a_propria_conta",
+        "alvo": "jef",
+        "ator": "jef",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          },
+          "ana": {
+            "papel": "user",
+            "criado": 2
+          }
+        },
+        "mensagem": "Você não pode remover a própria conta.",
+        "restantes": [
+          "ana",
+          "jef"
+        ]
+      },
+      {
+        "nome": "usuario_inexistente",
+        "alvo": "ze",
+        "ator": "jef",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          }
+        },
+        "mensagem": "nao_encontrado",
+        "restantes": [
+          "jef"
+        ]
+      },
+      {
+        "nome": "ultimo_administrador",
+        "alvo": "jef",
+        "ator": "ana",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          },
+          "ana": {
+            "papel": "user",
+            "criado": 2
+          }
+        },
+        "mensagem": "Não é possível remover o último administrador.",
+        "restantes": [
+          "ana",
+          "jef"
+        ]
+      },
+      {
+        "nome": "remover_usuario_comum",
+        "alvo": "ana",
+        "ator": "jef",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          },
+          "ana": {
+            "papel": "user",
+            "criado": 2
+          }
+        },
+        "mensagem": "ok",
+        "restantes": [
+          "jef"
+        ]
+      },
+      {
+        "nome": "um_admin_entre_dois",
+        "alvo": "ana",
+        "ator": "jef",
+        "contas": {
+          "jef": {
+            "papel": "admin",
+            "criado": 1
+          },
+          "ana": {
+            "papel": "admin",
+            "criado": 2
+          }
+        },
+        "mensagem": "ok",
+        "restantes": [
+          "jef"
+        ]
+      }
+    ],
+    "limpeza": {
+      "widgets": {
+        "jef": [
+          {
+            "id": "w1"
+          }
+        ],
+        "ana": [
+          {
+            "id": "w2"
+          }
+        ]
+      },
+      "widgets_depois_de_remover_ana": {
+        "jef": [
+          {
+            "id": "w1"
+          }
+        ]
+      },
+      "papeis_de_parede": {
+        "ana/abc.png": {
+          "owner": "ana",
+          "ext": "png"
+        },
+        "jef/xyz.jpg": {
+          "owner": "jef",
+          "ext": "jpg"
+        }
+      },
+      "papeis_depois_de_remover_ana": {
+        "jef/xyz.jpg": {
+          "owner": "jef",
+          "ext": "jpg"
+        }
+      }
+    }
+  },
+  "segundo_fator": {
+    "ativacao": [
+      {
+        "nome": "sem_configuracao_pendente",
+        "extra": {},
+        "codigo": "324550",
+        "agora": 1700000000.0,
+        "mensagem": "Comece a configuração antes de confirmar o código.",
+        "ativo_depois": false
+      },
+      {
+        "nome": "codigo_errado",
+        "extra": {
+          "totp_pending": "JBSWY3DPEHPK3PXP"
+        },
+        "codigo": "000000",
+        "agora": 1700000000.0,
+        "mensagem": "Código inválido. Confira o horário do celular e tente de novo.",
+        "ativo_depois": false
+      },
+      {
+        "nome": "ativacao_ok",
+        "extra": {
+          "totp_pending": "JBSWY3DPEHPK3PXP"
+        },
+        "codigo": "324550",
+        "agora": 1700000000.0,
+        "mensagem": "ok",
+        "ativo_depois": true
+      }
+    ],
+    "consumo": {
+      "agora": 1700000000.0,
+      "recuperacao_em_texto": [
+        "aaaa1111-bbbb2222",
+        "cccc3333-dddd4444"
+      ],
+      "hashes": [
+        "scrypt$16384$8$1$4dWIQ78da+hi7IpmeCxK9Q==$lzYlYHobYS9xYLKniTK6CyKzy1+dC4pxpjZhplNmCNT8GHoOVO7gjzyo/NDoLaknYeuRgDvup2lUP5pVGfktRg==",
+        "scrypt$16384$8$1$D2NbQ0/VHSrre9Rq/FRCzw==$2iR0GHYoTfP5DNumNY7sNpqjdx5DAW4rrc7iyMP7t9iPunmKGAyR2SHCFoueo4FlksuRMAAsKYtK0VL1vJzqUw=="
+      ],
+      "passos": [
+        {
+          "nome": "codigo_do_app",
+          "codigo": "324550",
+          "aceito": true
+        },
+        {
+          "nome": "mesmo_codigo_do_app_de_novo",
+          "codigo": "324550",
+          "aceito": false
+        },
+        {
+          "nome": "recuperacao_com_maiusculas",
+          "codigo": "AAAA1111-BBBB2222",
+          "aceito": true
+        },
+        {
+          "nome": "recuperacao_ja_usada",
+          "codigo": "aaaa1111-bbbb2222",
+          "aceito": false
+        },
+        {
+          "nome": "recuperacao_errada",
+          "codigo": "eeee5555-ffff6666",
+          "aceito": false
+        },
+        {
+          "nome": "segunda_recuperacao_ok",
+          "codigo": "cccc3333-dddd4444",
+          "aceito": true
+        }
+      ]
+    },
+    "pendente": {
+      "agora": 1700000000.0,
+      "max_tentativas": 5,
+      "ttl": 300,
+      "quatro_erros_depois_codigo_certo_aceito": true,
+      "cinco_erros_depois_codigo_certo": null,
+      "vencido_depois_de_5_minutos": null
+    },
+    "desativacao": [
+      {
+        "nome": "senha_errada",
+        "senha": "errada-r11",
+        "mensagem": "Senha atual incorreta.",
+        "ativo_depois": true
+      },
+      {
+        "nome": "senha_certa",
+        "senha": "senha-r11-totp",
+        "mensagem": "ok",
+        "ativo_depois": false
+      }
+    ]
+  },
+  "recuperacao": {
+    "agora": 1700000000.0,
+    "codigo": "123456",
+    "ttl": 900,
+    "cooldown": 60,
+    "max_tentativas": 5,
+    "pedido": [
+      {
+        "nome": "usuario_inexistente",
+        "agora_s": 0,
+        "gera": false
+      },
+      {
+        "nome": "primeiro_pedido",
+        "agora_s": 0,
+        "gera": true
+      },
+      {
+        "nome": "segundo_pedido_em_59s",
+        "agora_s": 59,
+        "gera": false
+      },
+      {
+        "nome": "novo_pedido_em_60s",
+        "agora_s": 60,
+        "gera": true
+      }
+    ],
+    "confirmacao": [
+      {
+        "nome": "codigo_errado",
+        "codigo": "000000",
+        "nova": "nova-senha-r11",
+        "atraso_s": 0,
+        "conta_existe": true,
+        "mensagem": "Código inválido ou expirado. Peça um novo."
+      },
+      {
+        "nome": "senha_curta",
+        "codigo": "123456",
+        "nova": "ab",
+        "atraso_s": 0,
+        "conta_existe": true,
+        "mensagem": "A senha precisa ter pelo menos 3 caracteres."
+      },
+      {
+        "nome": "senha_igual_ao_nome",
+        "codigo": "123456",
+        "nova": "JEF",
+        "atraso_s": 0,
+        "conta_existe": true,
+        "mensagem": "A senha não pode ser igual ao usuário."
+      },
+      {
+        "nome": "codigo_certo",
+        "codigo": "123456",
+        "nova": "nova-senha-r11",
+        "atraso_s": 0,
+        "conta_existe": true,
+        "mensagem": "ok"
+      },
+      {
+        "nome": "codigo_vencido_em_901s",
+        "codigo": "123456",
+        "nova": "nova-senha-r11",
+        "atraso_s": 901,
+        "conta_existe": true,
+        "mensagem": "Código inválido ou expirado. Peça um novo."
+      },
+      {
+        "nome": "conta_removida",
+        "codigo": "123456",
+        "nova": "nova-senha-r11",
+        "atraso_s": 0,
+        "conta_existe": false,
+        "mensagem": "Código inválido ou expirado. Peça um novo."
+      },
+      {
+        "nome": "seis_tentativas",
+        "mensagens": [
+          "Código inválido ou expirado. Peça um novo.",
+          "Código inválido ou expirado. Peça um novo.",
+          "Código inválido ou expirado. Peça um novo.",
+          "Código inválido ou expirado. Peça um novo.",
+          "Código inválido ou expirado. Peça um novo.",
+          "Muitas tentativas. Peça um novo código."
+        ]
+      }
+    ]
+  },
+  "http": {
+    "agora": 1700000000.0,
+    "segredo": "JBSWY3DPEHPK3PXP",
+    "contador": 56666666,
+    "estado_inicial": {
+      "jef": {
+        "password": "senha-admin-r11",
+        "role": "admin",
+        "created_at": 1700000000,
+        "language": "en"
+      },
+      "ana": {
+        "password": "senha-ana-r11",
+        "role": "user",
+        "created_at": 1700000001,
+        "language": "en"
+      }
+    },
+    "senhas_de_teste": {
+      "jef": "senha-admin-r11",
+      "ana": "senha-ana-r11"
+    },
+    "passos": [
+      {
+        "nome": "me_sem_sessao",
+        "entrada": {
+          "metodo": "GET",
+          "caminho": "/api/auth/me",
+          "sessao": null,
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 401,
+        "corpo": {
+          "detail": "Não autenticado."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "login_senha_errada",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/login",
+          "sessao": null,
+          "corpo": {
+            "username": "jef",
+            "password": "errada-r11"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 401,
+        "corpo": {
+          "detail": "Usuário ou senha inválidos."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "login_admin",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/login",
+          "sessao": null,
+          "corpo": {
+            "username": "jef",
+            "password": "senha-admin-r11"
+          },
+          "guarda_como": "admin",
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "username": "jef",
+          "must_change_password": false
+        },
+        "cookie": {
+          "nome": "vl_session",
+          "max_age": 43200,
+          "httponly": true,
+          "path": "/",
+          "samesite": "strict"
+        }
+      },
+      {
+        "nome": "me_admin",
+        "entrada": {
+          "metodo": "GET",
+          "caminho": "/api/auth/me",
+          "sessao": "admin",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "username": "jef",
+          "must_change_password": false,
+          "role": "admin",
+          "language": "en"
+        },
+        "cookie": null
+      },
+      {
+        "nome": "login_comum",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/login",
+          "sessao": null,
+          "corpo": {
+            "username": "ana",
+            "password": "senha-ana-r11"
+          },
+          "guarda_como": "comum",
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "username": "ana",
+          "must_change_password": false
+        },
+        "cookie": {
+          "nome": "vl_session",
+          "max_age": 43200,
+          "httponly": true,
+          "path": "/",
+          "samesite": "strict"
+        }
+      },
+      {
+        "nome": "lista_usuarios_comum",
+        "entrada": {
+          "metodo": "GET",
+          "caminho": "/api/users",
+          "sessao": "comum",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 403,
+        "corpo": {
+          "detail": "Só administradores podem fazer isto."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "criar_usuario_sendo_comum",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/users",
+          "sessao": "comum",
+          "corpo": {
+            "username": "bia",
+            "password": "senha-bia-r11",
+            "role": "user",
+            "language": "en"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 403,
+        "corpo": {
+          "detail": "Só administradores podem fazer isto."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "criar_usuario_nome_curto",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/users",
+          "sessao": "admin",
+          "corpo": {
+            "username": "a",
+            "password": "senha-r11",
+            "role": "user"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 400,
+        "corpo": {
+          "detail": "Usuário: de 3 a 32 caracteres, letras, números, ponto, traço ou underline."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "criar_usuario_ok",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/users",
+          "sessao": "admin",
+          "corpo": {
+            "username": "bia",
+            "password": "senha-bia-r11",
+            "role": "user",
+            "language": "en"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": [
+          {
+            "username": "ana",
+            "role": "user",
+            "language": "en",
+            "created_at": 1700000001,
+            "must_change_password": false
+          },
+          {
+            "username": "bia",
+            "role": "user",
+            "language": "en",
+            "created_at": 1700000000,
+            "must_change_password": false
+          },
+          {
+            "username": "jef",
+            "role": "admin",
+            "language": "en",
+            "created_at": 1700000000,
+            "must_change_password": false
+          }
+        ],
+        "cookie": null
+      },
+      {
+        "nome": "remover_usuario_sendo_comum",
+        "entrada": {
+          "metodo": "DELETE",
+          "caminho": "/api/users/bia",
+          "sessao": "comum",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 403,
+        "corpo": {
+          "detail": "Só administradores podem fazer isto."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "remover_a_propria_conta",
+        "entrada": {
+          "metodo": "DELETE",
+          "caminho": "/api/users/jef",
+          "sessao": "admin",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 400,
+        "corpo": {
+          "detail": "Você não pode remover a própria conta."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "remover_inexistente",
+        "entrada": {
+          "metodo": "DELETE",
+          "caminho": "/api/users/zed",
+          "sessao": "admin",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 404,
+        "corpo": {
+          "detail": "Usuário não encontrado."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "remover_usuario_ok",
+        "entrada": {
+          "metodo": "DELETE",
+          "caminho": "/api/users/bia",
+          "sessao": "admin",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": [
+          {
+            "username": "ana",
+            "role": "user",
+            "language": "en",
+            "created_at": 1700000001,
+            "must_change_password": false
+          },
+          {
+            "username": "jef",
+            "role": "admin",
+            "language": "en",
+            "created_at": 1700000000,
+            "must_change_password": false
+          }
+        ],
+        "cookie": null
+      },
+      {
+        "nome": "senha_atual_errada",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/password",
+          "sessao": "comum",
+          "corpo": {
+            "current": "errada-r11",
+            "new": "nova-ana-r11"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 400,
+        "corpo": {
+          "detail": "Senha atual incorreta."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "troca_senha_ok",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/password",
+          "sessao": "comum",
+          "corpo": {
+            "current": "senha-ana-r11",
+            "new": "nova-ana-r11"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "status": "saved",
+          "message": "Senha alterada com sucesso. Outras sessões foram encerradas.",
+          "warnings": []
+        },
+        "cookie": null
+      },
+      {
+        "nome": "me_com_token_falso",
+        "entrada": {
+          "metodo": "GET",
+          "caminho": "/api/auth/me",
+          "sessao": "falso",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 401,
+        "corpo": {
+          "detail": "Não autenticado."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "totp_status_inicial",
+        "entrada": {
+          "metodo": "GET",
+          "caminho": "/api/auth/totp",
+          "sessao": "admin",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "enabled": false
+        },
+        "cookie": null
+      },
+      {
+        "nome": "totp_setup",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/totp/setup",
+          "sessao": "admin",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "secret": "JBSWY3DPEHPK3PXP",
+          "uri": "otpauth://totp/VerticeLab%3Ajef?secret=JBSWY3DPEHPK3PXP&issuer=VerticeLab&algorithm=SHA1&digits=6&period=30"
+        },
+        "cookie": null
+      },
+      {
+        "nome": "totp_ativar_codigo_certo",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/totp/enable",
+          "sessao": "admin",
+          "corpo": {
+            "code": "$codigo_atual"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "recovery_codes": {
+            "quantidade": 8
+          }
+        },
+        "cookie": null
+      },
+      {
+        "nome": "totp_status_ativo",
+        "entrada": {
+          "metodo": "GET",
+          "caminho": "/api/auth/totp",
+          "sessao": "admin",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "enabled": true
+        },
+        "cookie": null
+      },
+      {
+        "nome": "login_com_totp_pede_segundo_fator",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/login",
+          "sessao": null,
+          "corpo": {
+            "username": "jef",
+            "password": "senha-admin-r11"
+          },
+          "guarda_como": null,
+          "guarda_pendente": true
+        },
+        "status": 200,
+        "corpo": {
+          "status": "totp_required",
+          "pending": "<token>"
+        },
+        "cookie": null
+      },
+      {
+        "nome": "segundo_fator_errado",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/login/totp",
+          "sessao": null,
+          "corpo": {
+            "pending": "$pendente",
+            "code": "000000"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 401,
+        "corpo": {
+          "detail": "Código inválido ou expirado. Volte e entre de novo."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "segundo_fator_certo",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/login/totp",
+          "sessao": null,
+          "corpo": {
+            "pending": "$pendente",
+            "code": "$codigo_proximo"
+          },
+          "guarda_como": "admin2",
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "username": "jef",
+          "must_change_password": false,
+          "role": "admin"
+        },
+        "cookie": {
+          "nome": "vl_session",
+          "max_age": 43200,
+          "httponly": true,
+          "path": "/",
+          "samesite": "strict"
+        }
+      },
+      {
+        "nome": "desativar_totp_senha_errada",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/totp/disable",
+          "sessao": "admin2",
+          "corpo": {
+            "password": "errada-r11"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 400,
+        "corpo": {
+          "detail": "Senha atual incorreta."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "logout",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/logout",
+          "sessao": "admin2",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "status": "logged_out"
+        },
+        "cookie": {
+          "nome": "vl_session",
+          "max_age": 0,
+          "httponly": false,
+          "path": "/",
+          "samesite": "lax"
+        }
+      },
+      {
+        "nome": "me_depois_do_logout",
+        "entrada": {
+          "metodo": "GET",
+          "caminho": "/api/auth/me",
+          "sessao": "admin2",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 401,
+        "corpo": {
+          "detail": "Não autenticado."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "pedir_codigo_recuperacao",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/recover/request",
+          "sessao": null,
+          "corpo": {
+            "username": "jef"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "status": "sent",
+          "message": "Se a conta existir, um código foi enviado pelos canais de notificação ligados."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "confirmar_recuperacao_codigo_errado",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/recover/confirm",
+          "sessao": null,
+          "corpo": {
+            "username": "jef",
+            "code": "000000",
+            "new_password": "nova-jef-r11"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 400,
+        "corpo": {
+          "detail": "Código inválido ou expirado. Peça um novo."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "pedir_recuperacao_conta_inexistente",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/recover/request",
+          "sessao": null,
+          "corpo": {
+            "username": "zed"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "status": "sent",
+          "message": "Se a conta existir, um código foi enviado pelos canais de notificação ligados."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "login_conta_inexistente",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/login",
+          "sessao": null,
+          "corpo": {
+            "username": "zed",
+            "password": "x-r11"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 401,
+        "corpo": {
+          "detail": "Usuário ou senha inválidos."
+        },
+        "cookie": null
+      }
+    ]
+  }
+}
