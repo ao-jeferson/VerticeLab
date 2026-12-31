@@ -15,6 +15,7 @@ mod authelia;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
+mod protecao_app;
 mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
