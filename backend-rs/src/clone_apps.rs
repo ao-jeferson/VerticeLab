@@ -35,17 +35,18 @@ pub fn compose_do_head(dir: &Path, app: &str, apps_dir: &str) -> Option<String> 
 }
 
 /// Saída do `git log` dos últimos commits que mexem na pasta do app (só leitura), como _repo_commits no Python.
-pub fn log_do_app(dir: &Path, app: &str, apps_dir: &str, limite: usize) -> Option<String> {
+/// Erro: o stderr do Git, para formata_erro_git.
+pub fn log_do_app(dir: &Path, app: &str, apps_dir: &str, limite: usize) -> Result<String, String> {
     let saida = std::process::Command::new("git")
         .arg("-C")
         .arg(dir)
         .args(["log", &format!("-n{limite}"), "--pretty=format:%h|%cI|%an|%s", "--", &format!("{apps_dir}/{app}")])
         .output()
-        .ok()?;
+        .map_err(|e| e.to_string())?;
     if !saida.status.success() {
-        return None;
+        return Err(String::from_utf8_lossy(&saida.stderr).to_string());
     }
-    String::from_utf8(saida.stdout).ok()
+    Ok(String::from_utf8_lossy(&saida.stdout).trim().to_string())
 }
 
 /// Conteúdo do docker-compose.yml de um app no clone, ou None se faltar.
