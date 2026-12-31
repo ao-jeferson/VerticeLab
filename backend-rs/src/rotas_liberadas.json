@@ -228,21 +228,9 @@
     [
       "PUT",
       "/api/network/diagram"
-    ],
-    [
-      "GET",
-      "/api/auth/me"
     ]
   ],
   "pendentes": [
-    [
-      "DELETE",
-      "/api/wallpapers/{}"
-    ],
-    [
-      "DELETE",
-      "/api/widgets/{}"
-    ],
     [
       "GET",
       "/api/app-backups/apps/{}"
@@ -273,11 +261,19 @@
     ],
     [
       "GET",
+      "/api/auth/me"
+    ],
+    [
+      "GET",
       "/api/catalog/suggestions"
     ],
     [
       "GET",
       "/api/cloudflare"
+    ],
+    [
+      "POST",
+      "/api/containers/{}/action"
     ],
     [
       "GET",
@@ -316,6 +312,10 @@
       "/api/komodo/status"
     ],
     [
+      "POST",
+      "/api/publish"
+    ],
+    [
       "GET",
       "/api/servidores"
     ],
@@ -336,60 +336,28 @@
       "/api/wallpapers"
     ],
     [
-      "GET",
+      "POST",
+      "/api/wallpapers"
+    ],
+    [
+      "DELETE",
       "/api/wallpapers/{}"
     ],
     [
       "GET",
-      "/dav/{}"
-    ],
-    [
-      "GET",
-      "/dav/{}/{}"
-    ],
-    [
-      "HEAD",
-      "/dav/{}"
-    ],
-    [
-      "HEAD",
-      "/dav/{}/{}"
-    ],
-    [
-      "OPTIONS",
-      "/dav/{}"
-    ],
-    [
-      "OPTIONS",
-      "/dav/{}/{}"
-    ],
-    [
-      "POST",
-      "/api/containers/{}/action"
-    ],
-    [
-      "POST",
-      "/api/publish"
-    ],
-    [
-      "POST",
-      "/api/wallpapers"
+      "/api/wallpapers/{}"
     ],
     [
       "POST",
       "/api/widgets"
     ],
     [
-      "PROPFIND",
-      "/dav/{}"
-    ],
-    [
-      "PROPFIND",
-      "/dav/{}/{}"
-    ],
-    [
       "PUT",
       "/api/widgets/order"
+    ],
+    [
+      "DELETE",
+      "/api/widgets/{}"
     ],
     [
       "PUT",
@@ -410,6 +378,38 @@
     [
       "PUT",
       "/api/widgets/{}/tasks"
+    ],
+    [
+      "GET",
+      "/dav/{}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}"
+    ],
+    [
+      "GET",
+      "/dav/{}/{}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}/{}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}/{}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}/{}"
     ]
   ],
   "soNoRust": [

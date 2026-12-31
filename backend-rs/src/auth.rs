@@ -46,6 +46,9 @@ struct UserRecord {
     /// Idioma da conta (en, pt-BR, es). Sem ele, uma regravação pelo Rust apagaria o idioma escolhido.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     language: Option<String>,
+    /// Segundo fator (TOTP) gravado pelo Python. O Rust só lê se existe; guarda para não apagar numa regravação.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    totp: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -198,6 +201,7 @@ impl Auth {
                 password_changed_at: None,
                 authelia_hash: None,
                 language: None,
+                totp: None,
             },
         );
         self.write_store(&Store { users })
@@ -243,6 +247,12 @@ impl Auth {
         let store = self.read_store();
         let rec = store.users.get(username)?;
         Some((rec.role.clone(), rec.language.clone().unwrap_or_else(|| "pt-BR".to_string())))
+    }
+
+    /// Segundo fator ativo na conta (como totp_enabled no Python).
+    pub fn totp_ativo(&self, username: &str) -> Option<bool> {
+        let store = self.read_store();
+        Some(store.users.get(username)?.totp.is_some())
     }
 
     pub fn authelia_users(&self) -> Vec<(String, String, bool)> {
