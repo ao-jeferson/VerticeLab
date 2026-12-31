@@ -248,9 +248,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/groups` | Groups List | Python |
-| POST | `/api/groups` | Groups Create | Python |
-| DELETE | `/api/groups/{name}` | Groups Delete | Python |
+| GET | `/api/groups` | Groups List | Python (Rust port pending parity) |
+| POST | `/api/groups` | Groups Create | Python (Rust port pending parity) |
+| DELETE | `/api/groups/{name}` | Groups Delete | Python (Rust port pending parity) |
 
 ## health / health
 

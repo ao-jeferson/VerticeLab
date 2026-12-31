@@ -51,6 +51,7 @@ mod rota_liberada;
 mod rates;
 mod publish;
 mod historico_atividade;
+mod groups;
 mod home_layout;
 mod network_diagram;
 mod todos;
@@ -198,6 +199,8 @@ async fn main() {
         )
         .route("/api/wallpapers/:key", get(wallpapers::file).delete(wallpapers::delete))
         .route("/api/todos", get(todos::get).post(todos::save))
+        .route("/api/groups", get(groups::list).post(groups::create))
+        .route("/api/groups/:name", delete(groups::delete))
         .route("/api/widgets/order", put(widgets_order))
         .route("/api/widgets/:id", delete(widgets_delete))
         .route("/api/widgets/:id/place", put(widgets_place))

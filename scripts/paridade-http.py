@@ -375,6 +375,65 @@ def confere_papel_de_parede(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_grupos(python, rust):
+    """Grupos: criar (com rede Docker real) e remover, pelo estado final e pelo erro.
+
+    Criar sem containers (a rede `vl-group-<nome>` é criada nos dois lados). Confere a
+    resposta inteira, a lista depois de cada escrita, o erro de nome e de container
+    protegido, e o 401 sem sessão. Remove o que criou.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    def lista(c):
+        return json.loads(c.pede("/api/groups")[1])["groups"]
+    antes = lista(python)
+    diffs = []
+    criados = []
+    try:
+        st_py, txt_py = python.pede("/api/groups", "POST", {"name": "paridade-py", "containers": []})
+        criados.append("paridade-py")
+        meio_py = lista(python)
+        st_rs, txt_rs = rust.pede("/api/groups", "POST", {"name": "paridade-rs", "containers": []}, cab)
+        criados.append("paridade-rs")
+        meio_rs = lista(python)
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"criar recusado: {st_py}/{st_rs} {txt_py[:120]} {txt_rs[:120]}")
+        else:
+            corpo_py, corpo_rs = json.loads(txt_py), json.loads(txt_rs)
+            if corpo_py["network"] != "vl-group-paridade-py" or corpo_rs["network"] != "vl-group-paridade-rs":
+                diffs.append(f"rede diferente do esperado: {corpo_py} {corpo_rs}")
+            if [corpo_py["connected"], corpo_py["failed"]] != [corpo_rs["connected"], corpo_rs["failed"]]:
+                diffs.append("containers ligados ou falhas diferentes")
+            itens_py = [{k: v for k, v in g.items() if k not in ("name", "network")} for g in meio_py if g["name"] == "paridade-py"]
+            itens_rs = [{k: v for k, v in g.items() if k not in ("name", "network")} for g in meio_rs if g["name"] == "paridade-rs"]
+            if itens_py != itens_rs or len(itens_py) != 1:
+                diffs.append(f"lista após criar {itens_py} != {itens_rs}")
+        ruim_py = python.pede("/api/groups", "POST", {"name": "X!"})
+        ruim_rs = rust.pede("/api/groups", "POST", {"name": "X!"}, cab)
+        if ruim_py != ruim_rs:
+            diffs.append(f"erro de nome {ruim_py} != {ruim_rs}")
+        prot_py = python.pede("/api/groups", "POST", {"name": "paridade-prot", "containers": ["verticelab-ui"]})
+        prot_rs = rust.pede("/api/groups", "POST", {"name": "paridade-prot", "containers": ["verticelab-ui"]}, cab)
+        if prot_py != prot_rs:
+            diffs.append(f"erro de container protegido {prot_py} != {prot_rs}")
+        s_py, _ = Cliente(python.base).pede("/api/groups", "POST", {"name": "paridade-anon", "containers": []})
+        s_rs, _ = Cliente(rust.base).pede("/api/groups", "POST", {"name": "paridade-anon", "containers": []}, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+        python.pede("/api/groups/paridade-py", "DELETE")
+        apos_py = lista(python)
+        rust.pede("/api/groups/paridade-rs", "DELETE", None, cab)
+        apos_rs = lista(python)
+        criados = []
+        if apos_py != [g for g in meio_py if g["name"] != "paridade-py"] or apos_rs != [g for g in meio_rs if g["name"] != "paridade-rs"]:
+            diffs.append("lista depois de remover diferente")
+    finally:
+        for nome in criados:
+            python.pede(f"/api/groups/{nome}", "DELETE")
+    if lista(python) != antes:
+        diffs.append("lista não voltou ao estado inicial")
+    return not diffs, "; ".join(diffs)
+
+
 def confere_todos(python, rust):
     """Todos: POST e GET em cada lado, pelo próprio estado (cada contêiner tem o seu /tmp).
 
@@ -669,6 +728,10 @@ def main():
         falhou = falhou or not igual
     igual, detalhe = confere_ordem_widgets(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/order (ordem, erro)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_grupos(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/groups (rede Docker, lista, erros e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     igual, detalhe = confere_todos(python, rust)

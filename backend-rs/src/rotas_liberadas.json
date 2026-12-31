@@ -88,6 +88,18 @@
     ],
     [
       "GET",
+      "/api/groups"
+    ],
+    [
+      "POST",
+      "/api/groups"
+    ],
+    [
+      "DELETE",
+      "/api/groups/{}"
+    ],
+    [
+      "GET",
       "/api/home-layout"
     ],
     [

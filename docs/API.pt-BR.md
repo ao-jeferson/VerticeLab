@@ -248,9 +248,9 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/groups` | Groups List | Python |
-| POST | `/api/groups` | Groups Create | Python |
-| DELETE | `/api/groups/{name}` | Groups Delete | Python |
+| GET | `/api/groups` | Groups List | Python (porte Rust aguardando paridade) |
+| POST | `/api/groups` | Groups Create | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/groups/{name}` | Groups Delete | Python (porte Rust aguardando paridade) |
 
 ## health / health
 
