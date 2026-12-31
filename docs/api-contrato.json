@@ -11772,7 +11772,7 @@
     },
     "/api/servidores": {
       "get": {
-        "description": "**English:** Reads servidores. Backend today: Python.\n\n**Português:** Lê servidores. Backend hoje: Python.",
+        "description": "**English:** Reads servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidores. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "list_servers_route_api_servidores_get",
         "responses": {
           "200": {
@@ -11799,7 +11799,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
         "description": "**English:** Creates or runs servidores. Backend today: Python.\n\n**Português:** Cria ou executa servidores. Backend hoje: Python.",
@@ -11854,7 +11854,7 @@
     },
     "/api/servidores/containers": {
       "get": {
-        "description": "**English:** Reads containers. Backend today: Python.\n\n**Português:** Lê contêineres. Backend hoje: Python.",
+        "description": "**English:** Reads containers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê contêineres. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "remote_containers_route_api_servidores_containers_get",
         "responses": {
           "200": {
@@ -11881,12 +11881,12 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/servidores/resumo": {
       "get": {
-        "description": "**English:** Reads resumo. Backend today: Python.\n\n**Português:** Lê resumo. Backend hoje: Python.",
+        "description": "**English:** Reads resumo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê resumo. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "servers_overview_route_api_servidores_resumo_get",
         "responses": {
           "200": {
@@ -11913,7 +11913,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/servidores/{server_ref}": {

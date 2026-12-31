@@ -56,6 +56,8 @@ mod host_servicos;
 mod komodo_cliente;
 mod komodo_servidores;
 mod komodo_visao;
+mod komodo_rotas;
+mod infra_env;
 use host_servicos as rotas_host_servicos;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
@@ -182,6 +184,9 @@ async fn main() {
         .route("/api/host/services", get(host_services))
         .route("/api/host/logs", get(host_logs))
         .route("/api/host/docker", get(host_docker))
+        .route("/api/servidores", get(komodo_rotas::servidores))
+        .route("/api/servidores/containers", get(komodo_rotas::containers))
+        .route("/api/servidores/resumo", get(komodo_rotas::resumo))
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
