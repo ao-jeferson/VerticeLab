@@ -17,6 +17,7 @@ mod dados_fora_do_volume;
 mod kopia_lista;
 mod kopia_exec;
 mod imagem_em_uso;
+mod disco_do_backup;
 mod ai;
 mod auth;
 mod authelia;

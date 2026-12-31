@@ -88,7 +88,7 @@ fn sources(c: &Value) -> Vec<(String, &Value)> {
     found
 }
 
-fn inside(path: &str, root: &str) -> bool {
+pub fn inside(path: &str, root: &str) -> bool {
     path == root || path.starts_with(&format!("{root}/"))
 }
 
