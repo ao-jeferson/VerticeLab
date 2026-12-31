@@ -203,6 +203,7 @@ async fn main() {
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
         .route("/api/widgets/:id/github", get(widgets_github))
         .route("/api/widgets/:id/vikunja", get(widgets_vikunja))
+        .route("/api/credentials", get(credentials_list))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -797,6 +798,17 @@ async fn widgets_weather(State(st): State<AppState>, Extension(user): Extension<
     match weather::forecast(&st.http, lat, lon).await {
         Ok(view) => Json(view).into_response(),
         Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
+}
+
+/// Só administrador. Lista nomes, rótulos e situação de Chaves e credenciais. Nunca devolve o valor.
+async fn credentials_list(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match credenciais::ler_config().await {
+        Ok(cfg) => Json(json!({"items": credenciais::monta_itens(&cfg)})).into_response(),
+        Err(motivo) => err(StatusCode::SERVICE_UNAVAILABLE, motivo),
     }
 }
 

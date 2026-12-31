@@ -114,6 +114,8 @@ jobs:
         env:
           VERTICELAB_PARIDADE_USUARIO: admin
           VERTICELAB_PARIDADE_SENHA: senha-ci-admin-12345
+          VERTICELAB_PARIDADE_USUARIO_COMUM: comum
+          VERTICELAB_PARIDADE_SENHA_COMUM: senha-ci-comum-12345
         run: |
           python3 scripts/paridade-http.py \
             --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100

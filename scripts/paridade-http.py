@@ -44,6 +44,12 @@ OBSERVADAS = [
 WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
                 "rates", "uptime-kuma", "github", "vikunja"]
 
+# [R7] Leitura de Chaves e credenciais (só GET): administrador, sem valor na resposta.
+R7_ROTAS = ["/api/credentials"]
+# Valor falso criado só para o teste. Não pode aparecer em nenhuma resposta.
+R7_VALOR_FALSO = "segredo-falso-ci-r7-nao-usar"
+R7_NOME = "teste_paridade"
+
 # Campo que muda entre duas chamadas seguidas não é divergência de paridade.
 VOLATEIS = {
     "cpu", "cpu_percent", "cpuPercent", "memory", "memory_percent", "mem_percent",
@@ -197,6 +203,34 @@ def semeia_widgets(python):
     return caminhos, list(ids.values())
 
 
+def confere_r7(python, rust, comum_py, comum_rs):
+    """Semeia uma credencial falsa pelo Python, compara a lista do administrador e
+    a de um usuário comum (403 nos dois), e confere que o valor falso nunca aparece."""
+    status, texto = python.pede(f"/api/credentials/{R7_NOME}", "PUT",
+                                {"value": R7_VALOR_FALSO, "label": "Teste de paridade"})
+    if status != 200:
+        print(f"semear credencial de teste falhou: {status}")
+        return False
+    falhou = False
+    for caminho in R7_ROTAS:
+        igual, detalhe = compara(python, rust, caminho)
+        print(f"{'ok  ' if igual else 'FALHA'} {caminho}" + ("" if igual else f" — {detalhe}"))
+        falhou = falhou or not igual
+        if comum_py is not None:
+            igual, detalhe = compara(comum_py, comum_rs, caminho)
+            print(f"{'ok  ' if igual else 'FALHA'} {caminho} como usuário comum"
+                  + ("" if igual else f" — {detalhe}"))
+            falhou = falhou or not igual
+        # O valor falso não pode sair em nenhuma resposta: confere sem imprimir o valor.
+        _, corpo_py = python.pede(caminho)
+        _, corpo_rs = rust.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        vazou = R7_VALOR_FALSO in corpo_py or R7_VALOR_FALSO in corpo_rs
+        print(f"{'FALHA' if vazou else 'ok  '} {caminho}: valor da credencial de teste fora da resposta")
+        falhou = falhou or vazou
+    python.pede(f"/api/credentials/{R7_NOME}", "DELETE")
+    return not falhou
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -220,8 +254,23 @@ def main():
     for cookie in python.cookies:
         rust.cookies.set_cookie(cookie)
 
+    # Usuário comum: o cookie entra nos dois lados, como o do administrador.
+    comum_py = comum_rs = None
+    usuario_comum = os.environ.get("VERTICELAB_PARIDADE_USUARIO_COMUM", "")
+    senha_comum = os.environ.get("VERTICELAB_PARIDADE_SENHA_COMUM", "")
+    if usuario_comum and senha_comum:
+        comum_py, comum_rs = Cliente(args.python), Cliente(args.rust)
+        status, _ = comum_py.pede("/api/auth/login", "POST",
+                                  {"username": usuario_comum, "password": senha_comum})
+        if status != 200:
+            print(f"login do usuário comum no Python falhou: {status}")
+            return 1
+        for cookie in comum_py.cookies:
+            comum_rs.cookies.set_cookie(cookie)
+
     caminhos_widgets, ids_semeados = semeia_widgets(python)
     falhou = caminhos_widgets is None
+    falhou = falhou or not confere_r7(python, rust, comum_py, comum_rs)
     for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:
@@ -242,7 +291,7 @@ def main():
         print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
-    for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + \
+    for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + R7_ROTAS + \
             [f"/api/widgets/naoexiste/{rota}" for rota in WIDGET_ROTAS]:
         s_py, _ = anon_py.pede(caminho)
         s_rs, _ = anon_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
