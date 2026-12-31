@@ -7376,7 +7376,7 @@
     },
     "/api/env/history/compare": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Python.\n\n**Português:** Lê histórico. Backend hoje: Python.\n\nDiferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor.",
+        "description": "**English:** Reads history. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê histórico. Backend hoje: Python (porte Rust aguardando paridade).\n\nDiferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor.",
         "operationId": "env_history_compare_api_env_history_compare_get",
         "parameters": [
           {
@@ -7433,7 +7433,7 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/env/history/{direction}": {

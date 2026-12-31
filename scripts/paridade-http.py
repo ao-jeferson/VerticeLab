@@ -45,7 +45,14 @@ WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
                 "rates", "uptime-kuma", "github", "vikunja"]
 
 # [R7] Leitura de Chaves e credenciais (só GET): administrador, sem valor na resposta.
-R7_ROTAS = ["/api/credentials", "/api/env", "/api/env/history"]
+R7_ROTAS = [
+    "/api/credentials",
+    "/api/env",
+    "/api/env/history",
+    # Duas versões semeadas no CI (ids fixos, ver docker-rust.yml) e um id que não existe.
+    "/api/env/history/compare?a=civersao1&b=civersao2",
+    "/api/env/history/compare?a=naoexiste&b=civersao1",
+]
 # Valor falso criado só para o teste. Não pode aparecer em nenhuma resposta.
 R7_VALOR_FALSO = "segredo-falso-ci-r7-nao-usar"
 R7_NOME = "teste_paridade"

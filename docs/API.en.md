@@ -211,7 +211,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/env` | Env List | Python (Rust port pending parity) |
 | GET | `/api/env/history` | Env History | Python (Rust port pending parity) |
-| GET | `/api/env/history/compare` | Env History Compare | Python |
+| GET | `/api/env/history/compare` | Env History Compare | Python (Rust port pending parity) |
 | POST | `/api/env/history/{direction}` | Env History Move | Python |
 | POST | `/api/env/recreate` | Env Recreate | Python |
 | PUT | `/api/env/{key}` | Env Update | Python |

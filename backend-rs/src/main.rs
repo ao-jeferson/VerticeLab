@@ -208,6 +208,7 @@ async fn main() {
         .route("/api/credentials", get(credentials_list))
         .route("/api/env", get(env_list))
         .route("/api/env/history", get(env_history))
+        .route("/api/env/history/compare", get(env_history_compare))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -840,6 +841,24 @@ async fn env_history(Extension(user): Extension<SessionUser>) -> Response {
     }
     match infra_historico::ler() {
         Ok(view) => Json(view).into_response(),
+        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+    }
+}
+
+#[derive(Deserialize)]
+struct CompareQuery {
+    a: String,
+    b: String,
+}
+
+/// Só administrador. Diferença entre duas versões do infra/.env. Segredo sai mascarado.
+async fn env_history_compare(Extension(user): Extension<SessionUser>, Query(q): Query<CompareQuery>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match infra_historico::comparacao(&q.a, &q.b) {
+        Ok(view) => Json(view).into_response(),
+        Err(motivo) if motivo == "Versão não encontrada." => err(StatusCode::NOT_FOUND, motivo),
         Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
     }
 }

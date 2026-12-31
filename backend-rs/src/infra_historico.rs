@@ -2,12 +2,23 @@
 //! Lê o mesmo índice gravado pelo Python em <dados>/env-history/index.json.
 //! Só leitura: gravar e voltar/avançar continuam no Python.
 
+use crate::infra_env;
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-fn indice() -> PathBuf {
+fn pasta() -> PathBuf {
     let dados = std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into());
-    PathBuf::from(dados).join("env-history").join("index.json")
+    PathBuf::from(dados).join("env-history")
+}
+
+fn indice() -> PathBuf {
+    pasta().join("index.json")
+}
+
+/// Ids que existem no índice. Só esses viram arquivo, como no Python (nada vindo da API vira caminho).
+fn conhecida(versoes: &[Value], id: &str) -> bool {
+    versoes.iter().any(|v| v.get("id").and_then(Value::as_str) == Some(id))
 }
 
 /// Índice como o Python carrega: arquivo ausente ou JSON inválido vira histórico vazio.
@@ -57,6 +68,57 @@ pub fn ler() -> Result<Value, String> {
     Ok(visao(&versoes, atual.as_deref()))
 }
 
+/// Diferenças entre duas versões, como config_history.compare(), com a máscara de env_history_compare().
+/// Segredo aparece como alterado, com "•••" no lugar do valor. Chaves travadas ficam de fora.
+pub fn compara(esquerda: &BTreeMap<String, String>, direita: &BTreeMap<String, String>) -> Vec<Value> {
+    let mut chaves: Vec<&String> = esquerda.keys().chain(direita.keys()).collect();
+    chaves.sort();
+    chaves.dedup();
+    let mut itens = Vec::new();
+    for chave in chaves {
+        if ["VERTICELAB_INSTALLED_AT", "VERTICELAB_HOST_INFRA"].contains(&chave.as_str()) {
+            continue;
+        }
+        let antes = esquerda.get(chave);
+        let depois = direita.get(chave);
+        if antes == depois {
+            continue;
+        }
+        let segredo = infra_env::e_segredo(chave);
+        let mascara = |v: Option<&String>| -> Value {
+            match v {
+                None => Value::Null,
+                Some(_) if segredo => json!("•••"),
+                Some(x) => json!(x),
+            }
+        };
+        itens.push(json!({
+            "key": chave,
+            "secret": segredo,
+            "before": mascara(antes),
+            "after": mascara(depois),
+        }));
+    }
+    itens
+}
+
+/// Compara duas versões do índice. Erro com a mesma mensagem do Python quando um id não existe.
+pub fn comparacao(a: &str, b: &str) -> Result<Value, String> {
+    let texto = std::fs::read_to_string(indice()).ok();
+    let (versoes, _) = carrega(texto.as_deref());
+    if !conhecida(&versoes, a) || !conhecida(&versoes, b) {
+        return Err("Versão não encontrada.".into());
+    }
+    let ler = |id: &str| -> Result<BTreeMap<String, String>, String> {
+        std::fs::read_to_string(pasta().join(format!("{id}.env")))
+            .map(|t| infra_env::le_pares(&t))
+            .map_err(|_| "Não foi possível ler a versão.".to_string())
+    };
+    let esquerda = ler(a)?;
+    let direita = ler(b)?;
+    Ok(json!({"items": compara(&esquerda, &direita)}))
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -76,5 +138,24 @@ mod testes {
         assert_eq!(out["can_forward"], true);
         assert_eq!(out["versions"][0]["id"], "c");
         assert_eq!(out["versions"][1]["current"], true);
+    }
+}
+
+#[cfg(test)]
+mod testes_comparacao {
+    use super::*;
+
+    #[test]
+    fn segredo_alterado_sai_mascarado_e_travada_some() {
+        let a = infra_env::le_pares("TESTE_SECRET=velho-falso\nTESTE_PUBLICO=x\nVERTICELAB_HOST_INFRA=/a\n");
+        let b = infra_env::le_pares("TESTE_SECRET=novo-falso\nTESTE_PUBLICO=y\nNOVA=1\n");
+        let itens = compara(&a, &b);
+        assert_eq!(itens.len(), 3);
+        assert_eq!(itens[0]["key"], "NOVA");
+        assert_eq!(itens[0]["before"], Value::Null);
+        assert_eq!(itens[1]["key"], "TESTE_PUBLICO");
+        assert_eq!(itens[2]["secret"], true);
+        assert_eq!(itens[2]["before"], "•••");
+        assert!(!serde_json::to_string(&itens).unwrap().contains("falso"));
     }
 }
