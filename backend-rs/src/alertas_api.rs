@@ -2,13 +2,14 @@
 //! Porta de app/main.py (notify_channels, get_alert_settings) e app/notify.public_view / alerts.Settings.
 //! Sem segredo na resposta: token, senha e chaves push saem só como "tem ou não tem".
 
-use crate::{alertas, alertas_config, err, AppState};
+use crate::{alertas, alertas_config, alertas_estado, err, AppState};
 use axum::{
-    extract::State,
+    extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     Json,
 };
+use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
 
@@ -100,6 +101,27 @@ pub async fn ajustes(State(_st): State<AppState>) -> Response {
     };
     let cfg = alertas_config::ajustes(texto.as_deref());
     Json(ajustes_visao(&cfg, agora())).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct HistoricoQuery {
+    pub limit: Option<i64>,
+    pub before: Option<i64>,
+}
+
+/// GET /api/alerts/history: histórico de alertas do history.db, igual a get_alert_history.
+/// Fora de 0..=100 o FastAPI responde 422; esta fatia não cobre essa forma de erro (ver ressalvas).
+pub async fn historico(State(_st): State<AppState>, Query(q): Query<HistoricoQuery>) -> Response {
+    let limit = q.limit.unwrap_or(30);
+    if !(0..=100).contains(&limit) {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "limit fora de 0 a 100");
+    }
+    let caminho = dados().join("history.db");
+    let resultado = alertas_estado::Store::open(&caminho).and_then(|st| st.alerts_history(limit, q.before));
+    match resultado {
+        Ok(linhas) => Json(json!({"alerts": linhas})).into_response(),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    }
 }
 
 #[cfg(test)]

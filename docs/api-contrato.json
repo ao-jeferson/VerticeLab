@@ -3068,7 +3068,7 @@
     },
     "/api/alerts/history": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Python.\n\n**Português:** Lê histórico. Backend hoje: Python.",
+        "description": "**English:** Reads history. Backend today: Rust (parity proven).\n\n**Português:** Lê histórico. Backend hoje: Rust (paridade provada).",
         "operationId": "get_alert_history_api_alerts_history_get",
         "parameters": [
           {
@@ -3135,7 +3135,7 @@
         "tags": [
           "alerts"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/alerts/mute": {

@@ -35,6 +35,7 @@ EXIGIDAS = [
     "/api/containers",
     # [R5] Leituras de alertas e canais: sem segredo, igual ao Python.
     "/api/alerts/settings",
+    "/api/alerts/history",
     "/api/notifications/channels",
 ]
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.

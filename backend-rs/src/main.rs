@@ -183,6 +183,7 @@ async fn main() {
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/notifications/channels", get(alertas_api::canais))
         .route("/api/alerts/settings", get(alertas_api::ajustes))
+        .route("/api/alerts/history", get(alertas_api::historico))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))

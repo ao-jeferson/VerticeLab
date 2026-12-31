@@ -2,6 +2,10 @@
   "liberadas": [
     [
       "GET",
+      "/api/alerts/history"
+    ],
+    [
+      "GET",
       "/api/alerts/settings"
     ],
     [
