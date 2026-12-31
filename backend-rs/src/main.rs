@@ -18,6 +18,7 @@ mod kopia_lista;
 mod kopia_exec;
 mod imagem_em_uso;
 mod disco_do_backup;
+mod versao_do_app;
 mod ai;
 mod auth;
 mod authelia;
