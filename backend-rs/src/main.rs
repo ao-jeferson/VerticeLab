@@ -15,6 +15,7 @@ mod authelia;
 #[allow(dead_code)] // [R11] preparo, ainda não montado no roteador
 mod auth_r11;
 #[cfg(test)]
+#[path = "testes/auth_r11_rotas.rs"]
 mod auth_r11_rotas;
 mod catalog;
 mod containers_view;

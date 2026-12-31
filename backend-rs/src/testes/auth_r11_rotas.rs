@@ -505,7 +505,7 @@ mod testes {
     use super::*;
 
     fn fixture() -> Value {
-        serde_json::from_str(include_str!("../../tests/fixtures/auth_r11_casos.json")).unwrap()
+        serde_json::from_str(include_str!("../../../tests/fixtures/auth_r11_casos.json")).unwrap()
     }
 
     /// Mesma forma de scripts/gerar_auth_r11_http.py:cookie_resumo.
