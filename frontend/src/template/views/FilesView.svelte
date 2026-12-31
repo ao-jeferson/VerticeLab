@@ -12,6 +12,7 @@
   import ItemPanel from '../../components/files/ItemPanel.svelte';
   import UploadDialog from '../../components/files/UploadDialog.svelte';
   import FolderRoots from '../../components/files/FolderRoots.svelte';
+  import SharesPanel from '../../components/files/SharesPanel.svelte';
 
   let roots = [], bases = [], dir = null;
   let loading = true, error = '', info = '';
@@ -274,6 +275,7 @@
       <div><button type="button" class="vl-btn" on:click={start}>Tentar de novo</button></div>
     {/if}
   </div>
+  <SharesPanel currentPath={dir?.path ?? ''} onOpen={open} onRelease={(mount) => { choosingRoots = true; info = `Libere ${mount} em Pastas liberadas para abrir esta unidade.`; }} />
 </section>
 
 {#if $fileDraft}
