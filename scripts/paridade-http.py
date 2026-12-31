@@ -157,44 +157,58 @@ def compara(python, rust, caminho):
     return not diffs, "; ".join(diffs)
 
 
-def sem_id(itens):
-    """Lista de atalhos sem o id, para comparar o estado final dos dois lados."""
-    return [{k: v for k, v in item.items() if k != "id"} for item in itens]
+def sem_campos(itens, campos=("id",)):
+    """Itens de uma lista sem os campos que mudam entre as duas escritas (ids)."""
+    if isinstance(itens, list):
+        return [{k: v for k, v in item.items() if k not in campos}
+                if isinstance(item, dict) else item for item in itens]
+    return itens
 
 
-def confere_escrita_atalho(python, rust):
-    """Escrita de atalho pelos dois lados, comparando o estado final e não só a resposta.
+def confere_escrita(python, rust, caminho, corpo, *, caminho_lista=None,
+                    caminho_remover=None, campos_volateis=("id",)):
+    """Compara uma escrita pelos dois lados pelo estado final, não só pela resposta.
 
-    Cria um atalho pelo Python e outro pelo Rust (com o cabeçalho de paridade),
-    lê a lista pelo Python depois de cada um, remove os dois e confere que a
-    lista volta ao estado de antes. Retorna (igual, detalhe).
+    Escreve pelo Python e depois pelo Rust (com o cabeçalho de paridade),
+    lendo caminho_lista pelo Python depois de cada uma. Remove o que criou
+    (caminho_remover recebe o id da resposta) e confere que a lista volta
+    ao estado inicial. Genérico: serve para qualquer POST com GET de conferência.
+    Retorna (igual, detalhe).
     """
     diffs = []
-    _, texto = python.pede("/api/shortcuts")
-    antes = json.loads(texto)
-    corpo = {"name": "paridade", "url": "https://exemplo.com/paridade"}
+    caminho_lista = caminho_lista or caminho
     cab = {"X-VerticeLab-Paridade": "rust"}
+    _, texto = python.pede(caminho_lista)
+    antes = json.loads(texto)
 
-    st_py, txt_py = python.pede("/api/shortcuts", "POST", corpo)
-    _, lista_py = python.pede("/api/shortcuts")
-    estado_py = sem_id(json.loads(lista_py))
-    if st_py == 200:
-        python.pede(f"/api/shortcuts/{json.loads(txt_py)['id']}", "DELETE")
+    st_py, txt_py = python.pede(caminho, "POST", corpo)
+    _, lista_py = python.pede(caminho_lista)
+    estado_py = sem_campos(json.loads(lista_py), campos_volateis)
+    if st_py == 200 and caminho_remover:
+        python.pede(caminho_remover(json.loads(txt_py)), "DELETE")
 
-    st_rs, txt_rs = rust.pede("/api/shortcuts", "POST", corpo, cab)
-    _, lista_rs = python.pede("/api/shortcuts")
-    estado_rs = sem_id(json.loads(lista_rs))
-    if st_rs == 200:
-        rust.pede(f"/api/shortcuts/{json.loads(txt_rs)['id']}", "DELETE", None, cab)
+    st_rs, txt_rs = rust.pede(caminho, "POST", corpo, cab)
+    _, lista_rs = python.pede(caminho_lista)
+    estado_rs = sem_campos(json.loads(lista_rs), campos_volateis)
+    if st_rs == 200 and caminho_remover:
+        rust.pede(caminho_remover(json.loads(txt_rs)), "DELETE", None, cab)
 
     if st_py != st_rs:
         diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
     if estado_py != estado_rs:
         diffs.append(f"estado final {estado_py} != {estado_rs}")
-    _, depois = python.pede("/api/shortcuts")
-    if sem_id(json.loads(depois)) != sem_id(antes):
+    _, depois = python.pede(caminho_lista)
+    if sem_campos(json.loads(depois), campos_volateis) != sem_campos(antes, campos_volateis):
         diffs.append("lista não voltou ao estado inicial")
     return not diffs, "; ".join(diffs)
+
+
+def confere_escrita_atalho(python, rust):
+    """Atalho: POST /api/shortcuts e DELETE /api/shortcuts/{id}, pelo estado final."""
+    return confere_escrita(
+        python, rust, "/api/shortcuts",
+        {"name": "paridade", "url": "https://exemplo.com/paridade"},
+        caminho_remover=lambda r: f"/api/shortcuts/{r['id']}")
 
 
 def semeia_widgets(python):
