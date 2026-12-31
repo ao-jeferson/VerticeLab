@@ -43,6 +43,9 @@ jobs:
           git config user.name ci && git config user.email ci@example.invalid
           printf '%s\n' 'services:' '  meuapp:' '    image: nginx:alpine' '    labels:' '      - traefik.enable=true' > App/meuapp/docker-compose.yml
           git add -A && git commit -q -m "apps de teste"
+          # Segunda versão: o /diff precisa de um commit anterior para o caso feliz.
+          printf '%s\n' '    environment:' '      - TZ=UTC' >> App/meuapp/docker-compose.yml
+          git commit -qam "segunda versão de teste"
           git clone -q --bare "$d" "$d.git"
           echo "VERTICELAB_CI_APPS=$d.git" >> "$GITHUB_ENV"
           echo "VERTICELAB_CI_CLONE=$d" >> "$GITHUB_ENV"
