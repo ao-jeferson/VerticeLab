@@ -1154,6 +1154,8 @@ def confere_previews(python, rust):
             so_rs = sorted(set(b_rs) - set(b_py))
             em_comum = sorted(k for k in set(b_py) & set(b_rs) if b_py[k] != b_rs[k])
             print(f"FALHA preview {nome}: só no Python={so_py}; só no Rust={so_rs}; valores diferentes={em_comum}")
+            # Anotação do CI: só nomes de campos, para a divergência aparecer sem abrir o log.
+            print(f"::error::preview {nome}: status {s_py}/{s_rs}; só no Python={so_py}; só no Rust={so_rs}; valores diferentes={em_comum}")
     depois = cabeca_do_clone()
     if antes is not None and antes != depois:
         print("FALHA clone mudou com o preview")
