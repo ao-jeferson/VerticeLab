@@ -49,20 +49,18 @@ fn montagem(item: &Value) -> (String, String) {
 }
 
 /// {errors, warnings} do compose, sem a conferência do Docker Compose.
-pub fn conferir(texto: &str, app_id: &str) -> Value {
+/// None quando o YAML é inválido: a mensagem de erro é do PyYAML, então quem responde é o Python.
+pub fn conferir(texto: &str, app_id: &str) -> Option<Value> {
     let mut erros: Vec<Value> = Vec::new();
     let mut avisos: Vec<Value> = Vec::new();
     let raiz: Value = match serde_yaml_ng::from_str(texto) {
         Ok(v) => v,
-        Err(_) => {
-            erros.push(problema("YAML inválido.".into(), None));
-            return json!({"errors": erros, "warnings": avisos});
-        }
+        Err(_) => return None,
     };
     let servicos = raiz.get("services").and_then(Value::as_object).filter(|m| !m.is_empty());
     let Some(servicos) = servicos else {
         erros.push(problema("Falta a seção services, com pelo menos um serviço.".into(), linha_de(texto, "services")));
-        return json!({"errors": erros, "warnings": avisos});
+        return Some(json!({"errors": erros, "warnings": avisos}));
     };
     for (nome, servico) in servicos {
         match servico.as_object() {
@@ -88,7 +86,7 @@ pub fn conferir(texto: &str, app_id: &str) -> Value {
         }
     }
     if !erros.is_empty() {
-        return json!({"errors": erros, "warnings": avisos});
+        return Some(json!({"errors": erros, "warnings": avisos}));
     }
     for (nome, servico) in servicos {
         let volumes = servico.get("volumes").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -102,7 +100,7 @@ pub fn conferir(texto: &str, app_id: &str) -> Value {
             }
         }
     }
-    json!({"errors": erros, "warnings": avisos})
+    Some(json!({"errors": erros, "warnings": avisos}))
 }
 
 /// Imagens distintas dos serviços, na ordem do arquivo (images no Python).
@@ -135,7 +133,7 @@ mod tests {
         let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/compose_check_casos.json")).unwrap();
         let mut falhas = Vec::new();
         for caso in casos {
-            let obtido = conferir(caso["entrada"].as_str().unwrap(), caso["app"].as_str().unwrap());
+            let obtido = conferir(caso["entrada"].as_str().unwrap(), caso["app"].as_str().unwrap()).unwrap();
             if obtido != caso["esperado"] {
                 falhas.push(format!("{}\n  obtido:   {obtido}\n  esperado: {}", caso["entrada"], caso["esperado"]));
             }
