@@ -1,15 +1,68 @@
 <script>
-  // Banner de alertas ativos do layout operacional. "Ignorar tudo" esconde só
-  // nesta sessão do navegador; o alerta continua aberto em Operação e no sino.
+  // Banner de alertas ativos do layout operacional. Aparece por 10 segundos e
+  // some sozinho; o mesmo assunto já visto não volta — só assunto novo,
+  // severidade maior ou contagem materialmente maior faz reaparecer.
+  // "Ignorar tudo" esconde na hora. O alerta continua aberto em Operação, nas
+  // notificações e no contador do sino: só o banner sai da frente.
+  import { onDestroy, onMount } from 'svelte';
   import { AlertTriangle, X } from 'lucide-svelte';
   import { alerts, installedApps, isAdmin } from '../../lib/live.js';
-  import { groupAlerts } from '../../lib/alerts.js';
+  import {
+    ALERT_BANNER_MS, alertBannerSignature, groupAlerts, hasNewBannerAlerts, pruneBannerSignature,
+  } from '../../lib/alerts.js';
   import { activeRoute, hostDetail, openAppPanel, settingsSection } from '../store.js';
 
-  let dismissedKey = '';
+  const SEEN_KEY = 'verticelab.alertBannerSeen.v1';
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch { seen = {}; }
+
+  let visible = false;
+  let remaining = ALERT_BANNER_MS;
+  let paused = false;
+  let shownSignature = '';
+  let timer;
+
   $: grouped = groupAlerts($alerts.data?.alerts ?? []);
-  $: key = grouped.map((a) => a.key || a.subject).join('|');
-  $: visible = grouped.length > 0 && key !== dismissedKey;
+  $: signature = JSON.stringify(alertBannerSignature(grouped));
+
+  function persistSeen() {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch { /* sem storage, vale a sessão */ }
+  }
+
+  function markSeen() {
+    seen = { ...pruneBannerSignature(seen, grouped), ...alertBannerSignature(grouped) };
+    persistSeen();
+  }
+
+  function hide() {
+    visible = false;
+    markSeen();
+  }
+
+  // Assunto que sumiu sai do visto (se voltar, é episódio novo e avisa).
+  // Assunto novo/pior com banner escondido: mostra e reinicia os 10 s.
+  $: if (signature !== shownSignature) {
+    const pruned = pruneBannerSignature(seen, grouped);
+    if (JSON.stringify(pruned) !== JSON.stringify(seen)) { seen = pruned; persistSeen(); }
+    if (grouped.length > 0 && hasNewBannerAlerts(seen, grouped)) {
+      visible = true;
+      remaining = ALERT_BANNER_MS;
+      shownSignature = signature;
+    } else if (grouped.length === 0) {
+      visible = false;
+      shownSignature = signature;
+    }
+  }
+
+  onMount(() => {
+    const TICK = 250;
+    timer = setInterval(() => {
+      if (!visible || paused || document.hidden) return;
+      remaining -= TICK;
+      if (remaining <= 0) hide();
+    }, TICK);
+  });
+  onDestroy(() => clearInterval(timer));
 
   function openAlert(a) {
     const app = ($installedApps.data ?? []).find((item) => item.key === a.app || item.id === a.app || item.name === a.app);
@@ -40,7 +93,16 @@
 </script>
 
 {#if visible}
-  <section class="alert-banner" aria-label="Alertas ativos">
+  <section
+    class="alert-banner"
+    aria-label="Alertas ativos"
+    on:mouseenter={() => { paused = true; }}
+    on:mouseleave={() => { paused = false; }}
+    on:focusin={() => { paused = true; }}
+    on:focusout={() => { paused = false; }}
+    on:touchstart={() => { paused = true; }}
+    on:touchend={() => { paused = false; }}
+  >
     <div class="alert-summary">
       <AlertTriangle size={18} />
       <div>
@@ -68,7 +130,7 @@
       {/if}
     </div>
 
-    <button type="button" class="dismiss" on:click={() => { dismissedKey = key; }}>
+    <button type="button" class="dismiss" on:click={hide}>
       Ignorar tudo <X size={15} />
     </button>
   </section>
