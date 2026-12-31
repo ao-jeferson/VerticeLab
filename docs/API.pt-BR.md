@@ -164,6 +164,22 @@ Versão em inglês: [API.en.md](API.en.md).
 | PUT | `/api/credentials/{name}` | Credentials Save | Python |
 | POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
 
+## WebDAV drive / disco WebDAV
+
+| Método | Rota | Resumo | Backend hoje |
+|---|---|---|---|
+| GET | `/dav/{name}` | Dav | Python |
+| HEAD | `/dav/{name}` | Dav | Python |
+| OPTIONS | `/dav/{name}` | Dav | Python |
+| PROPFIND | `/dav/{name}` | Dav | Python |
+| DELETE | `/dav/{name}/{rest}` | Dav | Python |
+| GET | `/dav/{name}/{rest}` | Dav | Python |
+| HEAD | `/dav/{name}/{rest}` | Dav | Python |
+| MKCOL | `/dav/{name}/{rest}` | Dav | Python |
+| OPTIONS | `/dav/{name}/{rest}` | Dav | Python |
+| PROPFIND | `/dav/{name}/{rest}` | Dav | Python |
+| PUT | `/dav/{name}/{rest}` | Dav | Python |
+
 ## deployments / implantações
 
 | Método | Rota | Resumo | Backend hoje |
@@ -211,13 +227,21 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/files/create` | Files Create | Python |
 | POST | `/api/files/delete` | Files Delete | Python |
 | POST | `/api/files/delete-many` | Files Delete Many | Python |
+| GET | `/api/files/details` | Files Details | Python |
+| GET | `/api/files/docker-mounts` | Files Docker Mounts | Python |
 | GET | `/api/files/download` | Files Download | Python |
 | GET | `/api/files/duplicates` | Files Duplicates | Python |
+| GET | `/api/files/hash` | Files Hash | Python |
 | GET | `/api/files/image` | Files Image | Python |
 | POST | `/api/files/rename` | Files Rename | Python |
 | GET | `/api/files/roots` | Files Roots | Python |
 | PUT | `/api/files/roots` | Files Set Roots | Python |
+| GET | `/api/files/shares` | Files Shares | Python |
+| POST | `/api/files/shares` | Files Share Create | Python |
+| POST | `/api/files/shares/delete` | Files Share Delete | Python |
+| POST | `/api/files/shares/toggle` | Files Share Toggle | Python |
 | GET | `/api/files/size` | Files Size | Python |
+| GET | `/api/files/units` | Files Units | Python |
 | PUT | `/api/files/upload` | Files Upload | Python |
 
 ## groups / grupos
