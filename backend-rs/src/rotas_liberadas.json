@@ -426,6 +426,14 @@
     [
       "GET",
       "/api/apps/{}/diagnosis"
+    ],
+    [
+      "POST",
+      "/api/servidores"
+    ],
+    [
+      "DELETE",
+      "/api/servidores/{}"
     ]
   ],
   "soNoRust": [

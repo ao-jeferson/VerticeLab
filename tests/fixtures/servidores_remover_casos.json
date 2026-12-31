@@ -1,0 +1,150 @@
+{
+  "casos": [
+    {
+      "titulo": "remove servidor sem apps, pelo nome",
+      "ref": "Servidor B",
+      "servidores": [
+        {
+          "id": "id-b",
+          "name": "Servidor B",
+          "info": {
+            "address": "https://192.168.1.20:8120"
+          }
+        },
+        {
+          "id": "id-local",
+          "name": "verticelab",
+          "info": {
+            "address": "https://verticelab-komodo-periphery:8120"
+          }
+        }
+      ],
+      "stacks": [],
+      "resultado": {
+        "ok": true,
+        "gravado": [
+          {
+            "id": "id-b"
+          }
+        ]
+      }
+    },
+    {
+      "titulo": "remove servidor sem apps, pelo id",
+      "ref": "id-b",
+      "servidores": [
+        {
+          "id": "id-b",
+          "name": "Servidor B",
+          "info": {
+            "address": "https://192.168.1.20:8120"
+          }
+        },
+        {
+          "id": "id-local",
+          "name": "verticelab",
+          "info": {
+            "address": "https://verticelab-komodo-periphery:8120"
+          }
+        }
+      ],
+      "stacks": [],
+      "resultado": {
+        "ok": true,
+        "gravado": [
+          {
+            "id": "id-b"
+          }
+        ]
+      }
+    },
+    {
+      "titulo": "servidor que não existe",
+      "ref": "id-zz",
+      "servidores": [
+        {
+          "id": "id-b",
+          "name": "Servidor B",
+          "info": {
+            "address": "https://192.168.1.20:8120"
+          }
+        },
+        {
+          "id": "id-local",
+          "name": "verticelab",
+          "info": {
+            "address": "https://verticelab-komodo-periphery:8120"
+          }
+        }
+      ],
+      "stacks": [],
+      "resultado": {
+        "erro_400": "servidor id-zz não encontrado no Komodo",
+        "gravado": []
+      }
+    },
+    {
+      "titulo": "servidor deste host",
+      "ref": "verticelab",
+      "servidores": [
+        {
+          "id": "id-b",
+          "name": "Servidor B",
+          "info": {
+            "address": "https://192.168.1.20:8120"
+          }
+        },
+        {
+          "id": "id-local",
+          "name": "verticelab",
+          "info": {
+            "address": "https://verticelab-komodo-periphery:8120"
+          }
+        }
+      ],
+      "stacks": [],
+      "resultado": {
+        "erro_400": "o servidor deste host não pode ser removido por aqui",
+        "gravado": []
+      }
+    },
+    {
+      "titulo": "servidor com apps",
+      "ref": "Servidor B",
+      "servidores": [
+        {
+          "id": "id-b",
+          "name": "Servidor B",
+          "info": {
+            "address": "https://192.168.1.20:8120"
+          }
+        },
+        {
+          "id": "id-local",
+          "name": "verticelab",
+          "info": {
+            "address": "https://verticelab-komodo-periphery:8120"
+          }
+        }
+      ],
+      "stacks": [
+        {
+          "name": "app-x",
+          "info": {
+            "server_id": "id-b"
+          }
+        },
+        {
+          "name": "app-y",
+          "info": {
+            "server_id": "id-local"
+          }
+        }
+      ],
+      "resultado": {
+        "erro_400": "ainda há apps neste servidor: app-x. Remova-os antes",
+        "gravado": []
+      }
+    }
+  ]
+}
