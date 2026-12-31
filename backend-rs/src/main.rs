@@ -53,6 +53,7 @@ mod publish;
 mod shortcuts;
 mod system;
 mod host_servicos;
+mod komodo_cliente;
 use host_servicos as rotas_host_servicos;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
