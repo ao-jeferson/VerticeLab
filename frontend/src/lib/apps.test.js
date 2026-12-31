@@ -89,3 +89,9 @@ test('sortByOrder põe os apps da ordem salva primeiro e mantém o resto na orde
   assert.deepEqual(sortByOrder(apps, ['c', 'a']).map((x) => x.key), ['c', 'a', 'b']);
   assert.deepEqual(sortByOrder(apps, []).map((x) => x.key), ['a', 'b', 'c']);
 });
+
+test('descrição do app vem do container que tiver fonte', () => {
+  const [app] = buildApps([c('wiki-db', { project: 'wiki' }), c('wiki', { description: 'Wiki pessoal', description_source: 'catalog' })]);
+  assert.equal(app.description, 'Wiki pessoal');
+  assert.equal(app.description_source, 'catalog');
+});

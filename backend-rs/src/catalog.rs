@@ -302,6 +302,14 @@ impl Catalog {
         mapa
     }
 
+    /// Descrição de cada app do catálogo, para o detalhe do container ([C10]).
+    pub fn descricoes(&self) -> HashMap<String, String> {
+        self.apps.iter().filter_map(|a| {
+            let d = texto_do(a, "description");
+            (!d.is_empty()).then(|| (id_de(a).to_string(), d.to_string()))
+        }).collect()
+    }
+
     /// Porta HTTPS própria de cada app conferido (_app_details(...).get("https_port") em app/main.py).
     pub fn portas_https(&self) -> HashMap<String, u64> {
         self.apps

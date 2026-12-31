@@ -42,6 +42,7 @@ import compose_check
 import compose_images
 import app_control
 import app_diagnosis
+import app_description
 import app_icons
 import catalog
 import cloudflare_api
@@ -918,6 +919,12 @@ def _build_containers():
         client = docker.from_env()
         containers = client.containers.list(all=True)
         icon_ids, icon_images = ICON_IDS, app_icons.by_image(_all_app_details())
+        manual = app_description.load_manual()
+        def described(c):
+            icon = app_icons.icon_id(c.name, c.attrs["Config"]["Image"], icon_ids, icon_images)
+            catalog_text = (_known_app(icon).get("description") or _known_app(c.name.lower()).get("description")
+                            or _known_app(c.labels.get("com.docker.compose.project", "")).get("description") or "")
+            return icon, app_description.resolve(catalog_text, c.labels, manual.get(c.name, ""))
         return {
             "containers": [
                 {
@@ -929,7 +936,8 @@ def _build_containers():
                     "url": _extract_container_url(c),
                     "port": _direct_port(c)[1],
                     "health": app_control.health(c.attrs),
-                    "icon": app_icons.icon_id(c.name, c.attrs["Config"]["Image"], icon_ids, icon_images),
+                    "icon": described(c)[0],
+                    **described(c)[1],
                     "finished": app_control.finished(c.attrs, c.status),
                     "service": c.labels.get("com.docker.compose.service", ""),
                 }
@@ -945,6 +953,20 @@ def _build_containers():
 def get_containers():
     # Lista do Docker: 5 s (o painel atualiza com frequência); ações invalidam o cache.
     return _cached_sync("containers", 5, _build_containers)
+
+
+class ContainerDescriptionRequest(BaseModel):
+    description: str = Field(default="", max_length=app_description.MAX)
+
+
+@app.put("/api/containers/{name}/description")
+def put_container_description(request: Request, name: str, req: ContainerDescriptionRequest):
+    """Descrição manual do que o app faz; vazia apaga e volta à fonte automática."""
+    actor = _require_admin(request)
+    app_description.save_manual(name, req.description)
+    _invalidate("containers")
+    _log_activity("container", f"Descrição de {name} atualizada ({actor['username']})")
+    return {"status": "ok", "name": name, "description": req.description.strip()[:app_description.MAX]}
 
 
 ROUTES_HEALTH_CACHE: dict[str, tuple[float, dict]] = {}
