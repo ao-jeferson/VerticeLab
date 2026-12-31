@@ -1,0 +1,192 @@
+//! Glue de /address (app/main.py::app_public_address e _check_address): lê o Traefik, o container pelo socket
+//! e o modo de exposição, e passa tudo para a decisão já provada (app_alcance::decisao).
+//! A rota não entra no roteador ainda; a prova usa servidores HTTP locais e o socket Docker falso.
+
+use crate::app_alcance::{alcance_do_host, decisao, problema_do_container, Entradas};
+use crate::host_servicos::get_bruto;
+use serde_json::Value;
+use std::collections::HashMap;
+use std::time::Duration;
+
+const LIMITE: Duration = Duration::from_secs(3);
+
+/// Rotas do Traefik (GET /api/http/routers). None se não respondeu ou a resposta não é lista.
+pub async fn roteadores(cliente: &reqwest::Client, traefik_url: &str) -> Option<Vec<Value>> {
+    let r = cliente.get(format!("{traefik_url}/api/http/routers")).timeout(LIMITE).send().await.ok()?;
+    if !r.status().is_success() {
+        return None;
+    }
+    let corpo: Value = r.json().await.ok()?;
+    corpo.as_array().cloned()
+}
+
+/// Problema do container, lido pelo socket. Sem socket, "" (como DockerException no Python).
+pub async fn problema_pelo_socket(nome: &str) -> String {
+    match get_bruto(&format!("/containers/{nome}/json")).await {
+        Ok(bruto) => match serde_json::from_slice::<Value>(&bruto) {
+            Ok(attrs) => problema_do_container(Some(&attrs)),
+            Err(_) => String::new(),
+        },
+        // get_bruto põe o status na mensagem: 404 é container que não existe (NotFound no Python).
+        Err(e) if e.contains(" 404") => problema_do_container(None),
+        Err(_) => String::new(),
+    }
+}
+
+/// Modo de exposição direto (DNS apontando para este servidor). Sem configuração lida, não é direto.
+pub fn exposicao_direta(cfg: Option<&HashMap<String, String>>) -> bool {
+    cfg.and_then(|c| c.get("exposure")).map(String::as_str) == Some("direct")
+}
+
+/// Endereço do app: lê o Traefik e o container, classifica o alcance e decide a resposta de /address.
+/// `base_host` é https://host em produção; nos testes, o servidor local.
+pub async fn checa(
+    nome: &str,
+    host: &str,
+    cfg: Option<&HashMap<String, String>>,
+    cliente_traefik: &reqwest::Client,
+    traefik_url: &str,
+    cliente_host: &reqwest::Client,
+    base_host: &str,
+    boot_id: &str,
+) -> Value {
+    let rotas = roteadores(cliente_traefik, traefik_url).await;
+    // Como no Python: o container só é lido quando a rota falha, ou quando o Traefik não respondeu.
+    let precisa_do_container = match &rotas {
+        None => true,
+        Some(r) => crate::app_endereco::problema_de_rota(r, host).is_some(),
+    };
+    let problema_container = if precisa_do_container { problema_pelo_socket(nome).await } else { String::new() };
+    let alcance = alcance_do_host(cliente_host, base_host, boot_id).await;
+    let codigo_final = if alcance == "here" {
+        Some(match cliente_host.get(format!("{base_host}/")).timeout(LIMITE).send().await {
+            Ok(r) => r.status().as_u16(),
+            Err(_) => 504,
+        })
+    } else {
+        None
+    };
+    decisao(&Entradas {
+        host,
+        roteadores: rotas.as_deref(),
+        problema_container: &problema_container,
+        alcance,
+        direto: exposicao_direta(cfg),
+        codigo_final,
+    })
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use serde_json::json;
+
+    type Mapa = HashMap<String, (u16, String)>;
+
+    /// Servidor HTTP local: responde pelo caminho pedido, ou 404.
+    async fn servidor(mapa: Mapa) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let ouvinte = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", ouvinte.local_addr().unwrap());
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut s, _)) = ouvinte.accept().await else { break };
+                let mapa = mapa.clone();
+                tokio::spawn(async move {
+                    let mut buf = [0u8; 2048];
+                    let n = s.read(&mut buf).await.unwrap_or(0);
+                    let caminho = String::from_utf8_lossy(&buf[..n]).split_whitespace().nth(1).unwrap_or("").to_string();
+                    let (status, corpo) = mapa.get(&caminho).cloned().unwrap_or((404, String::new()));
+                    let resposta = format!("HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{corpo}", corpo.len());
+                    let _ = s.write_all(resposta.as_bytes()).await;
+                });
+            }
+        });
+        base
+    }
+
+    /// Socket Docker falso: responde o caminho pedido, ou 404. Devolve o caminho do socket.
+    fn socket_docker(mapa: Mapa) -> std::path::PathBuf {
+        use std::io::{Read, Write};
+        let agora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let caminho = std::env::temp_dir().join(format!("vl-endereco-{}-{agora}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&caminho);
+        let ouvinte = std::os::unix::net::UnixListener::bind(&caminho).unwrap();
+        std::thread::spawn(move || {
+            for fluxo in ouvinte.incoming() {
+                let Ok(mut s) = fluxo else { continue };
+                let mut buf = [0u8; 2048];
+                let n = s.read(&mut buf).unwrap_or(0);
+                let alvo = String::from_utf8_lossy(&buf[..n]).split_whitespace().nth(1).unwrap_or("").to_string();
+                let (status, corpo) = mapa.get(&alvo).cloned().unwrap_or((404, String::new()));
+                let resposta = format!("HTTP/1.0 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{corpo}", corpo.len());
+                let _ = s.write_all(resposta.as_bytes());
+            }
+        });
+        caminho
+    }
+
+    fn container_no_ar() -> String {
+        json!({"State": {"Status": "running", "Health": {"Status": "healthy"}}, "NetworkSettings": {"Networks": {"proxy": {}}}}).to_string()
+    }
+
+    fn rota_ativa(host: &str) -> String {
+        json!([{"provider": "docker", "name": "meuapp@docker", "rule": format!("Host(`{host}`)"), "status": "enabled", "middlewares": []}]).to_string()
+    }
+
+    #[tokio::test]
+    async fn roteadores_le_o_traefik_e_recusa_erro() {
+        let cliente = reqwest::Client::new();
+        let base = servidor(HashMap::from([("/api/http/routers".to_string(), (200, rota_ativa("app.exemplo.com")))])).await;
+        assert_eq!(roteadores(&cliente, &base).await.unwrap().len(), 1);
+        let base = servidor(HashMap::from([("/api/http/routers".to_string(), (500, "erro".to_string()))])).await;
+        assert!(roteadores(&cliente, &base).await.is_none());
+    }
+
+    #[tokio::test]
+    async fn container_pelo_socket_e_checa_o_endereco_ponta_a_ponta() {
+        let _trava = crate::host_servicos::TRAVA_DOCKER_HOST.lock().unwrap_or_else(|p| p.into_inner());
+        let socket = socket_docker(HashMap::from([
+            ("/containers/meuapp/json".to_string(), (200, container_no_ar())),
+        ]));
+        // SAFETY: a trava acima; só os testes com DOCKER_HOST usam essa variável.
+        unsafe { std::env::set_var("DOCKER_HOST", format!("unix://{}", socket.display())) };
+        assert_eq!(problema_pelo_socket("meuapp").await, "");
+        assert_eq!(problema_pelo_socket("outro").await, "O container do app não foi encontrado.");
+
+        let cliente = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+        let boot = "boot-rota";
+        let prova = json!({"boot_id": boot}).to_string();
+        let base = servidor(HashMap::from([
+            ("/api/http/routers".to_string(), (200, rota_ativa("app.exemplo.com"))),
+            ("/.well-known/verticelab".to_string(), (200, prova.clone())),
+            ("/".to_string(), (200, String::new())),
+        ]))
+        .await;
+        // No ar, rota ativa e app respondendo 200: ok.
+        let r = checa("meuapp", "app.exemplo.com", None, &cliente, &base, &cliente, &base, boot).await;
+        assert_eq!(r["state"], "ok");
+        assert_eq!(r["message"], "");
+
+        // Sem rota no Traefik: wrong, com a frase da rota e nada do container (ele está no ar).
+        let base = servidor(HashMap::from([
+            ("/api/http/routers".to_string(), (200, "[]".to_string())),
+            ("/.well-known/verticelab".to_string(), (200, prova.clone())),
+        ]))
+        .await;
+        let r = checa("meuapp", "app.exemplo.com", None, &cliente, &base, &cliente, &base, boot).await;
+        assert_eq!(r["state"], "wrong");
+        assert_eq!(r["message"], "O Traefik ainda não tem a rota deste app.");
+
+        // Traefik fora do ar: wrong com a frase do Traefik; exposição direta vem da configuração.
+        let base = servidor(HashMap::from([("/api/http/routers".to_string(), (500, "x".to_string()))])).await;
+        let mut cfg = HashMap::new();
+        cfg.insert("exposure".to_string(), "direct".to_string());
+        let r = checa("meuapp", "app.exemplo.com", Some(&cfg), &cliente, &base, &cliente, &base, boot).await;
+        assert_eq!(r["state"], "wrong");
+        assert_eq!(r["message"], "O Traefik deste servidor não responde.");
+        assert!(exposicao_direta(Some(&cfg)));
+        assert!(!exposicao_direta(None));
+        let _ = std::fs::remove_file(&socket);
+    }
+}
