@@ -335,7 +335,41 @@ def dupes(req: dict, body) -> tuple:
     return {"groups": groups[:MAX_GROUPS], "total": len(groups), "wasted": wasted, "partial": partial}, None
 
 
+def details(req: dict, body) -> tuple:
+    """Metadados de um item sem seguir link. Pasta: contagem imediata; arquivo: tipo pelo conteúdo quando dá."""
+    parent, name = open_dir(req["parts"][:-1]), req["parts"][-1]
+    info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    out = {"kind": kind_of(info.st_mode), "size": info.st_size, "mtime": int(info.st_mtime),
+           "ctime": int(info.st_ctime), "atime": int(info.st_atime), "mode": oct(stat.S_IMODE(info.st_mode)),
+           "uid": info.st_uid, "gid": info.st_gid, "links": info.st_nlink, "inode": info.st_ino}
+    if stat.S_ISDIR(info.st_mode):
+        fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+        count = 0
+        with os.scandir(fd) as items:
+            for _ in items:
+                count += 1
+                if count >= MAX_ENTRIES:
+                    break
+        out["entries"] = count
+        out["entries_partial"] = count >= MAX_ENTRIES
+    elif stat.S_ISREG(info.st_mode):
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+        head = os.read(fd, 512)
+        out["binary"] = b"\0" in head
+    return out, None
+
+
+def hash_file(req: dict, body) -> tuple:
+    fd = open_file(req["parts"], os.O_RDONLY)
+    sha = hashlib.sha256()
+    total = 0
+    while chunk := os.read(fd, CHUNK):
+        sha.update(chunk); total += len(chunk)
+    return {"sha256": sha.hexdigest(), "bytes": total}, None
+
+
 ACTIONS = {
+    "details": details, "hash": hash_file,
     "dupes": dupes,
     "size": tree_size,
     "list": list_dir, "read": read, "write": write, "create": create,
