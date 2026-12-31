@@ -297,7 +297,7 @@ def confere_put_widget(python, rust, nome, metodo_caminho, corpo_ok, corpo_ruim,
             diffs.append(f"estado {est_py} != {est_rs}")
         ruim_py = python.pede(metodo_caminho(wid_py), "PUT", corpo_ruim)
         ruim_rs = rust.pede(metodo_caminho(wid_rs), "PUT", corpo_ruim, cab)
-        if ruim_py != ruim_rs:
+        if not mesmo_json(ruim_py, ruim_rs):
             diffs.append(f"erro {ruim_py} != {ruim_rs}")
         s_py, _ = Cliente(python.base).pede(metodo_caminho(wid_py), "PUT", corpo_ok)
         s_rs, _ = Cliente(rust.base).pede(metodo_caminho(wid_rs), "PUT", corpo_ok, cab)
@@ -337,7 +337,7 @@ def confere_ordem_widgets(python, rust):
             diffs.append(f"ordem {ordem_py} != {ordem_rs}")
         ruim = rust.pede("/api/widgets/order", "PUT", {"ids": ["naoexiste"]}, cab)
         ruim_py = python.pede("/api/widgets/order", "PUT", {"ids": ["naoexiste"]})
-        if ruim != ruim_py:
+        if not mesmo_json(ruim_py, ruim):
             diffs.append(f"erro {ruim_py} != {ruim}")
     finally:
         for wid in criados:
@@ -436,7 +436,7 @@ def confere_grupos(python, rust):
                 diffs.append(f"lista após criar {itens_py} != {itens_rs}")
         ruim_py = python.pede("/api/groups", "POST", {"name": "X!"})
         ruim_rs = rust.pede("/api/groups", "POST", {"name": "X!"}, cab)
-        if ruim_py != ruim_rs:
+        if not mesmo_json(ruim_py, ruim_rs):
             diffs.append(f"erro de nome {ruim_py} != {ruim_rs}")
         prot_py = python.pede("/api/groups", "POST", {"name": "paridade-prot", "containers": ["verticelab-ui"]})
         prot_rs = rust.pede("/api/groups", "POST", {"name": "paridade-prot", "containers": ["verticelab-ui"]}, cab)
@@ -622,7 +622,7 @@ def confere_largura_widget(python, rust):
             diffs.append(f"largura {(st_py, valor_py)} != {(st_rs, valor_rs)}")
         ruim_py = python.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 9})
         ruim_rs = rust.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 9}, cab)
-        if ruim_py != ruim_rs:
+        if not mesmo_json(ruim_py, ruim_rs):
             diffs.append(f"erro de largura {ruim_py} != {ruim_rs}")
         anon = Cliente(python.base)
         s_py, _ = anon.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 2})
