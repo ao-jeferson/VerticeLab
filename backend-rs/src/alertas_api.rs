@@ -2,16 +2,16 @@
 //! Porta de app/main.py (notify_channels, get_alert_settings) e app/notify.public_view / alerts.Settings.
 //! Sem segredo na resposta: token, senha e chaves push saem só como "tem ou não tem".
 
-use crate::{alertas, alertas_config, alertas_estado, err, AppState};
+use crate::{alertas, alertas_config, alertas_estado, auth::SessionUser, err, AppState};
 use axum::{
-    extract::{Query, State},
+    extract::{Extension, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     Json,
 };
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
-use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
+use std::{collections::HashMap, fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
 
 fn dados() -> PathBuf {
     PathBuf::from(std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into()))
@@ -124,9 +124,140 @@ pub async fn historico(State(_st): State<AppState>, Query(q): Query<HistoricoQue
     }
 }
 
+/// Corpo do PUT /api/alerts/settings: só o que vier muda, como AlertSettingsUpdate.
+#[derive(Deserialize)]
+pub struct AjustesBody {
+    pub limits: Option<HashMap<String, i64>>,
+    pub enabled: Option<HashMap<String, bool>>,
+    pub quiet: Option<Map<String, Value>>,
+    pub wait_minutes: Option<i64>,
+    pub repeat_hours: Option<i64>,
+}
+
+/// Mesma regra de alerts._validate: a primeira falha ganha, com a mesma mensagem.
+pub fn valida_ajustes(v: &mut Value) -> Result<(), String> {
+    for (tipo, (baixo, alto)) in [("disk", (50, 99)), ("memory", (50, 99)), ("temp", (40, 110))] {
+        let limite = v["limits"][tipo].as_i64().unwrap_or(i64::MIN);
+        if !(baixo..=alto).contains(&limite) {
+            return Err(format!("O limite precisa ficar entre {baixo} e {alto}."));
+        }
+    }
+    let espera = v["wait_minutes"].as_i64().unwrap_or(-1);
+    if !(0..=60).contains(&espera) {
+        return Err("A espera vai de 0 a 60 minutos.".into());
+    }
+    let repete = v["repeat_hours"].as_i64().unwrap_or(-1);
+    if !(0..=168).contains(&repete) {
+        return Err("O intervalo para repetir vai de 0 a 168 horas.".into());
+    }
+    let fuso_ok = v["quiet"]["timezone"].as_str().and_then(|t| t.parse::<chrono_tz::Tz>().ok()).is_some();
+    let mut horarios = Vec::new();
+    for borda in ["start", "end"] {
+        match v["quiet"][borda].as_str().and_then(hora_normal) {
+            Some(h) => horarios.push(h),
+            None => return Err("Horário de silêncio inválido.".into()),
+        }
+    }
+    if !fuso_ok {
+        return Err("Horário de silêncio inválido.".into());
+    }
+    v["quiet"]["start"] = json!(horarios[0]);
+    v["quiet"]["end"] = json!(horarios[1]);
+    if v["quiet"]["enabled"].as_bool().unwrap_or(false) && horarios[0] == horarios[1] {
+        return Err("O início e o fim do silêncio precisam ser diferentes.".into());
+    }
+    Ok(())
+}
+
+/// "H:M" ou "HH:MM" de 00:00 a 23:59, devolvido como HH:MM (o que strptime+strftime fazem no Python).
+fn hora_normal(texto: &str) -> Option<String> {
+    let (h, m) = texto.split_once(':')?;
+    let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
+    if h > 23 || m > 59 || h.to_string().len() > 2 || m.to_string().len() > 2 {
+        return None;
+    }
+    Some(format!("{h:02}:{m:02}"))
+}
+
+/// Aplica o corpo sobre os ajustes atuais: muda só o que veio, valida e grava alerts.json.
+pub fn aplica(atual: &Value, corpo: &AjustesBody) -> Result<Value, String> {
+    let mut v = atual.clone();
+    if let Some(l) = &corpo.limits {
+        for (k, x) in l {
+            v["limits"][k] = json!(x);
+        }
+    }
+    if let Some(e) = &corpo.enabled {
+        for (k, x) in e {
+            v["enabled"][k] = json!(x);
+        }
+    }
+    if let Some(q) = &corpo.quiet {
+        for (k, x) in q {
+            v["quiet"][k] = x.clone();
+        }
+    }
+    if let Some(w) = corpo.wait_minutes {
+        v["wait_minutes"] = json!(w);
+    }
+    if let Some(r) = corpo.repeat_hours {
+        v["repeat_hours"] = json!(r);
+    }
+    valida_ajustes(&mut v)?;
+    Ok(v)
+}
+
+fn grava(arquivo: &std::path::Path, valores: &Value) -> Result<(), String> {
+    if let Some(dir) = arquivo.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = arquivo.with_extension("tmp");
+    fs::write(&tmp, serde_json::to_string_pretty(valores).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
+    fs::rename(&tmp, arquivo).map_err(|e| e.to_string())
+}
+
+pub async fn atualiza_ajustes(
+    State(_st): State<AppState>,
+    Extension(user): Extension<SessionUser>,
+    Json(corpo): Json<AjustesBody>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    let arquivo = dados().join("alerts.json");
+    let texto = match le_opcional(&arquivo) {
+        Ok(t) => t,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let atual = alertas_config::ajustes(texto.as_deref());
+    let novo = match aplica(&atual, &corpo) {
+        Ok(v) => v,
+        Err(m) => return err(StatusCode::BAD_REQUEST, m),
+    };
+    if let Err(m) = grava(&arquivo, &novo) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, m);
+    }
+    Json(ajustes_visao(&novo, agora())).into_response()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn valida_limite_e_horario_como_o_python() {
+        let base = alertas_config::ajustes(None);
+        let mut v = aplica(&base, &AjustesBody { limits: Some([("disk".into(), 40)].into()), enabled: None,
+            quiet: None, wait_minutes: None, repeat_hours: None }).err().unwrap().to_string();
+        assert_eq!(v, "O limite precisa ficar entre 50 e 99.");
+        v = aplica(&base, &AjustesBody { limits: None, enabled: None, quiet: None,
+            wait_minutes: Some(61), repeat_hours: None }).err().unwrap();
+        assert_eq!(v, "A espera vai de 0 a 60 minutos.");
+        let ok = aplica(&base, &AjustesBody { limits: None, enabled: None,
+            quiet: Some(json!({"start": "7:05"}).as_object().unwrap().clone()), wait_minutes: None, repeat_hours: None }).unwrap();
+        assert_eq!(ok["quiet"]["start"], "07:05");
+    }
 
     #[test]
     fn canais_publicos_nao_vaza_segredo() {

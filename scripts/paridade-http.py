@@ -202,6 +202,51 @@ def semeia_widgets(python):
     return caminhos, list(ids.values())
 
 
+def confere_ajustes(python, rust):
+    """[R5] PUT /api/alerts/settings pelos dois lados, pelo estado final.
+
+    Muda a espera para outro valor, confere 200 e a mudança real no arquivo,
+    e confere também um valor fora da faixa (400 com a mesma mensagem). Depois
+    de cada lado, o Python devolve o valor original. Retorna (igual, detalhe).
+    """
+    caminho = "/api/alerts/settings"
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    _, texto = python.pede(caminho)
+    original = json.loads(texto)["wait_minutes"]
+    novo = 4 if original != 4 else 5
+    diffs = []
+
+    def lado(cliente, corpo, cabecalhos=None):
+        st, txt = cliente.pede(caminho, "PUT", corpo, cabecalhos)
+        _, lista = python.pede(caminho)
+        estado = json.loads(lista)
+        python.pede(caminho, "PUT", {"wait_minutes": original})
+        return st, txt, estado
+
+    bom = {"wait_minutes": novo}
+    st_py, txt_py, est_py = lado(python, bom)
+    st_rs, txt_rs, est_rs = lado(rust, bom, cab)
+    if st_py != 200 or st_rs != 200:
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if est_py["wait_minutes"] != novo or est_rs["wait_minutes"] != novo:
+        diffs.append("a mudança não chegou ao arquivo")
+    if mascara(json.loads(txt_py)) != mascara(json.loads(txt_rs)):
+        diffs.append("resposta diferente")
+    if est_py != est_rs:
+        diffs.append("estado final diferente")
+
+    ruim = {"wait_minutes": 61}
+    st_py, txt_py, est_py = lado(python, ruim)
+    st_rs, txt_rs, est_rs = lado(rust, ruim, cab)
+    if st_py != st_rs:
+        diffs.append(f"status fora da faixa {st_py} no Python, {st_rs} no Rust")
+    if json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append("mensagem fora da faixa diferente")
+    if est_py["wait_minutes"] != original or est_rs["wait_minutes"] != original:
+        diffs.append("valor inválido mudou o arquivo")
+    return not diffs, "; ".join(diffs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -227,6 +272,9 @@ def main():
 
     caminhos_widgets, ids_semeados = semeia_widgets(python)
     falhou = caminhos_widgets is None
+    igual_ajustes, detalhe_ajustes = confere_ajustes(python, rust)
+    print(f"{'ok  ' if igual_ajustes else 'FALHA'} PUT /api/alerts/settings" + ("" if igual_ajustes else f" — {detalhe_ajustes}"))
+    falhou = falhou or not igual_ajustes
     for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:
