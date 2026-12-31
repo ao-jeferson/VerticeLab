@@ -154,6 +154,17 @@ pub fn corpo_http(bruto: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// Chama GET /system/df com type=image e type=build-cache direto no socket, como o Python faz pelo SDK.
+/// GET genérico pelo socket do Docker; devolve o corpo (com chunked já tratado).
+pub async fn get_bruto(caminho: &str) -> Result<Vec<u8>, String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut socket = tokio::net::UnixStream::connect(caminho_socket()).await.map_err(|e| format!("socket: {e}"))?;
+    let pedido = format!("GET {caminho} HTTP/1.0\r\nHost: docker\r\n\r\n");
+    socket.write_all(pedido.as_bytes()).await.map_err(|e| format!("envio: {e}"))?;
+    let mut bruto = Vec::new();
+    socket.read_to_end(&mut bruto).await.map_err(|e| format!("leitura: {e}"))?;
+    corpo_http(&bruto)
+}
+
 /// Lista de containers (todos) pelo socket, igual a docker.containers(all=True) do Python.
 pub async fn containers_docker() -> Result<Value, String> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};

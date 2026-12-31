@@ -70,6 +70,7 @@ mod cloudflare_status;
 mod setup_config_leitura;
 mod dns_status;
 mod tunel_motivo;
+mod tunel_estado;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;
@@ -206,6 +207,7 @@ async fn main() {
         .route("/api/host/certificados-portas", get(host_certificados_portas))
         .route("/api/cloudflare", get(cloudflare_status_rota))
         .route("/api/dns/status", get(dns_status_rota))
+        .route("/api/setup/tunnel", get(setup_tunnel_rota))
         .route("/api/servidores", get(komodo_rotas::servidores))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
@@ -675,6 +677,30 @@ async fn cloudflare_status_rota() -> Response {
 /// GET /api/dns/status do Python: status do AdGuard ou Pi-hole pela URL do ambiente. Pendente até o CI provar.
 async fn dns_status_rota() -> Response {
     Json(dns_status::consulta().await).into_response()
+}
+
+/// GET /api/setup/tunnel do Python: estado da conexão com a Cloudflare. Docker sem resposta: 503.
+async fn setup_tunnel_rota() -> Response {
+    let lista = match rotas_host_servicos::containers_docker().await {
+        Ok(l) => l,
+        Err(_) => return err(StatusCode::SERVICE_UNAVAILABLE, "O Docker não respondeu."),
+    };
+    let id = lista
+        .as_array()
+        .and_then(|a| a.iter().find(|c| c["Names"].as_array().is_some_and(|n| n.iter().any(|x| x.as_str() == Some(&format!("/{}", tunel_estado::CONTAINER))))))
+        .and_then(|c| c["Id"].as_str().map(String::from))
+        .unwrap_or_default();
+    let logs = async {
+        if id.is_empty() {
+            Ok(Vec::new())
+        } else {
+            tunel_estado::logs_do_socket(&id).await
+        }
+    };
+    match tunel_estado::resposta(&lista, logs).await {
+        Ok(r) => Json(r).into_response(),
+        Err(_) => err(StatusCode::SERVICE_UNAVAILABLE, "O Docker não respondeu."),
+    }
 }
 
 /// GET /api/host/tuning do Python: sugestões de ajuste. Sem Docker, as órfãs ficam de fora (como no Python).

@@ -460,3 +460,62 @@ with open(destino_tunel, "w", encoding="utf-8") as f:
     json.dump({"casos": tunel_saida}, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"fixture gravada: {destino_tunel}")
+
+
+# --- Estado do túnel (GET /api/setup/tunnel): infra_apply.tunnel_state com Docker e métricas falsos ---
+
+_CF_NOME = _ia.CLOUDFLARED_CONTAINER
+
+
+class _ContainerFalso:
+    def __init__(self, status, logs):
+        self.status = status
+        self._logs = logs.encode()
+
+    def logs(self, tail=200):
+        return self._logs
+
+
+class _ContainersFalsos:
+    def __init__(self, c):
+        self._c = c
+
+    def get(self, nome):
+        if self._c is None or nome != _CF_NOME:
+            raise docker.errors.NotFound("não instalado (falso)")
+        return self._c
+
+
+class _DockerFalso:
+    def __init__(self, c):
+        self.containers = _ContainersFalsos(c)
+
+
+ESTADO_CASOS = [
+    {"nome": "cloudflared não instalado", "container": None, "conexoes": 0},
+    {"nome": "rodando com conexões", "container": ("running", "Registered tunnel connection"), "conexoes": 4},
+    {"nome": "rodando sem conexão e token recusado", "container": ("running", "Unauthorized: token is not valid"), "conexoes": 0},
+    {"nome": "parado com falha de rede", "container": ("exited", "Could not lookup srv record"), "conexoes": 0},
+    {"nome": "rodando, ainda conectando", "container": ("running", "starting tunnel"), "conexoes": 0},
+]
+
+
+def _estado_de(caso):
+    original_docker = _ia.docker.from_env
+    original_conn = _ia._tunnel_connections
+    c = None if caso["container"] is None else _ContainerFalso(*caso["container"])
+    _ia.docker.from_env = lambda **_: _DockerFalso(c)
+    _ia._tunnel_connections = lambda: caso["conexoes"]
+    try:
+        return _ia.tunnel_state()
+    finally:
+        _ia.docker.from_env = original_docker
+        _ia._tunnel_connections = original_conn
+
+
+estado_saida = [{**c, "resultado": _estado_de(c)} for c in ESTADO_CASOS]
+destino_estado = os.path.join(RAIZ, "tests", "fixtures", "tunel_estado_casos.json")
+with open(destino_estado, "w", encoding="utf-8") as f:
+    json.dump({"casos": estado_saida}, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_estado}")
