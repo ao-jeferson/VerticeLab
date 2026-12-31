@@ -81,3 +81,22 @@ pub fn diagnose(logs: &str, status: &str) -> Vec<Value> {
     achados.truncate(3);
     achados
 }
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    // Casos gerados pelo app/app_problems.py (diagnose) com os mesmos logs e estados.
+    #[test]
+    fn diagnostico_bate_com_o_python() {
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/app_problemas_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for caso in f["casos"].as_array().unwrap() {
+            let obtido = json!(diagnose(caso["logs"].as_str().unwrap(), caso["status"].as_str().unwrap()));
+            if obtido != caso["resultado"] {
+                falhas.push(format!("{}: obtido {obtido} / esperado {}", caso["titulo"], caso["resultado"]));
+            }
+        }
+        assert!(falhas.is_empty(), "diagnóstico diferente do Python:\n{}", falhas.join("\n"));
+    }
+}

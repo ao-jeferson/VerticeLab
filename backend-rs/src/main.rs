@@ -1015,6 +1015,16 @@ async fn app_options_rota(State(st): State<AppState>, Path(nome): Path<String>) 
 }
 
 /// GET /api/apps/{nome}/diagnostico (admin): por que o app parou, pelo fim do log. Só lê o Docker. Ver app_problemas.rs.
+/// Erro não tratado no FastAPI: 500 com corpo de texto puro "Internal Server Error", sem JSON.
+fn erro_interno_fastapi() -> Response {
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        [(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        "Internal Server Error",
+    )
+        .into_response()
+}
+
 async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome): Path<String>) -> Response {
     if !user.is_admin {
         return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
@@ -1028,10 +1038,10 @@ async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome
         return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
     }
     let Ok(bruto) = host_servicos::get_bruto(&format!("/containers/{nome}/json")).await else {
-        return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error");
+        return erro_interno_fastapi();
     };
     let Ok(info) = serde_json::from_slice::<Value>(&bruto) else {
-        return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error");
+        return erro_interno_fastapi();
     };
     if info.get("message").is_some() && info.get("State").is_none() {
         return Json(json!({"status": "missing", "problemas": []})).into_response();
@@ -1039,7 +1049,7 @@ async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome
     let status = info["State"]["Status"].as_str().unwrap_or("").to_string();
     let logs = match host_servicos::get_bruto(&format!("/containers/{nome}/logs?stdout=1&stderr=1&tail=300")).await {
         Ok(quadros) => tunel_estado::logs_sem_quadros(&quadros),
-        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error"),
+        Err(_) => return erro_interno_fastapi(),
     };
     Json(json!({"status": status, "problemas": app_problemas::diagnose(&logs, &status)})).into_response()
 }

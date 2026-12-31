@@ -1,0 +1,124 @@
+{
+  "casos": [
+    {
+      "titulo": "permissão no log",
+      "logs": "PermissionError: [Errno 13] Permission denied: '/data/x'",
+      "status": "running",
+      "resultado": [
+        {
+          "id": "permissao",
+          "titulo": "O app não consegue gravar numa pasta de dados",
+          "explicacao": "A pasta de dados pertence ao root ou a outro usuário, e o app roda com um usuário que não pode escrever nela.",
+          "passos": [
+            {
+              "onde": "recriar",
+              "texto": "Clique em Recriar. O painel entrega as pastas de dados ao usuário da imagem antes de subir o app de novo."
+            },
+            {
+              "onde": "yaml",
+              "texto": "Se o erro continuar, confira na aba YAML se a pasta montada é a que o app usa e se ela não está com :ro."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "porta ocupada e imagem",
+      "logs": "Bind for 0.0.0.0:8080 failed: port is already allocated\nmanifest unknown",
+      "status": "exited",
+      "resultado": [
+        {
+          "id": "porta",
+          "titulo": "A porta do servidor já está em uso",
+          "explicacao": "Outro app ou serviço já usa a porta publicada.",
+          "passos": [
+            {
+              "onde": "formulario",
+              "texto": "Na aba Formulário, escolha outra porta em Porta no servidor e publique de novo."
+            }
+          ]
+        },
+        {
+          "id": "imagem",
+          "titulo": "A imagem não foi encontrada no registro",
+          "explicacao": "O nome ou a tag da imagem está errado, ou a imagem é privada.",
+          "passos": [
+            {
+              "onde": "formulario",
+              "texto": "Corrija o campo Imagem Docker na aba Formulário."
+            },
+            {
+              "onde": "yaml",
+              "texto": "Ou corrija a linha image: na aba YAML."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "app parado sem padrão",
+      "logs": "algo estranho\nfim",
+      "status": "exited",
+      "resultado": [
+        {
+          "id": "desconhecido",
+          "titulo": "Causa não identificada",
+          "explicacao": "O app parou e o log não mostra um erro conhecido.",
+          "passos": [
+            {
+              "onde": "logs",
+              "texto": "Veja o fim do log na aba Logs. A última linha costuma dizer o motivo."
+            },
+            {
+              "onde": "yaml",
+              "texto": "Se for preciso mudar o arquivo, edite a aba YAML na Loja, publique de novo e clique em Recriar."
+            },
+            {
+              "onde": "recriar",
+              "texto": "Ou clique em Recriar para subir o app de novo com o arquivo atual, depois de corrigir a causa."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "app rodando sem padrão",
+      "logs": "tudo certo",
+      "status": "running",
+      "resultado": []
+    },
+    {
+      "titulo": "senha e memória",
+      "logs": "FATAL: password authentication failed\nOOMKilled",
+      "status": "dead",
+      "resultado": [
+        {
+          "id": "senha",
+          "titulo": "O app não entrou no banco ou no serviço com a senha",
+          "explicacao": "A senha que o app recebe não confere com a do banco. O banco guarda a senha da primeira instalação: trocar a variável depois não troca a senha dentro dele.",
+          "passos": [
+            {
+              "onde": "formulario",
+              "texto": "Confira a senha em Variáveis, na aba Formulário, e o nome do servidor do banco na documentação do app."
+            }
+          ]
+        },
+        {
+          "id": "memoria",
+          "titulo": "O app foi encerrado por falta de memória",
+          "explicacao": "O sistema encerrou o processo porque ele usou mais memória do que o servidor tinha livre.",
+          "passos": [
+            {
+              "onde": "yaml",
+              "texto": "Na aba YAML, reduza o uso do app (configurações dele) ou limite a memória com deploy.resources."
+            },
+            {
+              "onde": "recriar",
+              "texto": "Libere memória no servidor, depois clique em Recriar."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
