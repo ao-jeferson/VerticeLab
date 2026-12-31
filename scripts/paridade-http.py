@@ -37,6 +37,8 @@ EXIGIDAS = [
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
 OBSERVADAS = [
     "/api/system",
+    # Proteções do app pelo compose do clone de teste: relata sem reprovar até o CI provar a paridade.
+    "/api/apps/meuapp/protection",
     "/api/host/release-notes",
 ]
 

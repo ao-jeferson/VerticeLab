@@ -81,7 +81,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/apps` | List Apps | Python |
 | POST | `/api/apps/{app_id}/geoblock` | Toggle Geoblock | Python |
-| GET | `/api/apps/{app_id}/protection` | App Protection State | Python |
+| GET | `/api/apps/{app_id}/protection` | App Protection State | Python (Rust port pending parity) |
 | POST | `/api/apps/{app_id}/protection` | Set App Protection | Python |
 | POST | `/api/apps/{app_id}/ratelimit` | Toggle Ratelimit | Python |
 | GET | `/api/apps/{app_id}/route` | App Route State | Python |

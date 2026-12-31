@@ -181,6 +181,7 @@ async fn main() {
         .route("/api/host/volumes", get(host_volumes_view))
         .route("/api/disks/smart", get(disks_smart))
         .route("/api/containers/:name/logs", get(container_logs))
+        .route("/api/apps/:name/protection", get(app_protection_read))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
@@ -630,6 +631,32 @@ async fn authelia_present() -> Option<bool> {
     match docker::connect() {
         Ok(d) => docker::creates_authelia(&d).await,
         Err(_) => None,
+    }
+}
+
+/// GET /api/apps/{name}/protection: proteções do app pelo compose do clone, com data_risk (pendente: o Python responde).
+async fn app_protection_read(State(st): State<AppState>, Path(name): Path<String>) -> Response {
+    let valido = !name.is_empty()
+        && name.len() <= 127
+        && name.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    let dir = clone_apps::caminho();
+    if !clone_apps::pronto(&dir) {
+        return err(StatusCode::CONFLICT, "Repositório de apps ainda não configurado.");
+    }
+    let compose = clone_apps::compose_do_app(&dir, &name, "apps");
+    let volumes = protecao_app::volumes_do_app_catalogo(&st.catalog, &name);
+    // _container_exists do Python: qualquer falha conta como "não existe".
+    let em_uso = match docker::connect() {
+        Ok(d) => d.inspect_container(&name, None).await.is_ok(),
+        Err(_) => false,
+    };
+    match protecao_app::resposta(compose.as_deref(), &name, &volumes, em_uso) {
+        Ok(v) => Json(v).into_response(),
+        Err(msg) => err(StatusCode::NOT_FOUND, msg),
     }
 }
 

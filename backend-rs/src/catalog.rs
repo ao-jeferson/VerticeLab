@@ -320,6 +320,11 @@ impl Catalog {
     }
 
     /// Detalhe de um app (formatos, variantes, descrição curada e o que mais o Python devolve).
+    /// Entrada normalizada do catálogo (como CATALOG.get no Python), ou Null se o app não existe.
+    pub fn entrada(&self, id: &str) -> Value {
+        self.apps.iter().find(|a| id_de(a) == id).map(|a| Value::Object(a.clone())).unwrap_or(Value::Null)
+    }
+
     pub fn detail(&self, id: &str, installed: bool) -> Option<Value> {
         let app = self.apps.iter().find(|a| id_de(a) == id)?;
         let mut out = item(app);

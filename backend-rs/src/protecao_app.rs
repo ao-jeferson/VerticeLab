@@ -138,6 +138,35 @@ pub fn read_labels(labels: &[String], app_id: &str) -> Value {
     })
 }
 
+/// Resposta de GET /api/apps/{nome}/protection (app_protection_state no Python).
+/// `compose` None é 404; `volumes` vem do catálogo (volumes_do_app); `em_uso` diz se o container existe.
+pub fn resposta(compose: Option<&str>, app_id: &str, volumes: &Value, em_uso: bool) -> Result<Value, &'static str> {
+    let compose = compose.ok_or("Este app não está no repositório de apps.")?;
+    let mut base = match routed_service(compose, app_id) {
+        Some(labels) => read_labels(&labels, app_id),
+        None => json!({"available": false, "ratelimit": false, "geoblock": false, "countries": "", "direct": false}),
+    };
+    let risco = data_risk(compose, app_id, volumes, em_uso);
+    base["data_risk"] = risco;
+    Ok(base)
+}
+
+/// Volumes do app pelo catálogo (volumes_do_app), lidos da entrada normalizada.
+pub fn volumes_do_app_catalogo(catalogo: &crate::catalog::Catalog, app_id: &str) -> Value {
+    crate::recursos_app::volumes_do_app(&catalogo.entrada(app_id))
+}
+
+/// _version_risk do Python: sem volumes do catálogo não há risco; senão compara montagens publicadas com as do HEAD.
+fn data_risk(compose: &str, app_id: &str, volumes: &Value, em_uso: bool) -> Value {
+    let caminhos: Vec<String> = volumes.as_array().map(|v| v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    if caminhos.is_empty() {
+        return Value::Null;
+    }
+    let atual = crate::dados_risco::montagens(compose, app_id);
+    let destino = atual.clone();
+    crate::dados_risco::version_risk(&caminhos, &atual, &destino, em_uso).unwrap_or(Value::Null)
+}
+
 #[cfg(test)]
 mod paridade_python {
     use super::*;

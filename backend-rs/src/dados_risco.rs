@@ -24,6 +24,14 @@ pub fn version_risk(caminhos: &[String], atual: &[(String, String)], destino: &[
     }
 }
 
+/// Montagens do serviço como pares (destino, origem), na ordem do dicionário do Python.
+pub fn montagens(compose: &str, servico: &str) -> Vec<(String, String)> {
+    service_mounts(compose, servico)
+        .as_object()
+        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect())
+        .unwrap_or_default()
+}
+
 /// Montagens do serviço: destino (sem barra final) -> origem, a partir do YAML do compose (service_mounts).
 pub fn service_mounts(compose: &str, servico: &str) -> Value {
     let Ok(doc) = serde_yaml_ng::from_str::<Value>(compose) else { return json!({}) };
