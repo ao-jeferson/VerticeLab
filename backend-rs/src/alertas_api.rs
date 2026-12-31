@@ -405,7 +405,7 @@ pub async fn testa_canal(
     if !alertas_config::CANAIS.contains(&canal.as_str()) {
         return err(StatusCode::BAD_REQUEST, "Falha no teste: Canal desconhecido.");
     }
-    if canal != "ntfy" {
+    if canal != "ntfy" && canal != "telegram" {
         return err(StatusCode::NOT_FOUND, "Canal ainda não portado para o Rust.");
     }
     let texto = match le_opcional(&dados().join("notifications.json")) {
@@ -416,7 +416,14 @@ pub async fn testa_canal(
         Ok(c) => c,
         Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
     };
-    match crate::notify::send_ntfy(&st.http, &cfg["ntfy"], "Teste de notificação do VerticeLab.").await {
+    let texto_teste = "Teste de notificação do VerticeLab.";
+    let resultado = if canal == "ntfy" {
+        crate::notify::send_ntfy(&st.http, &cfg["ntfy"], texto_teste).await
+    } else {
+        let base = std::env::var("VERTICELAB_TELEGRAM_API").unwrap_or_else(|_| "https://api.telegram.org".into());
+        crate::alertas_envio::envia_telegram(&st.http, &base, &cfg["telegram"], texto_teste).await
+    };
+    match resultado {
         Ok(()) => Json(json!({"status": "ok"})).into_response(),
         Err(m) => err(StatusCode::BAD_REQUEST, format!("Falha no teste: {m}")),
     }

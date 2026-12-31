@@ -10,7 +10,7 @@ import http.server
 import json
 import threading
 
-ULTIMO = {"corpo": None, "autorizacao": None}
+ULTIMO = {"caminho": None, "corpo": None, "autorizacao": None}
 LOCK = threading.Lock()
 
 
@@ -19,6 +19,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         tamanho = int(self.headers.get("Content-Length", "0"))
         corpo = self.rfile.read(tamanho).decode("utf-8", "replace")
         with LOCK:
+            ULTIMO["caminho"] = self.path
             ULTIMO["corpo"] = json.loads(corpo) if corpo else None
             ULTIMO["autorizacao"] = self.headers.get("Authorization")
         self.send_response(200)

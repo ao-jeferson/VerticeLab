@@ -142,7 +142,7 @@ def _send_telegram(cfg: dict, text: str) -> None:
     if not cfg["bot_token"] or not cfg["chat_id"]:
         raise ValueError("Telegram sem token do bot ou chat_id.")
     r = httpx.post(
-        f"https://api.telegram.org/bot{cfg['bot_token']}/sendMessage",
+        f"{os.getenv('VERTICELAB_TELEGRAM_API', 'https://api.telegram.org').rstrip('/')}/bot{cfg['bot_token']}/sendMessage",
         json={"chat_id": cfg["chat_id"], "text": text},
         timeout=10,
     )

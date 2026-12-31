@@ -353,6 +353,45 @@ def confere_ntfy(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_telegram(python, rust):
+    """[R5] POST /api/notifications/test/telegram pelos dois lados, contra o falso do CI.
+
+    O Telegram usa VERTICELAB_TELEGRAM_API (no CI, o mesmo falso do ntfy). Confere
+    a resposta, o caminho com o token de teste, o corpo e a ausência de cabeçalho
+    de autorização. Depois sem token: 400 com a mesma mensagem. Retorna (igual, detalhe).
+    """
+    cfg = {"bot_token": "123:TESTE-CI", "chat_id": "42"}
+    python.pede("/api/notifications/channels/telegram", "PUT", cfg)
+    diffs = []
+
+    def ultimo():
+        with urllib.request.urlopen("http://127.0.0.1:18080/_ultimo", timeout=10) as r:
+            return json.loads(r.read().decode())
+
+    st_py, txt_py = python.pede("/api/notifications/test/telegram", "POST")
+    recebido_py = ultimo()
+    st_rs, txt_rs = rust.pede("/api/notifications/test/telegram", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    recebido_rs = ultimo()
+    if (st_py, st_rs) != (200, 200):
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append("resposta do teste diferente")
+    if recebido_py != recebido_rs:
+        diffs.append("mensagem recebida diferente (caminho, corpo ou cabeçalho)")
+    if recebido_rs["caminho"] != "/bot123:TESTE-CI/sendMessage":
+        diffs.append("caminho da API do Telegram diferente do esperado")
+
+    # Token vazio não apaga o salvo (segredo); o chat_id vazio é que faz faltar a configuração.
+    python.pede("/api/notifications/channels/telegram", "PUT", {"chat_id": ""})
+    st_py, txt_py = python.pede("/api/notifications/test/telegram", "POST")
+    st_rs, txt_rs = rust.pede("/api/notifications/test/telegram", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, json.loads(txt_py)) != (st_rs, json.loads(txt_rs)):
+        diffs.append(f"sem token: {st_py} no Python, {st_rs} no Rust")
+    return not diffs, "; ".join(diffs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -386,6 +425,9 @@ def main():
     falhou = falhou or not igual_silencio
     igual_canal, detalhe_canal = confere_canal(python, rust)
     igual_ntfy, detalhe_ntfy = confere_ntfy(python, rust)
+    igual_tg, detalhe_tg = confere_telegram(python, rust)
+    print(f"{'ok  ' if igual_tg else 'FALHA'} POST /api/notifications/test/telegram" + ("" if igual_tg else f" — {detalhe_tg}"))
+    falhou = falhou or not igual_tg
     print(f"{'ok  ' if igual_ntfy else 'FALHA'} POST /api/notifications/test/ntfy" + ("" if igual_ntfy else f" — {detalhe_ntfy}"))
     falhou = falhou or not igual_ntfy
     print(f"{'ok  ' if igual_canal else 'FALHA'} PUT /api/notifications/channels/mqtt" + ("" if igual_canal else f" — {detalhe_canal}"))
