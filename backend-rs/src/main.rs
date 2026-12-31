@@ -18,6 +18,8 @@ mod gitops_drift;
 mod app_dados_pastas;
 mod app_endereco;
 mod compose_gerado;
+mod publicar;
+mod validacao;
 mod app_endereco_compose;
 mod app_compose_linhas;
 mod app_options;
