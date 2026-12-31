@@ -114,6 +114,31 @@ pub fn extra_lines(opts: &Value) -> String {
     saida
 }
 
+/// Labels do roteador: túnel usa a porta 80; modo direto usa HTTPS com Let's Encrypt (_router_labels).
+/// `direto` vem da configuração "exposure" no banco, lida pelo chamador.
+pub fn router_labels(app_id: &str, direto: bool) -> String {
+    if !direto {
+        return format!("      - \"traefik.http.routers.{app_id}.entrypoints=web\"");
+    }
+    [
+        format!("      - \"traefik.http.routers.{app_id}.entrypoints=websecure\""),
+        format!("      - \"traefik.http.routers.{app_id}.tls=true\""),
+        format!("      - \"traefik.http.routers.{app_id}.tls.certresolver=le\""),
+    ]
+    .join("\n")
+}
+
+/// Labels do limite de requisições do serviço (rl_labels de _build_app_compose).
+pub fn rl_labels(app_id: &str, limite: bool, direto: bool) -> String {
+    if !limite {
+        return String::new();
+    }
+    crate::protecao_app::rate_config(direto)
+        .iter()
+        .map(|(k, v)| format!("\n      - \"traefik.http.middlewares.{app_id}-ratelimit.{k}={v}\""))
+        .collect::<String>()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,6 +152,18 @@ mod tests {
             assert_eq!(folder_lines(o), c["pastas"], "pastas: {}", c["nome"]);
             assert_eq!(port_lines(o), c["portas"], "portas: {}", c["nome"]);
             assert_eq!(extra_lines(o), c["extra"], "extra: {}", c["nome"]);
+        }
+    }
+
+    #[test]
+    fn rotas_e_limites_batem_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/rotas_labels_casos.json")).unwrap();
+        for c in casos {
+            let app = c["app"].as_str().unwrap();
+            let direto = c["direto"].as_bool().unwrap();
+            assert_eq!(router_labels(app, direto), c["router"], "router {app} {direto}");
+            assert_eq!(rl_labels(app, true, direto), c["limite"], "limite {app} {direto}");
+            assert_eq!(rl_labels(app, false, direto), c["sem_limite"], "sem limite {app}");
         }
     }
 }
