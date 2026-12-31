@@ -79,10 +79,10 @@ pub fn paridade_pedida(chave_ligada: bool, cabecalho: Option<&str>, metodo: &str
         && pendente(metodo, caminho)
 }
 
-/// Liberadas e só-Rust seguem para o Rust. As demais rotas seguem para o Python.
 /// Cabeçalho de prova: quem respondeu foi o Rust. Só aparece com a chave de paridade no CI.
 pub const RESPONDEU_HEADER: axum::http::HeaderName = axum::http::HeaderName::from_static("x-verticelab-respondeu");
 
+/// Liberadas e só-Rust seguem para o Rust. As demais rotas seguem para o Python.
 pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Response {
     let caminho = req.uri().path().to_string();
     let metodo = req.method().as_str().to_string();
