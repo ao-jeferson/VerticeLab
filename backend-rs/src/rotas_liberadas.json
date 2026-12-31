@@ -37,16 +37,8 @@
       "/api/widgets"
     ],
     [
-      "POST",
-      "/api/widgets"
-    ],
-    [
       "GET",
       "/api/widgets/places"
-    ],
-    [
-      "DELETE",
-      "/api/widgets/{}"
     ],
     [
       "GET",
@@ -87,6 +79,10 @@
   ],
   "pendentes": [
     [
+      "POST",
+      "/api/containers/{}/action"
+    ],
+    [
       "GET",
       "/api/containers/{}/logs"
     ],
@@ -95,20 +91,24 @@
       "/api/host/release-notes"
     ],
     [
+      "POST",
+      "/api/publish"
+    ],
+    [
       "GET",
       "/api/system"
     ],
     [
       "POST",
-      "/api/containers/{}/action"
-    ],
-    [
-      "POST",
-      "/api/publish"
+      "/api/widgets"
     ],
     [
       "PUT",
       "/api/widgets/order"
+    ],
+    [
+      "DELETE",
+      "/api/widgets/{}"
     ],
     [
       "PUT",
