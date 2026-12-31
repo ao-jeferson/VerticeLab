@@ -361,6 +361,16 @@ def dav(base, caminho, metodo, usuario=None, senha=None, rust=False):
         return e.code, e.read()
 
 
+def mesmo_corpo(a, b):
+    """Igual byte a byte, ou igual como JSON quando os dois são JSON."""
+    if a == b:
+        return True
+    try:
+        return json.loads(a) == json.loads(b)
+    except ValueError:
+        return False
+
+
 def compara_dav(python_base, rust_base):
     """Autenticação, PROPFIND, GET e HEAD do /dav: os dois lados têm de responder igual."""
     ok = True
@@ -382,7 +392,8 @@ def compara_dav(python_base, rust_base):
         if metodo == "HEAD":
             igual = s_py == s_rs
         else:
-            igual = s_py == s_rs and c_py == c_rs
+            # Mesmo JSON, ordem das chaves livre: o Python escreve detail antes de code, o serde ordena.
+            igual = s_py == s_rs and mesmo_corpo(c_py, c_rs)
         print(f"{'ok  ' if igual else 'FALHA'} dav {metodo} {caminho} ({usuario or 'sem credencial'}): {s_py}/{s_rs}")
         if not igual and metodo != "HEAD":
             # Diagnóstico: trecho dos dois corpos (o corpo não traz senha).
