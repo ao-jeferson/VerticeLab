@@ -11,6 +11,8 @@
   import Loading from '../../components/Loading.svelte';
   import ServersOverview from '../../components/ServersOverview.svelte';
   import AiExplain from '../../components/AiExplain.svelte';
+  import SelfhIcon from '../components/SelfhIcon.svelte';
+  import { iconSlug } from '../../lib/apps.js';
   import { apiPost } from '../../lib/api.js';
   import { groupAlerts } from '../../lib/alerts.js';
 
@@ -196,7 +198,8 @@
             {#each otherRows as c}
               <div class="deploy-row">
                 <button type="button" class="deploy-item open-app" title={`Detalhes e controles de ${c.name}`} on:click={() => openContainer(c.name)}>
-                  <div>
+                  <span class="c-icon"><SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={26} /></span>
+                  <div class="c-who">
                     <strong>{c.name}</strong>
                     {#if imageDiffers(c)}<div class="d-host">{c.image}{c.project && c.project !== c.name ? ` · ${c.project}` : ''}</div>{/if}
                   </div>
@@ -362,6 +365,8 @@
   .hb-fill { height: 100%; background: var(--vl-accent); }
   .hb-count { text-align: right; color: var(--vl-text-muted); }
 
+  .c-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--vl-surface-hover); }
+  .c-who { flex: 1; min-width: 0; text-align: left; }
   .deploy-list { display: flex; flex-direction: column; gap: 10px; }
   .deploy-item { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
   .deploy-item > div { min-width: 0; flex: 1; overflow-wrap: break-word; word-break: normal; }
