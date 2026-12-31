@@ -427,5 +427,61 @@
       "countries": "",
       "direct": true
     }
+  },
+  {
+    "titulo": "compose: serviço com a rota",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services:\n  web:\n    image: nginx\n    labels:\n      - traefik.enable=true\n      - traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)\n      - traefik.http.routers.meuapp.entrypoints=websecure\n"
+    },
+    "saida": [
+      "traefik.enable=true",
+      "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+      "traefik.http.routers.meuapp.entrypoints=websecure"
+    ]
+  },
+  {
+    "titulo": "compose: sem rota do app",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services:\n  web:\n    labels:\n      - traefik.enable=true\n"
+    },
+    "saida": null
+  },
+  {
+    "titulo": "compose: labels fora de lista não contam",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services:\n  web:\n    labels:\n      traefik.http.routers.meuapp.rule: x\n"
+    },
+    "saida": null
+  },
+  {
+    "titulo": "compose: YAML inválido",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services: ["
+    },
+    "saida": null
+  },
+  {
+    "titulo": "compose: sem services",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "version: '3'\n"
+    },
+    "saida": null
+  },
+  {
+    "titulo": "compose: dois serviços, a rota é do segundo",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services:\n  web:\n    image: nginx\n    labels:\n      - traefik.enable=true\n      - traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)\n      - traefik.http.routers.meuapp.entrypoints=websecure\n  db:\n    image: postgres\n    labels:\n      - other=1\n"
+    },
+    "saida": [
+      "traefik.enable=true",
+      "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+      "traefik.http.routers.meuapp.entrypoints=websecure"
+    ]
   }
 ]

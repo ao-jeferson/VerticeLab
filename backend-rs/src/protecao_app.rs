@@ -83,6 +83,32 @@ pub fn set_middleware(labels: &[String], app_id: &str, sufixo: &str, config: Opt
     out
 }
 
+/// Labels do serviço que tem a rota do app. None sem YAML válido, sem services, sem rota
+/// ou com labels fora do formato de lista (como routed_service no Python).
+pub fn routed_service(compose: &str, app_id: &str) -> Option<Vec<String>> {
+    let doc: Value = serde_yaml_ng::from_str(compose).ok()?;
+    let rota = format!("traefik.http.routers.{app_id}.rule=");
+    let servicos = doc.get("services")?.as_object()?;
+    for servico in servicos.values() {
+        let Some(labels) = servico.get("labels").and_then(Value::as_array) else { continue };
+        let textos: Vec<String> = labels.iter().map(texto_yaml).collect();
+        if textos.iter().any(|x| x.starts_with(&rota)) {
+            return Some(textos);
+        }
+    }
+    None
+}
+
+/// Como str(x) do Python para um item de lista do YAML.
+fn texto_yaml(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        Value::Bool(b) => if *b { "True" } else { "False" }.to_string(),
+        Value::Null => "None".to_string(),
+        outro => outro.to_string(),
+    }
+}
+
 /// Acesso direto: o roteador do app escuta em websecure.
 pub fn is_direct(labels: &[String], app_id: &str) -> bool {
     let alvo = format!("traefik.http.routers.{app_id}.entrypoints=websecure");
@@ -140,6 +166,16 @@ mod paridade_python {
         let mut falhas = Vec::new();
         for caso in casos {
             let e = &caso["entrada"];
+            if caso["operacao"] == "routed" {
+                let obtido = match routed_service(e["compose"].as_str().unwrap(), "meuapp") {
+                    Some(labels) => json!(labels),
+                    None => Value::Null,
+                };
+                if obtido != caso["saida"] {
+                    falhas.push(format!("{}: obtido {obtido} / esperado {}", caso["titulo"], caso["saida"]));
+                }
+                continue;
+            }
             let obtido: Value = match caso["operacao"].as_str().unwrap() {
                 "countries" => match countries_of(e["texto"].as_str().unwrap()) {
                     Ok(c) => json!(c),

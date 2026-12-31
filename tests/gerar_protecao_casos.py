@@ -5,6 +5,8 @@ backend-rs/src/protecao_app.rs. Só as funções puras das labels; o YAML do com
 """
 import json
 import sys
+
+import yaml
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,6 +90,32 @@ caso("leitura: com ratelimit e geoblock",
                                  "geoblock", ap.geo_config(["BR", "PT"], False)))
 caso("leitura: geoblock de outro app não conta",
      read, labels=BASE + [f"traefik.http.routers.{APP}.middlewares=outro-geoblock@docker"])
+
+def routed(compose):
+    try:
+        doc = yaml.safe_load(compose)
+    except yaml.YAMLError:
+        return None
+    service = ap.routed_service(doc, APP)
+    return None if service is None else [str(x) for x in service["labels"]]
+
+
+COMPOSE_BASE = """services:
+  web:
+    image: nginx
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)
+      - traefik.http.routers.meuapp.entrypoints=websecure
+"""
+caso("compose: serviço com a rota", routed, compose=COMPOSE_BASE)
+caso("compose: sem rota do app", routed, compose="services:\n  web:\n    labels:\n      - traefik.enable=true\n")
+caso("compose: labels fora de lista não contam", routed,
+     compose="services:\n  web:\n    labels:\n      traefik.http.routers.meuapp.rule: x\n")
+caso("compose: YAML inválido", routed, compose="services: [")
+caso("compose: sem services", routed, compose="version: '3'\n")
+caso("compose: dois serviços, a rota é do segundo", routed,
+     compose=COMPOSE_BASE + "  db:\n    image: postgres\n    labels:\n      - other=1\n")
 
 saida = ROOT / "tests" / "fixtures" / "protecao_casos.json"
 saida.write_text(json.dumps(casos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
