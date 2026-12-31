@@ -80,6 +80,7 @@ mod app_options;
 mod app_folders;
 mod coleta_app;
 mod apps_versoes;
+mod apps_diff;
 mod versao_detalhe;
 mod tunel_motivo;
 mod tunel_estado;
@@ -230,6 +231,7 @@ async fn main() {
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
         .route("/api/apps/:nome/versions", get(app_versions_rota))
+        .route("/api/apps/:nome/diff", get(app_diff_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
@@ -935,6 +937,25 @@ async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>)
     let repo = clone_apps::caminho();
     let docker = docker::connect().ok();
     match apps_versoes::versoes(&repo, &nome, &st.catalog, docker.as_ref()).await {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+#[derive(Deserialize)]
+struct DiffQuery {
+    commit: Option<String>,
+    to_apply: Option<String>,
+}
+
+/// GET /api/apps/{nome}/diff: igual ao Python (ver apps_diff.rs). Erros de Query saem como 422 do FastAPI.
+async fn app_diff_rota(Path(nome): Path<String>, Query(q): Query<DiffQuery>) -> Response {
+    if let Err(corpo) = apps_diff::valida_commit(q.commit.as_deref()) {
+        return (StatusCode::UNPROCESSABLE_ENTITY, Json(corpo)).into_response();
+    }
+    let para_aplicar = matches!(q.to_apply.as_deref().map(str::to_ascii_lowercase).as_deref(), Some("1" | "true" | "on" | "yes"));
+    let repo = clone_apps::caminho();
+    match apps_diff::diff(&repo, &nome, q.commit.as_deref().unwrap_or(""), para_aplicar) {
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }

@@ -96,6 +96,10 @@
     ],
     [
       "GET",
+      "/api/apps/{}/diff"
+    ],
+    [
+      "GET",
       "/api/apps/{}/versions"
     ],
     [

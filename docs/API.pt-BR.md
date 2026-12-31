@@ -92,7 +92,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/apps/{name}/compose` | App Compose Text | Python |
 | GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Python |
 | GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python |
-| GET | `/api/apps/{name}/diff` | App Diff | Python |
+| GET | `/api/apps/{name}/diff` | App Diff | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
 | GET | `/api/apps/{name}/gitops` | App Gitops | Python |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |

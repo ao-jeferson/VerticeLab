@@ -47,6 +47,8 @@ EXIGIDAS = [
 OBSERVADAS = [
     # Versões do app: lê o clone existente e o Docker; o caso usa o App/meuapp do repositório de teste. Só relata até o CI provar.
     "/api/apps/meuapp/versions",
+    # Diff: hash de teste muda a cada CI; o caso observado é o erro de validação (commit curto), igual nos dois lados.
+    "/api/apps/meuapp/diff?commit=zzz",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
