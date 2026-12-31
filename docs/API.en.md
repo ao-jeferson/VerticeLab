@@ -96,7 +96,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
 | GET | `/api/apps/{name}/gitops` | App Gitops | Python |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
-| GET | `/api/apps/{name}/options` | App Install Options | Python |
+| GET | `/api/apps/{name}/options` | App Install Options | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
 | GET | `/api/apps/{name}/usage` | App Usage | Python |
 | GET | `/api/apps/{name}/versions` | App Versions | Python (Rust port pending parity) |

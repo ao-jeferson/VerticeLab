@@ -5191,7 +5191,7 @@
     },
     "/api/apps/{name}/options": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nOpções do app já publicado, para a Loja abrir o formulário como ele está hoje.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nOpções do app já publicado, para a Loja abrir o formulário como ele está hoje.",
         "operationId": "app_install_options_api_apps__name__options_get",
         "parameters": [
           {
@@ -5239,7 +5239,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/redeploy": {

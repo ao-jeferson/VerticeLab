@@ -82,6 +82,7 @@ mod coleta_app;
 mod apps_versoes;
 mod apps_diff;
 mod apps_compose;
+mod apps_opcoes;
 mod versao_detalhe;
 mod tunel_motivo;
 mod tunel_estado;
@@ -234,6 +235,7 @@ async fn main() {
         .route("/api/apps/:nome/versions", get(app_versions_rota))
         .route("/api/apps/:nome/diff", get(app_diff_rota))
         .route("/api/apps/:nome/compose", get(app_compose_rota))
+        .route("/api/apps/:nome/options", get(app_options_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
@@ -970,6 +972,15 @@ async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension
     }
     let repo = clone_apps::caminho();
     match apps_compose::compose(&repo, &nome, &st.catalog, &st.cfg.domain) {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{nome}/options: formulário do app já publicado para a Loja. Ver apps_opcoes.rs.
+async fn app_options_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let repo = clone_apps::caminho();
+    match apps_opcoes::opcoes(&repo, &nome, &st.catalog, &st.cfg.domain) {
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }

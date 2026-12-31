@@ -104,6 +104,10 @@
     ],
     [
       "GET",
+      "/api/apps/{}/options"
+    ],
+    [
+      "GET",
       "/api/apps/{}/versions"
     ],
     [
