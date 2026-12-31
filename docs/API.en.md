@@ -249,8 +249,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/groups` | Groups List | Rust (parity proven) |
-| POST | `/api/groups` | Groups Create | Python |
-| DELETE | `/api/groups/{name}` | Groups Delete | Python |
+| POST | `/api/groups` | Groups Create | Rust (parity proven) |
+| DELETE | `/api/groups/{name}` | Groups Delete | Rust (parity proven) |
 
 ## health / health
 
@@ -269,7 +269,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/home-layout` | Home Layout Get | Rust (parity proven) |
-| PUT | `/api/home-layout` | Home Layout Put | Python |
+| PUT | `/api/home-layout` | Home Layout Put | Rust (parity proven) |
 
 ## host / servidor
 
@@ -353,7 +353,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/network` | Get Network Info | Rust (parity proven) |
 | GET | `/api/network/diagram` | Get Network Diagram | Rust (parity proven) |
-| PUT | `/api/network/diagram` | Put Network Diagram | Python |
+| PUT | `/api/network/diagram` | Put Network Diagram | Rust (parity proven) |
 
 ## notifications / notificações
 
@@ -430,8 +430,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/shortcuts` | List Shortcuts | Rust (parity proven) |
-| POST | `/api/shortcuts` | Create Shortcut | Python (Rust port pending parity) |
-| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Python (Rust port pending parity) |
+| POST | `/api/shortcuts` | Create Shortcut | Rust (parity proven) |
+| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Rust (parity proven) |
 
 ## system status / estado do sistema
 
@@ -445,7 +445,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/todos` | Get Todos | Rust (parity proven) |
-| POST | `/api/todos` | Save Todos | Python |
+| POST | `/api/todos` | Save Todos | Rust (parity proven) |
 
 ## users / usuários
 
@@ -459,10 +459,10 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/wallpapers` | Wallpapers List | Python |
-| POST | `/api/wallpapers` | Wallpapers Upload | Python |
-| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python |
-| GET | `/api/wallpapers/{key}` | Wallpapers File | Python |
+| GET | `/api/wallpapers` | Wallpapers List | Python (Rust port pending parity) |
+| POST | `/api/wallpapers` | Wallpapers Upload | Python (Rust port pending parity) |
+| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python (Rust port pending parity) |
+| GET | `/api/wallpapers/{key}` | Wallpapers File | Python (Rust port pending parity) |
 
 ## weather / clima
 

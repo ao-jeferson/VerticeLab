@@ -6,7 +6,7 @@
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import { openAppPanel, themeState } from '../template/store.js';
   import { STATES } from '../lib/apps.js';
-  import { openContainerApp } from '../lib/open-app.js';
+  import { openContainerApp, openContainerAppAs } from '../lib/open-app.js';
   import { t } from '../lib/i18n.js';
   import { isAdmin } from '../lib/live.js';
   export let app;
@@ -55,7 +55,10 @@
       {#if app.host || opens}<span class="host" title={app.host ?? undefined}>{#if app.host}<span>{app.host}</span>{/if}{#if opens}<span class="open-label" title="Abrir em outra aba"><ExternalLink size={12} /></span>{/if}</span>{/if}
     </span>
   </svelte:element>
-  <span class="more-wrap"><ContainerMenu name={app.name} {hidden} onDetails={() => openAppPanel(app, tab)} {onToggleHidden} /></span>
+  <span class="more-wrap"><ContainerMenu name={app.name} {hidden} url={app.url ?? ''} canOpen={!!opens}
+    onDetails={() => openAppPanel(app, tab)} {onToggleHidden}
+    onOpenTab={() => openContainerAppAs(app, () => openAppPanel(app, tab), 'tab')}
+    onOpenWindow={() => openContainerAppAs(app, () => openAppPanel(app, tab), 'window')} /></span>
 </article>
 
 <style>

@@ -89,27 +89,55 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
         .and_then(|v| v.to_str().ok())
         .map(str::to_string);
     let chave = std::env::var("VERTICELAB_PARIDADE").is_ok_and(|v| v == "1");
+    let com_paridade = chave && cabecalho.as_deref() == Some("rust");
     // Pendente ganha de liberada com curinga: /api/catalog/suggestions não pode
     // cair em GET /api/catalog/{} liberado. Só o harness tira a pendente do Python.
     if pendente(&metodo, &caminho) && !paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho) {
         return crate::proxy::forward(&st.upstream, req).await;
     }
-    if liberada(&metodo, &caminho)
+    let do_rust = liberada(&metodo, &caminho)
         || so_no_rust(&metodo, &caminho)
         || sonda(&metodo, &caminho)
-        || paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho)
-    {
-        let mut resposta = next.run(req).await;
-        if chave && cabecalho.as_deref() == Some("rust") {
-            // Prova para o harness: só sai no CI (chave ligada) e só quando o Rust atendeu.
-            resposta
-                .headers_mut()
-                .insert(RESPONDEU_HEADER, axum::http::HeaderValue::from_static("rust"));
-        }
-        return resposta;
+        || paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho);
+    if !do_rust {
+        return crate::proxy::forward(&st.upstream, req).await;
     }
-    crate::proxy::forward(&st.upstream, req).await
+    // Corpo JSON que não se lê: o Python responde (o parser de lá gera a mensagem do 422),
+    // e nada é gravado aqui. Só para corpo JSON; upload binário segue para o Rust.
+    let json = req
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.contains("json"));
+    let req = if json {
+        let (partes, corpo) = req.into_parts();
+        let bytes = match axum::body::to_bytes(corpo, LIMITE_CORPO_JSON).await {
+            Ok(b) => b,
+            Err(_) => return axum::response::IntoResponse::into_response((axum::http::StatusCode::PAYLOAD_TOO_LARGE, "Corpo grande demais.")),
+        };
+        let req = Request::from_parts(partes, axum::body::Body::from(bytes.clone()));
+        if !bytes.is_empty() && serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
+            return crate::proxy::forward(&st.upstream, req).await;
+        }
+        if bytes.is_empty() {
+            return crate::proxy::forward(&st.upstream, req).await;
+        }
+        req
+    } else {
+        req
+    };
+    let mut resposta = next.run(req).await;
+    if com_paridade {
+        // Prova para o harness: só sai no CI (chave ligada) e só quando o Rust atendeu.
+        resposta
+            .headers_mut()
+            .insert(RESPONDEU_HEADER, axum::http::HeaderValue::from_static("rust"));
+    }
+    resposta
 }
+
+/// Limite de um corpo JSON lido para decidir a rota (1 MiB).
+const LIMITE_CORPO_JSON: usize = 1024 * 1024;
 
 #[cfg(test)]
 mod testes {
@@ -133,7 +161,6 @@ mod testes {
         // Sugestões pendente não cai no curinga liberado do catálogo.
         assert!(pendente("GET", "/api/catalog/suggestions"));
         assert!(liberada("GET", "/api/catalog/suggestions"));
-        // Escrita pendente nunca responde pelo Rust só para comparar.
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
         assert!(paridade_pedida(true, Some("rust"), "POST", "/api/widgets"));
         assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/widgets"));

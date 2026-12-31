@@ -127,7 +127,7 @@
   </p>
 </SettingsBlock>
 
-<SettingsBlock collapseId="settings-pwa-open" defaultOpen={false} title={$t('pwa.openTitle')} hint={$t('pwa.openHint')} id="pwa-open-title">
+<SettingsBlock collapseId="settings-pwa-open" title={$t('pwa.openTitle')} hint={$t('pwa.openHint')} id="pwa-open-title">
   <Download slot="icon" size={16} />
   <div class="modes" role="radiogroup" aria-label={$t('pwa.openTitle')}>
     {#each OPEN_MODES as m}
