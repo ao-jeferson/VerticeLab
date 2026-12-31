@@ -51,6 +51,23 @@ pub fn em_uso(composes: &[(String, String)], app_id: &str, escutando: &BTreeSet<
     (ocupadas, proprias)
 }
 
+/// Porta do host para o app sem domínio (_app_host_port). None: não há porta livre (o Python responde 409).
+pub fn porta_do_app(porta: i64, host_port: Option<i64>, usadas: &BTreeSet<i64>, proprias: &[i64], extra: &BTreeSet<i64>) -> Option<i64> {
+    if let Some(h) = host_port.filter(|h| *h != 0) {
+        return Some(h);
+    }
+    if let Some(p) = proprias.first().filter(|p| !extra.contains(p)) {
+        return Some(*p);
+    }
+    let mut ocupadas = usadas.clone();
+    ocupadas.extend(extra.iter().copied());
+    let mut porta_livre = if porta >= 1024 { porta } else { 8080 };
+    while ocupadas.contains(&porta_livre) {
+        porta_livre += 1;
+    }
+    (porta_livre <= 65535).then_some(porta_livre)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -70,6 +87,19 @@ mod tests {
             let usadas: Vec<i64> = usadas.into_iter().collect();
             assert_eq!(usadas, serde_json::from_value::<Vec<i64>>(c["esperado"]["usadas"].clone()).unwrap(), "{}", c["nome"]);
             assert_eq!(proprias, serde_json::from_value::<Vec<i64>>(c["esperado"]["proprias"].clone()).unwrap(), "{}", c["nome"]);
+        }
+    }
+
+    #[test]
+    fn porta_do_app_bate_com_o_python() {
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/portas_host_casos.json")).unwrap();
+        for c in f["app"].as_array().unwrap() {
+            let usadas: BTreeSet<i64> = serde_json::from_value(c["usadas"].clone()).unwrap();
+            let extra: BTreeSet<i64> = serde_json::from_value(c["extra"].clone()).unwrap();
+            let proprias: Vec<i64> = serde_json::from_value(c["proprias"].clone()).unwrap();
+            let host_port: Option<i64> = c["host_port"].as_i64();
+            let obtido = porta_do_app(c["porta"].as_i64().unwrap(), host_port, &usadas, &proprias, &extra);
+            assert_eq!(obtido, c["esperado"].as_i64(), "{}", c["nome"]);
         }
     }
 }

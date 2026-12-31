@@ -64,3 +64,33 @@ for p in portas:
     print(repr(p["entrada"][:30]), p["esperado"])
 for c in conjuntos:
     print(c["nome"], c["esperado"])
+
+
+def app_host_port(porta: int, host_port: int | None, usadas: set[int], proprias: list[int], extra: set[int]):
+    """Transcrição de _app_host_port (app/main.py:2555). Erro vira None."""
+    if host_port:
+        return host_port
+    if proprias and proprias[0] not in extra:
+        return proprias[0]
+    usadas = usadas | extra
+    port = porta if porta >= 1024 else 8080
+    while port in usadas:
+        port += 1
+    return port if port <= 65535 else None
+
+
+casos_app = [
+    {"nome": "opcao de porta", "porta": 9000, "host_port": 7777, "usadas": [], "proprias": [], "extra": []},
+    {"nome": "porta propria mantida", "porta": 9000, "host_port": None, "usadas": [8100], "proprias": [8100], "extra": []},
+    {"nome": "porta propria em extra cai", "porta": 9000, "host_port": None, "usadas": [], "proprias": [8100], "extra": [8100]},
+    {"nome": "porta interna baixa usa 8080", "porta": 80, "host_port": None, "usadas": [], "proprias": [], "extra": []},
+    {"nome": "pula as ocupadas", "porta": 9000, "host_port": None, "usadas": [9000, 9001], "proprias": [], "extra": []},
+    {"nome": "sem porta livre", "porta": 65535, "host_port": None, "usadas": [65535], "proprias": [], "extra": []},
+]
+for c in casos_app:
+    c["esperado"] = app_host_port(c["porta"], c["host_port"], set(c["usadas"]), c["proprias"], set(c["extra"]))
+dados = json.loads(Path(__file__).parent.joinpath("fixtures", "portas_host_casos.json").read_text(encoding="utf-8"))
+dados["app"] = casos_app
+Path(__file__).parent.joinpath("fixtures", "portas_host_casos.json").write_text(
+    json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+print([(c["nome"], c["esperado"]) for c in casos_app])
