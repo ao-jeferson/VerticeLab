@@ -36,6 +36,7 @@ RECURSOS = {
     "dns": ("DNS", "DNS"),
     "docs": ("API documentation", "documentação da API"),
     "files": ("files", "arquivos"),
+    "dav": ("WebDAV drive", "disco WebDAV"),
     "gitops": ("GitOps state", "estado GitOps"),
     "groups": ("groups", "grupos"),
     "history": ("history", "histórico"),
@@ -66,6 +67,10 @@ VERBOS = {
     "put": ("Replaces or updates", "Substitui ou atualiza"),
     "patch": ("Updates part of", "Atualiza parte de"),
     "delete": ("Removes", "Remove"),
+    "head": ("Reads headers of", "Lê os cabeçalhos de"),
+    "options": ("Lists methods for", "Lista os métodos de"),
+    "propfind": ("Lists (WebDAV)", "Lista (WebDAV)"),
+    "mkcol": ("Creates a folder in", "Cria uma pasta em"),
 }
 
 BACKENDS = {
