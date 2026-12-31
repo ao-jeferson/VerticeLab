@@ -21,6 +21,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
 WORKDIR /app
 COPY --from=backend /src/target/release/verticelab /usr/local/bin/verticelab
 COPY --from=frontend /ui/dist ./static
+# [R12] O Rust serve o front daqui (FRONTEND_DIST_DIR), igual ao Python.
+COPY --from=frontend /ui/dist ./frontend-dist
 COPY app/data ./data
 EXPOSE 8000
 CMD ["verticelab"]
