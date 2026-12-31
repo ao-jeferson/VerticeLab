@@ -425,3 +425,166 @@ mod tests {
         }
     }
 }
+
+/// Troca de leitura com o `files_agent.py` (igual a app/host_helper.py::exchange, sem o upload).
+/// O pedido é uma linha JSON na entrada; a saída é uma linha JSON de cabeçalho e, depois, o corpo.
+pub const LIMITE_STDERR: usize = 4000;
+
+/// Bytes que vão para a entrada do auxiliar: a linha JSON do pedido, com quebra de linha.
+pub fn pedido_linha(pedido: &Value) -> Vec<u8> {
+    let mut bytes = pedido.to_string().into_bytes();
+    bytes.push(b'\n');
+    bytes
+}
+
+/// Separa a saída: a primeira linha é o cabeçalho JSON, o resto é o corpo. Sem quebra de linha, não houve resposta.
+pub fn separa_resposta(saida: &[u8]) -> Result<(Value, Vec<u8>), String> {
+    let Some(fim) = saida.iter().position(|b| *b == b'\n') else {
+        return Err("sem resposta".to_string());
+    };
+    let cabecalho: Value = serde_json::from_slice(&saida[..fim]).map_err(|e| format!("resposta inválida: {e}"))?;
+    Ok((cabecalho, saida[fim + 1..].to_vec()))
+}
+
+/// Configuração de leitura: sem rede, sistema de arquivos só de leitura, sem privilégios, só
+/// DAC_READ_SEARCH, e a pasta de primeiro nível montada em /files só para leitura.
+pub fn configura_leitura(montagem: &str) -> Value {
+    json!({
+        "command": ["python", "-I", "/app/files_agent.py"],
+        "network_mode": "none",
+        "read_only": true,
+        "security_opt": ["no-new-privileges"],
+        "cap_drop": ["ALL"],
+        "cap_add": ["DAC_READ_SEARCH"],
+        "devices": [],
+        "volumes": { montagem: { "bind": "/files", "mode": "ro" } },
+    })
+}
+
+/// Roda uma troca de leitura: envia o pedido pela entrada, lê a saída até o fim do processo e remove o container.
+/// Remove o container em todo caminho, inclusive em erro ou prazo.
+pub async fn troca_leitura(
+    docker: &Docker,
+    imagem: &str,
+    montagem: &str,
+    pedido: &Value,
+    limite: Duration,
+) -> Result<(Value, Vec<u8>), String> {
+    use bollard::container::AttachContainerOptions;
+
+    let nome = format!("verticelab-aux-{:016x}", rand::random::<u64>());
+    let mut config = monta_config(imagem, &configura_leitura(montagem));
+    config.open_stdin = Some(true);
+    config.attach_stdin = Some(true);
+    config.attach_stdout = Some(true);
+    config.attach_stderr = Some(true);
+    config.tty = Some(false);
+    docker
+        .create_container(Some(CreateContainerOptions { name: nome.clone(), platform: None }), config)
+        .await
+        .map_err(|e| format!("auxiliar não criou: {e}"))?;
+    let resultado = troca_com_container(docker, &nome, pedido, limite, AttachContainerOptions::<String> {
+        stdin: Some(true),
+        stdout: Some(true),
+        stderr: Some(true),
+        stream: Some(true),
+        logs: None,
+        detach_keys: None,
+    })
+    .await;
+    let _ = docker
+        .remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false }))
+        .await;
+    resultado
+}
+
+async fn troca_com_container(
+    docker: &Docker,
+    nome: &str,
+    pedido: &Value,
+    limite: Duration,
+    anexo: bollard::container::AttachContainerOptions<String>,
+) -> Result<(Value, Vec<u8>), String> {
+    use tokio::io::AsyncWriteExt;
+
+    let mut conexao = docker.attach_container(nome, Some(anexo)).await.map_err(|e| format!("auxiliar não anexou: {e}"))?;
+    docker.start_container::<String>(nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
+    let entrada = pedido_linha(pedido);
+    let _ = conexao.input.write_all(&entrada).await;
+    let mut saida = Vec::new();
+    let mut erro = Vec::new();
+    let leitura = async {
+        while let Some(item) = conexao.output.next().await {
+            match item.map_err(|e| e.to_string())? {
+                LogOutput::StdOut { message } => saida.extend_from_slice(&message),
+                LogOutput::StdErr { message } => {
+                    if erro.len() < LIMITE_STDERR {
+                        erro.extend_from_slice(&message[..message.len().min(LIMITE_STDERR - erro.len())]);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok::<(), String>(())
+    };
+    match tokio::time::timeout(limite, leitura).await {
+        Err(_) => return Err(format!("não terminou em {} s", limite.as_secs())),
+        Ok(Err(e)) => return Err(e),
+        Ok(Ok(())) => {}
+    }
+    if saida.is_empty() && !erro.is_empty() {
+        return Err(String::from_utf8_lossy(&erro).trim().to_string());
+    }
+    separa_resposta(&saida)
+}
+
+#[cfg(test)]
+mod troca_tests {
+    use super::*;
+
+    #[test]
+    fn pedido_vai_como_uma_linha_json() {
+        let bytes = pedido_linha(&json!({"op": "list", "parts": ["app"]}));
+        assert_eq!(bytes.last(), Some(&b'\n'));
+        assert_eq!(bytes.iter().filter(|b| **b == b'\n').count(), 1);
+        let ida: Value = serde_json::from_slice(&bytes[..bytes.len() - 1]).unwrap();
+        assert_eq!(ida["op"], "list");
+    }
+
+    #[test]
+    fn separa_cabecalho_e_corpo() {
+        let (cab, corpo) = separa_resposta(b"{\"entries\":[],\"truncated\":false}\nabc").unwrap();
+        assert_eq!(cab["truncated"], false);
+        assert_eq!(corpo, b"abc");
+    }
+
+    #[test]
+    fn sem_quebra_de_linha_nao_ha_resposta() {
+        assert_eq!(separa_resposta(b"{\"op\":1}").unwrap_err(), "sem resposta");
+        assert_eq!(separa_resposta(b"").unwrap_err(), "sem resposta");
+    }
+
+    #[test]
+    fn cabecalho_invalido_e_recusado() {
+        assert!(separa_resposta(b"nao json\n").is_err());
+    }
+
+    #[test]
+    fn erro_do_agente_chega_no_cabecalho() {
+        let (cab, corpo) = separa_resposta(b"{\"error\":\"link\"}\n").unwrap();
+        assert_eq!(cab["error"], "link");
+        assert!(corpo.is_empty());
+    }
+
+    #[test]
+    fn leitura_sem_rede_so_leitura_sem_privilegio() {
+        let cfg = monta_config("imagem:1", &configura_leitura("/srv"));
+        let host = cfg.host_config.unwrap();
+        assert_eq!(host.network_mode.as_deref(), Some("none"));
+        assert_eq!(host.readonly_rootfs, Some(true));
+        assert_eq!(host.privileged, Some(false));
+        assert_eq!(host.cap_add.unwrap(), vec!["DAC_READ_SEARCH".to_string()]);
+        assert_eq!(host.cap_drop.unwrap(), vec!["ALL".to_string()]);
+        assert_eq!(host.binds.unwrap(), vec!["/srv:/files:ro".to_string()]);
+    }
+}
