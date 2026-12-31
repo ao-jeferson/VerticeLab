@@ -53,6 +53,7 @@ RECURSOS = {
     "shortcuts": ("shortcuts", "atalhos"),
     "smart": ("SMART disk health", "saúde SMART dos discos"),
     "system": ("system status", "estado do sistema"),
+    "tailscale": ("Tailscale host terminal", "terminal de hosts Tailscale"),
     "todos": ("to-do items", "tarefas"),
     "users": ("users", "usuários"),
     "volumes": ("volumes", "volumes"),
@@ -79,6 +80,58 @@ BACKENDS = {
     "soNoRust": ("Rust only", "só Rust"),
     "sonda": ("Rust (health probe)", "Rust (sonda de saúde)"),
     "python": ("Python", "Python"),
+}
+
+
+# Rotas novas só do Rust que ainda não nascem do FastAPI. Entram aqui para o
+# Swagger e a referência gerada continuarem completos e bilíngues; o backend
+# que responde é marcado por rotas_liberadas.json (soNoRust).
+ROTAS_SO_RUST = {
+    "/api/tailscale/hosts": {
+        "get": {
+            "summary": "Tailnet hosts / Hosts da tailnet",
+            "description": "Lists peers reported by the local Tailscale daemon and the panel SSH key status. Admin only. / Lista os peers informados pelo daemon local do Tailscale e a situação da chave SSH do painel. Só administrador.",
+            "responses": {"200": {"description": "Tailnet hosts and key status / Hosts da tailnet e situação da chave"}},
+        }
+    },
+    "/api/tailscale/key": {
+        "put": {
+            "summary": "Save panel SSH key / Guardar chave SSH do painel",
+            "description": "Stores an unencrypted private key after panel-password confirmation. The key is never returned. / Guarda uma chave privada sem senha após confirmar a senha do painel. A chave nunca é devolvida.",
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["password", "key"], "properties": {"password": {"type": "string"}, "key": {"type": "string"}}}}}},
+            "responses": {"200": {"description": "Public key and fingerprint / Chave pública e impressão digital"}},
+        },
+        "delete": {
+            "summary": "Remove panel SSH key / Remover chave SSH do painel",
+            "description": "Removes the stored private and public key after panel-password confirmation. / Remove a chave privada e a pública guardadas após confirmar a senha do painel.",
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["password"], "properties": {"password": {"type": "string"}}}}}},
+            "responses": {"200": {"description": "Key status / Situação da chave"}},
+        },
+    },
+    "/api/tailscale/key/generate": {
+        "post": {
+            "summary": "Generate panel SSH key / Gerar chave SSH do painel",
+            "description": "Generates an Ed25519 key in the panel data volume after panel-password confirmation. / Gera uma chave Ed25519 no volume de dados do painel após confirmar a senha do painel.",
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["password"], "properties": {"password": {"type": "string"}}}}}},
+            "responses": {"200": {"description": "Public key and fingerprint / Chave pública e impressão digital"}},
+        }
+    },
+    "/api/tailscale/hosts/{id}/ssh": {
+        "put": {
+            "summary": "Configure host SSH / Configurar SSH do host",
+            "description": "Sets the SSH user and port for a current tailnet peer. The destination address always comes from Tailscale status. / Define usuário e porta SSH de um peer atual da tailnet. O endereço de destino sempre vem do estado do Tailscale.",
+            "parameters": [{"name": "id", "in": "path", "required": True, "schema": {"type": "string"}}],
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["user", "port"], "properties": {"user": {"type": "string"}, "port": {"type": "integer", "minimum": 1, "maximum": 65535}}}}}},
+            "responses": {"200": {"description": "Saved / Salvo"}},
+        }
+    },
+    "/api/tailscale/sessions": {
+        "get": {
+            "summary": "Terminal sessions / Sessões do terminal",
+            "description": "Active and recent terminal sessions, without commands or output. Admin only. / Sessões ativas e recentes do terminal, sem comandos nem saída. Só administrador.",
+            "responses": {"200": {"description": "Active and recent sessions / Sessões ativas e recentes"}},
+        }
+    },
 }
 
 
@@ -144,6 +197,10 @@ def enriquece(esquema: dict, versao: str) -> dict:
         "name": "vl_session",
         "description": "Panel session cookie / Cookie de sessão do painel.",
     }
+    for caminho, item in ROTAS_SO_RUST.items():
+        destino = esquema.setdefault("paths", {}).setdefault(caminho, {})
+        for metodo, operacao in item.items():
+            destino.setdefault(metodo, json.loads(json.dumps(operacao)))
     backends = _backends()
     grupos = {}
     for caminho, item in esquema.get("paths", {}).items():
