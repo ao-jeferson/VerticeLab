@@ -1099,6 +1099,9 @@ def confere_previews(python, rust):
     for nome, corpo in PREVIEWS:
         s_py, b_py = python.pede("/api/publish/preview", "POST", corpo)
         s_rs, b_rs = rust.pede("/api/publish/preview", "POST", corpo, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        # O cliente devolve o corpo como texto; a comparação e a prova leem o JSON.
+        b_py = json.loads(b_py) if isinstance(b_py, str) and b_py else b_py
+        b_rs = json.loads(b_rs) if isinstance(b_rs, str) and b_rs else b_rs
         igual = s_py == s_rs and b_py == b_rs
         # Prova de que o Rust respondeu: a resposta parcial traz "parcial"; a do Python nunca traz.
         if not (isinstance(b_rs, dict) and b_rs.get("parcial") is True):
