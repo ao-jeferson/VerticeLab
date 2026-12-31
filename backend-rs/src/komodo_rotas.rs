@@ -27,6 +27,19 @@ fn credenciais() -> Option<Credenciais> {
     }
 }
 
+/// Só a chave gravada no infra/.env, como o _ensure_key do Python: sem variável de ambiente.
+/// Sem ela, o Python cria uma (escrita, que o Rust não faz) e responde 503; o Rust responde 503 também.
+fn credenciais_guardadas() -> Option<Credenciais> {
+    let pares = infra_env::caminho()
+        .ok()
+        .and_then(|c| std::fs::read_to_string(c).ok())
+        .map(|t| infra_env::le_pares(&t))
+        .unwrap_or_default();
+    let chave = pares.get("KOMODO_API_KEY").cloned().filter(|s| !s.is_empty())?;
+    let segredo = pares.get("KOMODO_API_SECRET").cloned().filter(|s| !s.is_empty())?;
+    Some(Credenciais { chave, segredo })
+}
+
 fn resposta_erro(e: ErroKomodo) -> Response {
     (StatusCode::from_u16(e.status).unwrap_or(StatusCode::BAD_GATEWAY), Json(json!({"detail": e.detalhe}))).into_response()
 }
@@ -59,7 +72,7 @@ async fn lista(cred: &Credenciais) -> Result<Vec<Value>, ErroKomodo> {
 }
 
 pub async fn servidores() -> Response {
-    let Some(cred) = credenciais() else { return sem_credenciais() };
+    let Some(cred) = credenciais_guardadas() else { return sem_credenciais() };
     match lista(&cred).await {
         Ok(servers) => Json(json!({"servers": servers})).into_response(),
         Err(e) => resposta_erro(e),
@@ -67,7 +80,7 @@ pub async fn servidores() -> Response {
 }
 
 pub async fn containers() -> Response {
-    let Some(cred) = credenciais() else { return sem_credenciais() };
+    let Some(cred) = credenciais_guardadas() else { return sem_credenciais() };
     let servidores = match le(&cred, "ListServers", json!({})).await {
         Ok(s) => s,
         Err(e) => return resposta_erro(e),
@@ -88,7 +101,7 @@ pub async fn containers() -> Response {
 }
 
 pub async fn resumo() -> Response {
-    let Some(cred) = credenciais() else { return sem_credenciais() };
+    let Some(cred) = credenciais_guardadas() else { return sem_credenciais() };
     let servidores = match lista(&cred).await {
         Ok(s) => s,
         Err(e) => return resposta_erro(e),
