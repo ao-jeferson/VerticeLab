@@ -182,6 +182,7 @@ async fn main() {
         .route("/api/catalog/:id", get(get_catalog_app))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
+        .route("/api/files", get(files_list))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
@@ -869,4 +870,40 @@ async fn ws_terminal(
 ) -> Response {
     let pq = uri.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| format!("/ws/terminal/{name}"));
     proxy::ws_forward(&st.upstream, ws, &pq, &headers).await
+}
+
+// ---------- Arquivos do servidor: leitura (só administradores, pelo middleware) ----------
+
+#[derive(Deserialize)]
+struct FilesPathQuery {
+    path: String,
+}
+
+/// GET /api/files?path=... Igual a host_files.list_dir: confere o caminho, lê pelo auxiliar e devolve a listagem.
+async fn files_list(Query(q): Query<FilesPathQuery>) -> Response {
+    let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let raizes = arquivos_leitura::raizes(&dir);
+    let alvo = match files_rules::allowed(&q.path, &raizes, &[], false) {
+        Ok(a) => a,
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let resultado = match docker::connect() {
+        Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
+            Ok(imagem) => arquivos_leitura::lista(&d, &imagem, &alvo, &[]).await,
+            Err(e) => Err(e),
+        },
+        Err(e) => Err(e),
+    };
+    match resultado {
+        Ok(listagem) => Json(listagem).into_response(),
+        Err(codigo) => {
+            let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+            (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+                Json(json!({"detail": texto, "code": codigo}))).into_response()
+        }
+    }
 }

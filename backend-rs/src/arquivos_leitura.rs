@@ -143,3 +143,67 @@ mod docker_tests {
         let _ = std::fs::remove_dir_all(&base);
     }
 }
+
+/// Pastas liberadas, como host_files.roots(): o arquivo file-roots.json da pasta de dados, ou /srv/stacks.
+pub fn raizes(dir_dados: &std::path::Path) -> Vec<String> {
+    match std::fs::read_to_string(dir_dados.join("file-roots.json")) {
+        Ok(texto) => serde_json::from_str(&texto).unwrap_or_else(|_| vec!["/srv/stacks".to_string()]),
+        Err(_) => vec!["/srv/stacks".to_string()],
+    }
+}
+
+/// Status, código e texto de uma recusa das regras de caminho, como FilesError em app/host_files.py.
+pub fn erro_de_regra(erro: files_rules::RuleError) -> (u16, &'static str, &'static str) {
+    match erro {
+        files_rules::RuleError::BadPath => (400, "bad_path", "Caminho inválido."),
+        files_rules::RuleError::Outside => (403, "outside", "Este caminho está fora das pastas liberadas."),
+        files_rules::RuleError::Protected => {
+            (403, "protected", "Item protegido: guarda segredos ou dados internos da plataforma.")
+        }
+    }
+}
+
+/// Status e texto de um erro que o agente devolveu, igual à tabela ERRORS de app/host_files.py.
+pub fn erro_do_agente(codigo: &str) -> (u16, String) {
+    let (status, texto) = match codigo {
+        "not_found" => (404, "Não encontrado no servidor."),
+        "exists" => (409, "Já existe um item com este nome."),
+        "changed" => (409, "O arquivo mudou no servidor depois que você abriu."),
+        "not_dir" => (400, "O caminho não é uma pasta."),
+        "not_file" => (400, "O caminho não é um arquivo comum."),
+        "link" => (403, "Links simbólicos não são abertos pelo painel, porque podem levar para fora das pastas liberadas."),
+        "denied" => (403, "O servidor negou o acesso a este item."),
+        "read_only" => (403, "Este disco está montado somente para leitura."),
+        "no_space" => (507, "Não há espaço no disco. O arquivo não foi alterado."),
+        "bad_name" => (400, "Nome longo demais."),
+        "mounted" => (409, "Há um disco ou uma pasta montada neste item. Desmonte no servidor antes."),
+        "timeout" => (504, "O servidor não respondeu a tempo. Um disco de rede pode estar fora do ar."),
+        _ => (502, "O servidor não concluiu a operação. Veja os logs do verticelab-ui."),
+    };
+    (status, texto.to_string())
+}
+
+#[cfg(test)]
+mod regras_de_resposta {
+    use super::*;
+
+    #[test]
+    fn recusa_de_regra_tem_o_codigo_do_python() {
+        assert_eq!(erro_de_regra(files_rules::RuleError::Outside).1, "outside");
+        assert_eq!(erro_de_regra(files_rules::RuleError::Protected).0, 403);
+        assert_eq!(erro_de_regra(files_rules::RuleError::BadPath).0, 400);
+    }
+
+    #[test]
+    fn erro_do_agente_tem_status_da_tabela() {
+        assert_eq!(erro_do_agente("link").0, 403);
+        assert_eq!(erro_do_agente("not_found").0, 404);
+        assert_eq!(erro_do_agente("qualquer").0, 502);
+    }
+
+    #[test]
+    fn raizes_padrao_sem_arquivo() {
+        let vazio = std::env::temp_dir().join("verticelab-sem-raizes-teste");
+        assert_eq!(raizes(&vazio), vec!["/srv/stacks".to_string()]);
+    }
+}

@@ -220,7 +220,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/files` | Files List | Python |
+| GET | `/api/files` | Files List | Python (porte Rust aguardando paridade) |
 | GET | `/api/files/content` | Files Read | Python |
 | PUT | `/api/files/content` | Files Write | Python |
 | POST | `/api/files/copy` | Files Copy | Python |
