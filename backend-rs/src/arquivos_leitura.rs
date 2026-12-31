@@ -129,6 +129,14 @@ mod docker_tests {
     //! Precisam de um daemon Docker e da imagem do painel (container verticelab-ui). Rodam no CI com `--ignored`.
     use super::*;
 
+    /// No CI do compose (VERTICELAB_EXIGIR_DOCKER=1) a falta de Docker reprova; fora dele, pula com aviso.
+    fn exige_docker_ou_pula(teste: &str) {
+        if std::env::var("VERTICELAB_EXIGIR_DOCKER").is_ok_and(|v| v == "1") {
+            panic!("teste de {teste} não pode pular no CI: Docker ou verticelab-ui indisponível");
+        }
+        eprintln!("teste de {teste} pulado: sem Docker neste ambiente");
+    }
+
     fn pasta_de_teste() -> std::path::PathBuf {
         let base = std::env::temp_dir().join(format!("verticelab-arquivos-{:016x}", rand::random::<u64>()));
         std::fs::create_dir_all(base.join("app")).unwrap();
@@ -142,12 +150,12 @@ mod docker_tests {
     #[ignore]
     async fn cliente_que_desconecta_derruba_o_auxiliar() {
         let Ok(docker) = Docker::connect_with_defaults() else {
-            eprintln!("sem Docker: teste de desconexão pulado neste ambiente");
+            exige_docker_ou_pula("desconexão");
             return;
         };
         // Precisa do contêiner do painel (imagem com files_agent.py). Sem ele, o teste não se aplica aqui: o CI do compose roda.
         let Ok(imagem) = auxiliar_host::imagem_do_painel(&docker).await else {
-            eprintln!("sem verticelab-ui: teste de desconexão pulado neste ambiente");
+            exige_docker_ou_pula("desconexão (sem verticelab-ui)");
             return;
         };
         let base = pasta_de_teste();
@@ -184,11 +192,11 @@ mod docker_tests {
     #[ignore]
     async fn listagem_real_marca_protegido_e_recusa_link() {
         let Ok(docker) = Docker::connect_with_defaults() else {
-            eprintln!("sem Docker: teste de listagem pulado neste ambiente");
+            exige_docker_ou_pula("listagem");
             return;
         };
         let Ok(imagem) = auxiliar_host::imagem_do_painel(&docker).await else {
-            eprintln!("sem verticelab-ui: teste de listagem pulado neste ambiente");
+            exige_docker_ou_pula("listagem (sem verticelab-ui)");
             return;
         };
         let base = pasta_de_teste();
