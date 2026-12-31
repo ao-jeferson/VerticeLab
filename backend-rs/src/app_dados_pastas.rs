@@ -134,3 +134,38 @@ mod tests {
         }
     }
 }
+
+/// {pasta no container: pasta no servidor}, na ordem do pedido (app_data.mounts). O que já estava montado
+/// (`atual`) continua no mesmo lugar. Pasta com nome repetido ou já usada vira o caminho inteiro com traços.
+pub fn montagens(app: &str, pastas: &[String], atual: &[(String, String)], raiz: &str) -> Vec<(String, String)> {
+    let mut saida: Vec<(String, String)> = atual.to_vec();
+    let nomes: Vec<String> = pastas.iter().map(|p| p.rsplit('/').next().unwrap_or("").trim_start_matches('.').to_string()).collect();
+    for (caminho, nome) in pastas.iter().zip(nomes.iter()) {
+        if saida.iter().any(|(c, _)| c == caminho) {
+            continue;
+        }
+        let mut host = format!("{raiz}/{app}/{nome}");
+        let repetido = nomes.iter().filter(|n| *n == nome).count() > 1;
+        if repetido || saida.iter().any(|(_, h)| *h == host) {
+            host = format!("{raiz}/{app}/{}", caminho.trim_matches('/').replace('/', "-"));
+        }
+        saida.push((caminho.clone(), host));
+    }
+    saida
+}
+
+#[cfg(test)]
+mod montagens_tests {
+    use super::*;
+
+    #[test]
+    fn montagens_seguem_o_python() {
+        let m = montagens("meuapp", &["/var/lib/app".into()], &[], RAIZ_STACKS);
+        assert_eq!(m, vec![("/var/lib/app".to_string(), "/srv/stacks/meuapp/app".to_string())]);
+        let m = montagens("meuapp", &["/a/data".into(), "/b/data".into()], &[], RAIZ_STACKS);
+        assert_eq!(m[0].1, "/srv/stacks/meuapp/a-data");
+        assert_eq!(m[1].1, "/srv/stacks/meuapp/b-data");
+        let atual = vec![("/x".to_string(), "/srv/stacks/meuapp/x".to_string())];
+        assert_eq!(montagens("meuapp", &["/x".into()], &atual, RAIZ_STACKS), atual);
+    }
+}
