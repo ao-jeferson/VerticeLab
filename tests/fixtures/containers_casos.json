@@ -480,6 +480,8 @@
   "lan_ip": "192.168.1.10",
   "saida": [
     {
+      "description": "Nuvem pessoal com arquivos, calendário e contatos.",
+      "description_source": "catalog",
       "finished": false,
       "health": "healthy",
       "icon": "nextcloud",
@@ -495,6 +497,8 @@
       "url": "https://nuvem.exemplo.test"
     },
     {
+      "description": "Nuvem pessoal com arquivos, calendário e contatos.",
+      "description_source": "catalog",
       "finished": false,
       "health": "healthy",
       "icon": "postgresql",
@@ -510,6 +514,8 @@
       "url": ""
     },
     {
+      "description": "Nuvem pessoal com arquivos, calendário e contatos.",
+      "description_source": "catalog",
       "finished": false,
       "health": null,
       "icon": "redis",
@@ -525,6 +531,8 @@
       "url": ""
     },
     {
+      "description": "Nuvem pessoal com arquivos, calendário e contatos.",
+      "description_source": "catalog",
       "finished": false,
       "health": null,
       "icon": "nextcloud",
@@ -540,6 +548,8 @@
       "url": ""
     },
     {
+      "description": "",
+      "description_source": "",
       "finished": true,
       "health": null,
       "icon": "alpine",
@@ -555,6 +565,8 @@
       "url": ""
     },
     {
+      "description": "Guarda senhas e funciona com os aplicativos do Bitwarden.",
+      "description_source": "catalog",
       "finished": false,
       "health": null,
       "icon": "vaultwarden",
@@ -570,6 +582,8 @@
       "url": ""
     },
     {
+      "description": "Monitora sites e serviços e avisa quando algo cai.",
+      "description_source": "catalog",
       "finished": false,
       "health": null,
       "icon": "uptime-kuma",
@@ -585,6 +599,8 @@
       "url": ""
     },
     {
+      "description": "",
+      "description_source": "",
       "finished": false,
       "health": null,
       "icon": "redis",
@@ -600,6 +616,8 @@
       "url": "http://192.168.1.10:6379"
     },
     {
+      "description": "Transmite seus filmes, séries, músicas e fotos para qualquer aparelho.",
+      "description_source": "catalog",
       "finished": false,
       "health": null,
       "icon": "jellyfin",
@@ -615,6 +633,8 @@
       "url": "http://192.168.1.10:8096"
     },
     {
+      "description": "Organiza e converte livros digitais, com o programa completo no navegador.",
+      "description_source": "catalog",
       "finished": false,
       "health": null,
       "icon": "calibre",
@@ -630,6 +650,8 @@
       "url": "https://192.168.1.10:8181"
     },
     {
+      "description": "",
+      "description_source": "",
       "finished": false,
       "health": null,
       "icon": "nginx",
@@ -645,6 +667,8 @@
       "url": ""
     },
     {
+      "description": "",
+      "description_source": "",
       "finished": false,
       "health": null,
       "icon": "coredns",
@@ -660,6 +684,8 @@
       "url": ""
     },
     {
+      "description": "",
+      "description_source": "",
       "finished": false,
       "health": null,
       "icon": "komodo",

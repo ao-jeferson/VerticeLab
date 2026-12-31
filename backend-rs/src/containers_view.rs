@@ -18,6 +18,8 @@ pub struct Contexto<'a> {
     pub ids_icone: &'a HashSet<String>,
     pub imagens_curadas: &'a HashMap<String, String>,
     pub portas_https: &'a HashMap<String, u64>,
+    pub descricoes: &'a HashMap<String, String>,
+    pub manuais: &'a HashMap<String, String>,
     pub lan_ip: &'a str,
 }
 
@@ -162,6 +164,30 @@ fn url_de(nome: &str, attrs: &Value, rotulos: &Map<String, Value>, ctx: &Context
     }
 }
 
+fn limpa(texto: &str) -> String {
+    texto.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(500).collect()
+}
+
+/// Descrição do que o app faz (resolve em app/app_description.py): manual, catálogo, rótulo.
+fn descricao(nome: &str, icone: &str, rotulos: &Map<String, Value>, ctx: &Contexto) -> (String, &'static str) {
+    if let Some(m) = ctx.manuais.get(nome) {
+        let m = limpa(m);
+        if !m.is_empty() { return (m, "manual"); }
+    }
+    let projeto = rotulos.get("com.docker.compose.project").and_then(Value::as_str).unwrap_or("");
+    for id in [icone, &nome.to_lowercase(), projeto] {
+        if let Some(d) = ctx.descricoes.get(id) {
+            let d = limpa(d);
+            if !d.is_empty() { return (d, "catalog"); }
+        }
+    }
+    for chave in ["org.opencontainers.image.description", "org.label-schema.description", "verticelab.description", "description"] {
+        let d = limpa(rotulos.get(chave).and_then(Value::as_str).unwrap_or(""));
+        if !d.is_empty() { return (d, "label"); }
+    }
+    (String::new(), "")
+}
+
 /// Lê o Docker ao vivo: cada container inspecionado, montado como em `build`. Erro: a mensagem do Docker.
 pub async fn lista_ao_vivo(docker: &bollard::Docker, catalogo: &crate::catalog::Catalog, lan_ip: &str) -> Result<Vec<Value>, String> {
     use bollard::container::ListContainersOptions;
@@ -177,7 +203,12 @@ pub async fn lista_ao_vivo(docker: &bollard::Docker, catalogo: &crate::catalog::
     }
     let imagens = catalogo.imagens_curadas();
     let portas = catalogo.portas_https();
-    let ctx = Contexto { ids_icone: &catalogo.ids_icone, imagens_curadas: &imagens, portas_https: &portas, lan_ip };
+    let descricoes = catalogo.descricoes();
+    let manuais: HashMap<String, String> = std::env::var("VERTICELAB_DATA_DIR").ok()
+        .and_then(|dir| std::fs::read_to_string(format!("{dir}/app-descriptions.json")).ok())
+        .and_then(|texto| serde_json::from_str(&texto).ok())
+        .unwrap_or_default();
+    let ctx = Contexto { ids_icone: &catalogo.ids_icone, imagens_curadas: &imagens, portas_https: &portas, descricoes: &descricoes, manuais: &manuais, lan_ip };
     Ok(build(&attrs, &ctx))
 }
 
@@ -195,6 +226,8 @@ pub fn build(containers: &[Value], ctx: &Contexto) -> Vec<Value> {
             let status = texto(no(attrs, &["State", "Status"])).to_string();
             let rede: Vec<String> = no(attrs, &["NetworkSettings", "Networks"]).as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
             let (_, porta) = porta_direta(&nome, attrs, ctx);
+            let icone = icone_id(&nome, &image, ctx.ids_icone, ctx.imagens_curadas);
+            let (descricao, fonte) = descricao(&nome, &icone, &rotulos, ctx);
             Some(json!({
                 "name": nome,
                 "image": image,
@@ -204,7 +237,9 @@ pub fn build(containers: &[Value], ctx: &Contexto) -> Vec<Value> {
                 "url": url_de(&nome, attrs, &rotulos, ctx),
                 "port": porta,
                 "health": saude(attrs),
-                "icon": icone_id(&nome, &image, ctx.ids_icone, ctx.imagens_curadas),
+                "icon": icone,
+                "description": descricao,
+                "description_source": fonte,
                 "finished": terminou(attrs, &status),
                 "service": rotulos.get("com.docker.compose.service").and_then(Value::as_str).unwrap_or(""),
             }))
@@ -262,8 +297,10 @@ mod paridade_python {
         let cat = Catalog::load(Path::new("../app/data/catalogo.json"));
         let imagens = cat.imagens_curadas();
         let portas = cat.portas_https();
+        let descricoes = cat.descricoes();
+        let manuais = HashMap::new();
         let lan = fixture["lan_ip"].as_str().unwrap();
-        let ctx = Contexto { ids_icone: &cat.ids_icone, imagens_curadas: &imagens, portas_https: &portas, lan_ip: lan };
+        let ctx = Contexto { ids_icone: &cat.ids_icone, imagens_curadas: &imagens, portas_https: &portas, descricoes: &descricoes, manuais: &manuais, lan_ip: lan };
         let obtido = build(fixture["entrada"].as_array().unwrap(), &ctx);
         let esperado = fixture["saida"].as_array().unwrap();
         let mut falhas = Vec::new();
