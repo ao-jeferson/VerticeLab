@@ -3192,7 +3192,7 @@
     },
     "/api/alerts/settings": {
       "get": {
-        "description": "**English:** Reads alerts. Backend today: Python.\n\n**Português:** Lê alertas. Backend hoje: Python.",
+        "description": "**English:** Reads alerts. Backend today: Rust (parity proven).\n\n**Português:** Lê alertas. Backend hoje: Rust (paridade provada).",
         "operationId": "get_alert_settings_api_alerts_settings_get",
         "responses": {
           "200": {
@@ -3219,7 +3219,7 @@
         "tags": [
           "alerts"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       },
       "put": {
         "description": "**English:** Replaces or updates alerts. Backend today: Python.\n\n**Português:** Substitui ou atualiza alertas. Backend hoje: Python.",
@@ -11288,7 +11288,7 @@
     },
     "/api/notifications/channels": {
       "get": {
-        "description": "**English:** Reads notifications. Backend today: Python.\n\n**Português:** Lê notificações. Backend hoje: Python.",
+        "description": "**English:** Reads notifications. Backend today: Rust (parity proven).\n\n**Português:** Lê notificações. Backend hoje: Rust (paridade provada).",
         "operationId": "notify_channels_api_notifications_channels_get",
         "responses": {
           "200": {
@@ -11315,7 +11315,7 @@
         "tags": [
           "notifications"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/notifications/channels/{channel}": {

@@ -43,7 +43,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/alerts/delete` | Delete Alerts | Python |
 | GET | `/api/alerts/history` | Get Alert History | Python |
 | PUT | `/api/alerts/mute` | Mute Alerts | Python |
-| GET | `/api/alerts/settings` | Get Alert Settings | Python |
+| GET | `/api/alerts/settings` | Get Alert Settings | Rust (paridade provada) |
 | PUT | `/api/alerts/settings` | Update Alert Settings | Python |
 
 ## app backups / cópias dos apps
@@ -359,7 +359,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/notifications/channels` | Notify Channels | Python |
+| GET | `/api/notifications/channels` | Notify Channels | Rust (paridade provada) |
 | PUT | `/api/notifications/channels/{channel}` | Notify Update | Python |
 | GET | `/api/notifications/push/key` | Notify Push Key | Python |
 | POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python |
