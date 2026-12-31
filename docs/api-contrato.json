@@ -4485,7 +4485,7 @@
     },
     "/api/apps/{app_id}/route": {
       "get": {
-        "description": "**English:** Reads the app's current address on the domain. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê o endereço atual do app no domínio. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nEndereço atual do app no domínio, para a tela de detalhe. available: false sem rota com domínio.",
         "operationId": "app_route_state_api_apps__app_id__route_get",
         "parameters": [
           {
