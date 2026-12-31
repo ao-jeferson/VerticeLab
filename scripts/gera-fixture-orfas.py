@@ -129,3 +129,54 @@ with open(destino_tuning, "w", encoding="utf-8") as f:
     json.dump({"casos": tuning_saida}, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"fixture gravada: {destino_tuning}")
+
+
+# --- Restos de apps removidos (GET /api/host/arquivos-orfaos): lógica real de host_orphans ---
+
+import host_orphans  # noqa: E402
+
+RESTOS = [
+    {
+        "nome": "dados e compose de apps instalados e removidos",
+        "linhas": [
+            "9000\t/srv/stacks/blog",
+            "300\t/srv/stacks/antigo",
+            "4000\t/srv/stacks/stacks/antigo",
+            "700\t/srv/stacks/Web",
+            "50\t/srv/stacks/komodo",
+            "800\t/srv/stacks/Velho-App",
+            "x\t/srv/stacks/ignorado",
+            "10\t/outro/lugar",
+        ],
+        "containers": [
+            {"Names": ["/web"], "Labels": {"com.docker.compose.project": "blog"}},
+            {"Names": ["/WEB"], "Labels": {}},
+        ],
+        "erro": False,
+    },
+    {
+        "nome": "sem nada órfão",
+        "linhas": ["10\t/srv/stacks/blog"],
+        "containers": [{"Names": ["/blog"], "Labels": {}}],
+        "erro": False,
+    },
+]
+
+
+def roda_restos(caso):
+    ESTADO["containers"] = [Container(c["Names"][0].lstrip("/"), c["Labels"]) for c in caso["containers"]]
+    ESTADO["erro"] = caso["erro"]
+    original = host_orphans._lista_bruta
+    host_orphans._lista_bruta = lambda: caso["linhas"]
+    try:
+        return host_orphans.orfaos()
+    finally:
+        host_orphans._lista_bruta = original
+
+
+restos_saida = [{**c, "resultado": roda_restos(c)} for c in RESTOS]
+destino_restos = os.path.join(RAIZ, "tests", "fixtures", "host_restos_casos.json")
+with open(destino_restos, "w", encoding="utf-8") as f:
+    json.dump({"casos": restos_saida}, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_restos}")

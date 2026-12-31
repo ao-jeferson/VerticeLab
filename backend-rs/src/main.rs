@@ -61,6 +61,7 @@ mod infra_env;
 mod host_storage;
 mod host_orfas;
 mod host_tuning;
+mod host_restos;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;
