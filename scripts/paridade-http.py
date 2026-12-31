@@ -235,12 +235,19 @@ def confere_put_widget(python, rust, nome, metodo_caminho, corpo_ok, corpo_ruim)
     wid_py = _widget_fresco(python, f"paridade-{nome}-py")
     wid_rs = _widget_fresco(python, f"paridade-{nome}-rs")
     try:
+        antes_py = _widget_lido(python, wid_py)
         st_py, _ = python.pede(metodo_caminho(wid_py), "PUT", corpo_ok)
         est_py = _widget_lido(python, wid_py)
+        antes_rs = _widget_lido(python, wid_rs)
         st_rs, _ = rust.pede(metodo_caminho(wid_rs), "PUT", corpo_ok, cab)
         est_rs = _widget_lido(python, wid_rs)
         if st_py != st_rs:
             diffs.append(f"status {st_py} != {st_rs}")
+        # Sucesso de verdade: 2xx e estado mudou nos dois lados. Corpo inválido passaria sem isso.
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"corpo de sucesso recusado: {st_py}/{st_rs}")
+        if est_py == antes_py or est_rs == antes_rs:
+            diffs.append("corpo de sucesso não mudou o estado")
         if est_py != est_rs:
             diffs.append(f"estado {est_py} != {est_rs}")
         ruim_py = python.pede(metodo_caminho(wid_py), "PUT", corpo_ruim)
@@ -270,12 +277,17 @@ def confere_ordem_widgets(python, rust):
             return ids
         ids_py = par(python, "py")
         ids_rs = par(python, "rs")
+        antes_py = [w["id"] for w in json.loads(python.pede("/api/widgets")[1])["widgets"] if w["id"] in ids_py]
         st_py, _ = python.pede("/api/widgets/order", "PUT", {"ids": list(reversed(ids_py))})
         ordem_py = [w["id"] for w in json.loads(python.pede("/api/widgets")[1])["widgets"] if w["id"] in ids_py]
         st_rs, _ = rust.pede("/api/widgets/order", "PUT", {"ids": list(reversed(ids_rs))}, cab)
         ordem_rs = [w["id"] for w in json.loads(python.pede("/api/widgets")[1])["widgets"] if w["id"] in ids_rs]
         if st_py != st_rs:
             diffs.append(f"status {st_py} != {st_rs}")
+        if not (200 <= st_py < 300 and 200 <= st_rs < 300):
+            diffs.append(f"ordem de sucesso recusada: {st_py}/{st_rs}")
+        if len(ordem_py) == 2 and ordem_py == antes_py:
+            diffs.append("ordem de sucesso não mudou o estado")
         if [ids_py.index(i) for i in ordem_py] != [ids_rs.index(i) for i in ordem_rs]:
             diffs.append(f"ordem {ordem_py} != {ordem_rs}")
         ruim = rust.pede("/api/widgets/order", "PUT", {"ids": ["naoexiste"]}, cab)
