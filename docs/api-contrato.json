@@ -4205,7 +4205,7 @@
     },
     "/api/apps": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nApps conhecidos: pastas de stacks no repositório GitOps e containers rodando no Docker.\n\nNão inventa lista: se o repositório ainda não foi sincronizado, mostra só o que roda.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nApps conhecidos: pastas de stacks no repositório GitOps e containers rodando no Docker.\n\nNão inventa lista: se o repositório ainda não foi sincronizado, mostra só o que roda.",
         "operationId": "list_apps_api_apps_get",
         "responses": {
           "200": {
@@ -4232,7 +4232,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{app_id}/geoblock": {

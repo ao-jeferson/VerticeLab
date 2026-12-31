@@ -79,7 +79,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/apps` | List Apps | Python |
+| GET | `/api/apps` | List Apps | Python (Rust port pending parity) |
 | POST | `/api/apps/{app_id}/geoblock` | Toggle Geoblock | Python |
 | GET | `/api/apps/{app_id}/protection` | App Protection State | Python |
 | POST | `/api/apps/{app_id}/protection` | Set App Protection | Python |

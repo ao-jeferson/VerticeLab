@@ -245,6 +245,10 @@
     ],
     [
       "GET",
+      "/api/apps"
+    ],
+    [
+      "GET",
       "/api/apps/{}/compose"
     ],
     [

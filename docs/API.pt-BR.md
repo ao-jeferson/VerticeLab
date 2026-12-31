@@ -79,7 +79,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/apps` | List Apps | Python |
+| GET | `/api/apps` | List Apps | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{app_id}/geoblock` | Toggle Geoblock | Python |
 | GET | `/api/apps/{app_id}/protection` | App Protection State | Python |
 | POST | `/api/apps/{app_id}/protection` | Set App Protection | Python |

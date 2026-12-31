@@ -105,6 +105,7 @@ mod recursos_app;
 mod version_notes;
 mod app_options;
 mod app_problemas;
+mod apps_lista;
 mod app_endereco;
 mod apps_versoes;
 mod apps_diff;
@@ -273,6 +274,7 @@ async fn main() {
         .route("/api/apps/:nome/compose", get(app_compose_rota))
         .route("/api/apps/:nome/options", get(app_options_rota))
         .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
+        .route("/api/apps", get(apps_lista_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/files", get(files_list))
@@ -1102,6 +1104,13 @@ async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome
         Err(_) => return erro_interno_fastapi(),
     };
     Json(json!({"status": status, "problemas": app_problemas::diagnose(&logs, &status)})).into_response()
+}
+
+/// GET /api/apps: apps conhecidos (pastas do host e containers). Ver apps_lista.rs.
+async fn apps_lista_rota(State(st): State<AppState>) -> Response {
+    let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
+    let docker = docker::connect().ok();
+    Json(apps_lista::lista(docker.as_ref(), &st.catalog, &lan_ip).await).into_response()
 }
 
 async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> Response {
