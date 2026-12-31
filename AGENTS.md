@@ -1,5 +1,24 @@
 # VerticeLab — regras para agentes de código
 
+## Backend só Rust [R12] (decisão do dono, 2026-12-31)
+Toda a stack de backend do VerticeLab é **só Rust**. Backend novo nasce
+em Rust (`backend-rs/`), sem exceção: nenhuma rota nova e nenhuma
+família nova de rotas em Python.
+
+- O Python (`app/`) é só legado em extinção: existe apenas para atender
+  as rotas que ainda não migraram, e sai rota a rota, com paridade
+  provada (harness de paridade HTTP e/ou fixtures geradas pelo Python)
+  antes de o Rust passar a responder por aquela rota.
+- Em Python só entra correção mínima do legado ainda vivo ou o apoio
+  necessário à paridade da migração; funcionalidade nova, rota nova e
+  família nova vão para o Rust.
+- Scripts de CI, paridade e geração de fixtures não são backend do
+  produto; a regra vale para o backend que atende o painel.
+- O fim da migração inclui, antes de o Rust virar o padrão: prova da
+  atualização automática e da volta automática (rollback) no caminho
+  real de deploy, com health conferido. Só depois dessa prova o Rust
+  vira o backend padrão e o `app/` é removido.
+
 ## Layout operacional é o padrão (decisão do dono, 2026-12-30)
 A tela inicial padrão é a **Visão Geral operacional densa** aprovada pelo
 dono em 2026-12-30. Ela substitui, onde houver conflito, a regra anterior

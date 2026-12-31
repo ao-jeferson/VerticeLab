@@ -15,10 +15,8 @@ use std::sync::OnceLock;
 use crate::AppState;
 
 const ARQUIVO: &str = include_str!("rotas_liberadas.json");
-
-/// Cabeçalho de prova: sai só quando o harness pediu paridade e o Rust atendeu.
-pub const RESPONDEU_HEADER: axum::http::HeaderName =
-    axum::http::HeaderName::from_static("x-verticelab-respondeu");
+/// Cabeçalho de prova: quem respondeu foi o Rust. Só aparece com a chave de paridade no CI.
+pub const RESPONDEU_HEADER: axum::http::HeaderName = axum::http::HeaderName::from_static("x-verticelab-respondeu");
 
 #[derive(Deserialize)]
 struct Lista {
@@ -72,10 +70,11 @@ pub fn pendente(metodo: &str, caminho: &str) -> bool {
 }
 
 /// Harness de paridade (scripts/paridade-http.py): com VERTICELAB_PARIDADE=1 no
-/// ambiente e o cabeçalho X-VerticeLab-Paridade: rust, uma rota pendente (leitura
-/// ou escrita) responde pelo Rust para ser comparada com o Python, sem ser liberada.
-/// Sem a chave no ambiente o cabeçalho é ignorado. Escrita só entra com a chave
-/// do CI; o harness compara o estado final de cada lado.
+/// ambiente (só no CI) e o cabeçalho X-VerticeLab-Paridade: rust, uma rota pendente
+/// responde pelo Rust para ser comparada com o Python, sem ser liberada, leitura
+/// ou escrita. Sem a chave no ambiente o cabeçalho é ignorado, e no servidor de
+/// produção a chave não existe. Escrita passa a valer aqui porque, sem isso, o harness
+/// comparava o Python com ele mesmo (a escrita ia para o Python mesmo com o cabeçalho).
 pub fn paridade_pedida(chave_ligada: bool, cabecalho: Option<&str>, metodo: &str, caminho: &str) -> bool {
     chave_ligada && cabecalho == Some("rust") && pendente(metodo, caminho)
 }
@@ -96,22 +95,49 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
     if pendente(&metodo, &caminho) && !paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho) {
         return crate::proxy::forward(&st.upstream, req).await;
     }
-    if liberada(&metodo, &caminho)
+    let do_rust = liberada(&metodo, &caminho)
         || so_no_rust(&metodo, &caminho)
         || sonda(&metodo, &caminho)
-        || paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho)
-    {
-        let mut resposta = next.run(req).await;
-        if com_paridade {
-            // Prova para o harness: só sai no CI (chave ligada) e só quando o Rust atendeu.
-            resposta
-                .headers_mut()
-                .insert(RESPONDEU_HEADER, axum::http::HeaderValue::from_static("rust"));
-        }
-        return resposta;
+        || paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho);
+    if !do_rust {
+        return crate::proxy::forward(&st.upstream, req).await;
     }
-    crate::proxy::forward(&st.upstream, req).await
+    // Corpo JSON que não se lê: o Python responde (o parser de lá gera a mensagem do 422),
+    // e nada é gravado aqui. Só para corpo JSON; upload binário segue para o Rust.
+    let json = req
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.contains("json"));
+    let req = if json {
+        let (partes, corpo) = req.into_parts();
+        let bytes = match axum::body::to_bytes(corpo, LIMITE_CORPO_JSON).await {
+            Ok(b) => b,
+            Err(_) => return axum::response::IntoResponse::into_response((axum::http::StatusCode::PAYLOAD_TOO_LARGE, "Corpo grande demais.")),
+        };
+        let req = Request::from_parts(partes, axum::body::Body::from(bytes.clone()));
+        if !bytes.is_empty() && serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
+            return crate::proxy::forward(&st.upstream, req).await;
+        }
+        if bytes.is_empty() {
+            return crate::proxy::forward(&st.upstream, req).await;
+        }
+        req
+    } else {
+        req
+    };
+    let mut resposta = next.run(req).await;
+    if com_paridade {
+        // Prova para o harness: só sai no CI (chave ligada) e só quando o Rust atendeu.
+        resposta
+            .headers_mut()
+            .insert(RESPONDEU_HEADER, axum::http::HeaderValue::from_static("rust"));
+    }
+    resposta
 }
+
+/// Limite de um corpo JSON lido para decidir a rota (1 MiB).
+const LIMITE_CORPO_JSON: usize = 1024 * 1024;
 
 #[cfg(test)]
 mod testes {
