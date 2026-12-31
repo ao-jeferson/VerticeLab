@@ -207,6 +207,22 @@
     [
       "PUT",
       "/api/notifications/channels/{}"
+    ],
+    [
+      "GET",
+      "/api/credentials"
+    ],
+    [
+      "GET",
+      "/api/env/history"
+    ],
+    [
+      "GET",
+      "/api/env/history/compare"
+    ],
+    [
+      "GET",
+      "/api/env"
     ]
   ],
   "pendentes": [
