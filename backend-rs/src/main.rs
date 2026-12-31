@@ -1209,5 +1209,14 @@ async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -
         }
         None => Vec::new(),
     };
-    Json(json!({"compose": compose, "changes": changes, "parcial": true, "faltam": faltam})).into_response()
+    // Aviso de dados (_publish_data_warning): só com container do app no Docker e compose gravado.
+    let existe = match bollard::Docker::connect_with_defaults() {
+        Ok(d) => d.inspect_container(&app, None).await.is_ok(),
+        Err(_) => false,
+    };
+    let pastas_pedido = publicar::pastas_do_pedido(&corpo, do_catalogo.as_deref()).unwrap_or_default();
+    let gravado = clone_apps::compose_do_app(&clone_apps::caminho(), &app, clone_apps::APPS_DIR);
+    let aviso = app_dados_copia::aviso_de_dados(existe, gravado.as_deref(), &app, &pastas_pedido);
+    faltam.retain(|f| *f != "aviso de dados");
+    Json(json!({"compose": compose, "changes": changes, "data_warning": aviso, "parcial": true, "faltam": faltam})).into_response()
 }

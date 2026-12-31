@@ -1,27 +1,30 @@
-"""Gera tests/fixtures/aviso_dados_casos.json com app/recursos_app.py data_warning().
-
-Rodar na raiz: python3 tests/gerar_aviso_dados_casos.py. Paridade no Rust: backend-rs/src/dados_risco.rs.
-"""
+"""Gera tests/fixtures/aviso_dados_casos.json chamando main._data_warning real, com REPO_DIR num diretório
+temporário que tem o compose gravado. A existência do container entra como parâmetro (o Docker não é provado aqui)."""
 import json
 import sys
+import tempfile
 from pathlib import Path
+from unittest import mock
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "app"))
-import recursos_app  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
+import main  # noqa: E402
 
-COMPOSE_SEM_PASTA = "services:\n  meuapp:\n    image: nginx\n"
-COMPOSE_COM_PASTA = "services:\n  meuapp:\n    image: nginx\n    volumes:\n      - /srv/stacks/meuapp/data:/data\n"
 CASOS = [
-    ("sem compose", None, ["/data"], None),
-    ("pasta só no container", "meuapp", ["/data", "/cache/x"], COMPOSE_SEM_PASTA),
-    ("pasta já montada não avisa", "meuapp", ["/data"], COMPOSE_COM_PASTA),
-    ("nome com ponto e barra", "meuapp", ["/var/lib/.dados/"], COMPOSE_SEM_PASTA),
-    ("nomes iguais ganham o caminho completo", "meuapp", ["/a/data", "/b/data"], COMPOSE_SEM_PASTA),
+    {"nome": "sem compose gravado", "compose": None, "app": "meuapp", "pastas": ["/data"]},
+    {"nome": "dados todos salvos", "compose": "services:\n  meuapp:\n    image: x\n    volumes:\n      - /srv/stacks/meuapp/data:/data\n", "app": "meuapp", "pastas": ["/data", "/data/sub"]},
+    {"nome": "dados fora do servidor", "compose": "services:\n  meuapp:\n    image: x\n    volumes:\n      - /srv/stacks/meuapp/app:/var/lib/app\n", "app": "meuapp", "pastas": ["/var/lib/app", "/data"]},
 ]
 saida = []
-for titulo, app, pastas, compose in CASOS:
-    saida.append({"titulo": titulo, "app": app, "pastas": pastas, "compose": compose,
-                  "saida": recursos_app.data_warning(app or "", pastas, compose)})
-Path(ROOT / "tests" / "fixtures" / "aviso_dados_casos.json").write_text(json.dumps(saida, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-print(len(saida), "casos")
+for caso in CASOS:
+    with tempfile.TemporaryDirectory() as d:
+        raiz = Path(d)
+        if caso["compose"] is not None:
+            (raiz / main.APPS_DIR / caso["app"]).mkdir(parents=True)
+            (raiz / main.APPS_DIR / caso["app"] / "docker-compose.yml").write_text(caso["compose"], encoding="utf-8")
+        with mock.patch.object(main, "REPO_DIR", raiz):
+            aviso = main._data_warning(caso["app"], caso["pastas"])
+    saida.append({"nome": caso["nome"], "compose": caso["compose"], "app": caso["app"], "pastas": caso["pastas"], "aviso": aviso})
+Path(__file__).parent.joinpath("fixtures", "aviso_dados_casos.json").write_text(
+    json.dumps(saida, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+for s in saida:
+    print(s["nome"], s["aviso"])

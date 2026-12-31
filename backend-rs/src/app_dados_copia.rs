@@ -92,3 +92,37 @@ mod tests {
         }
     }
 }
+
+/// Aviso de dados do preview (_data_warning): None se o app não tem compose gravado ou se todos os dados
+/// estão no servidor. `pastas` são as do pedido (_data_folders). `existe`: o container do app está no Docker.
+pub fn aviso_de_dados(existe: bool, compose_gravado: Option<&str>, app: &str, pastas: &[String]) -> Option<Value> {
+    if !existe {
+        return None;
+    }
+    let montadas = montadas_do_servico(compose_gravado?, app);
+    let faltam = nao_salvas(pastas, &montadas);
+    if faltam.is_empty() {
+        return None;
+    }
+    let comandos = comandos_de_copia(app, &faltam, &montadas);
+    Some(serde_json::json!({"folders": faltam, "commands": comandos}))
+}
+
+#[cfg(test)]
+mod aviso_tests {
+    use super::*;
+
+    #[test]
+    fn aviso_bate_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/aviso_dados_casos.json")).unwrap();
+        for c in casos {
+            let nome = c["nome"].as_str().unwrap();
+            let pastas: Vec<String> = c["pastas"].as_array().unwrap().iter().map(|p| p.as_str().unwrap().to_string()).collect();
+            let compose = c["compose"].as_str();
+            let obtido = aviso_de_dados(true, compose, c["app"].as_str().unwrap(), &pastas);
+            assert_eq!(obtido, if c["aviso"].is_null() { None } else { Some(c["aviso"].clone()) }, "aviso: {nome}");
+        }
+        // Sem container no Docker, nada é avisado, mesmo com dados fora.
+        assert_eq!(aviso_de_dados(false, Some("services:\n  meuapp:\n    image: x\n"), "meuapp", &["/data".to_string()]), None);
+    }
+}
