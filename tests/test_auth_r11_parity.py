@@ -3,8 +3,10 @@
 O Rust (backend-rs/src/auth_r11.rs) lê o mesmo arquivo. Nada aqui liga rota nova: é só a regra.
 Python3 -m unittest discover tests
 """
+import hashlib
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -23,6 +25,40 @@ class SegundoFatorParidade(unittest.TestCase):
                 got = totp.verify(caso["segredo"], caso["codigo"],
                                   last_counter=caso["ultimo_contador"], now=caso["agora"])
                 self.assertEqual(got, caso["esperado"])
+
+
+class SessaoParidade(unittest.TestCase):
+    """Sessões gravadas em sessions.json: o Python carrega só as válidas, e o Rust faz o mesmo."""
+
+    def test_carregamento_e_validade(self):
+        from unittest import mock
+        sessao = CASOS["sessao"]
+        with mock.patch("auth.time.time", return_value=sessao["agora"]):
+            with tempfile.TemporaryDirectory() as tmp:
+                caminho = Path(tmp) / "sessions.json"
+                caminho.write_text(json.dumps(sessao["arquivo"]), encoding="utf-8")
+                with mock.patch.object(auth, "SESSIONS_FILE", caminho):
+                    carregadas = auth._load_sessions()
+        self.assertEqual({k: v[0] for k, v in carregadas.items()}, sessao["validas"])
+        for caso in sessao["tokens"]:
+            chave = hashlib.sha256(caso["token"].encode("utf-8")).hexdigest()
+            self.assertEqual(carregadas.get(chave, (None,))[0], caso["usuario"])
+
+    def test_cookie_de_sessao(self):
+        self.assertEqual(CASOS["cookie"]["max_age"], auth.SESSION_TTL)
+        self.assertEqual(auth.SESSION_COOKIE, "vl_session")
+
+
+class BloqueioParidade(unittest.TestCase):
+    def test_bloqueio_por_tentativas(self):
+        from unittest import mock
+        for caso in CASOS["bloqueio"]:
+            with self.subTest(caso=caso["nome"]):
+                auth._failures.clear()
+                auth._failures["10.0.0.9"] = [caso["agora"] - s for s in caso["falhas_segundos_atras"]]
+                with mock.patch("auth.time.time", return_value=caso["agora"]):
+                    self.assertEqual(auth.is_locked("10.0.0.9"), caso["bloqueado"])
+        auth._failures.clear()
 
 
 class SenhaParidade(unittest.TestCase):

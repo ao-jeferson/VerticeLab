@@ -85,5 +85,98 @@
     "senha": "senha-de-teste-r11",
     "hash_python": "scrypt$16384$8$1$V2tnuZLzXDehWdPPIpGyhA==$6TsFMFY23Pak6knza3Tgjrft3CdQ8D7Rjc7ePdfO2v+iOlHgLnAGfxMyZUWUOR2t5BRLDJLzeR34aZtNffzbwQ==",
     "errada": "senha-errada-r11"
+  },
+  "sessao": {
+    "arquivo": {
+      "9bb20c718774a3fd6a80a4d884fc43923433d321cfd1aef6d19d7b1e29a0ae23": [
+        "jef",
+        1700000100.0
+      ],
+      "6bd00d790e62877e3bfa98345dcb49d9bd7d9457c1a5e0e12e5f739a5613a208": [
+        "jef",
+        1699999999.0
+      ],
+      "8e385eec3f179d600d73e71ed46dccea3a58239105e2c860276948de2f602f62": "nao-e-lista",
+      "chave-curta": [
+        "ana",
+        1700000005.0
+      ]
+    },
+    "agora": 1700000000.0,
+    "validas": {
+      "9bb20c718774a3fd6a80a4d884fc43923433d321cfd1aef6d19d7b1e29a0ae23": "jef",
+      "chave-curta": "ana"
+    },
+    "tokens": [
+      {
+        "token": "token-valido-r11",
+        "usuario": "jef"
+      },
+      {
+        "token": "token-vencido-r11",
+        "usuario": null
+      },
+      {
+        "token": "token-inexistente-r11",
+        "usuario": null
+      }
+    ]
+  },
+  "bloqueio": [
+    {
+      "nome": "quatro_falhas_recentes_nao_bloqueia",
+      "falhas_segundos_atras": [
+        10,
+        20,
+        30,
+        40
+      ],
+      "agora": 1700000000.0,
+      "bloqueado": false
+    },
+    {
+      "nome": "cinco_falhas_recentes_bloqueia",
+      "falhas_segundos_atras": [
+        10,
+        20,
+        30,
+        40,
+        50
+      ],
+      "agora": 1700000000.0,
+      "bloqueado": true
+    },
+    {
+      "nome": "cinco_falhas_antigas_nao_bloqueia",
+      "falhas_segundos_atras": [
+        301,
+        302,
+        303,
+        304,
+        305
+      ],
+      "agora": 1700000000.0,
+      "bloqueado": false
+    },
+    {
+      "nome": "mistura_so_conta_as_recentes",
+      "falhas_segundos_atras": [
+        301,
+        10,
+        20,
+        30,
+        40
+      ],
+      "agora": 1700000000.0,
+      "bloqueado": false
+    }
+  ],
+  "cookie": {
+    "max_age": 43200,
+    "atributos": [
+      "HttpOnly",
+      "Path=/",
+      "SameSite=strict"
+    ]
   }
 }

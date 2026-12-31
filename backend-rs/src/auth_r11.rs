@@ -8,7 +8,49 @@
 
 use hmac::{Hmac, Mac};
 use sha1::Sha1;
+use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use subtle::ConstantTimeEq;
+
+/// Mesmo LOCK_WINDOW e LOCK_MAX_FAILURES de app/auth.py.
+pub const JANELA_BLOQUEIO: f64 = 300.0;
+pub const LIMITE_FALHAS: usize = 5;
+
+/// Chave gravada em sessions.json: sha256 do token, em hex (como _key em app/auth.py).
+pub fn chave_sessao(token: &str) -> String {
+    Sha256::digest(token.as_bytes()).iter().map(|b| format!("{:02x}", b)).collect()
+}
+
+/// Sessões salvas: chave -> (usuário, expira em segundos). Só entram as válidas e não expiradas,
+/// como _load_sessions. Entrada que não é [usuário, expira] é descartada.
+pub fn carrega_sessoes(json: &str, agora: f64) -> HashMap<String, (String, f64)> {
+    let mut saida = HashMap::new();
+    let Ok(serde_json::Value::Object(itens)) = serde_json::from_str::<serde_json::Value>(json) else {
+        return saida;
+    };
+    for (chave, item) in itens {
+        let serde_json::Value::Array(par) = item else { continue };
+        if par.len() != 2 {
+            continue;
+        }
+        let (Some(usuario), Some(expira)) = (par[0].as_str(), par[1].as_f64()) else { continue };
+        if expira > agora {
+            saida.insert(chave, (usuario.to_string(), expira));
+        }
+    }
+    saida
+}
+
+/// Usuário da sessão do token, se ainda não venceu. Mesma regra de user_from_token.
+pub fn usuario_da_sessao(sessoes: &HashMap<String, (String, f64)>, token: &str, agora: f64) -> Option<String> {
+    let (usuario, expira) = sessoes.get(&chave_sessao(token))?;
+    (agora < *expira).then(|| usuario.clone())
+}
+
+/// Bloqueado se houver LIMITE_FALHAS falhas nos últimos JANELA_BLOQUEIO segundos (is_locked).
+pub fn bloqueado(falhas: &[f64], agora: f64) -> bool {
+    falhas.iter().filter(|t| agora - **t < JANELA_BLOQUEIO).count() >= LIMITE_FALHAS
+}
 
 pub const PERIODO: i64 = 30;
 pub const DIGITOS: usize = 6;
@@ -108,6 +150,33 @@ mod testes {
         let hash = senha["hash_python"].as_str().unwrap();
         assert!(crate::auth::verify_password(senha["senha"].as_str().unwrap(), hash));
         assert!(!crate::auth::verify_password(senha["errada"].as_str().unwrap(), hash));
+    }
+
+    #[test]
+    fn sessao_e_bloqueio_batem_com_o_python() {
+        let caso = &casos()["sessao"];
+        let agora = caso["agora"].as_f64().unwrap();
+        let carregadas = carrega_sessoes(&caso["arquivo"].to_string(), agora);
+        let mut esperado: Vec<(String, String)> = caso["validas"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
+            .collect();
+        let mut obtido: Vec<(String, String)> = carregadas.iter().map(|(k, (u, _))| (k.clone(), u.clone())).collect();
+        esperado.sort();
+        obtido.sort();
+        assert_eq!(obtido, esperado);
+        for t in caso["tokens"].as_array().unwrap() {
+            let got = usuario_da_sessao(&carregadas, t["token"].as_str().unwrap(), agora);
+            assert_eq!(got.as_deref(), t["usuario"].as_str(), "token {}", t["token"]);
+        }
+        for c in casos()["bloqueio"].as_array().unwrap() {
+            let agora = c["agora"].as_f64().unwrap();
+            let falhas: Vec<f64> = c["falhas_segundos_atras"].as_array().unwrap().iter()
+                .map(|s| agora - s.as_f64().unwrap()).collect();
+            assert_eq!(bloqueado(&falhas, agora), c["bloqueado"].as_bool().unwrap(), "caso {}", c["nome"]);
+        }
     }
 
     #[test]
