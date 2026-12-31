@@ -4725,7 +4725,7 @@
     },
     "/api/apps/{name}/address": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nTesta o endereço do app no domínio. state: none, ok, wrong (com o motivo em message) ou unknown.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nTesta o endereço do app no domínio. state: none, ok, wrong (com o motivo em message) ou unknown.",
         "operationId": "app_public_address_api_apps__name__address_get",
         "parameters": [
           {
@@ -4773,7 +4773,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/compose": {

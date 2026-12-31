@@ -285,6 +285,7 @@ async fn main() {
         .route("/api/apps/:nome/compose", get(app_compose_rota))
         .route("/api/apps/:nome/options", get(app_options_rota))
         .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
+        .route("/api/apps/:nome/address", get(app_address_rota))
         .route("/api/apps", get(apps_lista_rota))
         .route("/api/host/networks", get(host_networks_rota))
         .route("/api/publish", post(publish_app))
@@ -1107,6 +1108,41 @@ async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension
 }
 
 /// GET /api/apps/{nome}/options: formulário do app já publicado para a Loja. Ver apps_opcoes.rs.
+/// GET /api/apps/{nome}/address (admin): testa o endereço do app no domínio. Ver app_endereco_rota.rs.
+/// Sem domínio ou sem rótulo de rota no compose, responde state "none", como o Python.
+async fn app_address_rota(Extension(user): Extension<SessionUser>, State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    if !apps_compose::publish_id_valido(&nome) {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    let caminho = clone_apps::caminho().join(versao_do_app::APPS_DIR).join(&nome).join("docker-compose.yml");
+    let texto = std::fs::read_to_string(caminho).unwrap_or_default();
+    let host = if st.cfg.domain.is_empty() { String::new() } else { app_endereco_rota::host_do_compose(&texto, &nome) };
+    if host.is_empty() {
+        return Json(json!({"state": "none", "url": "", "message": ""})).into_response();
+    }
+    let cfg = credenciais::ler_config().await.ok();
+    let cliente_host = match reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build() {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error"),
+    };
+    let base = format!("https://{host}");
+    let resultado = app_endereco_rota::checa(
+        &nome,
+        &host,
+        cfg.as_ref(),
+        &st.http,
+        &app_endereco_rota::traefik_url(),
+        &cliente_host,
+        &base,
+        app_endereco_rota::boot_id(),
+    )
+    .await;
+    Json(resultado).into_response()
+}
+
 async fn app_options_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
     let repo = clone_apps::caminho();
     match apps_opcoes::opcoes(&repo, &nome, &st.catalog, &st.cfg.domain) {

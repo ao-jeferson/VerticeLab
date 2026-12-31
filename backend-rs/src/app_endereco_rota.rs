@@ -76,6 +76,40 @@ pub async fn checa(
     })
 }
 
+/// Identificador desta execução do backend Rust (o painel compara a prova de alcance com ele).
+pub fn boot_id() -> &'static str {
+    static BOOT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    BOOT.get_or_init(|| {
+        let agora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        format!("{}-{agora}", std::process::id())
+    })
+}
+
+/// Endereço do Traefik: TRAEFIK_API_URL, com o mesmo padrão do Python.
+pub fn traefik_url() -> String {
+    std::env::var("TRAEFIK_API_URL").unwrap_or_else(|_| "http://verticelab-traefik:8080".into())
+}
+
+/// Domínio do app pelos rótulos do compose, na ordem do YAML (como o dict do Python). Vazio se não há.
+pub fn host_do_compose(compose: &str, nome: &str) -> String {
+    let Ok(raiz) = serde_yaml_ng::from_str::<Value>(compose) else { return String::new() };
+    let Some(servico) = raiz.get("services").and_then(|s| s.get(nome)).filter(|s| s.is_object()) else {
+        return String::new();
+    };
+    let rotulos: Vec<String> = match servico.get("labels") {
+        Some(Value::Object(mapa)) => mapa
+            .iter()
+            .map(|(k, v)| match v {
+                Value::String(t) => format!("{k}={t}"),
+                outro => format!("{k}={}", outro.as_str().map(String::from).unwrap_or_else(|| outro.to_string())),
+            })
+            .collect(),
+        Some(Value::Array(lista)) => lista.iter().filter_map(|x| x.as_str().map(String::from)).collect(),
+        _ => Vec::new(),
+    };
+    crate::app_endereco::host_de(&rotulos)
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -208,5 +242,19 @@ mod testes {
         unsafe { std::env::set_var("VERTICELAB_DATABASE_URL", "postgres://postgres@127.0.0.1:1/postgres") };
         assert!(crate::credenciais::ler_config().await.is_err());
         unsafe { std::env::set_var("VERTICELAB_DATABASE_URL", url) };
+    }
+
+    /// Domínio pelo compose: a mesma saída do app_address.host_of com o app_options do Python.
+    #[test]
+    fn host_do_compose_bate_com_o_python() {
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/host_compose_casos.json")).unwrap();
+        let mut falhas = Vec::new();
+        for caso in f["casos"].as_array().unwrap() {
+            let obtido = host_do_compose(caso["compose"].as_str().unwrap(), caso["nome"].as_str().unwrap());
+            if Value::from(obtido.clone()) != caso["resultado"] {
+                falhas.push(format!("{}: obtido {obtido:?}, esperado {}", caso["titulo"], caso["resultado"]));
+            }
+        }
+        assert!(falhas.is_empty(), "host do compose diferente do Python:\n{}", falhas.join("\n"));
     }
 }

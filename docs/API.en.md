@@ -88,7 +88,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/apps/{app_id}/route` | Set App Route | Python |
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
-| GET | `/api/apps/{name}/address` | App Public Address | Python |
+| GET | `/api/apps/{name}/address` | App Public Address | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/compose` | App Compose Text | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Python |
 | GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python (Rust port pending parity) |
