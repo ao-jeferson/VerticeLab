@@ -10,6 +10,8 @@
 
 mod access;
 mod boot_id;
+#[allow(dead_code)] // pendente até a prova no CI: ainda não roteado
+mod setup_status;
 mod app_folders;
 mod backups_list;
 mod backup_sizes;
