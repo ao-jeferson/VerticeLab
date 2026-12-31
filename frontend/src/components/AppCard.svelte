@@ -11,13 +11,23 @@
   import { isAdmin } from '../lib/live.js';
   export let app;
   export let compact = false;
-  // 'tile' é o card estilo Átrio da tela Apps; 'list' é a linha da visualização em lista.
+  // [C22] 'atrio' ícones grandes; 'tile' cards [C3]; 'list' lista; 'compact' compacto denso.
   export let variant = '';
+  export let size = 'medio'; // pequeno | medio | grande [C22]
+  export let showDomain = true;
+  export let showState = true;
+  export let showDescription = false;
   // [C20] Ocultar/Mostrar no menu ...; a tela dona passa estado e ação ([C16]).
   export let hidden = false;
   export let onToggleHidden = null;
   $: tile = variant === 'tile';
   $: list = variant === 'list';
+  $: atrio = variant === 'atrio';
+  $: dense = variant === 'compact' || compact;
+  $: iconSize = atrio ? (size === 'grande' ? 64 : size === 'pequeno' ? 44 : 54)
+    : tile ? (size === 'grande' ? 48 : size === 'pequeno' ? 32 : 40)
+    : dense || list ? (size === 'grande' ? 28 : 22)
+    : $themeState.iconStyle === 'square' ? 36 : 30;
 
   // O painel do app abre direto na aba que explica a versão nova.
   $: tab = app.update && $isAdmin ? 'atualizar' : 'geral';
@@ -33,7 +43,7 @@
   }
 </script>
 
-<article class="card vl-glass" class:compact class:tile class:list>
+<article class="card vl-glass" class:compact={dense} class:tile class:list class:atrio class:size-pequeno={size === 'pequeno'} class:size-grande={size === 'grande'}>
   <svelte:element
     this={opens ? 'a' : 'button'}
     class="main"
@@ -45,14 +55,14 @@
     title={opens ? `Abrir ${app.name}` : `Detalhes de ${app.name}`}
     on:click={mainClick}
   >
-    <span class="icon" class:square={$themeState.iconStyle === 'square'}><SelfhIcon slug={app.icon} alt="" size={tile ? 40 : compact || list ? 22 : $themeState.iconStyle === 'square' ? 36 : 30} /></span>
+    <span class="icon" class:square={$themeState.iconStyle === 'square'}><SelfhIcon slug={app.icon} alt="" size={iconSize} /></span>
     <span class="text">
       <strong lang="en">{app.name}</strong>
-      <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
+      {#if showState}<span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>{/if}
       {#if app.update}<span class="new"><ArrowUpCircle size={13} /> Versão nova</span>{/if}
       {#if app.accessory}<span class="accessory">{app.accessory.parent ? `${$t('app.accessoryOf')} ${app.accessory.parent}` : $t('app.accessory')}</span>{/if}
-      {#if app.description}<span class="desc">{app.description}</span>{/if}
-      {#if app.host || opens}<span class="host" title={app.host ?? undefined}>{#if app.host}<span>{app.host}</span>{/if}{#if opens}<span class="open-label" title="Abrir em outra aba"><ExternalLink size={12} /></span>{/if}</span>{/if}
+      {#if showDescription && app.description}<span class="desc">{app.description}</span>{/if}
+      {#if showDomain && (app.host || opens)}<span class="host" title={app.host ?? undefined}>{#if app.host}<span>{app.host}</span>{/if}{#if opens}<span class="open-label" title="Abrir em outra aba"><ExternalLink size={12} /></span>{/if}</span>{/if}
     </span>
   </svelte:element>
   <span class="more-wrap"><ContainerMenu name={app.name} {hidden} url={app.url ?? ''} canOpen={!!opens}
@@ -99,11 +109,29 @@
   .tile .host { justify-content: center; }
   /* Domínio inteiro, quebrando em vez de truncar com reticências. */
   .tile .host span { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
-  .tile .desc { display: none; }
   .tile .more-wrap { top: 4px; right: 4px; }
   /* Lista: uma linha por app, ícone pequeno e texto à esquerda. */
   .list .main { align-items: center; gap: 12px; padding: 10px 48px 10px 12px; }
   .list .icon, .list .icon.square { width: 44px; height: 44px; border-radius: 11px; }
   .list .text { gap: 2px; }
-  .list .desc { display: none; }
+  /* [C22] Átrio: ícone grande protagonista, nome centrado, resto discreto. */
+  .atrio .main { flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 20px 10px 14px; }
+  .atrio .icon, .atrio .icon.square { width: 88px; height: 88px; border-radius: 22px; }
+  .atrio.size-pequeno .icon, .atrio.size-pequeno .icon.square { width: 72px; height: 72px; border-radius: 18px; }
+  .atrio.size-grande .icon, .atrio.size-grande .icon.square { width: 108px; height: 108px; border-radius: 26px; }
+  .atrio .text { align-items: center; width: 100%; }
+  .atrio strong { font-size: 15px; }
+  .atrio .state, .atrio .new { justify-content: center; }
+  .atrio .host { justify-content: center; }
+  .atrio .host span { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+  .atrio .more-wrap { top: 4px; right: 4px; }
+  /* [C22] Tamanhos nos outros modos. */
+  .size-pequeno .main { padding-top: 10px; padding-bottom: 10px; }
+  .size-pequeno strong { font-size: 13px; }
+  .size-grande strong { font-size: 16px; }
+  .tile.size-pequeno .icon, .tile.size-pequeno .icon.square { width: 56px; height: 56px; }
+  .tile.size-grande .icon, .tile.size-grande .icon.square { width: 82px; height: 82px; }
+  .list.size-grande .main, .compact.size-grande .main { padding-top: 14px; padding-bottom: 14px; }
+  .compact .main { padding-top: 6px; padding-bottom: 6px; }
+  .compact .desc { font-size: 11px; }
 </style>
