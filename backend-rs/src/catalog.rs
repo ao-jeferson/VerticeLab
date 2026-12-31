@@ -799,3 +799,44 @@ mod porte_test_catalog_vivo {
         let _ = fs::remove_dir_all(&dir);
     }
 }
+
+/// Porte de test_so_baixa_quando_muda: um servidor local responde 200 com ETag, depois 304
+/// para If-None-Match igual, e 404 gera erro. Sem rede externa.
+#[cfg(test)]
+mod porte_test_catalog_busca {
+    use super::*;
+    use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::TcpListener};
+
+    async fn servidor(respostas: Vec<&'static str>) -> (String, tokio::task::JoinHandle<Vec<String>>) {
+        let ouvinte = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/catalogo.json", ouvinte.local_addr().unwrap());
+        let handle = tokio::spawn(async move {
+            let mut vistos = Vec::new();
+            for resposta in respostas {
+                let (mut conexao, _) = ouvinte.accept().await.unwrap();
+                let mut buf = vec![0u8; 4096];
+                let n = conexao.read(&mut buf).await.unwrap();
+                vistos.push(String::from_utf8_lossy(&buf[..n]).to_string());
+                conexao.write_all(resposta.as_bytes()).await.unwrap();
+            }
+            vistos
+        });
+        (url, handle)
+    }
+
+    #[tokio::test]
+    async fn so_baixa_quando_muda() {
+        let corpo = r#"{"schema":1,"apps":[]}"#;
+        let ok = format!("HTTP/1.1 200 OK\r\nETag: \"novo\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{corpo}", corpo.len());
+        let nao_mudou = "HTTP/1.1 304 Not Modified\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        let nao_achou = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        let (url, handle) = servidor(vec![Box::leak(ok.into_boxed_str()), nao_mudou, nao_achou]).await;
+        let cliente = reqwest::Client::new();
+        let primeiro = buscar(&cliente, &url, "").await.unwrap().unwrap();
+        assert_eq!(primeiro.1, "\"novo\"");
+        assert!(buscar(&cliente, &url, "\"novo\"").await.unwrap().is_none());
+        assert!(buscar(&cliente, &url, "\"novo\"").await.is_err());
+        let vistos = handle.await.unwrap();
+        assert!(vistos[1].to_lowercase().contains("if-none-match: \"novo\""), "{}", vistos[1]);
+    }
+}
