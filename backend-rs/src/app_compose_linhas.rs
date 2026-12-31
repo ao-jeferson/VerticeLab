@@ -74,7 +74,7 @@ pub fn port_lines(opts: &Value) -> String {
 /// Opções avançadas do serviço principal; as que estão no padrão não aparecem (extra_lines).
 pub fn extra_lines(opts: &Value) -> String {
     let mut saida = String::new();
-    let comando = texto(&opts["command"]);
+    let comando = if opts["command"].is_null() { String::new() } else { texto(&opts["command"]) };
     if !comando.trim().is_empty() {
         // Comando já validado por check(); se não fechar, o Python levantaria erro, e aqui fica vazio.
         let partes = shlex_split(&comando).unwrap_or_default();
