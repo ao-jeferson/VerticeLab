@@ -159,7 +159,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/credentials` | Credentials List | Python |
+| GET | `/api/credentials` | Credentials List | Python (porte Rust aguardando paridade) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Python |
 | PUT | `/api/credentials/{name}` | Credentials Save | Python |
 | POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
