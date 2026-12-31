@@ -1,0 +1,89 @@
+{
+  "totp": [
+    {
+      "nome": "rfc6238_t59",
+      "segredo": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "codigo": "287082",
+      "agora": 59,
+      "ultimo_contador": -1,
+      "esperado": 1
+    },
+    {
+      "nome": "rfc6238_t1111111109",
+      "segredo": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+      "codigo": "081804",
+      "agora": 1111111109,
+      "ultimo_contador": -1,
+      "esperado": 37037036
+    },
+    {
+      "nome": "janela_passo_anterior",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "822542",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": 56666665
+    },
+    {
+      "nome": "janela_passo_seguinte",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "367665",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": 56666667
+    },
+    {
+      "nome": "replay_recusado",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "324550",
+      "agora": 1700000000,
+      "ultimo_contador": 56666666,
+      "esperado": null
+    },
+    {
+      "nome": "passo_antigo_recusado",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "822542",
+      "agora": 1700000000,
+      "ultimo_contador": 56666666,
+      "esperado": null
+    },
+    {
+      "nome": "codigo_errado",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "000000",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": null
+    },
+    {
+      "nome": "codigo_curto",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "12345",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": null
+    },
+    {
+      "nome": "codigo_com_letras",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "12a456",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": null
+    },
+    {
+      "nome": "fora_da_janela",
+      "segredo": "JBSWY3DPEHPK3PXP",
+      "codigo": "870960",
+      "agora": 1700000000,
+      "ultimo_contador": -1,
+      "esperado": null
+    }
+  ],
+  "senha": {
+    "senha": "senha-de-teste-r11",
+    "hash_python": "scrypt$16384$8$1$V2tnuZLzXDehWdPPIpGyhA==$6TsFMFY23Pak6knza3Tgjrft3CdQ8D7Rjc7ePdfO2v+iOlHgLnAGfxMyZUWUOR2t5BRLDJLzeR34aZtNffzbwQ==",
+    "errada": "senha-errada-r11"
+  }
+}

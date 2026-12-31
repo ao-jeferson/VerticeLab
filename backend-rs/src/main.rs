@@ -12,6 +12,8 @@ mod access;
 mod ai;
 mod auth;
 mod authelia;
+#[allow(dead_code)] // [R11] preparo, ainda não montado no roteador
+mod auth_r11;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
