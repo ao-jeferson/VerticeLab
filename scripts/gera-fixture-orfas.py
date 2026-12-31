@@ -519,3 +519,52 @@ with open(destino_estado, "w", encoding="utf-8") as f:
     json.dump({"casos": estado_saida}, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"fixture gravada: {destino_estado}")
+
+
+# --- Detalhe de uma versão (parte de /api/apps/{name}/versions): _version_detail com os textos do compose injetados ---
+# Os textos de compose (git show) entram como dados; a lógica é a de main._version_detail.
+
+import version_notes as _vn  # noqa: E402
+
+GIT_USER = "VerticeLab"
+COMPOSE_A = "services:\n  web:\n    image: nginx:1.25\n"
+COMPOSE_B = "services:\n  web:\n    image: nginx:1.27\n  cache:\n    image: redis:7\n"
+DETALHE_CASOS = [
+    {
+        "nome": "versão com notas e mudança",
+        "version": {"sha": "b" * 40, "subject": "Painel atualiza app", "author": GIT_USER,
+                    "body": "Por: Jeferson\nOrigem: Painel\nInstalado: web=nginx:1.25\nEntrando: web: nginx:1.27\n"},
+        "compose": COMPOSE_B, "compose_antiga": COMPOSE_A, "tem_antiga": True,
+    },
+    {
+        "nome": "commit sem notas, primeira versão",
+        "version": {"sha": "c" * 40, "subject": "Git publica app", "author": "alguém", "body": ""},
+        "compose": COMPOSE_A, "compose_antiga": None, "tem_antiga": False,
+    },
+]
+
+
+def _detalhe(caso):
+    v = caso["version"]
+    notes = _vn.parse(v["body"])
+    text = caso["compose"]
+    recorded = dict(item.partition(": ")[::2] for item in notes["entering"])
+    subject = v["subject"]
+    origin = notes["origin"] or ("Loja" if " publica " in subject else "Atualização" if " atualiza " in subject
+                                 else "Painel" if v["author"] == GIT_USER else "Git")
+    return {
+        "by": notes["by"] or v["author"],
+        "origin": origin,
+        "images": [{"service": s, "image": ref, "digest": recorded.get(s, ref).partition("@")[2]}
+                   for s, ref in _vn.images(text).items()],
+        "installed": notes["installed"],
+        "changes": _vn.changes(caso["compose_antiga"], text) if caso["tem_antiga"] else [],
+    }
+
+
+det_saida = [{**c, "resultado": _detalhe(c)} for c in DETALHE_CASOS]
+destino_det = os.path.join(RAIZ, "tests", "fixtures", "versao_detalhe_casos.json")
+with open(destino_det, "w", encoding="utf-8") as f:
+    json.dump({"casos": det_saida}, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_det}")

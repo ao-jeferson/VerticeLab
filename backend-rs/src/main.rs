@@ -77,6 +77,7 @@ mod recursos_app;
 mod versao_do_app;
 mod version_notes;
 mod app_options;
+mod versao_detalhe;
 mod tunel_motivo;
 mod tunel_estado;
 mod disco_pastas;
