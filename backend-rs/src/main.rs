@@ -1226,5 +1226,13 @@ async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -
         }
         None => Vec::new(),
     };
-    Json(json!({"compose": compose, "changes": changes, "data_warning": aviso, "risks": riscos, "parcial": true, "faltam": faltam})).into_response()
+    // Erros e avisos estruturais do compose (compose_check.check). O erro do Docker entra na etapa seguinte.
+    let (erros, avisos) = match compose.as_str() {
+        Some(texto) => match compose_conferencia::conferir(texto, &app, "") {
+            Some(c) => (c["errors"].clone(), c["warnings"].clone()),
+            None => (json!([]), json!([])),
+        },
+        None => (json!([]), json!([])),
+    };
+    Json(json!({"compose": compose, "changes": changes, "data_warning": aviso, "risks": riscos, "errors": erros, "warnings": avisos, "parcial": true, "faltam": faltam})).into_response()
 }
