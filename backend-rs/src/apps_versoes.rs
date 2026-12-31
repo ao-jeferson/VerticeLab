@@ -11,7 +11,7 @@ use crate::catalog::Catalog;
 use crate::versao_do_app::{self, Versao};
 use crate::{clone_apps, coleta_app, dados_risco, recursos_app, versao_detalhe};
 
-const APPS_DIR: &str = "App";
+
 
 /// Mesma regra de CONTAINER_NAME_RE do Python: ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,126}$
 pub fn nome_valido(nome: &str) -> bool {
@@ -30,7 +30,7 @@ fn git(repo: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 fn caminho_do_compose(nome: &str) -> String {
-    format!("{APPS_DIR}/{nome}/docker-compose.yml")
+    format!("{}/{nome}/docker-compose.yml", clone_apps::APPS_DIR)
 }
 
 /// Compose do app no commit dado (git show sha:caminho), como _run_git no Python.
