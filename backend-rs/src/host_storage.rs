@@ -4,6 +4,15 @@
 
 use serde_json::{json, Value};
 
+/// Igual a META_SCRIPT do Python: uma linha por pasta de app em /srv/stacks.
+pub const SCRIPT_METADADOS: &str = r#"
+for d in /srv/stacks/*/; do
+  [ -d "$d" ] || continue
+  printf '%s\t%s\t%s\t%s\t%s\n' "$(basename "$d")" "$(stat -c '%U:%G' "$d")" "$(stat -c '%a' "$d")" "$(stat -c '%Y' "$d")" "$(du -sx -B1 "$d" 2>/dev/null | cut -f1)"
+done
+exit 0
+"#;
+
 /// Igual a metadata(): cada linha tem 5 campos separados por tabulação; o resto é descartado;
 /// mtime e tamanho viram número só se forem dígitos. Ordenado pelo nome.
 pub fn metadados(saida: &str) -> Vec<Value> {

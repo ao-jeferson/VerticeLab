@@ -298,7 +298,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/host/release-notes` | Release Notes View | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/services` | Host Services | Rust (paridade provada) |
 | POST | `/api/host/services/restart` | Host Restart Service | Python |
-| GET | `/api/host/storage` | Host Storage View | Python |
+| GET | `/api/host/storage` | Host Storage View | Python (porte Rust aguardando paridade) |
 | PUT | `/api/host/timezone` | Host Set Timezone | Python |
 | GET | `/api/host/tuning` | Host Tuning | Python |
 | POST | `/api/host/tuning/apply` | Host Tuning Apply | Python |

@@ -187,6 +187,7 @@ async fn main() {
         .route("/api/host/services", get(host_services))
         .route("/api/host/logs", get(host_logs))
         .route("/api/host/docker", get(host_docker))
+        .route("/api/host/storage", get(host_storage))
         .route("/api/servidores", get(komodo_rotas::servidores))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
@@ -512,6 +513,14 @@ async fn roda_no_host(script: &str, args: &[String]) -> Result<String, (StatusCo
 async fn host_services() -> Response {
     match roda_no_host(rotas_host_servicos::SCRIPT_SERVICOS, &[]).await {
         Ok(saida) => Json(json!({"services": host_servicos::servicos(&saida, host_servicos::NAO_REINICIAR)})).into_response(),
+        Err((status, detalhe)) => err(status, detalhe),
+    }
+}
+
+/// GET /api/host/storage: só a parte de pastas (folders). A parte unify ainda é do Python.
+async fn host_storage() -> Response {
+    match roda_no_host(host_storage::SCRIPT_METADADOS, &[]).await {
+        Ok(saida) => Json(json!({"folders": host_storage::metadados(&saida)})).into_response(),
         Err((status, detalhe)) => err(status, detalhe),
     }
 }
