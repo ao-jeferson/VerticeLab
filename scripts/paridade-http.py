@@ -208,6 +208,9 @@ def main():
                 print(f"ok   {caminho} (na segunda leitura)")
                 continue
         print(f"{'ok  ' if igual else 'FALHA'} {caminho}" + ("" if igual else f" — {detalhe}"))
+        if not igual and os.environ.get("GITHUB_ACTIONS"):
+            # Anotação do CI: a divergência aparece sem abrir o log inteiro.
+            print(f"::error title=Paridade HTTP::{caminho} — {detalhe}")
         falhou = falhou or not igual
     for caminho in OBSERVADAS + args.observar:
         igual, detalhe = compara(python, rust, caminho)
