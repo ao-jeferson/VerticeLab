@@ -1,5 +1,6 @@
 <script>
-  import { statusLabel } from '../lib/apps.js';
+  import { iconSlug, statusLabel } from '../lib/apps.js';
+  import SelfhIcon from '../template/components/SelfhIcon.svelte';
   // Linha única da stack do VerticeLab; abre para mostrar os containers que a formam.
   import { ChevronRight } from 'lucide-svelte';
   export let stack;
@@ -21,7 +22,7 @@
     <ul>
       {#each stack.containers as c (c.name)}
         <li>
-          <span>{c.name}</span>
+          <span class="item-name"><SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={18} />{c.name}</span>
           <span class="item-end"><span class="muted">{statusLabel(c.status)}</span><slot name="item" {c} /></span>
         </li>
       {/each}
@@ -38,5 +39,6 @@
   .chevron.open { transform: rotate(90deg); }
   ul { list-style: none; margin: 8px 0 0; padding: 0 0 0 23px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
   li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .item-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
   .item-end { display: flex; align-items: center; gap: 10px; }
 </style>

@@ -16,6 +16,8 @@
   import ContainerActions from './ContainerActions.svelte';
   import { apps, appGitops, containers } from '../../lib/live.js';
   import { openContainerApp } from '../../lib/open-app.js';
+  import { apiPost } from '../../lib/api.js';
+  import { t } from '../../lib/i18n.js';
   export let app;
   export let isAdmin = false;
 
@@ -31,9 +33,39 @@
   }
 
   $: running = app.containers.filter((c) => c.status === 'running').length;
+  let editingDesc = false, descDraft = '', descMsg = '';
+  async function saveDesc() {
+    const target = app.main?.name || app.containers[0]?.name;
+    if (!target) return;
+    try {
+      await apiPost(`/api/containers/${encodeURIComponent(target)}/description`, { description: descDraft.trim() }, 'PUT');
+      editingDesc = false; descMsg = '';
+      containers.refresh();
+    } catch (e) { descMsg = e.message; }
+  }
 </script>
 
 {#if app.state !== 'stopped' && app.containers.length}<AppUsage {app} />{/if}
+{#if app.containers.length}
+  <section class="desc">
+    <h3>{$t('app.description')}</h3>
+    {#if editingDesc}
+      <textarea bind:value={descDraft} maxlength="500" rows="3" placeholder={$t('app.description.placeholder')}></textarea>
+      <div class="desc-actions">
+        <button type="button" class="vl-btn vl-btn-primary" on:click={saveDesc}>{$t('app.description.save')}</button>
+        <button type="button" class="vl-btn" on:click={() => (editingDesc = false)}>{$t('app.description.cancel')}</button>
+      </div>
+      {#if descMsg}<p class="desc-msg" role="status">{descMsg}</p>{/if}
+    {:else if app.description}
+      <p class="desc-text">{app.description}</p>
+      {#if isAdmin}<button type="button" class="vl-btn" on:click={() => { descDraft = app.description_source === 'manual' ? app.description : ''; editingDesc = true; }}>{$t('app.description.edit')}</button>{/if}
+    {:else}
+      <p class="desc-text muted">{$t('app.description.empty')}</p>
+      {#if isAdmin}<button type="button" class="vl-btn" on:click={() => { descDraft = ''; editingDesc = true; }}>{$t('app.description.add')}</button>{/if}
+    {/if}
+  </section>
+{/if}
+
 
 <dl>
   {#if app.url}<div><dt>Endereço</dt><dd><a href={app.url} target="_blank" rel="noreferrer" on:click|preventDefault={() => openContainerApp(app, () => {}, true)}>{app.host}</a></dd></div>{/if}
@@ -80,6 +112,12 @@
 
 <style>
   .danger, .removed, .recriar { margin-top: 22px; }
+  .desc { margin: 0 0 16px; }
+  .desc h3 { margin: 0 0 6px; }
+  .desc-text { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
+  .desc textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; }
+  .desc-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .desc-msg { color: var(--vl-red); }
   .danger { display: flex; flex-direction: column; gap: 14px; }
   dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
   dl div { display: flex; gap: 12px; font-size: 13px; }
