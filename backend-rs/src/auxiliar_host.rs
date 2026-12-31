@@ -461,6 +461,30 @@ pub fn configura_leitura(montagem: &str) -> Value {
     })
 }
 
+/// Capacidades de escrita do auxiliar, as mesmas que o Python pede em `files_host._open`.
+const CAPACIDADES_DE_ESCRITA: [&str; 3] = ["DAC_OVERRIDE", "CHOWN", "FOWNER"];
+
+/// Configuração do auxiliar para escrita: montagem rw, mas só em uma pasta de teste explícita.
+///
+/// Recusa qualquer montagem que não seja a pasta de teste, inclusive o compartilhamento real:
+/// a escrita nunca chega ao host sem essa conferência. Rede desligada, rootfs só leitura,
+/// sem capacidades além das de escrita listadas acima.
+pub fn configura_escrita(montagem: &str, pasta_de_teste: &str) -> Result<Value, String> {
+    if pasta_de_teste.is_empty() || montagem != pasta_de_teste {
+        return Err("escrita só na pasta de teste".into());
+    }
+    Ok(json!({
+        "command": ["python", "-I", "/app/files_agent.py"],
+        "network_mode": "none",
+        "read_only": true,
+        "security_opt": ["no-new-privileges"],
+        "cap_drop": ["ALL"],
+        "cap_add": CAPACIDADES_DE_ESCRITA,
+        "devices": [],
+        "volumes": { montagem: { "bind": "/files", "mode": "rw" } },
+    }))
+}
+
 /// Roda uma troca de leitura: envia o pedido pela entrada, lê a saída até o fim do processo e remove o container.
 /// Remove o container em todo caminho, inclusive em erro ou prazo.
 pub async fn troca_leitura(
@@ -734,4 +758,27 @@ pub async fn troca_leitura_fluxo(
 
     let cabecalho = rx_cabecalho.await.map_err(|_| "auxiliar sem resposta".to_string())??;
     Ok(Fluxo { cabecalho, corpo: rx_corpo })
+}
+
+#[cfg(test)]
+mod configura_escrita_testes {
+    use super::*;
+
+    #[test]
+    fn escrita_so_monta_a_pasta_de_teste() {
+        let cfg = configura_escrita("/srv/stacks/paridade-teste", "/srv/stacks/paridade-teste").unwrap();
+        assert_eq!(cfg["volumes"]["/srv/stacks/paridade-teste"]["mode"], "rw");
+        assert_eq!(cfg["network_mode"], "none");
+        assert_eq!(cfg["read_only"], true);
+        assert_eq!(cfg["cap_drop"], json!(["ALL"]));
+        assert_eq!(cfg["cap_add"], json!(["DAC_OVERRIDE", "CHOWN", "FOWNER"]));
+    }
+
+    #[test]
+    fn escrita_recusa_compartilhamento_real_e_pasta_vazia() {
+        assert!(configura_escrita("/srv/stacks", "/srv/stacks/paridade-teste").is_err());
+        assert!(configura_escrita("/srv/stacks/paridade-teste/app", "/srv/stacks/paridade-teste").is_err());
+        assert!(configura_escrita("/srv/stacks/paridade-teste", "").is_err());
+        assert!(configura_escrita("", "").is_err());
+    }
 }
