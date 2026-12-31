@@ -176,6 +176,11 @@ fn parse_app(raw: &Map<String, Value>) -> Option<Map<String, Value>> {
         let textos: Vec<String> = vols.iter().map(py_str).collect();
         app.insert("volumes".into(), json!(limpar_pastas(&textos)?));
     }
+    // Usuário que a imagem roda (user do catálogo): a prévia confere o dono das pastas com ele.
+    let usuario = py_str(campo(raw, "user"));
+    if Regex::new(r"^\d+(:\d+)?$").unwrap().is_match(&usuario) {
+        app.insert("user".into(), json!(usuario));
+    }
     if campo(raw, "compose").as_str() == Some(format!("apps/{}/docker-compose.yml", py_str(campo(raw, "id"))).as_str()) {
         app.insert(
             "compose_url".into(),

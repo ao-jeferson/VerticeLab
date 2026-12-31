@@ -24,6 +24,7 @@ mod app_dados_pastas;
 mod app_endereco;
 mod compose_gerado;
 mod publicar;
+mod previa_publicacao;
 mod app_dados_copia;
 mod setup_leitura;
 mod validacao;
@@ -1148,38 +1149,55 @@ async fn ws_terminal(
     proxy::ws_forward(&st.upstream, ws, &pq, &headers).await
 }
 
-/// POST /api/publish/preview: confere o pedido e mostra o compose, sem tocar no Git nem no Komodo.
-/// Parcial: o compose só sai quando há domínio e nenhum volume de instalação ou de dados escolhido.
-/// `faltam` lista o que ainda vem do Python (porta escolhida pela pessoa, volume escolhido e o
-/// restante de `_check_compose`); a rota segue em `pendentes` até a resposta igualar a do Python.
+/// POST /api/publish/preview: gera ou confere o docker-compose.yml sem tocar no Git nem no
+/// Komodo, na mesma ordem do Python (preview_publish): valida, confere as portas escolhidas
+/// (409), monta o compose com o volume escolhido e confere o compose inteiro (_check_compose).
+/// Com erro na conferência volta cedo, zerando data_warning, risks, images e changes.
 async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -> Response {
-    if let Err((status, detalhe)) = publicar::valida(&corpo) {
-        return (status, Json(detalhe)).into_response();
-    }
-    let exposure = match setup_leitura::valor("exposure").await {
-        Ok(v) => v,
-        Err(e) => return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"detail": e}))).into_response(),
-    };
-    let direta = setup_leitura::direta(exposure.as_deref());
     let app = corpo["app_id"].as_str().unwrap_or("").to_string();
-    let do_catalogo: Option<Vec<String>> = st.catalog.entrada(&app)["volumes"]
+    let entrada = st.catalog.entrada(&app);
+    let do_catalogo: Option<Vec<String>> = entrada["volumes"]
         .as_array()
         .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect());
+    if let Err((status, detalhe)) = publicar::valida(&corpo, do_catalogo.as_deref()) {
+        return (status, Json(detalhe)).into_response();
+    }
     let dominio = domain_env();
-    let mut faltam: Vec<&str> = vec!["checagem de portas do host", "checagem do compose pelo Docker", "imagens no registro", "aviso de dados", "riscos", "diferença com o compose do Git"];
-    let sem_volume = corpo["install_volume"].as_str().unwrap_or("").is_empty() && corpo["data_volume"].is_null();
-    let porta_host = if dominio.is_empty() {
-        let clone = clone_apps::caminho();
-        let composes = portas_host::composes_do_clone(&clone.join(clone_apps::APPS_DIR));
-        let escutando = portas_host::le_escutando();
-        let (usadas, proprias) = portas_host::em_uso(&composes, &app, &escutando);
+    let custom = previa_publicacao::custom(&corpo).is_some();
+    // Um cliente Docker para container, dono da imagem, rede extra, Compose e registro.
+    // Sem cliente é o `_registry_client` None do Python.
+    let docker = bollard::Docker::connect_with_defaults().ok();
+    let container_existe = match &docker {
+        Some(d) => d.inspect_container(&app, None).await.is_ok(),
+        None => false,
+    };
+    // Portas do servidor: as dos composes do clone, as reservadas e as em escuta (_host_ports_in_use).
+    let clone = clone_apps::caminho();
+    let composes = portas_host::composes_do_clone(&clone.join(clone_apps::APPS_DIR));
+    let escutando = portas_host::le_escutando();
+    let (usadas, proprias) = portas_host::em_uso(&composes, &app, &escutando);
+    // Porta escolhida pela pessoa que já tem dono: 409 antes de montar o compose.
+    let quer = previa_publicacao::portas_escolhidas(&corpo, &dominio, container_existe);
+    if let Some(detalhe) = previa_publicacao::conflito_de_portas(&quer, &usadas) {
+        return (StatusCode::CONFLICT, Json(json!({"detail": detalhe}))).into_response();
+    }
+    // Volume de instalação/dados escolhido: precisa existir e aceitar escrita (400).
+    let mountinfo = std::fs::read_to_string(PathBuf::from(env_or("HOST_PROC", "/proc")).join("1/mountinfo")).unwrap_or_default();
+    let volumes: Vec<(String, bool)> = rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))
+        .iter()
+        .filter_map(|v| Some((v["mount"].as_str()?.to_string(), v["read_only"].as_bool().unwrap_or(false))))
+        .collect();
+    let raiz = match publicar::raiz_do_pedido(&corpo, &volumes) {
+        Ok(r) => r,
+        Err((status, detalhe)) => return (status, Json(detalhe)).into_response(),
+    };
+    // Porta do host sem domínio (_app_host_port): só no compose gerado fora da rede do servidor.
+    let porta_host = if dominio.is_empty() && !custom && previa_publicacao::rede(&corpo) != "host" {
         let extra: std::collections::BTreeSet<i64> = corpo["options"]["ports"]
             .as_array()
             .map(|a| a.iter().filter_map(|p| p["host"].as_i64()).collect())
             .unwrap_or_default();
-        let porta = corpo["port"].as_i64().unwrap_or(80);
-        let host_port = corpo["options"]["host_port"].as_i64();
-        match portas_host::porta_do_app(porta, host_port, &usadas, &proprias, &extra) {
+        match portas_host::porta_do_app(corpo["port"].as_i64().unwrap_or(80), corpo["options"]["host_port"].as_i64(), &usadas, &proprias, &extra) {
             Some(p) => Some(p),
             None => {
                 return (StatusCode::CONFLICT, Json(json!({"detail": "Não há porta livre no servidor para este app."}))).into_response();
@@ -1188,65 +1206,146 @@ async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -
     } else {
         None
     };
-    if porta_host.is_some() {
-        faltam.retain(|f| *f != "checagem de portas do host");
+    // Modo direto do roteador: sem banco, o Python segue como não direto (_router_labels).
+    let direta = setup_leitura::valor("exposure").await.map(|v| setup_leitura::direta(v.as_deref())).unwrap_or(false);
+    let gravado = clone_apps::compose_do_app(&clone, &app, clone_apps::APPS_DIR);
+    let curado = entrada["origin"].as_str() == Some("curado");
+    let lan = lan_ip();
+    let ctx = publicar::ContextoCompose {
+        dominio: &dominio,
+        direta,
+        porta_host,
+        raiz: &raiz,
+        mantidas: publicar::mantidas_do_pedido(&corpo, gravado.as_deref(), &app),
+        https_catalogo: if curado { entrada["https_port"].as_i64() } else { None },
+        porta_catalogo: if curado { entrada["port"].as_i64() } else { None },
+        lan: &lan,
+    };
+    let compose = match publicar::monta_compose(&corpo, do_catalogo.as_deref(), &ctx) {
+        Ok(c) => c,
+        Err((status, detalhe)) => return (status, Json(detalhe)).into_response(),
+    };
+    // Conferência do compose (_check_compose), na ordem do Python.
+    let mut checked = compose_conferencia::conferir_com_docker(docker.as_ref(), &compose, &app).await;
+    if !previa_publicacao::tem_erros(&checked) {
+        let usuario = usuario_do_app(&entrada, curado, docker.as_ref(), &compose).await;
+        let pastas: Vec<String> = app_dados_copia::montadas_do_servico(&compose, &app).into_iter().map(|(_, host)| host).collect();
+        let aviso = previa_publicacao::aviso_de_dono(&usuario, &pastas, previa_publicacao::dono_da_pasta);
+        if !aviso.is_empty() {
+            previa_publicacao::empurra(&mut checked, "warnings", aviso);
+        }
     }
-    let compose = if !sem_volume || (dominio.is_empty() && porta_host.is_none()) {
-        faltam.insert(0, "volume de instalação ou de dados escolhido");
-        Value::Null
+    let extra = previa_publicacao::rede_extra(&corpo);
+    if !extra.is_empty() && !previa_publicacao::tem_erros(&checked) && !rede_existe(docker.as_ref(), &extra).await {
+        previa_publicacao::empurra(
+            &mut checked,
+            "errors",
+            format!("A rede {extra} não existe neste servidor. Escolha outra na lista de redes."),
+        );
+    }
+    if let Some(livre) = previa_publicacao::livre_na_raiz() {
+        let baixo = previa_publicacao::disco_baixo(livre);
+        if !baixo.is_empty() {
+            if let Some(avisos) = checked["warnings"].as_array_mut() {
+                avisos.insert(0, json!({"line": null, "message": baixo}));
+            }
+        }
+    }
+    if !previa_publicacao::tem_erros(&checked) {
+        // Só consulta o Komodo se houver variável sem valor digitado, como no Python.
+        let digitados = previa_publicacao::segredos_digitados(&corpo);
+        let precisa_komodo = compose_variaveis::variaveis_ordenadas(&compose).iter().any(|(nome, _)| !digitados.contains(nome));
+        let salvas = if precisa_komodo {
+            previa_publicacao::variaveis_do_komodo(&st.http, &st.cfg.komodo.url, &app).await
+        } else {
+            Some(std::collections::BTreeSet::new())
+        };
+        previa_publicacao::confere_variaveis(&corpo, &compose, salvas.as_ref(), &st.cfg.komodo.sync_name, &mut checked);
+    }
+    if custom && !previa_publicacao::tem_erros(&checked) {
+        // No editado à mão confere também portas e pastas, que o formulário já garante.
+        let tomadas: Vec<String> = portas_host::portas_do_compose(&compose)
+            .iter()
+            .filter(|p| usadas.contains(p))
+            .map(|p| p.to_string())
+            .collect();
+        if !tomadas.is_empty() {
+            previa_publicacao::empurra(
+                &mut checked,
+                "errors",
+                format!("A porta {} do servidor já está em uso. Escolha outra.", tomadas.join(", ")),
+            );
+        }
+        let conhecidas: Vec<String> = do_catalogo.clone().unwrap_or_default();
+        let faltam = app_dados_copia::nao_salvas(&conhecidas, &app_dados_copia::montadas_do_servico(&compose, &app));
+        if !faltam.is_empty() {
+            previa_publicacao::empurra(
+                &mut checked,
+                "warnings",
+                format!(
+                    "O app guarda dados em {}, e o arquivo não liga isso a uma pasta do servidor. Os dados somem ao recriar o container.",
+                    faltam.join(", ")
+                ),
+            );
+        }
+    }
+    if previa_publicacao::tem_erros(&checked) {
+        return Json(previa_publicacao::resposta(&compose, checked, None, Vec::new(), Vec::new(), Vec::new())).into_response();
+    }
+    // Sem erro: aviso de dados, riscos, imagens no registro e diferença com o Git.
+    let pastas_aviso: Vec<String> = if custom {
+        do_catalogo.clone().unwrap_or_default()
     } else {
-        match publicar::compose_do_pedido(&corpo, do_catalogo.as_deref(), &dominio, direta, porta_host, app_dados_pastas::RAIZ_STACKS) {
-            Some(texto) => json!(texto),
-            None => Value::Null,
+        publicar::pastas_do_pedido(&corpo, do_catalogo.as_deref()).unwrap_or_default()
+    };
+    let aviso = app_dados_copia::aviso_de_dados(container_existe, gravado.as_deref(), &app, &pastas_aviso);
+    let riscos = app_options::riscos(&compose, &app);
+    let imagens = imagens_registro::estados(docker.as_ref(), Some(&compose), true).await;
+    let mudancas: Vec<String> = clone_apps::compose_do_head(&clone, &app, clone_apps::APPS_DIR)
+        .map(|atual| version_notes::mudancas(&atual, &compose))
+        .unwrap_or_default();
+    Json(previa_publicacao::resposta(&compose, checked, aviso, riscos, imagens, mudancas)).into_response()
+}
+
+/// IP do servidor na rede local (admin_sync.read_setting("LAN_IP")): infra/.env, senão o ambiente.
+fn lan_ip() -> String {
+    if let Ok(caminho) = infra_env::caminho() {
+        if let Ok(texto) = std::fs::read_to_string(&caminho) {
+            if let Some(valor) = infra_env::le_pares(&texto).get("LAN_IP") {
+                return valor.trim().to_string();
+            }
         }
-    };
-    // Diferença com o compose gravado no Git (_publish_changes): sem versão anterior, a lista fica vazia.
-    let changes: Vec<String> = match compose.as_str() {
-        Some(texto) => {
-            faltam.retain(|f| *f != "diferença com o compose do Git");
-            clone_apps::compose_do_head(&clone_apps::caminho(), &app, clone_apps::APPS_DIR)
-                .map(|atual| version_notes::mudancas(&atual, texto))
-                .unwrap_or_default()
+    }
+    std::env::var("LAN_IP").unwrap_or_default().trim().to_string()
+}
+
+/// Usuário que o app roda (_app_user): o do catálogo curado, ou o que a primeira imagem
+/// do compose declara no servidor. Vazio se não souber, como no Python.
+async fn usuario_do_app(entrada: &Value, curado: bool, docker: Option<&bollard::Docker>, compose: &str) -> String {
+    if curado {
+        if let Some(u) = entrada["user"].as_str().filter(|u| !u.is_empty()) {
+            return u.to_string();
         }
-        None => Vec::new(),
-    };
-    // Um cliente Docker para o aviso de dados, a conferência do compose e o registro de imagens.
-    // Sem cliente é o `_registry_client` None do Python: images [] e erro do Compose "".
-    let docker = bollard::Docker::connect_with_defaults().ok();
-    // Aviso de dados (_publish_data_warning): só com container do app no Docker e compose gravado.
-    let existe = match &docker {
-        Some(d) => d.inspect_container(&app, None).await.is_ok(),
-        None => false,
-    };
-    let pastas_pedido = publicar::pastas_do_pedido(&corpo, do_catalogo.as_deref()).unwrap_or_default();
-    let gravado = clone_apps::compose_do_app(&clone_apps::caminho(), &app, clone_apps::APPS_DIR);
-    let aviso = app_dados_copia::aviso_de_dados(existe, gravado.as_deref(), &app, &pastas_pedido);
-    faltam.retain(|f| *f != "aviso de dados");
-    // Riscos do app (app_options.risks): só com o compose montado, como no Python.
-    let riscos: Vec<String> = match compose.as_str() {
-        Some(texto) => {
-            faltam.retain(|f| *f != "riscos");
-            app_options::riscos(texto, &app)
+    }
+    let Some(docker) = docker else { return String::new() };
+    for imagem in compose_conferencia::imagens(compose) {
+        if imagem.contains('$') {
+            continue;
         }
-        None => Vec::new(),
-    };
-    // Conferência do compose (compose_check.check): estrutural e, só sem erro estrutural, o
-    // erro do Docker Compose (erro_do_compose). YAML inválido segue sem mensagem (é do Python),
-    // por isso as duas faltas só saem quando a conferência rodou.
-    let conferencia = match compose.as_str() {
-        Some(texto) => compose_conferencia::conferir_com_docker(docker.as_ref(), texto, &app).await,
-        None => None,
-    };
-    let (erros, avisos, sem_erros) = match &conferencia {
-        Some(c) => {
-            faltam.retain(|f| *f != "checagem do compose pelo Docker" && *f != "imagens no registro");
-            let sem_erros = c["errors"].as_array().is_some_and(|e| e.is_empty());
-            (c["errors"].clone(), c["warnings"].clone(), sem_erros)
-        }
-        None => (json!([]), json!([]), false),
-    };
-    // Imagens no registro (compose_check.images + image_state): images [] com erro na
-    // conferência, sem compose ou sem cliente Docker, como no Python.
-    let imagens = imagens_registro::estados(docker.as_ref(), compose.as_str(), sem_erros).await;
-    Json(json!({"compose": compose, "changes": changes, "data_warning": aviso, "risks": riscos, "images": imagens, "errors": erros, "warnings": avisos, "parcial": true, "faltam": faltam})).into_response()
+        return match docker.inspect_image(&imagem).await {
+            Ok(info) => info.config.and_then(|c| c.user).unwrap_or_default(),
+            Err(_) => String::new(),
+        };
+    }
+    String::new()
+}
+
+/// A rede existe neste servidor (_network_exists)? Sem Docker não dá para conferir: segue.
+async fn rede_existe(docker: Option<&bollard::Docker>, rede: &str) -> bool {
+    let Some(docker) = docker else { return true };
+    match docker.inspect_network(rede, None::<bollard::network::InspectNetworkOptions<String>>).await {
+        Ok(_) => true,
+        Err(bollard::errors::Error::DockerResponseServerError { status_code: 404, .. }) => false,
+        Err(_) => true,
+    }
 }

@@ -12,15 +12,26 @@ fn padrao() -> &'static Regex {
 
 /// Mapa nome -> true quando o Compose não sobe sem a variável.
 pub fn variaveis(texto: &str) -> Value {
-    let Ok(raiz) = serde_yaml_ng::from_str::<serde_yaml_ng::Value>(texto) else {
-        return json!({});
-    };
     let mut achadas: Map<String, Value> = Map::new();
-    percorre(&raiz, &mut achadas);
+    for (nome, precisa) in variaveis_ordenadas(texto) {
+        achadas.insert(nome, Value::Bool(precisa));
+    }
     Value::Object(achadas)
 }
 
-fn percorre(no: &serde_yaml_ng::Value, achadas: &mut Map<String, Value>) {
+/// As variáveis na ordem em que aparecem no arquivo, como o dict do Python:
+/// a lista `variables` da prévia sai nessa ordem. Repetida fica na primeira posição,
+/// e o "precisa" liga se alguma ocorrência for obrigatória.
+pub fn variaveis_ordenadas(texto: &str) -> Vec<(String, bool)> {
+    let Ok(raiz) = serde_yaml_ng::from_str::<serde_yaml_ng::Value>(texto) else {
+        return Vec::new();
+    };
+    let mut achadas: Vec<(String, bool)> = Vec::new();
+    percorre(&raiz, &mut achadas);
+    achadas
+}
+
+fn percorre(no: &serde_yaml_ng::Value, achadas: &mut Vec<(String, bool)>) {
     match no {
         serde_yaml_ng::Value::Mapping(m) => m.values().for_each(|v| percorre(v, achadas)),
         serde_yaml_ng::Value::Sequence(s) => s.iter().for_each(|v| percorre(v, achadas)),
@@ -29,8 +40,10 @@ fn percorre(no: &serde_yaml_ng::Value, achadas: &mut Map<String, Value>) {
                 let nome = m.get(2).or(m.get(4)).map(|x| x.as_str()).unwrap_or("");
                 let regra = m.get(3).map(|x| x.as_str()).unwrap_or("");
                 if !nome.is_empty() && !(regra.ends_with('-') || regra.ends_with('+')) {
-                    let antes = achadas.get(nome).and_then(Value::as_bool).unwrap_or(false);
-                    achadas.insert(nome.to_string(), Value::Bool(antes || regra.ends_with('?')));
+                    match achadas.iter_mut().find(|(n, _)| n == nome) {
+                        Some((_, precisa)) => *precisa = *precisa || regra.ends_with('?'),
+                        None => achadas.push((nome.to_string(), regra.ends_with('?'))),
+                    }
                 }
             }
         }

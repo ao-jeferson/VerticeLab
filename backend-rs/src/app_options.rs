@@ -385,7 +385,7 @@ pub fn checar(opts: &Value) -> Option<String> {
         .cloned()
         .unwrap_or_default()
         .iter()
-        .map(|p| (p["host"].as_i64().unwrap_or(0), texto_de(&p["protocol"])))
+        .map(|p| (p["host"].as_i64().unwrap_or(0), { let t = texto_de(&p["protocol"]); if t.is_empty() { "tcp".into() } else { t } }))
         .collect();
     if let Some(h) = opts["host_port"].as_i64().filter(|h| *h != 0) {
         portas.push((h, "tcp".into()));
@@ -458,7 +458,14 @@ pub fn riscos(compose: &str, app_id: &str) -> Vec<String> {
     let mut achados: Vec<String> = Vec::new();
     let servicos = raiz.get("services").and_then(Value::as_object).cloned().unwrap_or_default();
     let prefixo = format!("{STACKS_DIR}/{app_id}/");
-    for s in servicos.values().filter(|s| s.is_object()) {
+    // Ordem do arquivo, como o dict do Python (o JSON ordena as chaves).
+    let ordem = crate::compose_conferencia::servicos_na_ordem(compose);
+    let nomes: Vec<&String> = if ordem.len() == servicos.len() { ordem.iter().collect() } else { servicos.keys().collect() };
+    for nome in nomes {
+        let s = &servicos[nome];
+        if !s.is_object() {
+            continue;
+        }
         if verdadeiro(s.get("privileged")) {
             achados.push("Modo privilegiado: o app controla o servidor inteiro, como se fosse o administrador.".into());
         }

@@ -1078,12 +1078,53 @@ def confere_mqtt(python, rust):
     return not diffs, "; ".join(diffs)
 
 
-# Preview por POST: três casos no App/meuapp (igual ao gravado, com mudança e com erro de regra).
-# Observados até a resposta do Rust ficar completa; o clone não pode mudar com o preview.
+# Preview por POST ([R9]): a resposta inteira do Rust tem de igualar a do Python, campo a campo.
+# O clone não pode mudar com o preview. Domínio do CI: exemplo.test; Komodo fora do ar.
+_CUSTOM = "services:\n  meuapp:\n    image: nginx:1\n    container_name: meuapp\n    volumes:\n      - /srv/stacks/meuapp/data:/data\n"
 PREVIEWS = [
     ("igual ao gravado", {"app_id": "meuapp", "image": "nginx:1", "port": 80}),
     ("com mudança", {"app_id": "meuapp", "image": "nginx:1", "port": 8080}),
     ("erro de regra", {"app_id": "Meu App", "image": "nginx:1", "port": 80}),
+    # Porta escolhida com dono (_check_host_ports): 409 antes de montar o compose.
+    ("porta ocupada", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                        "options": {"ports": [{"host": 80, "container": 8080}]}}),
+    ("rede do servidor com porta ocupada", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                                            "options": {"network": "host"}}),
+    ("rede do servidor livre", {"app_id": "meuapp", "image": "nginx:1", "port": 18080,
+                                "options": {"network": "host"}}),
+    # Volume escolhido: válido monta o compose; inválido é 400.
+    ("volume escolhido", {"app_id": "meuapp", "image": "nginx:1", "port": 80, "install_volume": "/"}),
+    ("volume que não existe", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                               "install_volume": "/mnt/nao-existe-paridade"}),
+    # Rede extra: inexistente é erro com retorno antecipado; existente entra no compose.
+    ("rede extra que não existe", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                                   "options": {"network": "rede-que-nao-existe-paridade"}}),
+    ("rede extra que existe", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                               "options": {"network": "bridge"}}),
+    # Variável sem valor e Komodo fora do ar: aviso e variables, sem erro.
+    ("variável sem valor", {"app_id": "meuapp", "image": "", "port": 80,
+                            "custom_compose": _CUSTOM.replace("image: nginx:1", "image: nginx:1\n    environment:\n      SENHA: ${SENHA:?falta}")}),
+    # YAML inválido e chave repetida: mensagem do PyYAML, retorno antecipado zerado.
+    ("yaml inválido", {"app_id": "meuapp", "image": "", "port": 80,
+                       "custom_compose": "services:\n  meuapp\n    image: nginx:1\n"}),
+    ("chave repetida", {"app_id": "meuapp", "image": "", "port": 80,
+                        "custom_compose": "services:\n  meuapp:\n    image: nginx:1\n    image: nginx:2\n    container_name: meuapp\n"}),
+    # Erro estrutural: retorno antecipado, sem variables.
+    ("sem image", {"app_id": "meuapp", "image": "", "port": 80,
+                   "custom_compose": "services:\n  meuapp:\n    container_name: meuapp\n"}),
+    # Editado à mão com porta ocupada: erro depois das variáveis (variables [] presente).
+    ("custom com porta ocupada", {"app_id": "meuapp", "image": "", "port": 80,
+                                  "custom_compose": _CUSTOM.replace("volumes:", "ports:\n      - \"80:80\"\n    volumes:")}),
+    # Dono das pastas: grafana roda como 472 e /etc é do root com conteúdo.
+    ("dono das pastas", {"app_id": "grafana", "image": "", "port": 3000,
+                         "custom_compose": "services:\n  grafana:\n    image: nginx:1\n    container_name: grafana\n    volumes:\n      - /etc:/var/lib/grafana\n"}),
+    # Dados fora do servidor no editado à mão: aviso de dados que somem.
+    ("dados não salvos", {"app_id": "grafana", "image": "", "port": 3000,
+                          "custom_compose": "services:\n  grafana:\n    image: nginx:1\n    container_name: grafana\n"}),
+    # Porta HTTPS do catálogo (calibre) e {endereco} nas variáveis.
+    ("https do catálogo", {"app_id": "calibre", "image": "nginx:1", "port": 8080}),
+    ("endereço nas variáveis", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                                "options": {"env": [{"name": "APP_URL", "value": "{endereco}"}]}}),
 ]
 
 
@@ -1096,6 +1137,7 @@ def cabeca_do_clone():
 
 def confere_previews(python, rust):
     antes = cabeca_do_clone()
+    tudo_igual = True
     for nome, corpo in PREVIEWS:
         s_py, b_py = python.pede("/api/publish/preview", "POST", corpo)
         s_rs, b_rs = rust.pede("/api/publish/preview", "POST", corpo, cabecalhos={"X-VerticeLab-Paridade": "rust"})
@@ -1103,19 +1145,20 @@ def confere_previews(python, rust):
         b_py = json.loads(b_py) if isinstance(b_py, str) and b_py else b_py
         b_rs = json.loads(b_rs) if isinstance(b_rs, str) and b_rs else b_rs
         igual = s_py == s_rs and b_py == b_rs
+        tudo_igual = tudo_igual and igual
         # A origem é provada pelo cabeçalho X-VerticeLab-Respondeu, que pede() exige quando há o cabeçalho de paridade.
-        print(f"{'ok  ' if igual else 'obs '} preview {nome}: {s_py}/{s_rs}")
+        print(f"{'ok  ' if igual else 'FALHA'} preview {nome}: {s_py}/{s_rs}")
         if not igual and isinstance(b_py, dict) and isinstance(b_rs, dict):
             # Diagnóstico: só nomes de campos, sem valores (o compose e os riscos não entram na linha).
             so_py = sorted(set(b_py) - set(b_rs))
             so_rs = sorted(set(b_rs) - set(b_py))
             em_comum = sorted(k for k in set(b_py) & set(b_rs) if b_py[k] != b_rs[k])
-            print(f"obs  preview {nome}: só no Python={so_py}; só no Rust={so_rs}; valores diferentes={em_comum}")
+            print(f"FALHA preview {nome}: só no Python={so_py}; só no Rust={so_rs}; valores diferentes={em_comum}")
     depois = cabeca_do_clone()
     if antes is not None and antes != depois:
         print("FALHA clone mudou com o preview")
         return False
-    return True
+    return tudo_igual
 
 
 

@@ -13,6 +13,9 @@ pub struct Contexto<'a> {
     pub pastas: Vec<(String, String)>,
     /// Porta do host sem domínio (_app_host_port); ignorada quando há domínio.
     pub porta_host: Option<i64>,
+    /// Porta HTTPS do container quando o catálogo diz que o app só abre nela
+    /// (_https_container_port); None usa a porta do pedido.
+    pub porta_https: Option<i64>,
 }
 
 fn texto(v: &Value) -> String {
@@ -88,11 +91,19 @@ pub fn gera(req: &Value, ctx: &Contexto) -> String {
     let app_nets = nomes.iter().map(|n| format!("      - {n}")).collect::<Vec<_>>().join("\n");
     let no_host = rede == "host";
 
+    let porta_container = ctx.porta_https.unwrap_or(porta);
+    let tls_labels = if ctx.porta_https.is_some() && !ctx.dominio.is_empty() {
+        format!(
+            "\n      - \"traefik.http.services.{app}.loadbalancer.server.scheme=https\"\n      - \"traefik.http.serversTransports.{app}-tls.insecureSkipVerify=true\"\n      - \"traefik.http.services.{app}.loadbalancer.serversTransport={app}-tls@docker\""
+        )
+    } else {
+        String::new()
+    };
     let expose = if no_host {
         String::new()
     } else if !ctx.dominio.is_empty() {
         let mut e = format!(
-            "    labels:\n      - \"traefik.enable=true\"\n      - \"traefik.http.routers.{app}.rule=Host(`{sub}.{}`)\"\n{roteador}\n      - \"traefik.http.services.{app}.loadbalancer.server.port={porta}\"{mw_label}{rl}\n",
+            "    labels:\n      - \"traefik.enable=true\"\n      - \"traefik.http.routers.{app}.rule=Host(`{sub}.{}`)\"\n{roteador}\n      - \"traefik.http.services.{app}.loadbalancer.server.port={porta_container}\"{tls_labels}{mw_label}{rl}\n",
             ctx.dominio
         );
         if !opts.is_null() && opts["ports"].as_array().is_some_and(|a| !a.is_empty()) {
@@ -101,7 +112,7 @@ pub fn gera(req: &Value, ctx: &Contexto) -> String {
         }
         e
     } else {
-        let mut e = format!("    ports:\n      - \"{}:{porta}\"\n", ctx.porta_host.unwrap_or(0));
+        let mut e = format!("    ports:\n      - \"{}:{porta_container}\"\n", ctx.porta_host.unwrap_or(0));
         e.push_str(&port_lines(ops));
         e
     };
@@ -133,6 +144,7 @@ mod tests {
                 direto: c["direto"].as_bool().unwrap(),
                 pastas,
                 porta_host: c["porta_host"].as_i64(),
+                porta_https: c["porta_https"].as_i64(),
             };
             let obtido = gera(&c["requisicao"], &ctx);
             assert_eq!(obtido, c["esperado"].as_str().unwrap(), "{}", c["nome"]);
