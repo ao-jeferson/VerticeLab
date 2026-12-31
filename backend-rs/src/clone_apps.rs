@@ -38,8 +38,8 @@ mod testes {
         let _ = std::fs::remove_dir_all(&dir);
         assert!(!pronto(&dir));
         std::fs::create_dir_all(dir.join(".git")).unwrap();
-        std::fs::create_dir_all(dir.join("apps/meuapp")).unwrap();
-        std::fs::write(dir.join("apps/meuapp/docker-compose.yml"), "services: {}\n").unwrap();
+        std::fs::create_dir_all(dir.join("App/meuapp")).unwrap();
+        std::fs::write(dir.join("App/meuapp/docker-compose.yml"), "services: {}\n").unwrap();
         assert!(pronto(&dir));
         assert_eq!(compose_do_app(&dir, "meuapp", "App").as_deref(), Some("services: {}\n"));
         assert_eq!(compose_do_app(&dir, "outro", "App"), None);
