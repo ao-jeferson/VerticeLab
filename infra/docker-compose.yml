@@ -241,7 +241,7 @@ services:
       VERTICELAB_DATA_DIR: /var/lib/verticelab
       VERTICELAB_AUTH_FILE: /var/lib/verticelab/auth.json
       # Credenciais dos widgets (Trello, GitHub, Vikunja) ficam no mesmo Postgres.
-VERTICELAB_DATABASE_URL: <redacted>
+      VERTICELAB_DATABASE_URL: postgresql://verticelab:${VERTICELAB_PG_PASSWORD}@verticelab-postgres:5432/verticelab
       # Só o CI liga: deixa o harness comparar rota pendente pelo Rust.
       VERTICELAB_PARIDADE: ${VERTICELAB_PARIDADE:-}
       DOMAIN: ${DOMAIN:-}
