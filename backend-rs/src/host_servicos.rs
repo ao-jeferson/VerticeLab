@@ -31,6 +31,16 @@ LC_ALL=C systemctl list-units --type=timer --state=failed --plain --no-legend --
 exit 0
 ";
 
+/// Mesmo LOGS_SCRIPT de app/host_admin.py: journalctl com os argumentos vindos de fora.
+pub const SCRIPT_LOGS: &str = "exec journalctl -o short-iso --no-pager -n 200 \"$@\"";
+
+/// Mesmo UNIT_RE de app/host_admin.py, com fullmatch (âncoras aqui).
+pub fn unidade_valida(unidade: &str) -> bool {
+    regex::Regex::new(r"^[A-Za-z0-9_][A-Za-z0-9_@.:\\-]{0,200}\.service$")
+        .map(|re| re.is_match(unidade))
+        .unwrap_or(false)
+}
+
 /// Igual a host_admin.services: a linha do systemctl vira um serviço, depois ordenado (falhas primeiro, nome sem caixa).
 pub fn servicos(saida: &str, nao_reiniciar: &[&str]) -> Vec<Value> {
     let mut itens: Vec<Value> = Vec::new();
@@ -112,6 +122,16 @@ mod tests {
     fn fixture() -> Value {
         let texto = include_str!("../../tests/fixtures/host_servicos_docker_casos.json");
         serde_json::from_str(texto).expect("fixture inválido")
+    }
+
+    #[test]
+    fn unidade_aceita_e_recusa_como_o_python() {
+        assert!(unidade_valida("nginx.service"));
+        assert!(unidade_valida("a@b.service"));
+        assert!(!unidade_valida("nginx"));
+        assert!(!unidade_valida("nginx.service; rm"));
+        assert!(!unidade_valida(".service"));
+        assert!(!unidade_valida("nginx.service\n"));
     }
 
     #[test]

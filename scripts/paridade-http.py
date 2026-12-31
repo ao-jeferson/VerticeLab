@@ -43,6 +43,9 @@ OBSERVADAS = [
     "/api/system",
     # [R6] serviços do host pelo auxiliar: relata sem reprovar até o CI provar.
     "/api/host/services",
+    # Logs variam a cada leitura: só relata. O 400 de unidade inválida é conferido.
+    "/api/host/logs?service=x",
+    "/api/host/logs?service=verticelab-ui.service&errors=true",
 ]
 
 # [R2] Leituras de widgets: rotas com :id, comparadas com widget semeado.

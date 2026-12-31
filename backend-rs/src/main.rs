@@ -177,6 +177,7 @@ async fn main() {
         .route("/api/host/volumes", get(host_volumes_view))
         .route("/api/disks/smart", get(disks_smart))
         .route("/api/host/services", get(host_services))
+        .route("/api/host/logs", get(host_logs))
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
@@ -470,29 +471,65 @@ async fn host_volumes_view() -> Response {
     Json(json!({"volumes": rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))})).into_response()
 }
 
-/// Igual a GET /api/host/services do Python: systemctl no host pelo auxiliar, com a mesma ordem e as mesmas travas.
-async fn host_services() -> Response {
+/// Roda um script no host pelo auxiliar (igual a host_admin._on_host). Erro vira (status, detalhe) como no Python.
+async fn roda_no_host(script: &str, args: &[String]) -> Result<String, (StatusCode, String)> {
     const DOCKER: &str = "Não foi possível acessar o servidor pelo Docker. Veja os logs do verticelab-ui.";
-    let docker = match docker::connect() {
-        Ok(d) => d,
-        Err(_) => return err(StatusCode::BAD_GATEWAY, DOCKER),
-    };
-    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
-        Ok(i) => i,
-        Err(_) => return err(StatusCode::BAD_GATEWAY, DOCKER),
-    };
-    let cfg = auxiliar_host::configura_host(rotas_host_servicos::SCRIPT_SERVICOS, &[]);
+    let docker = docker::connect().map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
+    let imagem = auxiliar_host::imagem_do_painel(&docker).await.map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
+    let cfg = auxiliar_host::configura_host(script, args);
     match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(30)).await {
-        Ok(s) if s.codigo == 0 => {
-            Json(json!({"services": host_servicos::servicos(&s.stdout, host_servicos::NAO_REINICIAR)})).into_response()
-        }
+        Ok(s) if s.codigo == 0 => Ok(s.stdout),
         Ok(s) => {
             let ultima = s.stderr.trim().lines().last().unwrap_or("").to_string();
             let detalhe = if ultima.is_empty() { format!("O comando terminou com código {}.", s.codigo) } else { ultima };
-            err(StatusCode::BAD_GATEWAY, detalhe)
+            let status = match s.codigo {
+                64 => StatusCode::BAD_REQUEST,
+                75 => StatusCode::CONFLICT,
+                _ => StatusCode::BAD_GATEWAY,
+            };
+            Err((status, detalhe))
         }
-        Err(e) if e.starts_with("não terminou") => err(StatusCode::BAD_GATEWAY, "O servidor não respondeu a tempo."),
-        Err(_) => err(StatusCode::BAD_GATEWAY, DOCKER),
+        Err(e) if e.starts_with("não terminou") => Err((StatusCode::BAD_GATEWAY, "O servidor não respondeu a tempo.".to_string())),
+        Err(_) => Err((StatusCode::BAD_GATEWAY, DOCKER.to_string())),
+    }
+}
+
+/// Igual a GET /api/host/services do Python.
+async fn host_services() -> Response {
+    match roda_no_host(rotas_host_servicos::SCRIPT_SERVICOS, &[]).await {
+        Ok(saida) => Json(json!({"services": host_servicos::servicos(&saida, host_servicos::NAO_REINICIAR)})).into_response(),
+        Err((status, detalhe)) => err(status, detalhe),
+    }
+}
+
+#[derive(Deserialize)]
+struct HostLogsQuery {
+    service: Option<String>,
+    errors: Option<String>,
+}
+
+/// Igual a GET /api/host/logs do Python: ValueError vira 400 e HostError vira 502.
+async fn host_logs(Query(q): Query<HostLogsQuery>) -> Response {
+    let unidade = q.service.unwrap_or_default();
+    let mut args: Vec<String> = Vec::new();
+    if !unidade.is_empty() {
+        if !rotas_host_servicos::unidade_valida(&unidade) {
+            return err(StatusCode::BAD_REQUEST, "Serviço inválido.");
+        }
+        args.push(format!("--unit={unidade}"));
+    }
+    let erros = match q.errors.as_deref().map(|v| v.to_ascii_lowercase()) {
+        None => false,
+        Some(v) if matches!(v.as_str(), "true" | "1" | "yes" | "on") => true,
+        Some(v) if matches!(v.as_str(), "false" | "0" | "no" | "off" | "") => false,
+        Some(_) => return err(StatusCode::UNPROCESSABLE_ENTITY, "valor booleano inválido"),
+    };
+    if erros {
+        args.push("--priority=err".to_string());
+    }
+    match roda_no_host(rotas_host_servicos::SCRIPT_LOGS, &args).await {
+        Ok(saida) => Json(json!({"lines": saida.lines().collect::<Vec<_>>()})).into_response(),
+        Err((_, detalhe)) => err(StatusCode::BAD_GATEWAY, detalhe),
     }
 }
 
