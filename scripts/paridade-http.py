@@ -27,6 +27,9 @@ import urllib.request
 
 # Leitura liberada ou candidata desta etapa: divergência reprova.
 EXIGIDAS = [
+    "/api/host/storage",
+    "/api/host/tuning",
+    "/api/host/arquivos-orfaos",
     "/api/catalog",
     # [R10] Lista de backups: o CI cria dois arquivos de teste com tamanho e data fixos.
     "/api/backups",
@@ -66,13 +69,44 @@ EXIGIDAS = [
     "/api/metrics/apps/nome%20invalido",
     "/api/activity?limit=-1",
     "/api/activity?search=" + "x" * 81,
+    "/api/host/services",
 ]
+
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
-# /api/history lê o clone GitOps em /tmp, que cada container tem o seu:
-# fica pendente até o clone morar em lugar compartilhado. Sugestões do
-# catálogo são sorteio a cada chamada: sem paridade exata possível, ficam
-# no Python (e a rota pendente não cai no curinga liberado do catálogo).
+# /api/system diverge hoje na forma do JSON (chaves e nomes de campo), por
+# isso fica só observada até o porte do sistema bater campo a campo.
 OBSERVADAS = [
+    # Versões do app: lê o clone existente e o Docker; o caso usa o App/meuapp do repositório de teste. Só relata até o CI provar.
+    "/api/apps/meuapp/versions",
+    # Diff: hash de teste muda a cada CI; o caso observado é o erro de validação (commit curto), igual nos dois lados.
+    "/api/apps/meuapp/diff?commit=zzz",
+    # Compose publicado (admin): pendente porque o Python baixa o repositório antes de ler.
+    "/api/apps/meuapp/compose",
+    # Opções do app publicado (Loja): pendente porque o Python baixa o repositório antes de ler.
+    "/api/apps/meuapp/options",
+    # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
+    "/api/apps/meuapp/diagnostico",
+    # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
+    "/api/setup/tunnel",
+    # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
+    # Cloudflare (status): só diz se há token; o domínio vem do ambiente aqui e pode vir do infra/.env no Python.
+    "/api/cloudflare",
+    # Conferências: lê o modo do infra/.env e as pastas de /srv; só relata até o CI provar.
+    "/api/host/conferencias",
+    # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
+    "/api/host/docker",
+    # Certificados e portas em escuta: lê o acme.json e /proc do host; só relata até o CI provar.
+    "/api/host/certificados-portas",
+    # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
+    "/api/servidores",
+    "/api/servidores/containers",
+    "/api/servidores/resumo",
+    # Komodo: status e stacks, observadas até o CI com Komodo falso provar.
+    "/api/komodo/status",
+    "/api/komodo/stacks",
+    # Logs variam a cada leitura: só relata. O 400 de unidade inválida é conferido.
+    "/api/host/logs?service=x",
+    "/api/host/logs?service=verticelab-ui.service&errors=true",
     "/api/history",
 ]
 
@@ -257,6 +291,11 @@ def compara(python, rust, caminho):
             detalhes = set()
         if any(detalhes <= grupo for grupo in ERROS_EQUIVALENTES):
             return True, ""
+    if caminho.endswith("/release-notes") and "rate limit" in corpo_py.lower() and "rate limit" in corpo_rs.lower():
+        # Limite do GitHub nos dois lados (IP do CI): não medido nesta rodada, com aviso visível.
+        # Os textos do erro diferem entre httpx/urllib e reqwest, então não se compara o texto.
+        print(f"aviso: {caminho} não medido nesta rodada: limite do GitHub nos dois lados")
+        return True, ""
     if caminho.endswith("/github") and {status_py, status_rs} == {200, 502}:
         # Um lado leu a versão e o outro bateu no limite anônimo do GitHub:
         # o limite é do IP do CI, não divergência de rota.

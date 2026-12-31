@@ -1,0 +1,92 @@
+{
+  "casos": [
+    {
+      "nome": "ordem do compose com indentação de 4 espaços",
+      "version": {
+        "sha": "dddddddddddddddddddddddddddddddddddddddd",
+        "subject": "Git publica app",
+        "author": "alguém",
+        "body": ""
+      },
+      "compose": "services:\n    zeta:\n        image: redis:7\n    alfa:\n        image: nginx:1.27\n",
+      "compose_antiga": null,
+      "tem_antiga": false,
+      "resultado": {
+        "by": "alguém",
+        "origin": "Loja",
+        "images": [
+          {
+            "service": "zeta",
+            "image": "redis:7",
+            "digest": ""
+          },
+          {
+            "service": "alfa",
+            "image": "nginx:1.27",
+            "digest": ""
+          }
+        ],
+        "installed": null,
+        "changes": []
+      }
+    },
+    {
+      "nome": "versão com notas e mudança",
+      "version": {
+        "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "subject": "Painel atualiza app",
+        "author": "VerticeLab",
+        "body": "Por: Jeferson\nOrigem: Painel\nInstalado: web=nginx:1.25\nEntrando: web: nginx:1.27\n"
+      },
+      "compose": "services:\n  web:\n    image: nginx:1.27\n  cache:\n    image: redis:7\n",
+      "compose_antiga": "services:\n  web:\n    image: nginx:1.25\n",
+      "tem_antiga": true,
+      "resultado": {
+        "by": "VerticeLab",
+        "origin": "Painel",
+        "images": [
+          {
+            "service": "web",
+            "image": "nginx:1.27",
+            "digest": ""
+          },
+          {
+            "service": "cache",
+            "image": "redis:7",
+            "digest": ""
+          }
+        ],
+        "installed": null,
+        "changes": [
+          "Entra o serviço cache (redis:7)",
+          "Imagem em web: nginx:1.25 passa a nginx:1.27"
+        ]
+      }
+    },
+    {
+      "nome": "commit sem notas, primeira versão",
+      "version": {
+        "sha": "cccccccccccccccccccccccccccccccccccccccc",
+        "subject": "Git publica app",
+        "author": "alguém",
+        "body": ""
+      },
+      "compose": "services:\n  web:\n    image: nginx:1.25\n",
+      "compose_antiga": null,
+      "tem_antiga": false,
+      "resultado": {
+        "by": "alguém",
+        "origin": "Loja",
+        "images": [
+          {
+            "service": "web",
+            "image": "nginx:1.25",
+            "digest": ""
+          }
+        ],
+        "installed": null,
+        "changes": []
+      }
+    }
+  ]
+}

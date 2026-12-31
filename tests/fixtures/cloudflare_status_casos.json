@@ -1,0 +1,59 @@
+{
+  "casos": [
+    {
+      "nome": "túnel e token guardados",
+      "dominio": "exemplo.test",
+      "cfg": {
+        "exposure": "tunnel",
+        "cloudflare_tunnel_token": "tunel-falso",
+        "cloudflare_api_token": "token-ci-falso-nunca-real-0123456789"
+      },
+      "resultado": {
+        "available": true,
+        "token": true,
+        "permissions": "Conta > Cloudflare Tunnel > Editar, Zona > DNS > Editar e Zona > Zona > Ler"
+      }
+    },
+    {
+      "nome": "sem token da API",
+      "dominio": "exemplo.test",
+      "cfg": {
+        "exposure": "tunnel",
+        "cloudflare_tunnel_token": "tunel-falso"
+      },
+      "resultado": {
+        "available": true,
+        "token": false,
+        "permissions": "Conta > Cloudflare Tunnel > Editar, Zona > DNS > Editar e Zona > Zona > Ler"
+      }
+    },
+    {
+      "nome": "exposição direta",
+      "dominio": "exemplo.test",
+      "cfg": {
+        "exposure": "direct",
+        "cloudflare_tunnel_token": "tunel-falso",
+        "cloudflare_api_token": "token-ci-falso-nunca-real-0123456789"
+      },
+      "resultado": {
+        "available": false,
+        "token": true,
+        "permissions": "Conta > Cloudflare Tunnel > Editar, Zona > DNS > Editar e Zona > Zona > Ler"
+      }
+    },
+    {
+      "nome": "sem domínio",
+      "dominio": "",
+      "cfg": {
+        "exposure": "tunnel",
+        "cloudflare_tunnel_token": "tunel-falso",
+        "cloudflare_api_token": "token-ci-falso-nunca-real-0123456789"
+      },
+      "resultado": {
+        "available": false,
+        "token": true,
+        "permissions": "Conta > Cloudflare Tunnel > Editar, Zona > DNS > Editar e Zona > Zona > Ler"
+      }
+    }
+  ]
+}

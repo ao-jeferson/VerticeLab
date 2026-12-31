@@ -89,17 +89,17 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
 | GET | `/api/apps/{name}/address` | App Public Address | Python |
-| GET | `/api/apps/{name}/compose` | App Compose Text | Python |
+| GET | `/api/apps/{name}/compose` | App Compose Text | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Python |
-| GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python |
-| GET | `/api/apps/{name}/diff` | App Diff | Python |
+| GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python (Rust port pending parity) |
+| GET | `/api/apps/{name}/diff` | App Diff | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
 | GET | `/api/apps/{name}/gitops` | App Gitops | Python |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
-| GET | `/api/apps/{name}/options` | App Install Options | Python |
+| GET | `/api/apps/{name}/options` | App Install Options | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
 | GET | `/api/apps/{name}/usage` | App Usage | Python |
-| GET | `/api/apps/{name}/versions` | App Versions | Python |
+| GET | `/api/apps/{name}/versions` | App Versions | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 
 ## authentication / autenticação
@@ -139,7 +139,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/cloudflare` | Status | Python |
+| GET | `/api/cloudflare` | Status | Python (Rust port pending parity) |
 | GET | `/api/cloudflare/address` | Plan | Python |
 | POST | `/api/cloudflare/address` | Create | Python |
 | POST | `/api/cloudflare/address/auto` | Create Auto | Python |
@@ -276,18 +276,18 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/host/admin` | Host Admin State | Python |
-| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Python |
-| GET | `/api/host/certificados-portas` | Host Certs Ports | Python |
+| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (parity proven) |
+| GET | `/api/host/certificados-portas` | Host Certs Ports | Python (Rust port pending parity) |
 | GET | `/api/host/cleanup` | Host Cleanup Preview | Python |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |
-| GET | `/api/host/conferencias` | Host Checks | Python |
+| GET | `/api/host/conferencias` | Host Checks | Python (Rust port pending parity) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
 | POST | `/api/host/disk-usage` | Host Disk Usage Start | Python |
 | GET | `/api/host/disk-usage/files` | Host Disk Usage Files | Python |
-| GET | `/api/host/docker` | Host Docker Usage | Python |
+| GET | `/api/host/docker` | Host Docker Usage | Python (Rust port pending parity) |
 | POST | `/api/host/docker/clean` | Host Docker Clean | Python |
 | PUT | `/api/host/hostname` | Host Set Hostname | Python |
-| GET | `/api/host/logs` | Host Logs | Python |
+| GET | `/api/host/logs` | Host Logs | Python (Rust port pending parity) |
 | GET | `/api/host/logs-tamanho` | Host Logs Size | Python |
 | GET | `/api/host/networks` | List Networks | Python |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Python |
@@ -296,11 +296,11 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/host/panel-update/install` | Panel Update Install | Python |
 | POST | `/api/host/power` | Host Power | Python |
 | GET | `/api/host/release-notes` | Release Notes View | Rust (parity proven) |
-| GET | `/api/host/services` | Host Services | Python |
+| GET | `/api/host/services` | Host Services | Rust (parity proven) |
 | POST | `/api/host/services/restart` | Host Restart Service | Python |
-| GET | `/api/host/storage` | Host Storage View | Python |
+| GET | `/api/host/storage` | Host Storage View | Rust (parity proven) |
 | PUT | `/api/host/timezone` | Host Set Timezone | Python |
-| GET | `/api/host/tuning` | Host Tuning | Python |
+| GET | `/api/host/tuning` | Host Tuning | Rust (parity proven) |
 | POST | `/api/host/tuning/apply` | Host Tuning Apply | Python |
 | POST | `/api/host/unify/apply` | Host Unify Apply | Python |
 | GET | `/api/host/union` | Host Union State | Python |
@@ -329,9 +329,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/komodo/stacks` | Get Komodo Stacks | Python |
+| GET | `/api/komodo/stacks` | Get Komodo Stacks | Python (Rust port pending parity) |
 | POST | `/api/komodo/stacks/{name}/deploy` | Deploy Komodo Stack | Python |
-| GET | `/api/komodo/status` | Get Komodo Status | Python |
+| GET | `/api/komodo/status` | Get Komodo Status | Python (Rust port pending parity) |
 
 ## legado / legado
 
@@ -397,10 +397,10 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/servidores` | List Servers Route | Python |
+| GET | `/api/servidores` | List Servers Route | Python (Rust port pending parity) |
 | POST | `/api/servidores` | Add Server Route | Python |
-| GET | `/api/servidores/containers` | Remote Containers Route | Python |
-| GET | `/api/servidores/resumo` | Servers Overview Route | Python |
+| GET | `/api/servidores/containers` | Remote Containers Route | Python (Rust port pending parity) |
+| GET | `/api/servidores/resumo` | Servers Overview Route | Python (Rust port pending parity) |
 | DELETE | `/api/servidores/{server_ref}` | Remove Server Route | Python |
 
 ## settings / settings
@@ -422,7 +422,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/setup/public-address` | Setup Public Address | Python |
 | POST | `/api/setup/reset` | Setup Reset | Python |
 | GET | `/api/setup/status` | Setup Status | Python |
-| GET | `/api/setup/tunnel` | Setup Tunnel | Python |
+| GET | `/api/setup/tunnel` | Setup Tunnel | Python (Rust port pending parity) |
 | POST | `/api/setup/tunnel` | Setup Start Tunnel | Python |
 
 ## shortcuts / atalhos

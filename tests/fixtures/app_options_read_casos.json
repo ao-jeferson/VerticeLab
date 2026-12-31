@@ -1,0 +1,99 @@
+[
+  {
+    "compose": "services:\n  meuapp:\n    image: nginx:alpine\n    container_name: meuapp\n    restart: always\n    mem_limit: 512m\n    cpu_shares: 2048\n    command: [\"nginx\", \"-g\", \"daemon off;\"]\n    environment:\n      MODO: producao\n      SENHA: ${SENHA}\n    ports:\n      - \"8080:80\"\n    volumes:\n      - /srv/stacks/meuapp/dados:/var/lib/app\n      - /srv/dados/pub:/pub:ro\n    labels:\n      - traefik.enable=true\n      - traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\n      - traefik.http.routers.meuapp.middlewares=meuapp-ratelimit@docker\n      - traefik.http.services.meuapp.loadbalancer.server.port=80\n    networks:\n      - proxy\n",
+    "known": [
+      "/var/lib/app",
+      "/cache"
+    ],
+    "dominio": "exemplo.com",
+    "esperado": {
+      "image": "nginx:alpine",
+      "port": 80,
+      "subdomain": "meuapp",
+      "auth_mode": "public",
+      "rate_limit": true,
+      "with_postgres": false,
+      "volumes": [
+        "/var/lib/app",
+        "/cache"
+      ],
+      "options": {
+        "env": [
+          {
+            "name": "MODO",
+            "value": "producao",
+            "secret": false
+          },
+          {
+            "name": "SENHA",
+            "value": "",
+            "secret": true
+          }
+        ],
+        "host_port": null,
+        "ports": [
+          {
+            "host": 8080,
+            "container": 80,
+            "protocol": "tcp",
+            "ip": ""
+          }
+        ],
+        "host_folders": [
+          {
+            "host": "/srv/dados/pub",
+            "container": "/pub",
+            "read_only": true
+          }
+        ],
+        "network": "proxy",
+        "restart": "always",
+        "memory_mb": 512,
+        "cpu": "high",
+        "command": "nginx -g 'daemon off;'",
+        "devices": [],
+        "capabilities": [],
+        "privileged": false,
+        "docker_socket": false
+      }
+    }
+  },
+  {
+    "compose": "services:\n  meuapp:\n    image: ghcr.io/x/y:1.2\n    container_name: meuapp\n    restart: \"on-failure:3\"\n    privileged: true\n    cap_add: [NET_ADMIN, SYS_BOOT]\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n    ports:\n      - target: 9000\n        published: 9001\n        protocol: udp\n  meuapp-db:\n    image: postgres:16\n",
+    "known": [],
+    "dominio": "exemplo.com",
+    "esperado": {
+      "image": "ghcr.io/x/y:1.2",
+      "port": 9000,
+      "subdomain": "meuapp",
+      "auth_mode": "auth",
+      "rate_limit": false,
+      "with_postgres": true,
+      "volumes": [],
+      "options": {
+        "env": [],
+        "host_port": 9001,
+        "ports": [],
+        "host_folders": [],
+        "network": "proxy",
+        "restart": "on-failure",
+        "memory_mb": null,
+        "cpu": "normal",
+        "command": "",
+        "devices": [],
+        "capabilities": [
+          "NET_ADMIN",
+          "SYS_BOOT"
+        ],
+        "privileged": true,
+        "docker_socket": true
+      }
+    }
+  },
+  {
+    "compose": "services:\n  outro:\n    image: x\n",
+    "known": [],
+    "dominio": "exemplo.com",
+    "esperado": null
+  }
+]

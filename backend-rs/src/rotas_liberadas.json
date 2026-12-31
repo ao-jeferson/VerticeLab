@@ -1,8 +1,25 @@
 {
+  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "liberadas": [
+    [
+      "DELETE",
+      "/api/groups/{}"
+    ],
+    [
+      "DELETE",
+      "/api/shortcuts/{}"
+    ],
     [
       "GET",
       "/api/activity"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}/sizes"
+    ],
+    [
+      "GET",
+      "/api/backups"
     ],
     [
       "GET",
@@ -26,6 +43,10 @@
     ],
     [
       "GET",
+      "/api/credentials"
+    ],
+    [
+      "GET",
       "/api/disks/smart"
     ],
     [
@@ -34,27 +55,43 @@
     ],
     [
       "GET",
-      "/api/groups"
+      "/api/env"
     ],
     [
-      "POST",
-      "/api/groups"
+      "GET",
+      "/api/env/history"
     ],
     [
-      "DELETE",
-      "/api/groups/{}"
+      "GET",
+      "/api/env/history/compare"
+    ],
+    [
+      "GET",
+      "/api/groups"
     ],
     [
       "GET",
       "/api/home-layout"
     ],
     [
-      "PUT",
-      "/api/home-layout"
+      "GET",
+      "/api/host/arquivos-orfaos"
     ],
     [
       "GET",
       "/api/host/release-notes"
+    ],
+    [
+      "GET",
+      "/api/host/services"
+    ],
+    [
+      "GET",
+      "/api/host/storage"
+    ],
+    [
+      "GET",
+      "/api/host/tuning"
     ],
     [
       "GET",
@@ -81,10 +118,6 @@
       "/api/network/diagram"
     ],
     [
-      "PUT",
-      "/api/network/diagram"
-    ],
-    [
       "GET",
       "/api/routes"
     ],
@@ -97,14 +130,6 @@
       "/api/shortcuts"
     ],
     [
-      "POST",
-      "/api/shortcuts"
-    ],
-    [
-      "DELETE",
-      "/api/shortcuts/{}"
-    ],
-    [
       "GET",
       "/api/system"
     ],
@@ -114,10 +139,6 @@
     ],
     [
       "GET",
-      "/api/todos"
-    ],
-    [
-      "POST",
       "/api/todos"
     ],
     [
@@ -169,62 +190,130 @@
       "/api/widgets/{}/weather"
     ],
     [
-      "GET",
-      "/api/credentials"
+      "POST",
+      "/api/groups"
     ],
     [
-      "GET",
-      "/api/env/history"
+      "POST",
+      "/api/shortcuts"
     ],
     [
-      "GET",
-      "/api/env/history/compare"
+      "POST",
+      "/api/todos"
     ],
     [
-      "GET",
-      "/api/env"
+      "PUT",
+      "/api/home-layout"
     ],
     [
-      "GET",
-      "/api/backups"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}/sizes"
+      "PUT",
+      "/api/network/diagram"
     ]
   ],
   "pendentes": [
+    [
+      "DELETE",
+      "/api/wallpapers/{}"
+    ],
+    [
+      "DELETE",
+      "/api/widgets/{}"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/compose"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diagnostico"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diff"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/options"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/versions"
+    ],
     [
       "GET",
       "/api/catalog/suggestions"
     ],
     [
-      "POST",
-      "/api/containers/{}/action"
+      "GET",
+      "/api/cloudflare"
     ],
     [
       "GET",
       "/api/history"
     ],
     [
+      "GET",
+      "/api/host/certificados-portas"
+    ],
+    [
+      "GET",
+      "/api/host/conferencias"
+    ],
+    [
+      "GET",
+      "/api/host/docker"
+    ],
+    [
+      "GET",
+      "/api/host/logs"
+    ],
+    [
+      "GET",
+      "/api/komodo/stacks"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
+    ],
+    [
+      "GET",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores/containers"
+    ],
+    [
+      "GET",
+      "/api/servidores/resumo"
+    ],
+    [
+      "GET",
+      "/api/setup/tunnel"
+    ],
+    [
+      "GET",
+      "/api/wallpapers"
+    ],
+    [
+      "GET",
+      "/api/wallpapers/{}"
+    ],
+    [
+      "POST",
+      "/api/containers/{}/action"
+    ],
+    [
       "POST",
       "/api/publish"
     ],
     [
-      "GET",
-      "/api/wallpapers"
-    ],
-    [
       "POST",
       "/api/wallpapers"
-    ],
-    [
-      "DELETE",
-      "/api/wallpapers/{}"
-    ],
-    [
-      "GET",
-      "/api/wallpapers/{}"
     ],
     [
       "POST",
@@ -233,10 +322,6 @@
     [
       "PUT",
       "/api/widgets/order"
-    ],
-    [
-      "DELETE",
-      "/api/widgets/{}"
     ],
     [
       "PUT",
@@ -257,13 +342,8 @@
     [
       "PUT",
       "/api/widgets/{}/tasks"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}"
     ]
   ],
-  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "soNoRust": [
     [
       "GET",
