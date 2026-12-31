@@ -156,7 +156,7 @@ def _send_mqtt(cfg: dict, text: str) -> None:
     if not cfg["host"]:
         raise ValueError("MQTT sem endereço do broker.")
     auth = {"username": cfg["username"], "password": cfg["password"]} if cfg["username"] else None
-    mqtt_publish.single(cfg["topic"], payload=text, hostname=cfg["host"], port=int(cfg["port"]), auth=auth, timeout=10)
+    mqtt_publish.single(cfg["topic"], payload=text, hostname=cfg["host"], port=int(cfg["port"]), auth=auth)
 
 
 def _send_push(cfg: dict, text: str) -> None:
