@@ -243,7 +243,11 @@ async fn main() {
     if let Err(e) = auth.ensure_store() {
         eprintln!("aviso: não foi possível criar o usuário padrão: {e}");
     }
-    let catalog = Catalog::load(&PathBuf::from(env_or("CATALOG_FILE", "data/catalogo.json")));
+    // CATALOG_FILE, se definido, manda (testes e CI). Sem ele: a cópia guardada, e a do painel se ela não servir.
+    let catalog = match std::env::var("CATALOG_FILE") {
+        Ok(caminho) => Catalog::load(&PathBuf::from(caminho)),
+        Err(_) => Catalog::load_com_copia(&catalog::caminho_guardado(), &PathBuf::from("data/catalogo.json")),
+    };
     let state = AppState {
         widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir.clone()).join("home-widgets.json"))),
         upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),

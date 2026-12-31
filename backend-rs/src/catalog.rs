@@ -701,3 +701,21 @@ mod porte_test_catalog_cache {
         assert!(ler_conferido(br#"{"schema": 1, "apps": []}"#).is_err());
     }
 }
+
+#[cfg(test)]
+mod porte_test_catalog_startup {
+    use super::*;
+
+    #[test]
+    fn startup_prefere_a_copia_guardada_valida() {
+        let dir = std::env::temp_dir().join(format!("vl-startup-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let guardado = dir.join("catalogo.json");
+        fs::write(&guardado, br#"{"schema":1,"apps":[{"id":"so-guardado","image":"a/x:1","port":80,"compose":"apps/so-guardado/docker-compose.yml"}]}"#).unwrap();
+        let cat = Catalog::load_com_copia(&guardado, Path::new("../app/data/catalogo.json"));
+        assert_eq!(cat.apps.len(), 1);
+        assert_eq!(cat.apps[0]["id"], "so-guardado");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
