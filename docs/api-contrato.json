@@ -12679,6 +12679,252 @@
         "x-verticelab-backend": "liberadas"
       }
     },
+    "/api/tailscale/hosts": {
+      "get": {
+        "description": "**English:** Reads Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Lê terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nLists peers reported by the local Tailscale daemon and the panel SSH key status. Admin only. / Lista os peers informados pelo daemon local do Tailscale e a situação da chave SSH do painel. Só administrador.",
+        "responses": {
+          "200": {
+            "description": "Tailnet hosts and key status / Hosts da tailnet e situação da chave"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Tailnet hosts / Hosts da tailnet",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/hosts/{id}/ssh": {
+      "put": {
+        "description": "**English:** Replaces or updates Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nSets the SSH user and port for a current tailnet peer. The destination address always comes from Tailscale status. / Define usuário e porta SSH de um peer atual da tailnet. O endereço de destino sempre vem do estado do Tailscale.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "port": {
+                    "maximum": 65535,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "user": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "user",
+                  "port"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved / Salvo"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Configure host SSH / Configurar SSH do host",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/key": {
+      "delete": {
+        "description": "**English:** Removes Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Remove terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nRemoves the stored private and public key after panel-password confirmation. / Remove a chave privada e a pública guardadas após confirmar a senha do painel.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Key status / Situação da chave"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Remove panel SSH key / Remover chave SSH do painel",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      },
+      "put": {
+        "description": "**English:** Replaces or updates Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nStores an unencrypted private key after panel-password confirmation. The key is never returned. / Guarda uma chave privada sem senha após confirmar a senha do painel. A chave nunca é devolvida.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password",
+                  "key"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Public key and fingerprint / Chave pública e impressão digital"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Save panel SSH key / Guardar chave SSH do painel",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/key/generate": {
+      "post": {
+        "description": "**English:** Creates or runs Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nGenerates an Ed25519 key in the panel data volume after panel-password confirmation. / Gera uma chave Ed25519 no volume de dados do painel após confirmar a senha do painel.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Public key and fingerprint / Chave pública e impressão digital"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Generate panel SSH key / Gerar chave SSH do painel",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/sessions": {
+      "get": {
+        "description": "**English:** Reads Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Lê terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nActive and recent terminal sessions, without commands or output. Admin only. / Sessões ativas e recentes do terminal, sem comandos nem saída. Só administrador.",
+        "responses": {
+          "200": {
+            "description": "Active and recent sessions / Sessões ativas e recentes"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Terminal sessions / Sessões do terminal",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
     "/api/todos": {
       "get": {
         "description": "**English:** Reads to-do items. Backend today: Rust (parity proven).\n\n**Português:** Lê tarefas. Backend hoje: Rust (paridade provada).",
@@ -14951,6 +15197,10 @@
     {
       "description": "system status / estado do sistema",
       "name": "system"
+    },
+    {
+      "description": "Tailscale host terminal / terminal de hosts Tailscale",
+      "name": "tailscale"
     },
     {
       "description": "to-do items / tarefas",

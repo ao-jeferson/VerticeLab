@@ -71,6 +71,7 @@ mod system;
 mod leituras;
 mod metricas;
 mod sensores;
+mod tailscale_terminal;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
@@ -102,6 +103,7 @@ struct AppState {
     catalog: Arc<Catalog>,
     http: reqwest::Client,
     cfg: Arc<Config>,
+    tailscale_terminal: Arc<tailscale_terminal::TerminalState>,
 }
 
 struct Config {
@@ -174,7 +176,7 @@ async fn main() {
     }
     let catalog = Catalog::load(&PathBuf::from(env_or("CATALOG_FILE", "data/catalogo.json")));
     let state = AppState {
-        widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir).join("home-widgets.json"))),
+        widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir.clone()).join("home-widgets.json"))),
         upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),
         sampler: Arc::new(Mutex::new(system::Sampler::new())),
         amostrador: Arc::new(std::sync::Mutex::new(metricas::Amostrador::new(
@@ -185,6 +187,7 @@ async fn main() {
         catalog: Arc::new(catalog),
         http: reqwest::Client::new(),
         cfg: Arc::new(config_from_env()),
+        tailscale_terminal: Arc::new(tailscale_terminal::TerminalState::new(PathBuf::from(data_dir.clone()))),
     };
 
     metricas::inicia(state.amostrador.clone());
@@ -264,6 +267,12 @@ async fn main() {
         .route("/api/metrics/apps", get(leituras::metrics_apps))
         .route("/api/metrics/apps/:name", get(leituras::metrics_app))
         .route("/api/activity", get(leituras::activity))
+        .route("/api/tailscale/hosts", get(tailscale_terminal::hosts))
+        .route("/api/tailscale/key", put(tailscale_terminal::save_key).delete(tailscale_terminal::remove_key))
+        .route("/api/tailscale/key/generate", post(tailscale_terminal::generate_key))
+        .route("/api/tailscale/hosts/:id/ssh", put(tailscale_terminal::save_ssh_config))
+        .route("/api/tailscale/sessions", get(tailscale_terminal::sessions))
+        .route("/ws/tailscale-terminal/:id", get(tailscale_terminal::ws_terminal))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -303,7 +312,8 @@ fn sso_session(st: &AppState, headers: &HeaderMap) -> Option<auth::SessionUser> 
 /// Exige sessão válida em /api (exceto rotas públicas). Senha pendente só libera troca.
 async fn require_session(State(st): State<AppState>, mut req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
-    if !path.starts_with("/api/") || access::is_public(&path) {
+    let terminal_tailnet = path.starts_with("/ws/tailscale-terminal/");
+    if (!path.starts_with("/api/") && !terminal_tailnet) || access::is_public(&path) {
         return next.run(req).await;
     }
     let user = session_token(req.headers())
@@ -314,6 +324,9 @@ async fn require_session(State(st): State<AppState>, mut req: Request, next: Nex
     };
     if user.must_change_password && !access::is_password_change_path(&path) {
         return err(StatusCode::FORBIDDEN, "password_change_required");
+    }
+    if terminal_tailnet && !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
     }
     if !user.is_admin && !access::user_allowed(req.method().as_str(), &path) {
         return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");

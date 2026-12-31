@@ -440,6 +440,17 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/system` | Get System Metrics | Rust (parity proven) |
 | GET | `/api/system/sensors` | Get System Sensors | Rust (parity proven) |
 
+## Tailscale host terminal / terminal de hosts Tailscale
+
+| Method | Route | Summary | Backend today |
+|---|---|---|---|
+| GET | `/api/tailscale/hosts` | Tailnet hosts / Hosts da tailnet | Rust (parity proven) |
+| PUT | `/api/tailscale/hosts/{id}/ssh` | Configure host SSH / Configurar SSH do host | Rust (parity proven) |
+| DELETE | `/api/tailscale/key` | Remove panel SSH key / Remover chave SSH do painel | Rust (parity proven) |
+| PUT | `/api/tailscale/key` | Save panel SSH key / Guardar chave SSH do painel | Rust (parity proven) |
+| POST | `/api/tailscale/key/generate` | Generate panel SSH key / Gerar chave SSH do painel | Rust (parity proven) |
+| GET | `/api/tailscale/sessions` | Terminal sessions / Sessões do terminal | Rust (parity proven) |
+
 ## to-do items / tarefas
 
 | Method | Route | Summary | Backend today |

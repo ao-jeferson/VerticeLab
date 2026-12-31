@@ -440,6 +440,17 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/system` | Get System Metrics | Rust (paridade provada) |
 | GET | `/api/system/sensors` | Get System Sensors | Rust (paridade provada) |
 
+## Tailscale host terminal / terminal de hosts Tailscale
+
+| Método | Rota | Resumo | Backend hoje |
+|---|---|---|---|
+| GET | `/api/tailscale/hosts` | Tailnet hosts / Hosts da tailnet | Rust (paridade provada) |
+| PUT | `/api/tailscale/hosts/{id}/ssh` | Configure host SSH / Configurar SSH do host | Rust (paridade provada) |
+| DELETE | `/api/tailscale/key` | Remove panel SSH key / Remover chave SSH do painel | Rust (paridade provada) |
+| PUT | `/api/tailscale/key` | Save panel SSH key / Guardar chave SSH do painel | Rust (paridade provada) |
+| POST | `/api/tailscale/key/generate` | Generate panel SSH key / Gerar chave SSH do painel | Rust (paridade provada) |
+| GET | `/api/tailscale/sessions` | Terminal sessions / Sessões do terminal | Rust (paridade provada) |
+
 ## to-do items / tarefas
 
 | Método | Rota | Resumo | Backend hoje |
