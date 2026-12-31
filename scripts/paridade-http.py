@@ -123,8 +123,6 @@ def mascara(valor, contexto=""):
             return {k: mascara(v, "resumo") for k, v in valor.items()}
         if contexto == "resumo":
             return {k: mascara(v, "resumo") for k, v in valor.items()}
-        # Pontos de montagem: o Docker não garante a ordem; o conjunto é o que importa.
-        # Divergência de conjunto continua reprovando.
         return {k: ("<volátil>" if k in VOLATEIS and not (k in ("cpu", "memory", "rx", "tx", "temp", "swap", "io") and "app" in valor)
                     else sorted(v, key=str) if k == "mounts" and isinstance(v, list)
                     else mascara(v, "series" if k == "series" else "resumo" if "app" in valor else ""))
