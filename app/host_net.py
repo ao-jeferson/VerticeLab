@@ -49,6 +49,113 @@ def listening_ports() -> set[int]:
     return ports
 
 
+def _decode_address(hex_ip: str) -> str:
+    """Endereço do /proc/net: IPv4 em 8 hex, IPv6 em 4 palavras de 8 hex, bytes invertidos."""
+    try:
+        raw = b"".join(bytes.fromhex(hex_ip[i:i + 8])[::-1] for i in range(0, len(hex_ip), 8))
+        return str(ipaddress.ip_address(raw))
+    except ValueError:
+        return ""
+
+
+# Estado de escuta no /proc/net: TCP LISTEN = 0A; UDP sem conexão (bound) = 07.
+_LISTEN_STATE = {"tcp": "0A", "tcp6": "0A", "udp": "07", "udp6": "07"}
+
+
+def parse_sockets(lines_by_file: dict[str, list[str]]) -> list[dict]:
+    """Sockets em escuta a partir das linhas de /proc/1/net/{tcp,tcp6,udp,udp6}. Pura, testável."""
+    sockets = []
+    seen = set()
+    for name, lines in lines_by_file.items():
+        protocol = "udp" if name.startswith("udp") else "tcp"
+        for line in lines[1:]:
+            fields = line.split()
+            if len(fields) < 10 or fields[3] != _LISTEN_STATE[name]:
+                continue
+            hex_ip, _, hex_port = fields[1].rpartition(":")
+            try:
+                port = int(hex_port, 16)
+            except ValueError:
+                continue
+            address = _decode_address(hex_ip)
+            inode = fields[9]
+            key = (protocol, address, port)
+            if key in seen:
+                continue
+            seen.add(key)
+            sockets.append({
+                "porta": port,
+                "protocolo": protocol,
+                "endereco": address,
+                "inode": inode,
+            })
+    return sorted(sockets, key=lambda s: (s["porta"], s["protocolo"], s["endereco"]))
+
+
+def listening_sockets() -> list[dict]:
+    """Cada socket em escuta no host: porta, protocolo, endereço e inode do socket."""
+    return parse_sockets({name: _net_file(name) for name in _LISTEN_STATE})
+
+
+def socket_owners(inodes: set[str], proc_root: Path | None = None) -> dict[str, dict]:
+    """inode do socket -> processo dono, varrendo /proc/<pid>/fd do host.
+
+    Sem permissão para ler o fd de outro processo, o inode simplesmente não
+    entra no mapa: quem chama mostra "não identificado", nunca um dono inventado.
+    """
+    root = proc_root or Path(os.getenv("HOST_PROC", "/host/proc"))
+    wanted = {str(i) for i in inodes if i and i != "0"}
+    owners: dict[str, dict] = {}
+    if not wanted:
+        return owners
+    try:
+        pids = [p for p in root.iterdir() if p.name.isdigit()]
+    except OSError:
+        return owners
+    for pid_dir in pids:
+        if len(owners) >= len(wanted):
+            break
+        try:
+            fds = list((pid_dir / "fd").iterdir())
+        except OSError:
+            continue
+        for fd in fds:
+            try:
+                target = os.readlink(fd)
+            except OSError:
+                continue
+            if not target.startswith("socket:["):
+                continue
+            inode = target[len("socket:["):-1]
+            if inode not in wanted or inode in owners:
+                continue
+            owners[inode] = _process_info(pid_dir)
+    return owners
+
+
+def _process_info(pid_dir: Path) -> dict:
+    def read(name: str) -> str:
+        try:
+            return (pid_dir / name).read_text(errors="replace")
+        except OSError:
+            return ""
+
+    comm = read("comm").strip()
+    cmdline = read("cmdline").split("\0")[0].strip()
+    process = comm or (cmdline.rsplit("/", 1)[-1] if cmdline else "")
+    container_id = ""
+    for line in read("cgroup").splitlines():
+        # .../docker/<id de 64 hex> ou .../docker-<id>.scope
+        for part in line.replace("-", "/").split("/"):
+            if len(part) == 64 and all(c in "0123456789abcdef" for c in part):
+                container_id = part
+    return {
+        "processo": process,
+        "pid": int(pid_dir.name),
+        "container_id": container_id,
+    }
+
+
 def is_private_ipv4(host: str) -> bool:
     try:
         ip = ipaddress.IPv4Address(host)
