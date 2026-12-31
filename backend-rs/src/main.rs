@@ -16,6 +16,7 @@ mod catalog;
 mod containers_view;
 mod gitops_drift;
 mod docker;
+mod files_rules;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
 mod credenciais;
