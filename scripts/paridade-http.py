@@ -33,7 +33,7 @@ EXIGIDAS = [
     "/api/shortcuts",
     "/api/widgets",
     "/api/containers",
-    # [R3] Leituras puras restantes.
+    # [R3] Leituras puras restantes (rerun CI).
     "/api/system",
     "/api/system/sensors",
     "/api/host/release-notes",
