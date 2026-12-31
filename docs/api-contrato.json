@@ -6940,7 +6940,7 @@
     },
     "/api/credentials": {
       "get": {
-        "description": "**English:** Reads credentials. Backend today: Python.\n\n**Português:** Lê credenciais. Backend hoje: Python.",
+        "description": "**English:** Reads credentials. Backend today: Rust (parity proven).\n\n**Português:** Lê credenciais. Backend hoje: Rust (paridade provada).",
         "operationId": "credentials_list_api_credentials_get",
         "responses": {
           "200": {
@@ -6967,7 +6967,7 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/credentials/{name}": {
@@ -7361,7 +7361,7 @@
     },
     "/api/env": {
       "get": {
-        "description": "**English:** Reads env. Backend today: Python.\n\n**Português:** Lê env. Backend hoje: Python.",
+        "description": "**English:** Reads env. Backend today: Rust (parity proven).\n\n**Português:** Lê env. Backend hoje: Rust (paridade provada).",
         "operationId": "env_list_api_env_get",
         "responses": {
           "200": {
@@ -7388,12 +7388,12 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/env/history": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Python.\n\n**Português:** Lê histórico. Backend hoje: Python.",
+        "description": "**English:** Reads history. Backend today: Rust (parity proven).\n\n**Português:** Lê histórico. Backend hoje: Rust (paridade provada).",
         "operationId": "env_history_api_env_history_get",
         "responses": {
           "200": {
@@ -7420,12 +7420,12 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/env/history/compare": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Python.\n\n**Português:** Lê histórico. Backend hoje: Python.\n\nDiferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor.",
+        "description": "**English:** Reads history. Backend today: Rust (parity proven).\n\n**Português:** Lê histórico. Backend hoje: Rust (paridade provada).\n\nDiferença entre duas versões do infra/.env. Segredos aparecem só como alterados, sem valor.",
         "operationId": "env_history_compare_api_env_history_compare_get",
         "parameters": [
           {
@@ -7482,7 +7482,7 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/env/history/{direction}": {
