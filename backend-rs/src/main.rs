@@ -204,6 +204,7 @@ async fn main() {
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
         .route("/api/publish", post(publish_app))
+        .route("/api/publish/preview", post(publish_preview))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
@@ -1026,4 +1027,39 @@ async fn ws_terminal(
 ) -> Response {
     let pq = uri.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| format!("/ws/terminal/{name}"));
     proxy::ws_forward(&st.upstream, ws, &pq, &headers).await
+}
+
+/// POST /api/publish/preview: confere o pedido e mostra o compose, sem tocar no Git nem no Komodo.
+/// Parcial: o compose só sai quando há domínio e nenhum volume de instalação ou de dados escolhido.
+/// `faltam` lista o que ainda vem do Python (checagens de Docker, registro, aviso de dados, riscos e diferença com o Git).
+async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -> Response {
+    if let Err((status, detalhe)) = publicar::valida(&corpo) {
+        return (status, Json(detalhe)).into_response();
+    }
+    let exposure = match setup_leitura::valor("exposure").await {
+        Ok(v) => v,
+        Err(e) => return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"detail": e}))).into_response(),
+    };
+    let direta = setup_leitura::direta(exposure.as_deref());
+    let app = corpo["app_id"].as_str().unwrap_or("").to_string();
+    let do_catalogo: Option<Vec<String>> = st.catalog.entrada(&app)["volumes"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect());
+    let dominio = domain_env();
+    let mut faltam: Vec<&str> = vec!["checagem de portas do host", "checagem do compose pelo Docker", "imagens no registro", "aviso de dados", "riscos", "diferença com o compose do Git"];
+    let sem_volume = corpo["install_volume"].as_str().unwrap_or("").is_empty() && corpo["data_volume"].is_null();
+    let compose = if dominio.is_empty() || !sem_volume {
+        if dominio.is_empty() {
+            faltam.insert(0, "porta do host sem domínio");
+        } else {
+            faltam.insert(0, "volume de instalação ou de dados escolhido");
+        }
+        Value::Null
+    } else {
+        match publicar::compose_do_pedido(&corpo, do_catalogo.as_deref(), &dominio, direta, None, app_dados_pastas::RAIZ_STACKS) {
+            Some(texto) => json!(texto),
+            None => Value::Null,
+        }
+    };
+    Json(json!({"compose": compose, "parcial": true, "faltam": faltam})).into_response()
 }

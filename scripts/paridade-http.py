@@ -20,6 +20,7 @@ import argparse
 import http.cookiejar
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -229,6 +230,36 @@ def semeia_widgets(python):
     return caminhos, list(ids.values())
 
 
+# Preview por POST: três casos no App/meuapp (igual ao gravado, com mudança e com erro de regra).
+# Observados até a resposta do Rust ficar completa; o clone não pode mudar com o preview.
+PREVIEWS = [
+    ("igual ao gravado", {"app_id": "meuapp", "image": "nginx:1", "port": 80}),
+    ("com mudança", {"app_id": "meuapp", "image": "nginx:1", "port": 8080}),
+    ("erro de regra", {"app_id": "Meu App", "image": "nginx:1", "port": 80}),
+]
+
+
+def cabeca_do_clone():
+    clone = os.environ.get("VERTICELAB_CI_CLONE", "")
+    if not clone:
+        return None
+    return subprocess.run(["git", "-C", clone, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+def confere_previews(python, rust):
+    antes = cabeca_do_clone()
+    for nome, corpo in PREVIEWS:
+        s_py, b_py = python.pede("/api/publish/preview", "POST", corpo)
+        s_rs, b_rs = rust.pede("/api/publish/preview", "POST", corpo)
+        igual = s_py == s_rs and b_py == b_rs
+        print(f"{'ok  ' if igual else 'obs '} preview {nome}: {s_py}/{s_rs}")
+    depois = cabeca_do_clone()
+    if antes is not None and antes != depois:
+        print("FALHA clone mudou com o preview")
+        return False
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -272,6 +303,7 @@ def main():
     for caminho in OBSERVADAS + args.observar:
         igual, detalhe = compara(python, rust, caminho)
         print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
+    falhou = (not confere_previews(python, rust)) or falhou
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
     for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + \
