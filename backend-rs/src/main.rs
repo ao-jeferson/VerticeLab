@@ -13,6 +13,7 @@ mod app_folders;
 mod backups_list;
 mod backup_sizes;
 mod backup_espaco;
+mod restauracao_casa;
 mod backup_estado;
 mod dados_fora_do_volume;
 mod kopia_lista;
