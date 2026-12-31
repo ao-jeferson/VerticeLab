@@ -10027,7 +10027,7 @@
     },
     "/api/host/tuning": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "host_tuning_api_host_tuning_get",
         "responses": {
           "200": {
@@ -10054,7 +10054,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/tuning/apply": {

@@ -47,6 +47,8 @@ OBSERVADAS = [
     "/api/host/docker",
     # Pastas e plano de unificação: depende de /srv/stacks e Docker do servidor; só relata até o CI provar.
     "/api/host/storage",
+    # Sugestões de ajuste: lê o apt, o journal e /srv/stacks; só relata até o CI provar.
+    "/api/host/tuning",
     # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
     "/api/servidores",
     "/api/servidores/containers",

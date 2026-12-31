@@ -300,7 +300,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/host/services/restart` | Host Restart Service | Python |
 | GET | `/api/host/storage` | Host Storage View | Python (porte Rust aguardando paridade) |
 | PUT | `/api/host/timezone` | Host Set Timezone | Python |
-| GET | `/api/host/tuning` | Host Tuning | Python |
+| GET | `/api/host/tuning` | Host Tuning | Python (porte Rust aguardando paridade) |
 | POST | `/api/host/tuning/apply` | Host Tuning Apply | Python |
 | POST | `/api/host/unify/apply` | Host Unify Apply | Python |
 | GET | `/api/host/union` | Host Union State | Python |

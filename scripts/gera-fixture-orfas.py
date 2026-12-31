@@ -83,3 +83,49 @@ with open(destino, "w", encoding="utf-8") as f:
     json.dump({"casos": saida}, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"fixture gravada: {destino}")
+
+
+# --- Ajuste do host (tuning): usa a mesma função real, com a saída do script trocada ---
+
+TUNING_CASOS = [
+    {
+        "nome": "várias sugestões e órfã",
+        "saida": "journal=250000000\napt_cache=120000000\nautoremove=3\ntmp_old=2\nstacks=blog banco antiga \nfailed=1\n",
+        "containers": [
+            {"Names": ["/web"], "Labels": {"com.docker.compose.project": "blog"}},
+            {"Names": ["/db-1"], "Labels": {"com.docker.compose.project": "banco"}},
+        ],
+        "erro": False,
+    },
+    {
+        "nome": "tudo abaixo do limite",
+        "saida": "journal=100\napt_cache=0\nautoremove=0\ntmp_old=0\nstacks=blog\nfailed=0\n",
+        "containers": [{"Names": ["/web"], "Labels": {"com.docker.compose.project": "blog"}}],
+        "erro": False,
+    },
+    {
+        "nome": "Docker indisponível: pasta não vira órfã",
+        "saida": "journal=\napt_cache=\nautoremove=0\ntmp_old=0\nstacks=antiga\nfailed=0\n",
+        "containers": [],
+        "erro": True,
+    },
+]
+
+
+def roda_tuning(caso):
+    ESTADO["containers"] = [Container(c["Names"][0].lstrip("/"), c["Labels"]) for c in caso["containers"]]
+    ESTADO["erro"] = caso["erro"]
+    original = host_admin._on_host
+    host_admin._on_host = lambda script, *args, **kw: caso["saida"] if script == host_admin.TUNING_SCRIPT else ""
+    try:
+        return host_admin.tuning()
+    finally:
+        host_admin._on_host = original
+
+
+tuning_saida = [{**c, "itens": roda_tuning(c)} for c in TUNING_CASOS]
+destino_tuning = os.path.join(RAIZ, "tests", "fixtures", "host_tuning_casos.json")
+with open(destino_tuning, "w", encoding="utf-8") as f:
+    json.dump({"casos": tuning_saida}, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_tuning}")

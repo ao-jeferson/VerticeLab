@@ -60,6 +60,7 @@ mod komodo_rotas;
 mod infra_env;
 mod host_storage;
 mod host_orfas;
+mod host_tuning;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;
@@ -189,6 +190,7 @@ async fn main() {
         .route("/api/host/logs", get(host_logs))
         .route("/api/host/docker", get(host_docker))
         .route("/api/host/storage", get(host_storage))
+        .route("/api/host/tuning", get(host_tuning))
         .route("/api/servidores", get(komodo_rotas::servidores))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
@@ -536,6 +538,21 @@ async fn host_storage() -> Response {
     };
     let lista = containers.as_array().cloned().unwrap_or_default();
     Json(json!({"folders": pastas, "unify": unificacao::plano(&lista, &dispositivos)})).into_response()
+}
+
+/// GET /api/host/tuning do Python: sugestões de ajuste. Sem Docker, as órfãs ficam de fora (como no Python).
+async fn host_tuning() -> Response {
+    let saida = match roda_no_host(host_tuning::SCRIPT_AJUSTE, &[]).await {
+        Ok(s) => s,
+        Err((status, detalhe)) => return err(status, detalhe),
+    };
+    let v = host_tuning::valores(&saida);
+    let pastas: Vec<String> = v.get("stacks").map(|s| s.split_whitespace().map(String::from).collect()).unwrap_or_default();
+    let orfas = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => host_orfas::orfas(&pastas, c.as_array().map(Vec::as_slice).unwrap_or(&[])),
+        Err(_) => Vec::new(),
+    };
+    Json(json!({"items": host_tuning::itens(&v, &orfas)})).into_response()
 }
 
 /// Igual a GET /api/host/docker do Python: uso do Docker pelo socket, com a mesma leitura e o mesmo erro (502).
