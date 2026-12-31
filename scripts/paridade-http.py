@@ -152,12 +152,10 @@ class Cliente:
             req.add_header(nome, valor)
         try:
             with self.abridor.open(req, timeout=30) as resp:
-                if exige_prova:
-                    prova(cabecalhos, resp.headers, caminho)
+                prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            if exige_prova:
-                prova(cabecalhos, e.headers, caminho)
+            prova(cabecalhos, e.headers, caminho)
             return e.code, e.read().decode("utf-8", "replace")
 
 
