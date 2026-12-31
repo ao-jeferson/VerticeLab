@@ -4,6 +4,7 @@
   import HomeView from './views/HomeView.svelte';
   import OverviewView from './views/OverviewView.svelte';
   import GitOpsView from './views/GitOpsView.svelte';
+  import AppsView from './views/AppsView.svelte';
   import StoreView from './views/StoreView.svelte';
   import FilesView from './views/FilesView.svelte';
   import OperationView from './views/OperationView.svelte';
@@ -19,7 +20,9 @@
   }
 </script>
 
-{#if $activeRoute === 'gitops'}
+{#if $activeRoute === 'apps'}
+  <AppsView />
+{:else if $activeRoute === 'gitops'}
   <GitOpsView />
 {:else if $activeRoute === 'loja'}
   <StoreView onOpenApps={openGitops} />
