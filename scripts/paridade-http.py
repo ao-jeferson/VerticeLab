@@ -44,6 +44,17 @@ OBSERVADAS = [
 WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
                 "rates", "uptime-kuma", "github", "vikunja"]
 
+# [R8] Arquivos (GET /api/files): só administrador. A pasta de teste e o link vêm do
+# override do CI (infra/ci-paridade.yml). Pedidos ruins também precisam bater com o Python.
+ARQUIVOS_TESTE = "/srv/paridade-teste"
+ARQUIVOS = [
+    f"/api/files?path={ARQUIVOS_TESTE}",
+    f"/api/files?path={ARQUIVOS_TESTE}/app",
+    f"/api/files?path={ARQUIVOS_TESTE}/../../etc",
+    f"/api/files?path={ARQUIVOS_TESTE}/link-fora",
+    f"/api/files?path={ARQUIVOS_TESTE}/nao-existe",
+]
+
 # Campo que muda entre duas chamadas seguidas não é divergência de paridade.
 VOLATEIS = {
     "cpu", "cpu_percent", "cpuPercent", "memory", "memory_percent", "mem_percent",
@@ -222,7 +233,7 @@ def main():
 
     caminhos_widgets, ids_semeados = semeia_widgets(python)
     falhou = caminhos_widgets is None
-    for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
+    for caminho in EXIGIDAS + (caminhos_widgets or []) + ARQUIVOS + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:
             # Serviço externo pode virar a leitura entre as duas chamadas;
@@ -242,7 +253,7 @@ def main():
         print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
-    for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + \
+    for caminho in EXIGIDAS + ARQUIVOS + ["/api/widgets/places?q=Sao"] + \
             [f"/api/widgets/naoexiste/{rota}" for rota in WIDGET_ROTAS]:
         s_py, _ = anon_py.pede(caminho)
         s_rs, _ = anon_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
