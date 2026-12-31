@@ -252,6 +252,30 @@
     [
       "PUT",
       "/api/notifications/channels/{}"
+    ],
+    [
+      "GET",
+      "/api/tailscale/hosts"
+    ],
+    [
+      "PUT",
+      "/api/tailscale/key"
+    ],
+    [
+      "DELETE",
+      "/api/tailscale/key"
+    ],
+    [
+      "POST",
+      "/api/tailscale/key/generate"
+    ],
+    [
+      "PUT",
+      "/api/tailscale/hosts/{}/ssh"
+    ],
+    [
+      "GET",
+      "/api/tailscale/sessions"
     ]
   ],
   "pendentes": [
@@ -504,6 +528,10 @@
     [
       "POST",
       "/api/authelia/apply"
+    ],
+    [
+      "GET",
+      "/ws/tailscale-terminal/{}"
     ]
   ],
   "sonda": [
