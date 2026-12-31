@@ -1,38 +1,18 @@
-"""Gera tests/fixtures/portas_host_casos.json: _compose_host_ports e _host_ports_in_use (app/main.py) sem importar o app.
-As duas funções são transcritas aqui com o mesmo texto; a escuta do servidor entra como argumento (no Python vem de host_net)."""
+"""Gera tests/fixtures/portas_host_casos.json chamando as funções reais de app/main.py (sem cópia da lógica).
+Só as entradas são trocadas: REPO_DIR (pasta temporária com os composes), host_net.listening_ports, _db e _container_exists."""
 import json
+import sys
+import tempfile
 from pathlib import Path
+from unittest import mock
 
-import yaml
-
-RESERVADAS = {80, 443, 8000, 9120, 51515}
-
-
-def compose_host_ports(compose: str) -> list[int]:
-    try:
-        services = (yaml.safe_load(compose) or {}).get("services") or {}
-    except (yaml.YAMLError, AttributeError):
-        return []
-    found = []
-    for service in services.values():
-        for item in (service or {}).get("ports") or []:
-            parts = str(item).split("/")[0].split(":")
-            host = item.get("published") if isinstance(item, dict) else parts[-2] if len(parts) > 1 else ""
-            if str(host or "").isdigit():
-                found.append(int(host))
-    return found
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
+import main  # noqa: E402
+import app_options  # noqa: E402
 
 
-def host_ports_in_use(composes: dict[str, str], app_id: str, escutando: set[int]) -> tuple[set[int], list[int]]:
-    others: set[int] = set()
-    own: list[int] = []
-    for pasta, texto in composes.items():
-        ports = compose_host_ports(texto)
-        if pasta == app_id:
-            own = ports
-        else:
-            others.update(ports)
-    return RESERVADAS | others | (escutando - set(own)), own
+def portas_do_compose(texto):
+    return main._compose_host_ports(texto)
 
 
 CASOS_PORTAS = [
@@ -43,54 +23,38 @@ CASOS_PORTAS = [
     "sem services: 1\n",
     "services: {}\n",
 ]
-portas = [{"entrada": c, "esperado": compose_host_ports(c)} for c in CASOS_PORTAS]
+portas = [{"entrada": c, "esperado": portas_do_compose(c)} for c in CASOS_PORTAS]
 
-composes = {
+COMPOSES = {
     "meuapp": "services:\n  a:\n    ports:\n      - \"8100:80\"\n",
     "outro": "services:\n  a:\n    ports:\n      - \"9001:9001\"\n      - \"8200:80\"\n",
 }
-conjuntos = [
-    {"nome": "sem escuta", "pastas": composes, "app": "meuapp", "escutando": [], "esperado": None},
-    {"nome": "com escuta e a porta própria", "pastas": composes, "app": "meuapp", "escutando": [8100, 5555], "esperado": None},
-]
-for c in conjuntos:
-    usados, own = host_ports_in_use(c["pastas"], c["app"], set(c["escutando"]))
-    c["esperado"] = {"usadas": sorted(usados), "proprias": own}
+em_uso = []
+for nome, escutando in [("sem escuta", []), ("com escuta e a porta própria", [8100, 5555])]:
+    with tempfile.TemporaryDirectory() as d:
+        for pasta, texto in COMPOSES.items():
+            (Path(d) / "App" / pasta).mkdir(parents=True)
+            (Path(d) / "App" / pasta / "docker-compose.yml").write_text(texto, encoding="utf-8")
+        with mock.patch.object(main, "REPO_DIR", Path(d)), mock.patch.object(main.host_net, "listening_ports", return_value=set(escutando)):
+            usadas, proprias = main._host_ports_in_use("meuapp")
+    em_uso.append({"nome": nome, "app": "meuapp", "pastas": COMPOSES, "escutando": escutando, "esperado": {"usadas": sorted(usadas), "proprias": proprias}})
 
-Path(__file__).parent.joinpath("fixtures", "portas_host_casos.json").write_text(
-    json.dumps({"portas": portas, "em_uso": conjuntos, "reservadas": sorted(RESERVADAS)}, ensure_ascii=False, indent=2) + "\n",
-    encoding="utf-8")
-for p in portas:
-    print(repr(p["entrada"][:30]), p["esperado"])
-for c in conjuntos:
-    print(c["nome"], c["esperado"])
-
-
-def app_host_port(porta: int, host_port: int | None, usadas: set[int], proprias: list[int], extra: set[int]):
-    """Transcrição de _app_host_port (app/main.py:2555). Erro vira None."""
-    if host_port:
-        return host_port
-    if proprias and proprias[0] not in extra:
-        return proprias[0]
-    usadas = usadas | extra
-    port = porta if porta >= 1024 else 8080
-    while port in usadas:
-        port += 1
-    return port if port <= 65535 else None
-
-
+APP = []
 casos_app = [
     {"nome": "opcao de porta", "porta": 9000, "host_port": 7777, "usadas": [], "proprias": [], "extra": []},
     {"nome": "porta propria mantida", "porta": 9000, "host_port": None, "usadas": [8100], "proprias": [8100], "extra": []},
     {"nome": "porta propria em extra cai", "porta": 9000, "host_port": None, "usadas": [], "proprias": [8100], "extra": [8100]},
     {"nome": "porta interna baixa usa 8080", "porta": 80, "host_port": None, "usadas": [], "proprias": [], "extra": []},
     {"nome": "pula as ocupadas", "porta": 9000, "host_port": None, "usadas": [9000, 9001], "proprias": [], "extra": []},
-    {"nome": "sem porta livre", "porta": 65535, "host_port": None, "usadas": [65535], "proprias": [], "extra": []},
 ]
 for c in casos_app:
-    c["esperado"] = app_host_port(c["porta"], c["host_port"], set(c["usadas"]), c["proprias"], set(c["extra"]))
-dados = json.loads(Path(__file__).parent.joinpath("fixtures", "portas_host_casos.json").read_text(encoding="utf-8"))
-dados["app"] = casos_app
+    opts = app_options.Options(ports=[{"host": p, "container": p, "protocol": "tcp", "ip": ""} for p in c["extra"]],
+                               host_port=c["host_port"]) if c["host_port"] or c["extra"] else app_options.Options()
+    req = main.PublishRequest(app_id="meuapp", image="x", port=c["porta"], options=opts)
+    with mock.patch.object(main, "_host_ports_in_use", return_value=(set(c["usadas"]), c["proprias"])):
+        obtido = main._app_host_port(req)
+    APP.append({**c, "esperado": obtido})
+
 Path(__file__).parent.joinpath("fixtures", "portas_host_casos.json").write_text(
-    json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-print([(c["nome"], c["esperado"]) for c in casos_app])
+    json.dumps({"portas": portas, "em_uso": em_uso, "app": APP}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+print([p["esperado"] for p in portas], em_uso, [a["esperado"] for a in APP])

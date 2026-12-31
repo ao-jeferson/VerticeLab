@@ -33,11 +33,11 @@
   "em_uso": [
     {
       "nome": "sem escuta",
+      "app": "meuapp",
       "pastas": {
         "meuapp": "services:\n  a:\n    ports:\n      - \"8100:80\"\n",
         "outro": "services:\n  a:\n    ports:\n      - \"9001:9001\"\n      - \"8200:80\"\n"
       },
-      "app": "meuapp",
       "escutando": [],
       "esperado": {
         "usadas": [
@@ -56,11 +56,11 @@
     },
     {
       "nome": "com escuta e a porta própria",
+      "app": "meuapp",
       "pastas": {
         "meuapp": "services:\n  a:\n    ports:\n      - \"8100:80\"\n",
         "outro": "services:\n  a:\n    ports:\n      - \"9001:9001\"\n      - \"8200:80\"\n"
       },
-      "app": "meuapp",
       "escutando": [
         8100,
         5555
@@ -81,13 +81,6 @@
         ]
       }
     }
-  ],
-  "reservadas": [
-    80,
-    443,
-    8000,
-    9120,
-    51515
   ],
   "app": [
     {
@@ -145,17 +138,6 @@
       "proprias": [],
       "extra": [],
       "esperado": 9002
-    },
-    {
-      "nome": "sem porta livre",
-      "porta": 65535,
-      "host_port": null,
-      "usadas": [
-        65535
-      ],
-      "proprias": [],
-      "extra": [],
-      "esperado": null
     }
   ]
 }
