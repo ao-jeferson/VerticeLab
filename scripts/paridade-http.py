@@ -138,6 +138,15 @@ def compara(python, rust, caminho):
             detalhes = set()
         if any(detalhes <= grupo for grupo in ERROS_EQUIVALENTES):
             return True, ""
+    if caminho.endswith("/github") and {status_py, status_rs} == {200, 502}:
+        # Um lado leu a versão e o outro bateu no limite anônimo do GitHub:
+        # o limite é do IP do CI, não divergência de rota.
+        corpo_erro = corpo_py if status_py == 502 else corpo_rs
+        try:
+            if "limitou as consultas" in json.loads(corpo_erro).get("detail", ""):
+                return True, ""
+        except ValueError:
+            pass
     if status_py != status_rs:
         return False, f"status {status_py} no Python, {status_rs} no Rust"
     try:
