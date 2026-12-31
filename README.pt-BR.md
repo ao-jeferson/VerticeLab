@@ -4,7 +4,7 @@
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
-**Versão atual:** [v4.14.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.14.0)
+**Versão atual:** [v4.15.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.0)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
@@ -31,6 +31,19 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.15.0
+
+Versão atual: [v4.15.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.15.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.0).
+
+- **Explorador de arquivos completo [C8]:** todas as unidades reais com capacidade e uso, renomear com confirmação, detalhes ricos com SHA-256 sob demanda, volumes e mounts do Docker só para administrador, **Samba** gerenciado só na rede local e **disco WebDAV** autenticado e revogável na URL do domínio.
+- **Configurações do app instalado (PWA) [C6]:** estado de instalação, verificar atualização, limpar cache sem apagar dados do servidor e como abrir container/app — automático, painel, nova aba, navegador do sistema ou perguntar.
+- **Apps, Loja, Arquivos e Operação visíveis de novo [C13]** na navegação do desktop, com cards completos.
+- **O que este app faz [C10]** no topo do detalhe — manual, catálogo ou rótulos da imagem, sem inventar — e ícones nos contêineres.
+- **Collapse e expandir [C12]** nas seções longas, lembrado por aparelho; alerta ativo e ação crítica continuam abertos.
+- **Limpar o log apresentado [C5]**, **diagnóstico com evidência e ações por risco [C7]**, **banner de alerta que some em 10 segundos [C9]** e **portas identificadas em lista [C11]**, sem dono inventado.
+
+Atualize pela tela Configurações > Servidor, como nas versões anteriores. Samba e WebDAV pedem conferência na sua rede; o Samba fica só na rede local.
 
 ## Novidades na 4.14.0
 

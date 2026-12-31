@@ -4,7 +4,7 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-**Current version:** [v4.14.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.14.0)
+**Current version:** [v4.15.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.0)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
@@ -31,6 +31,19 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.15.0
+
+Current version: [v4.15.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.15.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.0).
+
+- **Complete file explorer [C8]:** every real drive and mount with capacity and usage, rename with confirmation, rich file details with on-demand SHA-256, Docker volumes and mounts for administrators only, managed **Samba** sharing on the local network only, and an authenticated, revocable **WebDAV disk** on the domain URL.
+- **Installed-app (PWA) settings [C6]:** install state, update check, app-cache clearing without touching server data, and how opening a container/app behaves — automatic, in-panel, new tab, system browser, or ask every time.
+- **Apps, Store, Files and Operation visible again [C13]** in desktop navigation, with full Átrio cards.
+- **What this app does [C10]** at the top of the detail, from your manual text, the catalog, or image labels — never invented — plus icons on the containers page.
+- **Collapse/expand [C12]** on long sections, remembered per device; active alerts and critical actions stay open.
+- **Clear the presented log [C5]**, a **container diagnosis with evidence and risk-ordered actions [C7]**, an **alert banner that leaves after 10 seconds [C9]**, and **listening ports identified in a list [C11]** with no invented owner.
+
+Update from Settings > Server, as in previous versions. Samba and WebDAV deserve a check on your own network; Samba stays local-only.
 
 ## What's new in 4.14.0
 
