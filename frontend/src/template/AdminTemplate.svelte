@@ -181,6 +181,9 @@
     background-size: cover;
     background-position: center;
     z-index: 0;
+    /* [C14] O desfoque escolhido é do papel de parede; a escala esconde a borda borrada. */
+    filter: blur(var(--vl-blur)) saturate(1.05);
+    transform: scale(1.06);
   }
 
   .vl-backdrop {
@@ -201,7 +204,9 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: var(--vl-bg);
+    /* [C14] Sem fundo opaco aqui: era ele que cobria papel de parede e véu e
+       matava a transparência/vidro dos painéis no desktop. A base é .vl-root. */
+    background: transparent;
   }
 
   .desktop-body {

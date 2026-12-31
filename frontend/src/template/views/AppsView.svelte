@@ -7,12 +7,11 @@
   import { GitBranch, ShoppingBag } from 'lucide-svelte';
   import { activeRoute } from '../store.js';
   import { installedApps, isAdmin } from '../../lib/live.js';
-  import { isHidden } from '../../lib/apps.js';
-  import { prefs } from '../../lib/prefs.js';
   import AppGrid from '../../components/AppGrid.svelte';
   import Loading from '../../components/Loading.svelte';
 
-  $: apps = ($installedApps.data ?? []).filter((a) => !isHidden(a, $prefs.hidden));
+  // A grade filtra acessórios [C15] e escondidos [C16], com chips para revelar.
+  $: apps = $installedApps.data ?? [];
 </script>
 
 <section class="page">

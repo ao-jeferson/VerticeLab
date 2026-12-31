@@ -193,15 +193,18 @@
         </div>
         <div class="slider-group">
           <div class="slider-head">
-            <span>Transparência dos painéis</span>
-            <strong>{$themeState.transparency}%</strong>
+            <span>Transparência dos painéis (efeito vidro)</span>
+            <strong>{100 - $themeState.transparency}%</strong>
           </div>
           <input
             type="range"
-            min="35"
-            max="95"
-            bind:value={$themeState.transparency}
+            min="5"
+            max="65"
+            value={100 - $themeState.transparency}
+            on:input={(e) => themeState.update((s) => ({ ...s, transparency: 100 - Number(e.currentTarget.value) }))}
+            aria-label="Transparência dos painéis"
           />
+          <p class="note">Mais transparência deixa o papel de parede aparecer atrás dos painéis, com o desfoque acima. Em 5% os painéis ficam quase sólidos, o padrão operacional.</p>
         </div>
       </div>
 

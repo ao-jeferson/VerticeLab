@@ -96,7 +96,9 @@
     display: flex;
     flex-direction: column;
     border-right: 1px solid var(--vl-border);
-    background: rgba(7, 10, 15, .72);
+    background: var(--vl-surface);
+    backdrop-filter: blur(var(--vl-blur));
+    -webkit-backdrop-filter: blur(var(--vl-blur));
     color: var(--vl-text);
   }
   .nav-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 10px 12px; }

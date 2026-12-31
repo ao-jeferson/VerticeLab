@@ -3,13 +3,13 @@
   // Grade de apps com filtro por nome e estado, modo compacto e grupos (containers com nome).
   // Organizar: arrastar cards entre grupos e reordenar grupos; setas e campo Grupo servem ao teclado.
   import { onMount } from 'svelte';
-  import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FolderPlus, GripVertical, LayoutGrid, Link2, List, Pencil, Trash2 } from 'lucide-svelte';
+  import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, FolderPlus, GripVertical, LayoutGrid, Link2, List, Pencil, Trash2 } from 'lucide-svelte';
   import AppCard from './AppCard.svelte';
   import { prefs, toggleCollapsed, toggleHidden } from '../lib/prefs.js';
   import { openAppPanel } from '../template/store.js';
   import { me } from '../lib/live.js';
   import { shortcutForm } from '../template/store.js';
-  import { filterApps } from '../lib/apps.js';
+  import { filterApps, isHidden } from '../lib/apps.js';
   import { resolveAppsView, withAppsView } from '../lib/apps-view.js';
   import { addGroup, groupOf, moveGroup, nudgeGroup, nudgeInSection, placeApp, removeGroup, renameGroup, sectionsFor } from '../lib/layout.js';
   import { homeLayout, layoutError, changeLayout, loadLayout } from '../lib/home-layout.js';
@@ -20,6 +20,27 @@
   const FILTERS = [['todos', $t('filter.all')], ['running', $t('status.running')], ['stopped', $t('filter.stopped')], ['unresponsive', $t('filter.unresponsive')], ['update', $t('filter.update')], ['external', $t('filter.shortcuts')]];
   let query = '';
   let state = 'todos';
+  // [C15][C16] Acessórios e escondidos ficam fora da lista principal; os chips
+  // com contador revelam. Busca pelo nome também revela, para nada sumir de vez.
+  let showAccessories = false;
+  let showHidden = false;
+  let lastHidden = null; // { key, name } para desfazer
+  $: hiddenApps = apps.filter((a) => isHidden(a, $prefs.hidden));
+  $: accessoryApps = apps.filter((a) => a.accessory && !isHidden(a, $prefs.hidden));
+  $: listed = apps.filter((a) => {
+    const searching = query.trim().length > 0;
+    if (isHidden(a, $prefs.hidden) && !showHidden && !searching) return false;
+    if (a.accessory && !showAccessories && !searching) return false;
+    return true;
+  });
+  function hideApp(app) {
+    toggleHidden(app.key);
+    lastHidden = { key: app.key, name: app.name };
+  }
+  function undoHide() {
+    if (lastHidden) toggleHidden(lastHidden.key);
+    lastHidden = null;
+  }
   let organizing = false;
   // Início: segurar um app por 2 s entra no modo de organizar (e mostra a lixeira); o botão direito abre um menu.
   const HOLD_MS = 2000;
@@ -55,7 +76,7 @@
   }
   function hideFromHome(app) {
     appMenu = null;
-    toggleHidden(app.key);
+    hideApp(app);
   }
   let dragKey = null;
   let dragGroup = null;
@@ -71,11 +92,11 @@
   $: collapsed = new Set($prefs.collapsedGroups ?? []);
   // Recolher vale só fora de Organizar; em Organizar o grupo sempre aparece aberto, para receber arrasto.
   const isFolded = (s) => !organizing && !!s.id && collapsed.has(s.id);
-  $: count = (id) => filterApps(apps, '', id).length;
+  $: count = (id) => filterApps(listed, '', id).length;
   // Filtro que ficou vazio some da tela: volta para todos em vez de prender a lista vazia.
   $: if (state !== 'todos' && !count(state)) state = 'todos';
-  $: allowed = new Set(filterApps(apps, query, state).map((a) => a.key));
-  $: sections = sectionsFor(apps, $homeLayout).map((s) => ({ ...s, shown: s.apps.filter((a) => allowed.has(a.key)) }));
+  $: allowed = new Set(filterApps(listed, query, state).map((a) => a.key));
+  $: sections = sectionsFor(listed, $homeLayout).map((s) => ({ ...s, shown: s.apps.filter((a) => allowed.has(a.key)) }));
   // Fora de Organizar, grupo sem app visível some; em Organizar, aparece para receber arrasto.
   $: visible = organizing ? sections : sections.filter((s) => s.shown.length);
 
@@ -135,6 +156,12 @@
       {/if}
     {/each}
   </div>
+  {#if !forceCompact && accessoryApps.length}
+    <button type="button" class="chip" class:active={showAccessories} aria-pressed={showAccessories} on:click={() => (showAccessories = !showAccessories)}>{$t('grid.accessories')} <span>{accessoryApps.length}</span></button>
+  {/if}
+  {#if !forceCompact && hiddenApps.length}
+    <button type="button" class="chip" class:active={showHidden} aria-pressed={showHidden} on:click={() => (showHidden = !showHidden)}>{$t('grid.hiddenApps')} <span>{hiddenApps.length}</span></button>
+  {/if}
   <button type="button" class="vl-btn vl-btn-sm" aria-pressed={organizing} on:click={() => (organizing = !organizing)}><GripVertical size={14} /> {organizing ? $t('common.done') : $t('grid.organize')}</button>
   {#if $me.data?.role === 'admin'}<button type="button" class="vl-btn vl-btn-sm" on:click={() => shortcutForm.set(true)}><Link2 size={14} /> {$t('grid.newShortcut')}</button>{/if}
   {#if !forceCompact}
@@ -145,6 +172,12 @@
   {/if}
 </div>
 
+{#if lastHidden}
+  <p class="undo-bar" role="status"><strong>{lastHidden.name}</strong> {$t('grid.hiddenMsg')}
+    <button type="button" class="vl-btn vl-btn-sm" on:click={undoHide}>{$t('grid.undo')}</button>
+    <button type="button" class="vl-btn vl-btn-sm" on:click={() => (lastHidden = null)}>OK</button>
+  </p>
+{/if}
 {#if organizing}
   <div class="group-tools">
     <form class="new-group" on:submit|preventDefault={createGroup}>
@@ -207,9 +240,18 @@
                 </div>
               </div>
             {:else}
-              <div class="hold" role="presentation" on:pointerdown={holdStart} on:pointerup={holdEnd} on:pointerleave={holdEnd}
-                on:pointermove={(e) => e.buttons === 0 && holdEnd()} on:click|capture={swallowAfterHold} on:contextmenu={(e) => openAppMenu(e, app)}>
-                <AppCard {app} {compact} variant={view === 'cards' ? 'tile' : view === 'lista' ? 'list' : ''} />
+              <div class="card-wrap">
+                <div class="hold" role="presentation" on:pointerdown={holdStart} on:pointerup={holdEnd} on:pointerleave={holdEnd}
+                  on:pointermove={(e) => e.buttons === 0 && holdEnd()} on:click|capture={swallowAfterHold} on:contextmenu={(e) => openAppMenu(e, app)}>
+                  <AppCard {app} {compact} variant={view === 'cards' ? 'tile' : view === 'lista' ? 'list' : ''} />
+                </div>
+                {#if !forceCompact}
+                  {#if isHidden(app, $prefs.hidden)}
+                    <button type="button" class="hide-toggle" aria-label={`${$t('grid.show')} ${app.name}`} title={$t('grid.show')} on:click={() => toggleHidden(app.key)}><Eye size={15} /></button>
+                  {:else}
+                    <button type="button" class="hide-toggle" aria-label={`${$t('grid.hide')} ${app.name}`} title={$t('grid.hide')} on:click={() => hideApp(app)}><EyeOff size={15} /></button>
+                  {/if}
+                {/if}
               </div>
             {/if}
           {/each}
@@ -264,6 +306,11 @@
   .view-toggle button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 0; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
   .view-toggle button.active { background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); color: var(--vl-accent-text); font-weight: 600; }
   .hold { display: contents; }
+  .card-wrap { position: relative; min-width: 0; }
+  .hide-toggle { position: absolute; top: 8px; right: 42px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: var(--vl-text-muted); cursor: pointer; }
+  .hide-toggle:hover, .hide-toggle:focus-visible { background: var(--vl-surface-hover); color: var(--vl-text); }
+  .undo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--vl-border); border-radius: 12px; background: var(--vl-surface); font-size: 13px; }
+  :global(.mobile-shell) .hide-toggle { width: 44px; height: 44px; right: 44px; }
   .hide-app { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; min-width: 30px; min-height: 30px; border-radius: 9px; border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); cursor: pointer; }
   .hide-app:hover { color: var(--vl-red); }
   .app-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; padding: 6px; border-radius: 12px; }

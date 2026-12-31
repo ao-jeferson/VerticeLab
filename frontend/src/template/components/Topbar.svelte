@@ -137,6 +137,8 @@
     padding: 0 14px;
     border-bottom: 1px solid var(--vl-border);
     background: var(--vl-raised);
+    backdrop-filter: blur(var(--vl-blur));
+    -webkit-backdrop-filter: blur(var(--vl-blur));
     color: var(--vl-text);
   }
   .brand {
