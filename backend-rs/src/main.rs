@@ -20,6 +20,7 @@ mod commits_app;
 mod recursos_app;
 mod clone_apps;
 mod atividade_app;
+mod dados_risco;
 mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
