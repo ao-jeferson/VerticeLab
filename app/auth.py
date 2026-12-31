@@ -23,6 +23,7 @@ import totp as _totp
 
 AUTH_FILE = Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))
 SESSIONS_FILE = Path(os.getenv("VERTICELAB_SESSIONS_FILE", "/var/lib/verticelab/sessions.json"))
+PENDING_FILE = Path(os.getenv("VERTICELAB_PENDING_FILE", "/var/lib/verticelab/login_pendente.json"))
 SESSION_COOKIE = "vl_session"
 SESSION_TTL = 12 * 3600
 MIN_PASSWORD_LEN = 3
@@ -516,7 +517,8 @@ def confirm_recovery(username: str, code: str, new_password: str) -> None:
 PENDING_TTL = 300  # segundos entre a senha certa e o código do app
 PENDING_MAX_ATTEMPTS = 5
 RECOVERY_CODES = 8
-_pending_login: dict[str, dict] = {}  # sha256(token) -> {"user", "expires", "attempts"}
+# Tokens de segundo fator pendentes ficam em PENDING_FILE, no mesmo formato que o Rust lê:
+# {sha256(token): {"user", "expires", "attempts"}}. Assim o limite e a validade valem entre processos.
 
 
 def totp_enabled(username: str) -> bool:
@@ -600,14 +602,33 @@ def check_second_factor(username: str, code: str) -> bool:
         return False
 
 
+def _ler_pendentes() -> dict:
+    if not PENDING_FILE.exists():
+        return {}
+    try:
+        return json.loads(PENDING_FILE.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return {}
+
+
+def _gravar_pendentes(pendentes: dict) -> None:
+    """Chamar só com arquivo_travado(PENDING_FILE) já aberto por quem chama."""
+    PENDING_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = PENDING_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(pendentes, indent=2), encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    tmp.replace(PENDING_FILE)
+
+
 def create_pending_login(username: str) -> str:
     """Token de uma etapa, enquanto a senha já foi aceita e falta o código do app."""
     token = secrets.token_urlsafe(32)
     now = time.time()
     with _lock:
-        for key in [k for k, v in _pending_login.items() if v["expires"] <= now]:
-            _pending_login.pop(key, None)
-        _pending_login[_key(token)] = {"user": username, "expires": now + PENDING_TTL, "attempts": 0}
+        with arquivo_travado(PENDING_FILE):
+            pendentes = {k: v for k, v in _ler_pendentes().items() if v["expires"] > now}
+            pendentes[_key(token)] = {"user": username, "expires": now + PENDING_TTL, "attempts": 0}
+            _gravar_pendentes(pendentes)
     return token
 
 
@@ -615,16 +636,20 @@ def take_pending_login(token: Optional[str], code: str) -> Optional[str]:
     """Confere o código no token de uma etapa. Devolve o usuário se valer, e apaga o token."""
     if not token:
         return None
-    with _lock:
-        item = _pending_login.get(_key(token))
+    with _lock, arquivo_travado(PENDING_FILE):
+        pendentes = _ler_pendentes()
+        item = pendentes.get(_key(token))
         if not item or item["expires"] <= time.time():
-            _pending_login.pop(_key(token), None)
+            pendentes.pop(_key(token), None)
+            _gravar_pendentes(pendentes)
             return None
         username = item["user"]
         if check_second_factor(username, code):
-            _pending_login.pop(_key(token), None)
+            pendentes.pop(_key(token), None)
+            _gravar_pendentes(pendentes)
             return username
         item["attempts"] += 1
         if item["attempts"] >= PENDING_MAX_ATTEMPTS:
-            _pending_login.pop(_key(token), None)
+            pendentes.pop(_key(token), None)
+        _gravar_pendentes(pendentes)
         return None

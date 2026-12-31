@@ -22,6 +22,7 @@ pub const MIN_PASSWORD_LEN: usize = 8;
 const DEFAULT_USER: &str = "jef";
 const LOCK_WINDOW: Duration = Duration::from_secs(300);
 const LOCK_MAX_FAILURES: usize = 5;
+const PENDING_MAX_ATTEMPTS: u64 = 5;
 /// Mesmos prazos de arquivo_travado em app/auth.py.
 const LOCK_TIMEOUT: Duration = Duration::from_secs(5);
 const LOCK_STALE: Duration = Duration::from_secs(30);
@@ -183,6 +184,28 @@ pub fn authelia_scrypt_hash(password: &str) -> String {
     format!("$scrypt$ln={},r={},p={}${}${}", log_n, r, p, B64_RAW.encode(salt), B64_RAW.encode(digest))
 }
 
+/// Edição de um JSON em disco: trava entre processos, leitura (ou `padrao`), edição e gravação atômica 600.
+fn edita_json(caminho: &Path, padrao: serde_json::Value, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
+    let _trava = Trava::pega(caminho)?;
+    let mut raiz: serde_json::Value = fs::read_to_string(caminho)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or(padrao);
+    edita(&mut raiz);
+    if let Some(dir) = caminho.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = caminho.with_extension("tmp");
+    let json = serde_json::to_string_pretty(&raiz).map_err(|e| e.to_string())?;
+    fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600));
+    }
+    fs::rename(&tmp, caminho).map_err(|e| e.to_string())
+}
+
 impl Auth {
     pub fn new(path: PathBuf, sessions_path: PathBuf) -> Self {
         Self {
@@ -268,24 +291,48 @@ impl Auth {
     /// Não passa por UserRecord: nenhum campo desconhecido se perde.
     fn edita_store(&self, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
         let _g = self.write_lock.lock().unwrap();
-        let _trava = Trava::pega(&self.path)?;
-        let mut raiz: serde_json::Value = fs::read_to_string(&self.path)
+        edita_json(&self.path, serde_json::json!({ "users": {} }), edita)
+    }
+
+    /// Arquivo do segundo fator pendente: VERTICELAB_PENDING_FILE, ou login_pendente.json ao lado do auth.json.
+    fn pendente_path(&self) -> PathBuf {
+        std::env::var("VERTICELAB_PENDING_FILE")
             .ok()
-            .and_then(|raw| serde_json::from_str(&raw).ok())
-            .unwrap_or_else(|| serde_json::json!({ "users": {} }));
-        edita(&mut raiz);
-        if let Some(dir) = self.path.parent() {
-            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        }
-        let tmp = self.path.with_extension("tmp");
-        let json = serde_json::to_string_pretty(&raiz).map_err(|e| e.to_string())?;
-        fs::write(&tmp, json).map_err(|e| e.to_string())?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600));
-        }
-        fs::rename(&tmp, &self.path).map_err(|e| e.to_string())
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| self.path.with_file_name("login_pendente.json"))
+    }
+
+    /// Consome um token de segundo fator pendente, no formato compartilhado com o Python (login_pendente.json).
+    /// `valida` recebe o usuário e diz se o código bate. Igual a take_pending_login do Python: token
+    /// expirado ou desconhecido não serve; acerto apaga o token; erro soma uma tentativa e a quinta apaga.
+    #[allow(dead_code)] // ainda sem rota de login no Rust; a prova vem dos testes
+    pub fn pendente_consome(&self, token: &str, agora: f64, valida: impl FnOnce(&str) -> bool) -> Option<String> {
+        let chave = session_key(token);
+        let mut devolvido = None;
+        let _g = self.write_lock.lock().unwrap();
+        let _ = edita_json(&self.pendente_path(), serde_json::json!({}), |raiz| {
+            let Some(mapa) = raiz.as_object_mut() else { return };
+            let Some(item) = mapa.get(&chave).cloned() else { return };
+            let usuario = item["user"].as_str().unwrap_or_default().to_string();
+            let expira = item["expires"].as_f64().unwrap_or(0.0);
+            if expira <= agora {
+                mapa.remove(&chave);
+                return;
+            }
+            if valida(&usuario) {
+                mapa.remove(&chave);
+                devolvido = Some(usuario);
+                return;
+            }
+            let tentativas = item["attempts"].as_u64().unwrap_or(0) + 1;
+            if tentativas >= PENDING_MAX_ATTEMPTS {
+                mapa.remove(&chave);
+            } else {
+                mapa.insert(chave.clone(), serde_json::json!({ "user": usuario, "expires": expira, "attempts": tentativas }));
+            }
+        });
+        devolvido
     }
 
     /// Sessão compartilhada com o Python: o Rust só lê o arquivo de sessões (o Python é o único que grava).
@@ -519,6 +566,50 @@ mod edicao_preserva_json {
         assert!(resultado.is_err());
         let depois: serde_json::Value = serde_json::from_str(&fs::read_to_string(&caminho).unwrap()).unwrap();
         assert_eq!(depois, original);
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+
+#[cfg(test)]
+mod pendente_no_arquivo {
+    use super::*;
+
+    /// Mesmo fixture que tests/test_pendente_r11.py lê no Python: os dois lados têm de dar o mesmo resultado.
+    #[test]
+    fn casos_do_fixture_batem_com_o_python() {
+        let fixture: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/auth_r11_pendente.json")).unwrap(),
+        )
+        .unwrap();
+        let agora = fixture["agora"].as_f64().unwrap();
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("vl-pendente-{nanos}"));
+        fs::create_dir_all(&dir).unwrap();
+        let arquivo = dir.join("login_pendente.json");
+        let auth = Auth::new(dir.join("auth.json"), dir.join("sessions.json"));
+        std::env::set_var("VERTICELAB_PENDING_FILE", &arquivo);
+
+        for caso in fixture["casos"].as_array().unwrap() {
+            let nome = caso["nome"].as_str().unwrap();
+            let token = caso["token"].as_str().unwrap();
+            let codigo = caso["codigo"].as_str().unwrap().to_string();
+            fs::write(&arquivo, serde_json::to_string(&fixture["arquivo"]).unwrap()).unwrap();
+
+            let resultado = auth.pendente_consome(token, agora, |_| codigo == "123456");
+            let esperado = caso["devolve"].as_str().map(str::to_string);
+            assert_eq!(resultado, esperado, "{nome}");
+
+            let depois: serde_json::Value = serde_json::from_str(&fs::read_to_string(&arquivo).unwrap()).unwrap();
+            let chave = session_key(token);
+            match &caso["depois"] {
+                serde_json::Value::String(s) if s == "removido" || s == "ausente" => {
+                    assert!(depois.get(&chave).is_none(), "{nome}")
+                }
+                n => assert_eq!(depois[&chave]["attempts"], *n, "{nome}"),
+            }
+        }
+        std::env::remove_var("VERTICELAB_PENDING_FILE");
         let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -113,6 +113,7 @@ def gera():
     client = TestClient(main.app)
     patches = [
         mock.patch.object(auth, "AUTH_FILE", store),
+        mock.patch.object(auth, "PENDING_FILE", store.with_name("login_pendente.json")),
         mock.patch.object(auth, "SESSIONS_FILE", sessoes),
         mock.patch("auth.time.time", return_value=AGORA),
         mock.patch("totp.time.time", return_value=AGORA),
@@ -128,7 +129,7 @@ def gera():
     try:
         auth._sessions.clear()
         auth._failures.clear()
-        auth._pending_login.clear()
+        auth.PENDING_FILE.unlink(missing_ok=True)
         auth._recovery.clear()
         for passo in PASSOS:
             client.cookies.clear()
