@@ -12463,7 +12463,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs shortcuts. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa atalhos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs shortcuts. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa atalhos. Backend hoje: Rust (paridade provada).",
         "operationId": "create_shortcut_api_shortcuts_post",
         "requestBody": {
           "content": {
@@ -12510,12 +12510,12 @@
         "tags": [
           "shortcuts"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/shortcuts/{item_id}": {
       "delete": {
-        "description": "**English:** Removes shortcuts. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove atalhos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Removes shortcuts. Backend today: Rust (parity proven).\n\n**Português:** Remove atalhos. Backend hoje: Rust (paridade provada).",
         "operationId": "delete_shortcut_api_shortcuts__item_id__delete",
         "parameters": [
           {
@@ -12563,7 +12563,7 @@
         "tags": [
           "shortcuts"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/system": {

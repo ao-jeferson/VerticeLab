@@ -430,8 +430,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/shortcuts` | List Shortcuts | Rust (paridade provada) |
-| POST | `/api/shortcuts` | Create Shortcut | Python (porte Rust aguardando paridade) |
-| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Python (porte Rust aguardando paridade) |
+| POST | `/api/shortcuts` | Create Shortcut | Rust (paridade provada) |
+| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Rust (paridade provada) |
 
 ## system status / estado do sistema
 

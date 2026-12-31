@@ -161,7 +161,6 @@ mod testes {
         // Sugestões pendente não cai no curinga liberado do catálogo.
         assert!(pendente("GET", "/api/catalog/suggestions"));
         assert!(liberada("GET", "/api/catalog/suggestions"));
-        // Escrita pendente nunca responde pelo Rust só para comparar.
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
         assert!(paridade_pedida(true, Some("rust"), "POST", "/api/widgets"));
         assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/widgets"));

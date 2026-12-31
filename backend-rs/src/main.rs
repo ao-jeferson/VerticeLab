@@ -207,15 +207,15 @@ async fn main() {
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
         .route("/api/widgets", get(widgets_list).post(widgets_create))
-        .route("/api/home-layout", get(home_layout::get).put(home_layout::put))
-        .route("/api/network/diagram", get(network_diagram::get).put(network_diagram::put))
+        .route("/api/home-layout", put(home_layout::put))
+        .route("/api/network/diagram", put(network_diagram::put))
         .route(
             "/api/wallpapers",
             get(wallpapers::list).post(wallpapers::upload).layer(axum::extract::DefaultBodyLimit::disable()),
         )
         .route("/api/wallpapers/:key", get(wallpapers::file).delete(wallpapers::delete))
-        .route("/api/todos", get(todos::get).post(todos::save))
-        .route("/api/groups", get(groups::list).post(groups::create))
+        .route("/api/todos", post(todos::save))
+        .route("/api/groups", post(groups::create))
         .route("/api/groups/:name", delete(groups::delete))
         .route("/api/widgets/order", put(widgets_order))
         .route("/api/widgets/:id", delete(widgets_delete))

@@ -121,13 +121,6 @@ pub fn clean(order: &[String], groups: &[GroupIn]) -> Result<Layout, String> {
     Ok(Layout { order: out_order, groups: out_groups })
 }
 
-pub fn read_at(file: &Path, owner: &str) -> Result<Layout, String> {
-    let _guard = LOCK.lock().unwrap_or_else(|p| p.into_inner());
-    match read_all(file)?.get(owner) {
-        Some(v) => serde_json::from_value(v.clone()).map_err(|e| e.to_string()),
-        None => Ok(Layout { order: vec![], groups: vec![] }),
-    }
-}
 
 pub fn save_at(file: &Path, owner: &str, order: &[String], groups: &[GroupIn]) -> Result<Layout, (StatusCode, String)> {
     let layout = clean(order, groups).map_err(|m| (StatusCode::BAD_REQUEST, m))?;
@@ -138,12 +131,6 @@ pub fn save_at(file: &Path, owner: &str, order: &[String], groups: &[GroupIn]) -
     Ok(layout)
 }
 
-pub async fn get(State(_st): State<AppState>, Extension(user): Extension<SessionUser>) -> Response {
-    match read_at(&file(), &user.username) {
-        Ok(layout) => Json(json!(layout)).into_response(),
-        Err(m) => err(StatusCode::INTERNAL_SERVER_ERROR, m),
-    }
-}
 
 pub async fn put(
     State(_st): State<AppState>,

@@ -527,7 +527,7 @@ def confere_grupos(python, rust):
 
 
 def confere_todos(python, rust):
-    """Todos: POST e GET em cada lado, pelo próprio estado (cada contêiner tem o seu /tmp).
+    """Todos: POST e GET em cada lado, pelo próprio estado (arquivo no volume de dados, [R3]).
 
     Grava a mesma lista pelos dois lados, lê de volta pelo mesmo lado, confere o
     estado, e restaura o que havia. Erro de corpo inválido: só o status, porque

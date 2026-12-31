@@ -1,4 +1,4 @@
-//! Grupos de containers (app/main.py: GET, POST e DELETE /api/groups). Cada grupo é uma rede Docker
+//! Grupos de containers (app/main.py: POST e DELETE /api/groups; o GET é o de leituras.rs, [R3]). Cada grupo é uma rede Docker
 //! `vl-group-<nome>`. Criar conecta os containers; remover só tira da lista (a rede fica).
 //! Mesmo arquivo groups.json do Python, com leitura do stacks.json antigo como ele faz.
 
@@ -55,30 +55,6 @@ fn grava_grupos(dir: &FsPath, dados: &Map<String, Value>) -> Result<(), String> 
     fs::rename(&tmp, dir.join("groups.json")).map_err(|e| e.to_string())
 }
 
-pub async fn list(State(_st): State<AppState>) -> Response {
-    let _g = LOCK.lock().unwrap_or_else(|p| p.into_inner());
-    match le_grupos(&dir()) {
-        Ok(dados) => {
-            let mut nomes: Vec<&String> = dados.keys().collect();
-            nomes.sort();
-            let itens: Vec<Value> = nomes
-                .into_iter()
-                .map(|k| {
-                    let mut o = Map::new();
-                    o.insert("name".into(), json!(k));
-                    if let Some(Value::Object(v)) = dados.get(k) {
-                        for (ck, cv) in v {
-                            o.insert(ck.clone(), cv.clone());
-                        }
-                    }
-                    Value::Object(o)
-                })
-                .collect();
-            Json(json!({"groups": itens})).into_response()
-        }
-        Err(m) => err(StatusCode::INTERNAL_SERVER_ERROR, m),
-    }
-}
 
 #[derive(Deserialize)]
 pub struct GroupRequest {

@@ -430,8 +430,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/shortcuts` | List Shortcuts | Rust (parity proven) |
-| POST | `/api/shortcuts` | Create Shortcut | Python (Rust port pending parity) |
-| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Python (Rust port pending parity) |
+| POST | `/api/shortcuts` | Create Shortcut | Rust (parity proven) |
+| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Rust (parity proven) |
 
 ## system status / estado do sistema
 

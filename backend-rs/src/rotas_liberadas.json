@@ -97,6 +97,14 @@
       "/api/shortcuts"
     ],
     [
+      "POST",
+      "/api/shortcuts"
+    ],
+    [
+      "DELETE",
+      "/api/shortcuts/{}"
+    ],
+    [
       "GET",
       "/api/system"
     ],
@@ -177,14 +185,6 @@
     [
       "POST",
       "/api/publish"
-    ],
-    [
-      "POST",
-      "/api/shortcuts"
-    ],
-    [
-      "DELETE",
-      "/api/shortcuts/{}"
     ],
     [
       "GET",

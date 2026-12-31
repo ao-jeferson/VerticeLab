@@ -1,7 +1,7 @@
-//! Lista de tarefas do Início (app/api/inicio.py: GET e POST /api/todos).
-//! Mesmo arquivo em /tmp do Python, de propósito: o painel não muda de comportamento. Por isso,
-//! um reinício do contêiner apaga a lista, como já acontece hoje. Na troca, as duas rotas vão juntas
-//! para o Rust, que passa a ser o único a ler e gravar esse arquivo.
+//! Lista de tarefas do Início (app/api/inicio.py: POST /api/todos; o GET é o de
+//! leituras.rs, [R3]). Mesmo arquivo no volume de dados que o Python usa desde a
+//! [R3] (todos.json em VERTICELAB_DATA_DIR): um escritor só, e a lista sobrevive
+//! ao reinício do contêiner.
 
 use axum::{
     body::Bytes,
@@ -19,7 +19,8 @@ use crate::{err, AppState};
 static LOCK: Mutex<()> = Mutex::new(());
 
 pub fn file() -> PathBuf {
-    PathBuf::from("/tmp/verticelab-todos.json")
+    let dir = std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into());
+    PathBuf::from(dir).join("todos.json")
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -29,36 +30,16 @@ pub struct Todo {
     pub done: bool,
 }
 
-fn padrao() -> Vec<Todo> {
-    vec![
-        Todo { text: "Configurar Webhook GitHub → Komodo".into(), done: false },
-        Todo { text: "Proteger rotas no Cloudflare Access".into(), done: false },
-        Todo { text: "Agendar backup no Kopia".into(), done: false },
-    ]
-}
-
-fn le_em(caminho: &std::path::Path) -> Result<Vec<Todo>, String> {
-    if !caminho.exists() {
-        let texto = serde_json::to_string(&padrao()).map_err(|e| e.to_string())?;
-        fs::write(caminho, texto).map_err(|e| e.to_string())?;
-    }
-    let texto = fs::read_to_string(caminho).map_err(|e| e.to_string())?;
-    serde_json::from_str(&texto).map_err(|e| e.to_string())
-}
 
 fn grava_em(caminho: &std::path::Path, itens: &[Todo]) -> Result<(), String> {
     // Mesmo formato do Python: indent=2 e os campos na ordem text, done.
+    if let Some(dir) = caminho.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
     let texto = serde_json::to_string_pretty(itens).map_err(|e| e.to_string())?;
     fs::write(caminho, texto).map_err(|e| e.to_string())
 }
 
-pub async fn get(State(_st): State<AppState>) -> Response {
-    let _g = LOCK.lock().unwrap_or_else(|p| p.into_inner());
-    match le_em(&file()) {
-        Ok(itens) => Json(json!({"todos": itens})).into_response(),
-        Err(m) => err(StatusCode::INTERNAL_SERVER_ERROR, m),
-    }
-}
 
 /// Erros de validação no formato do FastAPI (422 com "detail"), para o corpo ser igual ao do Python.
 fn erros_422(corpo: &[u8]) -> Option<Vec<Value>> {
@@ -111,15 +92,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn primeira_leitura_cria_o_padrao_e_depois_grava() {
+    fn grava_no_formato_do_python_criando_o_diretorio() {
         let dir = std::env::temp_dir().join(format!("vl-todos-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        let caminho = dir.join("todos.json");
-        assert_eq!(le_em(&caminho).unwrap(), padrao());
-        let nova = vec![Todo { text: "Teste".into(), done: true }];
-        grava_em(&caminho, &nova).unwrap();
-        assert_eq!(le_em(&caminho).unwrap(), nova);
+        let caminho = dir.join("dados/todos.json");
+        grava_em(&caminho, &[Todo { text: "Teste".into(), done: true }]).unwrap();
+        let texto = fs::read_to_string(&caminho).unwrap();
+        assert_eq!(texto, "[\n  {\n    \"text\": \"Teste\",\n    \"done\": true\n  }\n]");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
