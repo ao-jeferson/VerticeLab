@@ -209,7 +209,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/env` | Env List | Python |
+| GET | `/api/env` | Env List | Python (porte Rust aguardando paridade) |
 | GET | `/api/env/history` | Env History | Python |
 | GET | `/api/env/history/compare` | Env History Compare | Python |
 | POST | `/api/env/history/{direction}` | Env History Move | Python |

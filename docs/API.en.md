@@ -209,7 +209,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/env` | Env List | Python |
+| GET | `/api/env` | Env List | Python (Rust port pending parity) |
 | GET | `/api/env/history` | Env History | Python |
 | GET | `/api/env/history/compare` | Env History Compare | Python |
 | POST | `/api/env/history/{direction}` | Env History Move | Python |

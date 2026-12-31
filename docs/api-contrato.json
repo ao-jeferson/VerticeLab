@@ -7312,7 +7312,7 @@
     },
     "/api/env": {
       "get": {
-        "description": "**English:** Reads env. Backend today: Python.\n\n**Português:** Lê env. Backend hoje: Python.",
+        "description": "**English:** Reads env. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê env. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "env_list_api_env_get",
         "responses": {
           "200": {
@@ -7339,7 +7339,7 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/env/history": {

@@ -19,6 +19,7 @@ mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
 mod credenciais;
+mod infra_env;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -204,6 +205,7 @@ async fn main() {
         .route("/api/widgets/:id/github", get(widgets_github))
         .route("/api/widgets/:id/vikunja", get(widgets_vikunja))
         .route("/api/credentials", get(credentials_list))
+        .route("/api/env", get(env_list))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -810,6 +812,23 @@ async fn credentials_list(Extension(user): Extension<SessionUser>) -> Response {
         Ok(cfg) => Json(json!({"items": credenciais::monta_itens(&cfg)})).into_response(),
         Err(motivo) => err(StatusCode::SERVICE_UNAVAILABLE, motivo),
     }
+}
+
+/// Só administrador. Lê o infra/.env. Segredo volta sem valor.
+async fn env_list(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    let caminho = match infra_env::caminho() {
+        Ok(c) => c,
+        Err(motivo) => return err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+    };
+    let texto = match std::fs::read_to_string(&caminho) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Não foi possível ler o infra/.env."),
+    };
+    Json(json!({"items": infra_env::lista(&infra_env::le_pares(&texto))})).into_response()
 }
 
 async fn widgets_rates(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
