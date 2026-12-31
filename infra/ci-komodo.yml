@@ -1,0 +1,23 @@
+# Usado só pelo job de paridade do CI (docker-rust.yml). Não entra no uso normal do projeto.
+# Sobe um Komodo falso (tests/komodo_falso.py) e aponta o painel Python e o Rust para ele.
+# As chaves são de teste, sem valor real: o painel as usa como variáveis de ambiente.
+services:
+  verticelab-komodo-core:
+    image: python:3.12-slim
+    command: ["python3", "-I", "/app/komodo_falso.py", "--porta", "9120", "--respostas", "/app/fixtures/komodo_falso_respostas.json"]
+    volumes:
+      - ../tests:/app:ro
+    networks:
+      default:
+        aliases:
+          - verticelab-komodo-core
+  verticelab-ui:
+    environment:
+      KOMODO_API_URL: http://verticelab-komodo-core:9120
+      KOMODO_API_KEY: chave-ci
+      KOMODO_API_SECRET: segredo-ci
+  verticelab-rust:
+    environment:
+      KOMODO_API_URL: http://verticelab-komodo-core:9120
+      KOMODO_API_KEY: chave-ci
+      KOMODO_API_SECRET: segredo-ci
