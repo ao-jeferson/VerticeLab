@@ -52,6 +52,7 @@ mod rates;
 mod publish;
 mod shortcuts;
 mod system;
+mod host_servicos;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
