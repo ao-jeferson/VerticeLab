@@ -1,19 +1,27 @@
 <script>
   // Bloco de Configurações: cartão com ícone, título e uma frase de apoio. Use em toda seção, para
-  // que todas tenham o mesmo padrão. O conteúdo vai no slot.
+  // que todas tenham o mesmo padrão. Com collapseId, o bloco recolhe/expande e lembra neste aparelho.
+  import Collapsible from '../../../components/Collapsible.svelte';
   export let title = '';
   export let hint = '';
   export let id = '';
+  export let collapseId = '';
+  export let defaultOpen = true;
 </script>
 
 <section class="block vl-glass" aria-labelledby={id || undefined}>
-  <header>
-    <h3 id={id || undefined}><slot name="icon" />{title}</h3>
-    {#if hint}<p class="hint">{hint}</p>{/if}
-  </header>
-  <div class="body">
-    <slot />
-  </div>
+  {#if collapseId}
+    <Collapsible id={collapseId} {title} {hint} {defaultOpen}>
+      <slot name="icon" slot="icon" />
+      <slot />
+    </Collapsible>
+  {:else}
+    <header>
+      <h3 id={id || undefined}><slot name="icon" />{title}</h3>
+      {#if hint}<p class="hint">{hint}</p>{/if}
+    </header>
+    <div class="body"><slot /></div>
+  {/if}
 </section>
 
 <style>

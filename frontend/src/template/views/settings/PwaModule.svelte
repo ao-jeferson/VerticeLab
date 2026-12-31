@@ -102,7 +102,7 @@
   }
 </script>
 
-<SettingsBlock title={$t('pwa.title')} hint={$t('pwa.hint')} id="pwa-title">
+<SettingsBlock collapseId="settings-pwa" title={$t('pwa.title')} hint={$t('pwa.hint')} id="pwa-title">
   <Smartphone slot="icon" size={16} />
   <p class="state"><span class="vl-dot {standalone ? 'vl-dot-green' : 'vl-dot-amber'}"></span>
     {standalone ? $t('pwa.installed') : $t('pwa.browser')}</p>
@@ -127,7 +127,7 @@
   </p>
 </SettingsBlock>
 
-<SettingsBlock title={$t('pwa.openTitle')} hint={$t('pwa.openHint')} id="pwa-open-title">
+<SettingsBlock collapseId="settings-pwa-open" defaultOpen={false} title={$t('pwa.openTitle')} hint={$t('pwa.openHint')} id="pwa-open-title">
   <Download slot="icon" size={16} />
   <div class="modes" role="radiogroup" aria-label={$t('pwa.openTitle')}>
     {#each OPEN_MODES as m}
