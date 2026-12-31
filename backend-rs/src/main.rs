@@ -768,7 +768,7 @@ async fn app_route_read(State(st): State<AppState>, Path(name): Path<String>) ->
         Err(_) => false,
     };
     let risco = protecao_app::risco_de_dados(trabalho.as_deref(), head.as_deref(), &name, &volumes, em_uso);
-    let dominio = env_or("DOMAIN", "seudominio.com");
+    let dominio = domain_env();
     match app_route::estado(trabalho.as_deref(), &name, &dominio, risco) {
         Some(v) => Json(v).into_response(),
         None => err(StatusCode::NOT_FOUND, "Este app não está no repositório de apps."),
