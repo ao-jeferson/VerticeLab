@@ -281,3 +281,17 @@ Nada entra em E5 sem o aval do coordenador (pedido da própria nota de planejame
 ## 8. Pendências novas por PR
 
 - **Servidores do Komodo, leitura (2026-12-30).** `GET /api/servidores/resumo` (estado, CPU, memória, containers e apps por servidor) está em Python, em `komodo_setup.servers_overview()`. Precisa ser portada para Rust junto com `/api/servidores` e `/api/servidores/containers`, com o mesmo contrato e o mesmo comportamento: servidor fora do ar sai com `online=false` e sem uso; falha na contagem de containers sai como `null`, sem erro.
+
+## 0f. [R10] Leitura de backups por app (estado em 2026-12-31)
+
+Nenhuma rota de backup foi liberada ao Rust nesta etapa. Motivo, rota a rota (`app/backup_api.py`):
+
+- `GET /api/app-backups` (visão geral): lê o estado e a lista de apps, que vem dos contêineres (Docker, `app_folders.by_app`). Falta o porte de `app_folders` (pastas, pausas, mídia). O bloco `status()` vem da fila em memória do Python, que o Rust não enxerga.
+- `GET /api/app-backups/status`: job e fila. O job já sai do arquivo `app-backups.json` (`alertas_backup::pausados`), mas a fila só existe em memória no Python. Sem ela, a resposta não tem paridade.
+- `GET /api/app-backups/mirror-preview`: mede o destino externo no disco. Fica para depois.
+- `GET /api/app-backups/apps/{name}` e `/sizes`: precisam do Kopia (snapshots e tamanhos, pelo container auxiliar sem rede) e do Docker. Sem paridade ao vivo.
+- `GET /api/backups` (arquivos `verticelab-*.tar.gz`) continua só no Python; não entrou no escopo.
+
+Limites desta etapa: o serviço `verticelab-rust` não tem leitura de `infra` nem de `/srv/stacks` (ainda pendente de autorização). Sem essas pastas e sem Kopia real, nenhum GET de backup pode ser provado igual ao Python. O segredo da chave de recuperação (`/api/app-backups/recovery-key`) fica fora: é POST, e não será portado sem prova própria.
+
+Próximo passo: portar primeiro a leitura de `app-backups.json` para o GET de estado, com a fila sendo levada para o arquivo junto com o job, e só então liberar `GET /api/app-backups/status` com paridade.
