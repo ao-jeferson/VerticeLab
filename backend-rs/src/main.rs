@@ -1111,5 +1111,15 @@ async fn publish_preview(State(st): State<AppState>, Json(corpo): Json<Value>) -
             None => Value::Null,
         }
     };
-    Json(json!({"compose": compose, "parcial": true, "faltam": faltam})).into_response()
+    // Diferença com o compose gravado no Git (_publish_changes): sem versão anterior, a lista fica vazia.
+    let changes: Vec<String> = match compose.as_str() {
+        Some(texto) => {
+            faltam.retain(|f| *f != "diferença com o compose do Git");
+            clone_apps::compose_do_head(&clone_apps::caminho(), &app, clone_apps::APPS_DIR)
+                .map(|atual| version_notes::mudancas(&atual, texto))
+                .unwrap_or_default()
+        }
+        None => Vec::new(),
+    };
+    Json(json!({"compose": compose, "changes": changes, "parcial": true, "faltam": faltam})).into_response()
 }
