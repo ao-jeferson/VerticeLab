@@ -180,3 +180,32 @@ with open(destino_restos, "w", encoding="utf-8") as f:
     json.dump({"casos": restos_saida}, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"fixture gravada: {destino_restos}")
+
+
+# --- Conferências (GET /api/host/conferencias): lógica real de host_checks, com o env e o find trocados ---
+
+import host_checks  # noqa: E402
+
+CONFERENCIAS = [
+    {"nome": "tudo certo", "env": {"caminho": "/x/.env", "existe": True, "modo": "600", "ok": True, "aviso": ""}, "gravaveis": []},
+    {"nome": "env legível e pasta gravável por todos", "env": {"caminho": "/x/.env", "existe": True, "modo": "644", "ok": False, "aviso": "segredos legíveis por outros usuários: deveria ser 600"}, "gravaveis": ["/srv/stacks/blog"]},
+    {"nome": "env ausente", "env": {"caminho": "/x/.env", "existe": False, "ok": False, "aviso": "arquivo não encontrado"}, "gravaveis": []},
+]
+
+
+def roda_conferencias(caso):
+    originais = (host_checks._env_info, host_checks._gravaveis_por_todos)
+    host_checks._env_info = lambda: dict(caso["env"])
+    host_checks._gravaveis_por_todos = lambda: list(caso["gravaveis"])
+    try:
+        return host_checks.conferencias()
+    finally:
+        host_checks._env_info, host_checks._gravaveis_por_todos = originais
+
+
+conf_saida = [{**c, "resultado": roda_conferencias(c)} for c in CONFERENCIAS]
+destino_conf = os.path.join(RAIZ, "tests", "fixtures", "host_conferencias_casos.json")
+with open(destino_conf, "w", encoding="utf-8") as f:
+    json.dump({"casos": conf_saida}, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_conf}")
