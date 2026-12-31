@@ -146,3 +146,39 @@ pub async fn roda_cli(
         .await;
     resultado
 }
+
+/// Senha do Kopia, como admin_sync.read_setting: infra/.env primeiro, ambiente do processo depois. Só leitura.
+/// Nunca vai para erro: a mensagem diz só o que faltou.
+pub fn le_senha() -> Result<String, String> {
+    let do_arquivo = crate::infra_env::caminho()
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .map(|t| crate::infra_env::le_pares(&t))
+        .and_then(|pares| pares.get("KOPIA_PASSWORD").cloned());
+    let valor = do_arquivo
+        .or_else(|| std::env::var("KOPIA_PASSWORD").ok())
+        .map(|v| v.trim().to_string())
+        .unwrap_or_default();
+    if valor.is_empty() {
+        return Err("A senha do Kopia não está configurada neste servidor.".to_string());
+    }
+    Ok(valor)
+}
+
+#[cfg(test)]
+mod senha_tests {
+    use super::*;
+
+    // Um teste só: as variáveis do ambiente são globais e os testes rodam em paralelo.
+    #[test]
+    fn senha_vem_do_ambiente_e_nunca_aparece_em_erro() {
+        std::env::set_var("VERTICELAB_HOST_INFRA", "/caminho/que/nao/existe");
+        std::env::set_var("KOPIA_PASSWORD", "senha-de-teste-r10");
+        assert_eq!(le_senha().unwrap(), "senha-de-teste-r10");
+        std::env::remove_var("KOPIA_PASSWORD");
+        let erro = le_senha().unwrap_err();
+        assert!(erro.contains("não está configurada"));
+        assert!(!erro.contains("senha-de-teste-r10"));
+        std::env::remove_var("VERTICELAB_HOST_INFRA");
+    }
+}
