@@ -22,7 +22,6 @@ mod versao_do_app;
 mod clone_apps;
 mod detalhe_app;
 mod coleta_app;
-mod infra_env;
 mod ai;
 mod auth;
 mod authelia;
