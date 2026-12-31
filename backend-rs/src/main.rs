@@ -10,7 +10,6 @@
 
 mod access;
 mod boot_id;
-#[allow(dead_code)] // pendente até a prova no CI: ainda não roteado
 mod setup_status;
 mod app_folders;
 mod backups_list;
@@ -292,6 +291,7 @@ async fn main() {
         .route("/api/host/conferencias", get(host_conferencias))
         .route("/api/host/certificados-portas", get(host_certificados_portas))
         .route("/api/cloudflare", get(cloudflare_status_rota))
+        .route("/api/setup/status", get(setup_status_rota))
         .route("/api/setup/tunnel", get(setup_tunnel_rota))
         .route("/api/servidores", get(komodo_rotas::servidores).post(komodo_escrita::cria_servidor))
         .route("/api/servidores/:ref", axum::routing::delete(komodo_escrita::remove_servidor))
@@ -917,6 +917,29 @@ async fn cloudflare_status_rota() -> Response {
 /// GET /api/dns/status do Python: status do AdGuard ou Pi-hole pela URL do ambiente. Pendente até o CI provar.
 async fn dns_status_rota() -> Response {
     Json(dns_status::consulta().await).into_response()
+}
+
+/// GET /api/setup/status do Python. Pendente: o Python atende na frente; o Rust responde só na prova de paridade.
+async fn setup_status_rota(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let token = session_token(&headers);
+    let sessao = token.as_deref().and_then(|t| st.auth.user_from_token(t));
+    let installed_at = infra_env::caminho()
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| infra_env::le_pares(&t).get(setup_status::CHAVE_INSTALADO).cloned())
+        .filter(|v| !v.is_empty());
+    let config = setup_config_leitura::todas().await;
+    let dados = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let boot = boot_id::le_ou_cria(&boot_id::caminho(&dados));
+    let usuario = sessao.as_ref().map(|u| (u.username.clone(), u.is_admin));
+    let resposta = setup_status::resposta(setup_status::Entrada {
+        installed_at,
+        config: config.as_ref().map_err(|e| e.clone()),
+        precisa_conta: st.auth.primeiro_uso(),
+        boot_id: &boot,
+        sessao: usuario.as_ref().map(|(n, a)| (n.as_str(), *a)),
+    });
+    Json(resposta).into_response()
 }
 
 /// GET /api/setup/tunnel do Python: estado da conexão com a Cloudflare. Docker sem resposta: 503.

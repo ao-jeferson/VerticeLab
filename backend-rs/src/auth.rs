@@ -158,6 +158,11 @@ impl Auth {
         }
     }
 
+    /// [setup] Primeiro uso: o usuário padrão ainda deve trocar a senha. Só leitura; igual a is_first_run do Python.
+    pub fn primeiro_uso(&self) -> bool {
+        self.read_store().users.get(DEFAULT_USER).is_some_and(|u| u.must_change_password)
+    }
+
     fn read_store(&self) -> Store {
         fs::read_to_string(&self.path)
             .ok()

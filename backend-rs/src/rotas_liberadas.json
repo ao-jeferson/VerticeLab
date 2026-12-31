@@ -276,6 +276,22 @@
     [
       "GET",
       "/api/tailscale/sessions"
+    ],
+    [
+      "GET",
+      "/api/wallpapers"
+    ],
+    [
+      "POST",
+      "/api/wallpapers"
+    ],
+    [
+      "GET",
+      "/api/wallpapers/{}"
+    ],
+    [
+      "DELETE",
+      "/api/wallpapers/{}"
     ]
   ],
   "pendentes": [
@@ -380,22 +396,6 @@
       "/api/setup/tunnel"
     ],
     [
-      "GET",
-      "/api/wallpapers"
-    ],
-    [
-      "POST",
-      "/api/wallpapers"
-    ],
-    [
-      "DELETE",
-      "/api/wallpapers/{}"
-    ],
-    [
-      "GET",
-      "/api/wallpapers/{}"
-    ],
-    [
       "POST",
       "/api/widgets"
     ],
@@ -494,6 +494,10 @@
     [
       "DELETE",
       "/api/servidores/{}"
+    ],
+    [
+      "GET",
+      "/api/setup/status"
     ]
   ],
   "soNoRust": [
