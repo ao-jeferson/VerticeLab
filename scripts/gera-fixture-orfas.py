@@ -340,3 +340,43 @@ with open(destino_rede, "w", encoding="utf-8") as f:
     f.write("\n")
 print(f"fixture gravada: {destino_rede}")
 print("portas:", tcp_portas, "escuta:", len(escuta_saida))
+
+
+# --- Cloudflare: GET /api/cloudflare (status), pelo próprio roteador do Python com config falsa ---
+# Só lê: a resposta diz se há túnel e se há token guardado. O valor do token nunca sai.
+
+import cloudflare_api as _cf  # noqa: E402
+
+_TOKEN_FALSO = "token-ci-falso-nunca-real-0123456789"
+CF_CASOS = [
+    {"nome": "túnel e token guardados", "dominio": "exemplo.test",
+     "cfg": {"exposure": "tunnel", "cloudflare_tunnel_token": "tunel-falso", "cloudflare_api_token": _TOKEN_FALSO}},
+    {"nome": "sem token da API", "dominio": "exemplo.test",
+     "cfg": {"exposure": "tunnel", "cloudflare_tunnel_token": "tunel-falso"}},
+    {"nome": "exposição direta", "dominio": "exemplo.test",
+     "cfg": {"exposure": "direct", "cloudflare_tunnel_token": "tunel-falso", "cloudflare_api_token": _TOKEN_FALSO}},
+    {"nome": "sem domínio", "dominio": "",
+     "cfg": {"exposure": "tunnel", "cloudflare_tunnel_token": "tunel-falso", "cloudflare_api_token": _TOKEN_FALSO}},
+]
+
+
+def _status_de(caso):
+    roteador = _cf.router(
+        require_admin=lambda request: None,
+        get_config=lambda: dict(caso["cfg"]),
+        set_config=lambda values: None,
+        domain=lambda: caso["dominio"],
+        log=lambda *a: None,
+    )
+    rota = next(r for r in roteador.routes if getattr(r, "path", "") == "/api/cloudflare" and "GET" in r.methods)
+    return rota.endpoint(None)
+
+
+cf_saida = [{**c, "resultado": _status_de(c)} for c in CF_CASOS]
+for c in cf_saida:
+    assert _TOKEN_FALSO not in json.dumps(c["resultado"]), "token vazou na resposta"
+destino_cf = os.path.join(RAIZ, "tests", "fixtures", "cloudflare_status_casos.json")
+with open(destino_cf, "w", encoding="utf-8") as f:
+    json.dump({"casos": cf_saida}, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_cf}")

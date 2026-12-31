@@ -6366,7 +6366,7 @@
     },
     "/api/cloudflare": {
       "get": {
-        "description": "**English:** Reads Cloudflare. Backend today: Python.\n\n**Português:** Lê Cloudflare. Backend hoje: Python.\n\navailable: há túnel neste servidor. token: há um token da API guardado (o valor nunca sai daqui).",
+        "description": "**English:** Reads Cloudflare. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Cloudflare. Backend hoje: Python (porte Rust aguardando paridade).\n\navailable: há túnel neste servidor. token: há um token da API guardado (o valor nunca sai daqui).",
         "operationId": "status_api_cloudflare_get",
         "responses": {
           "200": {
@@ -6393,7 +6393,7 @@
         "tags": [
           "cloudflare"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/cloudflare/address": {

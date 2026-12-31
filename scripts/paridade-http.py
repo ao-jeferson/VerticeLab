@@ -45,6 +45,8 @@ EXIGIDAS = [
 # /api/system diverge hoje na forma do JSON (chaves e nomes de campo), por
 # isso fica só observada até o porte do sistema bater campo a campo.
 OBSERVADAS = [
+    # Cloudflare (status): só diz se há token; o domínio vem do ambiente aqui e pode vir do infra/.env no Python.
+    "/api/cloudflare",
     # Conferências: lê o modo do infra/.env e as pastas de /srv; só relata até o CI provar.
     "/api/host/conferencias",
     "/api/system",

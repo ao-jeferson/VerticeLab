@@ -139,7 +139,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/cloudflare` | Status | Python |
+| GET | `/api/cloudflare` | Status | Python (Rust port pending parity) |
 | GET | `/api/cloudflare/address` | Plan | Python |
 | POST | `/api/cloudflare/address` | Create | Python |
 | POST | `/api/cloudflare/address/auto` | Create Auto | Python |

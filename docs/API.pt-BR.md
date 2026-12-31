@@ -139,7 +139,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/cloudflare` | Status | Python |
+| GET | `/api/cloudflare` | Status | Python (porte Rust aguardando paridade) |
 | GET | `/api/cloudflare/address` | Plan | Python |
 | POST | `/api/cloudflare/address` | Create | Python |
 | POST | `/api/cloudflare/address/auto` | Create Auto | Python |

@@ -66,6 +66,8 @@ mod host_restos_leitura;
 mod host_conferencias;
 mod host_certificados;
 mod host_rede;
+mod cloudflare_status;
+mod setup_config_leitura;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;
@@ -200,6 +202,7 @@ async fn main() {
         .route("/api/host/arquivos-orfaos", get(host_arquivos_orfaos))
         .route("/api/host/conferencias", get(host_conferencias))
         .route("/api/host/certificados-portas", get(host_certificados_portas))
+        .route("/api/cloudflare", get(cloudflare_status_rota))
         .route("/api/servidores", get(komodo_rotas::servidores))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
@@ -652,6 +655,18 @@ fn publicadas_e_nomes(lista: &Value) -> (host_rede::Publicadas, HashMap<String, 
         }
     }
     (publicadas, por_id)
+}
+
+/// GET /api/cloudflare do Python (status). Dominio vem de DOMAIN no ambiente; no Python ele pode vir do infra/.env
+/// (ressalva registrada), por isso a rota segue em pendentes. Erro de banco vira 502 genérico.
+async fn cloudflare_status_rota() -> Response {
+    match setup_config_leitura::todas().await {
+        Ok(cfg) => {
+            let dominio = std::env::var("DOMAIN").unwrap_or_default();
+            Json(cloudflare_status::status(&cfg, &dominio)).into_response()
+        }
+        Err(detalhe) => err(StatusCode::BAD_GATEWAY, detalhe),
+    }
 }
 
 /// GET /api/host/tuning do Python: sugestões de ajuste. Sem Docker, as órfãs ficam de fora (como no Python).
