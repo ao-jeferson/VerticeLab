@@ -106,3 +106,27 @@ mod pastas_tests {
         assert_eq!(pastas_do_pedido(&c, None).unwrap(), vec!["/b"]);
     }
 }
+
+/// Compose do preview (_build_app_compose) a partir do pedido já validado: pastas de dados, montagens e
+/// a porta do host, com o domínio, o roteador e a rede vindos do chamador (a configuração do banco).
+pub fn compose_do_pedido(corpo: &Value, do_catalogo: Option<&[String]>, dominio: &str, direta: bool, porta_host: Option<i64>, raiz: &str) -> Option<String> {
+    let app = corpo["app_id"].as_str()?;
+    let pastas = pastas_do_pedido(corpo, do_catalogo)?;
+    let montadas = crate::app_dados_pastas::montagens(app, &pastas, &[], raiz);
+    let ctx = crate::compose_gerado::Contexto { dominio, direto: direta, pastas: montadas, porta_host };
+    Some(crate::compose_gerado::gera(corpo, &ctx))
+}
+
+#[cfg(test)]
+mod compose_pedido_tests {
+    use super::*;
+
+    #[test]
+    fn compose_do_pedido_bate_com_o_caso_do_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/compose_gerado_casos.json")).unwrap();
+        let c = &casos[0];
+        let cat = vec!["/var/lib/app".to_string()];
+        let obtido = compose_do_pedido(&c["requisicao"], Some(&cat), c["dominio"].as_str().unwrap(), false, None, crate::app_dados_pastas::RAIZ_STACKS).unwrap();
+        assert_eq!(obtido, c["esperado"].as_str().unwrap());
+    }
+}
