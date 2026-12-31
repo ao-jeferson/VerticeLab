@@ -38,6 +38,8 @@ EXIGIDAS = [
 OBSERVADAS = [
     "/api/system",
     "/api/host/release-notes",
+    # [R10] Lista de backups de arquivo: pasta vazia no CI, então prova só a forma.
+    "/api/backups",
 ]
 
 # [R2] Leituras de widgets: rotas com :id, comparadas com widget semeado.

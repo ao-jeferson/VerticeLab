@@ -80,6 +80,10 @@
     ],
     [
       "GET",
+      "/api/backups"
+    ],
+    [
+      "GET",
       "/api/containers/{}/logs"
     ],
     [

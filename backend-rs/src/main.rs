@@ -10,6 +10,7 @@
 
 mod access;
 mod app_folders;
+mod backups_list;
 mod ai;
 mod auth;
 mod authelia;
@@ -199,6 +200,7 @@ async fn main() {
         .route("/api/widgets/:id/trello", get(widgets_trello))
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
+        .route("/api/backups", get(backups_list_view))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -461,6 +463,12 @@ async fn authelia_apply(State(st): State<AppState>, Extension(user): Extension<S
 async fn system_metrics(State(st): State<AppState>) -> impl IntoResponse {
     let snap = st.sampler.lock().await.sample();
     Json(snap)
+}
+
+/// Igual a GET /api/backups do Python: lista os backups de arquivo, sem criar nem apagar nada.
+async fn backups_list_view() -> Response {
+    let dir = PathBuf::from(env_or("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"));
+    Json(backups_list::lista(&dir)).into_response()
 }
 
 async fn host_volumes_view() -> Response {
