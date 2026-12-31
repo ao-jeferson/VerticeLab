@@ -17,6 +17,7 @@ mod containers_view;
 mod gitops_drift;
 mod app_dados_pastas;
 mod app_endereco;
+mod app_endereco_compose;
 mod app_compose_linhas;
 mod app_options;
 mod imagens_registro;
