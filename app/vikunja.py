@@ -29,7 +29,7 @@ def parse_project(url: str) -> tuple[str, str]:
     parts = urlsplit(url)
     found = PROJECT.search(parts.path)
     if parts.scheme not in ("http", "https") or not found:
-        raise ValueError("Informe o endereço de um projeto do Vikunja, como https://servidor/projects/3.")
+        raise VikunjaError("Informe o endereço de um projeto do Vikunja, como https://servidor/projects/3.")
     return f"{parts.scheme}://{parts.netloc}", found.group(1)
 
 

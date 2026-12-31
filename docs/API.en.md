@@ -477,19 +477,19 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/widgets` | Widgets List | Rust (parity proven) |
 | POST | `/api/widgets` | Widgets Create | Python (Rust port pending parity) |
 | PUT | `/api/widgets/order` | Widgets Order | Python (Rust port pending parity) |
-| GET | `/api/widgets/places` | Widgets Places | Python (Rust port pending parity) |
+| GET | `/api/widgets/places` | Widgets Places | Rust (parity proven) |
 | DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Python (Rust port pending parity) |
-| GET | `/api/widgets/{widget_id}/calendar` | Widgets Calendar | Python (Rust port pending parity) |
-| GET | `/api/widgets/{widget_id}/feed` | Widgets Feed | Python (Rust port pending parity) |
-| GET | `/api/widgets/{widget_id}/github` | Widgets Github | Python |
+| GET | `/api/widgets/{widget_id}/calendar` | Widgets Calendar | Rust (parity proven) |
+| GET | `/api/widgets/{widget_id}/feed` | Widgets Feed | Rust (parity proven) |
+| GET | `/api/widgets/{widget_id}/github` | Widgets Github | Rust (parity proven) |
 | PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Python (Rust port pending parity) |
-| GET | `/api/widgets/{widget_id}/minecraft` | Widgets Minecraft | Python (Rust port pending parity) |
+| GET | `/api/widgets/{widget_id}/minecraft` | Widgets Minecraft | Rust (parity proven) |
 | PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Python (Rust port pending parity) |
 | PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Python (Rust port pending parity) |
-| GET | `/api/widgets/{widget_id}/rates` | Widgets Rates | Python |
+| GET | `/api/widgets/{widget_id}/rates` | Widgets Rates | Rust (parity proven) |
 | PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Python (Rust port pending parity) |
 | PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Python (Rust port pending parity) |
-| GET | `/api/widgets/{widget_id}/trello` | Widgets Trello | Python (Rust port pending parity) |
-| GET | `/api/widgets/{widget_id}/uptime-kuma` | Widgets Uptime Kuma | Python |
-| GET | `/api/widgets/{widget_id}/vikunja` | Widgets Vikunja | Python |
-| GET | `/api/widgets/{widget_id}/weather` | Widgets Weather | Python (Rust port pending parity) |
+| GET | `/api/widgets/{widget_id}/trello` | Widgets Trello | Rust (parity proven) |
+| GET | `/api/widgets/{widget_id}/uptime-kuma` | Widgets Uptime Kuma | Rust (parity proven) |
+| GET | `/api/widgets/{widget_id}/vikunja` | Widgets Vikunja | Rust (parity proven) |
+| GET | `/api/widgets/{widget_id}/weather` | Widgets Weather | Rust (parity proven) |

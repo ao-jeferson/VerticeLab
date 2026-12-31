@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const FRESH: Duration = Duration::from_secs(60);
 const TIMEOUT: Duration = Duration::from_secs(8);
@@ -24,6 +24,12 @@ pub struct Monitor {
 pub struct KumaView {
     pub title: String,
     pub monitors: Vec<Monitor>,
+    /// Quando a página foi lida (epoch), como o Python devolve.
+    pub at: f64,
+}
+
+fn now() -> f64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
 
 #[derive(Debug)]
@@ -116,7 +122,7 @@ pub fn build_view(config: &Value, beats: &Value) -> KumaView {
         .take(120)
         .collect();
     monitors.truncate(50);
-    KumaView { title, monitors }
+    KumaView { title, monitors, at: now() }
 }
 
 async fn get_json(client: &reqwest::Client, url: &str) -> Result<Value, KumaError> {
