@@ -1,0 +1,141 @@
+[
+  {
+    "entrada": "a b  c",
+    "esperado": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  {
+    "entrada": "echo 'a b'",
+    "esperado": [
+      "echo",
+      "a b"
+    ]
+  },
+  {
+    "entrada": "echo \"a b\"",
+    "esperado": [
+      "echo",
+      "a b"
+    ]
+  },
+  {
+    "entrada": "a'b c'd",
+    "esperado": [
+      "ab cd"
+    ]
+  },
+  {
+    "entrada": "x\"y z\"w",
+    "esperado": [
+      "xy zw"
+    ]
+  },
+  {
+    "entrada": "a\\ b",
+    "esperado": [
+      "a b"
+    ]
+  },
+  {
+    "entrada": "\"a\\\"b\"",
+    "esperado": [
+      "a\"b"
+    ]
+  },
+  {
+    "entrada": "'a\\'b'",
+    "esperado": null
+  },
+  {
+    "entrada": "\"a\\nb\"",
+    "esperado": [
+      "a\\nb"
+    ]
+  },
+  {
+    "entrada": "\"a\\\\b\"",
+    "esperado": [
+      "a\\b"
+    ]
+  },
+  {
+    "entrada": "\"a$b\"",
+    "esperado": [
+      "a$b"
+    ]
+  },
+  {
+    "entrada": "a\\\\",
+    "esperado": [
+      "a\\"
+    ]
+  },
+  {
+    "entrada": "",
+    "esperado": []
+  },
+  {
+    "entrada": "   ",
+    "esperado": []
+  },
+  {
+    "entrada": "'aberto",
+    "esperado": null
+  },
+  {
+    "entrada": "\"aberto",
+    "esperado": null
+  },
+  {
+    "entrada": "fim\\",
+    "esperado": null
+  },
+  {
+    "entrada": "nginx -g 'daemon off;'",
+    "esperado": [
+      "nginx",
+      "-g",
+      "daemon off;"
+    ]
+  },
+  {
+    "entrada": "a\"\"b",
+    "esperado": [
+      "ab"
+    ]
+  },
+  {
+    "entrada": "''",
+    "esperado": [
+      ""
+    ]
+  },
+  {
+    "entrada": "x\"\"",
+    "esperado": [
+      "x"
+    ]
+  },
+  {
+    "entrada": "tab\there",
+    "esperado": [
+      "tab",
+      "here"
+    ]
+  },
+  {
+    "entrada": "a#b",
+    "esperado": [
+      "a#b"
+    ]
+  },
+  {
+    "entrada": "\"a\\`b\"",
+    "esperado": [
+      "a\\`b"
+    ]
+  }
+]

@@ -565,8 +565,8 @@ mod testes {
         // Guarda: enquanto o PR de ligação não existir, nenhuma rota de auth pode aparecer aqui.
         let main = include_str!("main.rs");
         assert!(!main.contains("auth_r11::"));
-        // /api/authelia é outra rota (ver authelia.rs), por isso o barra no fim.
-        assert!(!main.contains(".route(\"/api/auth/"));
-        assert!(!main.contains(".route(\"/api/auth\""));
+        // Só /api/auth/me está montado (liberado pelo harness). As demais rotas de auth seguem no Python.
+        let montadas: Vec<&str> = main.match_indices(".route(\"/api/auth/").map(|(i, _)| &main[i..i + 40]).collect();
+        assert!(montadas.iter().all(|m| m.starts_with(".route(\"/api/auth/me\"")), "rota de auth montada: {:?}", montadas);
     }
 }

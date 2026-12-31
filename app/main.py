@@ -171,7 +171,24 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 TRAEFIK_API_URL = os.getenv("TRAEFIK_API_URL") or "http://verticelab-traefik:8080"
 REPO_DIR = Path("/tmp/verticelab-gitops")
 # Muda a cada início do processo: o assistente usa para saber que o painel já reiniciou.
-BOOT_ID = uuid.uuid4().hex
+# Fica também no volume de dados, para o Rust ler o mesmo valor (boot-id). Quem sobe grava um valor novo.
+BOOT_ID_FILE = Path(os.getenv("VERTICELAB_BOOT_ID_FILE") or Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "boot-id")
+
+
+def _grava_boot_id() -> str:
+    valor = uuid.uuid4().hex
+    try:
+        BOOT_ID_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = BOOT_ID_FILE.with_name(BOOT_ID_FILE.name + ".tmp")
+        tmp.write_text(valor, encoding="utf-8")
+        os.replace(tmp, BOOT_ID_FILE)
+    except (OSError, ValueError) as exc:
+        # Sem volume gravável o Rust não vê este valor: o endereço público pode dar "outro servidor".
+        print(f"[setup] boot-id não gravado: {type(exc).__name__}", flush=True)
+    return valor
+
+
+BOOT_ID = _grava_boot_id()
 
 
 def _load_platform_config() -> None:
@@ -1906,9 +1923,20 @@ class HomeLayoutGroup(BaseModel):
     keys: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
 
 
+class HomeLayoutItem(BaseModel):
+    kind: str = Field(max_length=20)
+    key: str = Field(max_length=200)
+    span: int = 1
+
+
+class HomeLayoutHome(BaseModel):
+    items: list[HomeLayoutItem] = Field(default_factory=list, max_length=home_layout.MAX_HOME_ITEMS)
+
+
 class HomeLayoutSave(BaseModel):
     order: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
     groups: list[HomeLayoutGroup] = Field(default_factory=list, max_length=home_layout.MAX_GROUPS)
+    home: HomeLayoutHome | None = None
 
 
 @app.get("/api/home-layout")
@@ -1920,7 +1948,8 @@ def home_layout_get(request: Request):
 def home_layout_put(req: HomeLayoutSave, request: Request):
     user = _require_session(request)["username"]
     groups = [g.model_dump() for g in req.groups]
-    return _widget_call(home_layout.save, user, req.order, groups)
+    home = req.home.model_dump() if req.home is not None else None
+    return _widget_call(home_layout.save, user, req.order, groups, home)
 
 
 # ---------- Recuperação de senha ----------

@@ -1,0 +1,311 @@
+{
+  "stats": [
+    {
+      "titulo": "leitura com CPU e cache",
+      "stats": {
+        "cpu_stats": {
+          "cpu_usage": {
+            "total_usage": 3000
+          },
+          "system_cpu_usage": 20000
+        },
+        "precpu_stats": {
+          "cpu_usage": {
+            "total_usage": 1000
+          },
+          "system_cpu_usage": 10000
+        },
+        "memory_stats": {
+          "usage": 800,
+          "stats": {
+            "inactive_file": 200
+          }
+        },
+        "networks": {
+          "eth0": {
+            "rx_bytes": 1200,
+            "tx_bytes": 300
+          },
+          "eth1": {
+            "rx_bytes": 50,
+            "tx_bytes": 7
+          }
+        }
+      },
+      "resultado": {
+        "cpu_percent": 20.0,
+        "memory_bytes": 600,
+        "rx_bytes": 1250,
+        "tx_bytes": 307
+      }
+    },
+    {
+      "titulo": "cache total_inactive_file",
+      "stats": {
+        "cpu_stats": {
+          "cpu_usage": {
+            "total_usage": 9000
+          },
+          "system_cpu_usage": 30000
+        },
+        "precpu_stats": {
+          "cpu_usage": {
+            "total_usage": 8000
+          },
+          "system_cpu_usage": 25000
+        },
+        "memory_stats": {
+          "usage": 4096,
+          "stats": {
+            "total_inactive_file": 1024
+          }
+        },
+        "networks": {
+          "eth0": {
+            "rx_bytes": 99,
+            "tx_bytes": 1
+          }
+        }
+      },
+      "resultado": {
+        "cpu_percent": 20.0,
+        "memory_bytes": 3072,
+        "rx_bytes": 99,
+        "tx_bytes": 1
+      }
+    },
+    {
+      "titulo": "sistema sem variação de CPU",
+      "stats": {
+        "cpu_stats": {
+          "cpu_usage": {
+            "total_usage": 500
+          },
+          "system_cpu_usage": 90000
+        },
+        "precpu_stats": {
+          "cpu_usage": {
+            "total_usage": 500
+          },
+          "system_cpu_usage": 80000
+        },
+        "memory_stats": {
+          "usage": 10,
+          "stats": {}
+        }
+      },
+      "resultado": {
+        "cpu_percent": 0.0,
+        "memory_bytes": 10,
+        "rx_bytes": 0,
+        "tx_bytes": 0
+      }
+    },
+    {
+      "titulo": "leitura sem cpu_stats",
+      "stats": {
+        "cpu_stats": {},
+        "precpu_stats": {},
+        "memory_stats": {
+          "usage": 5000,
+          "stats": {
+            "inactive_file": 9000
+          }
+        }
+      },
+      "resultado": {
+        "cpu_percent": 0.0,
+        "memory_bytes": 0,
+        "rx_bytes": 0,
+        "tx_bytes": 0
+      }
+    }
+  ],
+  "completos": [
+    {
+      "titulo": "dois rodando e um parado",
+      "nome": "meu",
+      "containers": [
+        {
+          "name": "meuapp",
+          "status": "running",
+          "attrs": {
+            "State": {
+              "Status": "running",
+              "StartedAt": "2026-12-31T10:00:00.000000000Z"
+            },
+            "RestartCount": 0,
+            "Config": {
+              "Labels": {
+                "com.docker.compose.project": "meu"
+              }
+            }
+          },
+          "stats": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 3000
+              },
+              "system_cpu_usage": 20000
+            },
+            "precpu_stats": {
+              "cpu_usage": {
+                "total_usage": 1000
+              },
+              "system_cpu_usage": 10000
+            },
+            "memory_stats": {
+              "usage": 800,
+              "stats": {
+                "inactive_file": 200
+              }
+            },
+            "networks": {
+              "eth0": {
+                "rx_bytes": 1200,
+                "tx_bytes": 300
+              },
+              "eth1": {
+                "rx_bytes": 50,
+                "tx_bytes": 7
+              }
+            }
+          }
+        },
+        {
+          "name": "meu-db-1",
+          "status": "running",
+          "attrs": {
+            "State": {
+              "Status": "running",
+              "StartedAt": "2026-12-31T10:00:00.000000000Z"
+            },
+            "RestartCount": 0,
+            "Config": {
+              "Labels": {
+                "com.docker.compose.project": "meu"
+              }
+            }
+          },
+          "stats": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 9000
+              },
+              "system_cpu_usage": 30000
+            },
+            "precpu_stats": {
+              "cpu_usage": {
+                "total_usage": 8000
+              },
+              "system_cpu_usage": 25000
+            },
+            "memory_stats": {
+              "usage": 4096,
+              "stats": {
+                "total_inactive_file": 1024
+              }
+            },
+            "networks": {
+              "eth0": {
+                "rx_bytes": 99,
+                "tx_bytes": 1
+              }
+            }
+          }
+        },
+        {
+          "name": "meu-parado-1",
+          "status": "exited",
+          "attrs": {
+            "State": {
+              "Status": "exited",
+              "StartedAt": "2026-12-31T10:00:00.000000000Z"
+            },
+            "RestartCount": 0,
+            "Config": {
+              "Labels": {
+                "com.docker.compose.project": "meu"
+              }
+            }
+          },
+          "stats": null
+        }
+      ],
+      "resultado": {
+        "containers": [
+          {
+            "name": "meuapp",
+            "status": "running",
+            "started_at": "2026-12-31T10:00:00.000000000Z",
+            "restarts": 0,
+            "usage": {
+              "cpu_percent": 20.0,
+              "memory_bytes": 600,
+              "rx_bytes": 1250,
+              "tx_bytes": 307
+            }
+          },
+          {
+            "name": "meu-db-1",
+            "status": "running",
+            "started_at": "2026-12-31T10:00:00.000000000Z",
+            "restarts": 0,
+            "usage": {
+              "cpu_percent": 20.0,
+              "memory_bytes": 3072,
+              "rx_bytes": 99,
+              "tx_bytes": 1
+            }
+          },
+          {
+            "name": "meu-parado-1",
+            "status": "exited",
+            "started_at": null,
+            "restarts": 0,
+            "usage": null
+          }
+        ],
+        "total": {
+          "cpu_percent": 40.0,
+          "memory_bytes": 3672,
+          "rx_bytes": 1349,
+          "tx_bytes": 308
+        }
+      }
+    },
+    {
+      "titulo": "só um parado, sem leitura",
+      "nome": "solo",
+      "containers": [
+        {
+          "name": "solo",
+          "status": "exited",
+          "attrs": {
+            "State": {
+              "Status": "exited",
+              "StartedAt": "2026-12-31T10:00:00.000000000Z"
+            },
+            "RestartCount": 0,
+            "Config": {
+              "Labels": {}
+            }
+          },
+          "stats": null
+        }
+      ],
+      "resultado": {
+        "containers": [
+          {
+            "name": "solo",
+            "status": "exited",
+            "started_at": null,
+            "restarts": 0,
+            "usage": null
+          }
+        ],
+        "total": null
+      }
+    }
+  ]
+}

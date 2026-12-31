@@ -1,8 +1,25 @@
 {
+  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "liberadas": [
+    [
+      "DELETE",
+      "/api/groups/{}"
+    ],
+    [
+      "DELETE",
+      "/api/shortcuts/{}"
+    ],
     [
       "GET",
       "/api/activity"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}/sizes"
+    ],
+    [
+      "GET",
+      "/api/backups"
     ],
     [
       "GET",
@@ -26,6 +43,10 @@
     ],
     [
       "GET",
+      "/api/credentials"
+    ],
+    [
+      "GET",
       "/api/disks/smart"
     ],
     [
@@ -34,27 +55,63 @@
     ],
     [
       "GET",
-      "/api/groups"
+      "/api/env"
     ],
     [
-      "POST",
-      "/api/groups"
+      "GET",
+      "/api/env/history"
     ],
     [
-      "DELETE",
-      "/api/groups/{}"
+      "GET",
+      "/api/env/history/compare"
+    ],
+    [
+      "GET",
+      "/api/files"
+    ],
+    [
+      "GET",
+      "/api/files/content"
+    ],
+    [
+      "GET",
+      "/api/files/duplicates"
+    ],
+    [
+      "GET",
+      "/api/files/image"
+    ],
+    [
+      "GET",
+      "/api/files/size"
+    ],
+    [
+      "GET",
+      "/api/groups"
     ],
     [
       "GET",
       "/api/home-layout"
     ],
     [
-      "PUT",
-      "/api/home-layout"
+      "GET",
+      "/api/host/arquivos-orfaos"
     ],
     [
       "GET",
       "/api/host/release-notes"
+    ],
+    [
+      "GET",
+      "/api/host/services"
+    ],
+    [
+      "GET",
+      "/api/host/storage"
+    ],
+    [
+      "GET",
+      "/api/host/tuning"
     ],
     [
       "GET",
@@ -81,10 +138,6 @@
       "/api/network/diagram"
     ],
     [
-      "PUT",
-      "/api/network/diagram"
-    ],
-    [
       "GET",
       "/api/routes"
     ],
@@ -97,14 +150,6 @@
       "/api/shortcuts"
     ],
     [
-      "POST",
-      "/api/shortcuts"
-    ],
-    [
-      "DELETE",
-      "/api/shortcuts/{}"
-    ],
-    [
       "GET",
       "/api/system"
     ],
@@ -114,10 +159,6 @@
     ],
     [
       "GET",
-      "/api/todos"
-    ],
-    [
-      "POST",
       "/api/todos"
     ],
     [
@@ -169,34 +210,114 @@
       "/api/widgets/{}/weather"
     ],
     [
-      "GET",
-      "/api/credentials"
+      "POST",
+      "/api/groups"
+    ],
+    [
+      "POST",
+      "/api/shortcuts"
+    ],
+    [
+      "POST",
+      "/api/todos"
+    ],
+    [
+      "PUT",
+      "/api/home-layout"
+    ],
+    [
+      "PUT",
+      "/api/network/diagram"
     ],
     [
       "GET",
-      "/api/env/history"
+      "/api/alerts/history"
     ],
     [
       "GET",
-      "/api/env/history/compare"
+      "/api/alerts/settings"
     ],
     [
       "GET",
-      "/api/env"
+      "/api/notifications/channels"
+    ],
+    [
+      "PUT",
+      "/api/alerts/settings"
+    ],
+    [
+      "PUT",
+      "/api/alerts/mute"
+    ],
+    [
+      "PUT",
+      "/api/notifications/channels/{}"
     ],
     [
       "GET",
-      "/api/backups"
+      "/api/tailscale/hosts"
+    ],
+    [
+      "PUT",
+      "/api/tailscale/key"
+    ],
+    [
+      "DELETE",
+      "/api/tailscale/key"
+    ],
+    [
+      "POST",
+      "/api/tailscale/key/generate"
+    ],
+    [
+      "PUT",
+      "/api/tailscale/hosts/{}/ssh"
     ],
     [
       "GET",
-      "/api/app-backups/apps/{}/sizes"
+      "/api/tailscale/sessions"
     ]
   ],
   "pendentes": [
     [
       "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/apps"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/compose"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diagnostico"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diff"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/options"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/versions"
+    ],
+    [
+      "GET",
+      "/api/auth/me"
+    ],
+    [
+      "GET",
       "/api/catalog/suggestions"
+    ],
+    [
+      "GET",
+      "/api/cloudflare"
     ],
     [
       "POST",
@@ -204,11 +325,59 @@
     ],
     [
       "GET",
+      "/api/files/download"
+    ],
+    [
+      "GET",
       "/api/history"
+    ],
+    [
+      "GET",
+      "/api/host/certificados-portas"
+    ],
+    [
+      "GET",
+      "/api/host/conferencias"
+    ],
+    [
+      "GET",
+      "/api/host/docker"
+    ],
+    [
+      "GET",
+      "/api/host/logs"
+    ],
+    [
+      "GET",
+      "/api/host/networks"
+    ],
+    [
+      "GET",
+      "/api/komodo/stacks"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
     ],
     [
       "POST",
       "/api/publish"
+    ],
+    [
+      "GET",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores/containers"
+    ],
+    [
+      "GET",
+      "/api/servidores/resumo"
+    ],
+    [
+      "GET",
+      "/api/setup/tunnel"
     ],
     [
       "GET",
@@ -260,10 +429,73 @@
     ],
     [
       "GET",
-      "/api/app-backups/apps/{}"
+      "/dav/{}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}"
+    ],
+    [
+      "GET",
+      "/dav/{}/{}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}/{}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}/{}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}/{}"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/address"
+    ],
+    [
+      "GET",
+      "/.well-known/verticelab"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/usage"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diagnosis"
+    ],
+    [
+      "POST",
+      "/api/notifications/test/{}"
+    ],
+    [
+      "GET",
+      "/api/host/logs-tamanho"
+    ],
+    [
+      "GET",
+      "/api/host/cleanup"
+    ],
+    [
+      "POST",
+      "/api/servidores"
+    ],
+    [
+      "DELETE",
+      "/api/servidores/{}"
     ]
   ],
-  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "soNoRust": [
     [
       "GET",
@@ -304,6 +536,10 @@
     [
       "POST",
       "/api/authelia/apply"
+    ],
+    [
+      "GET",
+      "/ws/tailscale-terminal/{}"
     ]
   ],
   "sonda": [

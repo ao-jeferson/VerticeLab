@@ -17,6 +17,7 @@ Sai com código 1 se alguma rota exigida divergir. Rota observada só relata.
 """
 
 import argparse
+import secrets
 import http.cookiejar
 import json
 import os
@@ -27,7 +28,19 @@ import urllib.request
 
 # Leitura liberada ou candidata desta etapa: divergência reprova.
 EXIGIDAS = [
+    "/api/host/storage",
+    "/api/host/tuning",
+    "/api/host/arquivos-orfaos",
+    # [R11] Sessão: o Python e o Rust leem o mesmo sessions.json (login feito pelo harness).
+    "/api/auth/me",
+    # [R5] Leituras de alertas e canais: sem segredo, igual ao Python.
+    "/api/alerts/settings",
+    "/api/notifications/channels",
     "/api/catalog",
+    # Catálogo: busca, id que não existe (404 nos dois lados) e detalhe de um app do arquivo.
+    "/api/catalog?q=vikunja",
+    "/api/catalog?q=zzz-sem-resultado",
+    "/api/catalog/naoexiste-paridade",
     # [R10] Lista de backups: o CI cria dois arquivos de teste com tamanho e data fixos.
     "/api/backups",
     # [R10] Tamanho das pastas de um app de teste (contêiner vl-teste-web), e nome que não existe (404).
@@ -66,13 +79,52 @@ EXIGIDAS = [
     "/api/metrics/apps/nome%20invalido",
     "/api/activity?limit=-1",
     "/api/activity?search=" + "x" * 81,
+    "/api/host/services",
 ]
+
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
-# /api/history lê o clone GitOps em /tmp, que cada container tem o seu:
-# fica pendente até o clone morar em lugar compartilhado. Sugestões do
-# catálogo são sorteio a cada chamada: sem paridade exata possível, ficam
-# no Python (e a rota pendente não cai no curinga liberado do catálogo).
+# /api/system diverge hoje na forma do JSON (chaves e nomes de campo), por
+# isso fica só observada até o porte do sistema bater campo a campo.
 OBSERVADAS = [
+    # Versões do app: lê o clone existente e o Docker; o caso usa o App/meuapp do repositório de teste. Só relata até o CI provar.
+    "/api/apps/meuapp/versions",
+    # Diff: hash de teste muda a cada CI; o caso observado é o erro de validação (commit curto), igual nos dois lados.
+    "/api/apps/meuapp/diff?commit=zzz",
+    # Compose publicado (admin): pendente porque o Python baixa o repositório antes de ler.
+    "/api/apps/meuapp/compose",
+    # Opções do app publicado (Loja): pendente porque o Python baixa o repositório antes de ler.
+    "/api/apps/meuapp/options",
+    # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
+    "/api/apps/meuapp/diagnostico",
+    # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
+    "/api/setup/tunnel",
+    # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
+    # Cloudflare (status): só diz se há token; o domínio vem do ambiente aqui e pode vir do infra/.env no Python.
+    "/api/cloudflare",
+    # Conferências: lê o modo do infra/.env e as pastas de /srv; só relata até o CI provar.
+    "/api/host/conferencias",
+    # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
+    "/api/host/docker",
+    # Certificados e portas em escuta: lê o acme.json e /proc do host; só relata até o CI provar.
+    "/api/host/certificados-portas",
+    # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
+    "/api/servidores",
+    "/api/servidores/containers",
+    "/api/servidores/resumo",
+    # Komodo: status e stacks, observadas até o CI com Komodo falso provar.
+    "/api/komodo/status",
+    "/api/komodo/stacks",
+    # Logs variam a cada leitura: só relata. O 400 de unidade inválida é conferido.
+    "/api/host/logs?service=x",
+    "/api/host/logs?service=verticelab-ui.service&errors=true",
+    # [R5] Histórico: fica observado até o CI provar com linhas de teste.
+    "/api/alerts/history",
+    "/api/alerts/history?limit=5",
+    # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
+    "/api/catalog/vikunja",
+    # [R6] Tamanho dos logs e prévia de limpeza: só leitura, observadas até o CI provar.
+    "/api/host/logs-tamanho",
+    "/api/host/cleanup",
     "/api/history",
 ]
 
@@ -98,6 +150,25 @@ R7_ROTAS = [
 # Valor falso criado só para o teste. Não pode aparecer em nenhuma resposta.
 R7_VALOR_FALSO = "segredo-falso-ci-r7-nao-usar"
 R7_NOME = "teste_paridade"
+# [R8] Arquivos (GET /api/files): só administrador. A pasta de teste e o link vêm do
+# override do CI (infra/ci-paridade.yml). Pedidos ruins também precisam bater com o Python.
+ARQUIVOS_TESTE = "/srv/stacks/paridade-teste"  # criada no CI; /srv/stacks é a raiz liberada por padrão
+ARQUIVOS = [
+    f"/api/files?path={ARQUIVOS_TESTE}",
+    f"/api/files?path={ARQUIVOS_TESTE}/app",
+    f"/api/files?path={ARQUIVOS_TESTE}/../../etc",
+    f"/api/files?path={ARQUIVOS_TESTE}/link-fora",
+    f"/api/files?path={ARQUIVOS_TESTE}/nao-existe",
+    f"/api/files/content?path={ARQUIVOS_TESTE}/app/compose.yml",
+    f"/api/files/content?path={ARQUIVOS_TESTE}/app/.env",
+    f"/api/files/content?path={ARQUIVOS_TESTE}/link-fora",
+    f"/api/files/image?path={ARQUIVOS_TESTE}/app/compose.yml",
+    f"/api/files/image?path={ARQUIVOS_TESTE}/app/.env",
+    f"/api/files/size?path={ARQUIVOS_TESTE}",
+    f"/api/files/duplicates?path={ARQUIVOS_TESTE}",
+    f"/api/files/download?path={ARQUIVOS_TESTE}/app/.env",
+    f"/api/files/download?path={ARQUIVOS_TESTE}/nao-existe",
+]
 
 # Campo que muda entre duas chamadas seguidas não é divergência de paridade.
 VOLATEIS = {
@@ -114,6 +185,8 @@ VOLATEIS = {
     # chamadas. Nome, modelo, rótulo, total e estrutura continuam exatos.
     "load_1m", "cpu_percent_est", "sampled_at", "temp_c", "mem_used_gb",
     "disk_used_gb", "used_gb", "percent", "rx_bps", "tx_bps",
+    # [R6] Log cresce entre as duas chamadas: tamanho mascara, nome e ordem conferem.
+    "tamanho", "journal", "total_containers",
     "rx_total_gb", "tx_total_gb", "memory_mb", "desc", "t", "end",
 }
 
@@ -124,23 +197,37 @@ def mascara(valor, contexto=""):
     Em /api/metrics, cpu/memory/rx/tx são nomes de métrica dentro de
     "series" e do resumo de cada app: ali nada é mascarado, a série inteira
     é comparada (a ordem invertida faz os dois lerem o mesmo banco).
+
+    A série "history" de /api/network (itens t/rx/tx) é amostrada por cada
+    lado desde a subida do contêiner: o comprimento depende da hora em que
+    cada um subiu, não da paridade. Compara a forma e a presença (vazia ou
+    não), não quantos itens cada lado já amostrou.
     """
     if isinstance(valor, dict):
         if contexto == "series":
             return {k: mascara(v, "resumo") for k, v in valor.items()}
         if contexto == "resumo":
             return {k: mascara(v, "resumo") for k, v in valor.items()}
-        # Pontos de montagem: o Docker não garante a ordem; o conjunto é o que importa.
-        # Divergência de conjunto continua reprovando.
-        return {k: ("<volátil>" if k in VOLATEIS and not (k in ("cpu", "memory", "rx", "tx", "temp", "swap", "io") and "app" in valor)
-                    else sorted(v, key=str) if k == "mounts" and isinstance(v, list)
-                    else mascara(v, "series" if k == "series" else "resumo" if "app" in valor else ""))
-                for k, v in valor.items()}
+        saida = {}
+        for k, v in valor.items():
+            if (k == "history" and isinstance(v, list) and v
+                    and all(isinstance(i, dict) and set(i) == {"t", "rx", "tx"} for i in v)):
+                saida[k] = [{"t": "<volátil>", "rx": "<volátil>", "tx": "<volátil>"}]
+            elif k in VOLATEIS and not (k in ("cpu", "memory", "rx", "tx", "temp", "swap", "io") and "app" in valor):
+                saida[k] = "<volátil>"
+            elif k == "nome" and isinstance(v, str) and len(v) == 12 and all(c in "0123456789abcdef" for c in v):
+                # [R6] logs-tamanho: o auxiliar de cada chamada entra na lista com o id curto dele.
+                saida[k] = "<id-curto>"
+            elif k == "mounts" and isinstance(v, list):
+                saida[k] = sorted(v, key=str)
+            else:
+                saida[k] = mascara(v, "series" if k == "series" else "resumo" if "app" in valor else "")
+        return saida
     if isinstance(valor, list):
         itens = [mascara(v, contexto) for v in valor]
         if itens and all(isinstance(v, dict) for v in itens):
             itens.sort(key=lambda v: json.dumps(
-                {k: v.get(k) for k in ("name", "id", "path") if k in v}, sort_keys=True))
+                {k: v.get(k) for k in ("name", "nome", "id", "path") if k in v}, sort_keys=True))
         return itens
     return valor
 
@@ -257,6 +344,11 @@ def compara(python, rust, caminho):
             detalhes = set()
         if any(detalhes <= grupo for grupo in ERROS_EQUIVALENTES):
             return True, ""
+    if caminho.endswith("/release-notes") and "rate limit" in corpo_py.lower() and "rate limit" in corpo_rs.lower():
+        # Limite do GitHub nos dois lados (IP do CI): não medido nesta rodada, com aviso visível.
+        # Os textos do erro diferem entre httpx/urllib e reqwest, então não se compara o texto.
+        print(f"aviso: {caminho} não medido nesta rodada: limite do GitHub nos dois lados")
+        return True, ""
     if caminho.endswith("/github") and {status_py, status_rs} == {200, 502}:
         # Um lado leu a versão e o outro bateu no limite anônimo do GitHub:
         # o limite é do IP do CI, não divergência de rota.
@@ -651,7 +743,10 @@ def confere_layout_inicio(python, rust):
     cab = {"X-VerticeLab-Paridade": "rust"}
     _, texto = python.pede("/api/home-layout")
     antes = json.loads(texto)
-    bom = {"order": ["paridade-a"], "groups": [{"id": "paridade1", "name": "Teste", "keys": ["paridade-b"]}]}
+    bom = {"order": ["paridade-a"], "groups": [{"id": "paridade1", "name": "Teste", "keys": ["paridade-b"]}],
+           "home": {"items": [{"kind": "app", "key": "paridade-a", "span": 1},
+                              {"kind": "widget", "key": "w-paridade", "span": 2},
+                              {"kind": "group", "key": "paridade1", "span": 1}]}}
     ruim = {"order": [], "groups": [{"id": "paridade1", "name": "x" * 41, "keys": []}]}
     diffs = []
     try:
@@ -797,6 +892,121 @@ def semeia_widgets(python):
     return caminhos, list(ids.values())
 
 
+
+USUARIO_COMUM = "paridade-comum"
+
+
+def sucesso_com_itens(python):
+    """Exige 200 com entradas na listagem de admin: dois erros iguais não contam como prova."""
+    status, corpo = python.pede(ARQUIVOS[0])
+    try:
+        entradas = json.loads(corpo).get("entries", [])
+    except ValueError:
+        entradas = []
+    ok = status == 200 and len(entradas) > 0
+    print(f"{'ok  ' if ok else 'FALHA'} listagem de admin com itens: {status}, {len(entradas)} itens")
+    return ok
+
+
+def comum_recusado(python, rust, senha):
+    """Usuário comum: a listagem é recusada igual nos dois lados (só administrador)."""
+    criado, _ = python.pede("/api/users", "POST",
+                            {"username": USUARIO_COMUM, "password": senha, "role": "user"})
+    if criado != 200:
+        print(f"FALHA criar usuário comum: {criado}")
+        return False
+    comum_py, comum_rs = Cliente(python.base), Cliente(rust.base)
+    status, _ = comum_py.pede("/api/auth/login", "POST", {"username": USUARIO_COMUM, "password": senha})
+    if status != 200:
+        print(f"FALHA login do usuário comum no Python: {status}")
+        return False
+    for cookie in comum_py.cookies:
+        comum_rs.cookies.set_cookie(cookie)
+    ok = True
+    for caminho in ARQUIVOS:
+        s_py, _ = comum_py.pede(caminho)
+        s_rs, _ = comum_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        igual = s_py == s_rs == 403
+        print(f"{'ok  ' if igual else 'FALHA'} usuário comum {caminho}: {s_py}/{s_rs}")
+        ok = ok and igual
+    python.pede(f"/api/users/{USUARIO_COMUM}", "DELETE")
+    return ok
+
+COMPARTILHAMENTO = "paridade-fotos"
+SENHA_DAV = "senha-dav-paridade-12345"
+
+
+def dav(base, caminho, metodo, usuario=None, senha=None, rust=False):
+    """Pedido ao /dav sem sessão do painel, com Basic (ou sem credencial). Devolve (status, corpo bruto)."""
+    req = urllib.request.Request(base.rstrip("/") + caminho, method=metodo)
+    if usuario is not None:
+        import base64
+        cred = base64.b64encode(f"{usuario}:{senha}".encode()).decode()
+        req.add_header("Authorization", f"Basic {cred}")
+    if rust:
+        req.add_header("X-VerticeLab-Paridade", "rust")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def mesmo_corpo(a, b):
+    """Igual byte a byte, ou igual como JSON quando os dois são JSON."""
+    if a == b:
+        return True
+    try:
+        return json.loads(a) == json.loads(b)
+    except ValueError:
+        return False
+
+
+def compara_dav(python_base, rust_base):
+    """Autenticação, PROPFIND, GET e HEAD do /dav: os dois lados têm de responder igual."""
+    ok = True
+    casos = [
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", "ana", SENHA_DAV, True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/app", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/app/compose.yml", "ana", SENHA_DAV, True),
+        ("HEAD", f"/dav/{COMPARTILHAMENTO}/app/compose.yml", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/app/.env", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/link-fora", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/../../etc", "ana", SENHA_DAV, True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", "ana", "errada", True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", None, None, True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", "outro", SENHA_DAV, True),
+    ]
+    for metodo, caminho, usuario, senha, _ in casos:
+        s_py, c_py = dav(python_base, caminho, metodo, usuario, senha)
+        s_rs, c_rs = dav(rust_base, caminho, metodo, usuario, senha, rust=True)
+        if metodo == "HEAD":
+            igual = s_py == s_rs
+        else:
+            # Mesmo JSON, ordem das chaves livre: o Python escreve detail antes de code, o serde ordena.
+            igual = s_py == s_rs and mesmo_corpo(c_py, c_rs)
+        print(f"{'ok  ' if igual else 'FALHA'} dav {metodo} {caminho} ({usuario or 'sem credencial'}): {s_py}/{s_rs}")
+        if not igual and metodo != "HEAD":
+            # Diagnóstico: trecho dos dois corpos (o corpo não traz senha).
+            print(f"     py: {c_py[:200]!r}")
+            print(f"     rs: {c_rs[:200]!r}")
+        ok = ok and igual
+    return ok
+
+
+def cria_compartilhamento(python, senha_admin):
+    """Cria o disco de teste pela API do Python, apontando para a pasta de teste."""
+    status, _ = python.pede("/api/files/shares", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO, "path": ARQUIVOS_TESTE,
+        "kind": "webdav", "read_only": True, "username": "ana", "share_password": SENHA_DAV,
+    })
+    return status == 200
+
+
+def apaga_compartilhamento(python, senha_admin):
+    python.pede("/api/files/shares/delete", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO, "kind": "webdav"})
+
 def semeia_leituras(python):
     """Grava pelo Python o que as leituras da [R3] leem do lugar compartilhado.
 
@@ -834,6 +1044,238 @@ def limpa_leituras(python):
     python.pede("/api/groups/paridade", "DELETE")
     python.pede("/api/home-layout", "PUT", {"order": [], "groups": []})
     python.pede("/api/network/diagram", "PUT", {"devices": []})
+
+
+def confere_ajustes(python, rust):
+    """[R5] PUT /api/alerts/settings pelos dois lados, pelo estado final.
+
+    Muda a espera para outro valor, confere 200 e a mudança real no arquivo,
+    e confere também um valor fora da faixa (400 com a mesma mensagem). Depois
+    de cada lado, o Python devolve o valor original. Retorna (igual, detalhe).
+    """
+    caminho = "/api/alerts/settings"
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    _, texto = python.pede(caminho)
+    original = json.loads(texto)["wait_minutes"]
+    novo = 4 if original != 4 else 5
+    diffs = []
+
+    def lado(cliente, corpo, cabecalhos=None):
+        st, txt = cliente.pede(caminho, "PUT", corpo, cabecalhos)
+        _, lista = python.pede(caminho)
+        estado = json.loads(lista)
+        python.pede(caminho, "PUT", {"wait_minutes": original})
+        return st, txt, estado
+
+    bom = {"wait_minutes": novo}
+    st_py, txt_py, est_py = lado(python, bom)
+    st_rs, txt_rs, est_rs = lado(rust, bom, cab)
+    if st_py != 200 or st_rs != 200:
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if est_py["wait_minutes"] != novo or est_rs["wait_minutes"] != novo:
+        diffs.append("a mudança não chegou ao arquivo")
+    if mascara(json.loads(txt_py)) != mascara(json.loads(txt_rs)):
+        diffs.append("resposta diferente")
+    if est_py != est_rs:
+        diffs.append("estado final diferente")
+
+    ruim = {"wait_minutes": 61}
+    st_py, txt_py, est_py = lado(python, ruim)
+    st_rs, txt_rs, est_rs = lado(rust, ruim, cab)
+    if st_py != st_rs:
+        diffs.append(f"status fora da faixa {st_py} no Python, {st_rs} no Rust")
+    if json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append("mensagem fora da faixa diferente")
+    if est_py["wait_minutes"] != original or est_rs["wait_minutes"] != original:
+        diffs.append("valor inválido mudou o arquivo")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_silencio(python, rust):
+    """[R5] PUT /api/alerts/mute pelos dois lados, pelo estado final e pela resposta.
+
+    Silencia um app de teste sem prazo, confere a lista de silenciados nos dois
+    lados e desfaz pelo Python. Retorna (igual, detalhe).
+    """
+    caminho = "/api/alerts/mute"
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    corpo = {"app": "paridade-silencio", "muted": True, "hours": 0}
+    diffs = []
+
+    def lado(cliente, cabecalhos=None):
+        st, txt = cliente.pede(caminho, "PUT", corpo, cabecalhos)
+        _, lista = python.pede("/api/alerts/settings")
+        python.pede(caminho, "PUT", {"app": "paridade-silencio", "muted": False, "hours": 0})
+        return st, txt, json.loads(lista)
+
+    st_py, txt_py, est_py = lado(python)
+    st_rs, txt_rs, est_rs = lado(rust, cab)
+    if st_py != 200 or st_rs != 200:
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if mascara(json.loads(txt_py)) != mascara(json.loads(txt_rs)):
+        diffs.append("resposta diferente")
+    if est_py.get("muted") != est_rs.get("muted"):
+        diffs.append("lista de silenciados diferente")
+    if not any(m["app"] == "paridade-silencio" for m in est_py.get("muted", [])):
+        diffs.append("o silêncio não entrou no arquivo")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_canal(python, rust):
+    """[R5] PUT /api/notifications/channels/{canal} pelos dois lados, pelo estado final.
+
+    Troca o tópico do MQTT (sem conexão externa), confere a visão pública
+    depois de cada lado e desfaz pelo Python. Depois confere canal que não
+    existe: 400 com a mesma mensagem. Retorna (igual, detalhe).
+    """
+    caminho = "/api/notifications/channels"
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    _, texto = python.pede(caminho)
+    original = json.loads(texto)["mqtt"]["topic"]
+    diffs = []
+
+    def lado(cliente, cabecalhos=None):
+        st, txt = cliente.pede(caminho + "/mqtt", "PUT", {"topic": "verticelab/paridade"}, cabecalhos)
+        _, lista = python.pede(caminho)
+        python.pede(caminho + "/mqtt", "PUT", {"topic": original})
+        return st, txt, json.loads(lista)
+
+    st_py, txt_py, est_py = lado(python)
+    st_rs, txt_rs, est_rs = lado(rust, cab)
+    if st_py != 200 or st_rs != 200:
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if mascara(json.loads(txt_py)) != mascara(json.loads(txt_rs)):
+        diffs.append("resposta diferente")
+    if est_py != est_rs:
+        diffs.append("estado final diferente")
+    if est_py["mqtt"]["topic"] != "verticelab/paridade":
+        diffs.append("o tópico não mudou no arquivo")
+    st_py, txt_py = python.pede(caminho + "/canal-inexistente", "PUT", {})
+    st_rs, txt_rs = rust.pede(caminho + "/canal-inexistente", "PUT", {}, cab)
+    if (st_py, json.loads(txt_py)) != (st_rs, json.loads(txt_rs)):
+        diffs.append(f"canal inexistente: {st_py} no Python, {st_rs} no Rust")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_ntfy(python, rust):
+    """[R5] POST /api/notifications/test/ntfy pelos dois lados, contra o ntfy falso do CI.
+
+    Aponta o canal para o ntfy falso com um token de teste, envia pelos dois lados
+    e confere o corpo e o cabeçalho Authorization que o falso recebeu. Depois
+    um tópico vazio: 400 com a mesma mensagem. Retorna (igual, detalhe).
+    """
+    falso = "http://127.0.0.1:18080"
+    cfg = {"server": "http://verticelab-ntfy-falso:8080", "topic": "paridade", "token": "tk-ci-teste"}
+    python.pede("/api/notifications/channels/ntfy", "PUT", cfg)
+    diffs = []
+
+    def ultimo():
+        with urllib.request.urlopen(falso + "/_ultimo", timeout=10) as r:
+            return json.loads(r.read().decode())
+
+    st_py, txt_py = python.pede("/api/notifications/test/ntfy", "POST")
+    recebido_py = ultimo()
+    st_rs, txt_rs = rust.pede("/api/notifications/test/ntfy", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    recebido_rs = ultimo()
+    if (st_py, st_rs) != (200, 200):
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append(f"resposta do teste diferente: {txt_py[:200]} x {txt_rs[:200]}")
+    if recebido_py != recebido_rs:
+        diffs.append("publicação recebida diferente (corpo ou cabeçalho)")
+    if recebido_rs["autorizacao"] != "Bearer tk-ci-teste":
+        diffs.append(f"cabeçalho de autorização ausente no Rust (resposta Python: {txt_py[:200]}; Rust: {txt_rs[:200]})")
+
+    python.pede("/api/notifications/channels/ntfy", "PUT", {"topic": ""})
+    st_py, txt_py = python.pede("/api/notifications/test/ntfy", "POST")
+    st_rs, txt_rs = rust.pede("/api/notifications/test/ntfy", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, json.loads(txt_py)) != (st_rs, json.loads(txt_rs)):
+        diffs.append(f"tópico vazio: {st_py} no Python, {st_rs} no Rust")
+    python.pede("/api/notifications/channels/ntfy", "PUT", {"topic": "paridade"})
+    return not diffs, "; ".join(diffs)
+
+
+def confere_telegram(python, rust):
+    """[R5] POST /api/notifications/test/telegram pelos dois lados, contra o falso do CI.
+
+    O Telegram usa VERTICELAB_TELEGRAM_API (no CI, o mesmo falso do ntfy). Confere
+    a resposta, o caminho com o token de teste, o corpo e a ausência de cabeçalho
+    de autorização. Depois sem token: 400 com a mesma mensagem. Retorna (igual, detalhe).
+    """
+    cfg = {"bot_token": "123:TESTE-CI", "chat_id": "42"}
+    python.pede("/api/notifications/channels/telegram", "PUT", cfg)
+    diffs = []
+
+    def ultimo():
+        with urllib.request.urlopen("http://127.0.0.1:18080/_ultimo", timeout=10) as r:
+            return json.loads(r.read().decode())
+
+    st_py, txt_py = python.pede("/api/notifications/test/telegram", "POST")
+    recebido_py = ultimo()
+    st_rs, txt_rs = rust.pede("/api/notifications/test/telegram", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    recebido_rs = ultimo()
+    if (st_py, st_rs) != (200, 200):
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append(f"resposta do teste diferente: {txt_py[:200]} x {txt_rs[:200]}")
+    if recebido_py != recebido_rs:
+        diffs.append("mensagem recebida diferente (caminho, corpo ou cabeçalho)")
+    if recebido_rs["caminho"] != "/bot123:TESTE-CI/sendMessage":
+        diffs.append(f"caminho da API do Telegram diferente do esperado (recebido: {recebido_rs['caminho']!r}, resposta: {txt_py[:200]})")
+
+    # Token vazio não apaga o salvo (segredo); o chat_id vazio é que faz faltar a configuração.
+    python.pede("/api/notifications/channels/telegram", "PUT", {"chat_id": ""})
+    st_py, txt_py = python.pede("/api/notifications/test/telegram", "POST")
+    st_rs, txt_rs = rust.pede("/api/notifications/test/telegram", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, json.loads(txt_py)) != (st_rs, json.loads(txt_rs)):
+        diffs.append(f"sem token: {st_py} no Python, {st_rs} no Rust")
+    return not diffs, "; ".join(diffs)
+
+
+def confere_mqtt(python, rust):
+    """[R5] POST /api/notifications/test/mqtt pelos dois lados, com assinante no broker falso do CI.
+
+    Um mosquitto_sub roda dentro do broker antes de cada envio e devolve a
+    primeira mensagem do tópico. Confere resposta, tópico e corpo dos dois
+    lados. Depois, broker sem endereço: 400 com a mesma mensagem.
+    Retorna (igual, detalhe).
+    """
+    import subprocess
+    cfg = {"host": "verticelab-mqtt-falso", "port": 1883, "topic": "verticelab/paridade", "username": "", "password": ""}
+    python.pede("/api/notifications/channels/mqtt", "PUT", cfg)
+    diffs = []
+
+    def envia_e_ouve(cliente, cabecalhos=None):
+        ouvinte = subprocess.Popen(
+            ["docker", "exec", "verticelab-mqtt-falso", "mosquitto_sub", "-h", "localhost",
+             "-t", "verticelab/paridade", "-C", "1", "-W", "10"],
+            stdout=subprocess.PIPE, text=True)
+        time.sleep(1)
+        st, txt = cliente.pede("/api/notifications/test/mqtt", "POST", None, cabecalhos)
+        recebido, _ = ouvinte.communicate(timeout=20)
+        return st, txt, recebido
+
+    st_py, txt_py, rec_py = envia_e_ouve(python)
+    st_rs, txt_rs, rec_rs = envia_e_ouve(rust, {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, st_rs) != (200, 200):
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append(f"resposta do teste diferente: {txt_py[:200]} x {txt_rs[:200]}")
+    if rec_py != rec_rs or "Teste de notificação do VerticeLab." not in rec_rs:
+        diffs.append(f"mensagem recebida diferente: {rec_py!r} x {rec_rs!r}")
+
+    python.pede("/api/notifications/channels/mqtt", "PUT", {"host": ""})
+    st_py, txt_py = python.pede("/api/notifications/test/mqtt", "POST")
+    st_rs, txt_rs = rust.pede("/api/notifications/test/mqtt", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, json.loads(txt_py)) != (st_rs, json.loads(txt_rs)):
+        diffs.append(f"sem broker: {st_py} no Python, {st_rs} no Rust")
+    python.pede("/api/notifications/channels/mqtt", "PUT", {"host": "verticelab-mqtt-falso"})
+    return not diffs, "; ".join(diffs)
 
 
 def main():
@@ -875,6 +1317,26 @@ def main():
 
     caminhos_widgets, ids_semeados = semeia_widgets(python)
     falhou = caminhos_widgets is None
+    falhou = falhou or not sucesso_com_itens(python)
+    falhou = falhou or not comum_recusado(python, rust, secrets.token_urlsafe(18))
+    igual_ajustes, detalhe_ajustes = confere_ajustes(python, rust)
+    print(f"{'ok  ' if igual_ajustes else 'FALHA'} PUT /api/alerts/settings" + ("" if igual_ajustes else f" — {detalhe_ajustes}"))
+    falhou = falhou or not igual_ajustes
+    igual_silencio, detalhe_silencio = confere_silencio(python, rust)
+    print(f"{'ok  ' if igual_silencio else 'FALHA'} PUT /api/alerts/mute" + ("" if igual_silencio else f" — {detalhe_silencio}"))
+    falhou = falhou or not igual_silencio
+    igual_canal, detalhe_canal = confere_canal(python, rust)
+    igual_ntfy, detalhe_ntfy = confere_ntfy(python, rust)
+    igual_tg, detalhe_tg = confere_telegram(python, rust)
+    igual_mq, detalhe_mq = confere_mqtt(python, rust)
+    print(f"{'ok  ' if igual_mq else 'FALHA'} POST /api/notifications/test/mqtt" + ("" if igual_mq else f" — {detalhe_mq}"))
+    falhou = falhou or not igual_mq
+    print(f"{'ok  ' if igual_tg else 'FALHA'} POST /api/notifications/test/telegram" + ("" if igual_tg else f" — {detalhe_tg}"))
+    falhou = falhou or not igual_tg
+    print(f"{'ok  ' if igual_ntfy else 'FALHA'} POST /api/notifications/test/ntfy" + ("" if igual_ntfy else f" — {detalhe_ntfy}"))
+    falhou = falhou or not igual_ntfy
+    print(f"{'ok  ' if igual_canal else 'FALHA'} PUT /api/notifications/channels/mqtt" + ("" if igual_canal else f" — {detalhe_canal}"))
+    falhou = falhou or not igual_canal
     if not semeia_leituras(python):
         falhou = True
     # Aquece os caches de leitura em segundo plano (uso/SMART dos discos) dos
@@ -884,7 +1346,13 @@ def main():
         cliente.pede("/api/system")
         cliente.pede("/api/system/sensors")
     time.sleep(5)
-    for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
+    if cria_compartilhamento(python, senha):
+        falhou = falhou or not compara_dav(args.python, args.rust)
+        apaga_compartilhamento(python, senha)
+    else:
+        print("FALHA criar o compartilhamento WebDAV de teste")
+        falhou = True
+    for caminho in EXIGIDAS + (caminhos_widgets or []) + ARQUIVOS + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:
             # Serviço externo pode virar a leitura entre as duas chamadas;
@@ -952,6 +1420,8 @@ def main():
     igual, detalhe = confere_layout_inicio(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/home-layout (estado, erro e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
+    if not igual and os.environ.get("GITHUB_ACTIONS"):
+        print(f"::error title=Paridade HTTP::PUT /api/home-layout — {detalhe}")
     falhou = falhou or not igual
     igual, detalhe = confere_largura_widget(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/{{id}}/span (estado, erro e sem sessão)"
@@ -963,7 +1433,7 @@ def main():
     falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
-    for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + R7_ROTAS + \
+    for caminho in EXIGIDAS + ARQUIVOS + ["/api/widgets/places?q=Sao"] + R7_ROTAS + \
             [f"/api/widgets/naoexiste/{rota}" for rota in WIDGET_ROTAS]:
         s_py, _ = anon_py.pede(caminho)
         s_rs, _ = anon_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})

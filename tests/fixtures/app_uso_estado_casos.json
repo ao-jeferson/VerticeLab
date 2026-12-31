@@ -1,0 +1,122 @@
+{
+  "casos": [
+    {
+      "titulo": "projeto com dois containers, um parado",
+      "nome": "meu",
+      "containers": [
+        {
+          "name": "meuapp",
+          "status": "running",
+          "attrs": {
+            "State": {
+              "Status": "running",
+              "StartedAt": "2026-12-31T10:00:00.000000000Z"
+            },
+            "RestartCount": 2,
+            "Config": {
+              "Labels": {
+                "com.docker.compose.project": "meu"
+              }
+            }
+          }
+        },
+        {
+          "name": "meu-db-1",
+          "status": "exited",
+          "attrs": {
+            "State": {
+              "Status": "exited",
+              "StartedAt": "0001-01-01T00:00:00Z"
+            },
+            "RestartCount": 7,
+            "Config": {
+              "Labels": {
+                "com.docker.compose.project": "meu"
+              }
+            }
+          }
+        }
+      ],
+      "resultado": {
+        "containers": [
+          {
+            "name": "meuapp",
+            "status": "running",
+            "started_at": "2026-12-31T10:00:00.000000000Z",
+            "restarts": 2,
+            "usage": null
+          },
+          {
+            "name": "meu-db-1",
+            "status": "exited",
+            "started_at": null,
+            "restarts": 7,
+            "usage": null
+          }
+        ],
+        "total": null
+      },
+      "erro": null
+    },
+    {
+      "titulo": "container solto pelo nome",
+      "nome": "solo",
+      "containers": [
+        {
+          "name": "solo",
+          "status": "running",
+          "attrs": {
+            "State": {
+              "Status": "running",
+              "StartedAt": "2026-12-31T10:00:00.000000000Z"
+            },
+            "RestartCount": 0,
+            "Config": {
+              "Labels": {}
+            }
+          }
+        }
+      ],
+      "resultado": {
+        "containers": [
+          {
+            "name": "solo",
+            "status": "running",
+            "started_at": "2026-12-31T10:00:00.000000000Z",
+            "restarts": 0,
+            "usage": null
+          }
+        ],
+        "total": null
+      },
+      "erro": null
+    },
+    {
+      "titulo": "app inexistente",
+      "nome": "nao-existe",
+      "containers": [
+        {
+          "name": "outro",
+          "status": "running",
+          "attrs": {
+            "State": {
+              "Status": "running",
+              "StartedAt": "2026-12-31T10:00:00.000000000Z"
+            },
+            "RestartCount": 0,
+            "Config": {
+              "Labels": {
+                "com.docker.compose.project": "meu"
+              }
+            }
+          }
+        }
+      ],
+      "resultado": null,
+      "erro": {
+        "status": 404,
+        "detail": "Nenhum container de nao-existe foi encontrado."
+      }
+    }
+  ]
+}
