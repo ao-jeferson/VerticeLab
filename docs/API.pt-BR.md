@@ -444,12 +444,12 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/tailscale/hosts` | Tailnet hosts / Hosts da tailnet | só Rust |
-| PUT | `/api/tailscale/hosts/{id}/ssh` | Configure host SSH / Configurar SSH do host | só Rust |
-| DELETE | `/api/tailscale/key` | Remove panel SSH key / Remover chave SSH do painel | só Rust |
-| PUT | `/api/tailscale/key` | Save panel SSH key / Guardar chave SSH do painel | só Rust |
-| POST | `/api/tailscale/key/generate` | Generate panel SSH key / Gerar chave SSH do painel | só Rust |
-| GET | `/api/tailscale/sessions` | Terminal sessions / Sessões do terminal | só Rust |
+| GET | `/api/tailscale/hosts` | Tailnet hosts / Hosts da tailnet | Rust (paridade provada) |
+| PUT | `/api/tailscale/hosts/{id}/ssh` | Configure host SSH / Configurar SSH do host | Rust (paridade provada) |
+| DELETE | `/api/tailscale/key` | Remove panel SSH key / Remover chave SSH do painel | Rust (paridade provada) |
+| PUT | `/api/tailscale/key` | Save panel SSH key / Guardar chave SSH do painel | Rust (paridade provada) |
+| POST | `/api/tailscale/key/generate` | Generate panel SSH key / Gerar chave SSH do painel | Rust (paridade provada) |
+| GET | `/api/tailscale/sessions` | Terminal sessions / Sessões do terminal | Rust (paridade provada) |
 
 ## to-do items / tarefas
 
