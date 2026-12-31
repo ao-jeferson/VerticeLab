@@ -7248,7 +7248,7 @@
     },
     "/api/dns/status": {
       "get": {
-        "description": "**English:** Reads DNS. Backend today: Python.\n\n**Português:** Lê DNS. Backend hoje: Python.",
+        "description": "**English:** Reads DNS. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê DNS. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_dns_status_api_dns_status_get",
         "responses": {
           "200": {
@@ -7275,7 +7275,7 @@
         "tags": [
           "dns"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/docs": {

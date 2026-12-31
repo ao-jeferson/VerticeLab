@@ -197,7 +197,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/dns/status` | Get Dns Status | Python |
+| GET | `/api/dns/status` | Get Dns Status | Python (Rust port pending parity) |
 
 ## API documentation / documentação da API
 

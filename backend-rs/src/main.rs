@@ -68,6 +68,7 @@ mod host_certificados;
 mod host_rede;
 mod cloudflare_status;
 mod setup_config_leitura;
+mod dns_status;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;
@@ -203,6 +204,7 @@ async fn main() {
         .route("/api/host/conferencias", get(host_conferencias))
         .route("/api/host/certificados-portas", get(host_certificados_portas))
         .route("/api/cloudflare", get(cloudflare_status_rota))
+        .route("/api/dns/status", get(dns_status_rota))
         .route("/api/servidores", get(komodo_rotas::servidores))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
@@ -667,6 +669,11 @@ async fn cloudflare_status_rota() -> Response {
         }
         Err(detalhe) => err(StatusCode::BAD_GATEWAY, detalhe),
     }
+}
+
+/// GET /api/dns/status do Python: status do AdGuard ou Pi-hole pela URL do ambiente. Pendente até o CI provar.
+async fn dns_status_rota() -> Response {
+    Json(dns_status::consulta().await).into_response()
 }
 
 /// GET /api/host/tuning do Python: sugestões de ajuste. Sem Docker, as órfãs ficam de fora (como no Python).

@@ -197,7 +197,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/dns/status` | Get Dns Status | Python |
+| GET | `/api/dns/status` | Get Dns Status | Python (porte Rust aguardando paridade) |
 
 ## API documentation / documentação da API
 

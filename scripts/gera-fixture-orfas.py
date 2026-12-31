@@ -380,3 +380,53 @@ with open(destino_cf, "w", encoding="utf-8") as f:
     json.dump({"casos": cf_saida}, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"fixture gravada: {destino_cf}")
+
+
+# --- DNS: GET /api/dns/status, pela função real de api/dns.py com AdGuard e Pi-hole falsos (HTTP local) ---
+
+import asyncio as _asyncio  # noqa: E402
+import http.server as _hs  # noqa: E402
+import threading as _th  # noqa: E402
+
+
+class _DnsFalso(_hs.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.startswith("/control/status"):
+            codigo = 200
+        elif self.path.startswith("/admin/api.php"):
+            codigo = 503
+        else:
+            codigo = 404
+        self.send_response(codigo)
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+
+_servidor = _hs.HTTPServer(("127.0.0.1", 0), _DnsFalso)
+_th.Thread(target=_servidor.serve_forever, daemon=True).start()
+_porta = _servidor.server_address[1]
+
+import api.dns as _dns  # noqa: E402
+
+DNS_CASOS = [
+    {"nome": "sem DNS_API_URL", "url": "", "tipo": "adguard"},
+    {"nome": "AdGuard no ar", "url": f"http://127.0.0.1:{_porta}", "tipo": "adguard", "entrada": 200},
+    {"nome": "Pi-hole com erro", "url": f"http://127.0.0.1:{_porta}", "tipo": "pihole", "entrada": 503},
+    {"nome": "serviço fora do ar", "url": "http://127.0.0.1:1", "tipo": "adguard", "entrada": "erro"},
+]
+dns_saida = []
+for caso in DNS_CASOS:
+    os.environ["DNS_API_URL"] = caso["url"]
+    os.environ["DNS_TYPE"] = caso["tipo"]
+    if not caso["url"]:
+        os.environ.pop("DNS_API_URL", None)
+    resultado = _asyncio.run(_dns._fetch_dns_status())
+    dns_saida.append({**caso, "resultado": resultado})
+_servidor.shutdown()
+destino_dns = os.path.join(RAIZ, "tests", "fixtures", "dns_status_casos.json")
+with open(destino_dns, "w", encoding="utf-8") as f:
+    json.dump({"casos": dns_saida}, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_dns}")
