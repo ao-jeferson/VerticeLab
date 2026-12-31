@@ -50,6 +50,26 @@ class HomeLayout(unittest.TestCase):
         r = self.ana.put("/api/home-layout", json={"groups": [{"id": "../x", "name": "Casa", "keys": []}]})
         self.assertEqual(r.status_code, 400)
 
+    def test_grade_do_inicio_c23(self):
+        body = {"order": [], "groups": [], "home": {"items": [
+            {"kind": "app", "key": "r:wiki", "span": 1},
+            {"kind": "widget", "key": "w1", "span": 2},
+            {"kind": "group", "key": "casa0001", "span": 1},
+            {"kind": "app", "key": "r:wiki", "span": 2},
+        ]}}
+        r = self.ana.put("/api/home-layout", json=body)
+        self.assertEqual(r.status_code, 200, r.text)
+        salvo = self.ana.get("/api/home-layout").json()
+        self.assertEqual([i["kind"] for i in salvo["home"]["items"]], ["app", "widget", "group"])
+        self.assertEqual(salvo["home"]["items"][1]["span"], 2)
+        # Cliente antigo sem home: continua sem home, sem erro.
+        self.assertEqual(self.ana.put("/api/home-layout", json={"order": [], "groups": []}).status_code, 200)
+        self.assertNotIn("home", self.ana.get("/api/home-layout").json())
+        ruim = {"order": [], "groups": [], "home": {"items": [{"kind": "outro", "key": "x", "span": 1}]}}
+        self.assertEqual(self.ana.put("/api/home-layout", json=ruim).status_code, 400)
+        span_ruim = {"order": [], "groups": [], "home": {"items": [{"kind": "app", "key": "x", "span": 3}]}}
+        self.assertEqual(self.ana.put("/api/home-layout", json=span_ruim).status_code, 400)
+
     def test_sem_sessao_nao_le(self):
         self.assertEqual(TestClient(main.app).get("/api/home-layout").status_code, 401)
 

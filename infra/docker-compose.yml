@@ -252,8 +252,6 @@ services:
       # Só o CI liga: deixa o harness comparar rota pendente pelo Rust.
       VERTICELAB_PARIDADE: ${VERTICELAB_PARIDADE:-}
       DOMAIN: ${DOMAIN:-}
-      # Só texto: a pasta da instalação, para proteger o que a listagem não pode mostrar (como o Python).
-      VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA:-}
       # Valores que o Python lê do infra/.env e as leituras da [R3] usam:
       # chegam pelo ambiente, sem montar o infra neste serviço.
       LAN_IP: ${LAN_IP:-}
@@ -269,8 +267,13 @@ services:
       # [R7] Leitura do infra/.env (GET /api/env), decisão do dono em 2026-12-31:
       # o Rust lê o infra somente leitura; segredo nunca sai na resposta nem em log.
       VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
+      # Terminal de hosts da tailnet: estado lido da LocalAPI do Tailscale do host.
+      VERTICELAB_TAILSCALE_SOCKET: /var/run/tailscale/tailscaled.sock
     volumes:
       - verticelab-data:/var/lib/verticelab
+      # Socket local do Tailscale do host (lista de peers). Sem ele, a tela
+      # mostra indisponível; nenhuma porta nova é publicada por esta função.
+      - /var/run/tailscale:/var/run/tailscale:ro
       # As leituras liberadas no Rust leem o Docker e o /proc do host, como o Python:
       # sem o socket, /api/containers e /api/disks/smart voltam vazios com erro.
       - /var/run/docker.sock:/var/run/docker.sock:ro

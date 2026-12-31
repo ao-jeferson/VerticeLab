@@ -1,4 +1,5 @@
-"""Layout do Início de cada conta: grupos com nome e a ordem dos apps soltos.
+"""Layout do Início de cada conta: grupos com nome, a ordem dos apps soltos e,
+desde o [C23], a grade customizável do Início (apps, widgets e pastas/grupos).
 
 Fica no volume de dados (verticelab-data), junto com os widgets, então acompanha a conta em qualquer
 aparelho. Ninguém lê o layout de outra pessoa.
@@ -14,6 +15,8 @@ FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "home-lay
 MAX_GROUPS = 20
 MAX_APPS = 300
 MAX_NAME = 40
+MAX_HOME_ITEMS = 400
+HOME_KINDS = ("app", "widget", "group")
 _lock = threading.Lock()
 _ID = re.compile(r"^[a-z0-9]{6,32}$")
 
@@ -39,7 +42,34 @@ def _key(value: str) -> str:
     return value
 
 
-def clean(order: list[str], groups: list[dict]) -> dict:
+def _clean_home(home: dict | None) -> dict | None:
+    """Grade do Início [C23]: itens app/widget/group, sem repetir, span 1 ou 2.
+
+    Ausente (cliente antigo) continua ausente, para não apagar a grade de
+    quem já customizou ao salvar só a ordem/grupos por outro caminho.
+    """
+    if home is None:
+        return None
+    items = home.get("items", []) if isinstance(home, dict) else None
+    if not isinstance(items, list) or len(items) > MAX_HOME_ITEMS:
+        raise ValueError("Layout grande demais.")
+    seen, out = set(), []
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("Item inválido no layout do Início.")
+        kind, key, span = item.get("kind"), item.get("key"), item.get("span", 1)
+        if kind not in HOME_KINDS or not isinstance(key, str) or not key or len(key) > 200:
+            raise ValueError("Item inválido no layout do Início.")
+        if span not in (1, 2):
+            raise ValueError("Item inválido no layout do Início.")
+        if (kind, key) in seen:
+            continue
+        seen.add((kind, key))
+        out.append({"kind": kind, "key": key, "span": span})
+    return {"items": out}
+
+
+def clean(order: list[str], groups: list[dict], home: dict | None = None) -> dict:
     """Valida o layout enviado. Um app não pode estar em dois lugares, e grupos têm nome e id próprios."""
     if len(order) > MAX_APPS or len(groups) > MAX_GROUPS:
         raise ValueError("Layout grande demais.")
@@ -67,7 +97,11 @@ def clean(order: list[str], groups: list[dict]) -> dict:
         out_groups.append({"id": gid, "name": name, "keys": keys})
     if len(seen) > MAX_APPS:
         raise ValueError("Layout grande demais.")
-    return {"order": out_order, "groups": out_groups}
+    layout = {"order": out_order, "groups": out_groups}
+    cleaned_home = _clean_home(home)
+    if cleaned_home is not None:
+        layout["home"] = cleaned_home
+    return layout
 
 
 def read(owner: str) -> dict:
@@ -75,8 +109,8 @@ def read(owner: str) -> dict:
         return _read().get(owner, {"order": [], "groups": []})
 
 
-def save(owner: str, order: list[str], groups: list[dict]) -> dict:
-    layout = clean(order, groups)
+def save(owner: str, order: list[str], groups: list[dict], home: dict | None = None) -> dict:
+    layout = clean(order, groups, home)
     with _lock:
         data = _read()
         _write({**data, owner: layout})

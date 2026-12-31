@@ -85,6 +85,8 @@ mod network_diagram;
 mod todos;
 mod wallpapers;
 mod shortcuts;
+mod alertas_api;
+mod resumo_semanal;
 mod system;
 mod host_servicos;
 mod komodo_cliente;
@@ -98,6 +100,8 @@ mod host_tuning;
 mod host_restos;
 mod host_restos_leitura;
 mod host_conferencias;
+mod host_limpeza;
+mod host_logs_tamanho;
 mod host_certificados;
 mod host_rede;
 mod cloudflare_status;
@@ -134,6 +138,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 mod leituras;
 mod metricas;
 mod sensores;
+mod tailscale_terminal;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
@@ -165,6 +170,7 @@ struct AppState {
     catalog: Arc<Catalog>,
     http: reqwest::Client,
     cfg: Arc<Config>,
+    tailscale_terminal: Arc<tailscale_terminal::TerminalState>,
 }
 
 struct Config {
@@ -237,7 +243,7 @@ async fn main() {
     }
     let catalog = Catalog::load(&PathBuf::from(env_or("CATALOG_FILE", "data/catalogo.json")));
     let state = AppState {
-        widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir).join("home-widgets.json"))),
+        widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir.clone()).join("home-widgets.json"))),
         upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),
         sampler: Arc::new(Mutex::new(system::Sampler::new())),
         amostrador: Arc::new(std::sync::Mutex::new(metricas::Amostrador::new(
@@ -248,6 +254,7 @@ async fn main() {
         catalog: Arc::new(catalog),
         http: reqwest::Client::new(),
         cfg: Arc::new(config_from_env()),
+        tailscale_terminal: Arc::new(tailscale_terminal::TerminalState::new(PathBuf::from(data_dir.clone()))),
     };
 
     metricas::inicia(state.amostrador.clone());
@@ -269,6 +276,8 @@ async fn main() {
         .route("/api/host/storage", get(host_storage))
         .route("/api/host/tuning", get(host_tuning))
         .route("/api/host/arquivos-orfaos", get(host_arquivos_orfaos))
+        .route("/api/host/logs-tamanho", get(host_logs_tamanho_rota))
+        .route("/api/host/cleanup", get(host_cleanup_preview_rota))
         .route("/api/host/conferencias", get(host_conferencias))
         .route("/api/host/certificados-portas", get(host_certificados_portas))
         .route("/api/cloudflare", get(cloudflare_status_rota))
@@ -304,6 +313,12 @@ async fn main() {
         .route("/dav/:nome", axum::routing::any(dav_entrada))
         .route("/dav/:nome/*rest", axum::routing::any(dav_entrada))
         .route("/api/files/duplicates", get(files_duplicates))
+        .route("/api/notifications/channels", get(alertas_api::canais))
+        .route("/api/alerts/settings", get(alertas_api::ajustes).put(alertas_api::atualiza_ajustes))
+        .route("/api/alerts/history", get(alertas_api::historico))
+        .route("/api/alerts/mute", put(alertas_api::silencio))
+        .route("/api/notifications/channels/:channel", put(alertas_api::atualiza_canal))
+        .route("/api/notifications/test/:channel", post(alertas_api::testa_canal))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/auth/me", get(auth_me))
         .route("/api/authelia/plan", get(authelia_plan))
@@ -360,6 +375,12 @@ async fn main() {
         .route("/api/metrics/apps", get(leituras::metrics_apps))
         .route("/api/metrics/apps/:name", get(leituras::metrics_app))
         .route("/api/activity", get(leituras::activity))
+        .route("/api/tailscale/hosts", get(tailscale_terminal::hosts))
+        .route("/api/tailscale/key", put(tailscale_terminal::save_key).delete(tailscale_terminal::remove_key))
+        .route("/api/tailscale/key/generate", post(tailscale_terminal::generate_key))
+        .route("/api/tailscale/hosts/:id/ssh", put(tailscale_terminal::save_ssh_config))
+        .route("/api/tailscale/sessions", get(tailscale_terminal::sessions))
+        .route("/ws/tailscale-terminal/:id", get(tailscale_terminal::ws_terminal))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -435,7 +456,8 @@ fn sso_session(st: &AppState, headers: &HeaderMap) -> Option<auth::SessionUser> 
 /// Exige sessão válida em /api (exceto rotas públicas). Senha pendente só libera troca.
 async fn require_session(State(st): State<AppState>, mut req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
-    if !path.starts_with("/api/") || access::is_public(&path) {
+    let terminal_tailnet = path.starts_with("/ws/tailscale-terminal/");
+    if (!path.starts_with("/api/") && !terminal_tailnet) || access::is_public(&path) {
         return next.run(req).await;
     }
     let user = session_token(req.headers())
@@ -446,6 +468,9 @@ async fn require_session(State(st): State<AppState>, mut req: Request, next: Nex
     };
     if user.must_change_password && !access::is_password_change_path(&path) {
         return err(StatusCode::FORBIDDEN, "password_change_required");
+    }
+    if terminal_tailnet && !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
     }
     if !user.is_admin && !access::user_allowed(req.method().as_str(), &path) {
         return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
@@ -657,11 +682,15 @@ async fn host_volumes_view() -> Response {
 
 /// Roda um script no host pelo auxiliar (igual a host_admin._on_host). Erro vira (status, detalhe) como no Python.
 async fn roda_no_host(script: &str, args: &[String]) -> Result<String, (StatusCode, String)> {
+    roda_no_host_prazo(script, args, 30).await
+}
+
+async fn roda_no_host_prazo(script: &str, args: &[String], prazo_s: u64) -> Result<String, (StatusCode, String)> {
     const DOCKER: &str = "Não foi possível acessar o servidor pelo Docker. Veja os logs do verticelab-ui.";
     let docker = docker::connect().map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
     let imagem = auxiliar_host::imagem_do_painel(&docker).await.map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
     let cfg = auxiliar_host::configura_host(script, args);
-    match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(30)).await {
+    match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(prazo_s)).await {
         Ok(s) if s.codigo == 0 => Ok(s.stdout),
         Ok(s) => {
             let ultima = s.stderr.trim().lines().last().unwrap_or("").to_string();
@@ -727,6 +756,58 @@ async fn host_arquivos_orfaos() -> Response {
     let linhas: Vec<String> = saida.lines().map(String::from).collect();
     let nomes = host_restos_leitura::instalados(containers.as_array().map(Vec::as_slice).unwrap_or(&[]));
     Json(host_restos::orfaos(&linhas, &nomes)).into_response()
+}
+
+/// GET /api/host/logs-tamanho do Python: journal e logs dos containers, só leitura.
+/// Falha do auxiliar vira 502 com o detalhe próprio da rota, como no Python.
+async fn host_logs_tamanho_rota() -> Response {
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return err(StatusCode::BAD_GATEWAY, format!("não consegui medir os logs: {e}")),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(e) => return err(StatusCode::BAD_GATEWAY, format!("não consegui medir os logs: {e}")),
+    };
+    let saida = match auxiliar_host::roda(&docker, &imagem, &host_logs_tamanho::configura(), Duration::from_secs(120)).await {
+        Ok(s) => s.stdout,
+        Err(e) if e.starts_with("não terminou") => {
+            return err(StatusCode::BAD_GATEWAY, "não consegui medir os logs: sh não terminou em 120 s")
+        }
+        Err(e) => return err(StatusCode::BAD_GATEWAY, format!("não consegui medir os logs: {e}")),
+    };
+    let linhas: Vec<String> = saida.lines().map(String::from).collect();
+    // Sem lista de containers, os nomes caem para o id curto, como no Python.
+    let nomes = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => host_logs_tamanho::nomes_por_id(c.as_array().map(Vec::as_slice).unwrap_or(&[])),
+        Err(_) => Default::default(),
+    };
+    Json(host_logs_tamanho::tamanhos(&linhas, &nomes)).into_response()
+}
+
+/// GET /api/host/cleanup do Python: o que cada limpeza apagaria, sem apagar nada.
+/// Um item que falhou traz o erro e não derruba os outros, como no Python.
+async fn host_cleanup_preview_rota() -> Response {
+    let mut items = Vec::new();
+    for (id, titulo, detalhe) in host_limpeza::itens() {
+        let (previa, erro) = if id == "docker" {
+            match rotas_host_servicos::df_docker().await {
+                Ok(uso) => (host_limpeza::previa_docker(&rotas_host_servicos::uso_docker(&uso)), String::new()),
+                Err(_) => (
+                    json!({"bytes": 0, "count": 0, "sample": []}),
+                    "Não foi possível ler o espaço usado pelo Docker.".to_string(),
+                ),
+            }
+        } else {
+            let script = host_limpeza::script_previa(id).unwrap_or_default();
+            match roda_no_host_prazo(&script, &[], 120).await {
+                Ok(saida) => (host_limpeza::analisa_previa(&saida), String::new()),
+                Err((_, detalhe)) => (json!({"bytes": 0, "count": 0, "sample": []}), detalhe),
+            }
+        };
+        items.push(host_limpeza::entrada(id, &titulo, &detalhe, &previa, &erro));
+    }
+    Json(json!({"items": items})).into_response()
 }
 
 /// GET /api/host/conferencias do Python. Sem o caminho do infra (VERTICELAB_HOST_INFRA) não há como conferir:

@@ -31,7 +31,7 @@ def rodar(caso):
 
     def falso_single(topic, **kw):
         capturado.update(topic=topic, payload=kw["payload"], hostname=kw["hostname"], port=kw["port"],
-                         auth=kw["auth"], timeout=kw["timeout"])
+                         auth=kw["auth"])
 
     with mock.patch("paho.mqtt.publish.single", side_effect=falso_single):
         try:

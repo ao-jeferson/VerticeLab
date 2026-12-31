@@ -2,7 +2,7 @@
 // aqui só as contas, sem tocar na tela. Um app está num grupo ou solto, nunca nos dois.
 import { sortByOrder } from './apps.js';
 
-export const EMPTY_LAYOUT = { order: [], groups: [] };
+export const EMPTY_LAYOUT = { order: [], groups: [], home: { items: [] } };
 
 const without = (list, key) => list.filter((k) => k !== key);
 
@@ -28,11 +28,11 @@ export function sectionsFor(apps, layout = EMPTY_LAYOUT) {
 export function placeApp(layout, key, groupId = null, beforeKey = null) {
   const groups = layout.groups.map((g) => ({ ...g, keys: without(g.keys, key) }));
   const order = without(layout.order, key);
-  if (groupId == null) return { order: insertBefore(order, key, beforeKey), groups };
+  if (groupId == null) return { ...layout, order: insertBefore(order, key, beforeKey), groups };
   const target = groups.find((g) => g.id === groupId);
   if (!target) return layout;
   target.keys = insertBefore(target.keys, key, beforeKey);
-  return { order, groups };
+  return { ...layout, order, groups };
 }
 
 // Sobe ou desce o app dentro da seção dele. `sectionKeys` é a ordem que a pessoa vê.
@@ -59,7 +59,7 @@ export function addGroup(layout, name, id) {
 export function removeGroup(layout, id) {
   const gone = layout.groups.find((g) => g.id === id);
   if (!gone) return layout;
-  return { order: [...layout.order, ...gone.keys], groups: layout.groups.filter((g) => g.id !== id) };
+  return { ...layout, order: [...layout.order, ...gone.keys], groups: layout.groups.filter((g) => g.id !== id) };
 }
 
 // Move um grupo antes de `beforeId` (ou para o fim).

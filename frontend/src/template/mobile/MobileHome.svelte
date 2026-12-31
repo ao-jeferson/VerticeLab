@@ -1,24 +1,23 @@
 <script>
   // Início do celular: host, alertas e um atalho por app. Tudo vem das APIs, sem valor de exemplo.
   import { AlertTriangle, ArrowRight, Clock, Cpu, DatabaseBackup, HardDrive, Server, MemoryStick, Thermometer } from 'lucide-svelte';
-  import { activeRoute, hostDetail, openAppPanel, storeApp } from '../store.js';
+  import { activeRoute, hostDetail, storeApp } from '../store.js';
   import { appBackups, installedApps, isAdmin, me, routes, system } from '../../lib/live.js';
-  import { homeApps, STATES } from '../../lib/apps.js';
+  import { homeApps, isHidden } from '../../lib/apps.js';
   import { backupSummary } from '../../lib/backup.js';
   import { formatUptime } from '../../lib/host.js';
   import { notifications } from '../../lib/notifications.js';
   import { prefs } from '../../lib/prefs.js';
-  import { openContainerApp } from '../../lib/open-app.js';
   import AppSuggestions from '../../components/AppSuggestions.svelte';
   import Loading from '../../components/Loading.svelte';
-  import HomeWidgets from '../components/HomeWidgets.svelte';
-  import SelfhIcon from '../components/SelfhIcon.svelte';
+  import HomeCanvas from '../../components/HomeCanvas.svelte';
 
 
   $: s = $system.data;
   $: memPercent = s && s.mem_total_gb ? Math.round((100 * s.mem_used_gb) / s.mem_total_gb) : 0;
   $: alerts = $notifications.filter((n) => n.level === 'alerta');
   $: apps = homeApps($installedApps.data ?? [], $prefs.hidden);
+  $: hiddenApps = ($installedApps.data ?? []).filter((a) => isHidden(a, $prefs.hidden));
   $: backup = $appBackups.data ? backupSummary($appBackups.data.apps ?? []) : null;
   const today = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
 </script>
@@ -54,41 +53,13 @@
   {/if}
 </section>
 
-<HomeWidgets />
-
-<div class="head">
-  <h2>Aplicações</h2>
-  <button type="button" on:click={() => activeRoute.set('apps')}>Ver e controlar <ArrowRight size={14} /></button>
-</div>
-{#if apps.length}
-  <div class="tiles">
-    {#each apps as app (app.key)}
-      {@const opens = app.url && app.state !== 'stopped'}
-      <svelte:element
-        this={opens ? 'a' : 'button'}
-        class="tile"
-        href={opens ? app.url : undefined}
-        target={opens ? '_blank' : undefined}
-        rel={opens ? 'noreferrer' : undefined}
-        type={opens ? undefined : 'button'}
-        role={opens ? 'link' : 'button'}
-        aria-label={`${app.name}, ${STATES[app.state].label}${app.update ? ', versão nova' : ''}`}
-        on:click={(e) => { if (!opens) { openAppPanel(app); return; } e.preventDefault(); openContainerApp(app, () => openAppPanel(app)); }}
-      >
-        <span class="icon vl-glass">
-          <SelfhIcon slug={app.icon} alt="" size={30} />
-          <span class="vl-dot vl-dot-{STATES[app.state].tone}"></span>
-        </span>
-        <span class="name" lang="en">{app.name}</span>
-      </svelte:element>
-    {/each}
-  </div>
-{:else if $installedApps.loading}
+<!-- [C23] Mesma grade customizável do computador: toque longo ou Editar. -->
+{#if $installedApps.loading && !apps.length}
   <Loading text="Carregando aplicações…" />
 {:else}
-  <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : 'Nenhum app com endereço para abrir. Instale o primeiro pela Loja.'}</p>
+  <HomeCanvas {apps} {hiddenApps} />
+  {#if !apps.length && $installedApps.error}<p class="muted">Docker indisponível: {$installedApps.error}</p>{/if}
 {/if}
-{#if $routes.data?.error}<p class="muted">Traefik indisponível, então os apps com domínio podem não aparecer: {$routes.data.error}</p>{/if}
 
 {#if $isAdmin}<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />{/if}
 

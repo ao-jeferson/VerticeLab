@@ -41,10 +41,10 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/alerts` | Get Alerts | Python |
 | POST | `/api/alerts/delete` | Delete Alerts | Python |
-| GET | `/api/alerts/history` | Get Alert History | Python |
-| PUT | `/api/alerts/mute` | Mute Alerts | Python |
-| GET | `/api/alerts/settings` | Get Alert Settings | Python |
-| PUT | `/api/alerts/settings` | Update Alert Settings | Python |
+| GET | `/api/alerts/history` | Get Alert History | Rust (paridade provada) |
+| PUT | `/api/alerts/mute` | Mute Alerts | Rust (paridade provada) |
+| GET | `/api/alerts/settings` | Get Alert Settings | Rust (paridade provada) |
+| PUT | `/api/alerts/settings` | Update Alert Settings | Rust (paridade provada) |
 
 ## app backups / cópias dos apps
 
@@ -278,7 +278,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/host/admin` | Host Admin State | Python |
 | GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (paridade provada) |
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Python (porte Rust aguardando paridade) |
-| GET | `/api/host/cleanup` | Host Cleanup Preview | Python |
+| GET | `/api/host/cleanup` | Host Cleanup Preview | Python (porte Rust aguardando paridade) |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |
 | GET | `/api/host/conferencias` | Host Checks | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
@@ -288,7 +288,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/host/docker/clean` | Host Docker Clean | Python |
 | PUT | `/api/host/hostname` | Host Set Hostname | Python |
 | GET | `/api/host/logs` | Host Logs | Python (porte Rust aguardando paridade) |
-| GET | `/api/host/logs-tamanho` | Host Logs Size | Python |
+| GET | `/api/host/logs-tamanho` | Host Logs Size | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/networks` | List Networks | Python (porte Rust aguardando paridade) |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Python |
 | GET | `/api/host/panel-update` | Panel Update State | Python |
@@ -359,11 +359,11 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/notifications/channels` | Notify Channels | Python |
-| PUT | `/api/notifications/channels/{channel}` | Notify Update | Python |
+| GET | `/api/notifications/channels` | Notify Channels | Rust (paridade provada) |
+| PUT | `/api/notifications/channels/{channel}` | Notify Update | Rust (paridade provada) |
 | GET | `/api/notifications/push/key` | Notify Push Key | Python |
 | POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python |
-| POST | `/api/notifications/test/{channel}` | Notify Test | Python |
+| POST | `/api/notifications/test/{channel}` | Notify Test | Python (porte Rust aguardando paridade) |
 
 ## OpenAPI schema / esquema OpenAPI
 
@@ -439,6 +439,17 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/system` | Get System Metrics | Rust (paridade provada) |
 | GET | `/api/system/sensors` | Get System Sensors | Rust (paridade provada) |
+
+## Tailscale host terminal / terminal de hosts Tailscale
+
+| Método | Rota | Resumo | Backend hoje |
+|---|---|---|---|
+| GET | `/api/tailscale/hosts` | Tailnet hosts / Hosts da tailnet | Rust (paridade provada) |
+| PUT | `/api/tailscale/hosts/{id}/ssh` | Configure host SSH / Configurar SSH do host | Rust (paridade provada) |
+| DELETE | `/api/tailscale/key` | Remove panel SSH key / Remover chave SSH do painel | Rust (paridade provada) |
+| PUT | `/api/tailscale/key` | Save panel SSH key / Guardar chave SSH do painel | Rust (paridade provada) |
+| POST | `/api/tailscale/key/generate` | Generate panel SSH key / Gerar chave SSH do painel | Rust (paridade provada) |
+| GET | `/api/tailscale/sessions` | Terminal sessions / Sessões do terminal | Rust (paridade provada) |
 
 ## to-do items / tarefas
 
