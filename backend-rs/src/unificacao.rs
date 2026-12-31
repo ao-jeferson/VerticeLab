@@ -28,6 +28,11 @@ fn montagens_em_uso(containers: &[Value]) -> Vec<String> {
     saida
 }
 
+/// Pastas de app que o plano confere: caminhos seguros, em ordem. Igual a roots do Python.
+pub fn raizes(containers: &[Value]) -> Vec<String> {
+    disco_pastas::pastas(containers).keys().filter(|p| caminho_seguro(p)).cloned().collect()
+}
+
 /// Igual a unify_plan: itens de pastas em outro disco, ou o erro quando /srv/stacks não existe.
 pub fn plano(containers: &[Value], dispositivos: &str) -> Value {
     let donos = disco_pastas::pastas(containers);

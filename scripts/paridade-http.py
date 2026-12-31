@@ -45,6 +45,8 @@ OBSERVADAS = [
     "/api/system",
     # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
     "/api/host/docker",
+    # Pastas e plano de unificação: depende de /srv/stacks e Docker do servidor; só relata até o CI provar.
+    "/api/host/storage",
     # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
     "/api/servidores",
     "/api/servidores/containers",

@@ -517,12 +517,24 @@ async fn host_services() -> Response {
     }
 }
 
-/// GET /api/host/storage: só a parte de pastas (folders). A parte unify ainda é do Python.
+/// GET /api/host/storage do Python: pastas (metadados) e plano de unificação.
+/// Docker indisponível vira 502 com a mesma mensagem do Python.
 async fn host_storage() -> Response {
-    match roda_no_host(host_storage::SCRIPT_METADADOS, &[]).await {
-        Ok(saida) => Json(json!({"folders": host_storage::metadados(&saida)})).into_response(),
-        Err((status, detalhe)) => err(status, detalhe),
-    }
+    let pastas = match roda_no_host(host_storage::SCRIPT_METADADOS, &[]).await {
+        Ok(saida) => host_storage::metadados(&saida),
+        Err((status, detalhe)) => return err(status, detalhe),
+    };
+    let containers = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let raizes = unificacao::raizes(containers.as_array().map(Vec::as_slice).unwrap_or(&[]));
+    let dispositivos = match roda_no_host(host_storage::SCRIPT_DISPOSITIVOS, &raizes).await {
+        Ok(saida) => saida,
+        Err((status, detalhe)) => return err(status, detalhe),
+    };
+    let lista = containers.as_array().cloned().unwrap_or_default();
+    Json(json!({"folders": pastas, "unify": unificacao::plano(&lista, &dispositivos)})).into_response()
 }
 
 /// Igual a GET /api/host/docker do Python: uso do Docker pelo socket, com a mesma leitura e o mesmo erro (502).

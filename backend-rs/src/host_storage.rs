@@ -4,6 +4,9 @@
 
 use serde_json::{json, Value};
 
+/// Igual a DEVICE_SCRIPT do Python: device de /srv/stacks e das pastas recebidas.
+pub const SCRIPT_DISPOSITIVOS: &str = "stat -c \"%d\t%n\" /srv/stacks \"$@\" 2>/dev/null; exit 0";
+
 /// Igual a META_SCRIPT do Python: uma linha por pasta de app em /srv/stacks.
 pub const SCRIPT_METADADOS: &str = r#"
 for d in /srv/stacks/*/; do
