@@ -12,6 +12,8 @@ família nova de rotas em Python.
 - Em Python só entra correção mínima do legado ainda vivo ou o apoio
   necessário à paridade da migração; funcionalidade nova, rota nova e
   família nova vão para o Rust.
+- Scripts de CI, paridade e geração de fixtures não são backend do
+  produto; a regra vale para o backend que atende o painel.
 - O fim da migração inclui, antes de o Rust virar o padrão: prova da
   atualização automática e da volta automática (rollback) no caminho
   real de deploy, com health conferido. Só depois dessa prova o Rust
