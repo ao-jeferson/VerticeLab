@@ -31,6 +31,8 @@ EXIGIDAS = [
     "/api/host/storage",
     "/api/host/tuning",
     "/api/host/arquivos-orfaos",
+    # [R11] Sessão: o Python e o Rust leem o mesmo sessions.json (login feito pelo harness).
+    "/api/auth/me",
     "/api/catalog",
     # [R10] Lista de backups: o CI cria dois arquivos de teste com tamanho e data fixos.
     "/api/backups",

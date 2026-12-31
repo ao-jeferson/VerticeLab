@@ -6,12 +6,20 @@
 
 use std::ffi::{CStr, CString};
 use std::io::{BufRead, Write};
-use std::os::unix::ffi::OsStrExt;
 
 use serde_json::{json, Value};
 
 /// Mesmo limite de `files_agent.py`.
 const MAX_ENTRADAS: usize = 2000;
+/// Tamanho de cada pedaço no download, como `CHUNK` do Python.
+const PEDACO: usize = 256 * 1024;
+
+/// O que sai depois da linha de cabeçalho: nada, bytes prontos, ou um arquivo a ser transmitido.
+enum Corpo {
+    Nada,
+    Bytes(Vec<u8>),
+    Arquivo { pasta: Pasta, tamanho: u64 },
+}
 
 /// Pasta montada no container. O teste de paridade aponta outra pasta pela variável de ambiente
 /// `VERTICELAB_AGENTE_MONTAGEM`, que o container nunca recebe.
@@ -111,6 +119,84 @@ fn abre_pasta(partes: &[String]) -> Result<Pasta, Erro> {
     Ok(atual)
 }
 
+/// Abre um arquivo comum para leitura: sem seguir link, sem travar em FIFO, e só se for regular.
+fn abre_arquivo(partes: &[String]) -> Result<(Pasta, libc::stat), Erro> {
+    let (ultimo, pais) = partes.split_last().ok_or_else(|| recusado("not_file"))?;
+    let pasta = abre_pasta(pais)?;
+    let nome = CString::new(ultimo.as_bytes()).map_err(|_| recusado("bad_name"))?;
+    // SAFETY: descritor da pasta válido; nome terminado em NUL.
+    let fd = unsafe {
+        libc::openat(
+            pasta.0,
+            nome.as_ptr(),
+            libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC,
+        )
+    };
+    if fd < 0 {
+        return Err(erro_do_sistema(ultimo_errno()));
+    }
+    let arquivo = Pasta(fd);
+    let mut info: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: fd aberto acima; info é uma estrutura de retorno válida.
+    if unsafe { libc::fstat(arquivo.0, &mut info) } != 0 {
+        return Err(erro_do_sistema(ultimo_errno()));
+    }
+    if (info.st_mode & libc::S_IFMT) != libc::S_IFREG {
+        return Err(recusado("not_file"));
+    }
+    Ok((arquivo, info))
+}
+
+/// Versão como o Python: mtime em nanossegundos, um traço e o tamanho.
+fn versao(info: &libc::stat) -> String {
+    let ns = info.st_mtime * 1_000_000_000 + info.st_mtime_nsec;
+    format!("{ns}-{}", info.st_size)
+}
+
+fn le_partes(req: &Value) -> Vec<String> {
+    req.get("parts")
+        .and_then(Value::as_array)
+        .map(|v| v.iter().filter_map(|p| p.as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
+}
+
+fn le_limite(req: &Value) -> u64 {
+    req.get("limit").and_then(Value::as_u64).unwrap_or(0)
+}
+
+fn le_arquivo(req: &Value) -> Result<(Value, Corpo), Erro> {
+    let (arquivo, info) = abre_arquivo(&le_partes(req))?;
+    let tamanho = info.st_size as u64;
+    let limite = le_limite(req);
+    if tamanho > limite {
+        return Err(recusado("too_big"));
+    }
+    let mut dados = vec![0u8; tamanho as usize];
+    let mut lidos = 0usize;
+    while lidos < dados.len() {
+        // SAFETY: o buffer tem espaço para o que falta; fd é o arquivo aberto.
+        let n = unsafe {
+            libc::read(arquivo.0, dados[lidos..].as_mut_ptr() as *mut libc::c_void, dados.len() - lidos)
+        };
+        if n < 0 {
+            return Err(erro_do_sistema(ultimo_errno()));
+        }
+        if n == 0 {
+            break;
+        }
+        lidos += n as usize;
+    }
+    dados.truncate(lidos);
+    let cabecalho = json!({"size": lidos, "mtime": info.st_mtime, "version": versao(&info)});
+    Ok((cabecalho, Corpo::Bytes(dados)))
+}
+
+fn baixa(req: &Value) -> Result<(Value, Corpo), Erro> {
+    let (arquivo, info) = abre_arquivo(&le_partes(req))?;
+    let tamanho = info.st_size as u64;
+    Ok((json!({"size": tamanho}), Corpo::Arquivo { pasta: arquivo, tamanho }))
+}
+
 fn tipo_do_modo(modo: u32) -> &'static str {
     match modo & libc::S_IFMT {
         libc::S_IFDIR => "dir",
@@ -183,27 +269,62 @@ fn lista(req: &Value) -> Result<Value, Erro> {
     Ok(json!({"entries": entradas, "truncated": truncado}))
 }
 
-fn responde(req: &Value) -> Value {
+fn responde(req: &Value) -> Result<(Value, Corpo), Erro> {
     let op = req.get("op").and_then(Value::as_str).unwrap_or("");
-    let resultado = match op {
-        "list" => lista(req),
+    match op {
+        "list" => lista(req).map(|v| (v, Corpo::Nada)),
+        "read" => le_arquivo(req),
+        "download" => baixa(req),
         _ => Err(recusado("unknown_op")),
-    };
-    match resultado {
-        Ok(v) => v,
-        Err(Erro { codigo, detalhe: Some(texto) }) => json!({"error": codigo, "detail": texto}),
-        Err(Erro { codigo, detalhe: None }) => json!({"error": codigo}),
+    }
+}
+
+fn erro_em_json(erro: Erro) -> Value {
+    match erro {
+        Erro { codigo, detalhe: Some(texto) } => json!({"error": codigo, "detail": texto}),
+        Erro { codigo, detalhe: None } => json!({"error": codigo}),
     }
 }
 
 fn main() {
     let mut linha = String::new();
     let _ = std::io::stdin().lock().read_line(&mut linha);
-    let resposta = match serde_json::from_str::<Value>(&linha) {
-        Ok(req) => responde(&req),
-        Err(_) => json!({"error": "failed"}),
-    };
     let mut saida = std::io::stdout().lock();
-    let _ = writeln!(saida, "{resposta}");
+    let resultado = match serde_json::from_str::<Value>(&linha) {
+        Ok(req) => responde(&req),
+        Err(_) => Err(recusado("failed")),
+    };
+    match resultado {
+        Ok((cabecalho, corpo)) => {
+            let _ = writeln!(saida, "{cabecalho}");
+            match corpo {
+                Corpo::Nada => {}
+                Corpo::Bytes(dados) => {
+                    let _ = saida.write_all(&dados);
+                }
+                Corpo::Arquivo { pasta, tamanho } => {
+                    // Lê o arquivo aberto em pedaços, até o tamanho anunciado no cabeçalho.
+                    let mut falta = tamanho;
+                    let mut pedaco = vec![0u8; PEDACO];
+                    while falta > 0 {
+                        let quer = falta.min(PEDACO as u64) as usize;
+                        // SAFETY: o buffer tem pelo menos `quer` bytes; fd é o arquivo aberto.
+                        let n = unsafe {
+                            libc::read(pasta.0, pedaco.as_mut_ptr() as *mut libc::c_void, quer)
+                        };
+                        if n <= 0 {
+                            break;
+                        }
+                        let n = n as usize;
+                        let _ = saida.write_all(&pedaco[..n]);
+                        falta -= n as u64;
+                    }
+                }
+            }
+        }
+        Err(erro) => {
+            let _ = writeln!(saida, "{}", erro_em_json(erro));
+        }
+    }
     let _ = saida.flush();
 }
