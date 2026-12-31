@@ -37,6 +37,9 @@ jobs:
             sleep 2
           done
           echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml --profile rust logs --tail 200; exit 1
+      - name: Testes de integração da listagem de Arquivos (auxiliar real)
+        run: |
+          cd backend-rs && cargo test arquivos_leitura -- --ignored
       - name: Health do Rust
         run: |
           curl -fs http://127.0.0.1:8100/api/health | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["backend"]=="rust", d; print("health ok:", d["backend"])'

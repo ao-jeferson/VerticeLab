@@ -102,3 +102,44 @@ mod tests {
         assert_eq!(monta_listagem(&cab, "/srv/stacks", &[]).unwrap()["truncated"], true);
     }
 }
+
+#[cfg(test)]
+mod docker_tests {
+    //! Precisam de um daemon Docker e da imagem do painel (container verticelab-ui). Rodam no CI com `--ignored`.
+    use super::*;
+
+    fn pasta_de_teste() -> std::path::PathBuf {
+        let base = std::env::temp_dir().join(format!("verticelab-arquivos-{:016x}", rand::random::<u64>()));
+        std::fs::create_dir_all(base.join("app")).unwrap();
+        std::fs::write(base.join("app/compose.yml"), "services: {}\n").unwrap();
+        std::fs::write(base.join("app/.env"), "SEGREDO=1\n").unwrap();
+        std::os::unix::fs::symlink("/etc", base.join("app/fora")).unwrap();
+        base
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn listagem_real_marca_protegido_e_recusa_link() {
+        let docker = Docker::connect_with_defaults().unwrap();
+        let imagem = auxiliar_host::imagem_do_painel(&docker).await.unwrap();
+        let base = pasta_de_teste();
+        let montagem = base.to_string_lossy().to_string();
+        let pedido = json!({ "op": "list", "parts": ["app"] });
+        let (cab, _) = auxiliar_host::troca_leitura(&docker, &imagem, &montagem, &pedido, Duration::from_secs(60))
+            .await
+            .unwrap();
+        let out = monta_listagem(&cab, "/srv/app", &[]).unwrap();
+        let achados: Vec<(String, bool)> = out["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| (e["name"].as_str().unwrap().to_string(), e["protected"].as_bool().unwrap()))
+            .collect();
+        assert!(achados.contains(&(".env".to_string(), true)));
+        assert!(achados.contains(&("compose.yml".to_string(), false)));
+        // Link não é seguido: o agente lista o link como entrada, nunca abre o destino.
+        let link = out["entries"].as_array().unwrap().iter().find(|e| e["name"] == "fora").unwrap();
+        assert_eq!(link["kind"], "link");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}
