@@ -2,7 +2,7 @@
 //! Módulo próprio: a rota GET .../options é da [R6], que reaproveita este arquivo.
 
 use regex::Regex;
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
