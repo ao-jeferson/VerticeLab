@@ -38,6 +38,23 @@ pub fn configura(pastas: &[(String, String, bool)], segundos: u64) -> Value {
     })
 }
 
+/// App a que o nome se refere: projeto do Compose ou container (igual a app_backup.resolve).
+pub fn resolve(nome: &str, containers: &[Value]) -> Option<String> {
+    let apps = crate::app_folders::by_app(containers);
+    if apps.contains_key(nome) {
+        return Some(nome.to_string());
+    }
+    for (app, membros) in &apps {
+        for c in membros {
+            let achou = c.get("Names").and_then(Value::as_array).map_or(false, |n| n.iter().any(|x| x.as_str() == Some(&format!("/{nome}"))));
+            if achou {
+                return Some(app.clone());
+            }
+        }
+    }
+    None
+}
+
 /// Lê a saída do script: {chave: {"size": int ou null, "free": bytes}}. Linha malformada é erro, como no Python.
 pub fn interpreta(saida: &str) -> Result<Map<String, Value>, String> {
     let mut achados = Map::new();

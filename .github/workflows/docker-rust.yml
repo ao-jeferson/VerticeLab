@@ -122,6 +122,13 @@ jobs:
             touch -d "2026-12-30 18:30:00 UTC" /var/lib/verticelab/backups/verticelab-2026-12-30.tar.gz
             ls -l /var/lib/verticelab/backups
           '
+          # App de teste: um projeto do Compose com uma pasta de tamanho fixo (tamanho do sizes e do detail).
+          sudo install -d /opt/vl-teste
+          sudo sh -c 'head -c 3000 /dev/zero > /opt/vl-teste/dados.bin && head -c 9000 /dev/zero > /opt/vl-teste/midia.bin'
+          docker pull busybox >/dev/null
+          docker run -d --name vl-teste-web --restart no \
+            --label com.docker.compose.project=vl-teste --label com.docker.compose.service=web \
+            -v /opt/vl-teste:/dados busybox sleep 1800
       - name: "Paridade HTTP: Python direto contra Rust na frente, rota a rota"
         env:
           VERTICELAB_PARIDADE_USUARIO: admin

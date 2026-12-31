@@ -30,6 +30,9 @@ EXIGIDAS = [
     "/api/catalog",
     # [R10] Lista de backups: o CI cria dois arquivos de teste com tamanho e data fixos.
     "/api/backups",
+    # [R10] Tamanho das pastas de um app de teste (contêiner vl-teste-web), e nome que não existe (404).
+    "/api/app-backups/apps/vl-teste/sizes",
+    "/api/app-backups/apps/naoexiste/sizes",
     "/api/disks/smart",
     "/api/host/volumes",
     "/api/shortcuts",
