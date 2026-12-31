@@ -2,6 +2,7 @@
 //! (chaves como "Names", "Labels", "Mounts"), que é o que app_folders lê.
 
 use bollard::container::ListContainersOptions;
+use serde_json::json;
 use bollard::Docker;
 use serde_json::Value;
 
@@ -52,7 +53,7 @@ pub async fn inseguros(docker: &Docker, containers: &[Value], app: &str) -> Resu
 }
 
 /// Coleta 3: snapshots do Kopia do app, pelo CLI no auxiliar. A senha vem de quem chama e só vai no ambiente.
-pub async fn snapshots(docker: &Docker, senha: &str, localizacao: &str, app: &str) -> Result<Vec<Value>, String> {
+pub async fn snapshots_do_app(docker: &Docker, senha: &str, localizacao: &str, app: &str) -> Result<Vec<Value>, String> {
     let nome = crate::detalhe_app::nome_do_repositorio(localizacao);
     let args = crate::kopia_lista::argumentos(app);
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -110,6 +111,73 @@ pub fn discos_do_destino(localizacao: &str) -> Result<std::collections::BTreeSet
     let mountinfo = std::fs::read_to_string("/proc/self/mountinfo").map_err(|e| e.to_string())?;
     let volumes = crate::rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"));
     Ok(crate::disco_do_backup::disks_of(localizacao, &volumes))
+}
+
+/// Monta o detalhe de um app com a coleta ao vivo, igual a app_backup.detail. Erro é (status, mensagem).
+/// A senha do repositório vem do estado (settings.password) e nunca sai na resposta nem nas mensagens.
+pub async fn detalhe(docker: &Docker, nome: &str) -> Result<Value, (u16, String)> {
+    let containers = contineres(docker).await.map_err(|_| (502, "Não foi possível falar com o Docker.".to_string()))?;
+    let app = crate::backup_sizes::resolve(nome, &containers)
+        .ok_or((404, format!("{nome} não tem containers neste servidor.")))?;
+    let estado = crate::backup_estado::carrega(&crate::backup_estado::caminho_padrao())
+        .map_err(|_| (409, "Não foi possível ler o estado dos backups.".to_string()))?;
+    let localizacao = estado["settings"]["location"].as_str().unwrap_or(crate::backup_estado::DEFAULT_LOCATION).to_string();
+    let senha = estado["settings"]["password"].as_str().unwrap_or("").to_string();
+
+    let base = crate::app_folders::folders(&app, &containers);
+    let escolhas = crate::backup_estado::pastas_escolhidas(&estado, &app);
+    let pastas = crate::detalhe_app::pastas_com_escolha(&base, &escolhas, &localizacao, crate::kopia_exec::CONFIG_DIR);
+    let incluidas: Vec<String> = pastas
+        .iter()
+        .filter(|f| f["included"].as_bool().unwrap_or(false))
+        .filter_map(|f| f["path"].as_str().map(str::to_string))
+        .collect();
+    let pausas: std::collections::BTreeSet<String> = crate::app_folders::to_pause(&app, &incluidas, &containers)
+        .iter()
+        .map(crate::app_folders::app_of)
+        .collect();
+
+    let inseguros = inseguros(docker, &containers, &app).await.map_err(|_| (502, "Não foi possível falar com o Docker.".to_string()))?;
+    let mut erro = String::new();
+    let mut snapshots = Vec::new();
+    if !senha.is_empty() {
+        match snapshots_do_app(docker, &senha, &localizacao, &app).await {
+            Ok(v) => snapshots = crate::detalhe_app::visiveis(&v),
+            Err(e) => erro = format!("Não foi possível ler os backups: {}.", e.replace(&senha, "•••")),
+        }
+    }
+
+    let volumes = {
+        let mountinfo = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
+        crate::rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))
+    };
+    let discos = crate::disco_do_backup::disks_of(&localizacao, &volumes);
+    let mesmo_disco = !discos.is_empty()
+        && incluidas.iter().any(|p| crate::disco_do_backup::disks_of(p, &volumes).iter().any(|d| discos.contains(d)));
+
+    let visao = crate::backup_estado::visao_do_app(&estado, &app);
+    let entrada = estado["apps"].get(&app).cloned().unwrap_or_else(|| json!({}));
+    let d = crate::detalhe_app::Detalhe {
+        app: &app,
+        pastas,
+        inseguros,
+        pausas,
+        snapshots,
+        erro,
+        localizacao: &localizacao,
+        versao: &versao(&app),
+        imagens: imagens(docker, &containers, &app).await.map_err(|_| (502, "Não foi possível falar com o Docker.".to_string()))?,
+        fixadas: crate::app_folders::pinned(&app, &containers),
+        restaurado: entrada.get("restored").cloned().unwrap_or(Value::Null),
+        midia_chaves: crate::backup_estado::chaves_de_midia(&estado, &app),
+        externo: crate::backup_estado::levar_externo(&estado, &app),
+        externo_em: entrada.get("midia_externo_em").and_then(Value::as_str).unwrap_or(""),
+        mesmo_disco,
+        frequencia: visao["frequency"].as_str().unwrap_or("off"),
+        ultimo: visao["last"].clone(),
+        ultimo_ok: visao["last_ok"].clone(),
+    };
+    Ok(crate::detalhe_app::monta(&d))
 }
 
 #[cfg(test)]

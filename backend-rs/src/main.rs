@@ -213,6 +213,7 @@ async fn main() {
         .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/backups", get(backups_list_view))
         .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
+        .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -484,6 +485,18 @@ async fn backups_list_view() -> Response {
 }
 
 /// Igual a GET /api/app-backups/apps/{name}/sizes do Python: tamanho de cada pasta do app, medido no auxiliar.
+/// GET /api/app-backups/apps/{name}: detalhe do app. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
+async fn backup_detail_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    match coleta_app::detalhe(&docker, &nome).await {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, msg)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), msg),
+    }
+}
+
 async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
     let docker = match docker::connect() {
         Ok(d) => d,
