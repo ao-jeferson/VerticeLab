@@ -108,6 +108,10 @@
     ],
     [
       "POST",
+      "/api/notifications/test/{}"
+    ],
+    [
+      "POST",
       "/api/publish"
     ],
     [

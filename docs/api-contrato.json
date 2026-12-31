@@ -11469,7 +11469,7 @@
     },
     "/api/notifications/test/{channel}": {
       "post": {
-        "description": "**English:** Creates or runs notifications. Backend today: Python.\n\n**Português:** Cria ou executa notificações. Backend hoje: Python.",
+        "description": "**English:** Creates or runs notifications. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa notificações. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "notify_test_api_notifications_test__channel__post",
         "parameters": [
           {
@@ -11517,7 +11517,7 @@
         "tags": [
           "notifications"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/openapi.json": {

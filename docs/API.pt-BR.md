@@ -363,7 +363,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | PUT | `/api/notifications/channels/{channel}` | Notify Update | Python (porte Rust aguardando paridade) |
 | GET | `/api/notifications/push/key` | Notify Push Key | Python |
 | POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python |
-| POST | `/api/notifications/test/{channel}` | Notify Test | Python |
+| POST | `/api/notifications/test/{channel}` | Notify Test | Python (porte Rust aguardando paridade) |
 
 ## OpenAPI schema / esquema OpenAPI
 

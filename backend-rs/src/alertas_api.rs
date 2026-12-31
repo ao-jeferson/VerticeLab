@@ -392,6 +392,36 @@ pub async fn atualiza_canal(
     Json(canais_publicos(&cfg)).into_response()
 }
 
+/// POST /api/notifications/test/{canal}: envio de teste, ignora "enabled", como notify.send_test.
+/// Só o ntfy é portado nesta fatia; os outros canais respondem 404 aqui e seguem no Python.
+pub async fn testa_canal(
+    State(st): State<AppState>,
+    Extension(user): Extension<SessionUser>,
+    Path(canal): Path<String>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    if !alertas_config::CANAIS.contains(&canal.as_str()) {
+        return err(StatusCode::BAD_REQUEST, "Falha no teste: Canal desconhecido.");
+    }
+    if canal != "ntfy" {
+        return err(StatusCode::NOT_FOUND, "Canal ainda não portado para o Rust.");
+    }
+    let texto = match le_opcional(&dados().join("notifications.json")) {
+        Ok(t) => t,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let cfg = match alertas_config::canais(texto.as_deref()) {
+        Ok(c) => c,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    match crate::notify::send_ntfy(&st.http, &cfg["ntfy"], "Teste de notificação do VerticeLab.").await {
+        Ok(()) => Json(json!({"status": "ok"})).into_response(),
+        Err(m) => err(StatusCode::BAD_REQUEST, format!("Falha no teste: {m}")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
