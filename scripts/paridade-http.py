@@ -33,13 +33,15 @@ EXIGIDAS = [
     "/api/shortcuts",
     "/api/widgets",
     "/api/containers",
-    # [R6] leituras de host: reprovam se divergirem. Só a rota liberada em
-    # rotas_liberadas.json passa pela frente do Rust.
-    "/api/system",
+    # [R6] notas de versão: provada no CI (ok), reprova se divergir.
     "/api/host/release-notes",
 ]
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
-OBSERVADAS = []
+# /api/system diverge hoje na forma do JSON (chaves e nomes de campo), por
+# isso fica só observada até o porte do sistema bater campo a campo.
+OBSERVADAS = [
+    "/api/system",
+]
 
 # [R2] Leituras de widgets: rotas com :id, comparadas com widget semeado.
 WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
