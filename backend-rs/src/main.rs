@@ -655,7 +655,7 @@ async fn app_gitops_read(State(st): State<AppState>, Path(name): Path<String>) -
     }
     let dir = clone_apps::caminho();
     let repo_ready = clone_apps::pronto(&dir);
-    let compose = clone_apps::compose_do_app(&dir, &name, "apps");
+    let compose = clone_apps::compose_do_app(&dir, &name, clone_apps::APPS_DIR);
     let app_exists = repo_ready && compose.is_some();
     let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
     let containers: Vec<Value> = match docker::connect() {
@@ -680,7 +680,7 @@ async fn app_gitops_read(State(st): State<AppState>, Path(name): Path<String>) -
     });
     // Commits: o erro do Git vem formatado como _run_git no Python.
     let (commits, commits_error) = if repo_ready {
-        match clone_apps::log_do_app(&dir, &name, "apps", 10) {
+        match clone_apps::log_do_app(&dir, &name, clone_apps::APPS_DIR, 10) {
             Ok(saida) => (commits_app::parse_commits(&saida), String::new()),
             Err(stderr) => (Vec::new(), clone_apps::formata_erro_git(&stderr)),
         }
@@ -711,7 +711,7 @@ async fn app_gitops_read(State(st): State<AppState>, Path(name): Path<String>) -
             "configured": !st.cfg.git.repo_url.is_empty(),
             "synced": repo_ready,
             "branch": st.cfg.git.branch,
-            "app_path": format!("apps/{name}"),
+            "app_path": format!("{}/{name}", clone_apps::APPS_DIR),
             "app_exists": app_exists,
             "last_commit": last_commit,
             "error": commits_error,
@@ -739,8 +739,8 @@ async fn app_protection_read(State(st): State<AppState>, Path(name): Path<String
     if !clone_apps::pronto(&dir) {
         return err(StatusCode::CONFLICT, "Repositório de apps ainda não configurado.");
     }
-    let trabalho = clone_apps::compose_do_app(&dir, &name, "apps");
-    let head = clone_apps::compose_do_head(&dir, &name, "apps");
+    let trabalho = clone_apps::compose_do_app(&dir, &name, clone_apps::APPS_DIR);
+    let head = clone_apps::compose_do_head(&dir, &name, clone_apps::APPS_DIR);
     let volumes = protecao_app::volumes_do_app_catalogo(&st.catalog, &name);
     // _container_exists do Python: qualquer falha conta como "não existe".
     let em_uso = match docker::connect() {
@@ -759,8 +759,8 @@ async fn app_route_read(State(st): State<AppState>, Path(name): Path<String>) ->
     if !clone_apps::pronto(&dir) {
         return err(StatusCode::CONFLICT, "Repositório de apps ainda não configurado.");
     }
-    let trabalho = clone_apps::compose_do_app(&dir, &name, "apps");
-    let head = clone_apps::compose_do_head(&dir, &name, "apps");
+    let trabalho = clone_apps::compose_do_app(&dir, &name, clone_apps::APPS_DIR);
+    let head = clone_apps::compose_do_head(&dir, &name, clone_apps::APPS_DIR);
     let volumes = protecao_app::volumes_do_app_catalogo(&st.catalog, &name);
     let em_uso = match docker::connect() {
         Ok(d) => d.inspect_container(&name, None).await.is_ok(),

@@ -33,11 +33,11 @@ jobs:
           set -eu
           d="${{ runner.temp }}/ci-apps"
           rm -rf "$d" "$d.git"
-          mkdir -p "$d/apps/meuapp"
+          mkdir -p "$d/App/meuapp"
           cd "$d"
           git init -q -b main
           git config user.name ci && git config user.email ci@example.invalid
-          printf '%s\n' 'services:' '  meuapp:' '    image: nginx:alpine' '    labels:' '      - traefik.enable=true' > apps/meuapp/docker-compose.yml
+          printf '%s\n' 'services:' '  meuapp:' '    image: nginx:alpine' '    labels:' '      - traefik.enable=true' > App/meuapp/docker-compose.yml
           git add -A && git commit -q -m "apps de teste"
           git clone -q --bare "$d" "$d.git"
           echo "VERTICELAB_CI_APPS=$d.git" >> "$GITHUB_ENV"

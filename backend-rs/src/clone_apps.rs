@@ -1,6 +1,8 @@
 //! Leitura do clone do Git de apps (o repositório GitOps), só leitura, como o Python lê em REPO_DIR.
 //! O caminho vem de VERTICELAB_CLONE_APPS. Este módulo não clona nem atualiza o repositório.
 
+/// Pasta do repositório GitOps com um diretório por app. Igual a APPS_DIR do Python (produção): "App", com maiúscula.
+pub const APPS_DIR: &str = "App";
 use std::path::{Path, PathBuf};
 
 /// Caminho do clone: VERTICELAB_CLONE_APPS, ou /tmp/verticelab-gitops (o mesmo padrão do Python).
@@ -68,21 +70,21 @@ mod testes {
     fn head_difere_da_arvore_de_trabalho() {
         let dir = std::env::temp_dir().join(format!("vl-clone-head-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("apps/meuapp")).unwrap();
+        std::fs::create_dir_all(dir.join(format!("{APPS_DIR}/") + "meuapp")).unwrap();
         let rodar = |args: &[&str]| {
             assert!(std::process::Command::new("git").arg("-C").arg(&dir).args(args).status().unwrap().success());
         };
         rodar(&["init", "-q", "-b", "main"]);
         rodar(&["config", "user.name", "ci"]);
         rodar(&["config", "user.email", "ci@example.invalid"]);
-        std::fs::write(dir.join("apps/meuapp/docker-compose.yml"), "services: {a: {}}\n").unwrap();
+        std::fs::write(dir.join(format!("{APPS_DIR}/") + "meuapp/docker-compose.yml"), "services: {a: {}}\n").unwrap();
         rodar(&["add", "-A"]);
         rodar(&["commit", "-q", "-m", "inicial"]);
         // Mudança não gravada na árvore de trabalho: o HEAD não pode mudar com ela.
-        std::fs::write(dir.join("apps/meuapp/docker-compose.yml"), "services: {b: {}}\n").unwrap();
-        assert_eq!(compose_do_head(&dir, "meuapp", "apps").as_deref(), Some("services: {a: {}}\n"));
-        assert_eq!(compose_do_app(&dir, "meuapp", "apps").as_deref(), Some("services: {b: {}}\n"));
-        assert_eq!(compose_do_head(&dir, "outro", "apps"), None);
+        std::fs::write(dir.join(format!("{APPS_DIR}/") + "meuapp/docker-compose.yml"), "services: {b: {}}\n").unwrap();
+        assert_eq!(compose_do_head(&dir, "meuapp", APPS_DIR).as_deref(), Some("services: {a: {}}\n"));
+        assert_eq!(compose_do_app(&dir, "meuapp", APPS_DIR).as_deref(), Some("services: {b: {}}\n"));
+        assert_eq!(compose_do_head(&dir, "outro", APPS_DIR), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -90,21 +92,21 @@ mod testes {
     fn log_do_app_le_so_a_pasta_do_app() {
         let dir = std::env::temp_dir().join(format!("vl-clone-log-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("apps/meuapp")).unwrap();
-        std::fs::create_dir_all(dir.join("apps/outro")).unwrap();
+        std::fs::create_dir_all(dir.join(format!("{APPS_DIR}/") + "meuapp")).unwrap();
+        std::fs::create_dir_all(dir.join(format!("{APPS_DIR}/") + "outro")).unwrap();
         let rodar = |args: &[&str]| {
             assert!(std::process::Command::new("git").arg("-C").arg(&dir).args(args).status().unwrap().success());
         };
         rodar(&["init", "-q", "-b", "main"]);
         rodar(&["config", "user.name", "ci"]);
         rodar(&["config", "user.email", "ci@example.invalid"]);
-        std::fs::write(dir.join("apps/meuapp/docker-compose.yml"), "a\n").unwrap();
+        std::fs::write(dir.join(format!("{APPS_DIR}/") + "meuapp/docker-compose.yml"), "a\n").unwrap();
         rodar(&["add", "-A"]);
         rodar(&["commit", "-q", "-m", "publicar meuapp"]);
-        std::fs::write(dir.join("apps/outro/docker-compose.yml"), "b\n").unwrap();
+        std::fs::write(dir.join(format!("{APPS_DIR}/") + "outro/docker-compose.yml"), "b\n").unwrap();
         rodar(&["add", "-A"]);
         rodar(&["commit", "-q", "-m", "publicar outro"]);
-        let saida = log_do_app(&dir, "meuapp", "apps", 10).unwrap();
+        let saida = log_do_app(&dir, "meuapp", APPS_DIR, 10).unwrap();
         let linhas: Vec<&str> = saida.lines().collect();
         assert_eq!(linhas.len(), 1);
         assert!(linhas[0].ends_with("|ci|publicar meuapp"));
@@ -117,11 +119,11 @@ mod testes {
         let _ = std::fs::remove_dir_all(&dir);
         assert!(!pronto(&dir));
         std::fs::create_dir_all(dir.join(".git")).unwrap();
-        std::fs::create_dir_all(dir.join("apps/meuapp")).unwrap();
-        std::fs::write(dir.join("apps/meuapp/docker-compose.yml"), "services: {}\n").unwrap();
+        std::fs::create_dir_all(dir.join(format!("{APPS_DIR}/") + "meuapp")).unwrap();
+        std::fs::write(dir.join(format!("{APPS_DIR}/") + "meuapp/docker-compose.yml"), "services: {}\n").unwrap();
         assert!(pronto(&dir));
-        assert_eq!(compose_do_app(&dir, "meuapp", "apps").as_deref(), Some("services: {}\n"));
-        assert_eq!(compose_do_app(&dir, "outro", "apps"), None);
+        assert_eq!(compose_do_app(&dir, "meuapp", APPS_DIR).as_deref(), Some("services: {}\n"));
+        assert_eq!(compose_do_app(&dir, "outro", APPS_DIR), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
