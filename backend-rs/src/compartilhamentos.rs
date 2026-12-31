@@ -122,3 +122,58 @@ mod tests {
         assert!(autentica(&lista, "fotos", "ana", "senha-teste-123", &["/opt/outra".into()], &[]).is_none());
     }
 }
+
+/// Escapa como html.escape(s) do Python (com aspas).
+pub fn escapa(texto: &str) -> String {
+    texto
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#x27;")
+}
+
+/// XML do PROPFIND, igual a dav_router do app/files_api.py. Não lê o cabeçalho Depth: como o Python, lista um nível.
+pub fn xml_propfind(name: &str, rest: &str, entradas: &[serde_json::Value], e_pasta: bool) -> String {
+    let resto = rest.trim_matches('/');
+    let base = format!("/dav/{name}/{}", if resto.is_empty() { String::new() } else { format!("{resto}/") });
+    let colecao = "<D:resourcetype><D:collection/></D:resourcetype>";
+    let arquivo = "<D:resourcetype/>";
+    let mut linhas = vec![format!(
+        "<D:response><D:href>{}</D:href><D:propstat><D:prop><D:displayname>{}</D:displayname>{}</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>",
+        escapa(&base),
+        escapa(name),
+        if e_pasta { colecao } else { arquivo },
+    )];
+    for e in entradas {
+        let nome = e["name"].as_str().unwrap_or("");
+        let pasta = e["kind"].as_str() == Some("dir");
+        let href = format!("{base}{}{}", crate::arquivos_leitura::quota_nome(nome), if pasta { "/" } else { "" });
+        linhas.push(format!(
+            "<D:response><D:href>{}</D:href><D:propstat><D:prop><D:displayname>{}</D:displayname><D:getcontentlength>{}</D:getcontentlength>{}</D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>",
+            escapa(&href),
+            escapa(nome),
+            e["size"],
+            if pasta { colecao } else { arquivo },
+        ));
+    }
+    format!("<?xml version=\"1.0\" encoding=\"utf-8\"?><D:multistatus xmlns:D=\"DAV:\">{}</D:multistatus>", linhas.concat())
+}
+
+#[cfg(test)]
+mod xml_tests {
+    use super::*;
+    use serde_json::json;
+
+    // Saída do app/files_api.py para o mesmo caso (gerada com o mesmo código Python).
+    const FIXTURE: &str = "<?xml version=\"1.0\" encoding=\"utf-8\"?><D:multistatus xmlns:D=\"DAV:\"><D:response><D:href>/dav/fotos/ano 2026/</D:href><D:propstat><D:prop><D:displayname>fotos</D:displayname><D:resourcetype><D:collection/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response><D:response><D:href>/dav/fotos/ano 2026/a%26b.jpg</D:href><D:propstat><D:prop><D:displayname>a&amp;b.jpg</D:displayname><D:getcontentlength>12</D:getcontentlength><D:resourcetype/></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response><D:response><D:href>/dav/fotos/ano 2026/Pasta%20%3Cx%3E/</D:href><D:propstat><D:prop><D:displayname>Pasta &lt;x&gt;</D:displayname><D:getcontentlength>0</D:getcontentlength><D:resourcetype><D:collection/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>";
+
+    #[test]
+    fn xml_bate_com_o_python() {
+        let entradas = vec![
+            json!({"name": "a&b.jpg", "kind": "file", "size": 12}),
+            json!({"name": "Pasta <x>", "kind": "dir", "size": 0}),
+        ];
+        assert_eq!(xml_propfind("fotos", "ano 2026", &entradas, true), FIXTURE);
+    }
+}
