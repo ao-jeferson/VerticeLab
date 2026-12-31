@@ -1,0 +1,27 @@
+[
+  {
+    "entrada": "services:\n  meuapp:\n    image: x\n    environment:\n      A: ${SENHA?obrigatoria}\n      B: ${PORTA:-80}\n      C: $USUARIO\n",
+    "esperado": {
+      "SENHA": true,
+      "USUARIO": false
+    }
+  },
+  {
+    "entrada": "services:\n  meuapp:\n    image: x\n    command: echo $$HOME ${VAZIA-x} ${NADA:+y}\n",
+    "esperado": {}
+  },
+  {
+    "entrada": "services:\n  meuapp:\n    image: x\n    labels:\n      - \"nome=${NOME}\"\n      - \"nome2=${NOME:?falta}\"\n",
+    "esperado": {
+      "NOME": true
+    }
+  },
+  {
+    "entrada": "services: {}\n",
+    "esperado": {}
+  },
+  {
+    "entrada": "services:\n  meuapp:\n    image: x\n",
+    "esperado": {}
+  }
+]

@@ -15,6 +15,7 @@ mod authelia;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
+mod compose_variaveis;
 mod protecao_app;
 mod commits_app;
 mod recursos_app;
