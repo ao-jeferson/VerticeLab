@@ -22,6 +22,47 @@ pub const MIN_PASSWORD_LEN: usize = 8;
 const DEFAULT_USER: &str = "jef";
 const LOCK_WINDOW: Duration = Duration::from_secs(300);
 const LOCK_MAX_FAILURES: usize = 5;
+/// Mesmos prazos de arquivo_travado em app/auth.py.
+const LOCK_TIMEOUT: Duration = Duration::from_secs(5);
+const LOCK_STALE: Duration = Duration::from_secs(30);
+
+/// Trava entre processos: cria `<arquivo>.lock` em exclusivo, igual a arquivo_travado do Python.
+/// Trava velha (processo morto) é removida; quem não consegue em LOCK_TIMEOUT recebe erro.
+struct Trava(PathBuf);
+
+impl Trava {
+    fn pega(caminho: &Path) -> Result<Trava, String> {
+        let nome = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let trava = caminho.with_file_name(format!("{nome}.lock"));
+        if let Some(dir) = caminho.parent() {
+            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+        let inicio = Instant::now();
+        loop {
+            match fs::OpenOptions::new().write(true).create_new(true).open(&trava) {
+                Ok(_) => return Ok(Trava(trava)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let idade = fs::metadata(&trava).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+                    if idade.is_some_and(|i| i > LOCK_STALE) {
+                        let _ = fs::remove_file(&trava);
+                        continue;
+                    }
+                    if inicio.elapsed() > LOCK_TIMEOUT {
+                        return Err(format!("arquivo travado: {nome}"));
+                    }
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+    }
+}
+
+impl Drop for Trava {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
 
 /// Mesmo padrão de app/auth.py: sem papel gravado, vale administrador.
 fn default_role() -> String {
@@ -221,12 +262,38 @@ impl Auth {
     }
 
     fn store_authelia_hash(&self, username: &str, password: &str) {
+        let hash = authelia_scrypt_hash(password);
+        // Edita só o campo deste usuário, no JSON inteiro: campos que o Python gravou (totp_pending etc.) ficam.
+        let _ = self.edita_store(|raiz| {
+            let usuario = raiz.get_mut("users").and_then(|u| u.get_mut(username)).and_then(|u| u.as_object_mut());
+            if let Some(usuario) = usuario {
+                usuario.insert("authelia_hash".into(), serde_json::Value::String(hash));
+            }
+        });
+    }
+
+    /// Lê o auth.json como JSON puro, aplica a edição e regrava de forma atômica, sob trava entre processos.
+    /// Não passa por UserRecord: nenhum campo desconhecido se perde.
+    fn edita_store(&self, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
         let _g = self.write_lock.lock().unwrap();
-        let mut store = self.read_store();
-        if let Some(user) = store.users.get_mut(username) {
-            user.authelia_hash = Some(authelia_scrypt_hash(password));
-            let _ = self.write_store(&store);
+        let _trava = Trava::pega(&self.path)?;
+        let mut raiz: serde_json::Value = fs::read_to_string(&self.path)
+            .ok()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_else(|| serde_json::json!({ "users": {} }));
+        edita(&mut raiz);
+        if let Some(dir) = self.path.parent() {
+            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
+        let tmp = self.path.with_extension("tmp");
+        let json = serde_json::to_string_pretty(&raiz).map_err(|e| e.to_string())?;
+        fs::write(&tmp, json).map_err(|e| e.to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600));
+        }
+        fs::rename(&tmp, &self.path).map_err(|e| e.to_string())
     }
 
     /// Sessão compartilhada com o Python: o Rust só lê o arquivo de sessões (o Python é o único que grava).
@@ -408,6 +475,71 @@ mod sso_tests {
         assert_eq!(session_username(&path, "token-expirado"), None);
         assert_eq!(session_username(&path, "outro"), None);
         assert_eq!(session_username(&path, ""), None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod edicao_preserva_json {
+    use super::*;
+
+    fn pasta_temporaria(nome: &str) -> PathBuf {
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("vl-auth-{nome}-{nanos}"));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// Registro com campos que o Rust não conhece (gravados pelo Python): precisam sobreviver à regravação.
+    #[test]
+    fn regravacao_do_hash_preserva_o_json_inteiro() {
+        let dir = pasta_temporaria("preserva");
+        let caminho = dir.join("auth.json");
+        let senha = "senha-falsa-1";
+        let original = serde_json::json!({
+            "users": {
+                "ana": {
+                    "password": hash_password(senha),
+                    "must_change_password": false,
+                    "role": "user",
+                    "created_at": 1700000000,
+                    "totp_pending": {"secret": "JBSWY3DPEHPK3PXP", "criado_em": 1700000000},
+                    "campo_do_python": [1, 2, 3]
+                }
+            },
+            "versao_do_arquivo": 7
+        });
+        fs::write(&caminho, serde_json::to_string_pretty(&original).unwrap()).unwrap();
+
+        let auth = Auth::new(caminho.clone(), dir.join("sessions.json"));
+        assert!(auth.check_credentials("ana", senha).is_some());
+
+        let depois: serde_json::Value = serde_json::from_str(&fs::read_to_string(&caminho).unwrap()).unwrap();
+        assert!(depois["users"]["ana"]["authelia_hash"].as_str().unwrap().starts_with("$scrypt$ln=14"));
+        assert_eq!(depois["users"]["ana"]["totp_pending"], original["users"]["ana"]["totp_pending"]);
+        assert_eq!(depois["users"]["ana"]["campo_do_python"], serde_json::json!([1, 2, 3]));
+        assert_eq!(depois["versao_do_arquivo"], 7);
+        assert_eq!(depois["users"]["ana"]["password"], original["users"]["ana"]["password"]);
+        assert!(!dir.join("auth.json.lock").exists(), "trava não foi liberada");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Com a trava de outro processo ativa, a regravação não passa por cima: falha em vez de sobrescrever.
+    #[test]
+    fn trava_de_outro_processo_impede_a_regravacao() {
+        let dir = pasta_temporaria("trava");
+        let caminho = dir.join("auth.json");
+        let original = serde_json::json!({"users": {"ana": {"password": hash_password("senha-falsa-1")}}});
+        fs::write(&caminho, serde_json::to_string(&original).unwrap()).unwrap();
+        fs::write(dir.join("auth.json.lock"), b"").unwrap();
+
+        let auth = Auth::new(caminho.clone(), dir.join("sessions.json"));
+        let resultado = auth.edita_store(|raiz| {
+            raiz["users"]["ana"]["authelia_hash"] = serde_json::json!("x");
+        });
+        assert!(resultado.is_err());
+        let depois: serde_json::Value = serde_json::from_str(&fs::read_to_string(&caminho).unwrap()).unwrap();
+        assert_eq!(depois, original);
         let _ = fs::remove_dir_all(&dir);
     }
 }

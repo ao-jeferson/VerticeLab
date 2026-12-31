@@ -70,10 +70,11 @@ def _read_store() -> dict:
 
 def _write_store(store: dict) -> None:
     AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = AUTH_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(store, indent=2), encoding="utf-8")
-    os.chmod(tmp, 0o600)
-    tmp.replace(AUTH_FILE)
+    with arquivo_travado(AUTH_FILE):
+        tmp = AUTH_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(store, indent=2), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        tmp.replace(AUTH_FILE)
 
 
 def ensure_auth_store() -> None:
