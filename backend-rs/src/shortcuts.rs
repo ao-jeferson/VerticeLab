@@ -108,6 +108,17 @@ fn remove_at(file: &std::path::Path, id: &str) -> Result<Option<String>, String>
     Ok(Some(found.name))
 }
 
+/// Linha "atalho" do histórico de atividades, como app/api/inicio.py. Falha não derruba a ação.
+fn registra_atividade(detalhe: &str) {
+    if let Err(e) = crate::historico_atividade::registra(&data_dir(), "atalho", detalhe) {
+        eprintln!("[historico] não gravou atalho: {e}");
+    }
+}
+
+fn data_dir() -> PathBuf {
+    PathBuf::from(std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into()))
+}
+
 fn forbidden() -> Response {
     err(StatusCode::FORBIDDEN, "Só administradores alteram isto.")
 }
@@ -128,7 +139,10 @@ pub async fn create(
         return forbidden();
     }
     match add_at(&file(), &req.name, &req.url) {
-        Ok(item) => Json(item).into_response(),
+        Ok(item) => {
+            registra_atividade(&format!("{} criado por {}", item.name, user.username));
+            Json(item).into_response()
+        }
         Err((status, m)) => err(status, m),
     }
 }
@@ -142,7 +156,10 @@ pub async fn delete(
         return forbidden();
     }
     match remove_at(&file(), &item_id) {
-        Ok(Some(name)) => Json(json!({"message": format!("Atalho {name} removido.")})).into_response(),
+        Ok(Some(name)) => {
+            registra_atividade(&format!("{name} removido por {}", user.username));
+            Json(json!({"message": format!("Atalho {name} removido.")})).into_response()
+        }
         Ok(None) => err(StatusCode::NOT_FOUND, "Este atalho já foi removido."),
         Err(m) => err(StatusCode::INTERNAL_SERVER_ERROR, m),
     }

@@ -1,7 +1,8 @@
-// Como abrir um container/app a partir do painel [C6].
-// auto: no navegador abre o app em nova aba; na PWA instalada abre o
-// detalhe no painel, para o app externo não sequestrar a janela do painel.
-export const OPEN_MODES = ['auto', 'panel', 'tab', 'system', 'ask'];
+// Como abrir um container/app a partir do painel [C6][C21].
+// auto: abre o app em nova aba também na PWA instalada [C21]. Quem salvou
+// uma preferência explícita diferente de automático continua mandando:
+// painel, aba, janela, sistema ou perguntar valem nos dois contextos.
+export const OPEN_MODES = ['auto', 'panel', 'tab', 'window', 'system', 'ask'];
 
 export function normalizeOpenMode(mode) {
   return OPEN_MODES.includes(mode) ? mode : 'auto';
@@ -9,7 +10,9 @@ export function normalizeOpenMode(mode) {
 
 export function resolveOpenAction(mode, standalone = false) {
   const m = normalizeOpenMode(mode);
-  if (m === 'auto') return standalone ? 'panel' : 'tab';
+  // [C21] Automático é nova aba no navegador e na PWA; `standalone` fica
+  // na assinatura para quem chama não mudar.
+  if (m === 'auto') return 'tab';
   return m;
 }
 
@@ -34,6 +37,15 @@ export function performOpen({ url, name = '', mode = 'auto', standalone = false,
     (navigate ?? ((u) => { globalThis.location.href = u; }))(url);
     return 'system';
   }
-  (openWindow ?? ((u, t, f) => globalThis.open(u, t, f)))(url, '_blank', 'noreferrer');
+  const open = openWindow ?? ((u, t, f) => globalThis.open(u, t, f));
+  if (action === 'window') {
+    // Janela/pop-up onde o navegador permite; se ele bloquear (celular/PWA),
+    // cai para a nova aba em vez de não abrir nada.
+    const popup = open(url, '_blank', 'noreferrer,popup,width=1100,height=800');
+    if (popup) return 'window';
+    open(url, '_blank', 'noreferrer');
+    return 'tab';
+  }
+  open(url, '_blank', 'noreferrer');
   return 'tab';
 }

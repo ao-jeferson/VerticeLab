@@ -2,15 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { containerMenuItems } from './container-menu.js';
 
-test('[C20] menu tem detalhes e ocultar quando a tela permite esconder', () => {
-  assert.deepEqual(containerMenuItems({ canToggleHidden: true }).map((i) => i.id), ['details', 'toggle-hidden']);
-  assert.equal(containerMenuItems({ canToggleHidden: true })[1].labelKey, 'grid.hideContainer');
+test('[C21] app que abre: nova aba, painel/detalhes, copiar endereço e janela', () => {
+  const items = containerMenuItems({ canOpen: true, hasAddress: true, canToggleHidden: true });
+  assert.deepEqual(items.map((i) => i.id), ['open-tab', 'details', 'copy-address', 'open-window', 'toggle-hidden']);
+  assert.equal(items[0].labelKey, 'grid.openNewTab');
+  assert.equal(items[1].labelKey, 'grid.openPanelDetails');
+  assert.equal(items[3].labelKey, 'grid.openWindow');
 });
 
-test('[C20] container escondido oferece mostrar', () => {
+test('[C21] parado com endereço: painel/detalhes e copiar, sem abrir', () => {
+  assert.deepEqual(containerMenuItems({ hasAddress: true }).map((i) => i.id), ['details', 'copy-address']);
+});
+
+test('[C20] container escondido oferece mostrar; sem endereço, só detalhes', () => {
   assert.equal(containerMenuItems({ hidden: true, canToggleHidden: true })[1].labelKey, 'grid.showContainer');
-});
-
-test('[C20] sem permissão de esconder, só detalhes', () => {
   assert.deepEqual(containerMenuItems().map((i) => i.id), ['details']);
 });
