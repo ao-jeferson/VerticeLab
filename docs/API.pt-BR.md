@@ -278,7 +278,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/host/admin` | Host Admin State | Python |
 | GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (paridade provada) |
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Python (porte Rust aguardando paridade) |
-| GET | `/api/host/cleanup` | Host Cleanup Preview | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/cleanup` | Host Cleanup Preview | Rust (paridade provada) |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |
 | GET | `/api/host/conferencias` | Host Checks | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
@@ -288,7 +288,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/host/docker/clean` | Host Docker Clean | Python |
 | PUT | `/api/host/hostname` | Host Set Hostname | Python |
 | GET | `/api/host/logs` | Host Logs | Python (porte Rust aguardando paridade) |
-| GET | `/api/host/logs-tamanho` | Host Logs Size | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/logs-tamanho` | Host Logs Size | Rust (paridade provada) |
 | GET | `/api/host/networks` | List Networks | Python (porte Rust aguardando paridade) |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Python |
 | GET | `/api/host/panel-update` | Panel Update State | Python |

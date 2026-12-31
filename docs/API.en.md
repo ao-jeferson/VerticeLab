@@ -278,7 +278,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/host/admin` | Host Admin State | Python |
 | GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (parity proven) |
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Python (Rust port pending parity) |
-| GET | `/api/host/cleanup` | Host Cleanup Preview | Python (Rust port pending parity) |
+| GET | `/api/host/cleanup` | Host Cleanup Preview | Rust (parity proven) |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |
 | GET | `/api/host/conferencias` | Host Checks | Python (Rust port pending parity) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
@@ -288,7 +288,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/host/docker/clean` | Host Docker Clean | Python |
 | PUT | `/api/host/hostname` | Host Set Hostname | Python |
 | GET | `/api/host/logs` | Host Logs | Python (Rust port pending parity) |
-| GET | `/api/host/logs-tamanho` | Host Logs Size | Python (Rust port pending parity) |
+| GET | `/api/host/logs-tamanho` | Host Logs Size | Rust (parity proven) |
 | GET | `/api/host/networks` | List Networks | Python (Rust port pending parity) |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Python |
 | GET | `/api/host/panel-update` | Panel Update State | Python |

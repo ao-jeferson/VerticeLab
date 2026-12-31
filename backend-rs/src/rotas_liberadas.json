@@ -324,6 +324,14 @@
     [
       "PUT",
       "/api/widgets/{}/tasks"
+    ],
+    [
+      "GET",
+      "/api/host/logs-tamanho"
+    ],
+    [
+      "GET",
+      "/api/host/cleanup"
     ]
   ],
   "pendentes": [
@@ -478,14 +486,6 @@
     [
       "POST",
       "/api/notifications/test/{}"
-    ],
-    [
-      "GET",
-      "/api/host/logs-tamanho"
-    ],
-    [
-      "GET",
-      "/api/host/cleanup"
     ],
     [
       "POST",
