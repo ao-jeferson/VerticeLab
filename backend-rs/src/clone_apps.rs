@@ -48,7 +48,21 @@ pub fn log_do_app(dir: &Path, app: &str, apps_dir: &str, limite: usize) -> Resul
     if !saida.status.success() {
         return Err(String::from_utf8_lossy(&saida.stderr).to_string());
     }
-    Ok(String::from_utf8_lossy(&saida.stdout).trim().to_string())
+    // A data sai como o Python no CI: UTC com "Z", não com "+00:00" (o Git de uma imagem escreve de um jeito, o da outra, de outro).
+    let texto = String::from_utf8_lossy(&saida.stdout);
+    let normalizada: Vec<String> = texto
+        .lines()
+        .map(|l| {
+            let mut partes: Vec<&str> = l.splitn(4, '|').collect();
+            if partes.len() == 4 && partes[1].ends_with("+00:00") {
+                let data = format!("{}Z", &partes[1][..partes[1].len() - 6]);
+                partes[1] = &data;
+                return partes.join("|");
+            }
+            l.to_string()
+        })
+        .collect();
+    return Ok(normalizada.join("\n"));
 }
 
 /// Conteúdo do docker-compose.yml de um app no clone, ou None se faltar.

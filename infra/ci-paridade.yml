@@ -19,6 +19,8 @@ services:
       VERTICELAB_HOST_INFRA: /ci-infra
       GIT_REPO_URL: file:///ci-apps
       VERTICELAB_CLONE_APPS: /ci-clone
+      # Mesmo domínio vazio que o Python recebe do compose (DOMAIN: ${DOMAIN:-}).
+      DOMAIN: ""
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: "*"
