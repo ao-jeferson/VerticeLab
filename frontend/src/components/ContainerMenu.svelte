@@ -1,21 +1,37 @@
 <script>
-  // [C20] Menu de três pontos do container/app: Detalhes e controles e
-  // Ocultar/Mostrar container (persistência/chip/desfazer são do [C16], na tela dona).
-  import { Eye, EyeOff, MoreVertical, SlidersHorizontal } from 'lucide-svelte';
+  // [C20][C21] Menu de três pontos do container/app: abrir em nova aba,
+  // abrir no painel/detalhes, copiar endereço, abrir como janela/pop-up e
+  // Ocultar/Mostrar (persistência/chip/desfazer são do [C16], na tela dona).
+  import { Check, Copy, ExternalLink, Eye, EyeOff, MoreVertical, PictureInPicture2, SlidersHorizontal } from 'lucide-svelte';
   import { containerMenuItems } from '../lib/container-menu.js';
+  import { copyText } from '../lib/clipboard.js';
   import { t } from '../lib/i18n.js';
   export let name;
   export let hidden = false;
+  export let url = '';
+  export let canOpen = false;
   export let onDetails = null;
   export let onToggleHidden = null;
+  export let onOpenTab = null;
+  export let onOpenWindow = null;
   let open = false;
+  let copied = false;
   let root;
-  $: items = containerMenuItems({ hidden, canToggleHidden: !!onToggleHidden });
-  function choose(id) {
+  $: items = containerMenuItems({ hidden, canToggleHidden: !!onToggleHidden, canOpen: canOpen && !!url, hasAddress: !!url });
+  async function choose(id) {
+    if (id === 'copy-address') {
+      copied = await copyText(url);
+      // Mantém o menu aberto um instante para mostrar que copiou.
+      setTimeout(() => { open = false; copied = false; }, 900);
+      return;
+    }
     open = false;
     if (id === 'details') onDetails?.();
     if (id === 'toggle-hidden') onToggleHidden?.();
+    if (id === 'open-tab') onOpenTab?.();
+    if (id === 'open-window') onOpenWindow?.();
   }
+  const ICONS = { 'open-tab': ExternalLink, details: SlidersHorizontal, 'open-window': PictureInPicture2 };
 </script>
 
 <span class="menu-wrap" bind:this={root}>
@@ -26,9 +42,10 @@
     <span class="menu vl-overlay" role="menu" aria-label={`${$t('grid.menuOf')} ${name}`}>
       {#each items as item (item.id)}
         <button type="button" role="menuitem" on:click|stopPropagation={() => choose(item.id)}>
-          {#if item.id === 'details'}<SlidersHorizontal size={15} />
-          {:else if hidden}<Eye size={15} />{:else}<EyeOff size={15} />{/if}
-          {$t(item.labelKey)}
+          {#if item.id === 'copy-address'}{#if copied}<Check size={15} />{:else}<Copy size={15} />{/if}
+          {:else if item.id === 'toggle-hidden'}{#if hidden}<Eye size={15} />{:else}<EyeOff size={15} />{/if}
+          {:else}<svelte:component this={ICONS[item.id]} size={15} />{/if}
+          {item.id === 'copy-address' && copied ? $t('grid.copiedAddress') : $t(item.labelKey)}
         </button>
       {/each}
     </span>
@@ -44,7 +61,7 @@
   .more:hover, .more:focus-visible { background: var(--vl-surface-hover); color: var(--vl-text); }
   .more:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: -2px; }
   :global(.mobile-shell) .more { width: 44px; height: 44px; }
-  .menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 60; display: flex; flex-direction: column; min-width: 210px; padding: 6px; border-radius: 12px; }
+  .menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 60; display: flex; flex-direction: column; min-width: 230px; padding: 6px; border-radius: 12px; }
   .menu button { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--vl-text); font: inherit; font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer; }
   .menu button:hover, .menu button:focus-visible { background: var(--vl-surface-hover); }
   :global(.mobile-shell) .menu button { min-height: 44px; }
