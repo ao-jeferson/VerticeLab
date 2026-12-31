@@ -1,0 +1,13 @@
+# Usado só pelo job de paridade do CI (docker-rust.yml). Não entra no uso normal do projeto.
+# Monta um infra/.env falso no lugar do real, para a leitura do painel ser provada sem o servidor.
+services:
+  verticelab-ui:
+    environment:
+      VERTICELAB_HOST_INFRA: /ci-infra
+    volumes:
+      - ./ci-infra:/ci-infra:ro
+  verticelab-rust:
+    environment:
+      VERTICELAB_HOST_INFRA: /ci-infra
+    volumes:
+      - ./ci-infra:/ci-infra:ro
