@@ -245,6 +245,8 @@ services:
       # Só o CI liga: deixa o harness comparar rota pendente pelo Rust.
       VERTICELAB_PARIDADE: ${VERTICELAB_PARIDADE:-}
       DOMAIN: ${DOMAIN:-}
+      # Só texto: a pasta da instalação, para proteger o que a listagem não pode mostrar (como o Python).
+      VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA:-}
       # Mesmo caminho do host que o Python lê (mountinfo do PID 1 em /api/host/volumes).
       HOST_PROC: /host/proc
     volumes:

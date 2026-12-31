@@ -19,6 +19,27 @@ pub fn partes_do_caminho(alvo: &str) -> Vec<String> {
     alvo.split('/').filter(|p| !p.is_empty()).skip(1).map(String::from).collect()
 }
 
+/// Pastas protegidas da instalação, como host_files._protected_dirs: a pasta de VERTICELAB_HOST_INFRA,
+/// a menos que ela seja um lugar comum de dados (então só a própria pasta de infra vale).
+pub fn pastas_da_instalacao(infra: &str) -> Vec<String> {
+    if infra.is_empty() {
+        return Vec::new();
+    }
+    let trimmed = infra.trim_end_matches('/');
+    let install = match trimmed.rfind('/') {
+        Some(0) | None => "/".to_string(),
+        Some(i) => trimmed[..i].to_string(),
+    };
+    let mut comuns: Vec<&str> = vec!["/"];
+    comuns.extend(files_rules::BASES.iter().copied());
+    comuns.push("/srv/stacks");
+    if comuns.contains(&install.as_str()) {
+        vec![trimmed.to_string()]
+    } else {
+        vec![install]
+    }
+}
+
 /// Converte a resposta de `list` do agente no que o painel recebe. Erro do agente vira Err com o código.
 /// Igual a host_files.list_dir: marca protegidos e ordena pastas primeiro, depois nome sem diferenciar maiúsculas.
 pub fn monta_listagem(cabecalho: &Value, alvo: &str, extra_dirs: &[String]) -> Result<Value, String> {
@@ -240,6 +261,13 @@ pub async fn le_texto(docker: &Docker, imagem: &str, alvo: &str) -> Result<Value
 #[cfg(test)]
 mod regras_de_resposta {
     use super::*;
+
+    #[test]
+    fn pasta_da_instalacao_segue_o_python() {
+        assert!(pastas_da_instalacao("").is_empty());
+        assert_eq!(pastas_da_instalacao("/srv/stacks/verticelab/infra"), vec!["/srv/stacks/verticelab".to_string()]);
+        assert_eq!(pastas_da_instalacao("/srv/infra"), vec!["/srv/infra".to_string()]);
+    }
 
     #[test]
     fn texto_so_com_tamanho_certo_utf8_e_sem_nul() {

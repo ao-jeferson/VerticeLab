@@ -883,7 +883,8 @@ struct FilesPathQuery {
 async fn files_list(Query(q): Query<FilesPathQuery>) -> Response {
     let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
     let raizes = arquivos_leitura::raizes(&dir);
-    let alvo = match files_rules::allowed(&q.path, &raizes, &[], false) {
+    let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
+    let alvo = match files_rules::allowed(&q.path, &raizes, &extra, false) {
         Ok(a) => a,
         Err(erro) => {
             let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
@@ -893,7 +894,7 @@ async fn files_list(Query(q): Query<FilesPathQuery>) -> Response {
     };
     let resultado = match docker::connect() {
         Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
-            Ok(imagem) => arquivos_leitura::lista(&d, &imagem, &alvo, &[]).await,
+            Ok(imagem) => arquivos_leitura::lista(&d, &imagem, &alvo, &extra).await,
             Err(e) => Err(e),
         },
         Err(e) => Err(e),
