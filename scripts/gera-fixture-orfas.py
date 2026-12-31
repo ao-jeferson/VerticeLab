@@ -430,3 +430,33 @@ with open(destino_dns, "w", encoding="utf-8") as f:
     json.dump({"casos": dns_saida}, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"fixture gravada: {destino_dns}")
+
+
+# --- Túnel: motivo de recusa a partir das linhas de log do cloudflared (infra_apply._TUNNEL_LOGS) ---
+# Um token de teste aparece nas linhas de propósito: a saída do parser não pode conter o token.
+
+import infra_apply as _ia  # noqa: E402
+
+_TOKEN_TUNEL_FALSO = "eyJ0ZXN0ZSI6InRva2VuLWNpLWZhbHNvIn0"
+TUNEL_CASOS = [
+    {"nome": "recusa de token por último", "logs": f"starting tunnel\nUnauthorized: token is not valid {_TOKEN_TUNEL_FALSO}\n"},
+    {"nome": "falha de rede depois de recusa", "logs": "Unauthorized\nedge discovery: error dialing\n"},
+    {"nome": "só rede", "logs": "Could not lookup srv record\nfailed to dial 1.2.3.4\n"},
+    {"nome": "sem motivo conhecido", "logs": "Registered tunnel connection\n"},
+    {"nome": "sem log", "logs": ""},
+]
+
+
+def _motivo(logs):
+    achados = [m.lastgroup for m in _ia._TUNNEL_LOGS.finditer(logs)]
+    return achados[-1] if achados else "connecting"
+
+
+tunel_saida = [{**c, "resultado": _motivo(c["logs"])} for c in TUNEL_CASOS]
+for c in tunel_saida:
+    assert _TOKEN_TUNEL_FALSO not in json.dumps(c["resultado"]), "token no resultado"
+destino_tunel = os.path.join(RAIZ, "tests", "fixtures", "tunel_motivo_casos.json")
+with open(destino_tunel, "w", encoding="utf-8") as f:
+    json.dump({"casos": tunel_saida}, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_tunel}")

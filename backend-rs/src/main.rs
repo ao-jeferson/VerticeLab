@@ -69,6 +69,7 @@ mod host_rede;
 mod cloudflare_status;
 mod setup_config_leitura;
 mod dns_status;
+mod tunel_motivo;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;
