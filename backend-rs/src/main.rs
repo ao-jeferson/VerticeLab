@@ -58,6 +58,7 @@ mod komodo_servidores;
 mod komodo_visao;
 mod komodo_rotas;
 mod infra_env;
+mod host_storage;
 use host_servicos as rotas_host_servicos;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
