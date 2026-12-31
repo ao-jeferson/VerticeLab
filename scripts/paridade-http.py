@@ -121,10 +121,10 @@ def prova(cabecalhos, resposta_headers, caminho):
 
 
 class Cliente:
-    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None):
-        """Corpo cru (imagem) com o tipo dele; devolve (status, texto) como pede()."""
+    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream"):
+        """Corpo cru (imagem ou JSON quebrado) com o tipo dado; devolve (status, texto) como pede()."""
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
-        req.add_header("Content-Type", "application/octet-stream")
+        req.add_header("Content-Type", tipo)
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
@@ -542,6 +542,26 @@ def confere_diagrama(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_json_invalido(python, rust):
+    """JSON que não se lê numa rota do Rust: o Rust repassa ao Python, e o 422 sai igual.
+
+    Não exige o cabeçalho de prova: quem respondeu foi o Python, de propósito. Nada é gravado.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    antes = json.loads(python.pede("/api/todos")[1])["todos"]
+    ruim = b'{"items": '
+    diffs = []
+    py = python.pede_bruto("/api/widgets/x/span", "PUT", ruim, tipo="application/json")
+    rs = rust.pede_bruto("/api/widgets/x/span", "PUT", ruim, cab, tipo="application/json")
+    if not mesmo_json(py, rs):
+        diffs.append(f"json inválido {py} != {rs}")
+    if py[0] != 422:
+        diffs.append(f"Python não recusou com 422: {py[0]}")
+    if json.loads(python.pede("/api/todos")[1])["todos"] != antes:
+        diffs.append("estado mudou com JSON inválido")
+    return not diffs, "; ".join(diffs)
+
+
 def confere_layout_inicio(python, rust):
     """PUT /api/home-layout: estado final (GET pelo Python), erro de nome, 401 sem sessão.
 
@@ -775,6 +795,10 @@ def main():
     falhou = falhou or not igual
     igual, detalhe = confere_papel_de_parede(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/wallpapers (imagem real, erro e sem sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_json_invalido(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita JSON inválido (repassado ao Python, 422 igual, nada gravado)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     igual, detalhe = confere_diagrama(python, rust)
