@@ -4,7 +4,7 @@
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
-**Versão atual:** [v4.15.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.0)
+**Versão atual:** [v4.15.1](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.1)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
@@ -31,6 +31,17 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.15.1
+
+Versão atual: [v4.15.1](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.1). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.15.1](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.1).
+
+- **Transparência/vidro obedecendo à sua escolha [C14]:** o shell opaco cobria o papel de parede, então painel translúcido ficava sobre fundo sólido da mesma cor e o vidro não aparecia. Agora o shell é transparente, o desfoque vale para o papel de parede e o slider de Transparência anda no sentido certo (5–65%, padrão operacional quase sólido).
+- **Containers acessórios fora da lista principal [C15]:** banco/cache/fila de outro app (Postgres e companhia) não é mais app principal. A classificação é por evidência e nunca esconde quem tem domínio próprio; o chip "Acessórios (N)" revela, com selo "Acessório de X". Diagnóstico e alertas intactos.
+- **Esconder containers manualmente [C16]:** esconder/mostrar em cada card de Apps e em cada linha de containers da Operação, persistido, com chip "Escondidos (N)", desfazer imediato e busca revelando.
+- **Collapse e expandir nas listas longas de todo o sistema [C17]:** containers por host na Operação, grupo Sem grupo em Apps, GitOps, catálogo da Loja, Arquivos, Visão Geral, listas de Configurações, Histórico e categorias de notificações — contador visível recolhida, estado lembrado, busca reabre e alerta força aberta.
+
+Atualize pela tela Configurações > Servidor, como nas versões anteriores. Confira o vidro e os chips de acessórios/escondidos no painel real depois de atualizar.
 
 ## Novidades na 4.15.0
 

@@ -2,6 +2,31 @@
 
 ## Não lançado
 
+## v4.15.1 — 31/12/2026
+
+Release agrupada das correções notadas no uso diário ([C14]–[C17]).
+
+### Correções
+- **[C14] Transparência/vidro obedecendo:** o shell opaco cobria o papel de
+  parede e o vidro não aparecia; shell transparente, desfoque no papel de
+  parede e slider de Transparência no sentido certo (5–65%, padrão quase
+  sólido).
+- **[C15] Containers acessórios fora da lista principal:** banco/cache/fila
+  de outro app classificado por evidência, nunca escondendo quem tem domínio
+  próprio; chip "Acessórios (N)" revela, selo "Acessório de X", diagnóstico
+  e alertas intactos.
+- **[C16] Esconder containers manualmente:** esconder/mostrar em Apps e na
+  Operação, persistido, chip "Escondidos (N)", desfazer imediato e busca
+  revelando.
+- **[C17] Collapse e expandir nas listas longas** de todo o sistema:
+  Operação, Apps, GitOps, Loja, Arquivos, Visão Geral, Configurações,
+  Histórico e notificações, com contador, estado lembrado, busca reabrindo
+  e alerta forçando aberta.
+
+### Antes de atualizar
+- Atualize pela tela Configurações > Servidor, como nas versões anteriores.
+- Confira o vidro e os chips de acessórios/escondidos no painel real.
+
 ## v4.15.0 — 30/12/2026
 
 Release agrupada das correções e melhorias notadas no uso diário
