@@ -4,7 +4,7 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-**Current version:** [v4.15.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.0)
+**Current version:** [v4.15.1](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.1)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
@@ -31,6 +31,17 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.15.1
+
+Current version: [v4.15.1](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.1). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.15.1 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.1).
+
+- **Glass/transparency obeying your choice [C14]:** the opaque shell was covering the wallpaper, so translucent panels sat on a solid background of the same colour and the glass never showed. The shell is transparent now, the blur applies to the wallpaper, and the Transparency slider runs the right way (5–65%, near-solid operational default).
+- **Accessory containers out of the main list [C15]:** another app's database/cache/queue (Postgres and friends) is no longer a main app. Classification is by evidence and never hides anything with its own domain; an "Accessories (N)" chip reveals them, with an "Accessory of X" badge. Diagnosis and alerts stay intact.
+- **Hide containers manually [C16]:** hide/show on each Apps card and each Operation container row, persisted, with a "Hidden (N)" chip, immediate undo, and search revealing hidden items.
+- **Collapse/expand on long lists everywhere [C17]:** Operation containers by host, the ungrouped Apps group, GitOps, Store catalog, Files, Overview, Settings lists, History and notification categories — counter visible while collapsed, state remembered, search reopens, and alerts force open.
+
+Update from Settings > Server, as in previous versions. Check the glass effect and the accessory/hidden chips on your real panel after updating.
 
 ## What's new in 4.15.0
 
