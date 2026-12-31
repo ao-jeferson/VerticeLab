@@ -6891,7 +6891,7 @@
     },
     "/api/credentials": {
       "get": {
-        "description": "**English:** Reads credentials. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê credenciais. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads credentials. Backend today: Rust (parity proven).\n\n**Português:** Lê credenciais. Backend hoje: Rust (paridade provada).",
         "operationId": "credentials_list_api_credentials_get",
         "responses": {
           "200": {
@@ -6918,7 +6918,7 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/credentials/{name}": {
