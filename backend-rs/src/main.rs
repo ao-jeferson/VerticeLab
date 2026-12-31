@@ -64,6 +64,7 @@ mod host_tuning;
 mod host_restos;
 mod host_restos_leitura;
 mod host_conferencias;
+mod host_certificados;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;

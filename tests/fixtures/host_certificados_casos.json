@@ -1,0 +1,59 @@
+{
+  "casos": [
+    {
+      "nome": "dois certificados, um a vencer",
+      "acme": {
+        "letsencrypt": {
+          "Certificates": [
+            {
+              "domain": {
+                "main": "painel.exemplo.test",
+                "sans": [
+                  "www.exemplo.test"
+                ]
+              },
+              "certificate": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUJjVENDQVJpZ0F3SUJBZ0lVZS9CMnJKUloxOVVlMHhxUzdaSGo3TzNna3Bnd0NnWUlLb1pJemowRUF3SXcKSGpFY01Cb0dBMVVFQXd3VGNHRnBibVZzTG1WNFpXMXdiRzh1ZEdWemREQWVGdzB5TmpFeU1ERXdNREF3TURCYQpGdzB5TnpBek1ERXdNREF3TURCYU1CNHhIREFhQmdOVkJBTU1FM0JoYVc1bGJDNWxlR1Z0Y0d4dkxuUmxjM1F3CldUQVRCZ2NxaGtqT1BRSUJCZ2dxaGtqT1BRTUJCd05DQUFUNG44Vk56MU1CMTc2WE1WSEdqMVFtUUc0ZHBQVG4KZXdEdlQ2akFoSFlLam9PdDdmSFBBRzlLa0NoZGNUenFyVjIyYytGZUdFbStFay9nK2ZHVUtmQkhvelF3TWpBdwpCZ05WSFJFRUtUQW5naE53WVdsdVpXd3VaWGhsYlhCc2J5NTBaWE4wZ2hCM2QzY3VaWGhsYlhCc2J5NTBaWE4wCk1Bb0dDQ3FHU000OUJBTUNBMGNBTUVRQ0lEM3FFR3pRaXB6VUFGcjBrdGJGZ3lBaUFUbVZEUm9BUkxsSTRGNUsKVUt5ekFpQmt2MURSVW1xR1hEUWhGTStIVWxRYUdQdmhKT1J1UDZSMnJRWHVUSXZnclE9PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
+            },
+            {
+              "domain": {
+                "main": "app.exemplo.test",
+                "sans": []
+              },
+              "certificate": "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUJWakNCL2FBREFnRUNBaFFtcUxXQUQwZEtBQzZUTkRsQzZ1eHExSzM0MERBS0JnZ3Foa2pPUFFRREFqQWIKTVJrd0Z3WURWUVFEREJCaGNIQXVaWGhsYlhCc2J5NTBaWE4wTUI0WERUSTJNVEF5TWpBd01EQXdNRm9YRFRJMwpNREV5TURBd01EQXdNRm93R3pFWk1CY0dBMVVFQXd3UVlYQndMbVY0Wlcxd2JHOHVkR1Z6ZERCWk1CTUdCeXFHClNNNDlBZ0VHQ0NxR1NNNDlBd0VIQTBJQUJDRjk0RlFlQ1hDOXArVnlVcmF6NEcyd3FDVXNoS1pDM2tXTkF0TDIKR2xZZDNlR1hBVjdJdDVwcmZlSFFkWHBNNVQvTjRCMUJyRDhLTGRTaWxmT2Q2WVNqSHpBZE1Cc0dBMVVkRVFRVQpNQktDRUdGd2NDNWxlR1Z0Y0d4dkxuUmxjM1F3Q2dZSUtvWkl6ajBFQXdJRFNBQXdSUUlnYXFqQ2xzY3o3bzFtCjF0YzVXZys5TkgyK3k1QlRMSWdrNGI3Y1E4ck5DT1VDSVFDMGdESmtPWHpkMDV3Q3RBbEh5S1o4T2JVQmU3bW4KQWhuUjRPVzZxZVM0WkE9PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
+            }
+          ]
+        }
+      },
+      "agora": "2027-01-01T00:00:00+00:00",
+      "resultado": {
+        "arquivo": true,
+        "itens": [
+          {
+            "dominios": [
+              "app.exemplo.test"
+            ],
+            "valido_ate": "2027-01-20T00:00:00+00:00",
+            "dias_restantes": 19
+          },
+          {
+            "dominios": [
+              "painel.exemplo.test",
+              "www.exemplo.test"
+            ],
+            "valido_ate": "2027-03-01T00:00:00+00:00",
+            "dias_restantes": 59
+          }
+        ]
+      }
+    },
+    {
+      "nome": "sem arquivo",
+      "acme": null,
+      "agora": "2027-01-01T00:00:00+00:00",
+      "resultado": {
+        "arquivo": false,
+        "itens": []
+      }
+    }
+  ]
+}

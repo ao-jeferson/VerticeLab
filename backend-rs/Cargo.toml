@@ -28,6 +28,7 @@ aes-gcm = "0.10"
 hkdf = "0.12"
 rumqttc = "0.24"
 rusqlite = { version = "0.32", features = ["bundled"] }
+x509-parser = { version = "0.16", default-features = false }
 
 [dev-dependencies]
 hex = "0.4"

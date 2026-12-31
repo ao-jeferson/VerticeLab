@@ -209,3 +209,80 @@ with open(destino_conf, "w", encoding="utf-8") as f:
     json.dump({"casos": conf_saida}, f, ensure_ascii=False, indent=2)
     f.write("\n")
 print(f"fixture gravada: {destino_conf}")
+
+
+# --- Certificados do Traefik (parte de certificados de GET /api/host/certificados-portas) ---
+# Certificados gerados na hora, em memória. A chave privada nunca é gravada: só o PEM público vai para a fixture.
+
+import base64 as _b64  # noqa: E402
+import datetime as _dt  # noqa: E402
+import tempfile as _tmp  # noqa: E402
+
+import host_certs  # noqa: E402
+from cryptography import x509 as _x509  # noqa: E402
+from cryptography.hazmat.primitives import hashes as _hashes, serialization as _ser  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric import ec as _ec  # noqa: E402
+from cryptography.x509.oid import NameOID as _NameOID  # noqa: E402
+
+
+def _gera_pem(nome: str, sans: list[str], fim: _dt.datetime) -> str:
+    chave = _ec.generate_private_key(_ec.SECP256R1())
+    nome_x = _x509.Name([_x509.NameAttribute(_NameOID.COMMON_NAME, nome)])
+    cert = (
+        _x509.CertificateBuilder()
+        .subject_name(nome_x).issuer_name(nome_x).public_key(chave.public_key())
+        .serial_number(_x509.random_serial_number())
+        .not_valid_before(fim - _dt.timedelta(days=90))
+        .not_valid_after(fim)
+        .add_extension(_x509.SubjectAlternativeName([_x509.DNSName(s) for s in sans]), critical=False)
+        .sign(chave, _hashes.SHA256())
+    )
+    return cert.public_bytes(_ser.Encoding.PEM).decode()
+
+
+AGORA = _dt.datetime(2027, 1, 1, tzinfo=_dt.timezone.utc)
+CERTS_CASOS = [
+    {
+        "nome": "dois certificados, um a vencer",
+        "resolvedores": {
+            "letsencrypt": [
+                {"main": "painel.exemplo.test", "sans": ["www.exemplo.test"], "fim": _dt.datetime(2027, 3, 1, tzinfo=_dt.timezone.utc)},
+                {"main": "app.exemplo.test", "sans": [], "fim": _dt.datetime(2027, 1, 20, tzinfo=_dt.timezone.utc)},
+            ]
+        },
+    },
+    {"nome": "sem arquivo", "resolvedores": None},
+]
+
+
+def _acme_de(caso):
+    if caso["resolvedores"] is None:
+        return None
+    dados = {}
+    for resolvedor, itens in caso["resolvedores"].items():
+        certs = []
+        for it in itens:
+            pem = _gera_pem(it["main"], [it["main"], *it["sans"]], it["fim"])
+            certs.append({"domain": {"main": it["main"], "sans": it["sans"]},
+                          "certificate": _b64.b64encode(pem.encode()).decode()})
+        dados[resolvedor] = {"Certificates": certs}
+    return dados
+
+
+certs_saida = []
+for caso in CERTS_CASOS:
+    acme = _acme_de(caso)
+    with _tmp.TemporaryDirectory() as tmp:
+        if acme is not None:
+            pasta = os.path.join(tmp, "traefik", "letsencrypt")
+            os.makedirs(pasta)
+            with open(os.path.join(pasta, "acme.json"), "w", encoding="utf-8") as f:
+                json.dump(acme, f)
+        os.environ["VERTICELAB_HOST_INFRA"] = tmp
+        resultado = host_certs.certificados(AGORA)
+    certs_saida.append({"nome": caso["nome"], "acme": acme, "agora": AGORA.isoformat(), "resultado": resultado})
+destino_certs = os.path.join(RAIZ, "tests", "fixtures", "host_certificados_casos.json")
+with open(destino_certs, "w", encoding="utf-8") as f:
+    json.dump({"casos": certs_saida}, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print(f"fixture gravada: {destino_certs}")
