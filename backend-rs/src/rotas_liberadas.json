@@ -418,6 +418,10 @@
     [
       "GET",
       "/.well-known/verticelab"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/usage"
     ]
   ],
   "soNoRust": [

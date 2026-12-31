@@ -98,7 +98,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
 | GET | `/api/apps/{name}/options` | App Install Options | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
-| GET | `/api/apps/{name}/usage` | App Usage | Python |
+| GET | `/api/apps/{name}/usage` | App Usage | Python (porte Rust aguardando paridade) |
 | GET | `/api/apps/{name}/versions` | App Versions | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 

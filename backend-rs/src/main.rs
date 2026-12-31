@@ -286,6 +286,7 @@ async fn main() {
         .route("/api/apps/:nome/options", get(app_options_rota))
         .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
         .route("/api/apps/:nome/address", get(app_address_rota))
+        .route("/api/apps/:nome/usage", get(app_usage_rota))
         .route("/.well-known/verticelab", get(alcance_de_boot_rota))
         .route("/api/apps", get(apps_lista_rota))
         .route("/api/host/networks", get(host_networks_rota))
@@ -1112,6 +1113,22 @@ async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension
 /// GET /.well-known/verticelab: prova de que um domínio chega a este servidor. Sem login e sem cache.
 async fn alcance_de_boot_rota() -> Response {
     ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(app_endereco_rota::prova_de_alcance())).into_response()
+}
+
+/// GET /api/apps/{nome}/usage: CPU, memória e rede de cada container do app, pelo socket do Docker. Ver app_uso.rs.
+/// Nome com regra do CONTAINER_NAME_RE do Python; erro do Docker vira 502 "Docker indisponível".
+async fn app_usage_rota(Path(nome): Path<String>) -> Response {
+    let valido = !nome.is_empty()
+        && nome.len() <= 127
+        && nome.as_bytes()[0].is_ascii_alphanumeric()
+        && nome.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    match app_uso::usage_pelo_socket(&nome).await {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
 }
 
 /// GET /api/apps/{nome}/address (admin): testa o endereço do app no domínio. Ver app_endereco_rota.rs.
