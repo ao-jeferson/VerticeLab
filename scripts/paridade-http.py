@@ -121,7 +121,7 @@ def prova(cabecalhos, resposta_headers, caminho):
 
 
 class Cliente:
-    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream"):
+    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream", exige_prova=True):
         """Corpo cru (imagem ou JSON quebrado) com o tipo dado; devolve (status, texto) como pede()."""
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
         req.add_header("Content-Type", tipo)
@@ -129,10 +129,12 @@ class Cliente:
             req.add_header(nome, valor)
         try:
             with self.abridor.open(req, timeout=30) as resp:
-                prova(cabecalhos, resp.headers, caminho)
+                if exige_prova:
+                    prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            prova(cabecalhos, e.headers, caminho)
+            if exige_prova:
+                prova(cabecalhos, e.headers, caminho)
             return e.code, e.read().decode("utf-8", "replace")
 
     def __init__(self, base):
@@ -150,10 +152,12 @@ class Cliente:
             req.add_header(nome, valor)
         try:
             with self.abridor.open(req, timeout=30) as resp:
-                prova(cabecalhos, resp.headers, caminho)
+                if exige_prova:
+                    prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            prova(cabecalhos, e.headers, caminho)
+            if exige_prova:
+                prova(cabecalhos, e.headers, caminho)
             return e.code, e.read().decode("utf-8", "replace")
 
 
@@ -552,7 +556,8 @@ def confere_json_invalido(python, rust):
     ruim = b'{"items": '
     diffs = []
     py = python.pede_bruto("/api/widgets/x/span", "PUT", ruim, tipo="application/json")
-    rs = rust.pede_bruto("/api/widgets/x/span", "PUT", ruim, cab, tipo="application/json")
+    # Quem responde aqui é o Python (repasse), então não se exige a prova do Rust.
+    rs = rust.pede_bruto("/api/widgets/x/span", "PUT", ruim, cab, tipo="application/json", exige_prova=False)
     if not mesmo_json(py, rs):
         diffs.append(f"json inválido {py} != {rs}")
     if py[0] != 422:
