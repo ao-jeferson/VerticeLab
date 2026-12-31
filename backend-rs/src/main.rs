@@ -52,6 +52,7 @@ mod rates;
 mod publish;
 mod shortcuts;
 mod alertas_api;
+mod resumo_semanal;
 mod system;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
