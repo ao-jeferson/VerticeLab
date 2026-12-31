@@ -1,13 +1,13 @@
 //! Tarefas abertas de um projeto do Vikunja, para o widget do Início.
 //!
-//! Porta de app/vikunja.py. O token vem de quem chama (o módulo de credenciais ainda é
-//! Python). Guarda por 5 minutos; o navegador nunca fala com o Vikunja.
+//! Porta de app/vikunja.py. O token vem de quem chama, lido de Chaves e credenciais.
+//! Guarda por 5 minutos; o navegador nunca fala com o Vikunja.
 
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const FRESH: Duration = Duration::from_secs(5 * 60);
 const MAX_CACHED: usize = 50;
@@ -23,6 +23,12 @@ pub struct Task {
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct TaskList {
     pub tasks: Vec<Task>,
+    /// Quando as tarefas foram lidas (epoch), como o Python devolve.
+    pub at: f64,
+}
+
+fn now() -> f64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
 
 #[derive(Debug)]
@@ -97,15 +103,18 @@ pub fn to_view(base: &str, raw: &[Value]) -> TaskList {
             }
         })
         .collect();
-    TaskList { tasks }
+    TaskList { tasks, at: now() }
 }
 
 /// Tarefas abertas do projeto, com cache de 5 minutos. O token é obrigatório.
 pub async fn tasks(url: &str, token: Option<&str>) -> Result<TaskList, VikunjaError> {
     let (base, project) = parse_project(url)?;
     if let Some(hit) = cache_get(url) {
-        return Ok(hit);
+        if hit.1 {
+            return Ok(hit.0);
+        }
     }
+    let stale = cache_get(url).map(|(view, _)| view);
     let token = token
         .map(str::trim)
         .filter(|t| !t.is_empty())
@@ -115,13 +124,17 @@ pub async fn tasks(url: &str, token: Option<&str>) -> Result<TaskList, VikunjaEr
         .timeout(Duration::from_secs(8))
         .build()
         .map_err(|_| unreachable())?;
-    let resp = client
+    let resp = match client
         .get(format!("{base}/api/v1/projects/{project}/tasks"))
         .query(&[("filter", "done = false"), ("per_page", "10")])
         .bearer_auth(token)
         .send()
         .await
-        .map_err(|_| unreachable())?;
+    {
+        Ok(resp) => resp,
+        // Sem resposta, a última leitura serve, como no Python.
+        Err(_) => return stale.ok_or_else(unreachable),
+    };
     match resp.status().as_u16() {
         401 | 403 => {
             return Err(VikunjaError("O Vikunja recusou o token. Confira o vikunja_token em Chaves e credenciais.".into()))
@@ -129,21 +142,23 @@ pub async fn tasks(url: &str, token: Option<&str>) -> Result<TaskList, VikunjaEr
         404 => return Err(VikunjaError("Projeto não encontrado no Vikunja.".into())),
         _ => {}
     }
-    let raw: Vec<Value> = resp
-        .error_for_status()
-        .map_err(|_| unreachable())?
-        .json()
-        .await
-        .map_err(|_| unreachable())?;
+    let raw: Vec<Value> = match resp.error_for_status() {
+        Ok(ok) => match ok.json().await {
+            Ok(raw) => raw,
+            Err(_) => return stale.ok_or_else(unreachable),
+        },
+        Err(_) => return stale.ok_or_else(unreachable),
+    };
     let view = to_view(&base, &raw);
     cache_put(url, view.clone());
     Ok(view)
 }
 
-fn cache_get(url: &str) -> Option<TaskList> {
+/// (visão, ainda fresca?) — a visão velha serve de reserva sem rede.
+fn cache_get(url: &str) -> Option<(TaskList, bool)> {
     let guard = CACHE.lock().unwrap();
     let hit = guard.as_ref()?.get(url)?;
-    (hit.at.elapsed() < FRESH).then(|| hit.view.clone())
+    Some((hit.view.clone(), hit.at.elapsed() < FRESH))
 }
 
 fn cache_put(url: &str, view: TaskList) {

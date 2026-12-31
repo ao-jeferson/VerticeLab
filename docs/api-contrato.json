@@ -13094,16 +13094,15 @@
     },
     "/api/widgets/places": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_places_api_widgets_places_get",
         "parameters": [
           {
             "in": "query",
             "name": "q",
-            "required": true,
+            "required": false,
             "schema": {
-              "maxLength": 100,
-              "minLength": 2,
+              "default": "",
               "title": "Q",
               "type": "string"
             }
@@ -13144,7 +13143,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}": {
@@ -13202,7 +13201,7 @@
     },
     "/api/widgets/{widget_id}/calendar": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê widgets. Backend hoje: Python (porte Rust aguardando paridade).\n\nO endereço do calendário vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço do calendário vem do widget salvo, não da requisição.",
         "operationId": "widgets_calendar_api_widgets__widget_id__calendar_get",
         "parameters": [
           {
@@ -13250,12 +13249,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/feed": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê widgets. Backend hoje: Python (porte Rust aguardando paridade).\n\nO endereço vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço vem do widget salvo, não da requisição.",
         "operationId": "widgets_feed_api_widgets__widget_id__feed_get",
         "parameters": [
           {
@@ -13303,12 +13302,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/github": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nO repositório vem do widget salvo. O token, se houver, fica no servidor.",
+        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO repositório vem do widget salvo. O token, se houver, fica no servidor.",
         "operationId": "widgets_github_api_widgets__widget_id__github_get",
         "parameters": [
           {
@@ -13356,7 +13355,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/height": {
@@ -13424,7 +13423,7 @@
     },
     "/api/widgets/{widget_id}/minecraft": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê widgets. Backend hoje: Python (porte Rust aguardando paridade).\n\nO endereço vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço vem do widget salvo, não da requisição.",
         "operationId": "widgets_minecraft_api_widgets__widget_id__minecraft_get",
         "parameters": [
           {
@@ -13472,7 +13471,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/note": {
@@ -13603,7 +13602,7 @@
     },
     "/api/widgets/{widget_id}/rates": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nCotações da PTAX (dólar, euro e libra). Não depende de nada do widget salvo.",
+        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nCotações da PTAX (dólar, euro e libra). Não depende de nada do widget salvo.",
         "operationId": "widgets_rates_api_widgets__widget_id__rates_get",
         "parameters": [
           {
@@ -13651,7 +13650,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/span": {
@@ -13782,7 +13781,7 @@
     },
     "/api/widgets/{widget_id}/trello": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê widgets. Backend hoje: Python (porte Rust aguardando paridade).\n\nA lista vem do widget salvo. Chave e token ficam no servidor.",
+        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nA lista vem do widget salvo. Chave e token ficam no servidor.",
         "operationId": "widgets_trello_api_widgets__widget_id__trello_get",
         "parameters": [
           {
@@ -13830,12 +13829,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/uptime-kuma": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nO endereço da página vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço da página vem do widget salvo, não da requisição.",
         "operationId": "widgets_uptime_kuma_api_widgets__widget_id__uptime_kuma_get",
         "parameters": [
           {
@@ -13883,12 +13882,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/vikunja": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nO endereço do projeto vem do widget salvo. O token fica no servidor.",
+        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço do projeto vem do widget salvo. O token fica no servidor.",
         "operationId": "widgets_vikunja_api_widgets__widget_id__vikunja_get",
         "parameters": [
           {
@@ -13936,12 +13935,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/weather": {
       "get": {
-        "description": "**English:** Reads weather. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê clima. Backend hoje: Python (porte Rust aguardando paridade).\n\nA cidade vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads weather. Backend today: Rust (parity proven).\n\n**Português:** Lê clima. Backend hoje: Rust (paridade provada).\n\nA cidade vem do widget salvo, não da requisição.",
         "operationId": "widgets_weather_api_widgets__widget_id__weather_get",
         "parameters": [
           {
@@ -13989,7 +13988,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/dav/{name}": {

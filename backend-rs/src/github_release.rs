@@ -1,7 +1,7 @@
 //! Última versão publicada de um repositório do GitHub, para o widget do Início.
 //!
-//! Porta de app/github_release.py. O token é opcional e vem de quem chama (o módulo de
-//! credenciais ainda é Python). Sem ele, repositórios públicos usam o limite anônimo.
+//! Porta de app/github_release.py. O token é opcional e vem de quem chama, lido de
+//! Chaves e credenciais. Sem ele, repositórios públicos usam o limite anônimo.
 //! Guarda por 15 minutos; o navegador nunca fala com o GitHub.
 
 use serde::Serialize;
@@ -82,9 +82,10 @@ pub fn to_release(raw: &Value) -> Release {
 /// Última versão do repositório `repo` (dono/nome), com cache de 15 minutos.
 pub async fn latest(repo: &str, token: Option<&str>) -> Result<Release, GithubError> {
     let repo = check_repo(repo).map_err(GithubError)?;
-    if let Some(hit) = cache_get(&repo) {
+    if let Some((hit, true)) = cache_get(&repo) {
         return Ok(hit);
     }
+    let stale = cache_get(&repo).map(|(data, _)| data);
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(8))
         .build()
@@ -96,7 +97,11 @@ pub async fn latest(repo: &str, token: Option<&str>) -> Result<Release, GithubEr
     if let Some(t) = token.map(str::trim).filter(|t| !t.is_empty()) {
         req = req.bearer_auth(t);
     }
-    let resp = req.send().await.map_err(|_| unreachable_error())?;
+    let resp = match req.send().await {
+        Ok(resp) => resp,
+        // Sem resposta, a última leitura serve, como no Python.
+        Err(_) => return stale.ok_or_else(unreachable_error),
+    };
     match resp.status().as_u16() {
         404 => return Err(GithubError("O GitHub não tem versão publicada neste repositório, ou ele é privado.".into())),
         403 | 429 => {
@@ -106,12 +111,13 @@ pub async fn latest(repo: &str, token: Option<&str>) -> Result<Release, GithubEr
         }
         _ => {}
     }
-    let raw: Value = resp
-        .error_for_status()
-        .map_err(|_| unreachable_error())?
-        .json()
-        .await
-        .map_err(|_| unreachable_error())?;
+    let raw: Value = match resp.error_for_status() {
+        Ok(ok) => match ok.json().await {
+            Ok(raw) => raw,
+            Err(_) => return stale.ok_or_else(unreachable_error),
+        },
+        Err(_) => return stale.ok_or_else(unreachable_error),
+    };
     let data = to_release(&raw);
     cache_put(&repo, data.clone());
     Ok(data)
@@ -121,10 +127,11 @@ fn unreachable_error() -> GithubError {
     GithubError("O GitHub não respondeu. Confira a internet do servidor.".into())
 }
 
-fn cache_get(repo: &str) -> Option<Release> {
+/// (versão, ainda fresca?) — a versão velha serve de reserva sem rede.
+fn cache_get(repo: &str) -> Option<(Release, bool)> {
     let guard = CACHE.lock().unwrap();
     let hit = guard.as_ref()?.get(repo)?;
-    (hit.at.elapsed() < FRESH).then(|| hit.data.clone())
+    Some((hit.data.clone(), hit.at.elapsed() < FRESH))
 }
 
 fn cache_put(repo: &str, data: Release) {

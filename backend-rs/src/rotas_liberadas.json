@@ -27,6 +27,46 @@
     [
       "GET",
       "/api/widgets"
+    ],
+    [
+      "GET",
+      "/api/widgets/places"
+    ],
+    [
+      "GET",
+      "/api/widgets/{}/calendar"
+    ],
+    [
+      "GET",
+      "/api/widgets/{}/feed"
+    ],
+    [
+      "GET",
+      "/api/widgets/{}/github"
+    ],
+    [
+      "GET",
+      "/api/widgets/{}/minecraft"
+    ],
+    [
+      "GET",
+      "/api/widgets/{}/rates"
+    ],
+    [
+      "GET",
+      "/api/widgets/{}/trello"
+    ],
+    [
+      "GET",
+      "/api/widgets/{}/uptime-kuma"
+    ],
+    [
+      "GET",
+      "/api/widgets/{}/vikunja"
+    ],
+    [
+      "GET",
+      "/api/widgets/{}/weather"
     ]
   ],
   "pendentes": [
@@ -49,30 +89,6 @@
     [
       "GET",
       "/api/system"
-    ],
-    [
-      "GET",
-      "/api/widgets/places"
-    ],
-    [
-      "GET",
-      "/api/widgets/{}/calendar"
-    ],
-    [
-      "GET",
-      "/api/widgets/{}/feed"
-    ],
-    [
-      "GET",
-      "/api/widgets/{}/minecraft"
-    ],
-    [
-      "GET",
-      "/api/widgets/{}/trello"
-    ],
-    [
-      "GET",
-      "/api/widgets/{}/weather"
     ],
     [
       "POST",

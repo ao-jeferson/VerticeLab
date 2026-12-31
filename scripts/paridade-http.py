@@ -37,8 +37,11 @@ EXIGIDAS = [
 OBSERVADAS = [
     "/api/system",
     "/api/host/release-notes",
-    "/api/widgets/places?q=Sao",
 ]
+
+# [R2] Leituras de widgets: rotas com :id, comparadas com widget semeado.
+WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
+                "rates", "uptime-kuma", "github", "vikunja"]
 
 # Campo que muda entre duas chamadas seguidas não é divergência de paridade.
 VOLATEIS = {
@@ -46,7 +49,9 @@ VOLATEIS = {
     "uptime", "uptime_seconds", "load", "load1", "load5", "load15",
     "temperature", "temp", "fan", "rpm", "now", "timestamp", "time",
     "generated_at", "checked_at", "updated_at", "finished", "started_at",
-    "rx", "tx", "download", "upload", "rate", "rates",
+    "rx", "tx", "download", "upload",
+    # Quando o dado externo foi lido e o tempo agora: muda entre chamadas.
+    "at", "feels_like", "humidity", "wind_kmh",
 }
 
 
@@ -124,6 +129,46 @@ def compara(python, rust, caminho):
     return not diffs, "; ".join(diffs)
 
 
+def semeia_widgets(python):
+    """Cria widgets pelo Python (arquivo compartilhado) e devolve (caminhos, ids).
+
+    Endereço 127.0.0.1:9 é recusado igual nos dois (rede interna) ou não
+    responde igual nos dois: o erro é determinístico, sem depender de
+    serviço externo. Tempo, lugares, cotações e GitHub consultam o serviço
+    real nos dois lados, com campo volátil mascarado.
+    """
+    sementes = [
+        ("weather", {"kind": "weather", "place": {"name": "São Paulo", "region": "SP",
+                                                  "lat": -23.55, "lon": -46.63}}),
+        ("feed", {"kind": "feed", "target": "http://127.0.0.1:9/feed.xml"}),
+        ("calendar", {"kind": "calendar", "target": "http://127.0.0.1:9/cal.ics"}),
+        ("minecraft", {"kind": "minecraft", "target": "127.0.0.1:9"}),
+        ("trello", {"kind": "trello", "target": "0123456789abcdef01234567"}),
+        ("rates", {"kind": "rates"}),
+        ("uptime-kuma", {"kind": "uptime-kuma", "target": "http://127.0.0.1:9/status/geral"}),
+        ("github", {"kind": "github", "target": "verticelab/VerticeLab"}),
+        ("vikunja", {"kind": "vikunja", "target": "https://vikunja.exemplo.com/projects/3"}),
+        ("vikunja-invalido", {"kind": "vikunja", "target": "https://exemplo.com/tasks/3"}),
+        ("notes", {"kind": "notes", "title": "paridade"}),
+    ]
+    ids = {}
+    for nome, corpo in sementes:
+        status, texto = python.pede("/api/widgets", "POST", corpo)
+        if status != 200:
+            print(f"semear widget {nome} falhou: {status} {texto}")
+            return None, list(ids.values())
+        ids[nome] = json.loads(texto)["id"]
+    caminhos = [f"/api/widgets/{ids[rota]}/{rota}" for rota in WIDGET_ROTAS]
+    caminhos.append(f"/api/widgets/{ids['vikunja-invalido']}/vikunja")
+    # Tipo errado: o widget de notas não mostra nenhum destes dados (rates
+    # não confere o tipo, como no Python, e fica fora daqui).
+    caminhos += [f"/api/widgets/{ids['notes']}/{rota}" for rota in WIDGET_ROTAS if rota != "rates"]
+    # Id que não existe: 404 igual nos dois.
+    caminhos += [f"/api/widgets/naoexiste/{rota}" for rota in WIDGET_ROTAS]
+    caminhos += ["/api/widgets/places?q=Sao", "/api/widgets/places?q=x", "/api/widgets/places"]
+    return caminhos, list(ids.values())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -147,8 +192,9 @@ def main():
     for cookie in python.cookies:
         rust.cookies.set_cookie(cookie)
 
-    falhou = False
-    for caminho in EXIGIDAS + args.exigir:
+    caminhos_widgets, ids_semeados = semeia_widgets(python)
+    falhou = caminhos_widgets is None
+    for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         print(f"{'ok  ' if igual else 'FALHA'} {caminho}" + ("" if igual else f" — {detalhe}"))
         falhou = falhou or not igual
@@ -157,12 +203,16 @@ def main():
         print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
-    for caminho in EXIGIDAS:
+    for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + \
+            [f"/api/widgets/naoexiste/{rota}" for rota in WIDGET_ROTAS]:
         s_py, _ = anon_py.pede(caminho)
         s_rs, _ = anon_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
         igual = s_py == s_rs == 401
         print(f"{'ok  ' if igual else 'FALHA'} sem sessão {caminho}: {s_py}/{s_rs}")
         falhou = falhou or not igual
+    # Limpa o que semeou, pelo Python.
+    for widget_id in ids_semeados:
+        python.pede(f"/api/widgets/{widget_id}", "DELETE")
     return 1 if falhou else 0
 
 

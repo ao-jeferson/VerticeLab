@@ -84,8 +84,10 @@ def widgets_order(req: WidgetOrder, request: Request):
 
 
 @router.get("/api/widgets/places")
-async def widgets_places(request: Request, q: str = Query(min_length=2, max_length=100)):
+async def widgets_places(request: Request, q: str = Query(default="")):
     _require_session(request)
+    if not 2 <= len(q) <= 100:
+        raise HTTPException(status_code=422, detail="A busca precisa ter de 2 a 100 letras.")
     try:
         return {"places": await weather.places(q.strip())}
     except weather.WeatherError as exc:

@@ -475,19 +475,19 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/widgets` | Widgets List | Rust (paridade provada) |
 | POST | `/api/widgets` | Widgets Create | Python (porte Rust aguardando paridade) |
 | PUT | `/api/widgets/order` | Widgets Order | Python (porte Rust aguardando paridade) |
-| GET | `/api/widgets/places` | Widgets Places | Python (porte Rust aguardando paridade) |
+| GET | `/api/widgets/places` | Widgets Places | Rust (paridade provada) |
 | DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Python (porte Rust aguardando paridade) |
-| GET | `/api/widgets/{widget_id}/calendar` | Widgets Calendar | Python (porte Rust aguardando paridade) |
-| GET | `/api/widgets/{widget_id}/feed` | Widgets Feed | Python (porte Rust aguardando paridade) |
-| GET | `/api/widgets/{widget_id}/github` | Widgets Github | Python |
+| GET | `/api/widgets/{widget_id}/calendar` | Widgets Calendar | Rust (paridade provada) |
+| GET | `/api/widgets/{widget_id}/feed` | Widgets Feed | Rust (paridade provada) |
+| GET | `/api/widgets/{widget_id}/github` | Widgets Github | Rust (paridade provada) |
 | PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Python (porte Rust aguardando paridade) |
-| GET | `/api/widgets/{widget_id}/minecraft` | Widgets Minecraft | Python (porte Rust aguardando paridade) |
+| GET | `/api/widgets/{widget_id}/minecraft` | Widgets Minecraft | Rust (paridade provada) |
 | PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Python (porte Rust aguardando paridade) |
 | PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Python (porte Rust aguardando paridade) |
-| GET | `/api/widgets/{widget_id}/rates` | Widgets Rates | Python |
+| GET | `/api/widgets/{widget_id}/rates` | Widgets Rates | Rust (paridade provada) |
 | PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Python (porte Rust aguardando paridade) |
 | PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Python (porte Rust aguardando paridade) |
-| GET | `/api/widgets/{widget_id}/trello` | Widgets Trello | Python (porte Rust aguardando paridade) |
-| GET | `/api/widgets/{widget_id}/uptime-kuma` | Widgets Uptime Kuma | Python |
-| GET | `/api/widgets/{widget_id}/vikunja` | Widgets Vikunja | Python |
-| GET | `/api/widgets/{widget_id}/weather` | Widgets Weather | Python (porte Rust aguardando paridade) |
+| GET | `/api/widgets/{widget_id}/trello` | Widgets Trello | Rust (paridade provada) |
+| GET | `/api/widgets/{widget_id}/uptime-kuma` | Widgets Uptime Kuma | Rust (paridade provada) |
+| GET | `/api/widgets/{widget_id}/vikunja` | Widgets Vikunja | Rust (paridade provada) |
+| GET | `/api/widgets/{widget_id}/weather` | Widgets Weather | Rust (paridade provada) |

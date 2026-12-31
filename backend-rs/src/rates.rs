@@ -8,7 +8,7 @@ use chrono::{Duration as ChronoDuration, Local, NaiveDate};
 use serde::Serialize;
 use serde_json::Value;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const URL: &str = "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaDia(moeda=@moeda,dataCotacao=@dataCotacao)";
 pub const CURRENCIES: [&str; 3] = ["USD", "EUR", "GBP"];
@@ -26,6 +26,12 @@ pub struct Rate {
 #[derive(Debug, Clone, Serialize)]
 pub struct RatesView {
     pub rates: Vec<Rate>,
+    /// Quando a cotação foi lida (epoch), como o Python devolve.
+    pub at: f64,
+}
+
+fn now() -> f64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
 
 #[derive(Debug)]
@@ -64,7 +70,7 @@ pub fn assemble(found: &[(String, Rate)]) -> RatesView {
         .iter()
         .filter_map(|c| found.iter().find(|(k, _)| k == c).map(|(_, r)| r.clone()))
         .collect();
-    RatesView { rates }
+    RatesView { rates, at: now() }
 }
 
 async fn day_row(client: &reqwest::Client, currency: &str, day: NaiveDate) -> Result<Option<Value>, RatesError> {

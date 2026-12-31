@@ -15,7 +15,7 @@ class Parse(unittest.TestCase):
 
     def test_other_urls_refused(self):
         for bad in ("https://vik.exemplo.com/tasks/9", "ftp://x/projects/3", "javascript:/projects/1"):
-            with self.assertRaises(ValueError):
+            with self.assertRaises(vikunja.VikunjaError):
                 vikunja.parse_project(bad)
 
     def test_zero_date_is_no_due(self):

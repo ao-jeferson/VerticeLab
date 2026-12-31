@@ -7,7 +7,6 @@ use std::{
     sync::Mutex,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use tokio_postgres::NoTls;
 
 const FRESH: f64 = 5.0 * 60.0;
 const MAX_CACHED: usize = 100;
@@ -61,24 +60,9 @@ pub fn to_data(raw: &[Value]) -> Value {
     json!({"cards": cards, "total": raw.len()})
 }
 
-/// Valor salvo em setup_config (`cred:<nome>`), sem espaços nas pontas.
+/// Valor salvo em Chaves e credenciais, sem espaços nas pontas.
 async fn reveal(name: &str) -> Result<String, TrelloError> {
-    let url = std::env::var("VERTICELAB_DATABASE_URL").unwrap_or_default();
-    if url.is_empty() {
-        return Err(TrelloError("Não foi possível ler as credenciais agora.".into()));
-    }
-    let (client, connection) = tokio::time::timeout(Duration::from_secs(5), tokio_postgres::connect(&url, NoTls))
-        .await
-        .map_err(|_| TrelloError("Não foi possível ler as credenciais agora.".into()))?
-        .map_err(|_| TrelloError("Não foi possível ler as credenciais agora.".into()))?;
-    tokio::spawn(async move {
-        let _ = connection.await;
-    });
-    let rows = client
-        .query("SELECT value FROM setup_config WHERE key = $1", &[&format!("cred:{name}")])
-        .await
-        .map_err(|_| TrelloError("Não foi possível ler as credenciais agora.".into()))?;
-    Ok(rows.first().map(|r| r.get::<_, String>(0)).unwrap_or_default().trim().to_string())
+    crate::credenciais::reveal(name).await.map_err(TrelloError)
 }
 
 fn cache_get(list_id: &str) -> Option<(f64, Value)> {

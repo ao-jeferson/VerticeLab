@@ -18,8 +18,7 @@ mod gitops_drift;
 mod docker;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
-#[allow(dead_code)] // a rota /api/widgets/{id}/rates ainda não está ligada
-#[allow(dead_code)] // a rota do widget do GitHub ainda não está ligada
+mod credenciais;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -45,9 +44,7 @@ mod weather;
 mod remote;
 mod github_release;
 mod widgets_api;
-#[allow(dead_code)] // a rota do Uptime Kuma ainda não está ligada
 mod uptime_kuma;
-#[allow(dead_code)] // a rota do Vikunja ainda não está ligada
 mod vikunja;
 mod proxy;
 mod rota_liberada;
@@ -202,6 +199,10 @@ async fn main() {
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/widgets/:id/weather", get(widgets_weather))
+        .route("/api/widgets/:id/rates", get(widgets_rates))
+        .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
+        .route("/api/widgets/:id/github", get(widgets_github))
+        .route("/api/widgets/:id/vikunja", get(widgets_vikunja))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -769,12 +770,13 @@ async fn widgets_trello(State(st): State<AppState>, Extension(user): Extension<S
 
 #[derive(Deserialize)]
 struct PlacesQuery {
-    q: String,
+    q: Option<String>,
 }
 
 async fn widgets_places(State(st): State<AppState>, Query(query): Query<PlacesQuery>) -> Response {
-    let q = query.q.trim();
-    let len = query.q.chars().count();
+    let raw = query.q.unwrap_or_default();
+    let q = raw.trim();
+    let len = raw.chars().count();
     if !(2..=100).contains(&len) {
         return err(StatusCode::UNPROCESSABLE_ENTITY, "A busca precisa ter de 2 a 100 letras.");
     }
@@ -793,6 +795,56 @@ async fn widgets_weather(State(st): State<AppState>, Extension(user): Extension<
         return err(StatusCode::INTERNAL_SERVER_ERROR, "Este widget não tem lugar salvo.");
     };
     match weather::forecast(&st.http, lat, lon).await {
+        Ok(view) => Json(view).into_response(),
+        Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
+}
+
+async fn widgets_rates(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
+    // Como no Python: só confere que o widget existe; a cotação não depende dele.
+    if let Err(res) = st.widgets.get(&user.username, &id).map_err(|e| widgets_reply(widgets_api::error_response(e))) {
+        return res;
+    }
+    match rates::latest().await {
+        Ok(view) => Json(view).into_response(),
+        Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
+}
+
+async fn widgets_uptime_kuma(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
+    let item = match widget_of_kind(&st, &user.username, &id, "uptime-kuma", "Este widget não mostra uma página de status.") {
+        Ok(item) => item,
+        Err(res) => return res,
+    };
+    match uptime_kuma::status(item["url"].as_str().unwrap_or_default()).await {
+        Ok(view) => Json(view).into_response(),
+        Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
+}
+
+async fn widgets_github(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
+    let item = match widget_of_kind(&st, &user.username, &id, "github", "Este widget não mostra versões do GitHub.") {
+        Ok(item) => item,
+        Err(res) => return res,
+    };
+    // Token opcional de Chaves e credenciais; sem ler, segue anônimo.
+    let token = credenciais::reveal("github_widget_token").await.unwrap_or_default();
+    match github_release::latest(item["target"].as_str().unwrap_or_default(), Some(&token)).await {
+        Ok(view) => Json(view).into_response(),
+        Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
+    }
+}
+
+async fn widgets_vikunja(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
+    let item = match widget_of_kind(&st, &user.username, &id, "vikunja", "Este widget não mostra tarefas do Vikunja.") {
+        Ok(item) => item,
+        Err(res) => return res,
+    };
+    let token = match credenciais::reveal("vikunja_token").await {
+        Ok(token) => token,
+        Err(msg) => return err(StatusCode::BAD_GATEWAY, msg),
+    };
+    match vikunja::tasks(item["url"].as_str().unwrap_or_default(), Some(&token)).await {
         Ok(view) => Json(view).into_response(),
         Err(e) => err(StatusCode::BAD_GATEWAY, e.0),
     }
