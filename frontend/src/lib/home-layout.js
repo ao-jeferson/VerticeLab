@@ -20,13 +20,15 @@ export async function loadLayout() {
     // Campo ausente na resposta vale como lista vazia, em vez de derrubar a tela do Início.
     const order = data.order ?? [];
     const groups = data.groups ?? [];
+    // [C23] Grade customizável do Início; ausente em conta antiga = vazia.
+    const home = { items: data.home?.items ?? [] };
     const legacy = get(prefs).appOrder ?? [];
     if (!order.length && !groups.length && legacy.length) {
-      homeLayout.set({ order: legacy, groups: [] });
+      homeLayout.set({ order: legacy, groups: [], home });
       setAppOrder([]);
       await save();
     } else {
-      homeLayout.set({ order, groups });
+      homeLayout.set({ order, groups, home });
     }
     layoutError.set('');
   } catch (e) {
@@ -48,4 +50,9 @@ async function save() {
   } catch (e) {
     layoutError.set(`Não foi possível salvar a ordem: ${e.message}`);
   }
+}
+
+// [C23] Salva só a grade do Início, mantendo ordem e grupos como estão.
+export function changeHomeItems(items) {
+  changeLayout({ ...get(homeLayout), home: { items } });
 }

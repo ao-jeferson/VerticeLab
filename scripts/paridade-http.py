@@ -628,7 +628,10 @@ def confere_layout_inicio(python, rust):
     cab = {"X-VerticeLab-Paridade": "rust"}
     _, texto = python.pede("/api/home-layout")
     antes = json.loads(texto)
-    bom = {"order": ["paridade-a"], "groups": [{"id": "paridade1", "name": "Teste", "keys": ["paridade-b"]}]}
+    bom = {"order": ["paridade-a"], "groups": [{"id": "paridade1", "name": "Teste", "keys": ["paridade-b"]}],
+           "home": {"items": [{"kind": "app", "key": "paridade-a", "span": 1},
+                              {"kind": "widget", "key": "w-paridade", "span": 2},
+                              {"kind": "group", "key": "paridade1", "span": 1}]}}
     ruim = {"order": [], "groups": [{"id": "paridade1", "name": "x" * 41, "keys": []}]}
     diffs = []
     try:
