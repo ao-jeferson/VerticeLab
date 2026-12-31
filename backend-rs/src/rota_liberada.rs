@@ -80,6 +80,9 @@ pub fn paridade_pedida(chave_ligada: bool, cabecalho: Option<&str>, metodo: &str
 }
 
 /// Liberadas e só-Rust seguem para o Rust. As demais rotas seguem para o Python.
+/// Cabeçalho de prova: quem respondeu foi o Rust. Só aparece com a chave de paridade no CI.
+pub const RESPONDEU_HEADER: axum::http::HeaderName = axum::http::HeaderName::from_static("x-verticelab-respondeu");
+
 pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Response {
     let caminho = req.uri().path().to_string();
     let metodo = req.method().as_str().to_string();
@@ -89,6 +92,7 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
         .and_then(|v| v.to_str().ok())
         .map(str::to_string);
     let chave = std::env::var("VERTICELAB_PARIDADE").is_ok_and(|v| v == "1");
+    let com_paridade = chave && cabecalho.as_deref() == Some("rust");
     // Pendente ganha de liberada com curinga: /api/catalog/suggestions não pode
     // cair em GET /api/catalog/{} liberado. Só o harness tira a pendente do Python.
     if pendente(&metodo, &caminho) && !paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho) {
@@ -99,7 +103,14 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
         || sonda(&metodo, &caminho)
         || paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho)
     {
-        return next.run(req).await;
+        let mut resposta = next.run(req).await;
+        if com_paridade {
+            // Prova para o harness: só sai no CI (chave ligada) e só quando o Rust atendeu.
+            resposta
+                .headers_mut()
+                .insert(RESPONDEU_HEADER, axum::http::HeaderValue::from_static("rust"));
+        }
+        return resposta;
     }
     crate::proxy::forward(&st.upstream, req).await
 }
