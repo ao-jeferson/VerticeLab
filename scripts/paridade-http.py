@@ -166,30 +166,32 @@ def sem_campos(itens, campos=("id",)):
 
 
 def confere_escrita(python, rust, caminho, corpo, *, caminho_lista=None,
-                    caminho_remover=None, campos_volateis=("id",)):
+                    caminho_remover=None, campos_volateis=("id",), extrai=None):
     """Compara uma escrita pelos dois lados pelo estado final, não só pela resposta.
 
     Escreve pelo Python e depois pelo Rust (com o cabeçalho de paridade),
     lendo caminho_lista pelo Python depois de cada uma. Remove o que criou
     (caminho_remover recebe o id da resposta) e confere que a lista volta
     ao estado inicial. Genérico: serve para qualquer POST com GET de conferência.
+    extrai diz onde está a lista na resposta (ex.: lambda j: j["shortcuts"]).
     Retorna (igual, detalhe).
     """
     diffs = []
     caminho_lista = caminho_lista or caminho
+    extrai = extrai or (lambda j: j)
     cab = {"X-VerticeLab-Paridade": "rust"}
     _, texto = python.pede(caminho_lista)
-    antes = json.loads(texto)
+    antes = extrai(json.loads(texto))
 
     st_py, txt_py = python.pede(caminho, "POST", corpo)
     _, lista_py = python.pede(caminho_lista)
-    estado_py = sem_campos(json.loads(lista_py), campos_volateis)
+    estado_py = sem_campos(extrai(json.loads(lista_py)), campos_volateis)
     if st_py == 200 and caminho_remover:
         python.pede(caminho_remover(json.loads(txt_py)), "DELETE")
 
     st_rs, txt_rs = rust.pede(caminho, "POST", corpo, cab)
     _, lista_rs = python.pede(caminho_lista)
-    estado_rs = sem_campos(json.loads(lista_rs), campos_volateis)
+    estado_rs = sem_campos(extrai(json.loads(lista_rs)), campos_volateis)
     if st_rs == 200 and caminho_remover:
         rust.pede(caminho_remover(json.loads(txt_rs)), "DELETE", None, cab)
 
@@ -198,7 +200,7 @@ def confere_escrita(python, rust, caminho, corpo, *, caminho_lista=None,
     if estado_py != estado_rs:
         diffs.append(f"estado final {estado_py} != {estado_rs}")
     _, depois = python.pede(caminho_lista)
-    if sem_campos(json.loads(depois), campos_volateis) != sem_campos(antes, campos_volateis):
+    if sem_campos(extrai(json.loads(depois)), campos_volateis) != sem_campos(antes, campos_volateis):
         diffs.append("lista não voltou ao estado inicial")
     return not diffs, "; ".join(diffs)
 
@@ -208,7 +210,8 @@ def confere_escrita_atalho(python, rust):
     return confere_escrita(
         python, rust, "/api/shortcuts",
         {"name": "paridade", "url": "https://exemplo.com/paridade"},
-        caminho_remover=lambda r: f"/api/shortcuts/{r['id']}")
+        caminho_remover=lambda r: f"/api/shortcuts/{r['id']}",
+        extrai=lambda j: j["shortcuts"])
 
 
 def semeia_widgets(python):
