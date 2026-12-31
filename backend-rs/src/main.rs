@@ -106,6 +106,7 @@ mod version_notes;
 mod app_options;
 mod app_problemas;
 mod app_diagnostico;
+mod app_diagnostico_leitura;
 mod apps_lista;
 mod host_redes;
 mod app_endereco;
