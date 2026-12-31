@@ -99,7 +99,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/apps/{name}/options` | App Install Options | Python |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
 | GET | `/api/apps/{name}/usage` | App Usage | Python |
-| GET | `/api/apps/{name}/versions` | App Versions | Python |
+| GET | `/api/apps/{name}/versions` | App Versions | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 
 ## authentication / autenticação

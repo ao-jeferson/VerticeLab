@@ -77,6 +77,9 @@ mod recursos_app;
 mod versao_do_app;
 mod version_notes;
 mod app_options;
+mod app_folders;
+mod coleta_app;
+mod apps_versoes;
 mod versao_detalhe;
 mod tunel_motivo;
 mod tunel_estado;
@@ -226,6 +229,7 @@ async fn main() {
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
+        .route("/api/apps/:nome/versions", get(app_versions_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
@@ -923,6 +927,16 @@ async fn authelia_present() -> Option<bool> {
     match docker::connect() {
         Ok(d) => docker::creates_authelia(&d).await,
         Err(_) => None,
+    }
+}
+
+/// GET /api/apps/{nome}/versions: igual ao Python (ver apps_versoes.rs). Pendente até o _ensure_apps_repo sair do Python.
+async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let repo = clone_apps::caminho();
+    let docker = docker::connect().ok();
+    match apps_versoes::versoes(&repo, &nome, &st.catalog, docker.as_ref()).await {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
 }
 

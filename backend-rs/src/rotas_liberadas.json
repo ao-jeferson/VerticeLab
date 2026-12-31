@@ -96,11 +96,63 @@
     ],
     [
       "GET",
+      "/api/apps/{}/versions"
+    ],
+    [
+      "GET",
+      "/api/cloudflare"
+    ],
+    [
+      "GET",
       "/api/containers/{}/logs"
     ],
     [
       "GET",
+      "/api/dns/status"
+    ],
+    [
+      "GET",
+      "/api/host/certificados-portas"
+    ],
+    [
+      "GET",
+      "/api/host/conferencias"
+    ],
+    [
+      "GET",
+      "/api/host/docker"
+    ],
+    [
+      "GET",
+      "/api/host/logs"
+    ],
+    [
+      "GET",
       "/api/host/release-notes"
+    ],
+    [
+      "GET",
+      "/api/komodo/stacks"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
+    ],
+    [
+      "GET",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores/containers"
+    ],
+    [
+      "GET",
+      "/api/servidores/resumo"
+    ],
+    [
+      "GET",
+      "/api/setup/tunnel"
     ],
     [
       "GET",
@@ -145,54 +197,6 @@
     [
       "PUT",
       "/api/widgets/{}/tasks"
-    ],
-    [
-      "GET",
-      "/api/host/logs"
-    ],
-    [
-      "GET",
-      "/api/host/docker"
-    ],
-    [
-      "GET",
-      "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/servidores/containers"
-    ],
-    [
-      "GET",
-      "/api/servidores/resumo"
-    ],
-    [
-      "GET",
-      "/api/komodo/status"
-    ],
-    [
-      "GET",
-      "/api/komodo/stacks"
-    ],
-    [
-      "GET",
-      "/api/host/conferencias"
-    ],
-    [
-      "GET",
-      "/api/host/certificados-portas"
-    ],
-    [
-      "GET",
-      "/api/cloudflare"
-    ],
-    [
-      "GET",
-      "/api/dns/status"
-    ],
-    [
-      "GET",
-      "/api/setup/tunnel"
     ]
   ],
   "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",

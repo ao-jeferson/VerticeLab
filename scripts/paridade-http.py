@@ -45,6 +45,8 @@ EXIGIDAS = [
 # /api/system diverge hoje na forma do JSON (chaves e nomes de campo), por
 # isso fica só observada até o porte do sistema bater campo a campo.
 OBSERVADAS = [
+    # Versões do app: lê o clone existente e o Docker; o caso usa o App/meuapp do repositório de teste. Só relata até o CI provar.
+    "/api/apps/meuapp/versions",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
