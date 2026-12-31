@@ -295,23 +295,68 @@ fn tem_controle(s: &str) -> bool {
     s.chars().any(|c| (c as u32) < 0x20)
 }
 
-/// shlex.split recusa aspas sem fechar e barra no fim (só o que a tela usa).
-fn shlex_valido(s: &str) -> bool {
-    let mut aspas: Option<char> = None;
-    let mut escapa = false;
-    for c in s.chars() {
-        if escapa {
-            escapa = false;
-            continue;
-        }
-        match (aspas, c) {
-            (None, '\\') | (Some('"'), '\\') => escapa = true,
-            (None, '\'') | (None, '"') => aspas = Some(c),
-            (Some(a), x) if x == a => aspas = None,
-            _ => {}
+/// shlex.split (posix, sem comentários): divide o comando como o Python. None se as aspas não fecham ou a barra fica no fim.
+pub fn shlex_split(texto: &str) -> Option<Vec<String>> {
+    #[derive(PartialEq)]
+    enum Estado {
+        Fora,
+        Simples,
+        Dupla,
+    }
+    let mut tokens: Vec<String> = Vec::new();
+    let mut atual: Option<String> = None;
+    let mut estado = Estado::Fora;
+    let mut it = texto.chars().peekable();
+    while let Some(c) = it.next() {
+        match estado {
+            Estado::Fora => match c {
+                c if c.is_whitespace() => {
+                    if let Some(t) = atual.take() {
+                        tokens.push(t);
+                    }
+                }
+                '\'' => {
+                    estado = Estado::Simples;
+                    atual.get_or_insert_with(String::new);
+                }
+                '"' => {
+                    estado = Estado::Dupla;
+                    atual.get_or_insert_with(String::new);
+                }
+                '\\' => {
+                    let prox = it.next()?;
+                    atual.get_or_insert_with(String::new).push(prox);
+                }
+                outro => atual.get_or_insert_with(String::new).push(outro),
+            },
+            Estado::Simples => match c {
+                '\'' => estado = Estado::Fora,
+                outro => atual.get_or_insert_with(String::new).push(outro),
+            },
+            Estado::Dupla => match c {
+                '"' => estado = Estado::Fora,
+                '\\' => match it.peek() {
+                    Some('"') | Some('\\') => {
+                        let prox = it.next()?;
+                        atual.get_or_insert_with(String::new).push(prox);
+                    }
+                    _ => atual.get_or_insert_with(String::new).push('\\'),
+                },
+                outro => atual.get_or_insert_with(String::new).push(outro),
+            },
         }
     }
-    aspas.is_none() && !escapa
+    if estado != Estado::Fora {
+        return None;
+    }
+    if let Some(t) = atual {
+        tokens.push(t);
+    }
+    Some(tokens)
+}
+
+fn shlex_valido(texto: &str) -> bool {
+    shlex_split(texto).is_some()
 }
 
 /// Primeira regra que a opção quebra (app_options.check), com a mesma mensagem do Python; None se estiver certa.
@@ -462,6 +507,16 @@ pub fn riscos(compose: &str, app_id: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shlex_bate_com_o_python() {
+        let casos: Vec<Value> = serde_json::from_str(include_str!("../../tests/fixtures/shlex_casos.json")).unwrap();
+        for c in casos {
+            let obtido = shlex_split(c["entrada"].as_str().unwrap());
+            let esperado: Option<Vec<String>> = if c["esperado"].is_null() { None } else { Some(serde_json::from_value(c["esperado"].clone()).unwrap()) };
+            assert_eq!(obtido, esperado, "{}", c["entrada"]);
+        }
+    }
 
     #[test]
     fn formulario_bate_com_o_python() {
