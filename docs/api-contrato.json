@@ -7606,7 +7606,7 @@
     },
     "/api/files": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê arquivos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_list_api_files_get",
         "parameters": [
           {
@@ -7654,12 +7654,12 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/content": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê arquivos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_read_api_files_content_get",
         "parameters": [
           {
@@ -7707,7 +7707,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "put": {
         "description": "**English:** Replaces or updates files. Backend today: Python.\n\n**Português:** Substitui ou atualiza arquivos. Backend hoje: Python.",
@@ -8214,7 +8214,7 @@
     },
     "/api/files/image": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_image_api_files_image_get",
         "parameters": [
           {
@@ -8262,7 +8262,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/rename": {

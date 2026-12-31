@@ -184,6 +184,7 @@ async fn main() {
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/files", get(files_list))
         .route("/api/files/content", get(files_content))
+        .route("/api/files/image", get(files_image))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
@@ -898,7 +899,7 @@ async fn arquivos_responde(st: &AppState, req: Request, modo: &str) -> Response 
     let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
     let raizes = arquivos_leitura::raizes(&dir);
     let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
-    let alvo = match files_rules::allowed(&caminho, &raizes, &extra, modo == "conteudo") {
+    let alvo = match files_rules::allowed(&caminho, &raizes, &extra, modo == "conteudo" || modo == "imagem") {
         Ok(a) => a,
         Err(erro) => {
             let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
@@ -906,6 +907,33 @@ async fn arquivos_responde(st: &AppState, req: Request, modo: &str) -> Response 
                 Json(json!({"detail": texto, "code": codigo}))).into_response();
         }
     };
+    if modo == "imagem" {
+        let resultado = match docker::connect() {
+            Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
+                Ok(imagem) => arquivos_leitura::le_imagem(&d, &imagem, &alvo).await,
+                Err(e) => Err(e),
+            },
+            Err(e) => Err(e),
+        };
+        return match resultado {
+            Ok((bytes, tipo)) => (
+                StatusCode::OK,
+                [
+                    (header::CONTENT_TYPE, tipo),
+                    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                    (header::CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox"),
+                    (header::CACHE_CONTROL, "no-store"),
+                ],
+                bytes,
+            )
+                .into_response(),
+            Err(codigo) => {
+                let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+                (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+                    Json(json!({"detail": texto, "code": codigo}))).into_response()
+            }
+        };
+    }
     let resultado = match docker::connect() {
         Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
             Ok(imagem) => match modo {
@@ -932,4 +960,8 @@ async fn files_list(State(st): State<AppState>, req: Request) -> Response {
 
 async fn files_content(State(st): State<AppState>, req: Request) -> Response {
     arquivos_responde(&st, req, "conteudo").await
+}
+
+async fn files_image(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "imagem").await
 }

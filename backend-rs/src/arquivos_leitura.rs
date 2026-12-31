@@ -199,6 +199,7 @@ pub fn erro_do_agente(codigo: &str) -> (u16, String) {
         "bad_name" => (400, "Nome longo demais."),
         "mounted" => (409, "Há um disco ou uma pasta montada neste item. Desmonte no servidor antes."),
         "too_big" => (413, "O editor abre arquivos de até 1 MB."),
+        "too_big_imagem" => (413, "A prévia abre imagens de até 20 MB."),
         "binary" => (415, "Este arquivo não é de texto."),
         "not_image" => (415, "Este arquivo não é uma imagem JPG, PNG, GIF ou WebP."),
         "timeout" => (504, "O servidor não respondeu a tempo. Um disco de rede pode estar fora do ar."),
@@ -249,6 +250,25 @@ pub fn tipo_imagem(dados: &[u8]) -> Option<&'static str> {
     None
 }
 
+/// Imagem para a prévia, como host_files.image: até PREVIEW_LIMIT, tipo pelo conteúdo, o resto vira erro.
+pub async fn le_imagem(docker: &Docker, imagem: &str, alvo: &str) -> Result<(Vec<u8>, &'static str), String> {
+    let montagem = pasta_montada(alvo).ok_or_else(|| "caminho sem pasta de primeiro nível".to_string())?;
+    let pedido = json!({ "op": "read", "parts": partes_do_caminho(alvo), "limit": PREVIEW_LIMIT });
+    let (cabecalho, corpo) = auxiliar_host::troca_leitura(docker, imagem, &montagem, &pedido, Duration::from_secs(30))
+        .await
+        .map_err(|e| if e.contains("too_big") { "too_big_imagem".to_string() } else { e })?;
+    if let Some(erro) = cabecalho.get("error").and_then(Value::as_str) {
+        return Err(if erro == "too_big" { "too_big_imagem".to_string() } else { erro.to_string() });
+    }
+    if cabecalho["size"].as_u64() != Some(corpo.len() as u64) {
+        return Err("failed".to_string());
+    }
+    match tipo_imagem(&corpo) {
+        Some(tipo) => Ok((corpo, tipo)),
+        None => Err("not_image".to_string()),
+    }
+}
+
 /// Lê o conteúdo de um arquivo pelo auxiliar, com o limite do editor.
 pub async fn le_texto(docker: &Docker, imagem: &str, alvo: &str) -> Result<Value, String> {
     let montagem = pasta_montada(alvo).ok_or_else(|| "caminho sem pasta de primeiro nível".to_string())?;
@@ -261,6 +281,12 @@ pub async fn le_texto(docker: &Docker, imagem: &str, alvo: &str) -> Result<Value
 #[cfg(test)]
 mod regras_de_resposta {
     use super::*;
+
+    #[test]
+    fn erro_de_imagem_tem_o_limite_da_previa() {
+        assert_eq!(erro_do_agente("too_big_imagem").0, 413);
+        assert!(erro_do_agente("too_big_imagem").1.contains("20 MB"));
+    }
 
     #[test]
     fn pasta_da_instalacao_segue_o_python() {

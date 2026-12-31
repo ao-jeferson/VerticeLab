@@ -220,8 +220,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/files` | Files List | Python (Rust port pending parity) |
-| GET | `/api/files/content` | Files Read | Python (Rust port pending parity) |
+| GET | `/api/files` | Files List | Rust (parity proven) |
+| GET | `/api/files/content` | Files Read | Rust (parity proven) |
 | PUT | `/api/files/content` | Files Write | Python |
 | POST | `/api/files/copy` | Files Copy | Python |
 | POST | `/api/files/create` | Files Create | Python |
@@ -232,7 +232,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/files/download` | Files Download | Python |
 | GET | `/api/files/duplicates` | Files Duplicates | Python |
 | GET | `/api/files/hash` | Files Hash | Python |
-| GET | `/api/files/image` | Files Image | Python |
+| GET | `/api/files/image` | Files Image | Rust (parity proven) |
 | POST | `/api/files/rename` | Files Rename | Python |
 | GET | `/api/files/roots` | Files Roots | Python |
 | PUT | `/api/files/roots` | Files Set Roots | Python |

@@ -220,8 +220,8 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/files` | Files List | Python (porte Rust aguardando paridade) |
-| GET | `/api/files/content` | Files Read | Python (porte Rust aguardando paridade) |
+| GET | `/api/files` | Files List | Rust (paridade provada) |
+| GET | `/api/files/content` | Files Read | Rust (paridade provada) |
 | PUT | `/api/files/content` | Files Write | Python |
 | POST | `/api/files/copy` | Files Copy | Python |
 | POST | `/api/files/create` | Files Create | Python |
@@ -232,7 +232,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/files/download` | Files Download | Python |
 | GET | `/api/files/duplicates` | Files Duplicates | Python |
 | GET | `/api/files/hash` | Files Hash | Python |
-| GET | `/api/files/image` | Files Image | Python |
+| GET | `/api/files/image` | Files Image | Rust (paridade provada) |
 | POST | `/api/files/rename` | Files Rename | Python |
 | GET | `/api/files/roots` | Files Roots | Python |
 | PUT | `/api/files/roots` | Files Set Roots | Python |
