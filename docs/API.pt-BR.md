@@ -123,7 +123,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/backups` | List Backups | Python |
+| GET | `/api/backups` | List Backups | Python (porte Rust aguardando paridade) |
 | POST | `/api/backups` | Create Backup | Python |
 | POST | `/api/backups/restore` | Restore Backup | Python |
 
