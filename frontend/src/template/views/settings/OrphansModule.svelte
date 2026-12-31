@@ -4,6 +4,8 @@
   import { api } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   import { sortRows } from '../../../lib/sort.js';
+  import Collapsible from '../../../components/Collapsible.svelte';
+  import { countBadge } from '../../../lib/collapse.js';
 
   // Maiores primeiro, por padrão: é o que mais libera espaço.
   let sort = { key: 'tamanho', dir: 'desc' };
@@ -52,6 +54,7 @@
         <button type="button" class:active={sort.key === 'tamanho'} aria-pressed={sort.key === 'tamanho'} on:click={() => setKey('tamanho')}>Tamanho {sort.key === 'tamanho' ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</button>
         <button type="button" class:active={sort.key === 'pasta'} aria-pressed={sort.key === 'pasta'} on:click={() => setKey('pasta')}>Nome {sort.key === 'pasta' ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</button>
       </div>
+      <Collapsible id="restos-apps" title="Pastas sem app" badge={countBadge(itens.length)}>
       <ul class="lista">
         {#each itens as item (item.pasta)}
           <li>
@@ -60,6 +63,7 @@
           </li>
         {/each}
       </ul>
+      </Collapsible>
     {:else}
       <p class="muted">Nenhum resto encontrado.</p>
     {/if}

@@ -8,6 +8,8 @@
   import { dismiss, groupNotifications, notificationOrigin, notificationTarget, TYPE_LABELS } from '../../lib/notifications.js';
   import { STATES } from '../../lib/apps.js';
   import SelectBar from '../../components/SelectBar.svelte';
+  import Collapsible from '../../components/Collapsible.svelte';
+  import { countBadge } from '../../lib/collapse.js';
   import { formatWhen } from '../../lib/versions.js';
   import { activeRoute, gitopsApp, hostDetail, openAppPanel, settingsSection } from '../store.js';
   export let items;
@@ -64,7 +66,7 @@
   <div class="notif-bar"><SelectBar ids={removable.map((n) => n.id)} bind:selected {busy} onDelete={(ids) => remove(ids ? removable.filter((n) => ids.includes(n.id)) : removable)} /></div>
 {/if}
 {#each sections as section (section.type)}
-  <h4 class="notif-section">{TYPE_LABELS[section.type]} <span>{section.groups.reduce((sum, g) => sum + g.count, 0)}</span></h4>
+  <Collapsible id={`notif-${section.type}`} title={TYPE_LABELS[section.type]} badge={countBadge(section.groups.reduce((sum, g) => sum + g.count, 0))} forceOpen={section.type === 'erro' || section.type === 'alerta'}>
   <ul class="notif-list">
     {#each section.groups as g (g.subject)}
       {@const type = g.type ?? 'info'}
@@ -111,6 +113,7 @@
       </li>
     {/each}
   </ul>
+  </Collapsible>
 {/each}
 {#if error}<p role="alert">{error}</p>{/if}
 

@@ -4,6 +4,8 @@
   import { api, apiPost } from '../../../lib/api.js';
   import { system } from '../../../lib/live.js';
   import Loading from '../../../components/Loading.svelte';
+  import Collapsible from '../../../components/Collapsible.svelte';
+  import { countBadge } from '../../../lib/collapse.js';
 
   let scan = null, error = '', timer;
 
@@ -58,7 +60,7 @@
 <div class="panel vl-glass">
   <div class="panel-head"><h3><ChartPie size={16} /> O que ocupa o disco</h3></div>
 
-  <h4>Partições</h4>
+  <Collapsible id="disco-particoes" title="Partições" badge={countBadge(partitions.length)} forceOpen={partitions.some((p) => p.percent > 85)}>
   {#each partitions as p (p.mount)}
     <div class="item">
       <span class="line"><span class="name">{p.mount}</span><span class="muted">{p.used_gb.toLocaleString('pt-BR')} de {p.total_gb.toLocaleString('pt-BR')} GB · {p.percent.toLocaleString('pt-BR')}%</span></span>
@@ -67,8 +69,9 @@
   {:else}
     <p class="muted">{#if $system.loading || $system.data?.disks_loading}<Loading inline text="Lendo as partições…" />{:else}Nenhuma partição encontrada.{/if}</p>
   {/each}
+  </Collapsible>
 
-  <h4>Dados de cada app</h4>
+  <Collapsible id="disco-apps" title="Dados de cada app" badge={countBadge(scan?.apps?.length ?? 0)}>
   {#each scan?.apps ?? [] as a (a.apps.join())}
     <details class="item">
       <summary>
@@ -90,6 +93,7 @@
   {:else}
     {#if scan?.finished_at && !scan.running}<p class="muted">Nenhum app guarda dados em pastas ou volumes.</p>{/if}
   {/each}
+  </Collapsible>
   <p class="muted">Soma as pastas e os volumes que cada app usa. As imagens aparecem em Espaço do Docker. Em servidores com muitos arquivos, a soma pode demorar.</p>
   {#if error || scan?.error}<p class="msg-error" role="alert">{error || scan.error}</p>{/if}
   <div class="row">

@@ -10,6 +10,8 @@
   import Loading from '../Loading.svelte';
   import PageSize from '../PageSize.svelte';
   import SelectBar from '../SelectBar.svelte';
+  import Collapsible from '../Collapsible.svelte';
+  import { countBadge } from '../../lib/collapse.js';
 
   let size = pageSize('alertas', 10);
   let selected = [];
@@ -58,13 +60,9 @@
 </script>
 
 <section class="card vl-glass">
-  <div class="head">
-    <div>
-      <h2><BellRing size={16} /> Alertas</h2>
-      <p>Ficam guardados por 90 dias. Um app que cai e volta conta como um alerta só.</p>
-    </div>
-    <PageSize list="alertas" bind:value={size} onChange={() => load()} />
-  </div>
+  <Collapsible id="historico-alertas" title="Alertas" badge={countBadge(items.length)} hint="Ficam guardados por 90 dias. Um app que cai e volta conta como um alerta só." forceOpen={items.some((a) => !a.ended)}>
+    <BellRing size={16} slot="icon" />
+    <PageSize slot="actions" list="alertas" bind:value={size} onChange={() => load()} />
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if isAdmin && items.length}<SelectBar ids={items.map((a) => a.id)} bind:selected busy={removing} onDelete={remove} />{/if}
   <ul>
@@ -81,6 +79,7 @@
   {#if loading && !items.length}<Loading text="Lendo os alertas…" />
   {:else if !items.length && !error}<p>Nenhum alerta registrado. Os alertas aparecem aqui quando um limite de disco, memória ou temperatura é ultrapassado. Os limites ficam em Configurações → Notificações.</p>{/if}
   {#if more}<button type="button" class="vl-btn vl-btn-sm" disabled={loading} on:click={() => load(true)}>Mostrar mais antigos</button>{/if}
+  </Collapsible>
 </section>
 
 <style>

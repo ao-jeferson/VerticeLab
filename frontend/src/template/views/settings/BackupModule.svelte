@@ -8,6 +8,8 @@
   import { openAppPanel } from '../../store.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
+  import Collapsible from '../../../components/Collapsible.svelte';
+  import { countBadge, searchForcesOpen } from '../../../lib/collapse.js';
 
   const HOURS = Array.from({ length: 24 }, (_, h) => h);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -101,6 +103,7 @@
         <button class="vl-btn vl-btn-sm" type="button" disabled={busy || !view.apps.length} on:click={() => scheduleAll(f.id)}>{f.id === 'off' ? $t('backup.offAll') : `${f.label}, em todos`}</button>
       {/each}
     </div>
+    <Collapsible id="backup-apps" title="Apps na cópia" badge={countBadge(shownApps.length, view.apps.length)} forceOpen={searchForcesOpen(query)}>
     <label class="search"><input class="vl-input" type="search" placeholder="Buscar app" bind:value={query} aria-label="Buscar app na cópia" /></label>
     <p class="muted">{shownApps.length} de {view.apps.length} apps{query ? ' na busca' : ''}. A contagem é só de apps com dados para copiar, por isso difere da lista de containers.</p>
     <ul>
@@ -115,6 +118,7 @@
         <li class="muted">{$t('backup.noApps')}</li>
       {/each}
     </ul>
+    </Collapsible>
   {/if}
 </div>
 

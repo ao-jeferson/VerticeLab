@@ -4,12 +4,14 @@
   // Linha única da stack do VerticeLab; abre para mostrar os containers que a formam.
   import { ChevronRight } from 'lucide-svelte';
   export let stack;
-  let open = false;
+  import { prefs, toggleSection } from '../lib/prefs.js';
+  import { sectionOpen } from '../lib/collapse.js';
+  $: open = sectionOpen($prefs.collapsedSections, 'platform-stack', false);
 </script>
 
 <div class="stack">
   <div class="stack-row">
-    <button class="stack-toggle" type="button" aria-expanded={open} on:click={() => (open = !open)}>
+    <button class="stack-toggle" type="button" aria-expanded={open} on:click={() => toggleSection('platform-stack', false)}>
       <span class="chevron" class:open><ChevronRight size={16} /></span>
       <span class="stack-main">
         <strong>{stack.name}</strong>

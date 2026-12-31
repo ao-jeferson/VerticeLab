@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import Loading from './Loading.svelte';
+  import Collapsible from './Collapsible.svelte';
+  import { countBadge } from '../lib/collapse.js';
   import { api } from '../lib/api.js';
 
   // Recebe o app escolhido; quem usa decide como abrir a instalação.
@@ -24,7 +26,7 @@
 
 {#if error || !apps || apps.length}
   <section class="suggestions" aria-label="Sugestões para instalar">
-    <h2>Sugestões para instalar</h2>
+    <Collapsible id="sugestoes-instalar" title="Sugestões para instalar" badge={apps ? countBadge(apps.length) : ''} forceOpen={!!error}>
     {#if error}
       <p class="sg-muted" role="alert">{error} <button class="vl-btn vl-btn-sm" type="button" on:click={load}>Tentar de novo</button></p>
     {:else if !apps}
@@ -42,6 +44,7 @@
         {/each}
       </div>
     {/if}
+    </Collapsible>
   </section>
 {/if}
 
