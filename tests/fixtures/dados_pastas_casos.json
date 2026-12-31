@@ -1,0 +1,240 @@
+{
+  "limpeza": [
+    {
+      "entrada": [
+        "/data",
+        "/data/"
+      ],
+      "esperado": [
+        "/data"
+      ]
+    },
+    {
+      "entrada": [
+        " /cache "
+      ],
+      "esperado": [
+        "/cache"
+      ]
+    },
+    {
+      "entrada": [
+        "/a/b",
+        "/a/b"
+      ],
+      "esperado": [
+        "/a/b"
+      ]
+    },
+    {
+      "entrada": [
+        "/proc/x"
+      ],
+      "esperado": null
+    },
+    {
+      "entrada": [
+        "/var/run"
+      ],
+      "esperado": null
+    },
+    {
+      "entrada": [
+        "/a/../b"
+      ],
+      "esperado": null
+    },
+    {
+      "entrada": [
+        "/dados com espaco"
+      ],
+      "esperado": null
+    },
+    {
+      "entrada": [
+        "/"
+      ],
+      "esperado": null
+    }
+  ],
+  "raizes": [
+    {
+      "entrada": "",
+      "esperado": "/srv/stacks"
+    },
+    {
+      "entrada": "/",
+      "esperado": "/srv/stacks"
+    },
+    {
+      "entrada": "/mnt/disco",
+      "esperado": "/mnt/disco/verticelab-stacks"
+    },
+    {
+      "entrada": "/mnt/disco/",
+      "esperado": "/mnt/disco/verticelab-stacks"
+    }
+  ],
+  "do_app": [
+    {
+      "host": "/srv/stacks/meuapp/dados",
+      "app": "meuapp",
+      "esperado": true
+    },
+    {
+      "host": "/mnt/d/verticelab-stacks/meuapp/x",
+      "app": "meuapp",
+      "esperado": true
+    },
+    {
+      "host": "/srv/stacks/outro/dados",
+      "app": "meuapp",
+      "esperado": false
+    }
+  ],
+  "pastas": [
+    {
+      "nome": "catalogo",
+      "volumes": null,
+      "pastas_escolhidas": null,
+      "catalogo": {
+        "meuapp": {
+          "volumes": [
+            "/var/lib/app",
+            "/cache"
+          ]
+        }
+      },
+      "esperado": [
+        "/var/lib/app",
+        "/cache"
+      ]
+    },
+    {
+      "nome": "sem catalogo usa o padrao",
+      "volumes": null,
+      "pastas_escolhidas": null,
+      "catalogo": {},
+      "esperado": [
+        "/data"
+      ]
+    },
+    {
+      "nome": "volumes da tela",
+      "volumes": [
+        "/x",
+        "/y"
+      ],
+      "pastas_escolhidas": null,
+      "catalogo": {
+        "meuapp": {
+          "volumes": [
+            "/var/lib/app",
+            "/cache"
+          ]
+        }
+      },
+      "esperado": [
+        "/x",
+        "/y"
+      ]
+    },
+    {
+      "nome": "pasta escolhida tira a de dados",
+      "volumes": null,
+      "pastas_escolhidas": [
+        "/cache/"
+      ],
+      "catalogo": {
+        "meuapp": {
+          "volumes": [
+            "/var/lib/app",
+            "/cache"
+          ]
+        }
+      },
+      "esperado": [
+        "/var/lib/app"
+      ]
+    },
+    {
+      "nome": "volume invalido",
+      "volumes": [
+        "/proc"
+      ],
+      "pastas_escolhidas": null,
+      "catalogo": {
+        "meuapp": {
+          "volumes": [
+            "/var/lib/app",
+            "/cache"
+          ]
+        }
+      },
+      "esperado": null
+    }
+  ],
+  "mantidas": [
+    {
+      "nome": "sem opcoes devolve tudo",
+      "com_opcoes": false,
+      "escolhidas": [],
+      "esperado": {
+        "/var/lib/app": "/srv/stacks/meuapp/dados",
+        "/cache": "/mnt/d/verticelab-stacks/meuapp/c",
+        "/pub": "/srv/dados/pub"
+      }
+    },
+    {
+      "nome": "com opcoes filtra",
+      "com_opcoes": true,
+      "escolhidas": [
+        "/cache"
+      ],
+      "esperado": {
+        "/var/lib/app": "/srv/stacks/meuapp/dados"
+      }
+    },
+    {
+      "nome": "com opcoes sem escolhas",
+      "com_opcoes": true,
+      "escolhidas": [],
+      "esperado": {
+        "/var/lib/app": "/srv/stacks/meuapp/dados",
+        "/cache": "/mnt/d/verticelab-stacks/meuapp/c"
+      }
+    }
+  ],
+  "raiz_dados": [
+    {
+      "nome": "padrao",
+      "instalacao": "",
+      "dados": null,
+      "esperado": "/srv/stacks"
+    },
+    {
+      "nome": "volume de instalacao",
+      "instalacao": "/mnt/d",
+      "dados": null,
+      "esperado": "/mnt/d/verticelab-stacks"
+    },
+    {
+      "nome": "volume so leitura",
+      "instalacao": "/mnt/so",
+      "dados": null,
+      "esperado": null
+    },
+    {
+      "nome": "volume inexistente",
+      "instalacao": "/mnt/x",
+      "dados": null,
+      "esperado": null
+    },
+    {
+      "nome": "dados em outro volume",
+      "instalacao": "",
+      "dados": "/mnt/d",
+      "esperado": "/mnt/d/verticelab-stacks"
+    }
+  ]
+}
