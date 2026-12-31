@@ -77,6 +77,7 @@ mod recursos_app;
 mod versao_do_app;
 mod version_notes;
 mod app_options;
+mod app_endereco;
 mod app_folders;
 mod coleta_app;
 mod apps_versoes;
