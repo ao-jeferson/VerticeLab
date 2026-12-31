@@ -212,6 +212,46 @@ def ultima_atividade(python):
     return {k: v for k, v in itens[0].items() if k not in ("id", "ts")} if itens else None
 
 
+def confere_largura_widget(python, rust):
+    """PUT /api/widgets/{id}/span: estado final, erro de valor e 401 sem sessão.
+
+    Cria um widget de notas pelo Python, muda a largura pelos dois lados e confere
+    o valor gravado. Depois remove o widget pelo Python.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    st, txt = python.pede("/api/widgets", "POST", {"kind": "notes", "title": "paridade-largura"})
+    if st != 200:
+        return False, f"criar widget de teste: {st}"
+    wid = json.loads(txt)["id"]
+
+    def largura():
+        _, lista = python.pede("/api/widgets")
+        return next((w.get("span") for w in json.loads(lista)["widgets"] if w["id"] == wid), None)
+
+    diffs = []
+    try:
+        st_py, _ = python.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 2})
+        valor_py = largura()
+        python.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 1})
+        st_rs, _ = rust.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 2}, cab)
+        valor_rs = largura()
+        rust.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 1}, cab)
+        if (st_py, valor_py) != (st_rs, valor_rs):
+            diffs.append(f"largura {(st_py, valor_py)} != {(st_rs, valor_rs)}")
+        ruim_py = python.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 9})
+        ruim_rs = rust.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 9}, cab)
+        if ruim_py != ruim_rs:
+            diffs.append(f"erro de largura {ruim_py} != {ruim_rs}")
+        anon = Cliente(python.base)
+        s_py, _ = anon.pede(f"/api/widgets/{wid}/span", "PUT", {"span": 2})
+        s_rs, _ = Cliente(rust.base).pede(f"/api/widgets/{wid}/span", "PUT", {"span": 2}, cab)
+        if not (s_py == s_rs == 401):
+            diffs.append(f"sem sessão {s_py}/{s_rs}")
+    finally:
+        python.pede(f"/api/widgets/{wid}", "DELETE")
+    return not diffs, "; ".join(diffs)
+
+
 def confere_escrita_atalho(python, rust):
     """Atalho: POST /api/shortcuts e DELETE /api/shortcuts/{id}, pelo estado final.
 
@@ -343,6 +383,10 @@ def main():
         caminho_remover=lambda r: f"/api/widgets/{r['id']}",
         extrai=lambda j: j["widgets"])
     print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/widgets (estado final)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_largura_widget(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/widgets/{{id}}/span (estado, erro e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     igual, detalhe = confere_escrita_atalho(python, rust)
