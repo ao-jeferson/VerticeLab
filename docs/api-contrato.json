@@ -4884,7 +4884,7 @@
     },
     "/api/apps/{name}/diagnostico": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nPor que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nPor que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada.",
         "operationId": "app_diagnosis_api_apps__name__diagnostico_get",
         "parameters": [
           {
@@ -4932,7 +4932,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/diff": {

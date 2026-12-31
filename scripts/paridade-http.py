@@ -79,6 +79,8 @@ OBSERVADAS = [
     "/api/apps/meuapp/compose",
     # Opções do app publicado (Loja): pendente porque o Python baixa o repositório antes de ler.
     "/api/apps/meuapp/options",
+    # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
+    "/api/apps/meuapp/diagnostico",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.

@@ -221,6 +221,10 @@
     ],
     [
       "GET",
+      "/api/apps/{}/diagnostico"
+    ],
+    [
+      "GET",
       "/api/apps/{}/diff"
     ],
     [

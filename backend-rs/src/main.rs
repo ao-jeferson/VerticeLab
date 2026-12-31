@@ -77,6 +77,7 @@ mod recursos_app;
 mod versao_do_app;
 mod version_notes;
 mod app_options;
+mod app_problemas;
 mod app_endereco;
 mod app_folders;
 mod coleta_app;
@@ -246,6 +247,7 @@ async fn main() {
         .route("/api/apps/:nome/diff", get(app_diff_rota))
         .route("/api/apps/:nome/compose", get(app_compose_rota))
         .route("/api/apps/:nome/options", get(app_options_rota))
+        .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
@@ -1010,6 +1012,36 @@ async fn app_options_rota(State(st): State<AppState>, Path(nome): Path<String>) 
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
+}
+
+/// GET /api/apps/{nome}/diagnostico (admin): por que o app parou, pelo fim do log. Só lê o Docker. Ver app_problemas.rs.
+async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    // CONTAINER_NAME_RE do Python: ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,126}$
+    let valido = !nome.is_empty()
+        && nome.len() <= 127
+        && nome.as_bytes()[0].is_ascii_alphanumeric()
+        && nome.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    let Ok(bruto) = host_servicos::get_bruto(&format!("/containers/{nome}/json")).await else {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error");
+    };
+    let Ok(info) = serde_json::from_slice::<Value>(&bruto) else {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error");
+    };
+    if info.get("message").is_some() && info.get("State").is_none() {
+        return Json(json!({"status": "missing", "problemas": []})).into_response();
+    }
+    let status = info["State"]["Status"].as_str().unwrap_or("").to_string();
+    let logs = match host_servicos::get_bruto(&format!("/containers/{nome}/logs?stdout=1&stderr=1&tail=300")).await {
+        Ok(quadros) => tunel_estado::logs_sem_quadros(&quadros),
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error"),
+    };
+    Json(json!({"status": status, "problemas": app_problemas::diagnose(&logs, &status)})).into_response()
 }
 
 async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> Response {
