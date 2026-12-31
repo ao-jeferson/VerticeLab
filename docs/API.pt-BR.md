@@ -16,7 +16,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/activity` | Get Activity | Python |
+| GET | `/api/activity` | Get Activity | Rust (paridade provada) |
 
 ## administration / administração
 
@@ -132,7 +132,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/catalog` | Get Catalog | Rust (paridade provada) |
-| GET | `/api/catalog/suggestions` | Get Catalog Suggestions | Python |
+| GET | `/api/catalog/suggestions` | Get Catalog Suggestions | Python (porte Rust aguardando paridade) |
 | GET | `/api/catalog/{app_id}` | Get Catalog App | Rust (paridade provada) |
 
 ## Cloudflare / Cloudflare
@@ -152,8 +152,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/containers` | Get Containers | Rust (paridade provada) |
 | POST | `/api/containers/{name}/action` | Container Action | Python (porte Rust aguardando paridade) |
 | PUT | `/api/containers/{name}/description` | Put Container Description | Python |
-| GET | `/api/containers/{name}/inspect` | Inspect Container | Python |
-| GET | `/api/containers/{name}/logs` | Get Container Logs | Python (porte Rust aguardando paridade) |
+| GET | `/api/containers/{name}/inspect` | Inspect Container | Rust (paridade provada) |
+| GET | `/api/containers/{name}/logs` | Get Container Logs | Rust (paridade provada) |
 
 ## credentials / credenciais
 
@@ -197,7 +197,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/dns/status` | Get Dns Status | Python |
+| GET | `/api/dns/status` | Get Dns Status | Rust (paridade provada) |
 
 ## API documentation / documentação da API
 
@@ -262,7 +262,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/history` | Get Deploy History | Python |
+| GET | `/api/history` | Get Deploy History | Python (porte Rust aguardando paridade) |
 
 ## home layout / layout do Início
 
@@ -295,7 +295,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/host/panel-update/check` | Panel Update Check | Python |
 | POST | `/api/host/panel-update/install` | Panel Update Install | Python |
 | POST | `/api/host/power` | Host Power | Python |
-| GET | `/api/host/release-notes` | Release Notes View | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/release-notes` | Release Notes View | Rust (paridade provada) |
 | GET | `/api/host/services` | Host Services | Python |
 | POST | `/api/host/services/restart` | Host Restart Service | Python |
 | GET | `/api/host/storage` | Host Storage View | Python |
@@ -343,15 +343,15 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/metrics` | Get Metrics | Python |
-| GET | `/api/metrics/apps` | Get Apps Metrics | Python |
-| GET | `/api/metrics/apps/{name}` | Get App Metrics | Python |
+| GET | `/api/metrics` | Get Metrics | Rust (paridade provada) |
+| GET | `/api/metrics/apps` | Get Apps Metrics | Rust (paridade provada) |
+| GET | `/api/metrics/apps/{name}` | Get App Metrics | Rust (paridade provada) |
 
 ## network / network
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/network` | Get Network Info | Python |
+| GET | `/api/network` | Get Network Info | Rust (paridade provada) |
 | GET | `/api/network/diagram` | Get Network Diagram | Rust (paridade provada) |
 | PUT | `/api/network/diagram` | Put Network Diagram | Rust (paridade provada) |
 
@@ -391,7 +391,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/routes` | Get Traefik Routes | Python |
+| GET | `/api/routes` | Get Traefik Routes | Rust (paridade provada) |
 
 ## servidores / servidores
 
@@ -407,7 +407,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/settings/network` | Get Network Settings | Python |
+| GET | `/api/settings/network` | Get Network Settings | Rust (paridade provada) |
 
 ## first-run setup / instalação inicial
 
@@ -430,15 +430,15 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/shortcuts` | List Shortcuts | Rust (paridade provada) |
-| POST | `/api/shortcuts` | Create Shortcut | Rust (paridade provada) |
-| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Rust (paridade provada) |
+| POST | `/api/shortcuts` | Create Shortcut | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/shortcuts/{item_id}` | Delete Shortcut | Python (porte Rust aguardando paridade) |
 
 ## system status / estado do sistema
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/system` | Get System Metrics | Python (porte Rust aguardando paridade) |
-| GET | `/api/system/sensors` | Get System Sensors | Python |
+| GET | `/api/system` | Get System Metrics | Rust (paridade provada) |
+| GET | `/api/system/sensors` | Get System Sensors | Rust (paridade provada) |
 
 ## to-do items / tarefas
 
@@ -468,7 +468,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/weather` | Get Weather | Python |
+| GET | `/api/weather` | Get Weather | Rust (paridade provada) |
 
 ## widgets / widgets
 

@@ -2,6 +2,10 @@
   "liberadas": [
     [
       "GET",
+      "/api/activity"
+    ],
+    [
+      "GET",
       "/api/catalog"
     ],
     [
@@ -14,7 +18,19 @@
     ],
     [
       "GET",
+      "/api/containers/{}/inspect"
+    ],
+    [
+      "GET",
+      "/api/containers/{}/logs"
+    ],
+    [
+      "GET",
       "/api/disks/smart"
+    ],
+    [
+      "GET",
+      "/api/dns/status"
     ],
     [
       "GET",
@@ -38,7 +54,27 @@
     ],
     [
       "GET",
+      "/api/host/release-notes"
+    ],
+    [
+      "GET",
       "/api/host/volumes"
+    ],
+    [
+      "GET",
+      "/api/metrics"
+    ],
+    [
+      "GET",
+      "/api/metrics/apps"
+    ],
+    [
+      "GET",
+      "/api/metrics/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/network"
     ],
     [
       "GET",
@@ -50,15 +86,23 @@
     ],
     [
       "GET",
+      "/api/routes"
+    ],
+    [
+      "GET",
+      "/api/settings/network"
+    ],
+    [
+      "GET",
       "/api/shortcuts"
     ],
     [
-      "POST",
-      "/api/shortcuts"
+      "GET",
+      "/api/system"
     ],
     [
-      "DELETE",
-      "/api/shortcuts/{}"
+      "GET",
+      "/api/system/sensors"
     ],
     [
       "GET",
@@ -67,6 +111,10 @@
     [
       "POST",
       "/api/todos"
+    ],
+    [
+      "GET",
+      "/api/weather"
     ],
     [
       "GET",
@@ -115,24 +163,28 @@
   ],
   "pendentes": [
     [
+      "GET",
+      "/api/catalog/suggestions"
+    ],
+    [
       "POST",
       "/api/containers/{}/action"
     ],
     [
       "GET",
-      "/api/containers/{}/logs"
-    ],
-    [
-      "GET",
-      "/api/host/release-notes"
+      "/api/history"
     ],
     [
       "POST",
       "/api/publish"
     ],
     [
-      "GET",
-      "/api/system"
+      "POST",
+      "/api/shortcuts"
+    ],
+    [
+      "DELETE",
+      "/api/shortcuts/{}"
     ],
     [
       "GET",

@@ -2570,7 +2570,7 @@
     },
     "/api/activity": {
       "get": {
-        "description": "**English:** Reads activity history. Backend today: Python.\n\n**Português:** Lê histórico de atividades. Backend hoje: Python.",
+        "description": "**English:** Reads activity history. Backend today: Rust (parity proven).\n\n**Português:** Lê histórico de atividades. Backend hoje: Rust (paridade provada).",
         "operationId": "get_activity_api_activity_get",
         "parameters": [
           {
@@ -2648,7 +2648,7 @@
         "tags": [
           "activity"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/admin/config": {
@@ -6257,7 +6257,7 @@
     },
     "/api/catalog/suggestions": {
       "get": {
-        "description": "**English:** Reads app catalog. Backend today: Python.\n\n**Português:** Lê catálogo de apps. Backend hoje: Python.",
+        "description": "**English:** Reads app catalog. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê catálogo de apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_catalog_suggestions_api_catalog_suggestions_get",
         "parameters": [
           {
@@ -6308,7 +6308,7 @@
         "tags": [
           "catalog"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/catalog/{app_id}": {
@@ -6763,7 +6763,7 @@
     },
     "/api/containers/{name}/inspect": {
       "get": {
-        "description": "**English:** Reads containers. Backend today: Python.\n\n**Português:** Lê contêineres. Backend hoje: Python.",
+        "description": "**English:** Reads containers. Backend today: Rust (parity proven).\n\n**Português:** Lê contêineres. Backend hoje: Rust (paridade provada).",
         "operationId": "inspect_container_api_containers__name__inspect_get",
         "parameters": [
           {
@@ -6811,12 +6811,12 @@
         "tags": [
           "containers"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/containers/{name}/logs": {
       "get": {
-        "description": "**English:** Reads containers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê contêineres. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads containers. Backend today: Rust (parity proven).\n\n**Português:** Lê contêineres. Backend hoje: Rust (paridade provada).",
         "operationId": "get_container_logs_api_containers__name__logs_get",
         "parameters": [
           {
@@ -6886,7 +6886,7 @@
         "tags": [
           "containers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/credentials": {
@@ -7248,7 +7248,7 @@
     },
     "/api/dns/status": {
       "get": {
-        "description": "**English:** Reads DNS. Backend today: Python.\n\n**Português:** Lê DNS. Backend hoje: Python.",
+        "description": "**English:** Reads DNS. Backend today: Rust (parity proven).\n\n**Português:** Lê DNS. Backend hoje: Rust (paridade provada).",
         "operationId": "get_dns_status_api_dns_status_get",
         "responses": {
           "200": {
@@ -7275,7 +7275,7 @@
         "tags": [
           "dns"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/docs": {
@@ -8902,7 +8902,7 @@
     },
     "/api/history": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Python.\n\n**Português:** Lê histórico. Backend hoje: Python.",
+        "description": "**English:** Reads history. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê histórico. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_deploy_history_api_history_get",
         "responses": {
           "200": {
@@ -8929,7 +8929,7 @@
         "tags": [
           "history"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/home-layout": {
@@ -9827,7 +9827,7 @@
     },
     "/api/host/release-notes": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "release_notes_view_api_host_release_notes_get",
         "responses": {
           "200": {
@@ -9854,7 +9854,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/services": {
@@ -10988,7 +10988,7 @@
     },
     "/api/metrics": {
       "get": {
-        "description": "**English:** Reads metrics. Backend today: Python.\n\n**Português:** Lê métricas. Backend hoje: Python.",
+        "description": "**English:** Reads metrics. Backend today: Rust (parity proven).\n\n**Português:** Lê métricas. Backend hoje: Rust (paridade provada).",
         "operationId": "get_metrics_api_metrics_get",
         "parameters": [
           {
@@ -11042,12 +11042,12 @@
         "tags": [
           "metrics"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/metrics/apps": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
+        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
         "operationId": "get_apps_metrics_api_metrics_apps_get",
         "parameters": [
           {
@@ -11101,12 +11101,12 @@
         "tags": [
           "metrics"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/metrics/apps/{name}": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
+        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
         "operationId": "get_app_metrics_api_metrics_apps__name__get",
         "parameters": [
           {
@@ -11169,12 +11169,12 @@
         "tags": [
           "metrics"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/network": {
       "get": {
-        "description": "**English:** Reads network. Backend today: Python.\n\n**Português:** Lê network. Backend hoje: Python.",
+        "description": "**English:** Reads network. Backend today: Rust (parity proven).\n\n**Português:** Lê network. Backend hoje: Rust (paridade provada).",
         "operationId": "get_network_info_api_network_get",
         "responses": {
           "200": {
@@ -11201,7 +11201,7 @@
         "tags": [
           "network"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/network/diagram": {
@@ -11740,7 +11740,7 @@
     },
     "/api/routes": {
       "get": {
-        "description": "**English:** Reads routes. Backend today: Python.\n\n**Português:** Lê rotas. Backend hoje: Python.",
+        "description": "**English:** Reads routes. Backend today: Rust (parity proven).\n\n**Português:** Lê rotas. Backend hoje: Rust (paridade provada).",
         "operationId": "get_traefik_routes_api_routes_get",
         "responses": {
           "200": {
@@ -11767,7 +11767,7 @@
         "tags": [
           "routes"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/servidores": {
@@ -11971,7 +11971,7 @@
     },
     "/api/settings/network": {
       "get": {
-        "description": "**English:** Reads network. Backend today: Python.\n\n**Português:** Lê network. Backend hoje: Python.",
+        "description": "**English:** Reads network. Backend today: Rust (parity proven).\n\n**Português:** Lê network. Backend hoje: Rust (paridade provada).",
         "operationId": "get_network_settings_api_settings_network_get",
         "responses": {
           "200": {
@@ -11998,7 +11998,7 @@
         "tags": [
           "settings"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/setup/access": {
@@ -12463,7 +12463,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs shortcuts. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa atalhos. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Creates or runs shortcuts. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa atalhos. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "create_shortcut_api_shortcuts_post",
         "requestBody": {
           "content": {
@@ -12510,12 +12510,12 @@
         "tags": [
           "shortcuts"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/shortcuts/{item_id}": {
       "delete": {
-        "description": "**English:** Removes shortcuts. Backend today: Rust (parity proven).\n\n**Português:** Remove atalhos. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Removes shortcuts. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove atalhos. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "delete_shortcut_api_shortcuts__item_id__delete",
         "parameters": [
           {
@@ -12563,12 +12563,12 @@
         "tags": [
           "shortcuts"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/system": {
       "get": {
-        "description": "**English:** Reads system status. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê estado do sistema. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads system status. Backend today: Rust (parity proven).\n\n**Português:** Lê estado do sistema. Backend hoje: Rust (paridade provada).",
         "operationId": "get_system_metrics_api_system_get",
         "responses": {
           "200": {
@@ -12595,12 +12595,12 @@
         "tags": [
           "system"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/system/sensors": {
       "get": {
-        "description": "**English:** Reads system status. Backend today: Python.\n\n**Português:** Lê estado do sistema. Backend hoje: Python.",
+        "description": "**English:** Reads system status. Backend today: Rust (parity proven).\n\n**Português:** Lê estado do sistema. Backend hoje: Rust (paridade provada).",
         "operationId": "get_system_sensors_api_system_sensors_get",
         "responses": {
           "200": {
@@ -12627,7 +12627,7 @@
         "tags": [
           "system"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/todos": {
@@ -13042,7 +13042,7 @@
     },
     "/api/weather": {
       "get": {
-        "description": "**English:** Reads weather. Backend today: Python.\n\n**Português:** Lê clima. Backend hoje: Python.",
+        "description": "**English:** Reads weather. Backend today: Rust (parity proven).\n\n**Português:** Lê clima. Backend hoje: Rust (paridade provada).",
         "operationId": "get_weather_api_weather_get",
         "parameters": [
           {
@@ -13091,7 +13091,7 @@
         "tags": [
           "weather"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets": {
