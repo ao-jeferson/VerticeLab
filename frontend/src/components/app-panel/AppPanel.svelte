@@ -11,6 +11,7 @@
   import { closeOnBack } from '../../lib/layers.js';
   import { tabsFor } from './tabs.js';
   import { openContainerApp } from '../../lib/open-app.js';
+  import { activeRoute } from '../../template/store.js';
   export let appKey;
   export let tab = 'geral';
   export let action = '';
@@ -74,7 +75,7 @@
         </div>
       {/if}
       <div class="body" id="app-tab-body" role={tabs.length > 1 ? 'tabpanel' : undefined} aria-labelledby={tabs.length > 1 ? `app-tab-${current.id}` : undefined}>
-        <svelte:component this={current.component} {app} {isAdmin} {...(current.id === 'logs' ? { container: action } : {})} />
+        <svelte:component this={current.component} {app} {isAdmin} onTab={(id) => { if (id === 'loja') { el.close(); activeRoute.set('loja'); } else if (tabs.some((x) => x.id === id)) tab = id; }} {...(current.id === 'logs' ? { container: action } : {})} />
       </div>
     {:else if $installedApps.loading}
       <Loading text="Carregando o app…" />

@@ -1,39 +1,92 @@
 <script>
-  // Por que o app não responde: causas prováveis em ordem, com a ação sugerida. Só lê; não age sozinha.
+  // Diagnóstico do container: achados com severidade e fonte, ações em ordem de risco
+  // (ver primeiro; destrutivo confirma) e re-diagnóstico depois da ação: resolveu, continua ou piorou.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api.js';
-  import { DIAGNOSIS_STATES, diagnosisSummary } from '../../lib/diagnosis.js';
+  import { appAction } from '../../lib/app-actions.js';
+  import { DIAGNOSIS_STATES, compareDiagnoses, diagnosisSummary, formatBytes } from '../../lib/diagnosis.js';
+  import { t } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let app;
+  export let isAdmin = false;
+  export let onTab = () => {};
 
-  let data = null, error = '', loading = false;
+  let data = null, error = '', loading = false, busy = '', outcome = '', actionError = '';
   $: tone = data ? DIAGNOSIS_STATES[data.state] ?? DIAGNOSIS_STATES.attention : null;
+  $: facts = data?.facts ?? {};
+  $: resources = facts.resources;
 
+  async function fetchDiagnosis() {
+    return api(`/api/apps/${encodeURIComponent(app.id)}/diagnosis`);
+  }
   async function load() {
     loading = true;
-    try { data = await api(`/api/apps/${encodeURIComponent(app.id)}/diagnosis`); error = ''; }
+    try { data = await fetchDiagnosis(); error = ''; }
     catch (e) { error = e.message; }
     loading = false;
   }
   onMount(load);
+
+  async function run(cause, action) {
+    if (action.kind === 'navigate') { onTab(action.target); return; }
+    if (action.confirm && !confirm(`${action.label} — ${app.id}. ${$t('diag.confirmAction')}`)) return;
+    busy = `${cause.id}:${action.action}`; outcome = ''; actionError = '';
+    const before = data;
+    try {
+      await appAction(app.id, action.action);
+      data = await fetchDiagnosis();
+      const verdict = compareDiagnoses(before, data, cause.id);
+      outcome = $t(verdict === 'resolved' ? 'diag.resolved' : verdict === 'worse' ? 'diag.worse' : 'diag.stillThere');
+    } catch (e) { actionError = e.message; }
+    busy = '';
+  }
 </script>
 
 {#if error}
   <p class="error" role="alert">{error}</p>
 {:else if !data}
-  <Loading text="Verificando o app…" />
+  <Loading text={$t('diag.checking')} />
 {:else}
   <div class="status">
     <span class="vl-badge vl-badge-{tone.tone}">{tone.label}</span>
     <p class="muted">{diagnosisSummary(data)}</p>
-    <button class="vl-btn vl-btn-sm" type="button" disabled={loading} on:click={load}>{loading ? 'Verificando…' : 'Verificar de novo'}</button>
+    <button class="vl-btn vl-btn-sm" type="button" disabled={loading} on:click={load}>{loading ? $t('diag.checking') : $t('diag.recheck')}</button>
   </div>
+  {#if outcome}<p class="outcome" role="status"><strong>{$t('diag.beforeAfter')}:</strong> {outcome}</p>{/if}
+  {#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
+
+  <section class="facts" aria-label={$t('diag.facts')}>
+    <h3>{$t('diag.facts')}</h3>
+    <dl>
+      <div><dt>{$t('diag.image')}</dt><dd>{facts.image ?? $t('diag.noReading')}{facts.image_version ? ` · ${$t('diag.version')} ${facts.image_version}` : ''}</dd></div>
+      <div><dt>{$t('diag.networks')}</dt><dd>{facts.networks?.length ? facts.networks.map((n) => n.ip ? `${n.name} (${n.ip})` : n.name).join(', ') : $t('diag.noReading')}</dd></div>
+      <div><dt>{$t('diag.volumes')}</dt><dd>{facts.mounts?.length ? facts.mounts.map((m) => `${m.destination}${m.rw ? '' : ' (ro)'}`).join(', ') : $t('diag.noReading')}</dd></div>
+      <div><dt>{$t('diag.dependencies')}</dt><dd>{facts.dependencies?.length ? facts.dependencies.map((d) => `${d.service}: ${d.status}`).join(', ') : $t('diag.noReading')}</dd></div>
+      <div><dt>{$t('diag.cpu')}</dt><dd>{resources ? `${resources.cpu_percent}%` : $t('diag.noReading')}</dd></div>
+      <div><dt>{$t('diag.memory')}</dt><dd>{resources ? `${formatBytes(resources.memory_bytes)}${resources.memory_limit_bytes ? ` / ${formatBytes(resources.memory_limit_bytes)} (${resources.memory_percent}%)` : ''}` : $t('diag.noReading')}</dd></div>
+    </dl>
+  </section>
 
   {#each data.causes as cause (cause.id)}
     <section class="cause" class:info={cause.level === 'info'}>
-      <h3>{cause.title}</h3>
+      <div class="cause-head">
+        <h3>{cause.title}</h3>
+        <span class="sev sev-{cause.severity}">{$t(`diag.severity.${cause.severity}`)}</span>
+        <span class="source">{$t('diag.source')}: {cause.source}</span>
+      </div>
       <p>{cause.evidence}</p>
-      <p class="action"><strong>O que fazer:</strong> {cause.action}</p>
+      <p class="action"><strong>{$t('diag.whatToDo')}</strong> {cause.action}</p>
+      {#if cause.actions?.length}
+        <div class="actions">
+          {#each cause.actions as action}
+            <button class="vl-btn vl-btn-sm" class:danger={action.risk === 'destructive'} type="button"
+              disabled={!!busy || (action.kind === 'api' && !isAdmin)}
+              on:click={() => run(cause, action)}>
+              {busy === `${cause.id}:${action.action}` ? $t('diag.checking') : action.label}
+            </button>
+          {/each}
+        </div>
+      {/if}
     </section>
   {/each}
 {/if}
@@ -41,11 +94,26 @@
 <style>
   p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
   .muted { font-size: 12px; color: var(--vl-text-muted); flex: 1 1 0; min-width: 120px; }
-  .error { color: var(--vl-red); }
+  .error { color: var(--vl-red); margin-bottom: 10px; }
+  .outcome { border: 1px solid var(--vl-border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
   .status { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .facts { border: 1px solid var(--vl-border); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+  .facts h3 { margin: 0 0 8px; font-size: 13px; }
+  .facts dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 14px; }
+  .facts dt { font-size: 11px; color: var(--vl-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .facts dd { margin: 2px 0 0; font-size: 12px; overflow-wrap: anywhere; }
   .cause { border: 1px solid var(--vl-border); border-radius: 10px; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
   .cause.info { opacity: 0.85; }
-  .cause h3 { margin: 0; font-size: 14px; }
+  .cause-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .cause h3 { margin: 0; font-size: 14px; flex: 1 1 auto; }
   .cause p { color: var(--vl-text-muted); }
   .cause .action { color: var(--vl-text); }
+  .sev { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--vl-border); }
+  .sev-critical, .sev-high { color: var(--vl-red); }
+  .sev-medium { color: var(--vl-amber); }
+  .sev-info { color: var(--vl-text-muted); }
+  .source { font-size: 11px; color: var(--vl-text-muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .actions button { min-height: 44px; }
+  .actions .danger { color: var(--vl-red); border-color: var(--vl-red); }
 </style>
