@@ -189,4 +189,24 @@ mod testes {
         assert!(!exposicao_direta(None));
         let _ = std::fs::remove_file(&socket);
     }
+
+    /// Prova de integração com o banco: lê setup_config pelo ler_config e compara com o que o Python gravou e leu.
+    /// Só roda com VERTICELAB_DATABASE_URL apontando para um banco de TESTE (a suíte normal pula este teste).
+    #[tokio::test]
+    async fn ler_config_do_banco_bate_com_o_python() {
+        let Ok(url) = std::env::var("VERTICELAB_DATABASE_URL") else {
+            eprintln!("sem VERTICELAB_DATABASE_URL: prova de integração pulada");
+            return;
+        };
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/setup_config_casos.json")).unwrap();
+        let lido = crate::credenciais::ler_config().await.expect("banco de teste respondeu");
+        let esperado: HashMap<String, String> = serde_json::from_value(f["lido"].clone()).unwrap();
+        assert_eq!(lido, esperado, "setup_config lido pelo Rust é diferente do que o Python leu");
+        assert!(exposicao_direta(Some(&lido)), "a exposição gravada é direct");
+
+        // Banco fora do ar: erro curto, sem derrubar nada. (A porta 1 não tem servidor.)
+        unsafe { std::env::set_var("VERTICELAB_DATABASE_URL", "postgres://postgres@127.0.0.1:1/postgres") };
+        assert!(crate::credenciais::ler_config().await.is_err());
+        unsafe { std::env::set_var("VERTICELAB_DATABASE_URL", url) };
+    }
 }
