@@ -33,8 +33,10 @@ Estrutura que não se negocia:
    histórico curto aparece como vazio/sem leitura, nunca com número de
    exemplo, nome do mockup ou sucesso presumido. Commit no Git não é
    deploy bem-sucedido.
-5. Apps, Loja, Operação e Mais continuam acessíveis sem perda de
-   função. O Início antigo de apps e widgets fica em **Início e
+5. Apps, Loja, Arquivos e Operação ficam visíveis na barra lateral do
+   computador, e Apps e Loja também nas abas do topo (decisão do dono
+   em 2026-12-30, [C13]: escondidos no menu do avatar, pareciam ter
+   sumido). A rota `apps` no computador é a grade completa de cards. O Início antigo de apps e widgets fica em **Início e
    widgets** (`inicio-apps`), alcançável pelo menu do avatar, pela
    busca geral e por Mais. Não apagar função para caber no layout novo.
 6. Celular: mesma Visão Geral primeiro, empilhada, com banner de

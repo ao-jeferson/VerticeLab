@@ -1,6 +1,6 @@
 <script>
   import { Server } from 'lucide-svelte';
-  import { SIDEBAR_GROUPS, activeNavId } from '../nav.js';
+  import { sidebarFor, activeNavId } from '../nav.js';
   import { activeRoute, hostDetail, settingsSection } from '../store.js';
   import { alerts, containers, health, me, network, system } from '../../lib/live.js';
   import { api } from '../../lib/api.js';
@@ -43,7 +43,7 @@
 
 <aside class="sidebar" aria-label="Navegação operacional">
   <nav class="nav-scroll">
-    {#each SIDEBAR_GROUPS as group (group.title)}
+    {#each sidebarFor($me.data?.role) as group (group.title)}
       <div class="nav-group">
         <h2>{group.title}</h2>
         {#each group.items as item (item.id)}

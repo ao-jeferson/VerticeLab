@@ -5,10 +5,10 @@
 export const INSTALL_DISMISSED_KEY = 'verticelab:pwa-instalar-dispensado';
 
 // Atalhos do manifest chegam como /?tela=apps ou /?tela=operacao.
-// Apps no celular é a aba 'apps'; no computador, a tela de Apps & GitOps.
+// Apps é a rota 'apps' no celular e no computador ([C13]).
 export function initialRoute(search = '', smallScreen = false) {
   const tela = new URLSearchParams(search).get('tela');
-  if (tela === 'apps') return smallScreen ? 'apps' : 'gitops';
+  if (tela === 'apps') return 'apps';
   if (tela === 'operacao') return 'operacao';
   if (tela === 'loja') return 'loja';
   return 'inicio';

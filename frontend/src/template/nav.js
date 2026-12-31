@@ -1,17 +1,21 @@
 // Navegação do layout operacional padrão (pedido do dono em 2026-12-30).
 // As abas do topo e a barra lateral leem esta lista. Cada item aponta para uma
-// tela real já existente; Apps, Loja, Operação e Mais continuam acessíveis pelo
-// menu do avatar, pela busca e pelos atalhos da Visão Geral.
+// tela real já existente. Apps, Loja, Arquivos e Operação ficam visíveis na
+// lateral do computador ([C13]: escondidos no menu do avatar, pareciam ter sumido).
 import {
   Activity, Archive, Boxes, DatabaseBackup, FolderOpen, Globe2, HardDrive,
-  History, LayoutDashboard, LayoutGrid, ListTree, MoreHorizontal, Palette,
+  FolderGit2, History, LayoutDashboard, LayoutGrid, ListTree, MoreHorizontal, Palette,
   Rocket, Server, Settings, ShoppingBag, SlidersHorizontal, CircleHelp,
 } from 'lucide-svelte';
+import { visibleGroups, visibleItems } from '../lib/nav-rules.js';
+export { activeNavId } from '../lib/nav-rules.js';
 
 // route: tela do Screen.svelte. section: seção de Configurações. detail: detalhe do host.
 export const TOP_TABS = [
   { id: 'visao-geral', label: 'Visão Geral', route: 'inicio' },
   { id: 'hosts', label: 'Hosts', route: 'operacao' },
+  { id: 'apps', label: 'Apps', route: 'apps' },
+  { id: 'loja', label: 'Loja', route: 'loja', admin: true },
   { id: 'conteineres', label: 'Contêineres', route: 'gitops' },
   { id: 'armazenamento', label: 'Armazenamento', route: 'operacao', detail: 'storage' },
   { id: 'backups', label: 'Backups', route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio' },
@@ -26,6 +30,10 @@ export const SIDEBAR_GROUPS = [
     items: [
       { id: 'visao-geral', label: 'Visão Geral', icon: LayoutDashboard, route: 'inicio' },
       { id: 'hosts', label: 'Hosts', icon: Server, route: 'operacao', countKey: 'hosts' },
+      { id: 'apps', label: 'Apps', icon: LayoutGrid, route: 'apps' },
+      { id: 'loja', label: 'Loja', icon: ShoppingBag, route: 'loja', admin: true },
+      { id: 'arquivos', label: 'Arquivos', icon: FolderOpen, route: 'arquivos', admin: true },
+      { id: 'operacao', label: 'Operação', icon: Activity, route: 'operacao' },
       { id: 'conteineres', label: 'Contêineres', icon: Boxes, route: 'gitops', countKey: 'containers' },
       { id: 'armazenamento', label: 'Armazenamento', icon: HardDrive, route: 'operacao', detail: 'storage' },
       { id: 'backups', label: 'Backups', icon: DatabaseBackup, route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio', alertKey: 'backup' },
@@ -53,9 +61,9 @@ export const MORE_ITEMS = [
   { id: 'configuracoes', labelKey: 'nav.settings', icon: Settings },
 ];
 
-// Menu do avatar: mantém Apps, Loja, Operação e Mais a um clique, sem poluir o layout.
+// Menu do avatar: atalhos repetidos de propósito, além da lateral.
 export const ACCOUNT_ITEMS = [
-  { id: 'gitops', label: 'Apps', icon: LayoutGrid },
+  { id: 'apps', label: 'Apps', icon: LayoutGrid },
   { id: 'loja', label: 'Loja', icon: ShoppingBag, admin: true },
   { id: 'operacao', label: 'Operação', icon: Activity },
   { id: 'inicio-apps', label: 'Início e widgets', icon: Archive },
@@ -66,29 +74,19 @@ export const ACCOUNT_ITEMS = [
 export const moreFor = (role) => MORE_ITEMS.filter((i) => !i.admin || role === 'admin');
 export const accountFor = (role) => ACCOUNT_ITEMS.filter((i) => !i.admin || role === 'admin');
 
-// Qual item acende para a rota atual. Configurações acende pela seção aberta.
-export function activeNavId(route, section = '') {
-  if (route === 'inicio') return 'visao-geral';
-  if (route === 'gitops' || route === 'apps') return 'conteineres';
-  if (route === 'historico') return 'logs';
-  if (route === 'configuracoes') {
-    if (section === 'backup') return 'backups';
-    if (section === 'rede') return 'rede';
-    if (section === 'servidor' || section === 'administracao') return 'sistema';
-    return 'configuracoes';
-  }
-  if (route === 'operacao') return 'hosts';
-  if (route === 'mais') return 'ajuda';
-  return '';
-}
 
 // Busca geral: telas pelo nome que a pessoa procura, incluindo o Início antigo.
 export const SEARCH_SCREENS = [
   { id: 'inicio', labelKey: 'nav.overview', icon: LayoutDashboard },
   { id: 'inicio-apps', labelKey: 'nav.homeApps', icon: LayoutGrid },
-  { id: 'gitops', labelKey: 'nav.gitops', icon: LayoutGrid },
+  { id: 'apps', labelKey: 'nav.gitops', icon: LayoutGrid },
+  { id: 'gitops', labelKey: 'nav.versionsGit', icon: FolderGit2 },
   { id: 'loja', labelKey: 'nav.store', icon: ShoppingBag, admin: true },
   { id: 'operacao', labelKey: 'nav.ops', icon: Activity },
   { id: 'mais', labelKey: 'nav.more', icon: MoreHorizontal },
 ];
 export const navFor = (role) => SEARCH_SCREENS.filter((i) => !i.admin || role === 'admin');
+
+
+export const sidebarFor = (role) => visibleGroups(SIDEBAR_GROUPS, role);
+export const topTabsFor = (role) => visibleItems(TOP_TABS, role);
