@@ -276,7 +276,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/host/admin` | Host Admin State | Python |
-| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Python (Rust port pending parity) |
+| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (parity proven) |
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Python |
 | GET | `/api/host/cleanup` | Host Cleanup Preview | Python |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |
@@ -298,9 +298,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/host/release-notes` | Release Notes View | Python (Rust port pending parity) |
 | GET | `/api/host/services` | Host Services | Rust (parity proven) |
 | POST | `/api/host/services/restart` | Host Restart Service | Python |
-| GET | `/api/host/storage` | Host Storage View | Python (Rust port pending parity) |
+| GET | `/api/host/storage` | Host Storage View | Rust (parity proven) |
 | PUT | `/api/host/timezone` | Host Set Timezone | Python |
-| GET | `/api/host/tuning` | Host Tuning | Python (Rust port pending parity) |
+| GET | `/api/host/tuning` | Host Tuning | Rust (parity proven) |
 | POST | `/api/host/tuning/apply` | Host Tuning Apply | Python |
 | POST | `/api/host/unify/apply` | Host Unify Apply | Python |
 | GET | `/api/host/union` | Host Union State | Python |

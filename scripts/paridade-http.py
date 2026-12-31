@@ -27,6 +27,9 @@ import urllib.request
 
 # Leitura liberada ou candidata desta etapa: divergência reprova.
 EXIGIDAS = [
+    "/api/host/storage",
+    "/api/host/tuning",
+    "/api/host/arquivos-orfaos",
     "/api/catalog",
     "/api/disks/smart",
     "/api/host/volumes",
@@ -45,12 +48,6 @@ OBSERVADAS = [
     "/api/system",
     # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
     "/api/host/docker",
-    # Pastas e plano de unificação: depende de /srv/stacks e Docker do servidor; só relata até o CI provar.
-    "/api/host/storage",
-    # Sugestões de ajuste: lê o apt, o journal e /srv/stacks; só relata até o CI provar.
-    "/api/host/tuning",
-    # Restos de apps: lê /srv/stacks por um container só para leitura; só relata até o CI provar.
-    "/api/host/arquivos-orfaos",
     # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
     "/api/servidores",
     "/api/servidores/containers",
