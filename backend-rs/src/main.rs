@@ -59,6 +59,7 @@ mod komodo_visao;
 mod komodo_rotas;
 mod infra_env;
 mod host_storage;
+mod host_orfas;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;
