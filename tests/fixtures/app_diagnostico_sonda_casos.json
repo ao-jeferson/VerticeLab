@@ -1,0 +1,72 @@
+{
+  "casos": [
+    {
+      "titulo": "ouvinte aceita",
+      "ouvinte": true,
+      "redes_ip": [
+        "127.0.0.1"
+      ],
+      "portas": [
+        "{PORTA}/tcp"
+      ],
+      "resultado": true
+    },
+    {
+      "titulo": "porta fechada recusa",
+      "ouvinte": false,
+      "redes_ip": [
+        "127.0.0.1"
+      ],
+      "portas": [
+        "{PORTA}/tcp"
+      ],
+      "resultado": false
+    },
+    {
+      "titulo": "sem porta tcp",
+      "ouvinte": true,
+      "redes_ip": [
+        "127.0.0.1"
+      ],
+      "portas": [
+        "53/udp"
+      ],
+      "resultado": null
+    },
+    {
+      "titulo": "sem IP em nenhuma rede",
+      "ouvinte": true,
+      "redes_ip": [
+        ""
+      ],
+      "portas": [
+        "{PORTA}/tcp"
+      ],
+      "resultado": null
+    },
+    {
+      "titulo": "primeira rede sem IP e a segunda ouve",
+      "ouvinte": true,
+      "redes_ip": [
+        "",
+        "127.0.0.1"
+      ],
+      "portas": [
+        "{PORTA}/tcp"
+      ],
+      "resultado": true
+    },
+    {
+      "titulo": "porta fechada e rede sem IP",
+      "ouvinte": false,
+      "redes_ip": [
+        "",
+        "127.0.0.1"
+      ],
+      "portas": [
+        "{PORTA}/tcp"
+      ],
+      "resultado": false
+    }
+  ]
+}
