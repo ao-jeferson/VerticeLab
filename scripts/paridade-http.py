@@ -1103,13 +1103,14 @@ def confere_previews(python, rust):
         b_py = json.loads(b_py) if isinstance(b_py, str) and b_py else b_py
         b_rs = json.loads(b_rs) if isinstance(b_rs, str) and b_rs else b_rs
         igual = s_py == s_rs and b_py == b_rs
-        # Prova de que o Rust respondeu: a resposta parcial traz "parcial"; a do Python nunca traz.
-        if not (isinstance(b_rs, dict) and b_rs.get("parcial") is True):
-            # Diagnóstico: status e começo do corpo do Rust, sem cabeçalhos nem credenciais.
-            trecho = json.dumps(b_rs, ensure_ascii=False)[:400] if b_rs is not None else ""
-            print(f"FALHA preview {nome}: a resposta não veio do Rust (rust {s_rs}: {trecho})")
-            return False
+        # A origem é provada pelo cabeçalho X-VerticeLab-Respondeu, que pede() exige quando há o cabeçalho de paridade.
         print(f"{'ok  ' if igual else 'obs '} preview {nome}: {s_py}/{s_rs}")
+        if not igual and isinstance(b_py, dict) and isinstance(b_rs, dict):
+            # Diagnóstico: só nomes de campos, sem valores (o compose e os riscos não entram na linha).
+            so_py = sorted(set(b_py) - set(b_rs))
+            so_rs = sorted(set(b_rs) - set(b_py))
+            em_comum = sorted(k for k in set(b_py) & set(b_rs) if b_py[k] != b_rs[k])
+            print(f"obs  preview {nome}: só no Python={so_py}; só no Rust={so_rs}; valores diferentes={em_comum}")
     depois = cabeca_do_clone()
     if antes is not None and antes != depois:
         print("FALHA clone mudou com o preview")
