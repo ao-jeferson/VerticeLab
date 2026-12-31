@@ -278,7 +278,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/host/admin` | Host Admin State | Python |
 | GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (parity proven) |
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Python (Rust port pending parity) |
-| GET | `/api/host/cleanup` | Host Cleanup Preview | Python (Rust port pending parity) |
+| GET | `/api/host/cleanup` | Host Cleanup Preview | Rust (parity proven) |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |
 | GET | `/api/host/conferencias` | Host Checks | Python (Rust port pending parity) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
@@ -288,7 +288,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/host/docker/clean` | Host Docker Clean | Python |
 | PUT | `/api/host/hostname` | Host Set Hostname | Python |
 | GET | `/api/host/logs` | Host Logs | Python (Rust port pending parity) |
-| GET | `/api/host/logs-tamanho` | Host Logs Size | Python (Rust port pending parity) |
+| GET | `/api/host/logs-tamanho` | Host Logs Size | Rust (parity proven) |
 | GET | `/api/host/networks` | List Networks | Python (Rust port pending parity) |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Python |
 | GET | `/api/host/panel-update` | Panel Update State | Python |
@@ -486,20 +486,20 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/widgets` | Widgets List | Rust (parity proven) |
-| POST | `/api/widgets` | Widgets Create | Python (Rust port pending parity) |
-| PUT | `/api/widgets/order` | Widgets Order | Python (Rust port pending parity) |
+| POST | `/api/widgets` | Widgets Create | Rust (parity proven) |
+| PUT | `/api/widgets/order` | Widgets Order | Rust (parity proven) |
 | GET | `/api/widgets/places` | Widgets Places | Rust (parity proven) |
-| DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Python (Rust port pending parity) |
+| DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Rust (parity proven) |
 | GET | `/api/widgets/{widget_id}/calendar` | Widgets Calendar | Rust (parity proven) |
 | GET | `/api/widgets/{widget_id}/feed` | Widgets Feed | Rust (parity proven) |
 | GET | `/api/widgets/{widget_id}/github` | Widgets Github | Rust (parity proven) |
-| PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Python (Rust port pending parity) |
+| PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Rust (parity proven) |
 | GET | `/api/widgets/{widget_id}/minecraft` | Widgets Minecraft | Rust (parity proven) |
-| PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Python (Rust port pending parity) |
-| PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Python (Rust port pending parity) |
+| PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Rust (parity proven) |
+| PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Rust (parity proven) |
 | GET | `/api/widgets/{widget_id}/rates` | Widgets Rates | Rust (parity proven) |
-| PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Python (Rust port pending parity) |
-| PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Python (Rust port pending parity) |
+| PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Rust (parity proven) |
+| PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Rust (parity proven) |
 | GET | `/api/widgets/{widget_id}/trello` | Widgets Trello | Rust (parity proven) |
 | GET | `/api/widgets/{widget_id}/uptime-kuma` | Widgets Uptime Kuma | Rust (parity proven) |
 | GET | `/api/widgets/{widget_id}/vikunja` | Widgets Vikunja | Rust (parity proven) |

@@ -9161,7 +9161,7 @@
     },
     "/api/host/cleanup": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_cleanup_preview_api_host_cleanup_get",
         "responses": {
           "200": {
@@ -9188,7 +9188,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/cleanup/run": {
@@ -9592,7 +9592,7 @@
     },
     "/api/host/logs-tamanho": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_logs_size_api_host_logs_tamanho_get",
         "responses": {
           "200": {
@@ -9619,7 +9619,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/networks": {
@@ -13421,7 +13421,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs widgets. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_create_api_widgets_post",
         "requestBody": {
           "content": {
@@ -13468,12 +13468,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/order": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_order_api_widgets_order_put",
         "requestBody": {
           "content": {
@@ -13520,7 +13520,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/places": {
@@ -13579,7 +13579,7 @@
     },
     "/api/widgets/{widget_id}": {
       "delete": {
-        "description": "**English:** Removes widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Removes widgets. Backend today: Rust (parity proven).\n\n**Português:** Remove widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_delete_api_widgets__widget_id__delete",
         "parameters": [
           {
@@ -13627,7 +13627,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/calendar": {
@@ -13791,7 +13791,7 @@
     },
     "/api/widgets/{widget_id}/height": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).\n\nAltura do widget no Início, em px; 0 volta a automática. O conteúdo rola quando passa dela.",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).\n\nAltura do widget no Início, em px; 0 volta a automática. O conteúdo rola quando passa dela.",
         "operationId": "widgets_height_api_widgets__widget_id__height_put",
         "parameters": [
           {
@@ -13849,7 +13849,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/minecraft": {
@@ -13907,7 +13907,7 @@
     },
     "/api/widgets/{widget_id}/note": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_note_api_widgets__widget_id__note_put",
         "parameters": [
           {
@@ -13965,12 +13965,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/place": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_place_api_widgets__widget_id__place_put",
         "parameters": [
           {
@@ -14028,7 +14028,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/rates": {
@@ -14086,7 +14086,7 @@
     },
     "/api/widgets/{widget_id}/span": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).\n\nLargura do widget no Início: 1 (normal) ou 2 (linha inteira).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).\n\nLargura do widget no Início: 1 (normal) ou 2 (linha inteira).",
         "operationId": "widgets_span_api_widgets__widget_id__span_put",
         "parameters": [
           {
@@ -14144,12 +14144,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/tasks": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_tasks_api_widgets__widget_id__tasks_put",
         "parameters": [
           {
@@ -14207,7 +14207,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/trello": {

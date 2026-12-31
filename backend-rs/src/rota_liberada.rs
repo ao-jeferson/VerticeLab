@@ -162,8 +162,8 @@ mod testes {
         assert!(pendente("GET", "/api/catalog/suggestions"));
         assert!(liberada("GET", "/api/catalog/suggestions"));
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
-        assert!(paridade_pedida(true, Some("rust"), "POST", "/api/widgets"));
-        assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/widgets"));
+        assert!(paridade_pedida(true, Some("rust"), "POST", "/api/publish"));
+        assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));
         // Rota que o Rust nem declara não entra.
         assert!(!paridade_pedida(true, Some("rust"), "GET", "/api/users"));
     }

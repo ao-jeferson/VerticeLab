@@ -33,6 +33,9 @@ EXIGIDAS = [
     "/api/host/arquivos-orfaos",
     # [R11] Sessão: o Python e o Rust leem o mesmo sessions.json (login feito pelo harness).
     "/api/auth/me",
+    # [R6] Tamanho dos logs e prévia de limpeza: paridade provada no CI, só leitura.
+    "/api/host/logs-tamanho",
+    "/api/host/cleanup",
     # [R5] Leituras de alertas e canais: sem segredo, igual ao Python.
     "/api/alerts/settings",
     "/api/notifications/channels",
@@ -124,9 +127,6 @@ OBSERVADAS = [
     "/api/alerts/history?limit=5",
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
-    # [R6] Tamanho dos logs e prévia de limpeza: só leitura, observadas até o CI provar.
-    "/api/host/logs-tamanho",
-    "/api/host/cleanup",
     "/api/history",
 ]
 
