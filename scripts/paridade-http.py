@@ -194,6 +194,11 @@ def compara(python, rust, caminho):
             detalhes = set()
         if any(detalhes <= grupo for grupo in ERROS_EQUIVALENTES):
             return True, ""
+    if caminho.endswith("/release-notes") and "rate limit" in corpo_py.lower() and "rate limit" in corpo_rs.lower():
+        # Limite do GitHub nos dois lados (IP do CI): não medido nesta rodada, com aviso visível.
+        # Os textos do erro diferem entre httpx/urllib e reqwest, então não se compara o texto.
+        print(f"aviso: {caminho} não medido nesta rodada: limite do GitHub nos dois lados")
+        return True, ""
     if caminho.endswith("/github") and {status_py, status_rs} == {200, 502}:
         # Um lado leu a versão e o outro bateu no limite anônimo do GitHub:
         # o limite é do IP do CI, não divergência de rota.
