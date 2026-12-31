@@ -269,6 +269,84 @@ pub fn gera_recuperacao(n: usize) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Recuperação por código enviado (app/auth.py, request_recovery e confirm_recovery).
+pub const RECUPERACAO_TTL: f64 = 900.0;
+pub const RECUPERACAO_COOLDOWN: f64 = 60.0;
+pub const RECUPERACAO_MAX_TENTATIVAS: usize = 5;
+
+/// Código de recuperação em andamento: só o hash fica guardado.
+pub struct Recuperacao {
+    pub hash: String,
+    pub expira: f64,
+    pub tentativas: usize,
+}
+
+/// Canal de envio do código. Em produção vai para as notificações ligadas; nos testes é falso.
+/// O texto com o código nunca vai para log nem para erro.
+pub trait Envio {
+    fn envia(&mut self, usuario: &str, texto: &str) -> bool;
+}
+
+/// Mesma regra de request_recovery, com o código já sorteado (o sorteio fica com o chamador).
+/// Devolve o novo estado quando emite um código; None quando a conta não existe ou está em cooldown.
+pub fn pede_recuperacao(existe: bool, agora: f64, atual: &Option<Recuperacao>, codigo: &str) -> Option<Recuperacao> {
+    if !existe {
+        return None;
+    }
+    if let Some(a) = atual {
+        if a.expira - RECUPERACAO_TTL + RECUPERACAO_COOLDOWN > agora {
+            return None;
+        }
+    }
+    Some(Recuperacao {
+        hash: crate::auth::hash_password(codigo),
+        expira: agora + RECUPERACAO_TTL,
+        tentativas: 0,
+    })
+}
+
+/// Entrega o código pelo canal dado. Devolve se algum canal aceitou (como notify.send).
+pub fn envia_codigo(envio: &mut dyn Envio, usuario: &str, codigo: &str) -> bool {
+    let texto = format!("Código de recuperação do VerticeLab para {}: {}. Vale por 15 minutos.", usuario, codigo);
+    envio.envia(usuario, &texto)
+}
+
+/// Mesma ordem e mensagens de confirm_recovery. Em sucesso, o chamador troca a senha e derruba as sessões.
+pub fn confirma_recuperacao(
+    usuario: &str,
+    codigo: &str,
+    nova: &str,
+    existe: bool,
+    agora: f64,
+    rec: &mut Option<Recuperacao>,
+) -> Result<(), &'static str> {
+    const INVALIDO: &str = "Código inválido ou expirado. Peça um novo.";
+    if nova.chars().count() < MIN_SENHA_PYTHON {
+        return Err("A senha precisa ter pelo menos 3 caracteres.");
+    }
+    if nova.to_lowercase() == usuario.to_lowercase() {
+        return Err("A senha não pode ser igual ao usuário.");
+    }
+    let Some(r) = rec.as_mut() else { return Err(INVALIDO) };
+    if r.expira < agora {
+        *rec = None;
+        return Err(INVALIDO);
+    }
+    r.tentativas += 1;
+    if r.tentativas > RECUPERACAO_MAX_TENTATIVAS {
+        *rec = None;
+        return Err("Muitas tentativas. Peça um novo código.");
+    }
+    if !crate::auth::verify_password(codigo.trim(), &r.hash) {
+        return Err(INVALIDO);
+    }
+    if !existe {
+        return Err(INVALIDO);
+    }
+    *rec = None;
+    Ok(())
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -418,6 +496,68 @@ mod testes {
             assert_eq!(texto.as_bytes()[8], b'-');
             assert!(crate::auth::verify_password(texto, hash));
         }
+    }
+
+    struct EnvioFalso {
+        enviados: Vec<(String, String)>,
+        aceita: bool,
+    }
+
+    impl Envio for EnvioFalso {
+        fn envia(&mut self, usuario: &str, texto: &str) -> bool {
+            self.enviados.push((usuario.to_string(), texto.to_string()));
+            self.aceita
+        }
+    }
+
+    #[test]
+    fn recuperacao_bate_com_o_python() {
+        let r = &casos()["recuperacao"];
+        let agora = r["agora"].as_f64().unwrap();
+        let codigo = r["codigo"].as_str().unwrap();
+        let mut atual: Option<Recuperacao> = None;
+        for p in r["pedido"].as_array().unwrap() {
+            let existe = p["nome"] != "usuario_inexistente";
+            let t = agora + p["agora_s"].as_f64().unwrap();
+            let novo = pede_recuperacao(existe, t, &atual, codigo);
+            assert_eq!(novo.is_some(), p["gera"].as_bool().unwrap(), "pedido {}", p["nome"]);
+            if novo.is_some() {
+                atual = novo;
+            }
+        }
+        for c in r["confirmacao"].as_array().unwrap() {
+            if let Some(m) = c.get("mensagens") {
+                // seis tentativas, em sequência, com o certo por último
+                let mut rec = pede_recuperacao(true, agora, &None, codigo);
+                let mut msgs = Vec::new();
+                for _ in 0..5 {
+                    msgs.push(confirma_recuperacao("jef", "000000", "nova-senha-r11", true, agora, &mut rec).err().unwrap_or("ok").to_string());
+                }
+                msgs.push(confirma_recuperacao("jef", codigo, "nova-senha-r11", true, agora, &mut rec).err().unwrap_or("ok").to_string());
+                let esperado: Vec<String> = m.as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+                assert_eq!(msgs, esperado);
+                continue;
+            }
+            let mut rec = pede_recuperacao(true, agora, &None, codigo);
+            let t = agora + c["atraso_s"].as_f64().unwrap();
+            let got = confirma_recuperacao("jef", c["codigo"].as_str().unwrap(), c["nova"].as_str().unwrap(),
+                c["conta_existe"].as_bool().unwrap(), t, &mut rec);
+            let msg = got.err().unwrap_or("ok");
+            assert_eq!(msg, c["mensagem"].as_str().unwrap(), "confirmação {}", c["nome"]);
+        }
+    }
+
+    #[test]
+    fn codigo_enviado_so_vai_ao_canal_e_nunca_aparece_em_erro() {
+        let mut envio = EnvioFalso { enviados: vec![], aceita: true };
+        assert!(envia_codigo(&mut envio, "jef", "123456"));
+        assert_eq!(envio.enviados.len(), 1);
+        assert!(envio.enviados[0].1.contains("123456"));
+        let mut rec = pede_recuperacao(true, 1_700_000_000.0, &None, "123456");
+        let erro = confirma_recuperacao("jef", "000000", "nova-senha-r11", true, 1_700_000_000.0, &mut rec).err().unwrap();
+        assert!(!erro.contains("123456"));
+        let mut sem_canal = EnvioFalso { enviados: vec![], aceita: false };
+        assert!(!envia_codigo(&mut sem_canal, "jef", "123456"));
     }
 
     #[test]

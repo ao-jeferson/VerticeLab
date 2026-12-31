@@ -510,5 +510,95 @@
         "ativo_depois": false
       }
     ]
+  },
+  "recuperacao": {
+    "agora": 1700000000.0,
+    "codigo": "123456",
+    "ttl": 900,
+    "cooldown": 60,
+    "max_tentativas": 5,
+    "pedido": [
+      {
+        "nome": "usuario_inexistente",
+        "agora_s": 0,
+        "gera": false
+      },
+      {
+        "nome": "primeiro_pedido",
+        "agora_s": 0,
+        "gera": true
+      },
+      {
+        "nome": "segundo_pedido_em_59s",
+        "agora_s": 59,
+        "gera": false
+      },
+      {
+        "nome": "novo_pedido_em_60s",
+        "agora_s": 60,
+        "gera": true
+      }
+    ],
+    "confirmacao": [
+      {
+        "nome": "codigo_errado",
+        "codigo": "000000",
+        "nova": "nova-senha-r11",
+        "atraso_s": 0,
+        "conta_existe": true,
+        "mensagem": "Código inválido ou expirado. Peça um novo."
+      },
+      {
+        "nome": "senha_curta",
+        "codigo": "123456",
+        "nova": "ab",
+        "atraso_s": 0,
+        "conta_existe": true,
+        "mensagem": "A senha precisa ter pelo menos 3 caracteres."
+      },
+      {
+        "nome": "senha_igual_ao_nome",
+        "codigo": "123456",
+        "nova": "JEF",
+        "atraso_s": 0,
+        "conta_existe": true,
+        "mensagem": "A senha não pode ser igual ao usuário."
+      },
+      {
+        "nome": "codigo_certo",
+        "codigo": "123456",
+        "nova": "nova-senha-r11",
+        "atraso_s": 0,
+        "conta_existe": true,
+        "mensagem": "ok"
+      },
+      {
+        "nome": "codigo_vencido_em_901s",
+        "codigo": "123456",
+        "nova": "nova-senha-r11",
+        "atraso_s": 901,
+        "conta_existe": true,
+        "mensagem": "Código inválido ou expirado. Peça um novo."
+      },
+      {
+        "nome": "conta_removida",
+        "codigo": "123456",
+        "nova": "nova-senha-r11",
+        "atraso_s": 0,
+        "conta_existe": false,
+        "mensagem": "Código inválido ou expirado. Peça um novo."
+      },
+      {
+        "nome": "seis_tentativas",
+        "mensagens": [
+          "Código inválido ou expirado. Peça um novo.",
+          "Código inválido ou expirado. Peça um novo.",
+          "Código inválido ou expirado. Peça um novo.",
+          "Código inválido ou expirado. Peça um novo.",
+          "Código inválido ou expirado. Peça um novo.",
+          "Muitas tentativas. Peça um novo código."
+        ]
+      }
+    ]
   }
 }

@@ -101,3 +101,15 @@ class SegundoFatorCompletoParidade(unittest.TestCase):
             self.assertTrue(auth.verify_password(texto, hash_))
         self.assertEqual(gerador.pendente_casos(), CASOS["segundo_fator"]["pendente"])
         self.assertEqual(gerador.desativacao_casos(), CASOS["segundo_fator"]["desativacao"])
+
+
+class RecuperacaoParidade(unittest.TestCase):
+    """Item 1: recuperação por código enviado. Fixture gerado pelo app/auth.py com código fixo no teste."""
+
+    def test_fixture_bate_com_o_python_atual(self):
+        sys.path.insert(0, str(RAIZ / "scripts"))
+        import gerar_auth_r11_recuperacao as gerador  # noqa: E402
+        self.assertEqual(gerador.casos_pedido(), CASOS["recuperacao"]["pedido"])
+        self.assertEqual(gerador.casos_confirmacao(), CASOS["recuperacao"]["confirmacao"])
+        self.assertEqual(auth.RECOVERY_TTL, CASOS["recuperacao"]["ttl"])
+        self.assertEqual(auth.RECOVERY_MAX_ATTEMPTS, CASOS["recuperacao"]["max_tentativas"])
