@@ -54,6 +54,9 @@ ARQUIVOS = [
     f"/api/files?path={ARQUIVOS_TESTE}/../../etc",
     f"/api/files?path={ARQUIVOS_TESTE}/link-fora",
     f"/api/files?path={ARQUIVOS_TESTE}/nao-existe",
+    f"/api/files/content?path={ARQUIVOS_TESTE}/app/compose.yml",
+    f"/api/files/content?path={ARQUIVOS_TESTE}/app/.env",
+    f"/api/files/content?path={ARQUIVOS_TESTE}/link-fora",
 ]
 
 # Campo que muda entre duas chamadas seguidas não é divergência de paridade.

@@ -221,7 +221,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/files` | Files List | Python (Rust port pending parity) |
-| GET | `/api/files/content` | Files Read | Python |
+| GET | `/api/files/content` | Files Read | Python (Rust port pending parity) |
 | PUT | `/api/files/content` | Files Write | Python |
 | POST | `/api/files/copy` | Files Copy | Python |
 | POST | `/api/files/create` | Files Create | Python |

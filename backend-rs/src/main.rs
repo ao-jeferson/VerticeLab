@@ -183,6 +183,7 @@ async fn main() {
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/files", get(files_list))
+        .route("/api/files/content", get(files_content))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
@@ -874,17 +875,30 @@ async fn ws_terminal(
 
 // ---------- Arquivos do servidor: leitura (só administradores, pelo middleware) ----------
 
-#[derive(Deserialize)]
-struct FilesPathQuery {
-    path: String,
+/// Caminho da query (?path=...). Sem ele, a rota não atende e o pedido segue ao Python.
+fn caminho_da_query(req: &Request) -> Option<String> {
+    url::form_urlencoded::parse(req.uri().query().unwrap_or("").as_bytes())
+        .find(|(k, _)| k == "path")
+        .map(|(_, v)| v.into_owned())
 }
 
-/// GET /api/files?path=... Igual a host_files.list_dir: confere o caminho, lê pelo auxiliar e devolve a listagem.
-async fn files_list(Query(q): Query<FilesPathQuery>) -> Response {
+/// Sem VERTICELAB_HOST_INFRA a proteção da instalação não existe aqui, então o Python atende (como antes).
+fn arquivos_no_rust() -> bool {
+    !env_or("VERTICELAB_HOST_INFRA", "").is_empty()
+}
+
+/// Confere o caminho, lê pelo auxiliar e responde como host_files: listagem, conteúdo ou imagem.
+async fn arquivos_responde(st: &AppState, req: Request, modo: &str) -> Response {
+    if !arquivos_no_rust() {
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let Some(caminho) = caminho_da_query(&req) else {
+        return proxy::forward(&st.upstream, req).await;
+    };
     let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
     let raizes = arquivos_leitura::raizes(&dir);
     let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
-    let alvo = match files_rules::allowed(&q.path, &raizes, &extra, false) {
+    let alvo = match files_rules::allowed(&caminho, &raizes, &extra, modo == "conteudo") {
         Ok(a) => a,
         Err(erro) => {
             let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
@@ -894,17 +908,28 @@ async fn files_list(Query(q): Query<FilesPathQuery>) -> Response {
     };
     let resultado = match docker::connect() {
         Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
-            Ok(imagem) => arquivos_leitura::lista(&d, &imagem, &alvo, &extra).await,
+            Ok(imagem) => match modo {
+                "conteudo" => arquivos_leitura::le_texto(&d, &imagem, &alvo).await,
+                _ => arquivos_leitura::lista(&d, &imagem, &alvo, &extra).await,
+            },
             Err(e) => Err(e),
         },
         Err(e) => Err(e),
     };
     match resultado {
-        Ok(listagem) => Json(listagem).into_response(),
+        Ok(v) => Json(v).into_response(),
         Err(codigo) => {
             let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
             (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
                 Json(json!({"detail": texto, "code": codigo}))).into_response()
         }
     }
+}
+
+async fn files_list(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "lista").await
+}
+
+async fn files_content(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "conteudo").await
 }
