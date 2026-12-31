@@ -18,6 +18,10 @@
     ],
     [
       "GET",
+      "/api/host/services"
+    ],
+    [
+      "GET",
       "/api/host/volumes"
     ],
     [
@@ -129,10 +133,6 @@
     [
       "PUT",
       "/api/widgets/{}/tasks"
-    ],
-    [
-      "GET",
-      "/api/host/services"
     ],
     [
       "GET",

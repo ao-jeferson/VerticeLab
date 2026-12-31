@@ -35,14 +35,14 @@ EXIGIDAS = [
     "/api/containers",
     # [R6] notas de versão: provada no CI (ok), reprova se divergir.
     "/api/host/release-notes",
+    # [R6] serviços do host pelo auxiliar: provada no CI, reprova se divergir.
+    "/api/host/services",
 ]
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
 # /api/system diverge hoje na forma do JSON (chaves e nomes de campo), por
 # isso fica só observada até o porte do sistema bater campo a campo.
 OBSERVADAS = [
     "/api/system",
-    # [R6] serviços do host pelo auxiliar: relata sem reprovar até o CI provar.
-    "/api/host/services",
     # Logs variam a cada leitura: só relata. O 400 de unidade inválida é conferido.
     "/api/host/logs?service=x",
     "/api/host/logs?service=verticelab-ui.service&errors=true",

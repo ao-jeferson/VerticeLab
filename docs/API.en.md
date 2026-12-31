@@ -296,7 +296,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/host/panel-update/install` | Panel Update Install | Python |
 | POST | `/api/host/power` | Host Power | Python |
 | GET | `/api/host/release-notes` | Release Notes View | Python (Rust port pending parity) |
-| GET | `/api/host/services` | Host Services | Python (Rust port pending parity) |
+| GET | `/api/host/services` | Host Services | Rust (parity proven) |
 | POST | `/api/host/services/restart` | Host Restart Service | Python |
 | GET | `/api/host/storage` | Host Storage View | Python |
 | PUT | `/api/host/timezone` | Host Set Timezone | Python |

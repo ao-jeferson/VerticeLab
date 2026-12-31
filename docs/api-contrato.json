@@ -9859,7 +9859,7 @@
     },
     "/api/host/services": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_services_api_host_services_get",
         "responses": {
           "200": {
@@ -9886,7 +9886,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/services/restart": {

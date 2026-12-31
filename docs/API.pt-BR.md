@@ -296,7 +296,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/host/panel-update/install` | Panel Update Install | Python |
 | POST | `/api/host/power` | Host Power | Python |
 | GET | `/api/host/release-notes` | Release Notes View | Python (porte Rust aguardando paridade) |
-| GET | `/api/host/services` | Host Services | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/services` | Host Services | Rust (paridade provada) |
 | POST | `/api/host/services/restart` | Host Restart Service | Python |
 | GET | `/api/host/storage` | Host Storage View | Python |
 | PUT | `/api/host/timezone` | Host Set Timezone | Python |
