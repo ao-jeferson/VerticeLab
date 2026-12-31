@@ -157,6 +157,46 @@ def compara(python, rust, caminho):
     return not diffs, "; ".join(diffs)
 
 
+def sem_id(itens):
+    """Lista de atalhos sem o id, para comparar o estado final dos dois lados."""
+    return [{k: v for k, v in item.items() if k != "id"} for item in itens]
+
+
+def confere_escrita_atalho(python, rust):
+    """Escrita de atalho pelos dois lados, comparando o estado final e não só a resposta.
+
+    Cria um atalho pelo Python e outro pelo Rust (com o cabeçalho de paridade),
+    lê a lista pelo Python depois de cada um, remove os dois e confere que a
+    lista volta ao estado de antes. Retorna (igual, detalhe).
+    """
+    diffs = []
+    _, texto = python.pede("/api/shortcuts")
+    antes = json.loads(texto)
+    corpo = {"name": "paridade", "url": "https://exemplo.com/paridade"}
+    cab = {"X-VerticeLab-Paridade": "rust"}
+
+    st_py, txt_py = python.pede("/api/shortcuts", "POST", corpo)
+    _, lista_py = python.pede("/api/shortcuts")
+    estado_py = sem_id(json.loads(lista_py))
+    if st_py == 200:
+        python.pede(f"/api/shortcuts/{json.loads(txt_py)['id']}", "DELETE")
+
+    st_rs, txt_rs = rust.pede("/api/shortcuts", "POST", corpo, cab)
+    _, lista_rs = python.pede("/api/shortcuts")
+    estado_rs = sem_id(json.loads(lista_rs))
+    if st_rs == 200:
+        rust.pede(f"/api/shortcuts/{json.loads(txt_rs)['id']}", "DELETE", None, cab)
+
+    if st_py != st_rs:
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    if estado_py != estado_rs:
+        diffs.append(f"estado final {estado_py} != {estado_rs}")
+    _, depois = python.pede("/api/shortcuts")
+    if sem_id(json.loads(depois)) != sem_id(antes):
+        diffs.append("lista não voltou ao estado inicial")
+    return not diffs, "; ".join(diffs)
+
+
 def semeia_widgets(python):
     """Cria widgets pelo Python (arquivo compartilhado) e devolve (caminhos, ids).
 
@@ -240,6 +280,10 @@ def main():
     for caminho in OBSERVADAS + args.observar:
         igual, detalhe = compara(python, rust, caminho)
         print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
+    igual, detalhe = confere_escrita_atalho(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/shortcuts (estado final)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
     for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + \
