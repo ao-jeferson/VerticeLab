@@ -50,6 +50,7 @@ mod proxy;
 mod rota_liberada;
 mod rates;
 mod publish;
+mod historico_atividade;
 mod shortcuts;
 mod system;
 

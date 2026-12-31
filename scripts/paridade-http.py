@@ -205,13 +205,39 @@ def confere_escrita(python, rust, caminho, corpo, *, caminho_lista=None,
     return not diffs, "; ".join(diffs)
 
 
+def ultima_atividade(python):
+    """Última linha do histórico de atividades, sem o horário (ts muda entre as duas escritas)."""
+    _, texto = python.pede("/api/activity?limit=1")
+    itens = json.loads(texto)["activity"]
+    return {k: v for k, v in itens[0].items() if k not in ("id", "ts")} if itens else None
+
+
 def confere_escrita_atalho(python, rust):
-    """Atalho: POST /api/shortcuts e DELETE /api/shortcuts/{id}, pelo estado final."""
-    return confere_escrita(
+    """Atalho: POST /api/shortcuts e DELETE /api/shortcuts/{id}, pelo estado final.
+
+    Também confere a linha do histórico de atividades que cada escrita grava:
+    ação e texto iguais nos dois lados (o horário e o id não entram).
+    """
+    ok, detalhe = confere_escrita(
         python, rust, "/api/shortcuts",
         {"name": "paridade", "url": "https://exemplo.com/paridade"},
         caminho_remover=lambda r: f"/api/shortcuts/{r['id']}",
         extrai=lambda j: j["shortcuts"])
+    # Mesma escrita pelos dois lados, em sequência, e a linha nova comparada.
+    corpo = {"name": "paridade-log", "url": "https://exemplo.com/log"}
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    st_py, txt_py = python.pede("/api/shortcuts", "POST", corpo)
+    linha_py = ultima_atividade(python)
+    if st_py == 200:
+        python.pede(f"/api/shortcuts/{json.loads(txt_py)['id']}", "DELETE")
+    st_rs, txt_rs = rust.pede("/api/shortcuts", "POST", corpo, cab)
+    linha_rs = ultima_atividade(python)
+    if st_rs == 200:
+        rust.pede(f"/api/shortcuts/{json.loads(txt_rs)['id']}", "DELETE", None, cab)
+    if linha_py != linha_rs:
+        ok = False
+        detalhe = "; ".join(filter(None, [detalhe, f"atividade {linha_py} != {linha_rs}"]))
+    return ok, detalhe
 
 
 def semeia_widgets(python):
