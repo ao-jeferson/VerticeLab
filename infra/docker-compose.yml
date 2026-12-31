@@ -264,12 +264,17 @@ services:
       VERTICELAB_AMOSTRADOR_METRICAS: ${VERTICELAB_AMOSTRADOR_METRICAS:-}
       # Mesmo caminho do host que o Python lê (mountinfo do PID 1 em /api/host/volumes).
       HOST_PROC: /host/proc
+      # [R7] Leitura do infra/.env (GET /api/env), decisão do dono em 2026-12-31:
+      # o Rust lê o infra somente leitura; segredo nunca sai na resposta nem em log.
+      VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
     volumes:
       - verticelab-data:/var/lib/verticelab
       # As leituras liberadas no Rust leem o Docker e o /proc do host, como o Python:
       # sem o socket, /api/containers e /api/disks/smart voltam vazios com erro.
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /proc:/host/proc:ro
+      # infra/ no mesmo caminho do host, somente leitura: quem grava segue sendo o Python.
+      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}:ro
     labels:
       - "traefik.enable=false"
 

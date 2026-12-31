@@ -159,7 +159,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/credentials` | Credentials List | Python |
+| GET | `/api/credentials` | Credentials List | Rust (parity proven) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Python |
 | PUT | `/api/credentials/{name}` | Credentials Save | Python |
 | POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
@@ -209,9 +209,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/env` | Env List | Python |
-| GET | `/api/env/history` | Env History | Python |
-| GET | `/api/env/history/compare` | Env History Compare | Python |
+| GET | `/api/env` | Env List | Rust (parity proven) |
+| GET | `/api/env/history` | Env History | Rust (parity proven) |
+| GET | `/api/env/history/compare` | Env History Compare | Rust (parity proven) |
 | POST | `/api/env/history/{direction}` | Env History Move | Python |
 | POST | `/api/env/recreate` | Env Recreate | Python |
 | PUT | `/api/env/{key}` | Env Update | Python |
