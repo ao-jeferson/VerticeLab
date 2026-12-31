@@ -494,6 +494,10 @@
     [
       "DELETE",
       "/api/servidores/{}"
+    ],
+    [
+      "GET",
+      "/api/setup/status"
     ]
   ],
   "soNoRust": [

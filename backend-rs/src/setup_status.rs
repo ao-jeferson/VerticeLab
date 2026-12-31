@@ -5,6 +5,9 @@
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 
+/// Chave da marca de instalação no infra/.env (igual a INSTALLED_AT_KEY do Python).
+pub const CHAVE_INSTALADO: &str = "VERTICELAB_INSTALLED_AT";
+
 /// Dados já lidos pela rota: o banco (ou o erro dele), a marca de instalação e a sessão de quem pede.
 pub struct Entrada<'a> {
     pub installed_at: Option<String>,

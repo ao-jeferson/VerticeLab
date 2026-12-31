@@ -1,0 +1,177 @@
+[
+  {
+    "nome": "mesmo caminho dentro do serviço",
+    "salvas": [
+      {
+        "key": "a",
+        "kind": "bind",
+        "source": "/srv/x",
+        "path": "/srv/x",
+        "uses": [
+          {
+            "service": "web",
+            "dest": "/dados"
+          }
+        ]
+      }
+    ],
+    "atuais": [
+      {
+        "key": "b",
+        "kind": "bind",
+        "source": "/srv/y",
+        "path": "/srv/y",
+        "uses": [
+          {
+            "service": "web",
+            "dest": "/dados"
+          }
+        ]
+      },
+      {
+        "key": "c",
+        "kind": "bind",
+        "source": "/srv/z",
+        "path": "/srv/z",
+        "uses": [
+          {
+            "service": "web",
+            "dest": "/outro"
+          }
+        ]
+      }
+    ],
+    "pares": [
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "faltando": []
+  },
+  {
+    "nome": "caminho mudou, vale a mesma origem do servidor",
+    "salvas": [
+      {
+        "key": "a",
+        "kind": "bind",
+        "source": "/srv/x",
+        "path": "/srv/x",
+        "uses": [
+          {
+            "service": "web",
+            "dest": "/antigo"
+          }
+        ]
+      }
+    ],
+    "atuais": [
+      {
+        "key": "b",
+        "kind": "bind",
+        "source": "/srv/x",
+        "path": "/srv/x",
+        "uses": [
+          {
+            "service": "web",
+            "dest": "/novo"
+          }
+        ]
+      }
+    ],
+    "pares": [
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "faltando": []
+  },
+  {
+    "nome": "sem destino: fica em faltando",
+    "salvas": [
+      {
+        "key": "a",
+        "kind": "volume",
+        "source": "vol1",
+        "path": "vol1",
+        "uses": [
+          {
+            "service": "db",
+            "dest": "/var/lib"
+          }
+        ]
+      }
+    ],
+    "atuais": [
+      {
+        "key": "b",
+        "kind": "bind",
+        "source": "/srv/y",
+        "path": "/srv/y",
+        "uses": [
+          {
+            "service": "web",
+            "dest": "/dados"
+          }
+        ]
+      }
+    ],
+    "pares": [],
+    "faltando": [
+      "a"
+    ]
+  },
+  {
+    "nome": "cada pasta atual serve uma vez",
+    "salvas": [
+      {
+        "key": "a",
+        "kind": "bind",
+        "source": "/srv/x",
+        "path": "/srv/x",
+        "uses": [
+          {
+            "service": "web",
+            "dest": "/dados"
+          }
+        ]
+      },
+      {
+        "key": "b",
+        "kind": "bind",
+        "source": "/srv/x2",
+        "path": "/srv/x2",
+        "uses": [
+          {
+            "service": "web",
+            "dest": "/dados"
+          }
+        ]
+      }
+    ],
+    "atuais": [
+      {
+        "key": "c",
+        "kind": "bind",
+        "source": "/srv/q",
+        "path": "/srv/q",
+        "uses": [
+          {
+            "service": "web",
+            "dest": "/dados"
+          }
+        ]
+      }
+    ],
+    "pares": [
+      [
+        "a",
+        "c"
+      ]
+    ],
+    "faltando": [
+      "b"
+    ]
+  }
+]
