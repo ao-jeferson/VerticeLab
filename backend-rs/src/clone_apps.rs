@@ -41,8 +41,8 @@ mod testes {
         std::fs::create_dir_all(dir.join("apps/meuapp")).unwrap();
         std::fs::write(dir.join("apps/meuapp/docker-compose.yml"), "services: {}\n").unwrap();
         assert!(pronto(&dir));
-        assert_eq!(compose_do_app(&dir, "meuapp", "apps").as_deref(), Some("services: {}\n"));
-        assert_eq!(compose_do_app(&dir, "outro", "apps"), None);
+        assert_eq!(compose_do_app(&dir, "meuapp", "App").as_deref(), Some("services: {}\n"));
+        assert_eq!(compose_do_app(&dir, "outro", "App"), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
