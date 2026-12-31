@@ -62,6 +62,7 @@ mod host_storage;
 mod host_orfas;
 mod host_tuning;
 mod host_restos;
+mod host_restos_leitura;
 mod disco_pastas;
 mod unificacao;
 use host_servicos as rotas_host_servicos;
@@ -192,6 +193,7 @@ async fn main() {
         .route("/api/host/docker", get(host_docker))
         .route("/api/host/storage", get(host_storage))
         .route("/api/host/tuning", get(host_tuning))
+        .route("/api/host/arquivos-orfaos", get(host_arquivos_orfaos))
         .route("/api/servidores", get(komodo_rotas::servidores))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
         .route("/api/servidores/resumo", get(komodo_rotas::resumo))
@@ -539,6 +541,29 @@ async fn host_storage() -> Response {
     };
     let lista = containers.as_array().cloned().unwrap_or_default();
     Json(json!({"folders": pastas, "unify": unificacao::plano(&lista, &dispositivos)})).into_response()
+}
+
+/// GET /api/host/arquivos-orfaos do Python: restos de apps removidos. Sem Docker, 502 (como no Python).
+async fn host_arquivos_orfaos() -> Response {
+    let containers = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: Docker indisponível"),
+    };
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: Docker indisponível"),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: Docker indisponível"),
+    };
+    let saida = match auxiliar_host::roda(&docker, &imagem, &host_restos_leitura::configura_du(), Duration::from_secs(120)).await {
+        Ok(s) => s.stdout,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: leitura do disco falhou"),
+    };
+    let linhas: Vec<String> = saida.lines().map(String::from).collect();
+    let nomes = host_restos_leitura::instalados(containers.as_array().map(Vec::as_slice).unwrap_or(&[]));
+    Json(host_restos::orfaos(&linhas, &nomes)).into_response()
 }
 
 /// GET /api/host/tuning do Python: sugestões de ajuste. Sem Docker, as órfãs ficam de fora (como no Python).

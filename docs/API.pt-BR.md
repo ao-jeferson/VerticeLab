@@ -276,7 +276,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/host/admin` | Host Admin State | Python |
-| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Python |
+| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Python |
 | GET | `/api/host/cleanup` | Host Cleanup Preview | Python |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |

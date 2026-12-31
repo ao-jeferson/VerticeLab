@@ -49,6 +49,8 @@ OBSERVADAS = [
     "/api/host/storage",
     # Sugestões de ajuste: lê o apt, o journal e /srv/stacks; só relata até o CI provar.
     "/api/host/tuning",
+    # Restos de apps: lê /srv/stacks por um container só para leitura; só relata até o CI provar.
+    "/api/host/arquivos-orfaos",
     # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
     "/api/servidores",
     "/api/servidores/containers",

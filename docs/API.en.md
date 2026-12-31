@@ -276,7 +276,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/host/admin` | Host Admin State | Python |
-| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Python |
+| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Python (Rust port pending parity) |
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Python |
 | GET | `/api/host/cleanup` | Host Cleanup Preview | Python |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |
