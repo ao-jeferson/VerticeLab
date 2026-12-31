@@ -70,15 +70,13 @@ pub fn pendente(metodo: &str, caminho: &str) -> bool {
 }
 
 /// Harness de paridade (scripts/paridade-http.py): com VERTICELAB_PARIDADE=1 no
-/// ambiente e o cabeçalho X-VerticeLab-Paridade: rust, uma rota pendente de
-/// leitura responde pelo Rust para ser comparada com o Python, sem ser liberada.
-/// Sem a chave no ambiente o cabeçalho é ignorado. Escrita nunca entra: comparar
-/// não pode alterar o servidor duas vezes.
+/// ambiente (só no CI) e o cabeçalho X-VerticeLab-Paridade: rust, uma rota pendente
+/// responde pelo Rust para ser comparada com o Python, sem ser liberada, leitura
+/// ou escrita. Sem a chave no ambiente o cabeçalho é ignorado, e no servidor de
+/// produção a chave não existe. Escrita passa a valer aqui porque, sem isso, o harness
+/// comparava o Python com ele mesmo (a escrita ia para o Python mesmo com o cabeçalho).
 pub fn paridade_pedida(chave_ligada: bool, cabecalho: Option<&str>, metodo: &str, caminho: &str) -> bool {
-    chave_ligada
-        && cabecalho == Some("rust")
-        && metodo.eq_ignore_ascii_case("GET")
-        && pendente(metodo, caminho)
+    chave_ligada && cabecalho == Some("rust") && pendente(metodo, caminho)
 }
 
 /// Liberadas e só-Rust seguem para o Rust. As demais rotas seguem para o Python.
@@ -129,7 +127,9 @@ mod testes {
         assert!(!paridade_pedida(true, None, "GET", "/api/system"));
         assert!(!paridade_pedida(true, Some("python"), "GET", "/api/system"));
         // Escrita pendente nunca responde pelo Rust só para comparar.
-        assert!(!paridade_pedida(true, Some("rust"), "POST", "/api/widgets"));
+        // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
+        assert!(paridade_pedida(true, Some("rust"), "POST", "/api/widgets"));
+        assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/widgets"));
         // Rota que o Rust nem declara não entra.
         assert!(!paridade_pedida(true, Some("rust"), "GET", "/api/users"));
     }
