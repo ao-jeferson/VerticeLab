@@ -1,53 +1,95 @@
 <script>
-  // As telas que não têm aba própria, na ordem da barra lateral.
-  import { ChevronRight, Moon, Sun, UserCircle } from 'lucide-svelte';
-  import { moreFor } from '../nav.js';
+  // Mais do celular v3: conta, Painel, Sistema e Este aparelho.
+  import { ChevronRight, Moon, Sun } from 'lucide-svelte';
   import { activeRoute, settingsSection, themeState } from '../store.js';
-  import { health, me } from '../../lib/live.js';
-  import { t } from '../../lib/i18n.js';
+  import { appUpdates, health, isAdmin, me, routes, system } from '../../lib/live.js';
+  import { locale, t } from '../../lib/i18n.js';
 
-  $: items = moreFor($me.data?.role);
   $: dark = $themeState.mode === 'dark';
+  $: updates = ($appUpdates.data?.apps ?? []).filter((u) => u.available).length;
+  $: initial = ($me.data?.username || '?').slice(0, 1).toUpperCase();
+  $: domain = (() => {
+    const host = ($routes.data?.routes ?? []).find((r) => r.host)?.host ?? '';
+    return host ? host.split('.').slice(1).join('.') || host : '';
+  })();
 
-  function openAccount() {
-    settingsSection.set('geral');
+  function openSettings(section) {
+    settingsSection.set(section);
     activeRoute.set('configuracoes');
   }
 </script>
 
-<h1>Mais</h1>
+<div class="mv-title-row"><h1>{$t('nav.more')}</h1></div>
 
-<button type="button" class="row alone vl-glass" on:click={openAccount}>
-  <UserCircle size={22} />
-  <span class="label"><strong>{$me.data?.username ?? '—'}</strong><small>{$me.data?.role === 'admin' ? 'Administrador' : 'Usuário'} · conta e sessão</small></span>
+<button type="button" class="mv-card account" on:click={() => openSettings('geral')}>
+  <span class="avatar">{initial}</span>
+  <span class="mv-grow">
+    <b>{$me.data?.username ?? '—'}</b>
+    <span class="mv-sub block">{$me.data?.role === 'admin' ? $t('role.admin') : $t('role.user')} · {$t('mobile.accountSession')}</span>
+  </span>
   <ChevronRight size={16} />
 </button>
 
-<div class="list vl-glass">
-  {#each items as item (item.id)}
-    <button type="button" class="row" on:click={() => activeRoute.set(item.id)}>
-      <svelte:component this={item.icon} size={19} />
-      <span class="label">{$t(item.labelKey)}</span>
-      <ChevronRight size={16} />
+<div class="mv-sec"><span>{$t('mobile.panel')}</span></div>
+<div class="mv-listcard">
+  <button type="button" class="mv-row" on:click={() => activeRoute.set('inicio-apps')}>
+    <span class="mv-grow"><span class="mv-name small">{$t('mobile.homeWidgets')}</span></span><ChevronRight size={16} />
+  </button>
+  {#if $isAdmin}
+    <button type="button" class="mv-row" on:click={() => activeRoute.set('arquivos')}>
+      <span class="mv-grow"><span class="mv-name small">{$t('mobile.files')}</span></span><ChevronRight size={16} />
     </button>
-  {/each}
-  <button type="button" class="row" on:click={() => themeState.update((s) => ({ ...s, mode: dark ? 'light' : 'dark' }))}>
-    {#if dark}<Sun size={18} />{:else}<Moon size={18} />{/if}
-    <span class="label">{dark ? 'Usar tema claro' : 'Usar tema escuro'}</span>
+  {/if}
+  <button type="button" class="mv-row" on:click={() => activeRoute.set('historico')}>
+    <span class="mv-grow"><span class="mv-name small">{$t('mobile.historyDeploy')}</span></span><ChevronRight size={16} />
+  </button>
+  <button type="button" class="mv-row" on:click={() => activeRoute.set('aparencia')}>
+    <span class="mv-grow"><span class="mv-name small">{$t('mobile.appearanceLanguage')}</span></span>
+    <span class="mv-val">{$t('mobile.languageName')}</span><ChevronRight size={16} />
   </button>
 </div>
 
-<p>VerticeLab v{$health.data?.version ?? '—'}</p>
+{#if $isAdmin}
+  <div class="mv-sec"><span>{$t('mobile.system')}</span></div>
+  <div class="mv-listcard">
+    <button type="button" class="mv-row" on:click={() => openSettings('rede')}>
+      <span class="mv-grow"><span class="mv-name small">{$t('mobile.serverRoutes')}</span></span>
+      {#if domain}<span class="mv-val">{domain}</span>{/if}<ChevronRight size={16} />
+    </button>
+    <button type="button" class="mv-row" on:click={() => openSettings('servidor')}>
+      <span class="mv-grow"><span class="mv-name small">{$t('mobile.hostTerminal')}</span></span>
+      <span class="mv-val">tailnet</span><ChevronRight size={16} />
+    </button>
+    <button type="button" class="mv-row" on:click={() => openSettings('backup')}>
+      <span class="mv-grow"><span class="mv-name small">{$t('mobile.backupRestore')}</span></span><ChevronRight size={16} />
+    </button>
+    <button type="button" class="mv-row" on:click={() => openSettings('servidor')}>
+      <span class="mv-grow"><span class="mv-name small">{$t('mobile.panelUpdate')}</span></span>
+      {#if updates}<span class="mv-pill amber">{updates} {$t('mobile.newUpdates')}</span>{/if}
+      <ChevronRight size={16} />
+    </button>
+  </div>
+{/if}
+
+<div class="mv-sec"><span>{$t('mobile.device')}</span></div>
+<div class="mv-listcard">
+  <button type="button" class="mv-row" on:click={() => openSettings('pwa')}>
+    <span class="mv-grow"><span class="mv-name small">{$t('mobile.installApp')}</span></span><ChevronRight size={16} />
+  </button>
+  <button type="button" class="mv-row" aria-pressed={!dark} on:click={() => themeState.update((s) => ({ ...s, mode: dark ? 'light' : 'dark' }))}>
+    <span class="mv-grow"><span class="mv-name small">{dark ? $t('mobile.lightTheme') : $t('mobile.darkTheme')}</span></span>
+    {#if dark}<Sun size={17} />{:else}<Moon size={17} />{/if}
+    <ChevronRight size={16} />
+  </button>
+</div>
+
+<p class="version">VerticeLab v{$health.data?.version ?? '—'}{$system.data?.hostname ? ` · ${$system.data.hostname}` : ''}</p>
 
 <style>
-  h1 { margin: 0; font-size: 24px; }
-  .list { border-radius: 16px; overflow: hidden; }
-  .row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 8px 16px; border: 0; background: none; color: var(--vl-text); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
-  .row + .row { border-top: 1px solid var(--vl-border); }
-  .row:hover { background: var(--vl-surface-hover); }
-  .row:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: -2px; }
-  .alone { border: 1px solid var(--vl-border); border-radius: 16px; background: var(--vl-surface); }
-  .label { flex: 1; min-width: 0; }
-  .label small { display: block; font-size: 13px; color: var(--vl-text-muted); }
-  p { margin: 0; font-size: 12px; color: var(--vl-text-muted); text-align: center; }
+  .account { display: flex; align-items: center; gap: 12px; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .avatar { width: 42px; height: 42px; border-radius: 50%; background: #27334d; color: #dbe4f5; display: grid; place-items: center; font-size: 17px; font-weight: 700; flex: none; }
+  .account b { font-size: 15.5px; }
+  .block { display: block; }
+  .mv-name.small { font-size: 14px; }
+  .version { margin: 16px 0 4px; font-size: 12px; color: #8b96a9; text-align: center; }
 </style>

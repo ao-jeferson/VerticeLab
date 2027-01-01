@@ -4,7 +4,7 @@
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
-**Versão atual:** [v4.15.1](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.1)
+**Versão atual:** [v4.16.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.16.0)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
@@ -31,6 +31,17 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.16.0
+
+Versão atual: [v4.16.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.16.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.16.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.16.0).
+
+- **Mobile v3:** telas próprias compactas no celular — Visão com resumo, favoritos editáveis e maior consumo; Apps em lista densa agrupada (grade compacta alternável, salva); Loja com catálogo cedo, busca, chips de categoria e grade; Operação com detalhe do host; Mais agrupado. Navegação inferior compacta com safe-area, tema escuro sólido, romã só em ação/seleção e verde só operacional.
+- **Português (Brasil) é o idioma padrão** da interface, com strings do mobile em chaves pt-BR/en/es e teste de regressão.
+
+![Mobile v3 — Visão](docs/img/mobile-v3-visao.png)
+![Mobile v3 — Apps](docs/img/mobile-v3-apps.png)
+![Mobile v3 — Loja](docs/img/mobile-v3-loja.png)
 
 ## Novidades na 4.15.1
 
