@@ -22,6 +22,7 @@ mod backup_espaco;
 mod restauracao_casa;
 mod backup_estado;
 mod backup_exec;
+mod backup_executa;
 mod dados_fora_do_volume;
 mod kopia_lista;
 mod kopia_exec;
@@ -42,6 +43,9 @@ mod auth_r11_rotas;
 #[cfg(test)]
 #[path = "testes/auth_sessao.rs"]
 mod auth_sessao;
+#[cfg(test)]
+#[path = "testes/backup_executa_testes.rs"]
+mod backup_executa_testes;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
@@ -278,6 +282,7 @@ async fn main() {
     metricas::inicia(state.amostrador.clone());
     tokio::spawn(catalog::vigiar(state.catalog.clone(), CATALOGO_URL));
     tokio::spawn(ai_conexoes::roda_laco(state.http.clone()));
+    backup_executa::inicia_executor_se_habilitado();
 
     let app = Router::new()
         .route("/api/health", get(health))
