@@ -110,25 +110,33 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
     }
     // Corpo JSON que não se lê: o Python responde (o parser de lá gera a mensagem do 422),
     // e nada é gravado aqui. Só para corpo JSON; upload binário segue para o Rust.
+    // Início e widgets: o Rust dá a mesma resposta (corpo_json.rs), depois da sessão.
     // O /dav não tem corpo JSON de API: PUT grava o arquivo como veio, seja qual for o tipo.
-    let json = !caminho.starts_with("/dav/")
-        && req
+    let tipo = req
         .headers()
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .is_some_and(|v| v.contains("json"));
-    let req = if json {
+        .map(str::to_string);
+    let req = if !caminho.starts_with("/dav/") && tipo.as_deref().is_some_and(|v| v.contains("json")) {
         let (partes, corpo) = req.into_parts();
         let bytes = match axum::body::to_bytes(corpo, LIMITE_CORPO_JSON).await {
             Ok(b) => b,
             Err(_) => return axum::response::IntoResponse::into_response((axum::http::StatusCode::PAYLOAD_TOO_LARGE, "Corpo grande demais.")),
         };
-        let req = Request::from_parts(partes, axum::body::Body::from(bytes.clone()));
-        if !bytes.is_empty() && serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
-            return crate::proxy::forward(&st.upstream, req).await;
-        }
-        if bytes.is_empty() {
-            return crate::proxy::forward(&st.upstream, req).await;
+        let mut req = Request::from_parts(partes, axum::body::Body::from(bytes.clone()));
+        if bytes.is_empty() || serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
+            match crate::corpo_json::familia(&metodo, &caminho) {
+                Some(crate::corpo_json::Familia::SemCorpo) => {}
+                Some(crate::corpo_json::Familia::ComCorpo) if crate::corpo_json::tipo_json(tipo.as_deref().unwrap_or("")) => {
+                    match crate::corpo_json::recusa(&bytes) {
+                        crate::corpo_json::Decisao::Responde(status, corpo) => {
+                            req.extensions_mut().insert(CorpoRecusado(status, corpo));
+                        }
+                        crate::corpo_json::Decisao::Repassa => return crate::proxy::forward(&st.upstream, req).await,
+                    }
+                }
+                _ => return crate::proxy::forward(&st.upstream, req).await,
+            }
         }
         req
     } else {
@@ -142,6 +150,18 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
             .insert(RESPONDEU_HEADER, axum::http::HeaderValue::from_static("rust"));
     }
     resposta
+}
+
+/// Resposta do FastAPI para o corpo JSON ilegível, guardada até a sessão ser conferida.
+#[derive(Clone)]
+struct CorpoRecusado(axum::http::StatusCode, serde_json::Value);
+
+/// Por dentro da sessão, como no Python: sem login é 401, sem permissão 403, e só depois o 422.
+pub async fn responde_corpo_recusado(mut req: Request, next: Next) -> Response {
+    match req.extensions_mut().remove::<CorpoRecusado>() {
+        Some(CorpoRecusado(status, corpo)) => axum::response::IntoResponse::into_response((status, axum::Json(corpo))),
+        None => next.run(req).await,
+    }
 }
 
 /// Limite de um corpo JSON lido para decidir a rota (1 MiB).
