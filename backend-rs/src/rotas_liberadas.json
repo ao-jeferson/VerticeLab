@@ -440,12 +440,6 @@
     [
       "GET",
       "/api/apps/{}/usage"
-    ]
-  ],
-  "pendentes": [
-    [
-      "GET",
-      "/api/app-backups/apps/{}"
     ],
     [
       "GET",
@@ -458,6 +452,12 @@
     [
       "GET",
       "/api/apps/{}/versions"
+    ]
+  ],
+  "pendentes": [
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
     ],
     [
       "GET",
