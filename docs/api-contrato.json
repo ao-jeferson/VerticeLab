@@ -12304,7 +12304,7 @@
     },
     "/api/setup/public-address": {
       "get": {
-        "description": "**English:** Reads first-run setup. Backend today: Python.\n\n**Português:** Lê instalação inicial. Backend hoje: Python.\n\nEndereço do painel no domínio e se ele já abre. Sem login: a tela de entrada pelo IP também usa.",
+        "description": "**English:** Reads first-run setup. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê instalação inicial. Backend hoje: Python (porte Rust aguardando paridade).\n\nEndereço do painel no domínio e se ele já abre. Sem login: a tela de entrada pelo IP também usa.",
         "operationId": "setup_public_address_api_setup_public_address_get",
         "responses": {
           "200": {
@@ -12331,7 +12331,7 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/setup/reset": {

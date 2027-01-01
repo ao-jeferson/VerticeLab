@@ -11,6 +11,7 @@
 mod access;
 mod boot_id;
 mod setup_status;
+mod setup_endereco;
 mod app_folders;
 mod backups_list;
 mod backup_sizes;
@@ -292,6 +293,7 @@ async fn main() {
         .route("/api/host/certificados-portas", get(host_certificados_portas))
         .route("/api/cloudflare", get(cloudflare_status_rota))
         .route("/api/setup/status", get(setup_status_rota))
+        .route("/api/setup/public-address", get(setup_public_address_rota))
         .route("/api/setup/tunnel", get(setup_tunnel_rota))
         .route("/api/servidores", get(komodo_rotas::servidores).post(komodo_escrita::cria_servidor))
         .route("/api/servidores/:ref", axum::routing::delete(komodo_escrita::remove_servidor))
@@ -940,6 +942,22 @@ async fn setup_status_rota(State(st): State<AppState>, headers: HeaderMap) -> Re
         sessao: usuario.as_ref().map(|(n, a)| (n.as_str(), *a)),
     });
     Json(resposta).into_response()
+}
+
+/// GET /api/setup/public-address do Python: endereço no domínio e se ele já abre. Sem login.
+async fn setup_public_address_rota() -> Response {
+    let dominio = match infra_env::caminho().ok().and_then(|p| std::fs::read_to_string(p).ok()) {
+        Some(t) => infra_env::le_pares(&t).get("DOMAIN").cloned().unwrap_or_default(),
+        None => std::env::var("DOMAIN").unwrap_or_default(),
+    };
+    let instalado = infra_env::caminho()
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| infra_env::le_pares(&t).get(setup_status::CHAVE_INSTALADO).cloned())
+        .is_some_and(|v| !v.is_empty());
+    let dados = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let boot = boot_id::le_ou_cria(&boot_id::caminho(&dados));
+    Json(setup_endereco::endereco_publico(&dominio, instalado, &boot).await).into_response()
 }
 
 /// GET /api/setup/tunnel do Python: estado da conexão com a Cloudflare. Docker sem resposta: 503.

@@ -498,6 +498,10 @@
     [
       "DELETE",
       "/api/servidores/{}"
+    ],
+    [
+      "GET",
+      "/api/setup/public-address"
     ]
   ],
   "soNoRust": [

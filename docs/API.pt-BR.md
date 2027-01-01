@@ -419,7 +419,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/setup/config` | Setup Save Config | Python |
 | POST | `/api/setup/domain` | Setup Save Domain | Python |
 | GET | `/api/setup/progress` | Setup Progress | Python |
-| GET | `/api/setup/public-address` | Setup Public Address | Python |
+| GET | `/api/setup/public-address` | Setup Public Address | Python (porte Rust aguardando paridade) |
 | POST | `/api/setup/reset` | Setup Reset | Python |
 | GET | `/api/setup/status` | Setup Status | Rust (paridade provada) |
 | GET | `/api/setup/tunnel` | Setup Tunnel | Python (porte Rust aguardando paridade) |
