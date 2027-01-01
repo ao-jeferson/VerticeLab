@@ -3355,7 +3355,7 @@
     },
     "/api/app-backups/apps/{name}": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
         "operationId": "detail_api_app_backups_apps__name__get",
         "parameters": [
           {
@@ -3585,7 +3585,7 @@
     },
     "/api/app-backups/apps/{name}/sizes": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
         "operationId": "sizes_api_app_backups_apps__name__sizes_get",
         "parameters": [
           {
@@ -4358,7 +4358,7 @@
     },
     "/api/apps/{app_id}/protection": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
         "operationId": "app_protection_state_api_apps__app_id__protection_get",
         "parameters": [
           {
@@ -4534,7 +4534,7 @@
     },
     "/api/apps/{app_id}/route": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).\n\nEndereço atual do app no domínio, para a tela de detalhe. available: false sem rota com domínio.",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nEndereço atual do app no domínio, para a tela de detalhe. available: false sem rota com domínio.",
         "operationId": "app_route_state_api_apps__app_id__route_get",
         "parameters": [
           {
@@ -4774,7 +4774,7 @@
     },
     "/api/apps/{name}/address": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).\n\nTesta o endereço do app no domínio. state: none, ok, wrong (com o motivo em message) ou unknown.",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nTesta o endereço do app no domínio. state: none, ok, wrong (com o motivo em message) ou unknown.",
         "operationId": "app_public_address_api_apps__name__address_get",
         "parameters": [
           {
@@ -4827,7 +4827,7 @@
     },
     "/api/apps/{name}/compose": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nO docker-compose.yml publicado, antes de recriar o app. Só leitura.",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nO docker-compose.yml publicado, antes de recriar o app. Só leitura.",
         "operationId": "app_compose_text_api_apps__name__compose_get",
         "parameters": [
           {
@@ -4880,7 +4880,7 @@
     },
     "/api/apps/{name}/diagnosis": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).\n\nPor que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada.",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nPor que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada.",
         "operationId": "app_diagnosis_view_api_apps__name__diagnosis_get",
         "parameters": [
           {
@@ -4933,7 +4933,7 @@
     },
     "/api/apps/{name}/diagnostico": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).\n\nPor que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada.",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nPor que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada.",
         "operationId": "app_diagnosis_api_apps__name__diagnostico_get",
         "parameters": [
           {
@@ -4986,7 +4986,7 @@
     },
     "/api/apps/{name}/diff": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nO que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora.",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nO que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora.",
         "operationId": "app_diff_api_apps__name__diff_get",
         "parameters": [
           {
@@ -5240,7 +5240,7 @@
     },
     "/api/apps/{name}/options": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).\n\nOpções do app já publicado, para a Loja abrir o formulário como ele está hoje.",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nOpções do app já publicado, para a Loja abrir o formulário como ele está hoje.",
         "operationId": "app_install_options_api_apps__name__options_get",
         "parameters": [
           {
@@ -5358,7 +5358,7 @@
     },
     "/api/apps/{name}/usage": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
         "operationId": "app_usage_api_apps__name__usage_get",
         "parameters": [
           {
@@ -5411,7 +5411,7 @@
     },
     "/api/apps/{name}/versions": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
         "operationId": "app_versions_api_apps__name__versions_get",
         "parameters": [
           {
@@ -6362,7 +6362,7 @@
     },
     "/api/catalog/{app_id}": {
       "get": {
-        "description": "**English:** Reads app catalog. Backend today: Rust (parity proven).\n\n**Português:** Lê catálogo de apps. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads app catalog. Backend today: Python.\n\n**Português:** Lê catálogo de apps. Backend hoje: Python.",
         "operationId": "get_catalog_app_api_catalog__app_id__get",
         "parameters": [
           {
@@ -6686,7 +6686,7 @@
     },
     "/api/containers/{name}/action": {
       "post": {
-        "description": "**English:** Creates or runs containers. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa contêineres. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs containers. Backend today: Python.\n\n**Português:** Cria ou executa contêineres. Backend hoje: Python.",
         "operationId": "container_action_api_containers__name__action_post",
         "parameters": [
           {
@@ -6812,7 +6812,7 @@
     },
     "/api/containers/{name}/inspect": {
       "get": {
-        "description": "**English:** Reads containers. Backend today: Rust (parity proven).\n\n**Português:** Lê contêineres. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads containers. Backend today: Python.\n\n**Português:** Lê contêineres. Backend hoje: Python.",
         "operationId": "inspect_container_api_containers__name__inspect_get",
         "parameters": [
           {
@@ -6865,7 +6865,7 @@
     },
     "/api/containers/{name}/logs": {
       "get": {
-        "description": "**English:** Reads containers. Backend today: Rust (parity proven).\n\n**Português:** Lê contêineres. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads containers. Backend today: Python.\n\n**Português:** Lê contêineres. Backend hoje: Python.",
         "operationId": "get_container_logs_api_containers__name__logs_get",
         "parameters": [
           {
@@ -6972,7 +6972,7 @@
     },
     "/api/credentials/{name}": {
       "delete": {
-        "description": "**English:** Removes credentials. Backend today: Rust (parity proven).\n\n**Português:** Remove credenciais. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Removes credentials. Backend today: Python.\n\n**Português:** Remove credenciais. Backend hoje: Python.",
         "operationId": "credentials_delete_api_credentials__name__delete",
         "parameters": [
           {
@@ -7023,7 +7023,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "put": {
-        "description": "**English:** Replaces or updates credentials. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza credenciais. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Replaces or updates credentials. Backend today: Python.\n\n**Português:** Substitui ou atualiza credenciais. Backend hoje: Python.",
         "operationId": "credentials_save_api_credentials__name__put",
         "parameters": [
           {
@@ -7487,7 +7487,7 @@
     },
     "/api/env/history/{direction}": {
       "post": {
-        "description": "**English:** Creates or runs history. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa histórico. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Creates or runs history. Backend today: Python.\n\n**Português:** Cria ou executa histórico. Backend hoje: Python.",
         "operationId": "env_history_move_api_env_history__direction__post",
         "parameters": [
           {
@@ -7592,7 +7592,7 @@
     },
     "/api/env/{key}": {
       "put": {
-        "description": "**English:** Replaces or updates env. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza env. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Replaces or updates env. Backend today: Python.\n\n**Português:** Substitui ou atualiza env. Backend hoje: Python.",
         "operationId": "env_update_api_env__key__put",
         "parameters": [
           {
@@ -8866,7 +8866,7 @@
     },
     "/api/groups/{name}": {
       "delete": {
-        "description": "**English:** Removes groups. Backend today: Rust (parity proven).\n\n**Português:** Remove grupos. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Removes groups. Backend today: Python.\n\n**Português:** Remove grupos. Backend hoje: Python.",
         "operationId": "groups_delete_api_groups__name__delete",
         "parameters": [
           {
@@ -8919,7 +8919,7 @@
     },
     "/api/health": {
       "get": {
-        "description": "**English:** Reads health. Backend today: Rust (health probe).\n\n**Português:** Lê health. Backend hoje: Rust (sonda de saúde).",
+        "description": "**English:** Reads health. Backend today: Python.\n\n**Português:** Lê health. Backend hoje: Python.",
         "operationId": "health_api_health_get",
         "responses": {
           "200": {
@@ -10848,7 +10848,7 @@
     },
     "/api/hosts/{id}": {
       "delete": {
-        "description": "**English:** Removes hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Remove hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nRemoves a remote host from Komodo and from the versioned file. Refuses the panel host and hosts that still have apps. Containers and folders on that host are not touched. Admin only. / Remove um host remoto do Komodo e do arquivo versionado. Recusa o host principal e hosts que ainda têm apps. Contêineres e pastas daquele host não são tocados. Só administrador.",
+        "description": "**English:** Removes hosts and host license. Backend today: Python.\n\n**Português:** Remove hosts e licença de hosts. Backend hoje: Python.\n\nRemoves a remote host from Komodo and from the versioned file. Refuses the panel host and hosts that still have apps. Containers and folders on that host are not touched. Admin only. / Remove um host remoto do Komodo e do arquivo versionado. Recusa o host principal e hosts que ainda têm apps. Contêineres e pastas daquele host não são tocados. Só administrador.",
         "parameters": [
           {
             "in": "path",
@@ -10884,7 +10884,7 @@
     },
     "/api/hosts/{id}/agent/update": {
       "post": {
-        "description": "**English:** Creates or runs hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nUpdates only the Periphery agent container on a tailnet host to the Komodo Core version, through a fixed SSH command on the tailnet after panel-password confirmation. Health is checked on that host and it rolls back automatically to the previous version on failure; the result is recorded. Admin only. / Atualiza só o contêiner do agente Periphery num host da tailnet para a versão do Komodo Core, por comando SSH fixo na tailnet após confirmar a senha do painel. A saúde é conferida naquele host e ele volta sozinho para a versão anterior se falhar; o resultado fica registrado. Só administrador.",
+        "description": "**English:** Creates or runs hosts and host license. Backend today: Python.\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Python.\n\nUpdates only the Periphery agent container on a tailnet host to the Komodo Core version, through a fixed SSH command on the tailnet after panel-password confirmation. Health is checked on that host and it rolls back automatically to the previous version on failure; the result is recorded. Admin only. / Atualiza só o contêiner do agente Periphery num host da tailnet para a versão do Komodo Core, por comando SSH fixo na tailnet após confirmar a senha do painel. A saúde é conferida naquele host e ele volta sozinho para a versão anterior se falhar; o resultado fica registrado. Só administrador.",
         "parameters": [
           {
             "in": "path",
@@ -11497,7 +11497,7 @@
     },
     "/api/metrics/apps/{name}": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
         "operationId": "get_app_metrics_api_metrics_apps__name__get",
         "parameters": [
           {
@@ -11711,7 +11711,7 @@
     },
     "/api/notifications/channels/{channel}": {
       "put": {
-        "description": "**English:** Replaces or updates notifications. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza notificações. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Replaces or updates notifications. Backend today: Python.\n\n**Português:** Substitui ou atualiza notificações. Backend hoje: Python.",
         "operationId": "notify_update_api_notifications_channels__channel__put",
         "parameters": [
           {
@@ -11860,7 +11860,7 @@
     },
     "/api/notifications/test/{channel}": {
       "post": {
-        "description": "**English:** Creates or runs notifications. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa notificações. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs notifications. Backend today: Python.\n\n**Português:** Cria ou executa notificações. Backend hoje: Python.",
         "operationId": "notify_test_api_notifications_test__channel__post",
         "parameters": [
           {
@@ -12309,7 +12309,7 @@
     },
     "/api/servidores/{server_ref}": {
       "delete": {
-        "description": "**English:** Removes servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove servidores. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Removes servidores. Backend today: Python.\n\n**Português:** Remove servidores. Backend hoje: Python.",
         "operationId": "remove_server_route_api_servidores__server_ref__delete",
         "parameters": [
           {
@@ -12906,7 +12906,7 @@
     },
     "/api/shortcuts/{item_id}": {
       "delete": {
-        "description": "**English:** Removes shortcuts. Backend today: Rust (parity proven).\n\n**Português:** Remove atalhos. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Removes shortcuts. Backend today: Python.\n\n**Português:** Remove atalhos. Backend hoje: Python.",
         "operationId": "delete_shortcut_api_shortcuts__item_id__delete",
         "parameters": [
           {
@@ -13049,7 +13049,7 @@
     },
     "/api/tailscale/hosts/{id}/ssh": {
       "put": {
-        "description": "**English:** Replaces or updates hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nSets the SSH user and port for a current tailnet peer. The destination address always comes from Tailscale status. / Define usuário e porta SSH de um peer atual da tailnet. O endereço de destino sempre vem do estado do Tailscale.",
+        "description": "**English:** Replaces or updates hosts and host license. Backend today: Python.\n\n**Português:** Substitui ou atualiza hosts e licença de hosts. Backend hoje: Python.\n\nSets the SSH user and port for a current tailnet peer. The destination address always comes from Tailscale status. / Define usuário e porta SSH de um peer atual da tailnet. O endereço de destino sempre vem do estado do Tailscale.",
         "parameters": [
           {
             "in": "path",
@@ -13575,7 +13575,7 @@
     },
     "/api/wallpapers/{key}": {
       "delete": {
-        "description": "**English:** Removes wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Remove papéis de parede. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Removes wallpapers. Backend today: Python.\n\n**Português:** Remove papéis de parede. Backend hoje: Python.",
         "operationId": "wallpapers_delete_api_wallpapers__key__delete",
         "parameters": [
           {
@@ -13626,7 +13626,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "get": {
-        "description": "**English:** Reads wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Lê papéis de parede. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads wallpapers. Backend today: Python.\n\n**Português:** Lê papéis de parede. Backend hoje: Python.",
         "operationId": "wallpapers_file_api_wallpapers__key__get",
         "parameters": [
           {
@@ -13921,7 +13921,7 @@
     },
     "/api/widgets/{widget_id}": {
       "delete": {
-        "description": "**English:** Removes widgets. Backend today: Rust (parity proven).\n\n**Português:** Remove widgets. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Removes widgets. Backend today: Python.\n\n**Português:** Remove widgets. Backend hoje: Python.",
         "operationId": "widgets_delete_api_widgets__widget_id__delete",
         "parameters": [
           {
@@ -13974,7 +13974,7 @@
     },
     "/api/widgets/{widget_id}/calendar": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço do calendário vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nO endereço do calendário vem do widget salvo, não da requisição.",
         "operationId": "widgets_calendar_api_widgets__widget_id__calendar_get",
         "parameters": [
           {
@@ -14027,7 +14027,7 @@
     },
     "/api/widgets/{widget_id}/feed": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nO endereço vem do widget salvo, não da requisição.",
         "operationId": "widgets_feed_api_widgets__widget_id__feed_get",
         "parameters": [
           {
@@ -14080,7 +14080,7 @@
     },
     "/api/widgets/{widget_id}/github": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO repositório vem do widget salvo. O token, se houver, fica no servidor.",
+        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nO repositório vem do widget salvo. O token, se houver, fica no servidor.",
         "operationId": "widgets_github_api_widgets__widget_id__github_get",
         "parameters": [
           {
@@ -14133,7 +14133,7 @@
     },
     "/api/widgets/{widget_id}/height": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).\n\nAltura do widget no Início, em px; 0 volta a automática. O conteúdo rola quando passa dela.",
+        "description": "**English:** Replaces or updates widgets. Backend today: Python.\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python.\n\nAltura do widget no Início, em px; 0 volta a automática. O conteúdo rola quando passa dela.",
         "operationId": "widgets_height_api_widgets__widget_id__height_put",
         "parameters": [
           {
@@ -14196,7 +14196,7 @@
     },
     "/api/widgets/{widget_id}/minecraft": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nO endereço vem do widget salvo, não da requisição.",
         "operationId": "widgets_minecraft_api_widgets__widget_id__minecraft_get",
         "parameters": [
           {
@@ -14249,7 +14249,7 @@
     },
     "/api/widgets/{widget_id}/note": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Python.\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python.",
         "operationId": "widgets_note_api_widgets__widget_id__note_put",
         "parameters": [
           {
@@ -14312,7 +14312,7 @@
     },
     "/api/widgets/{widget_id}/place": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Python.\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python.",
         "operationId": "widgets_place_api_widgets__widget_id__place_put",
         "parameters": [
           {
@@ -14375,7 +14375,7 @@
     },
     "/api/widgets/{widget_id}/rates": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nCotações da PTAX (dólar, euro e libra). Não depende de nada do widget salvo.",
+        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nCotações da PTAX (dólar, euro e libra). Não depende de nada do widget salvo.",
         "operationId": "widgets_rates_api_widgets__widget_id__rates_get",
         "parameters": [
           {
@@ -14428,7 +14428,7 @@
     },
     "/api/widgets/{widget_id}/span": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).\n\nLargura do widget no Início: 1 (normal) ou 2 (linha inteira).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Python.\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python.\n\nLargura do widget no Início: 1 (normal) ou 2 (linha inteira).",
         "operationId": "widgets_span_api_widgets__widget_id__span_put",
         "parameters": [
           {
@@ -14491,7 +14491,7 @@
     },
     "/api/widgets/{widget_id}/tasks": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Python.\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python.",
         "operationId": "widgets_tasks_api_widgets__widget_id__tasks_put",
         "parameters": [
           {
@@ -14554,7 +14554,7 @@
     },
     "/api/widgets/{widget_id}/trello": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nA lista vem do widget salvo. Chave e token ficam no servidor.",
+        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nA lista vem do widget salvo. Chave e token ficam no servidor.",
         "operationId": "widgets_trello_api_widgets__widget_id__trello_get",
         "parameters": [
           {
@@ -14607,7 +14607,7 @@
     },
     "/api/widgets/{widget_id}/uptime-kuma": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço da página vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nO endereço da página vem do widget salvo, não da requisição.",
         "operationId": "widgets_uptime_kuma_api_widgets__widget_id__uptime_kuma_get",
         "parameters": [
           {
@@ -14660,7 +14660,7 @@
     },
     "/api/widgets/{widget_id}/vikunja": {
       "get": {
-        "description": "**English:** Reads widgets. Backend today: Rust (parity proven).\n\n**Português:** Lê widgets. Backend hoje: Rust (paridade provada).\n\nO endereço do projeto vem do widget salvo. O token fica no servidor.",
+        "description": "**English:** Reads widgets. Backend today: Python.\n\n**Português:** Lê widgets. Backend hoje: Python.\n\nO endereço do projeto vem do widget salvo. O token fica no servidor.",
         "operationId": "widgets_vikunja_api_widgets__widget_id__vikunja_get",
         "parameters": [
           {
@@ -14713,7 +14713,7 @@
     },
     "/api/widgets/{widget_id}/weather": {
       "get": {
-        "description": "**English:** Reads weather. Backend today: Rust (parity proven).\n\n**Português:** Lê clima. Backend hoje: Rust (paridade provada).\n\nA cidade vem do widget salvo, não da requisição.",
+        "description": "**English:** Reads weather. Backend today: Python.\n\n**Português:** Lê clima. Backend hoje: Python.\n\nA cidade vem do widget salvo, não da requisição.",
         "operationId": "widgets_weather_api_widgets__widget_id__weather_get",
         "parameters": [
           {
@@ -14766,7 +14766,7 @@
     },
     "/dav/{name}": {
       "get": {
-        "description": "**English:** Reads WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads WebDAV drive. Backend today: Python.\n\n**Português:** Lê disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14968,7 +14968,7 @@
     },
     "/dav/{name}/{rest}": {
       "delete": {
-        "description": "**English:** Removes WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Remove disco WebDAV. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Removes WebDAV drive. Backend today: Python.\n\n**Português:** Remove disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -15017,7 +15017,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "get": {
-        "description": "**English:** Reads WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads WebDAV drive. Backend today: Python.\n\n**Português:** Lê disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -15262,7 +15262,7 @@
         "x-verticelab-backend": "pendentes"
       },
       "put": {
-        "description": "**English:** Replaces or updates WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza disco WebDAV. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Replaces or updates WebDAV drive. Backend today: Python.\n\n**Português:** Substitui ou atualiza disco WebDAV. Backend hoje: Python.",
         "operationId": "dav_share_path",
         "parameters": [
           {
