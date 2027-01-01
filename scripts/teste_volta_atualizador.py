@@ -108,6 +108,8 @@ def _contagens() -> dict:
 
 
 def main() -> int:
+    # Vale para o teste inteiro, inclusive a leitura da versão antes e depois da volta.
+    urllib.request.urlopen = _urlopen_local
     antes = subprocess.run(["docker", "inspect", "-f", "{{.Image}}", panel_updater.UI], capture_output=True, text=True).stdout.strip()
     if not antes:
         print("O container do painel não está de pé. Nada a testar.")
