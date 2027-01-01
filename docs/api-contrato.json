@@ -7487,7 +7487,7 @@
     },
     "/api/env/history/{direction}": {
       "post": {
-        "description": "**English:** Creates or runs history. Backend today: Python.\n\n**Português:** Cria ou executa histórico. Backend hoje: Python.",
+        "description": "**English:** Creates or runs history. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa histórico. Backend hoje: Rust (paridade provada).",
         "operationId": "env_history_move_api_env_history__direction__post",
         "parameters": [
           {
@@ -7535,7 +7535,7 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/env/recreate": {
@@ -7592,7 +7592,7 @@
     },
     "/api/env/{key}": {
       "put": {
-        "description": "**English:** Replaces or updates env. Backend today: Python.\n\n**Português:** Substitui ou atualiza env. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates env. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza env. Backend hoje: Rust (paridade provada).",
         "operationId": "env_update_api_env__key__put",
         "parameters": [
           {
@@ -7650,7 +7650,7 @@
         "tags": [
           "env"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files": {
@@ -10994,7 +10994,7 @@
     },
     "/api/import/key": {
       "delete": {
-        "description": "**English:** Removes key. Backend today: Python.\n\n**Português:** Remove key. Backend hoje: Python.",
+        "description": "**English:** Removes key. Backend today: Rust (parity proven).\n\n**Português:** Remove key. Backend hoje: Rust (paridade provada).",
         "operationId": "import_key_remove_api_import_key_delete",
         "responses": {
           "200": {
@@ -11021,10 +11021,10 @@
         "tags": [
           "import"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       },
       "get": {
-        "description": "**English:** Reads key. Backend today: Python.\n\n**Português:** Lê key. Backend hoje: Python.\n\nDiz só se há chave cadastrada. O conteúdo nunca volta para a tela.",
+        "description": "**English:** Reads key. Backend today: Rust (parity proven).\n\n**Português:** Lê key. Backend hoje: Rust (paridade provada).\n\nDiz só se há chave cadastrada. O conteúdo nunca volta para a tela.",
         "operationId": "import_key_status_api_import_key_get",
         "responses": {
           "200": {
@@ -11051,10 +11051,10 @@
         "tags": [
           "import"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       },
       "put": {
-        "description": "**English:** Replaces or updates key. Backend today: Python.\n\n**Português:** Substitui ou atualiza key. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates key. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza key. Backend hoje: Rust (paridade provada).",
         "operationId": "import_key_save_api_import_key_put",
         "requestBody": {
           "content": {
@@ -11101,7 +11101,7 @@
         "tags": [
           "import"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/import/preview": {
@@ -12510,7 +12510,7 @@
     },
     "/api/setup/config": {
       "post": {
-        "description": "**English:** Creates or runs configuration. Backend today: Python.\n\n**Português:** Cria ou executa configuração. Backend hoje: Python.",
+        "description": "**English:** Creates or runs configuration. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa configuração. Backend hoje: Rust (paridade provada).",
         "operationId": "setup_save_config_api_setup_config_post",
         "requestBody": {
           "content": {
@@ -12557,12 +12557,12 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/setup/domain": {
       "post": {
-        "description": "**English:** Creates or runs first-run setup. Backend today: Python.\n\n**Português:** Cria ou executa instalação inicial. Backend hoje: Python.",
+        "description": "**English:** Creates or runs first-run setup. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa instalação inicial. Backend hoje: Rust (paridade provada).",
         "operationId": "setup_save_domain_api_setup_domain_post",
         "requestBody": {
           "content": {
@@ -12609,7 +12609,7 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/setup/progress": {
