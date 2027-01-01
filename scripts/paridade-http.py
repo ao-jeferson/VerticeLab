@@ -27,6 +27,9 @@ import urllib.error
 import urllib.request
 
 # Leitura liberada ou candidata desta etapa: divergência reprova.
+# Públicas por desenho (is_public no Rust e no Python): sem sessão devem responder igual nos dois lados, não 401.
+PUBLICAS_SEM_LOGIN = {"/api/setup/status"}
+
 EXIGIDAS = [
     # [setup] Status do assistente: paridade provada no CI (boot_id vem do volume, igual nos dois lados).
     "/api/setup/status",
@@ -1441,7 +1444,9 @@ def main():
             [f"/api/widgets/naoexiste/{rota}" for rota in WIDGET_ROTAS]:
         s_py, _ = anon_py.pede(caminho)
         s_rs, _ = anon_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
-        igual = s_py == s_rs == 401
+        # Rotas públicas do assistente (sem login por desenho): o esperado é o mesmo status nos dois lados.
+        esperado = None if caminho in PUBLICAS_SEM_LOGIN else 401
+        igual = (s_py == s_rs == esperado) if esperado else (s_py == s_rs)
         print(f"{'ok  ' if igual else 'FALHA'} sem sessão {caminho}: {s_py}/{s_rs}")
         falhou = falhou or not igual
     # Limpa o que semeou, pelo Python.
