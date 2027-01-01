@@ -425,13 +425,13 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/setup/access` | Setup Access | Python (porte Rust aguardando paridade) |
+| GET | `/api/setup/access` | Setup Access | Rust (paridade provada) |
 | POST | `/api/setup/account` | Setup Create Account | Python |
 | POST | `/api/setup/complete` | Setup Complete | Python |
 | POST | `/api/setup/config` | Setup Save Config | Python |
 | POST | `/api/setup/domain` | Setup Save Domain | Python |
 | GET | `/api/setup/progress` | Setup Progress | Python |
-| GET | `/api/setup/public-address` | Setup Public Address | Python (porte Rust aguardando paridade) |
+| GET | `/api/setup/public-address` | Setup Public Address | Rust (paridade provada) |
 | POST | `/api/setup/reset` | Setup Reset | Python |
 | GET | `/api/setup/status` | Setup Status | Rust (paridade provada) |
 | GET | `/api/setup/tunnel` | Setup Tunnel | Python (porte Rust aguardando paridade) |

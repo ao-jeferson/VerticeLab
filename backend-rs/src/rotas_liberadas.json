@@ -364,6 +364,14 @@
     [
       "POST",
       "/api/hosts/{}/agent/update"
+    ],
+    [
+      "GET",
+      "/api/setup/access"
+    ],
+    [
+      "GET",
+      "/api/setup/public-address"
     ]
   ],
   "pendentes": [
@@ -528,10 +536,6 @@
       "/api/servidores/{}"
     ],
     [
-      "GET",
-      "/api/setup/public-address"
-    ],
-    [
       "PUT",
       "/dav/{}"
     ],
@@ -554,10 +558,6 @@
     [
       "MKCOL",
       "/dav/{}/{}"
-    ],
-    [
-      "GET",
-      "/api/setup/access"
     ],
     [
       "GET",

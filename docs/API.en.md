@@ -425,13 +425,13 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/setup/access` | Setup Access | Python (Rust port pending parity) |
+| GET | `/api/setup/access` | Setup Access | Rust (parity proven) |
 | POST | `/api/setup/account` | Setup Create Account | Python |
 | POST | `/api/setup/complete` | Setup Complete | Python |
 | POST | `/api/setup/config` | Setup Save Config | Python |
 | POST | `/api/setup/domain` | Setup Save Domain | Python |
 | GET | `/api/setup/progress` | Setup Progress | Python |
-| GET | `/api/setup/public-address` | Setup Public Address | Python (Rust port pending parity) |
+| GET | `/api/setup/public-address` | Setup Public Address | Rust (parity proven) |
 | POST | `/api/setup/reset` | Setup Reset | Python |
 | GET | `/api/setup/status` | Setup Status | Rust (parity proven) |
 | GET | `/api/setup/tunnel` | Setup Tunnel | Python (Rust port pending parity) |

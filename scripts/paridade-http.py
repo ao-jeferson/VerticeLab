@@ -28,9 +28,12 @@ import urllib.request
 
 # Leitura liberada ou candidata desta etapa: divergência reprova.
 # Públicas por desenho (is_public no Rust e no Python): sem sessão devem responder igual nos dois lados, não 401.
-PUBLICAS_SEM_LOGIN = {"/api/setup/status"}
+PUBLICAS_SEM_LOGIN = {"/api/setup/status", "/api/setup/public-address"}
 
 EXIGIDAS = [
+    # [setup] Endereços de acesso e público: paridade provada no CI.
+    "/api/setup/access",
+    "/api/setup/public-address",
     # [setup] Status do assistente: paridade provada no CI (boot_id vem do volume, igual nos dois lados).
     "/api/setup/status",
     "/api/host/storage",
@@ -104,10 +107,6 @@ OBSERVADAS = [
     "/api/apps/meuapp/options",
     # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
     "/api/apps/meuapp/diagnostico",
-    # [setup] Endereço público: no CI o domínio é vazio, então os dois lados devem dar url vazio; só observa até o CI provar.
-    "/api/setup/public-address",
-    # [setup] Endereços de acesso: IP público vem de fora e a LAN vem do host; só observa até o CI provar.
-    "/api/setup/access",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
