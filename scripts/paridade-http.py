@@ -1487,7 +1487,7 @@ def main():
     falhou = falhou or not igual_tg
     print(f"{'ok  ' if igual_ntfy else 'FALHA'} POST /api/notifications/test/ntfy" + ("" if igual_ntfy else f" — {detalhe_ntfy}"))
     falhou = falhou or not igual_ntfy
-    print(f"{'ok  ' if igual_push else 'FALHA'} GET/POST /api/notifications/push/{key,subscribe}" + ("" if igual_push else f" — {detalhe_push}"))
+    print(f"{'ok  ' if igual_push else 'FALHA'} GET/POST /api/notifications/push/{{key,subscribe}}" + ("" if igual_push else f" — {detalhe_push}"))
     falhou = falhou or not igual_push
     print(f"{'ok  ' if igual_canal else 'FALHA'} PUT /api/notifications/channels/mqtt" + ("" if igual_canal else f" — {detalhe_canal}"))
     falhou = falhou or not igual_canal
