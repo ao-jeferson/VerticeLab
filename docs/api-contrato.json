@@ -3878,7 +3878,7 @@
     },
     "/api/app-backups/status": {
       "get": {
-        "description": "**English:** Reads app backups. Backend today: Python.\n\n**Português:** Lê cópias dos apps. Backend hoje: Python.",
+        "description": "**English:** Reads app backups. Backend today: Rust (parity proven).\n\n**Português:** Lê cópias dos apps. Backend hoje: Rust (paridade provada).",
         "operationId": "status_api_app_backups_status_get",
         "responses": {
           "200": {
@@ -3905,7 +3905,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/app-updates": {

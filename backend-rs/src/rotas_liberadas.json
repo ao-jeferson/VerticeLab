@@ -15,6 +15,10 @@
     ],
     [
       "GET",
+      "/api/app-backups/status"
+    ],
+    [
+      "GET",
       "/api/app-backups/apps/{}/sizes"
     ],
     [

@@ -61,7 +61,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
 | POST | `/api/app-backups/schedule` | Schedule | Python |
 | PUT | `/api/app-backups/settings` | Settings | Python |
-| GET | `/api/app-backups/status` | Status | Python |
+| GET | `/api/app-backups/status` | Status | Rust (parity proven) |
 
 ## app updates / atualizações de apps
 
