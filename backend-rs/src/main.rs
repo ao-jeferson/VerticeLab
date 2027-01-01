@@ -11,6 +11,7 @@
 mod access;
 mod boot_id;
 mod setup_status;
+mod stacks_ro;
 mod setup_endereco;
 mod setup_access;
 mod host_net;

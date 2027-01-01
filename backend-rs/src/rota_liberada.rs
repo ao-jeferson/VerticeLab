@@ -196,17 +196,16 @@ mod dav_portao {
 
     #[test]
     fn escritas_do_dav_so_com_a_chave_de_paridade() {
-        // PUT, DELETE e MKCOL: pendentes. Sem a chave (produção), vão ao Python; com a chave do CI, ao Rust.
-        // O portão casa por número de segmentos: só até /dav/{}/{}. Níveis mais fundos vão ao Python.
+        // PUT, DELETE e MKCOL: liberados com paridade provada no CI. O portão casa por número de segmentos:
+        // só até /dav/{}/{}. Níveis mais fundos vão ao Python.
         for metodo in ["PUT", "DELETE", "MKCOL"] {
             for caminho in ["/dav/fotos", "/dav/fotos/foto.jpg"] {
-                assert!(pendente(metodo, caminho), "{metodo} {caminho} deveria estar em pendentes");
-                assert!(!liberada(metodo, caminho), "{metodo} {caminho} liberada indevidamente");
+                assert!(liberada(metodo, caminho), "{metodo} {caminho} deveria estar em liberadas");
+                assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
                 assert!(!so_no_rust(metodo, caminho));
-                assert!(!paridade_pedida(false, Some("rust"), metodo, caminho));
-                assert!(paridade_pedida(true, Some("rust"), metodo, caminho));
             }
         }
+        assert!(!liberada("PUT", "/dav/fotos/a/b/c"), "nível mais fundo que /dav/{{}}/{{}} vai ao Python");
     }
 
     #[test]

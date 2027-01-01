@@ -172,13 +172,13 @@ Versão em inglês: [API.en.md](API.en.md).
 | HEAD | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
 | OPTIONS | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
 | PROPFIND | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
-| DELETE | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
+| DELETE | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
 | GET | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
 | HEAD | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
-| MKCOL | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
+| MKCOL | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
 | OPTIONS | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
 | PROPFIND | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
-| PUT | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
+| PUT | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
 
 ## deployments / implantações
 
