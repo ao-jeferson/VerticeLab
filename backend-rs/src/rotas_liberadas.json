@@ -1,5 +1,5 @@
 {
-  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende at\u00e9 haver paridade. soNoRust: s\u00f3 o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o pr\u00f3prio /api/health para dizer qual backend atendeu; n\u00e3o \u00e9 rota de produto, sem paridade.",
+  "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "liberadas": [
     [
       "DELETE",
@@ -505,35 +505,11 @@
     ],
     [
       "GET",
-      "/api/apps"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/address"
-    ],
-    [
-      "GET",
       "/api/apps/{}/compose"
     ],
     [
       "GET",
-      "/api/apps/{}/diagnosis"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/diagnostico"
-    ],
-    [
-      "GET",
       "/api/apps/{}/diff"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/options"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/usage"
     ],
     [
       "GET",
