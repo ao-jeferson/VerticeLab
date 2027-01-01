@@ -4,7 +4,7 @@ import { apiPost } from './api.js';
 import { toggleSectionMap } from './collapse.js';
 
 const KEY = 'vl-prefs';
-const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false, appsView: null, appOrder: [], collapsedGroups: [], collapsedSections: {}, openBehavior: 'auto', mobileAppsView: 'lista', mobileStoreView: 'grade', mobileFavorites: [] };
+const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false, appsView: null, appOrder: [], collapsedGroups: [], collapsedSections: {}, openBehavior: 'auto', mobileAppsView: 'lista', mobileStoreView: 'grade', mobileFavorites: [], pinnedApps: [] };
 
 function load() {
   try {
@@ -19,6 +19,13 @@ export const prefs = writable(load());
 prefs.subscribe((value) => {
   if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, JSON.stringify(value));
 });
+
+export function togglePinnedApp(key) {
+  prefs.update((p) => {
+    const list = p.pinnedApps ?? [];
+    return { ...p, pinnedApps: list.includes(key) ? list.filter((k) => k !== key) : [...list, key] };
+  });
+}
 
 export function toggleHidden(name) {
   prefs.update((p) => ({
