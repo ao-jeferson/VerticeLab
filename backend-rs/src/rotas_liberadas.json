@@ -412,6 +412,66 @@
   ],
   "pendentes": [
     [
+      "PUT",
+      "/api/host/hostname"
+    ],
+    [
+      "PUT",
+      "/api/host/timezone"
+    ],
+    [
+      "POST",
+      "/api/host/updates/check"
+    ],
+    [
+      "POST",
+      "/api/host/updates/install"
+    ],
+    [
+      "PUT",
+      "/api/host/updates/automatic"
+    ],
+    [
+      "POST",
+      "/api/host/power"
+    ],
+    [
+      "POST",
+      "/api/host/services/restart"
+    ],
+    [
+      "POST",
+      "/api/host/docker/clean"
+    ],
+    [
+      "POST",
+      "/api/host/cleanup/run"
+    ],
+    [
+      "POST",
+      "/api/host/tuning/apply"
+    ],
+    [
+      "POST",
+      "/api/host/orphans/delete"
+    ],
+    [
+      "POST",
+      "/api/host/unify/apply"
+    ],
+    [
+      "POST",
+      "/api/host/union/plan"
+    ],
+    [
+      "POST",
+      "/api/host/union/mount"
+    ],
+    [
+      "POST",
+      "/api/host/union/unmount"
+    ],
+    [
       "GET",
       "/api/app-backups/apps/{}"
     ],
