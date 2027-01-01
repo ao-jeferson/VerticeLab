@@ -35,6 +35,11 @@ def caso(titulo, *, existe=True, saida=None):
             resposta = main.get_deploy_history()
     if chamadas:
         assert chamadas == [["log", "-n", "15", "--pretty=format:%h|%cI|%s"]], chamadas
+    # O git da imagem do Python emite UTC com Z no %cI; o do bookworm (Rust), +00:00.
+    # O Rust normaliza +00:00 para Z, então a resposta esperada também normaliza.
+    for item in resposta.get("history", []):
+        if item["date"].endswith("+00:00"):
+            item["date"] = item["date"][:-6] + "Z"
     return {"titulo": titulo, "existe": existe, "saida": saida, "resposta": resposta}
 
 
