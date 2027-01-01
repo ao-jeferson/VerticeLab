@@ -21,6 +21,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -30,6 +31,13 @@ sys.path.insert(0, str(RAIZ / "app"))
 import panel_updater  # noqa: E402
 
 VERSAO_FALSA = "4.99.0-falsa"
+_URLOPEN_ORIGINAL = urllib.request.urlopen
+
+
+def _urlopen_local(url, timeout=None, **kwargs):
+    """O atualizador consulta o painel pelo nome do container (verticelab-ui), que só resolve dentro da
+    rede do Docker. Este script roda no runner, então o nome vira 127.0.0.1 (porta 8000 publicada no CI)."""
+    return _URLOPEN_ORIGINAL(str(url).replace(f"//{panel_updater.UI}:", "//127.0.0.1:"), timeout=timeout, **kwargs)
 BASE = "http://127.0.0.1:8100"
 SENHA_ADMIN = "senha-ci-admin-12345"  # a mesma criada pelo passo de paridade do job
 JAR = Path(tempfile.gettempdir()) / "vl-volta-admin.jar"
@@ -115,7 +123,8 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as pasta_teste:
         backups = Path(pasta_teste) / "backups"
-        with mock.patch.object(panel_updater, "STATE_FILE", Path(pasta_teste) / "estado.json"), \
+        with mock.patch.object(urllib.request, "urlopen", _urlopen_local), \
+                mock.patch.object(panel_updater, "STATE_FILE", Path(pasta_teste) / "estado.json"), \
                 mock.patch.object(panel_updater, "ESTADO", {}), \
                 mock.patch.object(panel_updater, "BACKUPS", backups), \
                 mock.patch.object(panel_updater, "HEALTH_SECONDS", 60), \
