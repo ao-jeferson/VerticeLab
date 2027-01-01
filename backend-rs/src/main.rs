@@ -24,9 +24,13 @@ mod backup_sizes;
 mod backup_espaco;
 mod restauracao_casa;
 mod backup_estado;
+mod backup_exec;
+mod backup_executa;
+mod backup_config;
 mod dados_fora_do_volume;
 mod kopia_lista;
 mod kopia_exec;
+mod kopia_subprocess;
 mod imagem_em_uso;
 mod disco_do_backup;
 mod versao_do_app;
@@ -44,6 +48,9 @@ mod auth_r11_rotas;
 #[cfg(test)]
 #[path = "testes/auth_sessao.rs"]
 mod auth_sessao;
+#[cfg(test)]
+#[path = "testes/backup_executa_testes.rs"]
+mod backup_executa_testes;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
@@ -55,6 +62,7 @@ mod credenciais;
 mod infra_env;
 mod infra_historico;
 mod ai_conexoes;
+mod ai_conexoes_escrita;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -285,6 +293,7 @@ async fn main() {
     metricas::inicia(state.amostrador.clone());
     tokio::spawn(catalog::vigiar(state.catalog.clone(), CATALOGO_URL));
     tokio::spawn(ai_conexoes::roda_laco(state.http.clone()));
+    backup_executa::inicia_executor_se_habilitado();
 
     let app = Router::new()
         .route("/api/health", get(health))
@@ -372,8 +381,8 @@ async fn main() {
         .route("/api/alerts/mute", put(alertas_api::silencio))
         .route("/api/notifications/channels/:channel", put(alertas_api::atualiza_canal))
         .route("/api/notifications/test/:channel", post(alertas_api::testa_canal))
-        .route("/api/notifications/push/key", get(alertas_api::chave_push))
-        .route("/api/notifications/push/subscribe", post(alertas_api::inscreve_push))
+        .route("/api/notifications/push/key", get(alertas_api::push_key))
+        .route("/api/notifications/push/subscribe", post(alertas_api::push_subscribe))
         .route("/api/alerts", get(alertas_api::alertas_agora))
         .route("/api/alerts/delete", post(alertas_api::exclui_alertas))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
@@ -407,17 +416,23 @@ async fn main() {
         .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/backups", get(backups_list_view))
         .route("/api/app-backups/status", get(backup_status_view))
+        .route("/api/app-backups/settings", put(backup_settings_view))
         .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
         .route("/api/app-backups/apps/:name", get(backup_detail_view))
+        .route("/api/app-backups/apps/:name/run", post(backup_run_view))
+        .route("/api/app-backups/apps/:name/restore", post(backup_restore_view))
         .route("/api/credentials", get(credentials_list))
         .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
+        .route("/api/credentials/:name/reveal", post(credentials_reveal))
         .route("/api/env", get(env_list))
         .route("/api/history", get(deploy_history_rota))
         .route("/api/env/:key", put(infra_env_escrita::altera))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
         .route("/api/env/history/:direction", post(infra_env_escrita::move_rota))
-        .route("/api/ai/connections", get(ai_connections_list))
+        .route("/api/ai/connections", get(ai_connections_list).post(ai_connections_create))
+        .route("/api/ai/connections/:conn_id", put(ai_connections_update).delete(ai_connections_delete))
+        .route("/api/ai/connections/:conn_id/check", post(ai_connections_check))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -1377,10 +1392,10 @@ struct DiffQuery {
     to_apply: Option<String>,
 }
 
-/// GET /api/apps/{nome}/diff: igual ao Python (ver apps_diff.rs). Erros de Query saem como 422 do FastAPI.
+/// GET /api/apps/{nome}/diff: igual ao Python (ver apps_diff.rs). Erros de Query saem como 400 (Bad Request).
 async fn app_diff_rota(Path(nome): Path<String>, Query(q): Query<DiffQuery>) -> Response {
     if let Err(corpo) = apps_diff::valida_commit(q.commit.as_deref()) {
-        return (StatusCode::UNPROCESSABLE_ENTITY, Json(corpo)).into_response();
+        return (StatusCode::BAD_REQUEST, Json(corpo)).into_response();
     }
     let para_aplicar = matches!(q.to_apply.as_deref().map(str::to_ascii_lowercase).as_deref(), Some("1" | "true" | "on" | "yes"));
     let repo = clone_apps::caminho();
@@ -1790,6 +1805,36 @@ async fn credentials_delete(
     }
 }
 
+#[derive(serde::Deserialize)]
+struct CredencialReveal {
+    password: String,
+}
+
+/// Revela uma credencial com confirmação de senha. Só administrador. ia_openai e ia_claude nunca são reveladas.
+async fn credentials_reveal(
+    State(st): State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    Extension(user): Extension<SessionUser>,
+    Json(corpo): Json<CredencialReveal>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    if corpo.password.is_empty() || st.auth.check_credentials(&user.username, &corpo.password).is_none() {
+        return err(StatusCode::FORBIDDEN, "Senha incorreta.");
+    }
+    if ["ia_openai", "ia_claude"].contains(&name.as_str()) {
+        return err(StatusCode::FORBIDDEN, "Esta credencial não pode ser revelada.");
+    }
+    match credenciais::reveal(&name).await {
+        Ok(value) => {
+            registra_configuracao(&format!("credencial {name} visualizada por {}", user.username));
+            Json(json!({"name": name, "value": value})).into_response()
+        }
+        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+    }
+}
+
 /// Linha "configuração" do histórico de atividade. Falha só vai para o log do serviço.
 fn registra_configuracao(detalhe: &str) {
     let dir = PathBuf::from(env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into()));
@@ -1850,6 +1895,56 @@ async fn ai_connections_list(Extension(user): Extension<SessionUser>) -> Respons
         return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
     }
     Json(ai_conexoes::lista()).into_response()
+}
+
+/// Só administrador. Cria uma nova conexão de IA.
+async fn ai_connections_create(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(req): Json<ai_conexoes_escrita::AiConnectionIn>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes_escrita::cria(&st.http, req).await {
+        Ok(conn) => Json(conn).into_response(),
+        Err(e) => err(StatusCode::BAD_REQUEST, e),
+    }
+}
+
+/// Só administrador. Atualiza uma conexão de IA.
+async fn ai_connections_update(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(conn_id): Path<String>, Json(req): Json<ai_conexoes_escrita::AiConnectionIn>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes_escrita::atualiza(&st.http, &conn_id, req).await {
+        Ok(conn) => Json(conn).into_response(),
+        Err(e) => {
+            let status = if e.contains("não encontrada") { StatusCode::NOT_FOUND } else { StatusCode::BAD_REQUEST };
+            err(status, e)
+        }
+    }
+}
+
+/// Só administrador. Deleta uma conexão de IA.
+async fn ai_connections_delete(Extension(user): Extension<SessionUser>, Path(conn_id): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes_escrita::deleta(&conn_id) {
+        Ok(()) => Json(json!({"status": "ok"})).into_response(),
+        Err(e) => {
+            let status = if e.contains("não encontrada") { StatusCode::NOT_FOUND } else { StatusCode::BAD_REQUEST };
+            err(status, e)
+        }
+    }
+}
+
+/// Só administrador. Testa uma conexão de IA agora (não espera o laço de fundo).
+async fn ai_connections_check(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(conn_id): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes::checa(&st.http, &conn_id).await {
+        Some(conn) => Json(conn).into_response(),
+        None => err(StatusCode::NOT_FOUND, "Conexão não encontrada."),
+    }
 }
 
 async fn widgets_rates(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
@@ -1947,6 +2042,34 @@ async fn backup_status_view() -> Response {
     }
 }
 
+/// PUT /api/app-backups/settings: atualiza configurações de backup. Equivalente a Python.
+async fn backup_settings_view(axum::extract::Json(payload): axum::extract::Json<serde_json::Value>) -> Response {
+    let hour = match payload["hour"].as_u64() {
+        Some(h) if h < 24 => h as u32,
+        _ => return err(StatusCode::BAD_REQUEST, "Horário inválido."),
+    };
+    let timezone = match payload["timezone"].as_str() {
+        Some(tz) => tz,
+        None => return err(StatusCode::BAD_REQUEST, "Fuso horário inválido."),
+    };
+    let location = match payload["location"].as_str() {
+        Some(loc) => loc,
+        None => return err(StatusCode::BAD_REQUEST, "Local de backup inválido."),
+    };
+    let mirror = payload["mirror"].as_str().unwrap_or("");
+
+    match backup_config::atualiza_configuracoes(hour, timezone, location, mirror) {
+        Ok(conf) => Json(conf).into_response(),
+        Err(e) => {
+            let codigo = if e.contains("em andamento") {
+                StatusCode::CONFLICT
+            } else {
+                StatusCode::BAD_REQUEST
+            };
+            err(codigo, e)
+        }
+    }
+}
 /// Igual a GET /api/app-backups/apps/{name}/sizes do Python: tamanho de cada pasta do app, medido no auxiliar.
 /// GET /api/app-backups/apps/{name}: detalhe do app com status da fila. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
 async fn backup_detail_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
@@ -2027,6 +2150,61 @@ async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String
         Err(e) => err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {e}")),
     }
 }
+
+/// POST /api/app-backups/apps/{name}/run: pede um backup do app. Equivalente a Python.
+async fn backup_run_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
+    // Valida que o app existe
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let lista = match docker.list_containers(Some(bollard::container::ListContainersOptions::<String> { all: true, ..Default::default() })).await {
+        Ok(l) => l,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let containers: Vec<Value> = lista.iter().filter_map(|c| serde_json::to_value(c).ok()).collect();
+    let app = match backup_sizes::resolve(&nome, &containers) {
+        Some(a) => a,
+        None => return err(StatusCode::NOT_FOUND, format!("{nome} não tem containers neste servidor.")),
+    };
+
+    // Enfileira o backup
+    match backup_exec::enfileira(&app, "backup") {
+        Ok(status) => Json(status).into_response(),
+        Err(e) => {
+            let codigo = if e.contains("Já há") { StatusCode::CONFLICT } else { StatusCode::BAD_REQUEST };
+            err(codigo, e)
+        }
+    }
+}
+
+/// POST /api/app-backups/apps/{name}/restore: pede restauração do app. Equivalente a Python.
+async fn backup_restore_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
+    // Valida que o app existe (mesmo que o restore, precisa validar)
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let lista = match docker.list_containers(Some(bollard::container::ListContainersOptions::<String> { all: true, ..Default::default() })).await {
+        Ok(l) => l,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let containers: Vec<Value> = lista.iter().filter_map(|c| serde_json::to_value(c).ok()).collect();
+    let app = match backup_sizes::resolve(&nome, &containers) {
+        Some(a) => a,
+        None => return err(StatusCode::NOT_FOUND, format!("{nome} não tem containers neste servidor.")),
+    };
+
+    // Enfileira o restore
+    match backup_exec::enfileira(&app, "restore") {
+        Ok(status) => Json(status).into_response(),
+        Err(e) => {
+            let codigo = if e.contains("Já há") { StatusCode::CONFLICT } else { StatusCode::BAD_REQUEST };
+            err(codigo, e)
+        }
+    }
+}
+
 // ---------- Arquivos do servidor: leitura (só administradores, pelo middleware) ----------
 
 /// Caminho da query (?path=...). Sem ele, a rota não atende e o pedido segue ao Python.

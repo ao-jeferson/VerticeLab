@@ -30,10 +30,10 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/ai/connections` | Ai Connections List | Rust (parity proven) |
-| POST | `/api/ai/connections` | Ai Connections Create | Python |
-| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python |
-| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python |
-| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Python |
+| POST | `/api/ai/connections` | Ai Connections Create | Rust (parity proven) |
+| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Rust (parity proven) |
+| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Rust (parity proven) |
+| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Rust (parity proven) |
 
 ## alerts / alertas
 
@@ -53,14 +53,14 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/app-backups` | Overview | Python |
 | GET | `/api/app-backups/apps/{name}` | Detail | Python (Rust port pending parity) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
-| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python |
-| POST | `/api/app-backups/apps/{name}/run` | Run | Python |
+| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python (Rust port pending parity) |
+| POST | `/api/app-backups/apps/{name}/run` | Run | Python (Rust port pending parity) |
 | GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Rust (parity proven) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
 | POST | `/api/app-backups/schedule` | Schedule | Python |
-| PUT | `/api/app-backups/settings` | Settings | Python |
+| PUT | `/api/app-backups/settings` | Settings | Python (Rust port pending parity) |
 | GET | `/api/app-backups/status` | Status | Rust (parity proven) |
 
 ## app updates / atualizações de apps
@@ -162,7 +162,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/credentials` | Credentials List | Rust (parity proven) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Rust (parity proven) |
 | PUT | `/api/credentials/{name}` | Credentials Save | Rust (parity proven) |
-| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
+| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python (Rust port pending parity) |
 
 ## WebDAV drive / disco WebDAV
 

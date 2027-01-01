@@ -499,7 +499,13 @@ _deploying: Callable[[str], bool] = lambda app: False
 
 def status() -> dict:
     with _wake:
-        return {"job": dict(_job, run=None) if _job else None, "queue": [j["app"] for j in _queue]}
+        job = dict(_job, run=None) if _job else None
+        queue = [j["app"] for j in _queue]
+        if not _job and not _queue:
+            state = _load()
+            job = state.get("job")
+            queue = [j["app"] for j in state.get("queue", [])] if state.get("queue") else []
+        return {"job": job, "queue": queue}
 
 
 def _publica_job() -> None:
