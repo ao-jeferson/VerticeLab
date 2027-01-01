@@ -79,26 +79,26 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/apps` | List Apps | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps` | List Apps | Rust (paridade provada) |
 | POST | `/api/apps/{app_id}/geoblock` | Toggle Geoblock | Python |
-| GET | `/api/apps/{app_id}/protection` | App Protection State | Python |
+| GET | `/api/apps/{app_id}/protection` | App Protection State | Rust (paridade provada) |
 | POST | `/api/apps/{app_id}/protection` | Set App Protection | Python |
 | POST | `/api/apps/{app_id}/ratelimit` | Toggle Ratelimit | Python |
-| GET | `/api/apps/{app_id}/route` | App Route State | Python |
+| GET | `/api/apps/{app_id}/route` | App Route State | Rust (paridade provada) |
 | POST | `/api/apps/{app_id}/route` | Set App Route | Python |
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
-| GET | `/api/apps/{name}/address` | App Public Address | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/address` | App Public Address | Rust (paridade provada) |
 | GET | `/api/apps/{name}/compose` | App Compose Text | Python (porte Rust aguardando paridade) |
-| GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Python (porte Rust aguardando paridade) |
-| GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Rust (paridade provada) |
+| GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Rust (paridade provada) |
 | GET | `/api/apps/{name}/diff` | App Diff | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
 | GET | `/api/apps/{name}/gitops` | App Gitops | Python |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
-| GET | `/api/apps/{name}/options` | App Install Options | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/options` | App Install Options | Rust (paridade provada) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
-| GET | `/api/apps/{name}/usage` | App Usage | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/usage` | App Usage | Rust (paridade provada) |
 | GET | `/api/apps/{name}/versions` | App Versions | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 

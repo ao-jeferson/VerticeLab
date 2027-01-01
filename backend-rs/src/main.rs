@@ -139,6 +139,7 @@ mod host_redes;
 mod app_endereco;
 mod apps_versoes;
 mod apps_diff;
+mod app_protecao_rota;
 mod apps_compose;
 mod apps_opcoes;
 mod versao_detalhe;
@@ -324,6 +325,8 @@ async fn main() {
         .route("/api/apps/:nome/address", get(app_address_rota))
         .route("/api/apps/:nome/usage", get(app_usage_rota))
         .route("/api/apps/:nome/diagnosis", get(app_diagnosis_rota))
+        .route("/api/apps/:nome/protection", get(app_protection_rota))
+        .route("/api/apps/:nome/route", get(app_route_rota))
         .route("/.well-known/verticelab", get(alcance_de_boot_rota))
         .route("/api/apps", get(apps_lista_rota))
         .route("/api/host/networks", get(host_networks_rota))
@@ -1270,6 +1273,31 @@ async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>)
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
+}
+
+fn resposta_protecao_rota(r: Result<Value, app_protecao_rota::Erro>) -> Response {
+    match r {
+        Ok(v) => Json(v).into_response(),
+        Err((_, None)) => erro_interno_fastapi(),
+        Err((codigo, Some(mensagem))) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{id}/protection: limite de pedidos, bloqueio por país e risco aos dados. Ver app_protecao_rota.rs.
+async fn app_protection_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let docker = docker::connect().ok();
+    let r = app_protecao_rota::estado_protecao(&clone_apps::caminho(), &nome, &catalog::atual(&st.catalog), docker.as_ref()).await;
+    resposta_protecao_rota(r)
+}
+
+/// GET /api/apps/{id}/route (admin): endereço atual do app no domínio. Ver app_protecao_rota.rs.
+async fn app_route_rota(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    let docker = docker::connect().ok();
+    let r = app_protecao_rota::estado_rota(&clone_apps::caminho(), &nome, &st.cfg.domain, &catalog::atual(&st.catalog), docker.as_ref()).await;
+    resposta_protecao_rota(r)
 }
 
 #[derive(Deserialize)]

@@ -109,6 +109,11 @@ OBSERVADAS = [
     "/api/apps/meuapp/options",
     # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
     "/api/apps/meuapp/diagnostico",
+    # Proteção e endereço do app (admin): leem o compose do clone e o risco pelo Git; pendentes porque o Python baixa o repositório antes.
+    "/api/apps/meuapp/protection",
+    "/api/apps/meuapp/route",
+    "/api/apps/naoexiste-paridade/protection",
+    "/api/apps/nome%20invalido/route",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
