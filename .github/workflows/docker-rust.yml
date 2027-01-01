@@ -24,8 +24,6 @@ jobs:
       KOMODO_API_URL: http://127.0.0.1:9120
       # Liga a comparação de rota pendente pelo Rust no harness de paridade.
       VERTICELAB_PARIDADE: "1"
-      # Única pasta onde o Rust grava no /dav (escrita de teste, só no CI).
-      VERTICELAB_ESCRITA_PASTA_DE_TESTE: /srv/stacks/paridade-teste/gravavel
     steps:
       - uses: actions/checkout@v4
       - name: Rede externa do Traefik (o compose a declara como externa)
