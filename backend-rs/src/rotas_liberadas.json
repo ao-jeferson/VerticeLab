@@ -336,6 +336,34 @@
     [
       "GET",
       "/api/setup/status"
+    ],
+    [
+      "GET",
+      "/api/hosts"
+    ],
+    [
+      "POST",
+      "/api/hosts"
+    ],
+    [
+      "POST",
+      "/api/hosts/plan"
+    ],
+    [
+      "POST",
+      "/api/hosts/license/plan"
+    ],
+    [
+      "PUT",
+      "/api/hosts/license"
+    ],
+    [
+      "DELETE",
+      "/api/hosts/{}"
+    ],
+    [
+      "POST",
+      "/api/hosts/{}/agent/update"
     ]
   ],
   "pendentes": [
@@ -530,6 +558,18 @@
     [
       "GET",
       "/api/setup/access"
+    ],
+    [
+      "GET",
+      "/api/ai/connections"
+    ],
+    [
+      "PUT",
+      "/api/credentials/{}"
+    ],
+    [
+      "DELETE",
+      "/api/credentials/{}"
     ]
   ],
   "soNoRust": [

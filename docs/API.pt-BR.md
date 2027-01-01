@@ -29,7 +29,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/ai/connections` | Ai Connections List | Python |
+| GET | `/api/ai/connections` | Ai Connections List | Python (porte Rust aguardando paridade) |
 | POST | `/api/ai/connections` | Ai Connections Create | Python |
 | DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python |
 | PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python |
@@ -160,8 +160,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
-| DELETE | `/api/credentials/{name}` | Credentials Delete | Python |
-| PUT | `/api/credentials/{name}` | Credentials Save | Python |
+| DELETE | `/api/credentials/{name}` | Credentials Delete | Python (porte Rust aguardando paridade) |
+| PUT | `/api/credentials/{name}` | Credentials Save | Python (porte Rust aguardando paridade) |
 | POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
 
 ## WebDAV drive / disco WebDAV
@@ -312,6 +312,18 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/host/updates/check` | Host Check Updates | Python |
 | POST | `/api/host/updates/install` | Host Install Updates | Python |
 | GET | `/api/host/volumes` | Host Volumes View | Rust (paridade provada) |
+
+## hosts and host license / hosts e licença de hosts
+
+| Método | Rota | Resumo | Backend hoje |
+|---|---|---|---|
+| GET | `/api/hosts` | Hosts, agent and license / Hosts, agente e licença | Rust (paridade provada) |
+| POST | `/api/hosts` | Register tailnet host / Cadastrar host da tailnet | Rust (paridade provada) |
+| PUT | `/api/hosts/license` | Save host license / Salvar licença de hosts | Rust (paridade provada) |
+| POST | `/api/hosts/license/plan` | Preview host license / Prévia da licença de hosts | Rust (paridade provada) |
+| POST | `/api/hosts/plan` | Preview host registration / Prévia do cadastro de host | Rust (paridade provada) |
+| DELETE | `/api/hosts/{id}` | Remove host / Remover host | Rust (paridade provada) |
+| POST | `/api/hosts/{id}/agent/update` | Update Periphery agent / Atualizar agente Periphery | Rust (paridade provada) |
 
 ## import / import
 

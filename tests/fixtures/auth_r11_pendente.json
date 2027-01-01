@@ -1,0 +1,58 @@
+{
+  "_nota": "Dados falsos. Mesmo arquivo lido pelo teste Python e pelo teste Rust (login_pendente.json).",
+  "agora": 1700000000,
+  "arquivo": {
+    "cfe4b50c432d190aae974f48d09623433f92ef8af8770594337fe67616a15531": {
+      "user": "ana",
+      "expires": 1700000300,
+      "attempts": 0
+    },
+    "c4becb88b860f752aafaa1cbc50206bbf33dccff942214c13b5b3c32b2b2b3cc": {
+      "user": "ana",
+      "expires": 1699999000,
+      "attempts": 0
+    },
+    "00643f4b71bfa1d52871af50db4c31d8cf2fde9c19d75e550ca23e64241a7720": {
+      "user": "ana",
+      "expires": 1700000300,
+      "attempts": 4
+    }
+  },
+  "casos": [
+    {
+      "nome": "codigo certo consome o token",
+      "token": "token-valido",
+      "codigo": "123456",
+      "devolve": "ana",
+      "depois": "removido"
+    },
+    {
+      "nome": "codigo errado conta uma tentativa",
+      "token": "token-valido",
+      "codigo": "000000",
+      "devolve": null,
+      "depois": 1
+    },
+    {
+      "nome": "token expirado e recusado",
+      "token": "token-expirado",
+      "codigo": "123456",
+      "devolve": null,
+      "depois": "removido"
+    },
+    {
+      "nome": "quinta tentativa errada apaga o token",
+      "token": "token-cansado",
+      "codigo": "000000",
+      "devolve": null,
+      "depois": "removido"
+    },
+    {
+      "nome": "token desconhecido",
+      "token": "token-inventado",
+      "codigo": "123456",
+      "devolve": null,
+      "depois": "ausente"
+    }
+  ]
+}

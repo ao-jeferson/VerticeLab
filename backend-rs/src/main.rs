@@ -50,6 +50,7 @@ mod networks;
 mod credenciais;
 mod infra_env;
 mod infra_historico;
+mod ai_conexoes;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -146,6 +147,7 @@ mod leituras;
 mod metricas;
 mod sensores;
 mod tailscale_terminal;
+mod hosts;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
@@ -271,6 +273,7 @@ async fn main() {
 
     metricas::inicia(state.amostrador.clone());
     tokio::spawn(catalog::vigiar(state.catalog.clone(), CATALOGO_URL));
+    tokio::spawn(ai_conexoes::roda_laco(state.http.clone()));
 
     let app = Router::new()
         .route("/api/health", get(health))
@@ -368,9 +371,11 @@ async fn main() {
         .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
         .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/credentials", get(credentials_list))
+        .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
         .route("/api/env", get(env_list))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
+        .route("/api/ai/connections", get(ai_connections_list))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -396,6 +401,12 @@ async fn main() {
         .route("/api/tailscale/key/generate", post(tailscale_terminal::generate_key))
         .route("/api/tailscale/hosts/:id/ssh", put(tailscale_terminal::save_ssh_config))
         .route("/api/tailscale/sessions", get(tailscale_terminal::sessions))
+        .route("/api/hosts", get(hosts::list).post(hosts::add))
+        .route("/api/hosts/plan", post(hosts::plan_add))
+        .route("/api/hosts/license/plan", post(hosts::plan_license))
+        .route("/api/hosts/license", put(hosts::update_license))
+        .route("/api/hosts/:id", delete(hosts::remove))
+        .route("/api/hosts/:id/agent/update", post(hosts::update_agent))
         .route("/ws/tailscale-terminal/:id", get(tailscale_terminal::ws_terminal))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
@@ -1623,6 +1634,60 @@ async fn credentials_list(Extension(user): Extension<SessionUser>) -> Response {
     }
 }
 
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+struct CredencialSalva {
+    value: String,
+    label: String,
+}
+
+/// Grava ou troca uma credencial. Só administrador. O valor nunca entra no histórico.
+async fn credentials_save(
+    axum::extract::Path(name): axum::extract::Path<String>,
+    Extension(user): Extension<SessionUser>,
+    Json(corpo): Json<CredencialSalva>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match credenciais::gravar(&name, &corpo.value, &corpo.label, &user.username).await {
+        Ok(resposta) => {
+            let acao = if corpo.value.trim().is_empty() { "apagada" } else { "alterada" };
+            registra_configuracao(&format!(
+                "credencial {name} {acao} por {} (valor não registrado)",
+                user.username
+            ));
+            Json(resposta).into_response()
+        }
+        Err(credenciais::Falha(status, motivo)) => err(status, motivo),
+    }
+}
+
+/// Apaga uma credencial criada pelo painel. Só administrador.
+async fn credentials_delete(
+    axum::extract::Path(name): axum::extract::Path<String>,
+    Extension(user): Extension<SessionUser>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match credenciais::apagar(&name).await {
+        Ok(()) => {
+            registra_configuracao(&format!("credencial {name} apagada por {}", user.username));
+            Json(json!({"status": "deleted"})).into_response()
+        }
+        Err(credenciais::Falha(status, motivo)) => err(status, motivo),
+    }
+}
+
+/// Linha "configuração" do histórico de atividade. Falha só vai para o log do serviço.
+fn registra_configuracao(detalhe: &str) {
+    let dir = PathBuf::from(env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into()));
+    if let Err(e) = historico_atividade::registra(&dir, "configuração", detalhe) {
+        eprintln!("[historico] não gravou configuração: {e}");
+    }
+}
+
 /// Só administrador. Lê o infra/.env. Segredo volta sem valor.
 async fn env_list(Extension(user): Extension<SessionUser>) -> Response {
     if !user.is_admin {
@@ -1667,6 +1732,14 @@ async fn env_history_compare(Extension(user): Extension<SessionUser>, Query(q): 
         Err(motivo) if motivo == "Versão não encontrada." => err(StatusCode::NOT_FOUND, motivo),
         Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
     }
+}
+
+/// Só administrador. Lista as conexões de IA com estado da última checagem. A chave nunca sai.
+async fn ai_connections_list(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    Json(ai_conexoes::lista()).into_response()
 }
 
 async fn widgets_rates(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {

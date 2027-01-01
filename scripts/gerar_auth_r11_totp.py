@@ -53,7 +53,7 @@ def ativacao_casos():
         ("ativacao_ok", {"totp_pending": SEGREDO}, atual),
     ]:
         path = loja({"jef": conta(extra=extra)})
-        with mock.patch.object(auth, "AUTH_FILE", path), mock.patch("totp.time.time", return_value=base):
+        with mock.patch.object(auth, "AUTH_FILE", path), mock.patch.object(auth, "PENDING_FILE", path.with_name("login_pendente.json")), mock.patch("totp.time.time", return_value=base):
             msg = erro(auth.totp_confirm_setup, "jef", codigo)
             ativo = json.loads(path.read_text(encoding="utf-8"))["users"]["jef"].get("totp") is not None
         saida.append({"nome": nome, "extra": extra, "codigo": codigo, "agora": base,
@@ -78,7 +78,7 @@ def consumo_casos():
     tot = {"secret": SEGREDO, "last_counter": -1, "recovery": hashes}
     path = loja({"jef": conta(extra={"totp": tot})})
     saida = []
-    with mock.patch.object(auth, "AUTH_FILE", path), mock.patch("totp.time.time", return_value=AGORA):
+    with mock.patch.object(auth, "AUTH_FILE", path), mock.patch.object(auth, "PENDING_FILE", path.with_name("login_pendente.json")), mock.patch("totp.time.time", return_value=AGORA):
         for nome, codigo in passos:
             ok = auth.check_second_factor("jef", codigo)
             saida.append({"nome": nome, "codigo": codigo, "aceito": ok})
@@ -91,24 +91,24 @@ def pendente_casos():
     base = int(AGORA) // 30
     path = loja({"jef": conta(extra={"totp": {"secret": SEGREDO, "last_counter": -1, "recovery": []}})})
     resultados = []
-    with mock.patch.object(auth, "AUTH_FILE", path), mock.patch("auth.time.time", return_value=AGORA), \
+    with mock.patch.object(auth, "AUTH_FILE", path), mock.patch.object(auth, "PENDING_FILE", path.with_name("login_pendente.json")), mock.patch("auth.time.time", return_value=AGORA), \
             mock.patch("totp.time.time", return_value=AGORA):
-        auth._pending_login.clear()
+        auth.PENDING_FILE.unlink(missing_ok=True)
         token = auth.create_pending_login("jef")
         for _ in range(4):
             resultados.append(auth.take_pending_login(token, "000000") is None)
         resultados.append(auth.take_pending_login(token, totp.code_at(SEGREDO, base)) == "jef")
-        auth._pending_login.clear()
+        auth.PENDING_FILE.unlink(missing_ok=True)
         token2 = auth.create_pending_login("jef")
         for _ in range(5):
             auth.take_pending_login(token2, "000000")
         ultimo = auth.take_pending_login(token2, totp.code_at(SEGREDO, base))
-        auth._pending_login.clear()
+        auth.PENDING_FILE.unlink(missing_ok=True)
         token3 = auth.create_pending_login("jef")
-    with mock.patch.object(auth, "AUTH_FILE", path), mock.patch("auth.time.time", return_value=AGORA + 301):
+    with mock.patch.object(auth, "AUTH_FILE", path), mock.patch.object(auth, "PENDING_FILE", path.with_name("login_pendente.json")), mock.patch("auth.time.time", return_value=AGORA + 301):
         vencido = auth.take_pending_login(token3, totp.code_at(SEGREDO, base))
     path.unlink(missing_ok=True)
-    auth._pending_login.clear()
+    auth.PENDING_FILE.unlink(missing_ok=True)
     return {"agora": AGORA, "max_tentativas": auth.PENDING_MAX_ATTEMPTS, "ttl": auth.PENDING_TTL,
             "quatro_erros_depois_codigo_certo_aceito": resultados[:4] == [True] * 4 and resultados[4] is True,
             "cinco_erros_depois_codigo_certo": ultimo, "vencido_depois_de_5_minutos": vencido}
@@ -118,7 +118,7 @@ def desativacao_casos():
     out = []
     for nome, senha in [("senha_errada", "errada-r11"), ("senha_certa", "senha-r11-totp")]:
         path = loja({"jef": conta(extra={"totp": {"secret": SEGREDO, "last_counter": -1, "recovery": []}})})
-        with mock.patch.object(auth, "AUTH_FILE", path):
+        with mock.patch.object(auth, "AUTH_FILE", path), mock.patch.object(auth, "PENDING_FILE", path.with_name("login_pendente.json")):
             msg = erro(auth.totp_disable, "jef", senha)
             ativo = "totp" in json.loads(path.read_text(encoding="utf-8"))["users"]["jef"]
         out.append({"nome": nome, "senha": senha, "mensagem": msg, "ativo_depois": ativo})

@@ -4,7 +4,7 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-**Current version:** [v4.15.1](https://github.com/verticelab/VerticeLab/releases/tag/v4.15.1)
+**Current version:** [v4.17.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.17.0)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
@@ -31,6 +31,32 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.17.0
+
+Current version: [v4.17.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.17.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.17.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.17.0).
+
+- **Remote hosts over the tailnet:** register another host (for example Orfeu next to Agamemnon) with only a name and its tailnet address. **Settings > Hosts and terminal** shows status, apps, containers, CPU/RAM and the Komodo Periphery agent version and health; missing readings stay empty. The agent passkey stays on the remote host, and its port listens only on the tailnet IP (`infra/periphery/`).
+- **Agent update with automatic rollback:** password-confirmed, fixed SSH command over the tailnet; only the Periphery container is recreated, health is checked on that host, and it rolls back on its own if it does not respond. The result is recorded next to the host.
+- **Versioned host count (GitOps):** `verticelab/hosts.json` in the apps repository records how many hosts are registered, their non-secret identity, plan and limits — no secrets, with a diff preview before applying.
+- **Host license:** free up to 3 hosts (main host included), paid above with a configurable limit (empty means unlimited). Hosts already above the limit keep working; only new registrations are blocked.
+- **Grouped menus:** hosts, SSH terminal and network/domain sit together in the sidebar, in Settings and in the mobile v3 More tab (approved layout kept), with discreet animations that respect `prefers-reduced-motion` and glass that follows your transparency setting.
+
+Guide: [docs/HOSTS.md](docs/HOSTS.md). Update from Settings > Server and download the new version on the main host. Screenshots below use clean simulated data on the real screen; the live check still needs the agent running on the remote host.
+
+![Hosts and license, desktop](docs/img/hosts-licenca-desktop.png)
+![Hosts and license, mobile](docs/img/hosts-licenca-mobile.png)
+
+## What's new in 4.16.0
+
+Current version: [v4.16.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.16.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.16.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.16.0).
+
+- **Mobile v3:** compact phone screens of their own — overview summary with editable favourites and top usage, dense grouped app list (compact grid toggle, saved), store catalog up front with search, category chips and grid, host operation detail, and a grouped More tab. Compact bottom navigation with safe-area, solid dark theme, pomegranate only for action/selection, green only for operational state.
+- **Portuguese (Brazil) is now the default interface language**, with mobile strings keyed in pt-BR/en/es and a regression test.
+
+![Mobile v3 overview](docs/img/mobile-v3-visao.png)
+![Mobile v3 apps](docs/img/mobile-v3-apps.png)
+![Mobile v3 store](docs/img/mobile-v3-loja.png)
 
 ## What's new in 4.15.1
 

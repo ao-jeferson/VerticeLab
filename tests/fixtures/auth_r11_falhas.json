@@ -1,0 +1,141 @@
+{
+  "_nota": "Dados falsos. Mesmo arquivo lido pelo teste Python e pelo teste Rust (falhas_login.json). Offsets em segundos a partir de agora.",
+  "agora": 1700000000,
+  "casos": [
+    {
+      "nome": "quatro falhas recentes nao bloqueiam",
+      "ip": "10.0.0.9",
+      "acao": "bloqueado",
+      "antes": {
+        "10.0.0.9": [
+          -10,
+          -20,
+          -30,
+          -40
+        ]
+      },
+      "devolve": false,
+      "depois": {
+        "10.0.0.9": [
+          -10,
+          -20,
+          -30,
+          -40
+        ]
+      }
+    },
+    {
+      "nome": "falhas antigas saem da janela",
+      "ip": "10.0.0.9",
+      "acao": "bloqueado",
+      "antes": {
+        "10.0.0.9": [
+          -301,
+          -302,
+          -303,
+          -304,
+          -305,
+          -10
+        ]
+      },
+      "devolve": false,
+      "depois": {
+        "10.0.0.9": [
+          -10
+        ]
+      }
+    },
+    {
+      "nome": "cinco recentes bloqueiam",
+      "ip": "10.0.0.9",
+      "acao": "bloqueado",
+      "antes": {
+        "10.0.0.9": [
+          -10,
+          -20,
+          -30,
+          -40,
+          -50
+        ]
+      },
+      "devolve": true,
+      "depois": {
+        "10.0.0.9": [
+          -10,
+          -20,
+          -30,
+          -40,
+          -50
+        ]
+      }
+    },
+    {
+      "nome": "registrar uma falha soma ao IP",
+      "ip": "10.0.0.9",
+      "acao": "registra",
+      "antes": {
+        "10.0.0.9": [
+          -10,
+          -20,
+          -30,
+          -40
+        ]
+      },
+      "devolve": null,
+      "depois": {
+        "10.0.0.9": [
+          -10,
+          -20,
+          -30,
+          -40,
+          0
+        ]
+      }
+    },
+    {
+      "nome": "limpar apaga so o IP",
+      "ip": "10.0.0.9",
+      "acao": "limpa",
+      "antes": {
+        "10.0.0.9": [
+          -10,
+          -20
+        ],
+        "10.0.0.8": [
+          -5
+        ]
+      },
+      "devolve": null,
+      "depois": {
+        "10.0.0.8": [
+          -5
+        ]
+      }
+    },
+    {
+      "nome": "outro IP nao conta",
+      "ip": "10.0.0.9",
+      "acao": "bloqueado",
+      "antes": {
+        "10.0.0.8": [
+          -10,
+          -20,
+          -30,
+          -40,
+          -50
+        ]
+      },
+      "devolve": false,
+      "depois": {
+        "10.0.0.8": [
+          -10,
+          -20,
+          -30,
+          -40,
+          -50
+        ],
+        "10.0.0.9": []
+      }
+    }
+  ]
+}
