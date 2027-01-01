@@ -67,8 +67,34 @@ pub fn encrypt_with(as_secret: &SecretKey, salt: &[u8; 16], ua_public: &[u8], au
     Ok(body)
 }
 
+/// Igual a json.dumps({"title": "VerticeLab", "body": text}) do Python:
+/// espaços depois de ":" e ",", e fora do ASCII escapado como \\uXXXX
+/// (ensure_ascii). Sem isso o corpo cifrado sai de outro tamanho.
 pub fn payload(text: &str) -> String {
-    json!({"title": "VerticeLab", "body": text}).to_string()
+    let mut corpo = String::from("{\"title\": \"VerticeLab\", \"body\": \"");
+    for c in text.chars() {
+        match c {
+            '"' => corpo.push_str("\\\""),
+            '\\' => corpo.push_str("\\\\"),
+            '\n' => corpo.push_str("\\n"),
+            '\r' => corpo.push_str("\\r"),
+            '\t' => corpo.push_str("\\t"),
+            '\u{08}' => corpo.push_str("\\b"),
+            '\u{0c}' => corpo.push_str("\\f"),
+            c if (c as u32) < 0x20 || (c as u32) >= 0x7f => {
+                let n = c as u32;
+                if n > 0xffff {
+                    let v = n - 0x10000;
+                    corpo.push_str(&format!("\\u{:04x}\\u{:04x}", 0xd800 + (v >> 10), 0xdc00 + (v & 0x3ff)));
+                } else {
+                    corpo.push_str(&format!("\\u{n:04x}"));
+                }
+            }
+            c => corpo.push(c),
+        }
+    }
+    corpo.push_str("\"}");
+    corpo
 }
 
 /// Chave VAPID guardada pelo Python: PEM em PKCS#8 (ou SEC1).
@@ -172,6 +198,15 @@ mod tests {
             let corpo = encrypt_with(&as_secret, &salt, &ua_public, &auth, caso["texto"].as_str().unwrap().as_bytes()).unwrap();
             assert_eq!(B64.encode(&corpo), caso["corpo"].as_str().unwrap(), "{nome}");
         }
+    }
+
+    #[test]
+    fn payload_bate_com_o_json_dumps_do_python() {
+        assert_eq!(
+            payload("Teste de notificação do VerticeLab."),
+            "{\"title\": \"VerticeLab\", \"body\": \"Teste de notifica\\u00e7\\u00e3o do VerticeLab.\"}"
+        );
+        assert_eq!(payload("a\"b\\c\nd"), "{\"title\": \"VerticeLab\", \"body\": \"a\\\"b\\\\c\\nd\"}");
     }
 
     #[test]

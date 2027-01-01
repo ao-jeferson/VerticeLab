@@ -243,6 +243,10 @@
     ],
     [
       "GET",
+      "/api/notifications/push/key"
+    ],
+    [
+      "GET",
       "/api/routes"
     ],
     [
@@ -376,6 +380,14 @@
     [
       "POST",
       "/api/hosts/{}/agent/update"
+    ],
+    [
+      "POST",
+      "/api/notifications/push/subscribe"
+    ],
+    [
+      "POST",
+      "/api/notifications/test/{}"
     ],
     [
       "POST",
@@ -613,10 +625,6 @@
     ],
     [
       "GET",
-      "/api/notifications/push/key"
-    ],
-    [
-      "GET",
       "/api/servidores"
     ],
     [
@@ -694,14 +702,6 @@
     [
       "POST",
       "/api/host/updates/install"
-    ],
-    [
-      "POST",
-      "/api/notifications/push/subscribe"
-    ],
-    [
-      "POST",
-      "/api/notifications/test/{}"
     ],
     [
       "POST",
