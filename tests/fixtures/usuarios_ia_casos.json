@@ -1,0 +1,205 @@
+{
+  "push_key": {
+    "descricao": "GET /api/notifications/push/key: retorna chave VAPID pública",
+    "casos": [
+      {
+        "nome": "push_key_gera_primeiro",
+        "descricao": "Primeira chamada gera par VAPID",
+        "esperado_status": 200,
+        "esperado_corpo": {
+          "public_key": ""
+        },
+        "precisa_limpar_antes": true
+      }
+    ]
+  },
+  "push_subscribe": {
+    "descricao": "POST /api/notifications/push/subscribe: registra subscription",
+    "casos": [
+      {
+        "nome": "push_subscribe_valido",
+        "descricao": "Subscrição válida com endpoint fake",
+        "corpo": {
+          "endpoint": "https://example.com/push/fake-uuid-12345",
+          "keys": {
+            "p256dh": "BLadtFBQwTHKI3hxu8B5e4lE-T9ePy-O1VhLAK9_QRb6H6GlCLiIUHKTXUKI_aEhN0Q_lL0BoKEjVsYfABcIVHk",
+            "auth": "EJ5KK5aKO5LyGDwLSqJWVQ"
+          }
+        },
+        "esperado_status": 200,
+        "esperado_corpo": {
+          "status": "ok"
+        }
+      },
+      {
+        "nome": "push_subscribe_outro_endpoint",
+        "descricao": "Segundo endpoint também registrado",
+        "corpo": {
+          "endpoint": "https://example.com/push/outro-uuid-67890"
+        },
+        "esperado_status": 200,
+        "esperado_corpo": {
+          "status": "ok"
+        }
+      },
+      {
+        "nome": "push_subscribe_endpoint_vazio",
+        "descricao": "Endpoint vazio retorna 400",
+        "corpo": {
+          "endpoint": ""
+        },
+        "esperado_status": 400,
+        "esperado_erro": true
+      }
+    ]
+  },
+  "credentials_reveal": {
+    "descricao": "POST /api/credentials/{name}/reveal: revela credencial",
+    "casos": [
+      {
+        "nome": "reveal_inexistente",
+        "descricao": "Credencial inexistente retorna 500",
+        "credencial": "test_fake_credential_xyz",
+        "senha": "senha_admin_fake_123",
+        "esperado_status": 500,
+        "esperado_erro": true
+      },
+      {
+        "nome": "reveal_senha_errada",
+        "descricao": "Senha incorreta retorna 403",
+        "credencial": "test_fake_credential",
+        "senha": "senha_errada_xyz",
+        "esperado_status": 403,
+        "esperado_erro": true
+      },
+      {
+        "nome": "reveal_ia_openai_bloqueada",
+        "descricao": "ia_openai nunca pode ser revelada",
+        "credencial": "ia_openai",
+        "senha": "senha_admin_fake_123",
+        "esperado_status": 403,
+        "esperado_erro": true,
+        "esperado_mensagem": "não pode ser revelada"
+      },
+      {
+        "nome": "reveal_ia_claude_bloqueada",
+        "descricao": "ia_claude nunca pode ser revelada",
+        "credencial": "ia_claude",
+        "senha": "senha_admin_fake_123",
+        "esperado_status": 403,
+        "esperado_erro": true,
+        "esperado_mensagem": "não pode ser revelada"
+      }
+    ]
+  },
+  "ai_connections_create": {
+    "descricao": "POST /api/ai/connections: cria uma nova conexão de IA",
+    "casos": [
+      {
+        "nome": "create_openai_valida",
+        "descricao": "Cria conexão OpenAI com todos os campos",
+        "corpo": {
+          "name": "Test OpenAI",
+          "kind": "openai",
+          "base_url": "https://api.openai.com/v1",
+          "model": "gpt-4",
+          "api_key": "sk-test-key-fake-xyz"
+        },
+        "esperado_status": 200,
+        "contem_campos": ["id", "name", "kind", "has_key", "state"]
+      },
+      {
+        "nome": "create_anthropic_valida",
+        "descricao": "Cria conexão Anthropic com chave",
+        "corpo": {
+          "name": "Test Claude",
+          "kind": "anthropic",
+          "model": "claude-3-opus",
+          "api_key": "sk-ant-test-key-xyz"
+        },
+        "esperado_status": 200,
+        "contem_campos": ["id", "name", "has_key"]
+      },
+      {
+        "nome": "create_sem_nome",
+        "descricao": "Sem nome retorna 400",
+        "corpo": {
+          "name": "",
+          "kind": "openai",
+          "api_key": "sk-test"
+        },
+        "esperado_status": 400,
+        "esperado_erro": true
+      },
+      {
+        "nome": "create_kind_invalido",
+        "descricao": "Kind inválido retorna 400",
+        "corpo": {
+          "name": "Test",
+          "kind": "invalid",
+          "api_key": "sk-test"
+        },
+        "esperado_status": 400,
+        "esperado_erro": true
+      }
+    ]
+  },
+  "ai_connections_update": {
+    "descricao": "PUT /api/ai/connections/{conn_id}: atualiza uma conexão de IA",
+    "casos": [
+      {
+        "nome": "update_nome",
+        "descricao": "Atualiza nome de uma conexão existente",
+        "conn_id": "test_conn_001",
+        "corpo": {
+          "name": "Updated Name"
+        },
+        "esperado_status": 200,
+        "contem_campos": ["id", "name"]
+      },
+      {
+        "nome": "update_nao_encontrada",
+        "descricao": "Conexão inexistente retorna 404",
+        "conn_id": "inexistente_xyz",
+        "corpo": {
+          "name": "Test"
+        },
+        "esperado_status": 404,
+        "esperado_erro": true
+      }
+    ]
+  },
+  "ai_connections_delete": {
+    "descricao": "DELETE /api/ai/connections/{conn_id}: deleta uma conexão de IA",
+    "casos": [
+      {
+        "nome": "delete_valida",
+        "descricao": "Deleta uma conexão existente",
+        "conn_id": "test_conn_002",
+        "esperado_status": 200,
+        "esperado_corpo": {
+          "status": "ok"
+        }
+      },
+      {
+        "nome": "delete_nao_encontrada",
+        "descricao": "Deletar conexão inexistente retorna 404",
+        "conn_id": "inexistente_del",
+        "esperado_status": 404,
+        "esperado_erro": true
+      }
+    ]
+  },
+  "ai_connections_check": {
+    "descricao": "POST /api/ai/connections/{conn_id}/check: testa uma conexão de IA",
+    "casos": [
+      {
+        "nome": "check_nao_encontrada",
+        "descricao": "Conexão inexistente retorna 404",
+        "conn_id": "inexistente_check",
+        "esperado_status": 404,
+        "esperado_erro": true
+      }
+    ]
+  }
+}

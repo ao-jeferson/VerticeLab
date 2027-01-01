@@ -30,10 +30,10 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/ai/connections` | Ai Connections List | Rust (paridade provada) |
-| POST | `/api/ai/connections` | Ai Connections Create | Python |
-| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python |
-| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python |
-| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Python |
+| POST | `/api/ai/connections` | Ai Connections Create | Rust (paridade provada) |
+| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Rust (paridade provada) |
+| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Rust (paridade provada) |
+| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Rust (paridade provada) |
 
 ## alerts / alertas
 
@@ -53,14 +53,14 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/app-backups` | Overview | Python |
 | GET | `/api/app-backups/apps/{name}` | Detail | Python (porte Rust aguardando paridade) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
-| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python |
-| POST | `/api/app-backups/apps/{name}/run` | Run | Python |
+| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python (porte Rust aguardando paridade) |
+| POST | `/api/app-backups/apps/{name}/run` | Run | Python (porte Rust aguardando paridade) |
 | GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Rust (paridade provada) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
 | POST | `/api/app-backups/schedule` | Schedule | Python |
-| PUT | `/api/app-backups/settings` | Settings | Python |
+| PUT | `/api/app-backups/settings` | Settings | Python (porte Rust aguardando paridade) |
 | GET | `/api/app-backups/status` | Status | Rust (paridade provada) |
 
 ## app updates / atualizações de apps
@@ -162,7 +162,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Rust (paridade provada) |
 | PUT | `/api/credentials/{name}` | Credentials Save | Rust (paridade provada) |
-| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
+| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python (porte Rust aguardando paridade) |
 
 ## WebDAV drive / disco WebDAV
 

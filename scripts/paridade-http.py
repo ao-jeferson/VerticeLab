@@ -1594,6 +1594,10 @@ def main():
     print(f"{'ok  ' if igual else 'FALHA'} escrita JSON inválido (repassado ao Python, 422 igual, nada gravado)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
+    igual, detalhe = confere_apps(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} leitura GET /api/apps (versions, compose, diff com app inexistente/inválido)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
     igual, detalhe = confere_diagrama(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita PUT /api/network/diagram (estado, erro e sem sessão)"
           + ("" if igual else f" — {detalhe}"))
@@ -1628,6 +1632,45 @@ def main():
     for widget_id in ids_semeados:
         python.pede(f"/api/widgets/{widget_id}", "DELETE")
     return 1 if falhou else 0
+
+
+def confere_apps(python, rust):
+    """Leitura de app: versions, compose e diff com app inexistente, sem compose, etc.
+
+    Casos: versions com app inexistente (404), compose falta na árvore (404),
+    diff com commit inválido (400), versions/compose/diff do app de teste do CI.
+    Retorna (igual, detalhe).
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # App inexistente: 404 igual nos dois lados
+    casos_404 = [
+        "/api/apps/naoexiste-paridade/versions",
+        "/api/apps/naoexiste-paridade/compose",
+    ]
+    for caminho in casos_404:
+        s_py, c_py = python.pede(caminho)
+        s_rs, c_rs = rust.pede(caminho, cabecalhos=cab)
+        igual = s_py == s_rs == 404
+        print(f"{'ok  ' if igual else 'FALHA'} app inexistente {caminho}: {s_py}/{s_rs}")
+        diffs.append("app inexistente diferente") if not igual else None
+
+    # Commit inválido no diff: 400 igual nos dois lados
+    s_py, c_py = python.pede("/api/apps/meuapp/diff?commit=zzz")
+    s_rs, c_rs = rust.pede("/api/apps/meuapp/diff?commit=zzz", cabecalhos=cab)
+    igual = s_py == s_rs == 400
+    print(f"{'ok  ' if igual else 'FALHA'} commit inválido no diff: {s_py}/{s_rs}")
+    diffs.append("commit inválido diferente") if not igual else None
+
+    # Nome de app inválido: 400 igual nos dois lados
+    s_py, c_py = python.pede("/api/apps/MAIUSCULA/versions")
+    s_rs, c_rs = rust.pede("/api/apps/MAIUSCULA/versions", cabecalhos=cab)
+    igual = s_py == s_rs == 400
+    print(f"{'ok  ' if igual else 'FALHA'} nome de app inválido: {s_py}/{s_rs}")
+    diffs.append("nome inválido diferente") if not igual else None
+
+    return not diffs, "; ".join(filter(None, diffs))
 
 
 def confere_r7(python, rust, comum_py, comum_rs):

@@ -592,6 +592,100 @@ pub async fn testa_canal(
     }
 }
 
+/// GET /api/notifications/push/key: chave VAPID pública para Web Push, igual a app/main.py notify_push_key.
+/// Gera o par VAPID na primeira execução. Requer sessão.
+pub async fn push_key() -> Response {
+    let arquivo = dados().join("notifications.json");
+    let texto = match le_opcional(&arquivo) {
+        Ok(t) => t,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let cfg = match alertas_config::canais(texto.as_deref()) {
+        Ok(c) => c,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let mut public_key = cfg["push"]["vapid_public"].as_str().unwrap_or("").to_string();
+    if public_key.is_empty() {
+        match gera_vapid(&arquivo, &cfg) {
+            Ok(chave) => public_key = chave,
+            Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+        }
+    }
+    Json(json!({"public_key": public_key})).into_response()
+}
+
+/// Gera o par de chaves VAPID na primeira vez, igual a app/notify.py ensure_vapid.
+fn gera_vapid(arquivo: &std::path::Path, cfg: &Value) -> Result<String, String> {
+    use sec1::EncodeEcPrivateKey;
+    use p256::SecretKey;
+    use p256::elliptic_curve::sec1::ToEncodedPoint;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
+    use base64::Engine;
+
+    let secret = SecretKey::random(&mut rand::rngs::OsRng);
+    let pem = secret.to_sec1_pem(sec1::LineEnding::LF)
+        .map_err(|e| format!("Erro ao gerar PEM: {e}"))?
+        .to_string();
+    let raw = secret.public_key().to_encoded_point(false).as_bytes().to_vec();
+    let public_key = B64.encode(&raw);
+
+    let mut cfg = cfg.clone();
+    cfg["push"]["vapid_private"] = json!(pem);
+    cfg["push"]["vapid_public"] = json!(&public_key);
+    grava_canais(arquivo, &cfg)?;
+    Ok(public_key)
+}
+
+#[derive(Deserialize)]
+pub struct PushSubscribeBody {
+    pub endpoint: String,
+    #[serde(default)]
+    pub expirationTime: Option<i64>,
+    pub keys: Option<serde_json::Map<String, Value>>,
+}
+
+/// POST /api/notifications/push/subscribe: registra subscription de Web Push, igual a app/main.py notify_push_subscribe.
+/// Requer sessão.
+pub async fn push_subscribe(
+    Json(sub): Json<PushSubscribeBody>,
+) -> Response {
+    if sub.endpoint.is_empty() {
+        return err(StatusCode::BAD_REQUEST, "Inscrição de push inválida.");
+    }
+    let arquivo = dados().join("notifications.json");
+    let texto = match le_opcional(&arquivo) {
+        Ok(t) => t,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let mut cfg = match alertas_config::canais(texto.as_deref()) {
+        Ok(c) => c,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let mut nova_sub = serde_json::Map::new();
+    nova_sub.insert("endpoint".into(), json!(&sub.endpoint));
+    if let Some(exp) = sub.expirationTime {
+        nova_sub.insert("expirationTime".into(), json!(exp));
+    }
+    if let Some(keys) = sub.keys {
+        nova_sub.insert("keys".into(), Value::Object(keys));
+    }
+
+    if let Some(subs) = cfg["push"]["subscriptions"].as_array_mut() {
+        let mut lista: Vec<Value> = subs
+            .iter()
+            .filter(|s| s["endpoint"].as_str() != Some(&sub.endpoint))
+            .cloned()
+            .collect();
+        lista.push(Value::Object(nova_sub));
+        cfg["push"]["subscriptions"] = Value::Array(lista);
+    }
+
+    if let Err(m) = grava_canais(&arquivo, &cfg) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, m);
+    }
+    Json(json!({"status": "ok"})).into_response()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
