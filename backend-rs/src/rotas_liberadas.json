@@ -183,6 +183,70 @@
     [
       "GET",
       "/api/env"
+    ],
+    [
+      "GET",
+      "/api/alerts/history"
+    ],
+    [
+      "GET",
+      "/api/alerts/settings"
+    ],
+    [
+      "GET",
+      "/api/notifications/channels"
+    ],
+    [
+      "PUT",
+      "/api/alerts/settings"
+    ],
+    [
+      "PUT",
+      "/api/alerts/mute"
+    ],
+    [
+      "PUT",
+      "/api/notifications/channels/{}"
+    ],
+    [
+      "GET",
+      "/api/credentials"
+    ],
+    [
+      "GET",
+      "/api/env/history"
+    ],
+    [
+      "GET",
+      "/api/env/history/compare"
+    ],
+    [
+      "GET",
+      "/api/env"
+    ],
+    [
+      "GET",
+      "/api/tailscale/hosts"
+    ],
+    [
+      "PUT",
+      "/api/tailscale/key"
+    ],
+    [
+      "DELETE",
+      "/api/tailscale/key"
+    ],
+    [
+      "POST",
+      "/api/tailscale/key/generate"
+    ],
+    [
+      "PUT",
+      "/api/tailscale/hosts/{}/ssh"
+    ],
+    [
+      "GET",
+      "/api/tailscale/sessions"
     ]
   ],
   "pendentes": [
@@ -251,6 +315,10 @@
       "/api/widgets/{}/tasks"
     ],
     [
+      "POST",
+      "/api/notifications/test/{}"
+    ],
+    [
       "GET",
       "/api/ai/connections"
     ],
@@ -304,6 +372,10 @@
     [
       "POST",
       "/api/authelia/apply"
+    ],
+    [
+      "GET",
+      "/ws/tailscale-terminal/{}"
     ]
   ],
   "sonda": [

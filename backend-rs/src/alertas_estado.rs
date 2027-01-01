@@ -4,7 +4,7 @@
 
 use crate::alertas;
 use rusqlite::{params, Connection, OptionalExtension};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::{collections::BTreeMap, collections::HashMap, path::Path};
 
 const HOUR: f64 = 3600.0;
@@ -264,6 +264,31 @@ impl Store {
     }
 
     /// None esconde todos; Some(ids) só esses. A linha fica até vencer.
+    /// Histórico de alertas, do mais novo para o mais antigo, como history.alerts (sem os ocultos).
+    /// limit 0 significa sem limite, como no Python (limit or -1); before é o cursor por id.
+    pub fn alerts_history(&self, limit: i64, before: Option<i64>) -> rusqlite::Result<Vec<Value>> {
+        let mut q = self.conn.prepare(
+            "SELECT id, kind, app, text, started, ended, notified FROM alerts \
+             WHERE hidden = 0 AND (?1 IS NULL OR id < ?1) ORDER BY id DESC LIMIT ?2",
+        )?;
+        let limite = if limit == 0 { -1 } else { limit };
+        let linhas = q.query_map(params![before, limite], |r| {
+            let started: i64 = r.get(4)?;
+            let ended: Option<i64> = r.get(5)?;
+            let notified: Option<i64> = r.get(6)?;
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "kind": r.get::<_, String>(1)?,
+                "app": r.get::<_, String>(2)?,
+                "text": r.get::<_, String>(3)?,
+                "started": crate::rotas_host::iso(started),
+                "ended": ended.map(crate::rotas_host::iso),
+                "notified": notified.unwrap_or(0) != 0,
+            }))
+        })?;
+        linhas.collect()
+    }
+
     pub fn hide_alerts(&self, ids: Option<&[i64]>) -> rusqlite::Result<()> {
         match ids {
             None => self.conn.execute("UPDATE alerts SET hidden = 1 WHERE hidden = 0", []).map(|_| ()),

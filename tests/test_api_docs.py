@@ -92,6 +92,19 @@ class ParidadeHttpTest(unittest.TestCase):
         self.assertTrue(self.harness.diferencas(
             self.harness.mascara(c), self.harness.mascara(d)))
 
+    def test_mascara_serie_de_rede_sem_contar_itens(self):
+        # /api/network: cada lado amostra desde a subida; 9 x 10 itens não é
+        # divergência. Vazia x cheia e forma errada continuam divergindo.
+        a = {"history": [{"t": 1, "rx": 10, "tx": 5}] * 9}
+        b = {"history": [{"t": 2, "rx": 20, "tx": 7}] * 10}
+        self.assertEqual(self.harness.diferencas(
+            self.harness.mascara(a), self.harness.mascara(b)), [])
+        self.assertTrue(self.harness.diferencas(
+            self.harness.mascara({"history": []}), self.harness.mascara(b)))
+        c = {"history": [{"t": 1, "rx": 10}]}
+        self.assertTrue(self.harness.diferencas(
+            self.harness.mascara(c), self.harness.mascara(b)))
+
     def test_diferenca_aponta_o_campo(self):
         diffs = self.harness.diferencas({"x": 1, "y": {"z": 2}}, {"x": 1, "y": {"z": 3, "w": 4}})
         self.assertTrue(any("$.y.z" in d for d in diffs))

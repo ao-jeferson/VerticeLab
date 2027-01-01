@@ -4,7 +4,7 @@ import { apiPost } from './api.js';
 import { toggleSectionMap } from './collapse.js';
 
 const KEY = 'vl-prefs';
-const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false, appsView: null, appOrder: [], collapsedGroups: [], collapsedSections: {}, openBehavior: 'auto' };
+const EMPTY = { hidden: [], groups: {}, widgets: [], compactApps: false, appsView: null, appOrder: [], collapsedGroups: [], collapsedSections: {}, openBehavior: 'auto', mobileAppsView: 'lista', mobileStoreView: 'grade', mobileFavorites: [] };
 
 function load() {
   try {

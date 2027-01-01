@@ -15,8 +15,7 @@
    "payload": "Disco sda1 em 91% de uso (/)",
    "hostname": "broker.exemplo.lan",
    "port": 1883,
-   "auth": null,
-   "timeout": 10
+   "auth": null
   }
  },
  {
@@ -38,8 +37,7 @@
    "auth": {
     "username": "casa",
     "password": "segredo-teste"
-   },
-   "timeout": 10
+   }
   }
  },
  {

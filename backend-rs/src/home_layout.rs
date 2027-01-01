@@ -16,6 +16,7 @@ use std::{fs, path::{Path, PathBuf}, sync::Mutex};
 pub const MAX_GROUPS: usize = 20;
 pub const MAX_APPS: usize = 300;
 pub const MAX_NAME: usize = 40;
+pub const MAX_HOME_ITEMS: usize = 400;
 static LOCK: Mutex<()> = Mutex::new(());
 
 #[derive(Deserialize)]
@@ -27,11 +28,29 @@ pub struct GroupIn {
 }
 
 #[derive(Deserialize)]
+pub struct ItemIn {
+    pub kind: String,
+    pub key: String,
+    #[serde(default = "span_padrao")]
+    pub span: u8,
+}
+
+fn span_padrao() -> u8 { 1 }
+
+#[derive(Deserialize)]
+pub struct HomeIn {
+    #[serde(default)]
+    pub items: Vec<ItemIn>,
+}
+
+#[derive(Deserialize)]
 pub struct SaveIn {
     #[serde(default)]
     pub order: Vec<String>,
     #[serde(default)]
     pub groups: Vec<GroupIn>,
+    #[serde(default)]
+    pub home: Option<HomeIn>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -42,9 +61,25 @@ pub struct GroupOut {
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ItemOut {
+    pub kind: String,
+    pub key: String,
+    pub span: u8,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct HomeOut {
+    pub items: Vec<ItemOut>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Layout {
     pub order: Vec<String>,
     pub groups: Vec<GroupOut>,
+    /// Grade customizável do Início [C23]. Ausente em cliente antigo:
+    /// continua ausente, igual ao Python, para não apagar a grade salva.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home: Option<HomeOut>,
 }
 
 pub fn file() -> PathBuf {
@@ -81,7 +116,31 @@ fn is_id(value: &str) -> bool {
 }
 
 /// Valida o layout enviado: um app não pode estar em dois lugares, e grupos têm id e nome próprios.
-pub fn clean(order: &[String], groups: &[GroupIn]) -> Result<Layout, String> {
+fn clean_home(home: Option<&HomeIn>) -> Result<Option<HomeOut>, String> {
+    let Some(home) = home else { return Ok(None) };
+    if home.items.len() > MAX_HOME_ITEMS {
+        return Err("Layout grande demais.".into());
+    }
+    let mut seen: Vec<(String, String)> = Vec::new();
+    let mut items = Vec::new();
+    for item in &home.items {
+        if !matches!(item.kind.as_str(), "app" | "widget" | "group")
+            || item.key.is_empty() || item.key.chars().count() > 200
+            || !matches!(item.span, 1 | 2)
+        {
+            return Err("Item inválido no layout do Início.".into());
+        }
+        let id = (item.kind.clone(), item.key.clone());
+        if seen.contains(&id) {
+            continue;
+        }
+        seen.push(id);
+        items.push(ItemOut { kind: item.kind.clone(), key: item.key.clone(), span: item.span });
+    }
+    Ok(Some(HomeOut { items }))
+}
+
+pub fn clean(order: &[String], groups: &[GroupIn], home: Option<&HomeIn>) -> Result<Layout, String> {
     if order.len() > MAX_APPS || groups.len() > MAX_GROUPS {
         return Err("Layout grande demais.".into());
     }
@@ -118,12 +177,12 @@ pub fn clean(order: &[String], groups: &[GroupIn]) -> Result<Layout, String> {
     if seen.len() > MAX_APPS {
         return Err("Layout grande demais.".into());
     }
-    Ok(Layout { order: out_order, groups: out_groups })
+    Ok(Layout { order: out_order, groups: out_groups, home: clean_home(home)? })
 }
 
 
-pub fn save_at(file: &Path, owner: &str, order: &[String], groups: &[GroupIn]) -> Result<Layout, (StatusCode, String)> {
-    let layout = clean(order, groups).map_err(|m| (StatusCode::BAD_REQUEST, m))?;
+pub fn save_at(file: &Path, owner: &str, order: &[String], groups: &[GroupIn], home: Option<&HomeIn>) -> Result<Layout, (StatusCode, String)> {
+    let layout = clean(order, groups, home).map_err(|m| (StatusCode::BAD_REQUEST, m))?;
     let _guard = LOCK.lock().unwrap_or_else(|p| p.into_inner());
     let mut data = read_all(file).map_err(|m| (StatusCode::INTERNAL_SERVER_ERROR, m))?;
     data.insert(owner.to_string(), serde_json::to_value(&layout).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?);
@@ -137,7 +196,7 @@ pub async fn put(
     Extension(user): Extension<SessionUser>,
     Json(req): Json<SaveIn>,
 ) -> Response {
-    match save_at(&file(), &user.username, &req.order, &req.groups) {
+    match save_at(&file(), &user.username, &req.order, &req.groups, req.home.as_ref()) {
         Ok(layout) => Json(json!(layout)).into_response(),
         Err((status, m)) => err(status, m),
     }
@@ -153,17 +212,36 @@ mod tests {
 
     #[test]
     fn app_em_um_lugar_so() {
-        let layout = clean(&["a".into(), "b".into(), "a".into()], &[grupo("abc123", "  Rede   local ", &["b", "c"])]).unwrap();
+        let layout = clean(&["a".into(), "b".into(), "a".into()], &[grupo("abc123", "  Rede   local ", &["b", "c"])], None).unwrap();
         assert_eq!(layout.order, vec!["a", "b"]);
         assert_eq!(layout.groups[0].name, "Rede local");
         assert_eq!(layout.groups[0].keys, vec!["c"]);
     }
 
     #[test]
+    fn grade_do_inicio_c23() {
+        let home = HomeIn { items: vec![
+            ItemIn { kind: "app".into(), key: "r:wiki".into(), span: 1 },
+            ItemIn { kind: "widget".into(), key: "w1".into(), span: 2 },
+            ItemIn { kind: "app".into(), key: "r:wiki".into(), span: 2 },
+        ] };
+        let layout = clean(&[], &[], Some(&home)).unwrap();
+        let items = &layout.home.unwrap().items;
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[1].span, 2);
+        // Ausente continua ausente (cliente antigo), igual ao Python.
+        assert!(clean(&[], &[], None).unwrap().home.is_none());
+        let ruim = HomeIn { items: vec![ItemIn { kind: "outro".into(), key: "x".into(), span: 1 }] };
+        assert!(clean(&[], &[], Some(&ruim)).is_err());
+        let span_ruim = HomeIn { items: vec![ItemIn { kind: "app".into(), key: "x".into(), span: 3 }] };
+        assert!(clean(&[], &[], Some(&span_ruim)).is_err());
+    }
+
+    #[test]
     fn recusa_grupo_e_nome_ruins() {
-        assert!(clean(&[], &[grupo("ABC", "x", &[])]).is_err());
-        assert!(clean(&[], &[grupo("abc123", "   ", &[])]).is_err());
-        assert!(clean(&[], &[grupo("abc123", &"x".repeat(41), &[])]).is_err());
-        assert!(clean(&[], &[grupo("abc123", "x", &[]), grupo("abc123", "y", &[])]).is_err());
+        assert!(clean(&[], &[grupo("ABC", "x", &[])], None).is_err());
+        assert!(clean(&[], &[grupo("abc123", "   ", &[])], None).is_err());
+        assert!(clean(&[], &[grupo("abc123", &"x".repeat(41), &[])], None).is_err());
+        assert!(clean(&[], &[grupo("abc123", "x", &[]), grupo("abc123", "y", &[])], None).is_err());
     }
 }
