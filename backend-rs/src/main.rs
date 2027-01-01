@@ -371,6 +371,7 @@ async fn main() {
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/backups", get(backups_list_view))
+        .route("/api/app-backups/status", get(backup_status_view))
         .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
         .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/credentials", get(credentials_list))
@@ -1826,6 +1827,18 @@ async fn ws_terminal(
 async fn backups_list_view() -> Response {
     let dir = PathBuf::from(env_or("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"));
     Json(backups_list::lista(&dir)).into_response()
+}
+
+/// Igual a GET /api/app-backups/status do Python: job em andamento e fila de espera.
+async fn backup_status_view() -> Response {
+    let caminho = std::path::Path::new(&env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab")).join("app-backups.json");
+    match backup_estado::carrega(&caminho) {
+        Ok(estado) => Json(backup_estado::status(&estado)).into_response(),
+        Err(e) => {
+            eprintln!("[backup] erro ao ler status: {e}");
+            err(StatusCode::INTERNAL_SERVER_ERROR, "Não foi possível ler o status do backup.")
+        }
+    }
 }
 
 /// Igual a GET /api/app-backups/apps/{name}/sizes do Python: tamanho de cada pasta do app, medido no auxiliar.
