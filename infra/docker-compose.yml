@@ -278,8 +278,9 @@ services:
       # sem o socket, /api/containers e /api/disks/smart voltam vazios com erro.
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /proc:/host/proc:ro
-      # infra/ no mesmo caminho do host, somente leitura: quem grava segue sendo o Python.
-      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}:ro
+      # infra/ no mesmo caminho do host. Escrita liberada só para o infra/.env das credenciais
+      # (PUT/DELETE de /api/credentials, autorizado pelo Jeferson em 2026-12-31).
+      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}
     labels:
       - "traefik.enable=false"
 

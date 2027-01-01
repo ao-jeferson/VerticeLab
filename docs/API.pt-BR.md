@@ -29,7 +29,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/ai/connections` | Ai Connections List | Python |
+| GET | `/api/ai/connections` | Ai Connections List | Python (porte Rust aguardando paridade) |
 | POST | `/api/ai/connections` | Ai Connections Create | Python |
 | DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python |
 | PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python |
@@ -160,8 +160,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
-| DELETE | `/api/credentials/{name}` | Credentials Delete | Python |
-| PUT | `/api/credentials/{name}` | Credentials Save | Python |
+| DELETE | `/api/credentials/{name}` | Credentials Delete | Python (porte Rust aguardando paridade) |
+| PUT | `/api/credentials/{name}` | Credentials Save | Python (porte Rust aguardando paridade) |
 | POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
 
 ## WebDAV drive / disco WebDAV
