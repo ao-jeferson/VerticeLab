@@ -165,7 +165,7 @@ mod paridade {
         String::from_utf8_lossy(&output.stdout).trim().to_string()
     }
 
-    fn setup_temp_repo() -> Path {
+    fn setup_temp_repo() -> std::path::PathBuf {
         let temp = std::env::temp_dir().join(format!("vl-apps-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&temp);
         std::fs::create_dir_all(&temp).unwrap();
@@ -191,7 +191,8 @@ mod paridade {
     #[test]
     fn compose_valido() {
         let repo = setup_temp_repo();
-        let resultado = crate::apps_compose::compose(&repo, "myapp", &Catalog::new(), "example.com");
+        let catalogo = Catalog { apps: Vec::new(), ids_icone: std::collections::HashSet::new() };
+        let resultado = crate::apps_compose::compose(&repo, "myapp", &catalogo, "example.com");
         assert!(resultado.is_ok());
         let valor = resultado.unwrap();
         assert_eq!(valor["app"], "myapp");
@@ -203,7 +204,8 @@ mod paridade {
     #[test]
     fn compose_inexistente() {
         let repo = setup_temp_repo();
-        let resultado = crate::apps_compose::compose(&repo, "nonexistent", &Catalog::new(), "example.com");
+        let catalogo = Catalog { apps: Vec::new(), ids_icone: std::collections::HashSet::new() };
+        let resultado = crate::apps_compose::compose(&repo, "nonexistent", &catalogo, "example.com");
         assert!(resultado.is_err());
         if let Err((status, _)) = resultado {
             assert_eq!(status, 404);
@@ -214,7 +216,8 @@ mod paridade {
     #[test]
     fn compose_nome_invalido() {
         let repo = setup_temp_repo();
-        let resultado = crate::apps_compose::compose(&repo, "INVALID", &Catalog::new(), "example.com");
+        let catalogo = Catalog { apps: Vec::new(), ids_icone: std::collections::HashSet::new() };
+        let resultado = crate::apps_compose::compose(&repo, "INVALID", &catalogo, "example.com");
         assert!(resultado.is_err());
         if let Err((status, _)) = resultado {
             assert_eq!(status, 400);
