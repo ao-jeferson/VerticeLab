@@ -30,6 +30,7 @@ mod backup_config;
 mod dados_fora_do_volume;
 mod kopia_lista;
 mod kopia_exec;
+mod kopia_subprocess;
 mod imagem_em_uso;
 mod disco_do_backup;
 mod versao_do_app;
@@ -1957,7 +1958,6 @@ async fn backup_status_view() -> Response {
     }
 }
 
-<<<<<<< HEAD
 /// PUT /api/app-backups/settings: atualiza configurações de backup. Equivalente a Python.
 async fn backup_settings_view(axum::extract::Json(payload): axum::extract::Json<serde_json::Value>) -> Response {
     let hour = match payload["hour"].as_u64() {
@@ -1986,9 +1986,6 @@ async fn backup_settings_view(axum::extract::Json(payload): axum::extract::Json<
         }
     }
 }
-
-=======
->>>>>>> origin/feat/extincao-python
 /// Igual a GET /api/app-backups/apps/{name}/sizes do Python: tamanho de cada pasta do app, medido no auxiliar.
 /// GET /api/app-backups/apps/{name}: detalhe do app com status da fila. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
 async fn backup_detail_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {

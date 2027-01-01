@@ -117,25 +117,34 @@ async fn processa_proximo_job() -> Result<bool, String> {
     Ok(true)
 }
 
-/// Executa um backup do app. Por enquanto mockado - será real com Kopia.
+/// Executa um backup do app com Kopia real.
 async fn executa_backup(app: &str) -> Result<(), String> {
-    // TODO: implementar execução real com Kopia
-    // Por enquanto, apenas simula progresso
-    for fase in &["conferindo as pastas", "copiando com o app no ar", "copiando com o app parado", "esperando o app voltar"] {
-        atualiza_job_fase(app, fase).await?;
-        tokio::time::sleep(Duration::from_millis(100)).await;
+    atualiza_job_fase(app, "conferindo as pastas").await?;
+
+    let kopia_cmd = std::env::var("KOPIA_CMD").unwrap_or_else(|_| "kopia".to_string());
+    let resultado = crate::kopia_subprocess::backup(&kopia_cmd, app, Duration::from_secs(3600)).await?;
+
+    if !resultado.success {
+        return Err(format!("backup failed: {}", resultado.stderr));
     }
+
+    atualiza_job_fase(app, "backup concluído").await?;
     Ok(())
 }
 
-/// Executa um restore do app. Por enquanto mockado - será real com Kopia.
+/// Executa um restore do app com Kopia real.
 async fn executa_restore(app: &str) -> Result<(), String> {
-    // TODO: implementar execução real com Kopia
-    // Por enquanto, apenas simula progresso
-    for fase in &["parando o app", "restaurando", "ligando o app"] {
-        atualiza_job_fase(app, fase).await?;
-        tokio::time::sleep(Duration::from_millis(100)).await;
+    atualiza_job_fase(app, "parando o app").await?;
+
+    let kopia_cmd = std::env::var("KOPIA_CMD").unwrap_or_else(|_| "kopia".to_string());
+    let snapshot_id = "latest";
+    let resultado = crate::kopia_subprocess::restore(&kopia_cmd, app, snapshot_id, Duration::from_secs(3600)).await?;
+
+    if !resultado.success {
+        return Err(format!("restore failed: {}", resultado.stderr));
     }
+
+    atualiza_job_fase(app, "restore concluído").await?;
     Ok(())
 }
 
