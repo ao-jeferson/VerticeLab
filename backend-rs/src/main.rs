@@ -23,6 +23,7 @@ mod restauracao_casa;
 mod backup_estado;
 mod backup_exec;
 mod backup_executa;
+mod backup_config;
 mod dados_fora_do_volume;
 mod kopia_lista;
 mod kopia_exec;
@@ -378,6 +379,7 @@ async fn main() {
         .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/backups", get(backups_list_view))
         .route("/api/app-backups/status", get(backup_status_view))
+        .route("/api/app-backups/settings", put(backup_settings_view))
         .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
         .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/app-backups/apps/:name/run", post(backup_run_view))
@@ -1845,6 +1847,35 @@ async fn backup_status_view() -> Response {
         Err(e) => {
             eprintln!("[backup] erro ao ler status: {e}");
             err(StatusCode::INTERNAL_SERVER_ERROR, "Não foi possível ler o status do backup.")
+        }
+    }
+}
+
+/// PUT /api/app-backups/settings: atualiza configurações de backup. Equivalente a Python.
+async fn backup_settings_view(axum::extract::Json(payload): axum::extract::Json<serde_json::Value>) -> Response {
+    let hour = match payload["hour"].as_u64() {
+        Some(h) if h < 24 => h as u32,
+        _ => return err(StatusCode::BAD_REQUEST, "Horário inválido."),
+    };
+    let timezone = match payload["timezone"].as_str() {
+        Some(tz) => tz,
+        None => return err(StatusCode::BAD_REQUEST, "Fuso horário inválido."),
+    };
+    let location = match payload["location"].as_str() {
+        Some(loc) => loc,
+        None => return err(StatusCode::BAD_REQUEST, "Local de backup inválido."),
+    };
+    let mirror = payload["mirror"].as_str().unwrap_or("");
+
+    match backup_config::atualiza_configuracoes(hour, timezone, location, mirror) {
+        Ok(conf) => Json(conf).into_response(),
+        Err(e) => {
+            let codigo = if e.contains("em andamento") {
+                StatusCode::CONFLICT
+            } else {
+                StatusCode::BAD_REQUEST
+            };
+            err(codigo, e)
         }
     }
 }
