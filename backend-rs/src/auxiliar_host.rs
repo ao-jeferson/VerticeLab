@@ -79,6 +79,7 @@ fn monta_config(imagem: &str, cfg: &Value) -> Config<String> {
         image: Some(imagem.to_string()),
         entrypoint: texto_lista(&cfg["entrypoint"]),
         cmd: texto_lista(&cfg["command"]),
+        user: cfg["user"].as_str().map(String::from),
         labels: Some(labels),
         host_config: Some(hospedagem),
         ..Default::default()

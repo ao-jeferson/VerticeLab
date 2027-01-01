@@ -1,8 +1,8 @@
 //! Alvos de teste para a escrita do publish: um repositório git local (bare) no lugar do GitHub e um
 //! Komodo falso em HTTP local que grava as chamadas. Nada sai da máquina; os testes não usam rede externa.
+//! Os testes que usam estes alvos estão em publicar_escrita.rs.
 //! Só compilado nos testes.
 
-use crate::publish::{git_publish, komodo_sync_and_deploy, GitConfig, GitOutcome, KomodoConfig, PublishRequest};
 use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
@@ -132,66 +132,4 @@ pub async fn komodo_falso(falham: Vec<String>) -> KomodoFalso {
         }
     });
     KomodoFalso { url, chamadas }
-}
-
-fn pedido(app: &str) -> PublishRequest {
-    serde_json::from_value(json!({"app_id": app, "image": "nginx:1", "port": 80})).unwrap()
-}
-
-fn config_git(bare: &Path, repo_dir: PathBuf) -> GitConfig {
-    GitConfig {
-        repo_url: bare.to_string_lossy().to_string(),
-        token: String::new(),
-        branch: "main".into(),
-        user_name: "VerticeLab".into(),
-        user_email: "verticelab@exemplo.test".into(),
-        repo_dir,
-    }
-}
-
-#[test]
-fn git_publish_grava_e_empurra_para_o_bare_local() {
-    let bare = repo_git_local();
-    let clone = pasta_unica("clone").join("stacks-clone");
-    let cfg = config_git(&bare, clone);
-    let req = pedido("meuapp");
-    let compose = "services:\n  meuapp:\n    image: nginx:1\n";
-
-    assert!(matches!(git_publish(&cfg, &req, compose), Ok(GitOutcome::Pushed)));
-    assert_eq!(arquivo_no_remoto(&bare, "stacks/meuapp/docker-compose.yml").as_deref(), Some(compose));
-    assert_eq!(commits_no_remoto(&bare), 2);
-
-    // Mesmo conteúdo de novo: nada muda, nada é empurrado.
-    assert!(matches!(git_publish(&cfg, &req, compose), Ok(GitOutcome::Unchanged)));
-    assert_eq!(commits_no_remoto(&bare), 2);
-}
-
-#[tokio::test]
-async fn komodo_falso_recebe_sync_e_deploy_com_as_credenciais() {
-    let falso = komodo_falso(vec![]).await;
-    let cfg = KomodoConfig {
-        url: falso.url.clone(),
-        key: "chave-de-teste".into(),
-        secret: "segredo-de-teste".into(),
-        sync_name: "sincronizacao".into(),
-    };
-    let cliente = reqwest::Client::new();
-    let avisos = komodo_sync_and_deploy(&cliente, &cfg, "meuapp").await;
-    assert!(avisos.is_empty(), "sem falhas simuladas não deve haver avisos: {avisos:?}");
-
-    let chamadas = falso.chamadas.lock().unwrap().clone();
-    let tipos: Vec<&str> = chamadas.iter().map(|c| c.tipo.as_str()).collect();
-    assert_eq!(tipos, ["RunSync", "DeployStack"]);
-    assert_eq!(chamadas[1].corpo, json!({"stack": "meuapp"}));
-    assert_eq!(chamadas[0].api_key, "chave-de-teste");
-    assert_eq!(chamadas[0].api_secret, "segredo-de-teste");
-}
-
-#[tokio::test]
-async fn komodo_falso_simula_falha_e_vira_aviso() {
-    let falso = komodo_falso(vec!["DeployStack".into()]).await;
-    let cfg = KomodoConfig { url: falso.url.clone(), key: "k".into(), secret: "s".into(), sync_name: String::new() };
-    let avisos = komodo_sync_and_deploy(&reqwest::Client::new(), &cfg, "meuapp").await;
-    assert_eq!(avisos.len(), 1);
-    assert!(avisos[0].starts_with("DeployStack: HTTP 500"), "aviso: {}", avisos[0]);
 }
