@@ -29,6 +29,38 @@ sys.path.insert(0, str(RAIZ / "app"))
 import panel_updater  # noqa: E402
 
 VERSAO_FALSA = "4.99.0-falsa"
+BASE = "http://127.0.0.1:8100"
+SENHA_ADMIN = "senha-ci-admin-12345"  # a mesma criada pelo passo de paridade do job
+JAR = Path(tempfile.gettempdir()) / "vl-volta-admin.jar"
+
+
+def _login() -> None:
+    """Entra como administrador pela frente Rust, como o passo de paridade já faz."""
+    corpo = json.dumps({"username": "admin", "password": SENHA_ADMIN})
+    res = subprocess.run(
+        ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-c", str(JAR), "-X", "POST",
+         "-H", "Content-Type: application/json", "-d", corpo, f"{BASE}/api/auth/login"],
+        capture_output=True, text=True,
+    )
+    if res.stdout.strip() != "200":
+        raise RuntimeError(f"login do administrador falhou: {res.stdout.strip()}")
+
+
+def _lista(caminho: str, chave: str) -> int:
+    """Conta os itens de uma rota de lista. Aceita lista pura ou objeto com a chave indicada."""
+    res = subprocess.run(["curl", "-s", "-b", str(JAR), f"{BASE}{caminho}"], capture_output=True, text=True)
+    if not res.stdout.strip():
+        raise RuntimeError(f"{caminho} sem resposta")
+    dados = json.loads(res.stdout)
+    if isinstance(dados, list):
+        return len(dados)
+    if isinstance(dados, dict) and isinstance(dados.get(chave), list):
+        return len(dados[chave])
+    raise RuntimeError(f"{caminho} não devolveu uma lista: {str(dados)[:200]}")
+
+
+def _contagens() -> dict:
+    return {"atalhos": _lista("/api/shortcuts", "shortcuts"), "widgets": _lista("/api/widgets", "widgets")}
 
 
 def main() -> int:
@@ -38,6 +70,9 @@ def main() -> int:
         return 1
     versao_em_uso = panel_updater._versao_em_uso()
     print(f"Versão no ar antes do teste: {versao_em_uso}")
+    _login()
+    antes_dados = _contagens()
+    print(f"Antes da troca: {antes_dados}")
     commit = subprocess.run(["git", "-C", str(RAIZ), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 
     with tempfile.TemporaryDirectory() as pasta_teste:
@@ -56,6 +91,9 @@ def main() -> int:
 
     depois = subprocess.run(["docker", "inspect", "-f", "{{.Image}}", panel_updater.UI], capture_output=True, text=True).stdout.strip()
     versao_depois = panel_updater._versao_em_uso()
+    _login()
+    depois_dados = _contagens()
+    print(f"Depois da volta: {depois_dados}")
     print(json.dumps({"estado": estado.get("estado"), "erro": estado.get("erro", "")[:300], "passos": estado.get("passos", [])[-8:]}, ensure_ascii=False, indent=2))
 
     falhas = []
@@ -65,6 +103,8 @@ def main() -> int:
         falhas.append(f"versão depois da volta é {versao_depois!r}, esperava {versao_em_uso!r}")
     if not depois:
         falhas.append("o container do painel não voltou")
+    if depois_dados != antes_dados:
+        falhas.append(f"contagens mudaram: antes {antes_dados}, depois {depois_dados}")
     if falhas:
         print("FALHOU: " + "; ".join(falhas))
         return 1
