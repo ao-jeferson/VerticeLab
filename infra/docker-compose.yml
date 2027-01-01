@@ -271,14 +271,20 @@ services:
       # A credencial é a gravada no infra/.env (montado somente leitura acima).
       KOMODO_API_URL: ${KOMODO_API_URL:-http://verticelab-komodo-core:9120}
       KOMODO_SYNC_NAME: ${KOMODO_SYNC_NAME:-}
+      # Terminal de hosts da tailnet: estado lido da LocalAPI do Tailscale do host.
+      VERTICELAB_TAILSCALE_SOCKET: /var/run/tailscale/tailscaled.sock
     volumes:
       - verticelab-data:/var/lib/verticelab
+      # Socket local do Tailscale do host (lista de peers). Sem ele, a tela
+      # mostra indisponível; nenhuma porta nova é publicada por esta função.
+      - /var/run/tailscale:/var/run/tailscale:ro
       # As leituras liberadas no Rust leem o Docker e o /proc do host, como o Python:
       # sem o socket, /api/containers e /api/disks/smart voltam vazios com erro.
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /proc:/host/proc:ro
-      # infra/ no mesmo caminho do host, somente leitura: quem grava segue sendo o Python.
-      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}:ro
+      # infra/ no mesmo caminho do host. Escrita liberada só para o infra/.env das credenciais
+      # (PUT/DELETE de /api/credentials, autorizado pelo Jeferson em 2026-12-31).
+      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}
     labels:
       - "traefik.enable=false"
 

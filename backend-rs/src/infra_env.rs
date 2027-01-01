@@ -90,3 +90,55 @@ mod testes {
         assert!(!serde_json::to_string(&itens).unwrap().contains("segredo-falso"));
     }
 }
+
+/// Troca ou acrescenta chaves no infra/.env, com escrita atômica e permissão 600.
+/// Igual a admin_sync._update_env() do Python. Nunca loga os valores.
+pub fn grava_chaves(pares: &[(&str, &str)]) -> Result<(), String> {
+    let path = caminho()?;
+    grava_em(&path, pares)
+}
+
+fn grava_em(path: &Path, pares: &[(&str, &str)]) -> Result<(), String> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let texto = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(_) => return Err("Não foi possível ler o infra/.env.".into()),
+    };
+    let mut pendentes: Vec<(String, String)> = pares.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+    let mut saida: Vec<String> = Vec::new();
+    for linha in texto.lines() {
+        let chave = if linha.contains('=') && !linha.trim_start().starts_with('#') {
+            linha.split_once('=').map(|(k, _)| k.trim().to_string())
+        } else {
+            None
+        };
+        match chave.and_then(|k| pendentes.iter().position(|(p, _)| *p == k).map(|i| (k, i))) {
+            Some((k, i)) => {
+                let (_, v) = pendentes.remove(i);
+                saida.push(format!("{k}={v}"));
+            }
+            None => saida.push(linha.to_string()),
+        }
+    }
+    for (k, v) in pendentes {
+        saida.push(format!("{k}={v}"));
+    }
+    let tmp = path.with_file_name(".env.tmp");
+    let _ = std::fs::remove_file(&tmp);
+    let mut conteudo = saida.join("\n");
+    conteudo.push('\n');
+    let mut fh = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&tmp)
+        .map_err(|_| "Não foi possível gravar o infra/.env.".to_string())?;
+    fh.write_all(conteudo.as_bytes())
+        .and_then(|_| fh.sync_all())
+        .map_err(|_| "Não foi possível gravar o infra/.env.".to_string())?;
+    drop(fh);
+    std::fs::rename(&tmp, path).map_err(|_| "Não foi possível gravar o infra/.env.".to_string())
+}

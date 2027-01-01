@@ -57,13 +57,13 @@ def bloqueio_casos():
         ("mistura_so_conta_as_recentes", [-301, -10, -20, -30, -40], False),
     ]:
         with mock.patch("auth.time.time", return_value=AGORA):
-            auth._failures.clear()
-            auth._failures["10.0.0.9"] = [AGORA + d for d in falhas]
+            auth.FAILURES_FILE.unlink(missing_ok=True)
+            auth.FAILURES_FILE.write_text(json.dumps({"10.0.0.9": [AGORA + d for d in falhas]}), encoding="utf-8")
             got = auth.is_locked("10.0.0.9")
         casos.append({"nome": nome, "falhas_segundos_atras": [-d for d in falhas], "agora": AGORA,
                       "bloqueado": esperado})
         assert got == esperado, (nome, got)
-    auth._failures.clear()
+    auth.FAILURES_FILE.unlink(missing_ok=True)
     return casos
 
 

@@ -10,6 +10,8 @@ test('[C13] Apps, Loja, Arquivos e Operação acendem o próprio item', () => {
   assert.equal(activeNavId('gitops'), 'conteineres');
   assert.equal(activeNavId('inicio'), 'visao-geral');
   assert.equal(activeNavId('configuracoes', 'backup'), 'backups');
+  assert.equal(activeNavId('configuracoes', 'hosts'), 'hosts-ligados');
+  assert.equal(activeNavId('configuracoes', 'rede'), 'rede');
 });
 
 test('[C13] Loja e Arquivos só aparecem para admin; com fallback, continua visível', () => {

@@ -16,6 +16,8 @@
   import BackupModule from './settings/BackupModule.svelte';
   import AiModule from './settings/AiModule.svelte';
   import HostModule from './settings/HostModule.svelte';
+  import ServersModule from './settings/ServersModule.svelte';
+  import TailscaleTerminalModule from './settings/TailscaleTerminalModule.svelte';
   import ResetModule from './settings/ResetModule.svelte';
   import OptionalToolsModule from './settings/OptionalToolsModule.svelte';
   import PwaModule from './settings/PwaModule.svelte';
@@ -126,6 +128,9 @@
       {:else if current === 'chaves'}
         <CredentialsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <EnvModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
+      {:else if current === 'hosts'}
+        <ServersModule />
+        <TailscaleTerminalModule />
       {:else if current === 'servidor'}
         <HostModule part="servidor" onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'armazenamento'}

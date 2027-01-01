@@ -210,19 +210,55 @@
     ],
     [
       "GET",
-      "/api/credentials"
+      "/api/tailscale/hosts"
+    ],
+    [
+      "PUT",
+      "/api/tailscale/key"
+    ],
+    [
+      "DELETE",
+      "/api/tailscale/key"
+    ],
+    [
+      "POST",
+      "/api/tailscale/key/generate"
+    ],
+    [
+      "PUT",
+      "/api/tailscale/hosts/{}/ssh"
     ],
     [
       "GET",
-      "/api/env/history"
+      "/api/tailscale/sessions"
     ],
     [
       "GET",
-      "/api/env/history/compare"
+      "/api/hosts"
     ],
     [
-      "GET",
-      "/api/env"
+      "POST",
+      "/api/hosts"
+    ],
+    [
+      "POST",
+      "/api/hosts/plan"
+    ],
+    [
+      "POST",
+      "/api/hosts/license/plan"
+    ],
+    [
+      "PUT",
+      "/api/hosts/license"
+    ],
+    [
+      "DELETE",
+      "/api/hosts/{}"
+    ],
+    [
+      "POST",
+      "/api/hosts/{}/agent/update"
     ],
     [
       "POST",
@@ -300,6 +336,18 @@
     ],
     [
       "GET",
+      "/api/ai/connections"
+    ],
+    [
+      "PUT",
+      "/api/credentials/{}"
+    ],
+    [
+      "DELETE",
+      "/api/credentials/{}"
+    ],
+    [
+      "GET",
       "/api/apps/{}/protection"
     ],
     [
@@ -352,6 +400,10 @@
     [
       "POST",
       "/api/authelia/apply"
+    ],
+    [
+      "GET",
+      "/ws/tailscale-terminal/{}"
     ]
   ],
   "sonda": [

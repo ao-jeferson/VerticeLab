@@ -51,6 +51,7 @@ mod networks;
 mod credenciais;
 mod infra_env;
 mod infra_historico;
+mod ai_conexoes;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -78,6 +79,7 @@ mod github_release;
 mod widgets_api;
 mod uptime_kuma;
 mod vikunja;
+mod estatico;
 mod proxy;
 mod rota_liberada;
 mod rates;
@@ -97,6 +99,8 @@ mod system;
 mod leituras;
 mod metricas;
 mod sensores;
+mod tailscale_terminal;
+mod hosts;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
@@ -128,6 +132,7 @@ struct AppState {
     catalog: Arc<Catalog>,
     http: reqwest::Client,
     cfg: Arc<Config>,
+    tailscale_terminal: Arc<tailscale_terminal::TerminalState>,
 }
 
 struct Config {
@@ -200,7 +205,7 @@ async fn main() {
     }
     let catalog = Catalog::load(&PathBuf::from(env_or("CATALOG_FILE", "data/catalogo.json")));
     let state = AppState {
-        widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir).join("home-widgets.json"))),
+        widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir.clone()).join("home-widgets.json"))),
         upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),
         sampler: Arc::new(Mutex::new(system::Sampler::new())),
         amostrador: Arc::new(std::sync::Mutex::new(metricas::Amostrador::new(
@@ -211,9 +216,11 @@ async fn main() {
         catalog: Arc::new(catalog),
         http: reqwest::Client::new(),
         cfg: Arc::new(config_from_env()),
+        tailscale_terminal: Arc::new(tailscale_terminal::TerminalState::new(PathBuf::from(data_dir.clone()))),
     };
 
     metricas::inicia(state.amostrador.clone());
+    tokio::spawn(ai_conexoes::roda_laco(state.http.clone()));
 
     let app = Router::new()
         .route("/api/health", get(health))
@@ -271,9 +278,11 @@ async fn main() {
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/credentials", get(credentials_list))
+        .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
         .route("/api/env", get(env_list))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
+        .route("/api/ai/connections", get(ai_connections_list))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -294,6 +303,18 @@ async fn main() {
         .route("/api/metrics/apps", get(leituras::metrics_apps))
         .route("/api/metrics/apps/:name", get(leituras::metrics_app))
         .route("/api/activity", get(leituras::activity))
+        .route("/api/tailscale/hosts", get(tailscale_terminal::hosts))
+        .route("/api/tailscale/key", put(tailscale_terminal::save_key).delete(tailscale_terminal::remove_key))
+        .route("/api/tailscale/key/generate", post(tailscale_terminal::generate_key))
+        .route("/api/tailscale/hosts/:id/ssh", put(tailscale_terminal::save_ssh_config))
+        .route("/api/tailscale/sessions", get(tailscale_terminal::sessions))
+        .route("/api/hosts", get(hosts::list).post(hosts::add))
+        .route("/api/hosts/plan", post(hosts::plan_add))
+        .route("/api/hosts/license/plan", post(hosts::plan_license))
+        .route("/api/hosts/license", put(hosts::update_license))
+        .route("/api/hosts/:id", delete(hosts::remove))
+        .route("/api/hosts/:id/agent/update", post(hosts::update_agent))
+        .route("/ws/tailscale-terminal/:id", get(tailscale_terminal::ws_terminal))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
@@ -333,7 +354,8 @@ fn sso_session(st: &AppState, headers: &HeaderMap) -> Option<auth::SessionUser> 
 /// Exige sessão válida em /api (exceto rotas públicas). Senha pendente só libera troca.
 async fn require_session(State(st): State<AppState>, mut req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
-    if !path.starts_with("/api/") || access::is_public(&path) {
+    let terminal_tailnet = path.starts_with("/ws/tailscale-terminal/");
+    if (!path.starts_with("/api/") && !terminal_tailnet) || access::is_public(&path) {
         return next.run(req).await;
     }
     let user = session_token(req.headers())
@@ -344,6 +366,9 @@ async fn require_session(State(st): State<AppState>, mut req: Request, next: Nex
     };
     if user.must_change_password && !access::is_password_change_path(&path) {
         return err(StatusCode::FORBIDDEN, "password_change_required");
+    }
+    if terminal_tailnet && !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
     }
     if !user.is_admin && !access::user_allowed(req.method().as_str(), &path) {
         return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
@@ -397,31 +422,27 @@ async fn ai_explain(State(st): State<AppState>, Extension(user): Extension<Sessi
     }
 }
 
-/// Sonda da frente Rust. Devolve tudo o que o Python devolve, com `backend: rust`. Só diz "ok"
-/// se o Python atrás responder com status ok e a mesma versão do Rust; senão falha (503).
-/// O atualizador lê esta rota para decidir se volta a versão anterior.
+/// Sonda da frente Rust. A resposta vem do próprio Rust: `status` e `version` dizem respeito só à
+/// frente Rust, que responde mesmo que o Python atrás esteja fora. O estado do Python sai em
+/// `python` (ok ou indisponível) e os dados do painel (commit, domínio, catálogo) vêm dele quando
+/// ele responde. O atualizador lê `version` para decidir se volta a versão anterior.
 async fn health(State(st): State<AppState>) -> impl IntoResponse {
     let python = st.upstream.get_json("/api/health").await;
-    let (codigo, corpo) = sonda_saude(python, &release_notes::app_version());
-    (codigo, Json(corpo))
+    (StatusCode::OK, Json(sonda_saude(python, &release_notes::app_version())))
 }
 
-fn sonda_saude(python: Option<Value>, versao_rust: &str) -> (axum::http::StatusCode, Value) {
-    use axum::http::StatusCode;
-    let falha = |motivo: &str| {
-        (StatusCode::SERVICE_UNAVAILABLE, json!({"status": "erro", "backend": "rust", "motivo": motivo}))
-    };
-    let Some(Value::Object(mut corpo)) = python else {
-        return falha("O Python atrás não respondeu.");
-    };
-    if corpo.get("status").and_then(Value::as_str) != Some("ok") {
-        return falha("O Python atrás não está com status ok.");
+fn sonda_saude(python: Option<Value>, versao_rust: &str) -> Value {
+    let mut corpo = json!({"status": "ok", "backend": "rust", "version": versao_rust, "python": "indisponivel"});
+    if let Some(Value::Object(py)) = python {
+        let estado = py.get("status").and_then(Value::as_str).unwrap_or("desconhecido");
+        corpo["python"] = json!(estado);
+        for campo in ["commit", "domain", "catalog_count"] {
+            if let Some(valor) = py.get(campo) {
+                corpo[campo] = valor.clone();
+            }
+        }
     }
-    if corpo.get("version").and_then(Value::as_str) != Some(versao_rust) {
-        return falha("A versão do Python atrás é diferente da versão da frente Rust.");
-    }
-    corpo.insert("backend".into(), json!("rust"));
-    (StatusCode::OK, Value::Object(corpo))
+    corpo
 }
 
 #[cfg(test)]
@@ -429,28 +450,31 @@ mod testes_sonda {
     use super::*;
 
     #[test]
-    fn com_python_e_mesma_versao_devolve_todos_os_campos_e_backend() {
+    fn com_python_devolve_dados_do_painel_e_versao_do_rust() {
         let py = json!({"status": "ok", "version": "4.11.0", "commit": "abc", "domain": "x.test", "catalog_count": 3});
-        let (codigo, corpo) = sonda_saude(Some(py), "4.11.0");
-        assert_eq!(codigo, axum::http::StatusCode::OK);
+        let corpo = sonda_saude(Some(py), "4.11.0");
+        assert_eq!(corpo["status"], "ok");
         assert_eq!(corpo["backend"], "rust");
+        assert_eq!(corpo["python"], "ok");
         assert_eq!(corpo["commit"], "abc");
         assert_eq!(corpo["domain"], "x.test");
         assert_eq!(corpo["catalog_count"], 3);
     }
 
     #[test]
-    fn sem_python_falha() {
-        let (codigo, corpo) = sonda_saude(None, "4.11.0");
-        assert_eq!(codigo, axum::http::StatusCode::SERVICE_UNAVAILABLE);
-        assert_eq!(corpo["status"], "erro");
+    fn sem_python_continua_ok_com_versao_do_rust() {
+        let corpo = sonda_saude(None, "4.11.0");
+        assert_eq!(corpo["status"], "ok");
+        assert_eq!(corpo["version"], "4.11.0");
+        assert_eq!(corpo["python"], "indisponivel");
     }
 
     #[test]
-    fn versao_diferente_falha() {
+    fn python_com_versao_diferente_nao_muda_a_versao_do_rust() {
         let py = json!({"status": "ok", "version": "4.10.0", "commit": "", "domain": "", "catalog_count": 0});
-        let (codigo, _) = sonda_saude(Some(py), "4.11.0");
-        assert_eq!(codigo, axum::http::StatusCode::SERVICE_UNAVAILABLE);
+        let corpo = sonda_saude(Some(py), "4.11.0");
+        assert_eq!(corpo["status"], "ok");
+        assert_eq!(corpo["version"], "4.11.0");
     }
 }
 
@@ -1037,6 +1061,60 @@ async fn credentials_list(Extension(user): Extension<SessionUser>) -> Response {
     }
 }
 
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+struct CredencialSalva {
+    value: String,
+    label: String,
+}
+
+/// Grava ou troca uma credencial. Só administrador. O valor nunca entra no histórico.
+async fn credentials_save(
+    axum::extract::Path(name): axum::extract::Path<String>,
+    Extension(user): Extension<SessionUser>,
+    Json(corpo): Json<CredencialSalva>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match credenciais::gravar(&name, &corpo.value, &corpo.label, &user.username).await {
+        Ok(resposta) => {
+            let acao = if corpo.value.trim().is_empty() { "apagada" } else { "alterada" };
+            registra_configuracao(&format!(
+                "credencial {name} {acao} por {} (valor não registrado)",
+                user.username
+            ));
+            Json(resposta).into_response()
+        }
+        Err(credenciais::Falha(status, motivo)) => err(status, motivo),
+    }
+}
+
+/// Apaga uma credencial criada pelo painel. Só administrador.
+async fn credentials_delete(
+    axum::extract::Path(name): axum::extract::Path<String>,
+    Extension(user): Extension<SessionUser>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match credenciais::apagar(&name).await {
+        Ok(()) => {
+            registra_configuracao(&format!("credencial {name} apagada por {}", user.username));
+            Json(json!({"status": "deleted"})).into_response()
+        }
+        Err(credenciais::Falha(status, motivo)) => err(status, motivo),
+    }
+}
+
+/// Linha "configuração" do histórico de atividade. Falha só vai para o log do serviço.
+fn registra_configuracao(detalhe: &str) {
+    let dir = PathBuf::from(env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into()));
+    if let Err(e) = historico_atividade::registra(&dir, "configuração", detalhe) {
+        eprintln!("[historico] não gravou configuração: {e}");
+    }
+}
+
 /// Só administrador. Lê o infra/.env. Segredo volta sem valor.
 async fn env_list(Extension(user): Extension<SessionUser>) -> Response {
     if !user.is_admin {
@@ -1081,6 +1159,14 @@ async fn env_history_compare(Extension(user): Extension<SessionUser>, Query(q): 
         Err(motivo) if motivo == "Versão não encontrada." => err(StatusCode::NOT_FOUND, motivo),
         Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
     }
+}
+
+/// Só administrador. Lista as conexões de IA com estado da última checagem. A chave nunca sai.
+async fn ai_connections_list(Extension(user): Extension<SessionUser>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    Json(ai_conexoes::lista()).into_response()
 }
 
 async fn widgets_rates(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
@@ -1137,7 +1223,13 @@ async fn host_release_notes(State(st): State<AppState>) -> Response {
     Json(release_notes::view(&st.http).await).into_response()
 }
 
+/// [R12] O front compilado sai daqui; o que não é do front segue para o Python.
 async fn proxy_fallback(State(st): State<AppState>, req: Request) -> Response {
+    let dist = PathBuf::from(env_or("FRONTEND_DIST_DIR", "/app/frontend-dist"));
+    let caminho = req.uri().path().trim_start_matches('/').to_string();
+    if let Some(resp) = estatico::resposta(&dist, req.method(), &caminho) {
+        return resp;
+    }
     proxy::forward(&st.upstream, req).await
 }
 

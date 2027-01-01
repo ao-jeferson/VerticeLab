@@ -136,6 +136,20 @@ jobs:
             printf "TESTE_PUBLICO=depois\nTESTE_SECRET=segredo-falso-ci-r7-outro\nSO_DEPOIS=2\n" > "$d/civersao2.env"
             printf "%s" "{\"current\":\"civersao2\",\"versions\":[{\"id\":\"civersao1\",\"at\":\"2026-01-01T10:00:00+0000\",\"actor\":\"ci\",\"note\":\"antes\"},{\"id\":\"civersao2\",\"at\":\"2026-01-01T11:00:00+0000\",\"actor\":\"ci\",\"note\":\"depois\"}]}" > "$d/index.json"
           '
+      - name: Semeia conexão de IA falsa (127.0.0.1:9, sem uso externo)
+        env:
+          VERTICELAB_PARIDADE_USUARIO: admin
+          VERTICELAB_PARIDADE_SENHA: senha-ci-admin-12345
+        run: |
+          set -e
+          base=http://127.0.0.1:8000
+          curl -s -c /tmp/ia.jar -H 'Content-Type: application/json' \
+            -d '{"username":"admin","password":"senha-ci-admin-12345"}' "$base/api/auth/login" >/dev/null
+          curl -s -b /tmp/ia.jar -H 'Content-Type: application/json' -o /dev/null -w 'POST conexão de IA: %{http_code}\n' \
+            -d '{"name":"Teste de paridade","kind":"openai","base_url":"http://127.0.0.1:9/v1","model":"teste","api_key":"segredo-falso-ci-r7-nao-usar"}' \
+            "$base/api/ai/connections"
+          # O laço do Rust checa a cada 60 s; a primeira checagem ocorre logo após o início.
+          sleep 25
       - name: "Semeia alertas no histórico para a paridade ([R5])"
         run: |
           # Três linhas: ativa, encerrada e oculta. O histórico é do Python; o Rust lê o mesmo arquivo.
@@ -166,6 +180,8 @@ jobs:
           assert ops and all('**English:**' in o.get('description', '') and '**Português:**' in o.get('description', '') for o in ops), 'operação sem descrição bilíngue'
           print(f"openapi bilíngue ok: {len(ops)} operações")
           PY
+      - name: Volta automática do atualizador (versão falsa que falha, containers reais)
+        run: python3 scripts/teste_volta_atualizador.py
       - name: Logs em caso de falha
         if: failure()
         run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml --profile rust logs --tail 300

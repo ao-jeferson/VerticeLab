@@ -17,7 +17,6 @@
   import OrphansModule from './OrphansModule.svelte';
   import LogsSizeModule from './LogsSizeModule.svelte';
   import ChecksModule from './ChecksModule.svelte';
-  import ServersModule from './ServersModule.svelte';
   import PanelRoutesModule from './PanelRoutesModule.svelte';
   import SettingsBlock from './SettingsBlock.svelte';
   import Collapsible from '../../../components/Collapsible.svelte';
@@ -336,7 +335,7 @@
 
   {#if part === 'armazenamento'}<ChecksModule />{/if}
 
-  {#if part === 'servidor'}<ServersModule /><PanelRoutesModule />{/if}
+  {#if part === 'servidor'}<PanelRoutesModule />{/if}
 
   {#if part === 'servidor'}<ReleaseNotesModule />{/if}
 

@@ -736,6 +736,45 @@
         "title": "HomeLayoutGroup",
         "type": "object"
       },
+      "HomeLayoutHome": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HomeLayoutItem"
+            },
+            "maxItems": 400,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "HomeLayoutHome",
+        "type": "object"
+      },
+      "HomeLayoutItem": {
+        "properties": {
+          "key": {
+            "maxLength": 200,
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "maxLength": 20,
+            "title": "Kind",
+            "type": "string"
+          },
+          "span": {
+            "default": 1,
+            "title": "Span",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "key"
+        ],
+        "title": "HomeLayoutItem",
+        "type": "object"
+      },
       "HomeLayoutSave": {
         "properties": {
           "groups": {
@@ -745,6 +784,16 @@
             "maxItems": 20,
             "title": "Groups",
             "type": "array"
+          },
+          "home": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeLayoutHome"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "order": {
             "items": {
@@ -2735,7 +2784,7 @@
     },
     "/api/ai/connections": {
       "get": {
-        "description": "**English:** Reads AI connections. Backend today: Python.\n\n**Português:** Lê conexões de IA. Backend hoje: Python.",
+        "description": "**English:** Reads AI connections. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê conexões de IA. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "ai_connections_list_api_ai_connections_get",
         "responses": {
           "200": {
@@ -2762,7 +2811,7 @@
         "tags": [
           "ai"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
         "description": "**English:** Creates or runs AI connections. Backend today: Python.\n\n**Português:** Cria ou executa conexões de IA. Backend hoje: Python.",
@@ -6923,7 +6972,7 @@
     },
     "/api/credentials/{name}": {
       "delete": {
-        "description": "**English:** Removes credentials. Backend today: Python.\n\n**Português:** Remove credenciais. Backend hoje: Python.",
+        "description": "**English:** Removes credentials. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove credenciais. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "credentials_delete_api_credentials__name__delete",
         "parameters": [
           {
@@ -6971,10 +7020,10 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "put": {
-        "description": "**English:** Replaces or updates credentials. Backend today: Python.\n\n**Português:** Substitui ou atualiza credenciais. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates credentials. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza credenciais. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "credentials_save_api_credentials__name__put",
         "parameters": [
           {
@@ -7032,7 +7081,7 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/credentials/{name}/reveal": {
@@ -10549,6 +10598,348 @@
         "x-verticelab-backend": "liberadas"
       }
     },
+    "/api/hosts": {
+      "get": {
+        "description": "**English:** Reads hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Lê hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nLists Komodo hosts with status, apps, containers and Periphery agent version/health, plus the host-count license and the versioned GitOps file state. Missing readings stay empty. Admin only. / Lista os hosts do Komodo com estado, apps, contêineres e versão/saúde do agente Periphery, mais a licença por quantidade de hosts e o estado do arquivo GitOps versionado. Leitura ausente fica vazia. Só administrador.",
+        "responses": {
+          "200": {
+            "description": "Hosts, license and GitOps state / Hosts, licença e estado GitOps"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Hosts, agent and license / Hosts, agente e licença",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      },
+      "post": {
+        "description": "**English:** Creates or runs hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nRegisters a remote Periphery agent by name and tailnet address only (100.64.0.0/10, fd7a:115c:a1e0::/48 or *.ts.net), after preview and confirmation, and versions the host count in verticelab/hosts.json without secrets. Blocked with code license_limit when the plan limit is reached; existing hosts keep working. Admin only. / Cadastra um agente Periphery remoto só com nome e endereço da tailnet (100.64.0.0/10, fd7a:115c:a1e0::/48 ou *.ts.net), após prévia e confirmação, e versiona a quantidade de hosts em verticelab/hosts.json sem segredos. Bloqueado com código license_limit ao atingir o limite do plano; hosts atuais continuam funcionando. Só administrador.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "tailnet_address": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "tailnet_address",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Registered host / Host cadastrado"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "License limit reached / Limite da licença atingido"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Register tailnet host / Cadastrar host da tailnet",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/license": {
+      "put": {
+        "description": "**English:** Replaces or updates hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nSaves plan and limits to the versioned GitOps file after preview and confirmation. Hosts above the new limit keep working; only new registrations are blocked. Admin only. / Salva plano e limites no arquivo GitOps versionado após prévia e confirmação. Hosts acima do novo limite continuam funcionando; só cadastros novos ficam bloqueados. Só administrador.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "free_limit": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "paid_limit": {
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "plan": {
+                    "enum": [
+                      "free",
+                      "paid"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "plan",
+                  "free_limit",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved license / Licença salva"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Save host license / Salvar licença de hosts",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/license/plan": {
+      "post": {
+        "description": "**English:** Creates or runs hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nReturns the license verdict for the current host count and the GitOps diff for the new plan/limits. Free up to free_limit (default 3); paid above it, with configurable paid_limit (null means unlimited). Writes nothing. Admin only. / Devolve o veredito da licença para a quantidade atual de hosts e o diff GitOps do novo plano/limites. Gratuito até free_limit (padrão 3); pago acima, com paid_limit configurável (null é sem limite). Não grava nada. Só administrador.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "free_limit": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "paid_limit": {
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "plan": {
+                    "enum": [
+                      "free",
+                      "paid"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "plan",
+                  "free_limit"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "License verdict and diff / Veredito da licença e diff"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Preview host license / Prévia da licença de hosts",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/plan": {
+      "post": {
+        "description": "**English:** Creates or runs hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nValidates the tailnet address, checks the license and returns the GitOps file diff before registering. Writes nothing. Admin only. / Valida o endereço da tailnet, confere a licença e devolve o diff do arquivo GitOps antes do cadastro. Não grava nada. Só administrador.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "tailnet_address": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "tailnet_address"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "License verdict and diff / Veredito da licença e diff"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Preview host registration / Prévia do cadastro de host",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/{id}": {
+      "delete": {
+        "description": "**English:** Removes hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Remove hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nRemoves a remote host from Komodo and from the versioned file. Refuses the panel host and hosts that still have apps. Containers and folders on that host are not touched. Admin only. / Remove um host remoto do Komodo e do arquivo versionado. Recusa o host principal e hosts que ainda têm apps. Contêineres e pastas daquele host não são tocados. Só administrador.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed / Removido"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Remove host / Remover host",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/{id}/agent/update": {
+      "post": {
+        "description": "**English:** Creates or runs hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nUpdates only the Periphery agent container on a tailnet host to the Komodo Core version, through a fixed SSH command on the tailnet after panel-password confirmation. Health is checked on that host and it rolls back automatically to the previous version on failure; the result is recorded. Admin only. / Atualiza só o contêiner do agente Periphery num host da tailnet para a versão do Komodo Core, por comando SSH fixo na tailnet após confirmar a senha do painel. A saúde é conferida naquele host e ele volta sozinho para a versão anterior se falhar; o resultado fica registrado. Só administrador.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Update result / Resultado da atualização"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Update Periphery agent / Atualizar agente Periphery",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
     "/api/import/apply": {
       "post": {
         "description": "**English:** Creates or runs apply. Backend today: Python.\n\n**Português:** Cria ou executa apply. Backend hoje: Python.\n\nPublica os apps escolhidos pelo mesmo caminho da Loja. Os dados devem estar copiados antes (copy_script).",
@@ -12626,6 +13017,252 @@
         "summary": "Get System Sensors",
         "tags": [
           "system"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/hosts": {
+      "get": {
+        "description": "**English:** Reads hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Lê hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nLists peers reported by the local Tailscale daemon and the panel SSH key status. Admin only. / Lista os peers informados pelo daemon local do Tailscale e a situação da chave SSH do painel. Só administrador.",
+        "responses": {
+          "200": {
+            "description": "Tailnet hosts and key status / Hosts da tailnet e situação da chave"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Tailnet hosts / Hosts da tailnet",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/hosts/{id}/ssh": {
+      "put": {
+        "description": "**English:** Replaces or updates hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nSets the SSH user and port for a current tailnet peer. The destination address always comes from Tailscale status. / Define usuário e porta SSH de um peer atual da tailnet. O endereço de destino sempre vem do estado do Tailscale.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "port": {
+                    "maximum": 65535,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "user": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "user",
+                  "port"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved / Salvo"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Configure host SSH / Configurar SSH do host",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/key": {
+      "delete": {
+        "description": "**English:** Removes Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Remove terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nRemoves the stored private and public key after panel-password confirmation. / Remove a chave privada e a pública guardadas após confirmar a senha do painel.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Key status / Situação da chave"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Remove panel SSH key / Remover chave SSH do painel",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      },
+      "put": {
+        "description": "**English:** Replaces or updates Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nStores an unencrypted private key after panel-password confirmation. The key is never returned. / Guarda uma chave privada sem senha após confirmar a senha do painel. A chave nunca é devolvida.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password",
+                  "key"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Public key and fingerprint / Chave pública e impressão digital"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Save panel SSH key / Guardar chave SSH do painel",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/key/generate": {
+      "post": {
+        "description": "**English:** Creates or runs Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nGenerates an Ed25519 key in the panel data volume after panel-password confirmation. / Gera uma chave Ed25519 no volume de dados do painel após confirmar a senha do painel.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Public key and fingerprint / Chave pública e impressão digital"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Generate panel SSH key / Gerar chave SSH do painel",
+        "tags": [
+          "tailscale"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/tailscale/sessions": {
+      "get": {
+        "description": "**English:** Reads Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Lê terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nActive and recent terminal sessions, without commands or output. Admin only. / Sessões ativas e recentes do terminal, sem comandos nem saída. Só administrador.",
+        "responses": {
+          "200": {
+            "description": "Active and recent sessions / Sessões ativas e recentes"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Terminal sessions / Sessões do terminal",
+        "tags": [
+          "tailscale"
         ],
         "x-verticelab-backend": "liberadas"
       }
@@ -14844,6 +15481,10 @@
       "name": "host"
     },
     {
+      "description": "hosts and host license / hosts e licença de hosts",
+      "name": "hosts"
+    },
+    {
       "description": "import / import",
       "name": "import"
     },
@@ -14902,6 +15543,10 @@
     {
       "description": "system status / estado do sistema",
       "name": "system"
+    },
+    {
+      "description": "Tailscale host terminal / terminal de hosts Tailscale",
+      "name": "tailscale"
     },
     {
       "description": "to-do items / tarefas",

@@ -177,3 +177,163 @@ mod testes {
         assert_eq!(ruim["updated_at"], "");
     }
 }
+
+/// Falha de uma escrita: status HTTP e mensagem que vai para o painel. Nunca carrega o valor.
+#[derive(Debug)]
+pub struct Falha(pub axum::http::StatusCode, pub String);
+
+const LABEL_MAX: usize = 80;
+const VALOR_MAX: usize = 4096;
+
+/// Mesmo padrão de app/credentials.py: ^[a-z][a-z0-9_]{2,40}$, para credenciais criadas pelo painel.
+fn nome_valido(name: &str) -> bool {
+    let b = name.as_bytes();
+    (3..=41).contains(&b.len())
+        && b[0].is_ascii_lowercase()
+        && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
+}
+
+/// Nome aceito: embutida, ou nome novo no padrão. Igual a check_name() do Python.
+pub fn verifica_nome(name: &str) -> Result<(), Falha> {
+    if embutida(name) || nome_valido(name) {
+        return Ok(());
+    }
+    Err(Falha(
+        axum::http::StatusCode::BAD_REQUEST,
+        "Nome inválido: use letras minúsculas, números e _ (3 a 41 caracteres).".into(),
+    ))
+}
+
+/// Valida rótulo e valor, igual a validate() do Python. Devolve o valor sem espaços nas pontas.
+pub fn valida(name: &str, value: &str, label: &str) -> Result<String, Falha> {
+    verifica_nome(name)?;
+    if label.chars().count() > LABEL_MAX {
+        return Err(Falha(
+            axum::http::StatusCode::BAD_REQUEST,
+            format!("Rótulo com mais de {LABEL_MAX} caracteres."),
+        ));
+    }
+    let limpo = value.trim();
+    if limpo.chars().count() > VALOR_MAX || limpo.contains('\n') || limpo.contains('\r') {
+        return Err(Falha(
+            axum::http::StatusCode::BAD_REQUEST,
+            "Valor inválido: uma linha só, até 4096 caracteres.".into(),
+        ));
+    }
+    Ok(limpo.to_string())
+}
+
+/// Conexão curta com o banco de configuração, como as leituras acima.
+async fn conecta() -> Result<tokio_postgres::Client, String> {
+    let url = std::env::var("VERTICELAB_DATABASE_URL").unwrap_or_default();
+    if url.is_empty() {
+        return Err("Banco de configuração indisponível.".into());
+    }
+    let (client, connection) = tokio::time::timeout(Duration::from_secs(5), tokio_postgres::connect(&url, NoTls))
+        .await
+        .map_err(|_| "Banco de configuração indisponível.".to_string())?
+        .map_err(|_| "Banco de configuração indisponível.".to_string())?;
+    tokio::spawn(async move {
+        let _ = connection.await;
+    });
+    Ok(client)
+}
+
+/// Grava (Some) ou apaga (None) uma chave de setup_config, igual a setup_store.set_config/delete_key.
+async fn escreve_chave(client: &tokio_postgres::Client, chave: &str, valor: Option<&str>) -> Result<(), Falha> {
+    let resultado = match valor {
+        Some(v) => client
+            .execute(
+                "INSERT INTO setup_config (key, value) VALUES ($1, $2) \
+                 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()",
+                &[&chave, &v],
+            )
+            .await,
+        None => client.execute("DELETE FROM setup_config WHERE key = $1", &[&chave]).await,
+    };
+    resultado
+        .map(|_| ())
+        .map_err(|_| Falha(axum::http::StatusCode::SERVICE_UNAVAILABLE, "Banco de configuração indisponível.".into()))
+}
+
+/// Grava ou troca o valor; valor vazio apaga o valor e mantém a credencial na lista.
+/// Para `github_token`, também escreve GITHUB_TOKEN no infra/.env (como o Python). Nunca loga o valor.
+pub async fn gravar(name: &str, value: &str, label: &str, actor: &str) -> Result<Value, Falha> {
+    let valor = valida(name, value, label)?;
+    let cfg = ler_config().await.map_err(|m| Falha(axum::http::StatusCode::SERVICE_UNAVAILABLE, m))?;
+    let mut meta = meta_de(&cfg, name);
+    if !embutida(name) {
+        let novo = label.trim();
+        let rotulo = if novo.is_empty() {
+            meta.get("label").and_then(Value::as_str).filter(|l| !l.is_empty()).unwrap_or(name).to_string()
+        } else {
+            novo.to_string()
+        };
+        meta.insert("label".into(), Value::String(rotulo));
+    }
+    let agora = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%z").to_string();
+    meta.insert("updated_at".into(), Value::String(agora.clone()));
+    meta.insert("updated_by".into(), Value::String(actor.to_string()));
+    let client = conecta().await.map_err(|m| Falha(axum::http::StatusCode::SERVICE_UNAVAILABLE, m))?;
+    let texto_meta = serde_json::to_string(&Value::Object(meta)).unwrap_or_else(|_| "{}".into());
+    escreve_chave(&client, &format!("credmeta:{name}"), Some(&texto_meta)).await?;
+    let chave_valor = if embutida(name) { name.to_string() } else { format!("cred:{name}") };
+    if valor.is_empty() {
+        escreve_chave(&client, &chave_valor, None).await?;
+    } else {
+        escreve_chave(&client, &chave_valor, Some(&valor)).await?;
+    }
+    if name == "github_token" {
+        crate::infra_env::grava_chaves(&[("GITHUB_TOKEN", valor.as_str())]).map_err(|_| {
+            Falha(
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                "Não foi possível gravar o infra/.env.".into(),
+            )
+        })?;
+    }
+    Ok(json!({
+        "name": name,
+        "has_value": !valor.is_empty(),
+        "updated_by": actor,
+        "updated_at": agora,
+    }))
+}
+
+/// Apaga uma credencial criada pelo painel. As embutidas só se limpam, não somem.
+pub async fn apagar(name: &str) -> Result<(), Falha> {
+    if embutida(name) {
+        return Err(Falha(
+            axum::http::StatusCode::BAD_REQUEST,
+            "Credencial embutida: só é possível limpar o valor.".into(),
+        ));
+    }
+    verifica_nome(name)?;
+    let client = conecta().await.map_err(|m| Falha(axum::http::StatusCode::SERVICE_UNAVAILABLE, m))?;
+    escreve_chave(&client, &format!("cred:{name}"), None).await?;
+    escreve_chave(&client, &format!("credmeta:{name}"), None).await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod testes_escrita {
+    use super::*;
+
+    #[test]
+    fn nome_segue_o_padrao_do_python() {
+        assert!(nome_valido("teste_ok"));
+        assert!(nome_valido("abc"));
+        assert!(!nome_valido("ab"));
+        assert!(!nome_valido("1abc"));
+        assert!(!nome_valido("Abc"));
+        assert!(!nome_valido(&"a".repeat(42)));
+    }
+
+    #[test]
+    fn valida_rejeita_rotulo_grande_e_valor_com_quebra() {
+        assert!(valida("github_token", "  v  ", "").is_ok());
+        assert_eq!(valida("github_token", "  v  ", "").unwrap(), "v");
+        assert!(valida("teste_ok", "v", &"x".repeat(81)).is_err());
+        assert!(valida("teste_ok", "linha\num", "").is_err());
+        assert!(valida("teste_ok", &"v".repeat(4097), "").is_err());
+    }
+}

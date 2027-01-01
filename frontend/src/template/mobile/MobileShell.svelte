@@ -1,36 +1,39 @@
 <script>
-  // Celular: cinco abas embaixo e as telas do painel dentro delas. A rota é a mesma do computador.
+  // Celular v3 (mockups aprovados 31/12/2026): cinco abas embaixo, telas
+  // compactas próprias do celular e as demais telas do painel dentro de Mais.
   import { onMount } from 'svelte';
   import BrandMark from '../../components/BrandMark.svelte';
-  import { Activity, Bell, ChevronLeft, LayoutDashboard, LayoutGrid, Monitor, MoreHorizontal, Search, ShoppingBag } from 'lucide-svelte';
+  import { Activity, Bell, ChevronLeft, Gauge, LayoutGrid, Monitor, MoreHorizontal, Search, ShoppingBag } from 'lucide-svelte';
   import { activeRoute, searchOpen, themeState } from '../store.js';
-  import { isAdmin } from '../../lib/live.js';
+  import { isAdmin, me, system } from '../../lib/live.js';
   import { notifications, unread } from '../../lib/notifications.js';
+  import { t } from '../../lib/i18n.js';
   import Screen from '../Screen.svelte';
-  import OverviewView from '../views/OverviewView.svelte';
-  import AlertBanner from '../components/AlertBanner.svelte';
   import NotificationsPanel from '../components/NotificationsPanel.svelte';
+  import MobileHome from './MobileHome.svelte';
   import MobileApps from './MobileApps.svelte';
+  import MobileStore from './MobileStore.svelte';
+  import MobileOperation from './MobileOperation.svelte';
   import MobileMore from './MobileMore.svelte';
 
-  const TABS = [
-    { id: 'inicio', label: 'Visão Geral', icon: LayoutDashboard, screen: OverviewView },
-    { id: 'apps', label: 'Apps', icon: LayoutGrid, screen: MobileApps },
-    { id: 'loja', label: 'Loja', icon: ShoppingBag, screen: Screen, admin: true },
-    { id: 'operacao', label: 'Operação', icon: Activity, screen: Screen },
-    { id: 'mais', label: 'Mais', icon: MoreHorizontal, screen: MobileMore },
+  $: TABS = [
+    { id: 'inicio', label: $t('nav.overviewShort'), icon: Gauge, screen: MobileHome },
+    { id: 'apps', label: $t('nav.gitops'), icon: LayoutGrid, screen: MobileApps },
+    { id: 'loja', label: $t('nav.store'), icon: ShoppingBag, screen: MobileStore, admin: true },
+    { id: 'operacao', label: $t('nav.ops'), icon: Activity, screen: MobileOperation },
+    { id: 'mais', label: $t('nav.more'), icon: MoreHorizontal, screen: MobileMore },
   ];
 
-  $: tabs = TABS.filter((t) => !t.admin || $isAdmin);
-  $: tab = TABS.find((t) => t.id === $activeRoute);
-  // Telas sem aba própria (Arquivos, Histórico, Aparência, Configurações) ficam dentro de Mais.
-  // Detalhe do app (gitops) é filho de Apps: a barra marca Apps e o voltar leva a Apps.
+  $: tabs = TABS.filter((tab) => !tab.admin || $isAdmin);
+  $: tab = TABS.find((item) => item.id === $activeRoute);
+  // Telas sem aba própria ficam dentro de Mais; detalhe do app é filho de Apps.
   $: parent = $activeRoute === 'gitops' ? 'apps' : 'mais';
   $: currentTab = tab?.id ?? parent;
   $: alertCount = $notifications.filter((n) => n.level === 'alerta').length;
+  $: hostTag = ($system.data?.hostname || 'HOMELAB').toUpperCase();
+  $: initial = ($me.data?.username || '?').slice(0, 1).toUpperCase();
   let bellOpen = false;
 
-  // O botão voltar do celular volta de tela em vez de sair do painel.
   onMount(() => {
     history.replaceState({ ...history.state, vlRoute: $activeRoute }, '');
     const stop = activeRoute.subscribe((route) => {
@@ -44,8 +47,7 @@
   });
 
   function exitPreview() {
-    // Apps e Mais só existem no celular.
-    if (tab) activeRoute.set(tab.screen === Screen ? tab.id : 'inicio');
+    if (tab && tab.screen !== MobileHome) activeRoute.set(tab.id);
     themeState.update((s) => ({ ...s, mobilePreview: false }));
   }
 </script>
@@ -53,29 +55,28 @@
 <div class="mobile-shell">
   <header class="m-header">
     {#if tab}
-      <button type="button" class="m-brand" aria-label="Ir para o Início" on:click={() => activeRoute.set('inicio')}>
-        <span class="m-logo"><BrandMark size={22} /></span>
-        <span>
-          <span class="m-title">VerticeLab</span>
-          <span class="m-sub">HOMELAB</span>
-        </span>
+      <button type="button" class="m-brand" aria-label={$t('mobile.goHome')} on:click={() => activeRoute.set('inicio')}>
+        <span class="m-logo"><BrandMark size={20} /></span>
+        <span class="m-title">VerticeLab</span>
+        <span class="m-host-tag">{hostTag}</span>
       </button>
     {:else}
-      <button type="button" class="m-back" on:click={() => activeRoute.set(parent)}><ChevronLeft size={18} /> {parent === 'apps' ? 'Apps' : 'Mais'}</button>
+      <button type="button" class="m-back" on:click={() => activeRoute.set(parent)}>
+        <ChevronLeft size={18} /> {parent === 'apps' ? $t('nav.gitops') : $t('nav.more')}
+      </button>
     {/if}
     <div class="m-head-btns">
       {#if $themeState.mobilePreview}
-        <button type="button" class="m-icon-btn" on:click={exitPreview} title="Voltar ao Desktop" aria-label="Voltar ao Desktop"><Monitor size={18} /></button>
+        <button type="button" class="m-icon-btn" on:click={exitPreview} title={$t('mobile.desktop')} aria-label={$t('mobile.desktop')}><Monitor size={18} /></button>
       {/if}
-      <button type="button" class="m-icon-btn" aria-label="Buscar" on:click={() => searchOpen.set(true)}><Search size={18} /></button>
-      <button type="button" class="m-icon-btn" aria-label="Notificações" on:click={() => { bellOpen = !bellOpen; }}>
-        <Bell size={18} />
+      <button type="button" class="m-icon-btn" aria-label={$t('mobile.search')} on:click={() => searchOpen.set(true)}><Search size={19} /></button>
+      <button type="button" class="m-icon-btn" aria-label={$t('mobile.notifications')} on:click={() => { bellOpen = !bellOpen; }}>
+        <Bell size={19} />
         {#if $unread.length}<span class="m-count">{$unread.length > 9 ? '9+' : $unread.length}</span>{/if}
       </button>
+      <span class="m-avatar" aria-hidden="true">{initial}</span>
     </div>
   </header>
-
-  <AlertBanner />
 
   <main class="m-content">
     <svelte:component this={tab?.screen ?? Screen} />
@@ -83,39 +84,94 @@
 
   <NotificationsPanel open={bellOpen} onClose={() => { bellOpen = false; }} />
 
-  <nav class="m-bottom-nav vl-raised" aria-label="Navegação">
-    {#each tabs as t (t.id)}
-      <button type="button" class="m-tab" class:active={currentTab === t.id} aria-current={currentTab === t.id ? 'page' : undefined} on:click={() => activeRoute.set(t.id)}>
+  <nav class="m-bottom-nav" aria-label={$t('mobile.nav')}>
+    {#each tabs as item (item.id)}
+      <button type="button" class="m-tab" class:active={currentTab === item.id} aria-current={currentTab === item.id ? 'page' : undefined} on:click={() => activeRoute.set(item.id)}>
         <span class="m-tab-icon">
-          <svelte:component this={t.icon} size={19} />
-          {#if t.id === 'operacao' && alertCount}<span class="m-dot"></span>{/if}
+          <svelte:component this={item.icon} size={20} />
+          {#if item.id === 'operacao' && alertCount}<span class="m-dot"></span>{/if}
         </span>
-        <span>{t.label}</span>
+        <span>{item.label}</span>
       </button>
     {/each}
   </nav>
 </div>
 
 <style>
-  .mobile-shell { max-width: 720px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top, 0px)) 0 calc(92px + env(safe-area-inset-bottom, 0px)); gap: 10px; background: transparent; /* [C14] papel de parede e véu aparecem atrás dos painéis */ }
-  .m-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 14px; border-bottom: 1px solid var(--vl-border); }
-  .m-brand, .m-back { display: flex; align-items: center; padding: 0; border: 0; background: none; color: var(--vl-text); font: inherit; text-align: left; cursor: pointer; }
-  .m-brand { gap: 10px; }
-  .m-back { gap: 4px; min-height: 44px; padding-right: 12px; font-size: 15px; font-weight: 600; }
-  .m-logo { width: 32px; height: 32px; display: grid; place-items: center; color: var(--vl-accent); }
-  .m-title, .m-sub { display: block; }
-  .m-title { font-weight: 700; font-size: 16px; }
-  .m-sub { font-size: 9px; font-weight: 700; letter-spacing: .1em; color: var(--vl-text-muted); }
-  .m-head-btns { display: flex; gap: 8px; }
-  .m-icon-btn { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--vl-border); background: var(--vl-surface); color: var(--vl-text); display: grid; place-items: center; cursor: pointer; }
-  .m-count { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--vl-accent); color: var(--vl-on-accent); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
-  .m-content { padding: 0 10px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .m-content > :global(.overview) { padding: 8px 0 18px; }
-  /* Fundo sólido: o conteúdo rola por baixo da barra. */
-  .m-bottom-nav { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 576px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 5px 4px; border: 1px solid var(--vl-border-strong); border-radius: 18px; box-shadow: var(--vl-shadow); z-index: 50; background: var(--vl-raised); }
-  .m-tab { min-height: 48px; background: transparent; border: 0; color: var(--vl-text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: 11px; padding: 2px; cursor: pointer; }
-  .m-tab { border-radius: 13px; } .m-tab.active { color: var(--vl-text); font-weight: 700; background: #1a222e; } .m-tab.active .m-tab-icon { color: var(--vl-accent); }
+  /* Fundo escuro sólido do mockup v3; romã só em ação/seleção, verde só operacional. */
+  .mobile-shell {
+    --mv-bg: #0b0e14; --mv-card: #11161f; --mv-border: #1e2635; --mv-border-strong: #283144;
+    --mv-text: #e8ecf3; --mv-muted: #8b96a9; --mv-dim: #7e8aa0;
+    --mv-accent: #d93a42; --mv-accent-soft: rgba(217, 58, 66, .13); --mv-accent-text: #ff8a8f;
+    --mv-green: #4ade80; --mv-green-soft: rgba(53, 199, 89, .14);
+    --mv-amber: #fbbf24; --mv-amber-soft: rgba(245, 165, 36, .12);
+    max-width: 720px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top, 0px) 0 calc(78px + env(safe-area-inset-bottom, 0px));
+    gap: 10px; background: var(--mv-bg); color: var(--mv-text);
+  }
+  .m-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--mv-border); }
+  .m-brand, .m-back { display: flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--mv-text); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+  .m-brand { gap: 9px; }
+  .m-back { gap: 4px; padding-right: 12px; font-size: 15px; font-weight: 600; }
+  .m-logo { width: 28px; height: 28px; border-radius: 8px; background: var(--mv-accent); color: #fff; display: grid; place-items: center; flex: none; }
+  .m-title { font-weight: 700; font-size: 16px; letter-spacing: -.2px; }
+  .m-host-tag { font-size: 10px; letter-spacing: 1.2px; color: var(--mv-muted); border: 1px solid var(--mv-border-strong); padding: 3px 7px; border-radius: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+  .m-head-btns { display: flex; align-items: center; gap: 2px; flex: none; }
+  .m-icon-btn { position: relative; width: 44px; height: 44px; border-radius: 12px; border: 0; background: none; color: #aeb8c8; display: grid; place-items: center; cursor: pointer; }
+  .m-avatar { width: 30px; height: 30px; margin: 0 6px; border-radius: 50%; background: #27334d; color: #dbe4f5; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+  .m-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--mv-accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+  .m-content { padding: 4px 16px 10px; display: flex; flex-direction: column; gap: 0; min-width: 0; }
+  /* Barra inferior compacta, rente à borda, com safe-area: nada cortado atrás dela. */
+  .m-bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--mv-border); background: rgba(13, 17, 24, .98);
+  }
+  @media (min-width: 721px) {
+    .m-bottom-nav { left: 50%; right: auto; transform: translateX(-50%); width: 720px; }
+  }
+  .m-tab { min-height: 52px; background: transparent; border: 0; border-radius: 12px; color: var(--mv-dim); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: inherit; font-size: 10.5px; font-weight: 600; padding: 4px 2px; cursor: pointer; }
+  .m-tab.active { color: var(--mv-accent-text); background: var(--mv-accent-soft); }
   .m-tab-icon { position: relative; display: grid; }
-  .m-dot { position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--vl-accent); }
-  button:focus-visible { outline: 2px solid var(--vl-accent); outline-offset: 2px; }
+  .m-dot { position: absolute; top: -2px; right: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--mv-amber); }
+  button:focus-visible { outline: 2px solid var(--mv-accent); outline-offset: 2px; }
+
+  /* Peças compartilhadas das telas mobile v3. */
+  :global(.mobile-shell .mv-title-row) { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 8px; }
+  :global(.mobile-shell .mv-title-row h1) { margin: 0; font-size: 24px; letter-spacing: -.5px; }
+  :global(.mobile-shell .mv-sub) { color: var(--mv-muted); font-size: 12.5px; margin-top: 2px; }
+  :global(.mobile-shell .mv-card) { background: var(--mv-card); border: 1px solid var(--mv-border); border-radius: 14px; padding: 14px; margin-top: 12px; }
+  :global(.mobile-shell .mv-listcard) { background: var(--mv-card); border: 1px solid var(--mv-border); border-radius: 14px; padding: 4px 13px; }
+  :global(.mobile-shell .mv-sec) { font-size: 11px; font-weight: 700; letter-spacing: 1.1px; color: var(--mv-dim); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; margin: 18px 2px 8px; min-height: 24px; }
+  :global(.mobile-shell .mv-sec button) { min-height: 40px; padding: 0 4px; border: 0; background: none; color: #6ea8fe; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer; }
+  :global(.mobile-shell .mv-pill) { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 20px; background: var(--mv-green-soft); color: var(--mv-green); white-space: nowrap; }
+  :global(.mobile-shell .mv-pill.amber) { background: var(--mv-amber-soft); color: var(--mv-amber); }
+  :global(.mobile-shell .mv-action) { min-height: 40px; font-size: 12.5px; font-weight: 600; color: #f0f3f9; background: #1a2130; border: 1px solid #2a3449; padding: 7px 13px; border-radius: 20px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  :global(.mobile-shell .mv-row) { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 57px; padding: 9px 2px; border: 0; border-bottom: 1px solid #1a212f; background: none; color: var(--mv-text); font: inherit; text-align: left; cursor: pointer; }
+  :global(.mobile-shell .mv-row:last-child) { border-bottom: 0; }
+  :global(.mobile-shell .mv-tile) { width: 38px; height: 38px; border-radius: 10px; background: #1a2130; display: grid; place-items: center; flex: none; position: relative; }
+  :global(.mobile-shell .mv-name) { font-size: 14.5px; font-weight: 600; letter-spacing: -.1px; overflow-wrap: anywhere; }
+  :global(.mobile-shell .mv-domain) { font-size: 12px; color: var(--mv-dim); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :global(.mobile-shell .mv-grow) { flex: 1; min-width: 0; }
+  :global(.mobile-shell .mv-val) { margin-left: auto; text-align: right; font-size: 12.5px; color: #aeb8c8; flex: none; font-variant-numeric: tabular-nums; }
+  :global(.mobile-shell .mv-val b) { color: var(--mv-text); font-size: 13.5px; }
+  :global(.mobile-shell .mv-dot) { width: 8px; height: 8px; border-radius: 50%; background: #35c759; flex: none; }
+  :global(.mobile-shell .mv-dot.amber) { background: #f5a524; }
+  :global(.mobile-shell .mv-dot.gray) { background: #5b6577; }
+  :global(.mobile-shell .mv-search) { display: flex; gap: 8px; margin-top: 12px; }
+  :global(.mobile-shell .mv-searchbox) { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: var(--mv-card); border: 1px solid #232c3e; border-radius: 11px; padding: 0 13px; min-height: 44px; color: var(--mv-dim); }
+  :global(.mobile-shell .mv-searchbox input) { flex: 1; min-width: 0; border: 0; background: none; color: var(--mv-text); font: inherit; font-size: 13.5px; outline: none; min-height: 44px; }
+  :global(.mobile-shell .mv-filterbtn) { min-height: 44px; background: var(--mv-card); border: 1px solid #232c3e; border-radius: 11px; padding: 10px 13px; color: var(--mv-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  :global(.mobile-shell .mv-seg) { display: flex; background: var(--mv-card); border: 1px solid var(--mv-border); border-radius: 11px; padding: 3px; margin-top: 10px; }
+  :global(.mobile-shell .mv-seg button) { flex: 1; min-height: 40px; text-align: center; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--mv-muted); padding: 7px 2px; border: 0; border-radius: 8px; background: none; cursor: pointer; white-space: nowrap; }
+  :global(.mobile-shell .mv-seg button.sel) { background: #2a1620; color: var(--mv-accent-text); }
+  :global(.mobile-shell .mv-chips) { display: flex; gap: 7px; margin-top: 11px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  :global(.mobile-shell .mv-chip) { min-height: 40px; font: inherit; font-size: 12.5px; font-weight: 600; color: #aeb8c8; border: 1px solid var(--mv-border-strong); background: var(--mv-card); padding: 7px 13px; border-radius: 20px; white-space: nowrap; cursor: pointer; }
+  :global(.mobile-shell .mv-chip.sel) { background: #2a1620; border-color: #5b2430; color: var(--mv-accent-text); }
+  :global(.mobile-shell .mv-group) { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 10px 2px 0; padding: 0; border: 0; background: none; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 1.1px; color: var(--mv-dim); text-transform: uppercase; cursor: pointer; text-align: left; }
+  :global(.mobile-shell .mv-count) { background: #1a2130; border: 1px solid var(--mv-border-strong); color: #aeb8c8; border-radius: 20px; padding: 1px 8px; font-size: 11px; letter-spacing: 0; }
+  :global(.mobile-shell .mv-group .mv-chev) { margin-left: auto; }
+  :global(.mobile-shell .mv-empty) { margin: 12px 2px; font-size: 13px; color: var(--mv-muted); }
+  :global(.mobile-shell button:focus-visible) { outline: 2px solid var(--mv-accent); outline-offset: 2px; }
 </style>
