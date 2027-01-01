@@ -1,5 +1,36 @@
 # Changelog
 
+## Não lançado
+
+## v4.21.0 — 01/01/2027
+
+Login único (SSO) com Authelia ponta a ponta: tela em Configurações, plano
+com diff mascarado, Authelia nascendo em `auth.<domínio>` criando o
+middleware, e o hash das contas gerado no login local.
+
+### Novidades
+- **Tela do SSO:** Configurações › Segurança › Login único (SSO) mostra o
+  estado (sem domínio, Authelia desligado, pronto, ligado), o próximo passo
+  e o plano do que muda, com segredos e hashes mascarados. Aplicar pede
+  confirmação e não liga o SSO sozinho.
+- **Authelia pela Loja:** ao publicar com domínio, nasce em
+  `auth.<domínio>`, na rede `proxy`, com a configuração gerada montada em
+  `/etc/authelia` e criando o middleware `authelia@docker` que protege os
+  apps. Sem domínio, nada é forçado.
+- **Hash das contas:** cada conta ganha o hash no formato do Authelia no
+  login local, na criação e na troca de senha; a senha em texto nunca é
+  guardada. Pelo IP local, a senha local continua valendo sempre.
+- Guia completo em `docs/sso-authelia.md`, incluindo a volta atrás
+  (`VERTICELAB_SSO=0`).
+
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- Para ligar: domínio real, entrar uma vez com a senha local, aplicar o
+  plano na tela do SSO, instalar/reiniciar o Authelia e conferir o login
+  em `auth.<domínio>`; só então `VERTICELAB_SSO=1` no `infra/.env`.
+- Prova com domínio real só no servidor: confira o login do Authelia antes
+  de ligar o SSO do painel. O IP local é a saída se algo travar.
+
 ## v4.20.0 — 01/01/2027
 
 IA na instalação e banco obrigatório: o bloco de integração com IA entra no formulário da Loja e no detalhe do app, e Nextcloud/Paperless-ngx sobem com o banco que exigem.

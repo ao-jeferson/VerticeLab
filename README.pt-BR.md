@@ -4,7 +4,7 @@
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
-**Versão atual:** [v4.20.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.20.0)
+**Versão atual:** [v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
@@ -31,6 +31,18 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.21.0
+
+Versão atual: [v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0).
+
+- **Login único (SSO) com Authelia, ponta a ponta:** Configurações > Segurança > Login único (SSO) mostra o estado (sem domínio, Authelia desligado, pronto, ligado), o próximo passo e o plano com segredos e hashes mascarados; aplicar pede confirmação e não liga o SSO sozinho.
+- **Authelia pela Loja:** com domínio, nasce em `auth.<domínio>`, na rede `proxy`, monta a configuração gerada em `/etc/authelia` e cria o middleware `authelia@docker` que protege os apps. Sem domínio, nada é forçado.
+- **Hash das contas:** cada conta ganha o hash no formato do Authelia no login local, na criação e na troca de senha; a senha em texto nunca é guardada. Pelo IP local, a senha local continua valendo sempre. Guia completo em `docs/sso-authelia.md`.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+
+![Login único](docs/img/sso-authelia.png)
 
 ## Novidades na 4.20.0
 

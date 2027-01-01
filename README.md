@@ -4,7 +4,7 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-**Current version:** [v4.20.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.20.0)
+**Current version:** [v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
@@ -31,6 +31,18 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.21.0
+
+Current version: [v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.21.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0).
+
+- **Single sign-on (SSO) with Authelia, end to end:** Settings > Security > Single sign-on shows the state (no domain, Authelia off, ready, on), the next step and the plan with secrets and hashes masked; applying asks for confirmation and does not turn SSO on by itself.
+- **Authelia from the Store:** with a domain it starts at `auth.<domain>` on the `proxy` network, mounts the generated configuration at `/etc/authelia` and creates the `authelia@docker` middleware that protects apps. Without a domain, nothing is forced.
+- **Account hashes:** each account gets its Authelia-format hash on local sign-in, creation and password change; the plain password is never stored. Over the local IP, the local password always keeps working. Full guide in `docs/sso-authelia.md`.
+
+Update from Settings > Server and download the new version on the main host (Agamemnon).
+
+![Single sign-on](docs/img/sso-authelia.png)
 
 ## What's new in 4.20.0
 
