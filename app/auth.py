@@ -7,6 +7,7 @@
 """
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -22,6 +23,8 @@ import totp as _totp
 
 AUTH_FILE = Path(os.getenv("VERTICELAB_AUTH_FILE", "/var/lib/verticelab/auth.json"))
 SESSIONS_FILE = Path(os.getenv("VERTICELAB_SESSIONS_FILE", "/var/lib/verticelab/sessions.json"))
+PENDING_FILE = Path(os.getenv("VERTICELAB_PENDING_FILE", "/var/lib/verticelab/login_pendente.json"))
+FAILURES_FILE = Path(os.getenv("VERTICELAB_FAILURES_FILE", "/var/lib/verticelab/falhas_login.json"))
 SESSION_COOKIE = "vl_session"
 SESSION_TTL = 12 * 3600
 MIN_PASSWORD_LEN = 3
@@ -34,7 +37,7 @@ LOCK_MAX_FAILURES = 5
 
 _lock = threading.RLock()
 _sessions: dict[str, tuple[str, float]] = {}  # sha256(token) -> (usuário, expira em)
-_failures: dict[str, list[float]] = {}  # ip -> instantes das falhas recentes
+# Falhas de login por IP ficam em FAILURES_FILE: {ip: [instantes]}. Entre processos, o limite é um só.
 
 
 def _b64(data: bytes) -> str:
@@ -69,10 +72,11 @@ def _read_store() -> dict:
 
 def _write_store(store: dict) -> None:
     AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = AUTH_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(store, indent=2), encoding="utf-8")
-    os.chmod(tmp, 0o600)
-    tmp.replace(AUTH_FILE)
+    with arquivo_travado(AUTH_FILE):
+        tmp = AUTH_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(store, indent=2), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        tmp.replace(AUTH_FILE)
 
 
 def ensure_auth_store() -> None:
@@ -124,14 +128,65 @@ def _load_sessions() -> dict[str, tuple[str, float]]:
     return loaded
 
 
-def _save_sessions() -> None:
-    """Grava as sessões de forma atômica, com permissão 600. Chamar sob _lock."""
+# Chaves de sessão que este processo já viu no arquivo. Serve para saber, ao gravar, se uma chave some do
+# arquivo por obra de outro processo (logout pelo Rust) ou se é nova (criada pelo Rust e ainda não lida).
+_known_sessions: set[str] = set()
+
+
+LOCK_TIMEOUT = 5.0   # segundos esperando a trava de outro processo
+LOCK_STALE = 30.0    # trava com mais que isso de idade foi deixada por processo morto
+
+
+@contextlib.contextmanager
+def arquivo_travado(caminho: Path):
+    """Trava entre processos por criação exclusiva de <arquivo>.lock. Quem não consegue em LOCK_TIMEOUT
+    recebe TimeoutError (um OSError: o chamador já trata). Trava velha, de processo morto, é removida."""
+    trava = caminho.with_name(caminho.name + ".lock")
+    trava.parent.mkdir(parents=True, exist_ok=True)
+    inicio = time.time()
+    while True:
+        try:
+            fd = os.open(trava, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            break
+        except FileExistsError:
+            try:
+                if time.time() - trava.stat().st_mtime > LOCK_STALE:
+                    trava.unlink(missing_ok=True)
+                    continue
+            except OSError:
+                continue
+            if time.time() - inicio > LOCK_TIMEOUT:
+                raise TimeoutError(f"arquivo travado: {caminho.name}")
+            time.sleep(0.01)
     try:
-        SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = SESSIONS_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(_sessions), encoding="utf-8")
-        os.chmod(tmp, 0o600)
-        tmp.replace(SESSIONS_FILE)
+        os.close(fd)
+        yield
+    finally:
+        trava.unlink(missing_ok=True)
+
+
+def _save_sessions() -> None:
+    """Grava as sessões de forma atômica, com permissão 600. Chamar sob _lock.
+
+    Mescla com o arquivo antes de gravar: sessão nova de outro processo entra na memória; sessão que este
+    processo já conhecia e não está mais no arquivo sai da memória (foi encerrada por outro processo).
+    """
+    try:
+        with arquivo_travado(SESSIONS_FILE):
+            disco = _load_sessions()
+            for key, item in disco.items():
+                if key not in _known_sessions and key not in _sessions:
+                    _sessions[key] = item
+            for key in list(_known_sessions):
+                if key not in disco:
+                    _sessions.pop(key, None)
+            SESSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = SESSIONS_FILE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(_sessions), encoding="utf-8")
+            os.chmod(tmp, 0o600)
+            tmp.replace(SESSIONS_FILE)
+            _known_sessions.clear()
+            _known_sessions.update(_sessions)
     except OSError:
         # Sem escrita o login continua valendo em memória; só não sobrevive a reinício.
         pass
@@ -172,7 +227,12 @@ def user_from_token(token: Optional[str]) -> Optional[dict]:
     with _lock:
         item = _sessions.get(_key(token))
         if not item:
-            return None
+            # Sessão criada por outro processo (o Rust, em extinção do Python): lê o arquivo uma vez.
+            item = _load_sessions().get(_key(token))
+            if not item:
+                return None
+            _sessions[_key(token)] = item
+            _known_sessions.add(_key(token))
         username, expires = item
         if time.time() >= expires:
             _sessions.pop(_key(token), None)
@@ -296,26 +356,63 @@ def replace_first_admin(current_username: str, current: str, username: str, pass
         _save_sessions()
 
 
-def is_locked(ip: str) -> bool:
-    now = time.time()
+def _ler_falhas() -> dict:
+    if not FAILURES_FILE.exists():
+        return {}
+    try:
+        return json.loads(FAILURES_FILE.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return {}
+
+
+def _gravar_falhas(falhas: dict) -> None:
+    """Chamar só com arquivo_travado(FAILURES_FILE) já aberto por quem chama."""
+    FAILURES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = FAILURES_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(falhas, indent=2), encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    tmp.replace(FAILURES_FILE)
+
+
+_falhas_memoria: dict[str, list[float]] = {}  # reserva se o arquivo não puder ser gravado (ex.: sem permissão)
+
+
+def _edita_falhas(edita):
+    """Aplica edita(dict) às falhas, sob trava do arquivo. Se o arquivo não der, aplica à memória."""
     with _lock:
-        recent = [t for t in _failures.get(ip, []) if now - t < LOCK_WINDOW]
-        _failures[ip] = recent
-        return len(recent) >= LOCK_MAX_FAILURES
+        try:
+            with arquivo_travado(FAILURES_FILE):
+                falhas = _ler_falhas()
+                resultado = edita(falhas)
+                _gravar_falhas(falhas)
+                return resultado
+        except OSError:
+            return edita(_falhas_memoria)
+
+
+def _bloqueia(falhas: dict, ip: str, now: float) -> bool:
+    recent = [t for t in falhas.get(ip, []) if now - t < LOCK_WINDOW]
+    falhas[ip] = recent
+    return len(recent) >= LOCK_MAX_FAILURES
+
+
+def is_locked(ip: str) -> bool:
+    """Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela."""
+    now = time.time()
+    return _edita_falhas(lambda falhas: _bloqueia(falhas, ip, now))
 
 
 def register_failure(ip: str) -> None:
-    with _lock:
-        _failures.setdefault(ip, []).append(time.time())
+    _edita_falhas(lambda falhas: falhas.setdefault(ip, []).append(time.time()))
 
 
 def clear_failures(ip: str) -> None:
-    with _lock:
-        _failures.pop(ip, None)
+    _edita_falhas(lambda falhas: falhas.pop(ip, None))
 
 
 # Carrega as sessões salvas ao importar o módulo (sobrevive a reinícios do container).
 _sessions.update(_load_sessions())
+_known_sessions.update(_sessions)
 
 
 SUPPORTED_LANGUAGES = {"en": "English", "pt-BR": "Português (Brasil)", "es": "Español"}
@@ -467,7 +564,8 @@ def confirm_recovery(username: str, code: str, new_password: str) -> None:
 PENDING_TTL = 300  # segundos entre a senha certa e o código do app
 PENDING_MAX_ATTEMPTS = 5
 RECOVERY_CODES = 8
-_pending_login: dict[str, dict] = {}  # sha256(token) -> {"user", "expires", "attempts"}
+# Tokens de segundo fator pendentes ficam em PENDING_FILE, no mesmo formato que o Rust lê:
+# {sha256(token): {"user", "expires", "attempts"}}. Assim o limite e a validade valem entre processos.
 
 
 def totp_enabled(username: str) -> bool:
@@ -551,14 +649,51 @@ def check_second_factor(username: str, code: str) -> bool:
         return False
 
 
+def _ler_pendentes() -> dict:
+    if not PENDING_FILE.exists():
+        return {}
+    try:
+        return json.loads(PENDING_FILE.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return {}
+
+
+def _gravar_pendentes(pendentes: dict) -> None:
+    """Chamar só com arquivo_travado(PENDING_FILE) já aberto por quem chama."""
+    PENDING_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = PENDING_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(pendentes, indent=2), encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    tmp.replace(PENDING_FILE)
+
+
+_pendentes_memoria: dict[str, dict] = {}  # reserva se o arquivo não puder ser gravado
+
+
+def _edita_pendentes(edita):
+    """Aplica edita(dict) aos pendentes, sob trava do arquivo. Se o arquivo não der, aplica à memória."""
+    with _lock:
+        try:
+            with arquivo_travado(PENDING_FILE):
+                pendentes = _ler_pendentes()
+                resultado = edita(pendentes)
+                _gravar_pendentes(pendentes)
+                return resultado
+        except OSError:
+            return edita(_pendentes_memoria)
+
+
 def create_pending_login(username: str) -> str:
     """Token de uma etapa, enquanto a senha já foi aceita e falta o código do app."""
     token = secrets.token_urlsafe(32)
     now = time.time()
-    with _lock:
-        for key in [k for k, v in _pending_login.items() if v["expires"] <= now]:
-            _pending_login.pop(key, None)
-        _pending_login[_key(token)] = {"user": username, "expires": now + PENDING_TTL, "attempts": 0}
+
+    def grava(pendentes: dict) -> None:
+        for k in [k for k, v in pendentes.items() if v["expires"] <= now]:
+            pendentes.pop(k, None)
+        pendentes[_key(token)] = {"user": username, "expires": now + PENDING_TTL, "attempts": 0}
+
+    _edita_pendentes(grava)
     return token
 
 
@@ -566,16 +701,19 @@ def take_pending_login(token: Optional[str], code: str) -> Optional[str]:
     """Confere o código no token de uma etapa. Devolve o usuário se valer, e apaga o token."""
     if not token:
         return None
-    with _lock:
-        item = _pending_login.get(_key(token))
+
+    def confere(pendentes: dict) -> Optional[str]:
+        item = pendentes.get(_key(token))
         if not item or item["expires"] <= time.time():
-            _pending_login.pop(_key(token), None)
+            pendentes.pop(_key(token), None)
             return None
         username = item["user"]
         if check_second_factor(username, code):
-            _pending_login.pop(_key(token), None)
+            pendentes.pop(_key(token), None)
             return username
         item["attempts"] += 1
         if item["attempts"] >= PENDING_MAX_ATTEMPTS:
-            _pending_login.pop(_key(token), None)
+            pendentes.pop(_key(token), None)
         return None
+
+    return _edita_pendentes(confere)

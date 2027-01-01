@@ -2598,7 +2598,7 @@
     },
     "/.well-known/verticelab": {
       "get": {
-        "description": "**English:** Reads verticelab. Backend today: Python.\n\n**Português:** Lê verticelab. Backend hoje: Python.\n\nProva de que um domínio chega a este servidor: o Traefik entrega aqui este caminho, em qualquer domínio.",
+        "description": "**English:** Reads verticelab. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê verticelab. Backend hoje: Python (porte Rust aguardando paridade).\n\nProva de que um domínio chega a este servidor: o Traefik entrega aqui este caminho, em qualquer domínio.",
         "operationId": "address_check__well_known_verticelab_get",
         "responses": {
           "200": {
@@ -2614,7 +2614,7 @@
         "tags": [
           ".well-known"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/activity": {
@@ -3355,7 +3355,7 @@
     },
     "/api/app-backups/apps/{name}": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "detail_api_app_backups_apps__name__get",
         "parameters": [
           {
@@ -3403,7 +3403,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "put": {
         "description": "**English:** Replaces or updates apps. Backend today: Python.\n\n**Português:** Substitui ou atualiza apps. Backend hoje: Python.",
@@ -3585,7 +3585,7 @@
     },
     "/api/app-backups/apps/{name}/sizes": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
+        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
         "operationId": "sizes_api_app_backups_apps__name__sizes_get",
         "parameters": [
           {
@@ -3633,7 +3633,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/app-backups/connect": {
@@ -4254,7 +4254,7 @@
     },
     "/api/apps": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nApps conhecidos: pastas de stacks no repositório GitOps e containers rodando no Docker.\n\nNão inventa lista: se o repositório ainda não foi sincronizado, mostra só o que roda.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nApps conhecidos: pastas de stacks no repositório GitOps e containers rodando no Docker.\n\nNão inventa lista: se o repositório ainda não foi sincronizado, mostra só o que roda.",
         "operationId": "list_apps_api_apps_get",
         "responses": {
           "200": {
@@ -4281,7 +4281,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{app_id}/geoblock": {
@@ -4774,7 +4774,7 @@
     },
     "/api/apps/{name}/address": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nTesta o endereço do app no domínio. state: none, ok, wrong (com o motivo em message) ou unknown.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nTesta o endereço do app no domínio. state: none, ok, wrong (com o motivo em message) ou unknown.",
         "operationId": "app_public_address_api_apps__name__address_get",
         "parameters": [
           {
@@ -4822,12 +4822,12 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/compose": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nO docker-compose.yml publicado, antes de recriar o app. Só leitura.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nO docker-compose.yml publicado, antes de recriar o app. Só leitura.",
         "operationId": "app_compose_text_api_apps__name__compose_get",
         "parameters": [
           {
@@ -4875,12 +4875,12 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/diagnosis": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nPor que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nPor que o app não responde: só lê o Docker, a porta e o Traefik. Não muda nada.",
         "operationId": "app_diagnosis_view_api_apps__name__diagnosis_get",
         "parameters": [
           {
@@ -4928,12 +4928,12 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/diagnostico": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nPor que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nPor que o app parou: lê o fim do log do container e diz onde mexer. Não altera nada.",
         "operationId": "app_diagnosis_api_apps__name__diagnostico_get",
         "parameters": [
           {
@@ -4981,12 +4981,12 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/diff": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nO que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nO que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora.",
         "operationId": "app_diff_api_apps__name__diff_get",
         "parameters": [
           {
@@ -5055,7 +5055,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/drift/save": {
@@ -5240,7 +5240,7 @@
     },
     "/api/apps/{name}/options": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.\n\nOpções do app já publicado, para a Loja abrir o formulário como ele está hoje.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nOpções do app já publicado, para a Loja abrir o formulário como ele está hoje.",
         "operationId": "app_install_options_api_apps__name__options_get",
         "parameters": [
           {
@@ -5288,7 +5288,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/redeploy": {
@@ -5358,7 +5358,7 @@
     },
     "/api/apps/{name}/usage": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "app_usage_api_apps__name__usage_get",
         "parameters": [
           {
@@ -5406,12 +5406,12 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/versions": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python.\n\n**Português:** Lê apps. Backend hoje: Python.",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "app_versions_api_apps__name__versions_get",
         "parameters": [
           {
@@ -5459,7 +5459,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/apps/{name}/versions/{sha}/apply": {
@@ -5726,7 +5726,7 @@
     },
     "/api/auth/me": {
       "get": {
-        "description": "**English:** Reads authentication. Backend today: Python.\n\n**Português:** Lê autenticação. Backend hoje: Python.",
+        "description": "**English:** Reads authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_me_api_auth_me_get",
         "responses": {
           "200": {
@@ -5753,7 +5753,7 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/password": {
@@ -6082,7 +6082,7 @@
     },
     "/api/backups": {
       "get": {
-        "description": "**English:** Reads backups. Backend today: Python.\n\n**Português:** Lê cópias de segurança. Backend hoje: Python.",
+        "description": "**English:** Reads backups. Backend today: Rust (parity proven).\n\n**Português:** Lê cópias de segurança. Backend hoje: Rust (paridade provada).",
         "operationId": "list_backups_api_backups_get",
         "responses": {
           "200": {
@@ -6109,7 +6109,7 @@
         "tags": [
           "backups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       },
       "post": {
         "description": "**English:** Creates or runs backups. Backend today: Python.\n\n**Português:** Cria ou executa cópias de segurança. Backend hoje: Python.",
@@ -6415,7 +6415,7 @@
     },
     "/api/cloudflare": {
       "get": {
-        "description": "**English:** Reads Cloudflare. Backend today: Python.\n\n**Português:** Lê Cloudflare. Backend hoje: Python.\n\navailable: há túnel neste servidor. token: há um token da API guardado (o valor nunca sai daqui).",
+        "description": "**English:** Reads Cloudflare. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Cloudflare. Backend hoje: Python (porte Rust aguardando paridade).\n\navailable: há túnel neste servidor. token: há um token da API guardado (o valor nunca sai daqui).",
         "operationId": "status_api_cloudflare_get",
         "responses": {
           "200": {
@@ -6442,7 +6442,7 @@
         "tags": [
           "cloudflare"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/cloudflare/address": {
@@ -7655,7 +7655,7 @@
     },
     "/api/files": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_list_api_files_get",
         "parameters": [
           {
@@ -7703,12 +7703,12 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/content": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_read_api_files_content_get",
         "parameters": [
           {
@@ -7756,7 +7756,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       },
       "put": {
         "description": "**English:** Replaces or updates files. Backend today: Python.\n\n**Português:** Substitui ou atualiza arquivos. Backend hoje: Python.",
@@ -8104,7 +8104,7 @@
     },
     "/api/files/download": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
+        "description": "**English:** Reads files. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê arquivos. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "files_download_api_files_download_get",
         "parameters": [
           {
@@ -8152,12 +8152,12 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/files/duplicates": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_duplicates_api_files_duplicates_get",
         "parameters": [
           {
@@ -8205,7 +8205,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/hash": {
@@ -8263,7 +8263,7 @@
     },
     "/api/files/image": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_image_api_files_image_get",
         "parameters": [
           {
@@ -8311,7 +8311,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/rename": {
@@ -8636,7 +8636,7 @@
     },
     "/api/files/size": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python.\n\n**Português:** Lê arquivos. Backend hoje: Python.",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_size_api_files_size_get",
         "parameters": [
           {
@@ -8684,7 +8684,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/units": {
@@ -9097,7 +9097,7 @@
     },
     "/api/host/arquivos-orfaos": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_orphan_files_api_host_arquivos_orfaos_get",
         "responses": {
           "200": {
@@ -9124,12 +9124,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/certificados-portas": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "host_certs_ports_api_host_certificados_portas_get",
         "responses": {
           "200": {
@@ -9156,12 +9156,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/cleanup": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_cleanup_preview_api_host_cleanup_get",
         "responses": {
           "200": {
@@ -9188,7 +9188,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/cleanup/run": {
@@ -9245,7 +9245,7 @@
     },
     "/api/host/conferencias": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "host_checks_api_host_conferencias_get",
         "responses": {
           "200": {
@@ -9272,7 +9272,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/disk-usage": {
@@ -9392,7 +9392,7 @@
     },
     "/api/host/docker": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "host_docker_usage_api_host_docker_get",
         "responses": {
           "200": {
@@ -9419,7 +9419,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/docker/clean": {
@@ -9528,7 +9528,7 @@
     },
     "/api/host/logs": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "host_logs_api_host_logs_get",
         "parameters": [
           {
@@ -9587,12 +9587,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/logs-tamanho": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_logs_size_api_host_logs_tamanho_get",
         "responses": {
           "200": {
@@ -9619,12 +9619,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/networks": {
       "get": {
-        "description": "**English:** Reads networks. Backend today: Python.\n\n**Português:** Lê redes. Backend hoje: Python.\n\nRedes Docker deste servidor, para escolher a rede do app. A proxy é a do Traefik e vem como padrão.",
+        "description": "**English:** Reads networks. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê redes. Backend hoje: Python (porte Rust aguardando paridade).\n\nRedes Docker deste servidor, para escolher a rede do app. A proxy é a do Traefik e vem como padrão.",
         "operationId": "list_networks_api_host_networks_get",
         "responses": {
           "200": {
@@ -9651,7 +9651,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/host/orphans/delete": {
@@ -9908,7 +9908,7 @@
     },
     "/api/host/services": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_services_api_host_services_get",
         "responses": {
           "200": {
@@ -9935,7 +9935,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/services/restart": {
@@ -9992,7 +9992,7 @@
     },
     "/api/host/storage": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_storage_view_api_host_storage_get",
         "responses": {
           "200": {
@@ -10019,7 +10019,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/timezone": {
@@ -10076,7 +10076,7 @@
     },
     "/api/host/tuning": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python.\n\n**Português:** Lê servidor. Backend hoje: Python.",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_tuning_api_host_tuning_get",
         "responses": {
           "200": {
@@ -10103,7 +10103,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/tuning/apply": {
@@ -10598,6 +10598,348 @@
         "x-verticelab-backend": "liberadas"
       }
     },
+    "/api/hosts": {
+      "get": {
+        "description": "**English:** Reads hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Lê hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nLists Komodo hosts with status, apps, containers and Periphery agent version/health, plus the host-count license and the versioned GitOps file state. Missing readings stay empty. Admin only. / Lista os hosts do Komodo com estado, apps, contêineres e versão/saúde do agente Periphery, mais a licença por quantidade de hosts e o estado do arquivo GitOps versionado. Leitura ausente fica vazia. Só administrador.",
+        "responses": {
+          "200": {
+            "description": "Hosts, license and GitOps state / Hosts, licença e estado GitOps"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Hosts, agent and license / Hosts, agente e licença",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      },
+      "post": {
+        "description": "**English:** Creates or runs hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nRegisters a remote Periphery agent by name and tailnet address only (100.64.0.0/10, fd7a:115c:a1e0::/48 or *.ts.net), after preview and confirmation, and versions the host count in verticelab/hosts.json without secrets. Blocked with code license_limit when the plan limit is reached; existing hosts keep working. Admin only. / Cadastra um agente Periphery remoto só com nome e endereço da tailnet (100.64.0.0/10, fd7a:115c:a1e0::/48 ou *.ts.net), após prévia e confirmação, e versiona a quantidade de hosts em verticelab/hosts.json sem segredos. Bloqueado com código license_limit ao atingir o limite do plano; hosts atuais continuam funcionando. Só administrador.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "tailnet_address": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "tailnet_address",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Registered host / Host cadastrado"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "License limit reached / Limite da licença atingido"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Register tailnet host / Cadastrar host da tailnet",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/license": {
+      "put": {
+        "description": "**English:** Replaces or updates hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nSaves plan and limits to the versioned GitOps file after preview and confirmation. Hosts above the new limit keep working; only new registrations are blocked. Admin only. / Salva plano e limites no arquivo GitOps versionado após prévia e confirmação. Hosts acima do novo limite continuam funcionando; só cadastros novos ficam bloqueados. Só administrador.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "free_limit": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "paid_limit": {
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "plan": {
+                    "enum": [
+                      "free",
+                      "paid"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "plan",
+                  "free_limit",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved license / Licença salva"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Save host license / Salvar licença de hosts",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/license/plan": {
+      "post": {
+        "description": "**English:** Creates or runs hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nReturns the license verdict for the current host count and the GitOps diff for the new plan/limits. Free up to free_limit (default 3); paid above it, with configurable paid_limit (null means unlimited). Writes nothing. Admin only. / Devolve o veredito da licença para a quantidade atual de hosts e o diff GitOps do novo plano/limites. Gratuito até free_limit (padrão 3); pago acima, com paid_limit configurável (null é sem limite). Não grava nada. Só administrador.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "free_limit": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "paid_limit": {
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "plan": {
+                    "enum": [
+                      "free",
+                      "paid"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "plan",
+                  "free_limit"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "License verdict and diff / Veredito da licença e diff"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Preview host license / Prévia da licença de hosts",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/plan": {
+      "post": {
+        "description": "**English:** Creates or runs hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nValidates the tailnet address, checks the license and returns the GitOps file diff before registering. Writes nothing. Admin only. / Valida o endereço da tailnet, confere a licença e devolve o diff do arquivo GitOps antes do cadastro. Não grava nada. Só administrador.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "tailnet_address": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "tailnet_address"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "License verdict and diff / Veredito da licença e diff"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Preview host registration / Prévia do cadastro de host",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/{id}": {
+      "delete": {
+        "description": "**English:** Removes hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Remove hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nRemoves a remote host from Komodo and from the versioned file. Refuses the panel host and hosts that still have apps. Containers and folders on that host are not touched. Admin only. / Remove um host remoto do Komodo e do arquivo versionado. Recusa o host principal e hosts que ainda têm apps. Contêineres e pastas daquele host não são tocados. Só administrador.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed / Removido"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Remove host / Remover host",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/hosts/{id}/agent/update": {
+      "post": {
+        "description": "**English:** Creates or runs hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nUpdates only the Periphery agent container on a tailnet host to the Komodo Core version, through a fixed SSH command on the tailnet after panel-password confirmation. Health is checked on that host and it rolls back automatically to the previous version on failure; the result is recorded. Admin only. / Atualiza só o contêiner do agente Periphery num host da tailnet para a versão do Komodo Core, por comando SSH fixo na tailnet após confirmar a senha do painel. A saúde é conferida naquele host e ele volta sozinho para a versão anterior se falhar; o resultado fica registrado. Só administrador.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password",
+                  "confirm"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Update result / Resultado da atualização"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Update Periphery agent / Atualizar agente Periphery",
+        "tags": [
+          "hosts"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
     "/api/import/apply": {
       "post": {
         "description": "**English:** Creates or runs apply. Backend today: Python.\n\n**Português:** Cria ou executa apply. Backend hoje: Python.\n\nPublica os apps escolhidos pelo mesmo caminho da Loja. Os dados devem estar copiados antes (copy_script).",
@@ -10920,7 +11262,7 @@
     },
     "/api/komodo/stacks": {
       "get": {
-        "description": "**English:** Reads Komodo. Backend today: Python.\n\n**Português:** Lê Komodo. Backend hoje: Python.",
+        "description": "**English:** Reads Komodo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Komodo. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_komodo_stacks_api_komodo_stacks_get",
         "responses": {
           "200": {
@@ -10947,7 +11289,7 @@
         "tags": [
           "komodo"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/komodo/stacks/{name}/deploy": {
@@ -11005,7 +11347,7 @@
     },
     "/api/komodo/status": {
       "get": {
-        "description": "**English:** Reads Komodo. Backend today: Python.\n\n**Português:** Lê Komodo. Backend hoje: Python.",
+        "description": "**English:** Reads Komodo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Komodo. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_komodo_status_api_komodo_status_get",
         "responses": {
           "200": {
@@ -11032,7 +11374,7 @@
         "tags": [
           "komodo"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/metrics": {
@@ -11821,7 +12163,7 @@
     },
     "/api/servidores": {
       "get": {
-        "description": "**English:** Reads servidores. Backend today: Python.\n\n**Português:** Lê servidores. Backend hoje: Python.",
+        "description": "**English:** Reads servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidores. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "list_servers_route_api_servidores_get",
         "responses": {
           "200": {
@@ -11848,10 +12190,10 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
-        "description": "**English:** Creates or runs servidores. Backend today: Python.\n\n**Português:** Cria ou executa servidores. Backend hoje: Python.",
+        "description": "**English:** Creates or runs servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidores. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "add_server_route_api_servidores_post",
         "requestBody": {
           "content": {
@@ -11898,12 +12240,12 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/servidores/containers": {
       "get": {
-        "description": "**English:** Reads containers. Backend today: Python.\n\n**Português:** Lê contêineres. Backend hoje: Python.",
+        "description": "**English:** Reads containers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê contêineres. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "remote_containers_route_api_servidores_containers_get",
         "responses": {
           "200": {
@@ -11930,12 +12272,12 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/servidores/resumo": {
       "get": {
-        "description": "**English:** Reads resumo. Backend today: Python.\n\n**Português:** Lê resumo. Backend hoje: Python.",
+        "description": "**English:** Reads resumo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê resumo. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "servers_overview_route_api_servidores_resumo_get",
         "responses": {
           "200": {
@@ -11962,12 +12304,12 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/servidores/{server_ref}": {
       "delete": {
-        "description": "**English:** Removes servidores. Backend today: Python.\n\n**Português:** Remove servidores. Backend hoje: Python.",
+        "description": "**English:** Removes servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove servidores. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "remove_server_route_api_servidores__server_ref__delete",
         "parameters": [
           {
@@ -12015,7 +12357,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/settings/network": {
@@ -12052,7 +12394,7 @@
     },
     "/api/setup/access": {
       "get": {
-        "description": "**English:** Reads first-run setup. Backend today: Python.\n\n**Português:** Lê instalação inicial. Backend hoje: Python.\n\nEndereços de acesso local e público para a configuração salva.",
+        "description": "**English:** Reads first-run setup. Backend today: Rust (parity proven).\n\n**Português:** Lê instalação inicial. Backend hoje: Rust (paridade provada).\n\nEndereços de acesso local e público para a configuração salva.",
         "operationId": "setup_access_api_setup_access_get",
         "responses": {
           "200": {
@@ -12079,7 +12421,7 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/setup/account": {
@@ -12304,7 +12646,7 @@
     },
     "/api/setup/public-address": {
       "get": {
-        "description": "**English:** Reads first-run setup. Backend today: Python.\n\n**Português:** Lê instalação inicial. Backend hoje: Python.\n\nEndereço do painel no domínio e se ele já abre. Sem login: a tela de entrada pelo IP também usa.",
+        "description": "**English:** Reads first-run setup. Backend today: Rust (parity proven).\n\n**Português:** Lê instalação inicial. Backend hoje: Rust (paridade provada).\n\nEndereço do painel no domínio e se ele já abre. Sem login: a tela de entrada pelo IP também usa.",
         "operationId": "setup_public_address_api_setup_public_address_get",
         "responses": {
           "200": {
@@ -12331,7 +12673,7 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/setup/reset": {
@@ -12388,7 +12730,7 @@
     },
     "/api/setup/status": {
       "get": {
-        "description": "**English:** Reads first-run setup. Backend today: Python.\n\n**Português:** Lê instalação inicial. Backend hoje: Python.",
+        "description": "**English:** Reads first-run setup. Backend today: Rust (parity proven).\n\n**Português:** Lê instalação inicial. Backend hoje: Rust (paridade provada).",
         "operationId": "setup_status_api_setup_status_get",
         "responses": {
           "200": {
@@ -12415,12 +12757,12 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/setup/tunnel": {
       "get": {
-        "description": "**English:** Reads first-run setup. Backend today: Python.\n\n**Português:** Lê instalação inicial. Backend hoje: Python.\n\nEstado da conexão com a Cloudflare. O token não é devolvido.",
+        "description": "**English:** Reads first-run setup. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê instalação inicial. Backend hoje: Python (porte Rust aguardando paridade).\n\nEstado da conexão com a Cloudflare. O token não é devolvido.",
         "operationId": "setup_tunnel_api_setup_tunnel_get",
         "responses": {
           "200": {
@@ -12447,7 +12789,7 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
         "description": "**English:** Creates or runs first-run setup. Backend today: Python.\n\n**Português:** Cria ou executa instalação inicial. Backend hoje: Python.\n\nLiga o túnel com o token salvo. A Cloudflare só segue na tela dela depois desta conexão.",
@@ -12681,7 +13023,7 @@
     },
     "/api/tailscale/hosts": {
       "get": {
-        "description": "**English:** Reads Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Lê terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nLists peers reported by the local Tailscale daemon and the panel SSH key status. Admin only. / Lista os peers informados pelo daemon local do Tailscale e a situação da chave SSH do painel. Só administrador.",
+        "description": "**English:** Reads hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Lê hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nLists peers reported by the local Tailscale daemon and the panel SSH key status. Admin only. / Lista os peers informados pelo daemon local do Tailscale e a situação da chave SSH do painel. Só administrador.",
         "responses": {
           "200": {
             "description": "Tailnet hosts and key status / Hosts da tailnet e situação da chave"
@@ -12707,7 +13049,7 @@
     },
     "/api/tailscale/hosts/{id}/ssh": {
       "put": {
-        "description": "**English:** Replaces or updates Tailscale host terminal. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza terminal de hosts Tailscale. Backend hoje: Rust (paridade provada).\n\nSets the SSH user and port for a current tailnet peer. The destination address always comes from Tailscale status. / Define usuário e porta SSH de um peer atual da tailnet. O endereço de destino sempre vem do estado do Tailscale.",
+        "description": "**English:** Replaces or updates hosts and host license. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza hosts e licença de hosts. Backend hoje: Rust (paridade provada).\n\nSets the SSH user and port for a current tailnet peer. The destination address always comes from Tailscale status. / Define usuário e porta SSH de um peer atual da tailnet. O endereço de destino sempre vem do estado do Tailscale.",
         "parameters": [
           {
             "in": "path",
@@ -13148,7 +13490,7 @@
     },
     "/api/wallpapers": {
       "get": {
-        "description": "**English:** Reads wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Lê papéis de parede. Backend hoje: Rust (paridade provada).",
         "operationId": "wallpapers_list_api_wallpapers_get",
         "responses": {
           "200": {
@@ -13175,10 +13517,10 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).\n\nRecebe a imagem no corpo da requisição e para de ler assim que passa do limite.",
+        "description": "**English:** Creates or runs wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa papéis de parede. Backend hoje: Rust (paridade provada).\n\nRecebe a imagem no corpo da requisição e para de ler assim que passa do limite.",
         "operationId": "wallpapers_upload_api_wallpapers_post",
         "parameters": [
           {
@@ -13228,12 +13570,12 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/wallpapers/{key}": {
       "delete": {
-        "description": "**English:** Removes wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Removes wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Remove papéis de parede. Backend hoje: Rust (paridade provada).",
         "operationId": "wallpapers_delete_api_wallpapers__key__delete",
         "parameters": [
           {
@@ -13281,10 +13623,10 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "get": {
-        "description": "**English:** Reads wallpapers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê papéis de parede. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads wallpapers. Backend today: Rust (parity proven).\n\n**Português:** Lê papéis de parede. Backend hoje: Rust (paridade provada).",
         "operationId": "wallpapers_file_api_wallpapers__key__get",
         "parameters": [
           {
@@ -13332,7 +13674,7 @@
         "tags": [
           "wallpapers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/weather": {
@@ -13421,7 +13763,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs widgets. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_create_api_widgets_post",
         "requestBody": {
           "content": {
@@ -13468,12 +13810,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/order": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_order_api_widgets_order_put",
         "requestBody": {
           "content": {
@@ -13520,7 +13862,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/places": {
@@ -13579,7 +13921,7 @@
     },
     "/api/widgets/{widget_id}": {
       "delete": {
-        "description": "**English:** Removes widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Removes widgets. Backend today: Rust (parity proven).\n\n**Português:** Remove widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_delete_api_widgets__widget_id__delete",
         "parameters": [
           {
@@ -13627,7 +13969,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/calendar": {
@@ -13791,7 +14133,7 @@
     },
     "/api/widgets/{widget_id}/height": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).\n\nAltura do widget no Início, em px; 0 volta a automática. O conteúdo rola quando passa dela.",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).\n\nAltura do widget no Início, em px; 0 volta a automática. O conteúdo rola quando passa dela.",
         "operationId": "widgets_height_api_widgets__widget_id__height_put",
         "parameters": [
           {
@@ -13849,7 +14191,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/minecraft": {
@@ -13907,7 +14249,7 @@
     },
     "/api/widgets/{widget_id}/note": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_note_api_widgets__widget_id__note_put",
         "parameters": [
           {
@@ -13965,12 +14307,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/place": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_place_api_widgets__widget_id__place_put",
         "parameters": [
           {
@@ -14028,7 +14370,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/rates": {
@@ -14086,7 +14428,7 @@
     },
     "/api/widgets/{widget_id}/span": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).\n\nLargura do widget no Início: 1 (normal) ou 2 (linha inteira).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).\n\nLargura do widget no Início: 1 (normal) ou 2 (linha inteira).",
         "operationId": "widgets_span_api_widgets__widget_id__span_put",
         "parameters": [
           {
@@ -14144,12 +14486,12 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/tasks": {
       "put": {
-        "description": "**English:** Replaces or updates widgets. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates widgets. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza widgets. Backend hoje: Rust (paridade provada).",
         "operationId": "widgets_tasks_api_widgets__widget_id__tasks_put",
         "parameters": [
           {
@@ -14207,7 +14549,7 @@
         "tags": [
           "widgets"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/widgets/{widget_id}/trello": {
@@ -14424,7 +14766,7 @@
     },
     "/dav/{name}": {
       "get": {
-        "description": "**English:** Reads WebDAV drive. Backend today: Python.\n\n**Português:** Lê disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Reads WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14471,10 +14813,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "head": {
-        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python.\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14521,10 +14863,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "options": {
-        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python.\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14571,10 +14913,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "propfind": {
-        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python.\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14621,12 +14963,12 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/dav/{name}/{rest}": {
       "delete": {
-        "description": "**English:** Removes WebDAV drive. Backend today: Python.\n\n**Português:** Remove disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Removes WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14672,10 +15014,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "get": {
-        "description": "**English:** Reads WebDAV drive. Backend today: Python.\n\n**Português:** Lê disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Reads WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14721,10 +15063,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "head": {
-        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python.\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14770,10 +15112,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "mkcol": {
-        "description": "**English:** Creates a folder in WebDAV drive. Backend today: Python.\n\n**Português:** Cria uma pasta em disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Creates a folder in WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria uma pasta em disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14819,10 +15161,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "options": {
-        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python.\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14868,10 +15210,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "propfind": {
-        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python.\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14917,10 +15259,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "put": {
-        "description": "**English:** Replaces or updates WebDAV drive. Backend today: Python.\n\n**Português:** Substitui ou atualiza disco WebDAV. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -14966,7 +15308,7 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/legado": {
@@ -15137,6 +15479,10 @@
     {
       "description": "host / servidor",
       "name": "host"
+    },
+    {
+      "description": "hosts and host license / hosts e licença de hosts",
+      "name": "hosts"
     },
     {
       "description": "import / import",

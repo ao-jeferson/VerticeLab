@@ -22,8 +22,59 @@ pub const MIN_PASSWORD_LEN: usize = 8;
 const DEFAULT_USER: &str = "jef";
 const LOCK_WINDOW: Duration = Duration::from_secs(300);
 const LOCK_MAX_FAILURES: usize = 5;
+const PENDING_MAX_ATTEMPTS: u64 = 5;
+/// Mesmos prazos de arquivo_travado em app/auth.py.
+const LOCK_TIMEOUT: Duration = Duration::from_secs(5);
+const LOCK_STALE: Duration = Duration::from_secs(30);
+
+/// Trava entre processos: cria `<arquivo>.lock` em exclusivo, igual a arquivo_travado do Python.
+/// Trava velha (processo morto) é removida; quem não consegue em LOCK_TIMEOUT recebe erro.
+struct Trava(PathBuf);
+
+impl Trava {
+    fn pega(caminho: &Path) -> Result<Trava, String> {
+        let nome = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let trava = caminho.with_file_name(format!("{nome}.lock"));
+        if let Some(dir) = caminho.parent() {
+            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+        let inicio = Instant::now();
+        loop {
+            match fs::OpenOptions::new().write(true).create_new(true).open(&trava) {
+                Ok(_) => return Ok(Trava(trava)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    let idade = fs::metadata(&trava).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+                    if idade.is_some_and(|i| i > LOCK_STALE) {
+                        let _ = fs::remove_file(&trava);
+                        continue;
+                    }
+                    if inicio.elapsed() > LOCK_TIMEOUT {
+                        return Err(format!("arquivo travado: {nome}"));
+                    }
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+    }
+}
+
+impl Drop for Trava {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
 
 /// Mesmo padrão de app/auth.py: sem papel gravado, vale administrador.
+/// Caminho de um arquivo compartilhado: variável de ambiente, ou o nome ao lado do auth.json (como no Python).
+fn arquivo_ao_lado(auth_json: &Path, variavel: &str, nome: &str) -> PathBuf {
+    std::env::var(variavel)
+        .ok()
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| auth_json.with_file_name(nome))
+}
+
 fn default_role() -> String {
     "admin".into()
 }
@@ -43,6 +94,12 @@ struct UserRecord {
     /// quando o VerticeLab ainda tem a senha em texto. Sem ela, o Authelia não reconhece a conta.
     #[serde(default)]
     authelia_hash: Option<String>,
+    /// Idioma da conta (en, pt-BR, es). Sem ele, uma regravação pelo Rust apagaria o idioma escolhido.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    language: Option<String>,
+    /// Segundo fator (TOTP) gravado pelo Python. O Rust só lê se existe; guarda para não apagar numa regravação.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    totp: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -63,7 +120,13 @@ pub struct SessionUser {
 pub struct Auth {
     path: PathBuf,
     sessions_path: PathBuf,
-    failures: Mutex<HashMap<IpAddr, Vec<Instant>>>,
+    /// Falhas de login por IP, no arquivo compartilhado com o Python (falhas_login.json).
+    falhas: PathBuf,
+    /// Tokens de segundo fator pendentes, no arquivo compartilhado (login_pendente.json).
+    pendente: PathBuf,
+    /// Reservas em memória, usadas se o arquivo não puder ser gravado (como no Python).
+    falhas_mem: Mutex<serde_json::Value>,
+    pendente_mem: Mutex<serde_json::Value>,
     write_lock: Mutex<()>,
 }
 
@@ -142,14 +205,53 @@ pub fn authelia_scrypt_hash(password: &str) -> String {
     format!("$scrypt$ln={},r={},p={}${}${}", log_n, r, p, B64_RAW.encode(salt), B64_RAW.encode(digest))
 }
 
+/// Aplica `edita` ao arquivo sob trava; se o arquivo não der (sem permissão, trava presa), aplica à reserva em memória.
+fn edita_com_reserva(caminho: &Path, reserva: &Mutex<serde_json::Value>, edita: impl Fn(&mut serde_json::Value)) {
+    if edita_json(caminho, serde_json::json!({}), |raiz| edita(raiz)).is_err() {
+        edita(&mut reserva.lock().unwrap());
+    }
+}
+
+/// Edição de um JSON em disco: trava entre processos, leitura (ou `padrao`), edição e gravação atômica 600.
+fn edita_json(caminho: &Path, padrao: serde_json::Value, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
+    let _trava = Trava::pega(caminho)?;
+    let mut raiz: serde_json::Value = fs::read_to_string(caminho)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or(padrao);
+    edita(&mut raiz);
+    if let Some(dir) = caminho.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = caminho.with_extension("tmp");
+    let json = serde_json::to_string_pretty(&raiz).map_err(|e| e.to_string())?;
+    fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600));
+    }
+    fs::rename(&tmp, caminho).map_err(|e| e.to_string())
+}
+
 impl Auth {
     pub fn new(path: PathBuf, sessions_path: PathBuf) -> Self {
+        let falhas = arquivo_ao_lado(&path, "VERTICELAB_FAILURES_FILE", "falhas_login.json");
+        let pendente = arquivo_ao_lado(&path, "VERTICELAB_PENDING_FILE", "login_pendente.json");
         Self {
             path,
             sessions_path,
-            failures: Mutex::new(HashMap::new()),
+            falhas,
+            pendente,
+            falhas_mem: Mutex::new(serde_json::json!({})),
+            pendente_mem: Mutex::new(serde_json::json!({})),
             write_lock: Mutex::new(()),
         }
+    }
+
+    /// [setup] Primeiro uso: o usuário padrão ainda deve trocar a senha. Só leitura; igual a is_first_run do Python.
+    pub fn primeiro_uso(&self) -> bool {
+        self.read_store().users.get(DEFAULT_USER).is_some_and(|u| u.must_change_password)
     }
 
     fn read_store(&self) -> Store {
@@ -194,6 +296,8 @@ impl Auth {
                 created_at: now_secs(),
                 password_changed_at: None,
                 authelia_hash: None,
+                language: None,
+                totp: None,
             },
         );
         self.write_store(&Store { users })
@@ -213,12 +317,53 @@ impl Auth {
     }
 
     fn store_authelia_hash(&self, username: &str, password: &str) {
+        let hash = authelia_scrypt_hash(password);
+        // Edita só o campo deste usuário, no JSON inteiro: campos que o Python gravou (totp_pending etc.) ficam.
+        let _ = self.edita_store(|raiz| {
+            let usuario = raiz.get_mut("users").and_then(|u| u.get_mut(username)).and_then(|u| u.as_object_mut());
+            if let Some(usuario) = usuario {
+                usuario.insert("authelia_hash".into(), serde_json::Value::String(hash));
+            }
+        });
+    }
+
+    /// Lê o auth.json como JSON puro, aplica a edição e regrava de forma atômica, sob trava entre processos.
+    /// Não passa por UserRecord: nenhum campo desconhecido se perde.
+    fn edita_store(&self, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
         let _g = self.write_lock.lock().unwrap();
-        let mut store = self.read_store();
-        if let Some(user) = store.users.get_mut(username) {
-            user.authelia_hash = Some(authelia_scrypt_hash(password));
-            let _ = self.write_store(&store);
-        }
+        edita_json(&self.path, serde_json::json!({ "users": {} }), edita)
+    }
+
+    /// Consome um token de segundo fator pendente, no formato compartilhado com o Python (login_pendente.json).
+    /// `valida` recebe o usuário e diz se o código bate. Igual a take_pending_login do Python: token
+    /// expirado ou desconhecido não serve; acerto apaga o token; erro soma uma tentativa e a quinta apaga.
+    #[allow(dead_code)] // ainda sem rota de login no Rust; a prova vem dos testes
+    pub fn pendente_consome(&self, token: &str, agora: f64, valida: impl Fn(&str) -> bool) -> Option<String> {
+        let chave = session_key(token);
+        let devolvido = std::cell::RefCell::new(None);
+        let _g = self.write_lock.lock().unwrap();
+        edita_com_reserva(&self.pendente, &self.pendente_mem, |raiz| {
+            let Some(mapa) = raiz.as_object_mut() else { return };
+            let Some(item) = mapa.get(&chave).cloned() else { return };
+            let usuario = item["user"].as_str().unwrap_or_default().to_string();
+            let expira = item["expires"].as_f64().unwrap_or(0.0);
+            if expira <= agora {
+                mapa.remove(&chave);
+                return;
+            }
+            if valida(&usuario) {
+                mapa.remove(&chave);
+                *devolvido.borrow_mut() = Some(usuario);
+                return;
+            }
+            let tentativas = item["attempts"].as_u64().unwrap_or(0) + 1;
+            if tentativas >= PENDING_MAX_ATTEMPTS {
+                mapa.remove(&chave);
+            } else {
+                mapa.insert(chave.clone(), serde_json::json!({ "user": usuario, "expires": expira, "attempts": tentativas }));
+            }
+        });
+        devolvido.into_inner()
     }
 
     /// Sessão compartilhada com o Python: o Rust só lê o arquivo de sessões (o Python é o único que grava).
@@ -232,6 +377,19 @@ impl Auth {
             is_admin: rec.role == "admin",
             token: token.to_string(),
         })
+    }
+
+    /// Papel e idioma da conta, com os mesmos padrões de app/auth.py (papel admin, idioma pt-BR de conta antiga).
+    pub fn perfil(&self, username: &str) -> Option<(String, String)> {
+        let store = self.read_store();
+        let rec = store.users.get(username)?;
+        Some((rec.role.clone(), rec.language.clone().unwrap_or_else(|| "pt-BR".to_string())))
+    }
+
+    /// Segundo fator ativo na conta (como totp_enabled no Python).
+    pub fn totp_ativo(&self, username: &str) -> Option<bool> {
+        let store = self.read_store();
+        Some(store.users.get(username)?.totp.is_some())
     }
 
     pub fn authelia_users(&self) -> Vec<(String, String, bool)> {
@@ -248,23 +406,52 @@ impl Auth {
     }
 
     pub fn is_locked(&self, ip: IpAddr) -> bool {
-        let mut failures = self.failures.lock().unwrap();
-        let now = Instant::now();
-        let recent: Vec<Instant> = failures
-            .get(&ip)
-            .map(|v| v.iter().copied().filter(|t| now.duration_since(*t) < LOCK_WINDOW).collect())
-            .unwrap_or_default();
-        let locked = recent.len() >= LOCK_MAX_FAILURES;
-        failures.insert(ip, recent);
-        locked
+        self.bloqueado_em(ip, epoch_now())
     }
 
     pub fn register_failure(&self, ip: IpAddr) {
-        self.failures.lock().unwrap().entry(ip).or_default().push(Instant::now());
+        self.registra_em(ip, epoch_now());
     }
 
     pub fn clear_failures(&self, ip: IpAddr) {
-        self.failures.lock().unwrap().remove(&ip);
+        let _g = self.write_lock.lock().unwrap();
+        let chave = ip.to_string();
+        edita_com_reserva(&self.falhas, &self.falhas_mem, |raiz| {
+            if let Some(mapa) = raiz.as_object_mut() {
+                mapa.remove(&chave);
+            }
+        });
+    }
+
+    /// Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela (mesma regra de _bloqueia no Python).
+    fn bloqueado_em(&self, ip: IpAddr, agora: f64) -> bool {
+        let _g = self.write_lock.lock().unwrap();
+        let chave = ip.to_string();
+        let janela = LOCK_WINDOW.as_secs_f64();
+        let bloqueado = std::cell::Cell::new(false);
+        edita_com_reserva(&self.falhas, &self.falhas_mem, |raiz| {
+            let Some(mapa) = raiz.as_object_mut() else { return };
+            let recentes: Vec<f64> = mapa
+                .get(&chave)
+                .and_then(|v| v.as_array())
+                .map(|v| v.iter().filter_map(|t| t.as_f64()).filter(|t| agora - t < janela).collect())
+                .unwrap_or_default();
+            bloqueado.set(recentes.len() >= LOCK_MAX_FAILURES);
+            mapa.insert(chave.clone(), serde_json::json!(recentes));
+        });
+        bloqueado.get()
+    }
+
+    fn registra_em(&self, ip: IpAddr, agora: f64) {
+        let _g = self.write_lock.lock().unwrap();
+        let chave = ip.to_string();
+        edita_com_reserva(&self.falhas, &self.falhas_mem, |raiz| {
+            let Some(mapa) = raiz.as_object_mut() else { return };
+            let entrada = mapa.entry(chave.clone()).or_insert_with(|| serde_json::json!([]));
+            if let Some(lista) = entrada.as_array_mut() {
+                lista.push(serde_json::json!(agora));
+            }
+        });
     }
 }
 
@@ -387,6 +574,179 @@ mod sso_tests {
         assert_eq!(session_username(&path, "token-expirado"), None);
         assert_eq!(session_username(&path, "outro"), None);
         assert_eq!(session_username(&path, ""), None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod edicao_preserva_json {
+    use super::*;
+
+    fn pasta_temporaria(nome: &str) -> PathBuf {
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("vl-auth-{nome}-{nanos}"));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// Registro com campos que o Rust não conhece (gravados pelo Python): precisam sobreviver à regravação.
+    #[test]
+    fn regravacao_do_hash_preserva_o_json_inteiro() {
+        let dir = pasta_temporaria("preserva");
+        let caminho = dir.join("auth.json");
+        let senha = "senha-falsa-1";
+        let original = serde_json::json!({
+            "users": {
+                "ana": {
+                    "password": hash_password(senha),
+                    "must_change_password": false,
+                    "role": "user",
+                    "created_at": 1700000000,
+                    "totp_pending": {"secret": "JBSWY3DPEHPK3PXP", "criado_em": 1700000000},
+                    "campo_do_python": [1, 2, 3]
+                }
+            },
+            "versao_do_arquivo": 7
+        });
+        fs::write(&caminho, serde_json::to_string_pretty(&original).unwrap()).unwrap();
+
+        let auth = Auth::new(caminho.clone(), dir.join("sessions.json"));
+        assert!(auth.check_credentials("ana", senha).is_some());
+
+        let depois: serde_json::Value = serde_json::from_str(&fs::read_to_string(&caminho).unwrap()).unwrap();
+        assert!(depois["users"]["ana"]["authelia_hash"].as_str().unwrap().starts_with("$scrypt$ln=14"));
+        assert_eq!(depois["users"]["ana"]["totp_pending"], original["users"]["ana"]["totp_pending"]);
+        assert_eq!(depois["users"]["ana"]["campo_do_python"], serde_json::json!([1, 2, 3]));
+        assert_eq!(depois["versao_do_arquivo"], 7);
+        assert_eq!(depois["users"]["ana"]["password"], original["users"]["ana"]["password"]);
+        assert!(!dir.join("auth.json.lock").exists(), "trava não foi liberada");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Com a trava de outro processo ativa, a regravação não passa por cima: falha em vez de sobrescrever.
+    #[test]
+    fn trava_de_outro_processo_impede_a_regravacao() {
+        let dir = pasta_temporaria("trava");
+        let caminho = dir.join("auth.json");
+        let original = serde_json::json!({"users": {"ana": {"password": hash_password("senha-falsa-1")}}});
+        fs::write(&caminho, serde_json::to_string(&original).unwrap()).unwrap();
+        fs::write(dir.join("auth.json.lock"), b"").unwrap();
+
+        let auth = Auth::new(caminho.clone(), dir.join("sessions.json"));
+        let resultado = auth.edita_store(|raiz| {
+            raiz["users"]["ana"]["authelia_hash"] = serde_json::json!("x");
+        });
+        assert!(resultado.is_err());
+        let depois: serde_json::Value = serde_json::from_str(&fs::read_to_string(&caminho).unwrap()).unwrap();
+        assert_eq!(depois, original);
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+
+#[cfg(test)]
+mod pendente_no_arquivo {
+    use super::*;
+
+    /// Mesmo fixture que tests/test_pendente_r11.py lê no Python: os dois lados têm de dar o mesmo resultado.
+    #[test]
+    fn casos_do_fixture_batem_com_o_python() {
+        let fixture: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/auth_r11_pendente.json")).unwrap(),
+        )
+        .unwrap();
+        let agora = fixture["agora"].as_f64().unwrap();
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("vl-pendente-{nanos}"));
+        fs::create_dir_all(&dir).unwrap();
+        let arquivo = dir.join("login_pendente.json");
+        let mut auth = Auth::new(dir.join("auth.json"), dir.join("sessions.json"));
+        auth.pendente = arquivo.clone();
+
+        for caso in fixture["casos"].as_array().unwrap() {
+            let nome = caso["nome"].as_str().unwrap();
+            let token = caso["token"].as_str().unwrap();
+            let codigo = caso["codigo"].as_str().unwrap().to_string();
+            fs::write(&arquivo, serde_json::to_string(&fixture["arquivo"]).unwrap()).unwrap();
+
+            let resultado = auth.pendente_consome(token, agora, |_| codigo == "123456");
+            let esperado = caso["devolve"].as_str().map(str::to_string);
+            assert_eq!(resultado, esperado, "{nome}");
+
+            let depois: serde_json::Value = serde_json::from_str(&fs::read_to_string(&arquivo).unwrap()).unwrap();
+            let chave = session_key(token);
+            match &caso["depois"] {
+                serde_json::Value::String(s) if s == "removido" || s == "ausente" => {
+                    assert!(depois.get(&chave).is_none(), "{nome}")
+                }
+                n => assert_eq!(depois[&chave]["attempts"], *n, "{nome}"),
+            }
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+
+#[cfg(test)]
+mod falhas_no_arquivo {
+    use super::*;
+
+    /// Mesmo fixture que tests/test_falhas_r11.py lê no Python.
+    #[test]
+    fn casos_do_fixture_batem_com_o_python() {
+        let fixture: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/auth_r11_falhas.json")).unwrap(),
+        )
+        .unwrap();
+        let agora = fixture["agora"].as_f64().unwrap();
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("vl-falhas-{nanos}"));
+        fs::create_dir_all(&dir).unwrap();
+        let arquivo = dir.join("falhas_login.json");
+        let mut auth = Auth::new(dir.join("auth.json"), dir.join("sessions.json"));
+        auth.falhas = arquivo.clone();
+
+        for caso in fixture["casos"].as_array().unwrap() {
+            let nome = caso["nome"].as_str().unwrap();
+            let ip: IpAddr = caso["ip"].as_str().unwrap().parse().unwrap();
+            let antes: serde_json::Value = caso["antes"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(k, v)| {
+                    let lista: Vec<f64> = v.as_array().unwrap().iter().map(|d| agora + d.as_f64().unwrap()).collect();
+                    (k.clone(), serde_json::json!(lista))
+                })
+                .collect::<serde_json::Map<_, _>>()
+                .into();
+            fs::write(&arquivo, serde_json::to_string(&antes).unwrap()).unwrap();
+
+            let resultado = match caso["acao"].as_str().unwrap() {
+                "bloqueado" => Some(auth.bloqueado_em(ip, agora)),
+                "registra" => {
+                    auth.registra_em(ip, agora);
+                    None
+                }
+                _ => {
+                    auth.clear_failures(ip);
+                    None
+                }
+            };
+            assert_eq!(resultado, caso["devolve"].as_bool(), "{nome}");
+
+            let depois: serde_json::Value = serde_json::from_str(&fs::read_to_string(&arquivo).unwrap()).unwrap();
+            let esperado: serde_json::Value = caso["depois"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(k, v)| {
+                    let lista: Vec<f64> = v.as_array().unwrap().iter().map(|d| agora + d.as_f64().unwrap()).collect();
+                    (k.clone(), serde_json::json!(lista))
+                })
+                .collect::<serde_json::Map<_, _>>()
+                .into();
+            assert_eq!(depois, esperado, "{nome}");
+        }
         let _ = fs::remove_dir_all(&dir);
     }
 }

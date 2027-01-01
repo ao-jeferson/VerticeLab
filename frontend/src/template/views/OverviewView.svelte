@@ -51,7 +51,7 @@
     if (serversRequested && !force) return;
     serversRequested = true;
     try {
-      servers = (await api('/api/servidores/resumo')).servers ?? [];
+      servers = (await api('/api/hosts')).hosts ?? [];
     } catch {
       servers = [];
     } finally {
@@ -135,7 +135,9 @@
     ...remoteServers.map((server) => ({
       id: server.id,
       name: server.name,
-      subtitle: server.online ? 'Servidor do Komodo' : 'Servidor do Komodo fora do ar',
+      subtitle: server.online
+        ? `Agente Periphery${server.agent?.version ? ` ${server.agent.version}` : ''}`
+        : 'Agente Periphery sem resposta',
       online: server.online,
       local: false,
       address: hostFromAddress(server.address),

@@ -17,6 +17,7 @@ Sai com código 1 se alguma rota exigida divergir. Rota observada só relata.
 """
 
 import argparse
+import secrets
 import http.cookiejar
 import json
 import os
@@ -26,11 +27,36 @@ import urllib.error
 import urllib.request
 
 # Leitura liberada ou candidata desta etapa: divergência reprova.
+# Públicas por desenho (is_public no Rust e no Python): sem sessão devem responder igual nos dois lados, não 401.
+PUBLICAS_SEM_LOGIN = {"/api/setup/status", "/api/setup/public-address"}
+
 EXIGIDAS = [
+    # [setup] Endereços de acesso e público: paridade provada no CI.
+    "/api/setup/access",
+    "/api/setup/public-address",
+    # [setup] Status do assistente: paridade provada no CI (boot_id vem do volume, igual nos dois lados).
+    "/api/setup/status",
+    "/api/host/storage",
+    "/api/host/tuning",
+    "/api/host/arquivos-orfaos",
+    # [R11] Sessão: o Python e o Rust leem o mesmo sessions.json (login feito pelo harness).
+    "/api/auth/me",
+    # [R6] Tamanho dos logs e prévia de limpeza: paridade provada no CI, só leitura.
+    "/api/host/logs-tamanho",
+    "/api/host/cleanup",
     # [R5] Leituras de alertas e canais: sem segredo, igual ao Python.
     "/api/alerts/settings",
     "/api/notifications/channels",
     "/api/catalog",
+    # Catálogo: busca, id que não existe (404 nos dois lados) e detalhe de um app do arquivo.
+    "/api/catalog?q=vikunja",
+    "/api/catalog?q=zzz-sem-resultado",
+    "/api/catalog/naoexiste-paridade",
+    # [R10] Lista de backups: o CI cria dois arquivos de teste com tamanho e data fixos.
+    "/api/backups",
+    # [R10] Tamanho das pastas de um app de teste (contêiner vl-teste-web), e nome que não existe (404).
+    "/api/app-backups/apps/vl-teste/sizes",
+    "/api/app-backups/apps/naoexiste/sizes",
     "/api/disks/smart",
     "/api/host/volumes",
     "/api/shortcuts",
@@ -64,15 +90,49 @@ EXIGIDAS = [
     "/api/metrics/apps/nome%20invalido",
     "/api/activity?limit=-1",
     "/api/activity?search=" + "x" * 81,
+    "/api/host/services",
 ]
+
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
-# /api/history lê o clone GitOps em /tmp, que cada container tem o seu:
-# fica pendente até o clone morar em lugar compartilhado. Sugestões do
-# catálogo são sorteio a cada chamada: sem paridade exata possível, ficam
-# no Python (e a rota pendente não cai no curinga liberado do catálogo).
+# /api/system diverge hoje na forma do JSON (chaves e nomes de campo), por
+# isso fica só observada até o porte do sistema bater campo a campo.
 OBSERVADAS = [
+    # Versões do app: lê o clone existente e o Docker; o caso usa o App/meuapp do repositório de teste. Só relata até o CI provar.
+    "/api/apps/meuapp/versions",
+    # Diff: hash de teste muda a cada CI; o caso observado é o erro de validação (commit curto), igual nos dois lados.
+    "/api/apps/meuapp/diff?commit=zzz",
+    # Compose publicado (admin): pendente porque o Python baixa o repositório antes de ler.
+    "/api/apps/meuapp/compose",
+    # Opções do app publicado (Loja): pendente porque o Python baixa o repositório antes de ler.
+    "/api/apps/meuapp/options",
+    # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
+    "/api/apps/meuapp/diagnostico",
+    # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
+    "/api/setup/tunnel",
+    # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
+    # Cloudflare (status): só diz se há token; o domínio vem do ambiente aqui e pode vir do infra/.env no Python.
+    "/api/cloudflare",
+    # Conferências: lê o modo do infra/.env e as pastas de /srv; só relata até o CI provar.
+    "/api/host/conferencias",
+    # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
+    "/api/host/docker",
+    # Certificados e portas em escuta: lê o acme.json e /proc do host; só relata até o CI provar.
+    "/api/host/certificados-portas",
+    # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
+    "/api/servidores",
+    "/api/servidores/containers",
+    "/api/servidores/resumo",
+    # Komodo: status e stacks, observadas até o CI com Komodo falso provar.
+    "/api/komodo/status",
+    "/api/komodo/stacks",
+    # Logs variam a cada leitura: só relata. O 400 de unidade inválida é conferido.
+    "/api/host/logs?service=x",
+    "/api/host/logs?service=verticelab-ui.service&errors=true",
     # [R5] Histórico: fica observado até o CI provar com linhas de teste.
     "/api/alerts/history",
+    "/api/alerts/history?limit=5",
+    # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
+    "/api/catalog/vikunja",
     "/api/history",
 ]
 
@@ -84,6 +144,8 @@ ORDEM_INVERTIDA = ("/api/metrics",)
 WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
                 "rates", "uptime-kuma", "github", "vikunja"]
 
+# [R10] Detalhe do app de teste, ocioso: a rota segue em pendentes, então só observa a paridade.
+OBSERVADAS += ["/api/app-backups/apps/vl-teste"]
 # [R7] Leitura de Chaves e credenciais (só GET): administrador, sem valor na resposta.
 R7_ROTAS = [
     "/api/credentials",
@@ -97,6 +159,25 @@ R7_ROTAS = [
 # Valor falso criado só para o teste. Não pode aparecer em nenhuma resposta.
 R7_VALOR_FALSO = "segredo-falso-ci-r7-nao-usar"
 R7_NOME = "teste_paridade"
+# [R8] Arquivos (GET /api/files): só administrador. A pasta de teste e o link vêm do
+# override do CI (infra/ci-paridade.yml). Pedidos ruins também precisam bater com o Python.
+ARQUIVOS_TESTE = "/srv/stacks/paridade-teste"  # criada no CI; /srv/stacks é a raiz liberada por padrão
+ARQUIVOS = [
+    f"/api/files?path={ARQUIVOS_TESTE}",
+    f"/api/files?path={ARQUIVOS_TESTE}/app",
+    f"/api/files?path={ARQUIVOS_TESTE}/../../etc",
+    f"/api/files?path={ARQUIVOS_TESTE}/link-fora",
+    f"/api/files?path={ARQUIVOS_TESTE}/nao-existe",
+    f"/api/files/content?path={ARQUIVOS_TESTE}/app/compose.yml",
+    f"/api/files/content?path={ARQUIVOS_TESTE}/app/.env",
+    f"/api/files/content?path={ARQUIVOS_TESTE}/link-fora",
+    f"/api/files/image?path={ARQUIVOS_TESTE}/app/compose.yml",
+    f"/api/files/image?path={ARQUIVOS_TESTE}/app/.env",
+    f"/api/files/size?path={ARQUIVOS_TESTE}",
+    f"/api/files/duplicates?path={ARQUIVOS_TESTE}",
+    f"/api/files/download?path={ARQUIVOS_TESTE}/app/.env",
+    f"/api/files/download?path={ARQUIVOS_TESTE}/nao-existe",
+]
 
 # Campo que muda entre duas chamadas seguidas não é divergência de paridade.
 VOLATEIS = {
@@ -113,6 +194,8 @@ VOLATEIS = {
     # chamadas. Nome, modelo, rótulo, total e estrutura continuam exatos.
     "load_1m", "cpu_percent_est", "sampled_at", "temp_c", "mem_used_gb",
     "disk_used_gb", "used_gb", "percent", "rx_bps", "tx_bps",
+    # [R6] Log cresce entre as duas chamadas: tamanho mascara, nome e ordem conferem.
+    "tamanho", "journal", "total_containers",
     "rx_total_gb", "tx_total_gb", "memory_mb", "desc", "t", "end",
 }
 
@@ -141,6 +224,9 @@ def mascara(valor, contexto=""):
                 saida[k] = [{"t": "<volátil>", "rx": "<volátil>", "tx": "<volátil>"}]
             elif k in VOLATEIS and not (k in ("cpu", "memory", "rx", "tx", "temp", "swap", "io") and "app" in valor):
                 saida[k] = "<volátil>"
+            elif k == "nome" and isinstance(v, str) and len(v) == 12 and all(c in "0123456789abcdef" for c in v):
+                # [R6] logs-tamanho: o auxiliar de cada chamada entra na lista com o id curto dele.
+                saida[k] = "<id-curto>"
             elif k == "mounts" and isinstance(v, list):
                 saida[k] = sorted(v, key=str)
             else:
@@ -150,7 +236,7 @@ def mascara(valor, contexto=""):
         itens = [mascara(v, contexto) for v in valor]
         if itens and all(isinstance(v, dict) for v in itens):
             itens.sort(key=lambda v: json.dumps(
-                {k: v.get(k) for k in ("name", "id", "path") if k in v}, sort_keys=True))
+                {k: v.get(k) for k in ("name", "nome", "id", "path") if k in v}, sort_keys=True))
         return itens
     return valor
 
@@ -267,6 +353,11 @@ def compara(python, rust, caminho):
             detalhes = set()
         if any(detalhes <= grupo for grupo in ERROS_EQUIVALENTES):
             return True, ""
+    if caminho.endswith("/release-notes") and "rate limit" in corpo_py.lower() and "rate limit" in corpo_rs.lower():
+        # Limite do GitHub nos dois lados (IP do CI): não medido nesta rodada, com aviso visível.
+        # Os textos do erro diferem entre httpx/urllib e reqwest, então não se compara o texto.
+        print(f"aviso: {caminho} não medido nesta rodada: limite do GitHub nos dois lados")
+        return True, ""
     if caminho.endswith("/github") and {status_py, status_rs} == {200, 502}:
         # Um lado leu a versão e o outro bateu no limite anônimo do GitHub:
         # o limite é do IP do CI, não divergência de rota.
@@ -810,6 +901,187 @@ def semeia_widgets(python):
     return caminhos, list(ids.values())
 
 
+
+USUARIO_COMUM = "paridade-comum"
+
+
+def sucesso_com_itens(python):
+    """Exige 200 com entradas na listagem de admin: dois erros iguais não contam como prova."""
+    status, corpo = python.pede(ARQUIVOS[0])
+    try:
+        entradas = json.loads(corpo).get("entries", [])
+    except ValueError:
+        entradas = []
+    ok = status == 200 and len(entradas) > 0
+    print(f"{'ok  ' if ok else 'FALHA'} listagem de admin com itens: {status}, {len(entradas)} itens")
+    return ok
+
+
+def comum_recusado(python, rust, senha):
+    """Usuário comum: a listagem é recusada igual nos dois lados (só administrador)."""
+    criado, _ = python.pede("/api/users", "POST",
+                            {"username": USUARIO_COMUM, "password": senha, "role": "user"})
+    if criado != 200:
+        print(f"FALHA criar usuário comum: {criado}")
+        return False
+    comum_py, comum_rs = Cliente(python.base), Cliente(rust.base)
+    status, _ = comum_py.pede("/api/auth/login", "POST", {"username": USUARIO_COMUM, "password": senha})
+    if status != 200:
+        print(f"FALHA login do usuário comum no Python: {status}")
+        return False
+    for cookie in comum_py.cookies:
+        comum_rs.cookies.set_cookie(cookie)
+    ok = True
+    for caminho in ARQUIVOS:
+        s_py, _ = comum_py.pede(caminho)
+        s_rs, _ = comum_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        igual = s_py == s_rs == 403
+        print(f"{'ok  ' if igual else 'FALHA'} usuário comum {caminho}: {s_py}/{s_rs}")
+        ok = ok and igual
+    python.pede(f"/api/users/{USUARIO_COMUM}", "DELETE")
+    return ok
+
+COMPARTILHAMENTO = "paridade-fotos"
+SENHA_DAV = "senha-dav-paridade-12345"
+
+
+def dav(base, caminho, metodo, usuario=None, senha=None, rust=False, corpo=None):
+    """Pedido ao /dav sem sessão do painel, com Basic (ou sem credencial). Devolve (status, corpo bruto)."""
+    req = urllib.request.Request(base.rstrip("/") + caminho, method=metodo, data=corpo)
+    if usuario is not None:
+        import base64
+        cred = base64.b64encode(f"{usuario}:{senha}".encode()).decode()
+        req.add_header("Authorization", f"Basic {cred}")
+    if rust:
+        req.add_header("X-VerticeLab-Paridade", "rust")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def mesmo_corpo(a, b):
+    """Igual byte a byte, ou igual como JSON quando os dois são JSON."""
+    if a == b:
+        return True
+    try:
+        return json.loads(a) == json.loads(b)
+    except ValueError:
+        return False
+
+
+def compara_dav(python_base, rust_base):
+    """Autenticação, PROPFIND, GET e HEAD do /dav: os dois lados têm de responder igual."""
+    ok = True
+    casos = [
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", "ana", SENHA_DAV, True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/app", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/app/compose.yml", "ana", SENHA_DAV, True),
+        ("HEAD", f"/dav/{COMPARTILHAMENTO}/app/compose.yml", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/app/.env", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/link-fora", "ana", SENHA_DAV, True),
+        ("GET", f"/dav/{COMPARTILHAMENTO}/../../etc", "ana", SENHA_DAV, True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", "ana", "errada", True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", None, None, True),
+        ("PROPFIND", f"/dav/{COMPARTILHAMENTO}/", "outro", SENHA_DAV, True),
+    ]
+    for metodo, caminho, usuario, senha, _ in casos:
+        s_py, c_py = dav(python_base, caminho, metodo, usuario, senha)
+        s_rs, c_rs = dav(rust_base, caminho, metodo, usuario, senha, rust=True)
+        if metodo == "HEAD":
+            igual = s_py == s_rs
+        else:
+            # Mesmo JSON, ordem das chaves livre: o Python escreve detail antes de code, o serde ordena.
+            igual = s_py == s_rs and mesmo_corpo(c_py, c_rs)
+        print(f"{'ok  ' if igual else 'FALHA'} dav {metodo} {caminho} ({usuario or 'sem credencial'}): {s_py}/{s_rs}")
+        if not igual and metodo != "HEAD":
+            # Diagnóstico: trecho dos dois corpos (o corpo não traz senha).
+            print(f"     py: {c_py[:200]!r}")
+            print(f"     rs: {c_rs[:200]!r}")
+        ok = ok and igual
+    return ok
+
+
+COMPARTILHAMENTO_GRAVAVEL = "paridade-gravacao"
+PASTA_GRAVAVEL = ARQUIVOS_TESTE + "/gravavel"  # criada no CI; a escrita do Rust só vale aqui
+
+
+def cria_compartilhamento_gravavel(python, senha_admin):
+    """Disco de teste com escrita, só dentro da pasta gravavel."""
+    status, _ = python.pede("/api/files/shares", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO_GRAVAVEL, "path": PASTA_GRAVAVEL,
+        "kind": "webdav", "read_only": False, "username": "ana", "share_password": SENHA_DAV,
+    })
+    return status == 200
+
+
+def apaga_compartilhamento_gravavel(python, senha_admin):
+    python.pede("/api/files/shares/delete", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO_GRAVAVEL, "kind": "webdav"})
+
+
+def compara_escrita_dav(python_base, rust_base):
+    """PUT, MKCOL e DELETE do /dav: status e corpo iguais nos dois lados.
+
+    Cada lado escreve no seu próprio nome (py-/rs-) e o corpo é comparado com o nome trocado,
+    porque os dois usam o mesmo disco. Confere também a listagem final.
+    """
+    ok = True
+    base = f"/dav/{COMPARTILHAMENTO_GRAVAVEL}"
+    casos = [
+        ("MKCOL", "/{n}-pasta", None),
+        ("MKCOL", "/{n}-pasta", None),  # segunda vez: já existe
+        ("PUT", "/{n}-arq.txt", b"abc"),
+        ("PUT", "/{n}-arq.txt", b"novo conteudo"),  # sobrescreve
+        ("PUT", "/{n}-pasta/dentro.txt", b"x"),
+        ("PUT", "/{n}-inexistente/x.txt", b"x"),  # pasta-pai não existe
+        ("DELETE", "/{n}-arq.txt", None),
+        ("DELETE", "/{n}-arq.txt", None),  # segunda vez: não existe
+        ("DELETE", "/{n}-pasta", None),
+        ("PUT", "/../../etc/x-{n}", b"x"),  # travessia
+        ("MKCOL", "/../../{n}-fora", None),  # travessia
+    ]
+    for metodo, modelo, corpo in casos:
+        s_py, c_py = dav(python_base, base + modelo.format(n="py"), metodo, "ana", SENHA_DAV, corpo=corpo)
+        s_rs, c_rs = dav(rust_base, base + modelo.format(n="rs"), metodo, "ana", SENHA_DAV, rust=True, corpo=corpo)
+        c_py = c_py.replace(b"py-", b"X-")
+        c_rs = c_rs.replace(b"rs-", b"X-")
+        igual = s_py == s_rs and mesmo_corpo(c_py, c_rs)
+        print(f"{'ok  ' if igual else 'FALHA'} escrita dav {metodo} {modelo.format(n='{n}')}: {s_py}/{s_rs}")
+        if not igual:
+            print(f"     py: {c_py[:200]!r}")
+            print(f"     rs: {c_rs[:200]!r}")
+        ok = ok and igual
+    # Sem credencial e com senha errada: recusado igual nos dois lados.
+    for usuario, senha in [(None, None), ("ana", "errada")]:
+        s_py, _ = dav(python_base, base + "/py-x", "PUT", usuario, senha, corpo=b"x")
+        s_rs, _ = dav(rust_base, base + "/rs-x", "PUT", usuario, senha, rust=True, corpo=b"x")
+        igual = s_py == s_rs == 401
+        print(f"{'ok  ' if igual else 'FALHA'} escrita dav sem credencial válida ({usuario}): {s_py}/{s_rs}")
+        ok = ok and igual
+    # Disco somente leitura: recusado igual.
+    s_py, _ = dav(python_base, f"/dav/{COMPARTILHAMENTO}/py-x", "PUT", "ana", SENHA_DAV, corpo=b"x")
+    s_rs, _ = dav(rust_base, f"/dav/{COMPARTILHAMENTO}/rs-x", "PUT", "ana", SENHA_DAV, rust=True, corpo=b"x")
+    igual = s_py == s_rs == 403
+    print(f"{'ok  ' if igual else 'FALHA'} escrita dav em disco somente leitura: {s_py}/{s_rs}")
+    ok = ok and igual
+    return ok
+
+
+def cria_compartilhamento(python, senha_admin):
+    """Cria o disco de teste pela API do Python, apontando para a pasta de teste."""
+    status, _ = python.pede("/api/files/shares", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO, "path": ARQUIVOS_TESTE,
+        "kind": "webdav", "read_only": True, "username": "ana", "share_password": SENHA_DAV,
+    })
+    return status == 200
+
+
+def apaga_compartilhamento(python, senha_admin):
+    python.pede("/api/files/shares/delete", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO, "kind": "webdav"})
+
 def semeia_leituras(python):
     """Grava pelo Python o que as leituras da [R3] leem do lugar compartilhado.
 
@@ -1120,6 +1392,8 @@ def main():
 
     caminhos_widgets, ids_semeados = semeia_widgets(python)
     falhou = caminhos_widgets is None
+    falhou = falhou or not sucesso_com_itens(python)
+    falhou = falhou or not comum_recusado(python, rust, secrets.token_urlsafe(18))
     igual_ajustes, detalhe_ajustes = confere_ajustes(python, rust)
     print(f"{'ok  ' if igual_ajustes else 'FALHA'} PUT /api/alerts/settings" + ("" if igual_ajustes else f" — {detalhe_ajustes}"))
     falhou = falhou or not igual_ajustes
@@ -1147,7 +1421,19 @@ def main():
         cliente.pede("/api/system")
         cliente.pede("/api/system/sensors")
     time.sleep(5)
-    for caminho in EXIGIDAS + (caminhos_widgets or []) + args.exigir:
+    if cria_compartilhamento(python, senha):
+        falhou = falhou or not compara_dav(args.python, args.rust)
+        if cria_compartilhamento_gravavel(python, senha):
+            falhou = falhou or not compara_escrita_dav(args.python, args.rust)
+        else:
+            print("FALHA criar o compartilhamento gravável de teste")
+            falhou = True
+        apaga_compartilhamento_gravavel(python, senha)
+        apaga_compartilhamento(python, senha)
+    else:
+        print("FALHA criar o compartilhamento WebDAV de teste")
+        falhou = True
+    for caminho in EXIGIDAS + (caminhos_widgets or []) + ARQUIVOS + args.exigir:
         igual, detalhe = compara(python, rust, caminho)
         if not igual:
             # Serviço externo pode virar a leitura entre as duas chamadas;
@@ -1229,11 +1515,13 @@ def main():
     falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
-    for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + R7_ROTAS + \
+    for caminho in EXIGIDAS + ARQUIVOS + ["/api/widgets/places?q=Sao"] + R7_ROTAS + \
             [f"/api/widgets/naoexiste/{rota}" for rota in WIDGET_ROTAS]:
         s_py, _ = anon_py.pede(caminho)
         s_rs, _ = anon_rs.pede(caminho, cabecalhos={"X-VerticeLab-Paridade": "rust"})
-        igual = s_py == s_rs == 401
+        # Rotas públicas do assistente (sem login por desenho): o esperado é o mesmo status nos dois lados.
+        esperado = None if caminho in PUBLICAS_SEM_LOGIN else 401
+        igual = (s_py == s_rs == esperado) if esperado else (s_py == s_rs)
         print(f"{'ok  ' if igual else 'FALHA'} sem sessão {caminho}: {s_py}/{s_rs}")
         falhou = falhou or not igual
     # Limpa o que semeou, pelo Python.

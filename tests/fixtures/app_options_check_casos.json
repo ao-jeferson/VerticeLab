@@ -1,0 +1,454 @@
+[
+  {
+    "nome": "valido",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": null
+  },
+  {
+    "nome": "nome de variavel invalido",
+    "opcoes": {
+      "env": [
+        {
+          "name": "1X",
+          "value": "a",
+          "secret": false
+        }
+      ],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Nome de variável inválido: 1X"
+  },
+  {
+    "nome": "variavel repetida",
+    "opcoes": {
+      "env": [
+        {
+          "name": "A",
+          "value": "1",
+          "secret": false
+        },
+        {
+          "name": "A",
+          "value": "2",
+          "secret": false
+        }
+      ],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "A variável A aparece mais de uma vez"
+  },
+  {
+    "nome": "valor com quebra de linha",
+    "opcoes": {
+      "env": [
+        {
+          "name": "A",
+          "value": "a\nb",
+          "secret": false
+        }
+      ],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "A variável A precisa caber em uma linha"
+  },
+  {
+    "nome": "senha com aspas",
+    "opcoes": {
+      "env": [
+        {
+          "name": "S",
+          "value": "a'b",
+          "secret": true
+        }
+      ],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "A senha em S não pode ter aspas simples, espaço seguido de # nem [["
+  },
+  {
+    "nome": "porta repetida",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": 80,
+      "ports": [
+        {
+          "host": 80,
+          "container": 8080,
+          "protocol": "tcp",
+          "ip": ""
+        }
+      ],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "A porta 80/tcp do servidor aparece mais de uma vez"
+  },
+  {
+    "nome": "pasta do servidor invalida",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [
+        {
+          "host": "relativa",
+          "container": "/x",
+          "read_only": false
+        }
+      ],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Pasta do servidor inválida: relativa. Use o caminho completo, começando com /"
+  },
+  {
+    "nome": "pasta com ..",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [
+        {
+          "host": "/srv/../etc",
+          "container": "/x",
+          "read_only": false
+        }
+      ],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Pasta do servidor inválida: /srv/../etc. Use o caminho completo, começando com /"
+  },
+  {
+    "nome": "pasta do container raiz",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [
+        {
+          "host": "/srv/a",
+          "container": "/",
+          "read_only": false
+        }
+      ],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Pasta do container inválida: /"
+  },
+  {
+    "nome": "duas pastas para o mesmo destino",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [
+        {
+          "host": "/srv/a",
+          "container": "/dados",
+          "read_only": false
+        },
+        {
+          "host": "/srv/b",
+          "container": "/dados/",
+          "read_only": false
+        }
+      ],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Duas pastas do servidor apontam para a mesma pasta do container"
+  },
+  {
+    "nome": "socket como pasta",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [
+        {
+          "host": "/var/run/docker.sock",
+          "container": "/var/run/docker.sock",
+          "read_only": false
+        }
+      ],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": true
+    },
+    "erro": "A pasta /var/run/docker.sock já é o socket do Docker: use a opção de socket, não uma pasta"
+  },
+  {
+    "nome": "dispositivo fora de /dev",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [
+        {
+          "host": "/tmp/x",
+          "container": "",
+          "critical": false
+        }
+      ],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Dispositivo inválido: /tmp/x. Use um caminho de /dev"
+  },
+  {
+    "nome": "dispositivo em branco",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [
+        {
+          "host": " ",
+          "container": "",
+          "critical": false
+        }
+      ],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Dispositivo em branco"
+  },
+  {
+    "nome": "permissao desconhecida",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [
+        "NADA_DISSO"
+      ],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Permissão desconhecida: NADA_DISSO"
+  },
+  {
+    "nome": "comando com quebra",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "a\nb",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "O comando precisa caber em uma linha"
+  },
+  {
+    "nome": "comando com aspas abertas",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "echo 'aberto",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Comando com aspas sem fechar"
+  },
+  {
+    "nome": "rede do servidor com portas",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [
+        {
+          "host": 9000,
+          "container": 9000,
+          "protocol": "tcp",
+          "ip": ""
+        }
+      ],
+      "host_folders": [],
+      "network": "host",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Na rede do servidor o app já usa as portas direto: remova as portas adicionais"
+  },
+  {
+    "nome": "sem rede",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "none",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "erro": "Sem rede o Traefik não alcança o app: escolha outra rede, ou só a proxy"
+  }
+]

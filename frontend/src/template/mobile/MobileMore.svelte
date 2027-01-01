@@ -52,13 +52,13 @@
 {#if $isAdmin}
   <div class="mv-sec"><span>{$t('mobile.system')}</span></div>
   <div class="mv-listcard">
+    <button type="button" class="mv-row" on:click={() => openSettings('hosts')}>
+      <span class="mv-grow"><span class="mv-name small">{$t('mobile.hostsTerminal')}</span></span>
+      <span class="mv-val">tailnet</span><ChevronRight size={16} />
+    </button>
     <button type="button" class="mv-row" on:click={() => openSettings('rede')}>
       <span class="mv-grow"><span class="mv-name small">{$t('mobile.serverRoutes')}</span></span>
       {#if domain}<span class="mv-val">{domain}</span>{/if}<ChevronRight size={16} />
-    </button>
-    <button type="button" class="mv-row" on:click={() => openSettings('servidor')}>
-      <span class="mv-grow"><span class="mv-name small">{$t('mobile.hostTerminal')}</span></span>
-      <span class="mv-val">tailnet</span><ChevronRight size={16} />
     </button>
     <button type="button" class="mv-row" on:click={() => openSettings('backup')}>
       <span class="mv-grow"><span class="mv-name small">{$t('mobile.backupRestore')}</span></span><ChevronRight size={16} />

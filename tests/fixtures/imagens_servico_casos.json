@@ -1,0 +1,36 @@
+[
+  {
+    "titulo": "dois serviços",
+    "entrada": "services:\n  app:\n    image: nginx:1\n  db:\n    image: postgres:16\n",
+    "saida": {
+      "app": "nginx:1",
+      "db": "postgres:16"
+    }
+  },
+  {
+    "titulo": "serviço sem imagem vira vazio",
+    "entrada": "services:\n  app:\n    build: .\n",
+    "saida": {
+      "app": ""
+    }
+  },
+  {
+    "titulo": "serviço que não é mapa é ignorado",
+    "entrada": "services:\n  app: nginx\n  db:\n    image: redis\n",
+    "saida": {
+      "db": "redis"
+    }
+  },
+  {
+    "titulo": "sem services",
+    "entrada": "version: '3'\n",
+    "saida": {}
+  },
+  {
+    "titulo": "chave image null vira None",
+    "entrada": "services:\n  app:\n    image: null\n",
+    "saida": {
+      "app": "None"
+    }
+  }
+]

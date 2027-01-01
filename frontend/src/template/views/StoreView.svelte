@@ -113,7 +113,7 @@
   let volumes = []; // volumes do servidor para instalar e guardar dados; '/' é o sistema
   onMount(() => {
     load(page);
-    api('/api/servidores').then((r) => (servers = r.servers ?? [])).catch(() => {});
+    api('/api/hosts').then((r) => (servers = r.hosts ?? [])).catch(() => {});
     api('/api/host/volumes').then((r) => (volumes = r.volumes ?? [])).catch(() => {});
   });
   onDestroy(() => {

@@ -1,0 +1,35 @@
+[
+  {
+    "ref": "nginx:1.27",
+    "repo_digests": [
+      "nginx@sha256:aaa111",
+      "outro/nginx@sha256:bbb222"
+    ],
+    "id": "sha256:img1",
+    "tem_descritor": false,
+    "esperado": "nginx:1.27@sha256:aaa111"
+  },
+  {
+    "ref": "nginx:1.27",
+    "repo_digests": [],
+    "id": "sha256:img2",
+    "tem_descritor": true,
+    "esperado": "nginx:1.27@sha256:img2"
+  },
+  {
+    "ref": "nginx:latest",
+    "repo_digests": [
+      "nginx@sha256:ccc333"
+    ],
+    "id": "sha256:img3",
+    "tem_descritor": false,
+    "esperado": "nginx:latest@sha256:ccc333"
+  },
+  {
+    "ref": "app:v2",
+    "repo_digests": [],
+    "id": "sha256:img4",
+    "tem_descritor": false,
+    "esperado": "app:v2"
+  }
+]

@@ -17,7 +17,7 @@ pub const LABEL: &str = "verticelab.helper";
 pub const UI_CONTAINER: &str = "verticelab-ui";
 
 /// Identifica os auxiliares deste processo, como host_helper.OWNER.
-fn dono_do_processo() -> &'static str {
+pub(crate) fn dono_do_processo() -> &'static str {
     static DONO: OnceLock<String> = OnceLock::new();
     DONO.get_or_init(|| format!("{:032x}", rand::random::<u128>()))
 }
@@ -69,7 +69,8 @@ fn monta_config(imagem: &str, cfg: &Value) -> Config<String> {
         cap_add: texto_lista(&cfg["cap_add"]),
         devices: Some(devices),
         binds: Some(binds),
-        privileged: Some(false),
+        privileged: Some(cfg["privileged"].as_bool().unwrap_or(false)),
+        pid_mode: cfg["pid_mode"].as_str().map(String::from),
         ..Default::default()
     };
     let mut labels = HashMap::new();
@@ -110,7 +111,7 @@ async fn registro(docker: &Docker, nome: &str, stdout: bool) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-async fn executa(docker: &Docker, nome: &str, limite: Duration) -> Result<Saida, String> {
+pub(crate) async fn executa(docker: &Docker, nome: &str, limite: Duration) -> Result<Saida, String> {
     docker.start_container::<String>(nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
     let mut espera = docker.wait_container(nome, None::<WaitContainerOptions<String>>);
     let codigo = match tokio::time::timeout(limite, espera.next()).await {
@@ -181,6 +182,33 @@ pub fn configura_uso(montagens: &[String]) -> Value {
         "volumes": {"/": {"bind": "/host", "mode": "ro"}},
         "pid_mode": null,
         "privileged": false,
+    })
+}
+
+/// Mesmo ENTER_HOST de app/host_admin.py: entra nos namespaces do PID 1 do host e roda `sh -c <script> sh <args>`.
+/// Igual a host_helper.run com pid_mode host, privileged e sem capacidades cortadas.
+pub fn configura_host(script: &str, args: &[String]) -> Value {
+    let mut comando = vec![
+        "-t".to_string(), "1".to_string(), "-m".to_string(), "-u".to_string(), "-i".to_string(),
+        "-n".to_string(), "--".to_string(), "sh".to_string(), "-c".to_string(), script.to_string(), "sh".to_string(),
+    ];
+    comando.extend(args.iter().cloned());
+    json!({
+        "entrypoint": ["nsenter"],
+        "command": comando,
+        "labels": {LABEL: "<dono>"},
+        "network_mode": "none",
+        "environment": {},
+        "mounts": [],
+        "tmpfs": {},
+        "read_only": true,
+        "security_opt": ["no-new-privileges"],
+        "cap_drop": [],
+        "cap_add": [],
+        "devices": [],
+        "volumes": {},
+        "pid_mode": "host",
+        "privileged": true,
     })
 }
 
@@ -423,5 +451,412 @@ mod tests {
                 assert_eq!(got.get(chave), esperado.get(chave), "{}: {chave}", caso["nome"]);
             }
         }
+    }
+}
+
+/// Troca de leitura com o `files_agent.py` (igual a app/host_helper.py::exchange, sem o upload).
+/// O pedido é uma linha JSON na entrada; a saída é uma linha JSON de cabeçalho e, depois, o corpo.
+pub const LIMITE_STDERR: usize = 4000;
+
+/// Bytes que vão para a entrada do auxiliar: a linha JSON do pedido, com quebra de linha.
+pub fn pedido_linha(pedido: &Value) -> Vec<u8> {
+    let mut bytes = pedido.to_string().into_bytes();
+    bytes.push(b'\n');
+    bytes
+}
+
+/// Separa a saída: a primeira linha é o cabeçalho JSON, o resto é o corpo. Sem quebra de linha, não houve resposta.
+pub fn separa_resposta(saida: &[u8]) -> Result<(Value, Vec<u8>), String> {
+    let Some(fim) = saida.iter().position(|b| *b == b'\n') else {
+        return Err("sem resposta".to_string());
+    };
+    let cabecalho: Value = serde_json::from_slice(&saida[..fim]).map_err(|e| format!("resposta inválida: {e}"))?;
+    Ok((cabecalho, saida[fim + 1..].to_vec()))
+}
+
+/// Configuração de leitura: sem rede, sistema de arquivos só de leitura, sem privilégios, só
+/// DAC_READ_SEARCH, e a pasta de primeiro nível montada em /files só para leitura.
+pub fn configura_leitura(montagem: &str) -> Value {
+    json!({
+        "command": ["python", "-I", "/app/files_agent.py"],
+        "network_mode": "none",
+        "read_only": true,
+        "security_opt": ["no-new-privileges"],
+        "cap_drop": ["ALL"],
+        "cap_add": ["DAC_READ_SEARCH"],
+        "devices": [],
+        "volumes": { montagem: { "bind": "/files", "mode": "ro" } },
+    })
+}
+
+/// Capacidades de escrita do auxiliar, as mesmas que o Python pede em `files_host._open`.
+const CAPACIDADES_DE_ESCRITA: [&str; 3] = ["DAC_OVERRIDE", "CHOWN", "FOWNER"];
+
+/// Configuração do auxiliar para escrita: montagem rw, mas só em uma pasta de teste explícita.
+///
+/// Recusa qualquer montagem que não seja a pasta de teste, inclusive o compartilhamento real:
+/// a escrita nunca chega ao host sem essa conferência. Rede desligada, rootfs só leitura,
+/// sem capacidades além das de escrita listadas acima.
+pub fn configura_escrita(montagem: &str, pasta_de_teste: &str) -> Result<Value, String> {
+    if pasta_de_teste.is_empty() || montagem != pasta_de_teste {
+        return Err("escrita só na pasta de teste".into());
+    }
+    Ok(json!({
+        "command": ["python", "-I", "/app/files_agent.py"],
+        "network_mode": "none",
+        "read_only": true,
+        "security_opt": ["no-new-privileges"],
+        "cap_drop": ["ALL"],
+        "cap_add": CAPACIDADES_DE_ESCRITA,
+        "devices": [],
+        "volumes": { montagem: { "bind": "/files", "mode": "rw" } },
+    }))
+}
+
+/// Troca de escrita: pedido e conteúdo entram pela entrada, a resposta sai pela saída. Só monta a
+/// pasta de teste (a conferência fica em `configura_escrita`). Remove o container em todo caminho.
+pub async fn troca_escrita(
+    docker: &Docker,
+    imagem: &str,
+    montagem: &str,
+    pasta_de_teste: &str,
+    pedido: &Value,
+    corpo: &[u8],
+    limite: Duration,
+) -> Result<(Value, Vec<u8>), String> {
+    use bollard::container::AttachContainerOptions;
+
+    let cfg = configura_escrita(montagem, pasta_de_teste)?;
+    let nome = format!("verticelab-aux-{:016x}", rand::random::<u64>());
+    let mut config = monta_config(imagem, &cfg);
+    config.open_stdin = Some(true);
+    config.attach_stdin = Some(true);
+    config.attach_stdout = Some(true);
+    config.attach_stderr = Some(true);
+    config.tty = Some(false);
+    docker
+        .create_container(Some(CreateContainerOptions { name: nome.clone(), platform: None }), config)
+        .await
+        .map_err(|e| format!("auxiliar não criou: {e}"))?;
+    let mut entrada = pedido_linha(pedido);
+    entrada.extend_from_slice(corpo);
+    let resultado = troca_com_container_bytes(docker, &nome, entrada, limite, AttachContainerOptions::<String> {
+        stdin: Some(true),
+        stdout: Some(true),
+        stderr: Some(true),
+        stream: Some(true),
+        logs: None,
+        ..Default::default()
+    })
+    .await;
+    let _ = docker.remove_container(&nome, Some(RemoveContainerOptions { force: true, ..Default::default() })).await;
+    resultado
+}
+
+/// Roda uma troca de leitura: envia o pedido pela entrada, lê a saída até o fim do processo e remove o container.
+/// Remove o container em todo caminho, inclusive em erro ou prazo.
+pub async fn troca_leitura(
+    docker: &Docker,
+    imagem: &str,
+    montagem: &str,
+    pedido: &Value,
+    limite: Duration,
+) -> Result<(Value, Vec<u8>), String> {
+    use bollard::container::AttachContainerOptions;
+
+    let nome = format!("verticelab-aux-{:016x}", rand::random::<u64>());
+    let mut config = monta_config(imagem, &configura_leitura(montagem));
+    config.open_stdin = Some(true);
+    config.attach_stdin = Some(true);
+    config.attach_stdout = Some(true);
+    config.attach_stderr = Some(true);
+    config.tty = Some(false);
+    docker
+        .create_container(Some(CreateContainerOptions { name: nome.clone(), platform: None }), config)
+        .await
+        .map_err(|e| format!("auxiliar não criou: {e}"))?;
+    let resultado = troca_com_container(docker, &nome, pedido, limite, AttachContainerOptions::<String> {
+        stdin: Some(true),
+        stdout: Some(true),
+        stderr: Some(true),
+        stream: Some(true),
+        logs: None,
+        detach_keys: None,
+    })
+    .await;
+    let _ = docker
+        .remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false }))
+        .await;
+    resultado
+}
+
+async fn troca_com_container(
+    docker: &Docker,
+    nome: &str,
+    pedido: &Value,
+    limite: Duration,
+    anexo: bollard::container::AttachContainerOptions<String>,
+) -> Result<(Value, Vec<u8>), String> {
+    troca_com_container_bytes(docker, nome, pedido_linha(pedido), limite, anexo).await
+}
+
+/// Igual a `troca_com_container`, mas manda bytes prontos: a linha de pedido e, na escrita, o conteúdo.
+async fn troca_com_container_bytes(
+    docker: &Docker,
+    nome: &str,
+    entrada: Vec<u8>,
+    limite: Duration,
+    anexo: bollard::container::AttachContainerOptions<String>,
+) -> Result<(Value, Vec<u8>), String> {
+    use tokio::io::AsyncWriteExt;
+
+    let mut conexao = docker.attach_container(nome, Some(anexo)).await.map_err(|e| format!("auxiliar não anexou: {e}"))?;
+    docker.start_container::<String>(nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
+    let _ = conexao.input.write_all(&entrada).await;
+    let mut saida = Vec::new();
+    let mut erro = Vec::new();
+    let leitura = async {
+        while let Some(item) = conexao.output.next().await {
+            match item.map_err(|e| e.to_string())? {
+                LogOutput::StdOut { message } => saida.extend_from_slice(&message),
+                LogOutput::StdErr { message } => {
+                    if erro.len() < LIMITE_STDERR {
+                        erro.extend_from_slice(&message[..message.len().min(LIMITE_STDERR - erro.len())]);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok::<(), String>(())
+    };
+    match tokio::time::timeout(limite, leitura).await {
+        Err(_) => return Err(format!("não terminou em {} s", limite.as_secs())),
+        Ok(Err(e)) => return Err(e),
+        Ok(Ok(())) => {}
+    }
+    if saida.is_empty() && !erro.is_empty() {
+        return Err(String::from_utf8_lossy(&erro).trim().to_string());
+    }
+    separa_resposta(&saida)
+}
+
+#[cfg(test)]
+mod troca_tests {
+    use super::*;
+
+    #[test]
+    fn pedido_vai_como_uma_linha_json() {
+        let bytes = pedido_linha(&json!({"op": "list", "parts": ["app"]}));
+        assert_eq!(bytes.last(), Some(&b'\n'));
+        assert_eq!(bytes.iter().filter(|b| **b == b'\n').count(), 1);
+        let ida: Value = serde_json::from_slice(&bytes[..bytes.len() - 1]).unwrap();
+        assert_eq!(ida["op"], "list");
+    }
+
+    #[test]
+    fn separa_cabecalho_e_corpo() {
+        let (cab, corpo) = separa_resposta(b"{\"entries\":[],\"truncated\":false}\nabc").unwrap();
+        assert_eq!(cab["truncated"], false);
+        assert_eq!(corpo, b"abc");
+    }
+
+    #[test]
+    fn sem_quebra_de_linha_nao_ha_resposta() {
+        assert_eq!(separa_resposta(b"{\"op\":1}").unwrap_err(), "sem resposta");
+        assert_eq!(separa_resposta(b"").unwrap_err(), "sem resposta");
+    }
+
+    #[test]
+    fn cabecalho_invalido_e_recusado() {
+        assert!(separa_resposta(b"nao json\n").is_err());
+    }
+
+    #[test]
+    fn erro_do_agente_chega_no_cabecalho() {
+        let (cab, corpo) = separa_resposta(b"{\"error\":\"link\"}\n").unwrap();
+        assert_eq!(cab["error"], "link");
+        assert!(corpo.is_empty());
+    }
+
+    #[test]
+    fn leitura_sem_rede_so_leitura_sem_privilegio() {
+        let cfg = monta_config("imagem:1", &configura_leitura("/srv"));
+        let host = cfg.host_config.unwrap();
+        assert_eq!(host.network_mode.as_deref(), Some("none"));
+        assert_eq!(host.readonly_rootfs, Some(true));
+        assert_eq!(host.privileged, Some(false));
+        assert_eq!(host.cap_add.unwrap(), vec!["DAC_READ_SEARCH".to_string()]);
+        assert_eq!(host.cap_drop.unwrap(), vec!["ALL".to_string()]);
+        assert_eq!(host.binds.unwrap(), vec!["/srv:/files:ro".to_string()]);
+    }
+}
+
+/// Separa o cabeçalho da saída que chega em pedaços. O cabeçalho termina na primeira quebra de linha.
+#[derive(Default)]
+pub struct Cabecalho {
+    buf: Vec<u8>,
+    pronto: bool,
+}
+
+impl Cabecalho {
+    /// Devolve o cabeçalho e o início do corpo quando a linha de cabeçalho termina neste pedaço.
+    pub fn alimenta(&mut self, bytes: &[u8]) -> Result<Option<(Value, Vec<u8>)>, String> {
+        if self.pronto {
+            return Ok(None);
+        }
+        self.buf.extend_from_slice(bytes);
+        let Some(fim) = self.buf.iter().position(|b| *b == b'\n') else {
+            return Ok(None);
+        };
+        let cabecalho: Value = serde_json::from_slice(&self.buf[..fim]).map_err(|e| format!("resposta inválida: {e}"))?;
+        let resto = self.buf[fim + 1..].to_vec();
+        self.buf.clear();
+        self.pronto = true;
+        Ok(Some((cabecalho, resto)))
+    }
+}
+
+#[cfg(test)]
+mod cabecalho_em_pedacos {
+    use super::*;
+
+    #[test]
+    fn cabecalho_partido_em_varios_pedacos() {
+        let mut c = Cabecalho::default();
+        assert!(c.alimenta(b"{\"size\":").unwrap().is_none());
+        let (cab, resto) = c.alimenta(b"3}\nab").unwrap().unwrap();
+        assert_eq!(cab["size"], 3);
+        assert_eq!(resto, b"ab");
+        assert!(c.alimenta(b"c").unwrap().is_none(), "depois do cabeçalho não devolve mais nada");
+    }
+
+    #[test]
+    fn cabecalho_invalido_erra() {
+        let mut c = Cabecalho::default();
+        assert!(c.alimenta(b"nao json\n").is_err());
+    }
+}
+
+/// Download em fluxo: o cabeçalho volta logo e o corpo chega em pedaços por `corpo`.
+/// Quando quem recebe desiste (cliente desconectou), o container é removido na hora.
+pub struct Fluxo {
+    pub cabecalho: Value,
+    pub corpo: tokio::sync::mpsc::Receiver<Result<Vec<u8>, String>>,
+}
+
+/// Sobe o auxiliar, envia o pedido e lê a saída até o fim, repassando o corpo em pedaços. Remove o container
+/// no fim, no prazo, em erro ou quando quem lê o corpo não quer mais.
+pub async fn troca_leitura_fluxo(
+    docker: Docker,
+    imagem: String,
+    montagem: String,
+    pedido: Value,
+    limite: Duration,
+) -> Result<Fluxo, String> {
+    use bollard::container::AttachContainerOptions;
+    use tokio::io::AsyncWriteExt;
+    use tokio::sync::{mpsc, oneshot};
+
+    let nome = format!("verticelab-aux-{:016x}", rand::random::<u64>());
+    let mut config = monta_config(&imagem, &configura_leitura(&montagem));
+    config.open_stdin = Some(true);
+    config.attach_stdin = Some(true);
+    config.attach_stdout = Some(true);
+    config.attach_stderr = Some(true);
+    config.tty = Some(false);
+    docker
+        .create_container(Some(CreateContainerOptions { name: nome.clone(), platform: None }), config)
+        .await
+        .map_err(|e| format!("auxiliar não criou: {e}"))?;
+    let anexo = AttachContainerOptions::<String> {
+        stdin: Some(true),
+        stdout: Some(true),
+        stderr: Some(true),
+        stream: Some(true),
+        logs: None,
+        detach_keys: None,
+    };
+    let mut conexao = match docker.attach_container(&nome, Some(anexo)).await {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = docker.remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false })).await;
+            return Err(format!("auxiliar não anexou: {e}"));
+        }
+    };
+    if let Err(e) = docker.start_container::<String>(&nome, None).await {
+        let _ = docker.remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false })).await;
+        return Err(format!("auxiliar não iniciou: {e}"));
+    }
+    let _ = conexao.input.write_all(&pedido_linha(&pedido)).await;
+
+    let (tx_cabecalho, rx_cabecalho) = oneshot::channel::<Result<Value, String>>();
+    let (tx_corpo, rx_corpo) = mpsc::channel::<Result<Vec<u8>, String>>(8);
+    tokio::spawn(async move {
+        let mut tx_cabecalho = Some(tx_cabecalho);
+        let mut cabecalho = Cabecalho::default();
+        let prazo = tokio::time::Instant::now() + limite;
+        let erro: Option<String> = loop {
+            tokio::select! {
+                _ = tokio::time::sleep_until(prazo) => break Some(format!("não terminou em {} s", limite.as_secs())),
+                _ = tx_corpo.closed() => break None,
+                item = conexao.output.next() => match item {
+                    None => break None,
+                    Some(Err(e)) => break Some(e.to_string()),
+                    Some(Ok(LogOutput::StdOut { message })) => {
+                        if let Some(sender) = tx_cabecalho.take() {
+                            match cabecalho.alimenta(&message) {
+                                Ok(Some((cab, resto))) => {
+                                    let _ = sender.send(Ok(cab));
+                                    if !resto.is_empty() && tx_corpo.send(Ok(resto)).await.is_err() {
+                                        break None;
+                                    }
+                                }
+                                Ok(None) => tx_cabecalho = Some(sender),
+                                Err(e) => {
+                                    let _ = sender.send(Err(e));
+                                    break None;
+                                }
+                            }
+                        } else if tx_corpo.send(Ok(message.to_vec())).await.is_err() {
+                            break None;
+                        }
+                    }
+                    Some(Ok(_)) => {}
+                },
+            }
+        };
+        if let Some(sender) = tx_cabecalho.take() {
+            let _ = sender.send(Err(erro.clone().unwrap_or_else(|| "sem resposta do auxiliar".to_string())));
+        } else if let Some(e) = erro {
+            let _ = tx_corpo.send(Err(e)).await;
+        }
+        drop(conexao);
+        let _ = docker.remove_container(&nome, Some(RemoveContainerOptions { force: true, v: true, link: false })).await;
+    });
+
+    let cabecalho = rx_cabecalho.await.map_err(|_| "auxiliar sem resposta".to_string())??;
+    Ok(Fluxo { cabecalho, corpo: rx_corpo })
+}
+
+#[cfg(test)]
+mod configura_escrita_testes {
+    use super::*;
+
+    #[test]
+    fn escrita_so_monta_a_pasta_de_teste() {
+        let cfg = configura_escrita("/srv/stacks/paridade-teste", "/srv/stacks/paridade-teste").unwrap();
+        assert_eq!(cfg["volumes"]["/srv/stacks/paridade-teste"]["mode"], "rw");
+        assert_eq!(cfg["network_mode"], "none");
+        assert_eq!(cfg["read_only"], true);
+        assert_eq!(cfg["cap_drop"], json!(["ALL"]));
+        assert_eq!(cfg["cap_add"], json!(["DAC_OVERRIDE", "CHOWN", "FOWNER"]));
+    }
+
+    #[test]
+    fn escrita_recusa_compartilhamento_real_e_pasta_vazia() {
+        assert!(configura_escrita("/srv/stacks", "/srv/stacks/paridade-teste").is_err());
+        assert!(configura_escrita("/srv/stacks/paridade-teste/app", "/srv/stacks/paridade-teste").is_err());
+        assert!(configura_escrita("/srv/stacks/paridade-teste", "").is_err());
+        assert!(configura_escrita("", "").is_err());
     }
 }

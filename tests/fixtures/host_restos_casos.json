@@ -1,0 +1,70 @@
+{
+  "casos": [
+    {
+      "nome": "dados e compose de apps instalados e removidos",
+      "linhas": [
+        "9000\t/srv/stacks/blog",
+        "300\t/srv/stacks/antigo",
+        "4000\t/srv/stacks/stacks/antigo",
+        "700\t/srv/stacks/Web",
+        "50\t/srv/stacks/komodo",
+        "800\t/srv/stacks/Velho-App",
+        "x\t/srv/stacks/ignorado",
+        "10\t/outro/lugar"
+      ],
+      "containers": [
+        {
+          "Names": [
+            "/web"
+          ],
+          "Labels": {
+            "com.docker.compose.project": "blog"
+          }
+        },
+        {
+          "Names": [
+            "/WEB"
+          ],
+          "Labels": {}
+        }
+      ],
+      "erro": false,
+      "resultado": {
+        "itens": [
+          {
+            "pasta": "/srv/stacks/stacks/antigo",
+            "nome": "antigo",
+            "tipo": "compose",
+            "tamanho": 4000
+          },
+          {
+            "pasta": "/srv/stacks/antigo",
+            "nome": "antigo",
+            "tipo": "dados",
+            "tamanho": 300
+          }
+        ],
+        "total": 4300
+      }
+    },
+    {
+      "nome": "sem nada órfão",
+      "linhas": [
+        "10\t/srv/stacks/blog"
+      ],
+      "containers": [
+        {
+          "Names": [
+            "/blog"
+          ],
+          "Labels": {}
+        }
+      ],
+      "erro": false,
+      "resultado": {
+        "itens": [],
+        "total": 0
+      }
+    }
+  ]
+}

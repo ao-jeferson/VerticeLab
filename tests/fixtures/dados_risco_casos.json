@@ -1,0 +1,178 @@
+[
+  {
+    "titulo": "lista: origem:destino com barra final",
+    "op": "service_mounts",
+    "entrada": {
+      "compose": "services:\n  meuapp:\n    image: nginx\n    volumes:\n      - /srv/meuapp/dados:/data\n      - /srv/meuapp/config:/config/\n",
+      "service": "meuapp"
+    },
+    "saida": {
+      "/data": "/srv/meuapp/dados",
+      "/config": "/srv/meuapp/config"
+    }
+  },
+  {
+    "titulo": "dict: source e target",
+    "op": "service_mounts",
+    "entrada": {
+      "compose": "services:\n  meuapp:\n    image: nginx\n    volumes:\n      - type: bind\n        source: /srv/x\n        target: /app/x/\n      - type: volume\n        source: null\n        target: /ignorado\n",
+      "service": "meuapp"
+    },
+    "saida": {
+      "/app/x": "/srv/x"
+    }
+  },
+  {
+    "titulo": "serviço inexistente",
+    "op": "service_mounts",
+    "entrada": {
+      "compose": "services:\n  meuapp:\n    image: nginx\n    volumes:\n      - /srv/meuapp/dados:/data\n      - /srv/meuapp/config:/config/\n",
+      "service": "outro"
+    },
+    "saida": {}
+  },
+  {
+    "titulo": "YAML inválido",
+    "op": "service_mounts",
+    "entrada": {
+      "compose": "services: [",
+      "service": "meuapp"
+    },
+    "saida": {}
+  },
+  {
+    "titulo": "sem montagens: tudo não guardado",
+    "op": "unsaved",
+    "entrada": {
+      "paths": [
+        "/data",
+        "/cache"
+      ],
+      "current": []
+    },
+    "saida": [
+      "/data",
+      "/cache"
+    ]
+  },
+  {
+    "titulo": "pasta montada cobre subpasta",
+    "op": "unsaved",
+    "entrada": {
+      "paths": [
+        "/data/a",
+        "/data",
+        "/cache"
+      ],
+      "current": [
+        [
+          "/data",
+          "/srv/d"
+        ]
+      ]
+    },
+    "saida": [
+      "/cache"
+    ]
+  },
+  {
+    "titulo": "prefixo não é pasta",
+    "op": "unsaved",
+    "entrada": {
+      "paths": [
+        "/dataset"
+      ],
+      "current": [
+        [
+          "/data",
+          "/srv/d"
+        ]
+      ]
+    },
+    "saida": [
+      "/dataset"
+    ]
+  },
+  {
+    "titulo": "em uso e apagável",
+    "op": "version_risk",
+    "entrada": {
+      "paths": [
+        "/data"
+      ],
+      "current": [],
+      "target": [
+        [
+          "/data",
+          "/srv/d"
+        ]
+      ],
+      "in_use": true
+    },
+    "saida": {
+      "lost": [
+        "/data"
+      ],
+      "hidden": []
+    }
+  },
+  {
+    "titulo": "hidden: outra versão não monta",
+    "op": "version_risk",
+    "entrada": {
+      "paths": [
+        "/data"
+      ],
+      "current": [
+        [
+          "/data",
+          "/srv/d"
+        ]
+      ],
+      "target": [],
+      "in_use": false
+    },
+    "saida": {
+      "lost": [],
+      "hidden": [
+        "/data"
+      ]
+    }
+  },
+  {
+    "titulo": "sem risco",
+    "op": "version_risk",
+    "entrada": {
+      "paths": [
+        "/data"
+      ],
+      "current": [
+        [
+          "/data",
+          "/srv/d"
+        ]
+      ],
+      "target": [
+        [
+          "/data",
+          "/srv/d"
+        ]
+      ],
+      "in_use": true
+    },
+    "saida": null
+  },
+  {
+    "titulo": "parado: sem perda",
+    "op": "version_risk",
+    "entrada": {
+      "paths": [
+        "/data"
+      ],
+      "current": [],
+      "target": [],
+      "in_use": false
+    },
+    "saida": null
+  }
+]

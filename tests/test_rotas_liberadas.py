@@ -59,6 +59,13 @@ class RotasLiberadasTest(unittest.TestCase):
         cls.sonda = {(m.upper(), normaliza(p)) for m, p in dados["sonda"]}
         cls.contrato = do_contrato()
         cls.rust = do_rust()
+        # PROPFIND, HEAD, OPTIONS, PUT, DELETE e MKCOL do /dav não entram no OpenAPI (o FastAPI só lista os métodos padrão).
+        # A paridade deles é provada direto no harness; aqui só saem do conjunto que o contrato precisa cobrir.
+        cls.pendentes_fora_do_contrato = {
+            (m, p) for m, p in cls.pendentes
+            if m in ("PROPFIND", "HEAD", "OPTIONS", "PUT", "DELETE", "MKCOL") and p.startswith("/dav/")
+        }
+        cls.pendentes = cls.pendentes - cls.pendentes_fora_do_contrato
 
     def test_toda_rota_do_rust_no_contrato_esta_classificada(self):
         declaradas = self.rust & self.contrato
