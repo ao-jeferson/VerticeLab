@@ -115,6 +115,7 @@ mod host_restos;
 mod host_restos_leitura;
 mod host_conferencias;
 mod host_limpeza;
+mod host_escritas;
 mod host_logs_tamanho;
 mod host_certificados;
 mod host_rede;
@@ -339,6 +340,21 @@ async fn main() {
         .route("/.well-known/verticelab", get(alcance_de_boot_rota))
         .route("/api/apps", get(apps_lista_rota))
         .route("/api/host/networks", get(host_networks_rota))
+        .route("/api/host/hostname", axum::routing::any(host_escritas_rota))
+        .route("/api/host/timezone", axum::routing::any(host_escritas_rota))
+        .route("/api/host/updates/check", axum::routing::any(host_escritas_rota))
+        .route("/api/host/updates/install", axum::routing::any(host_escritas_rota))
+        .route("/api/host/updates/automatic", axum::routing::any(host_escritas_rota))
+        .route("/api/host/power", axum::routing::any(host_escritas_rota))
+        .route("/api/host/services/restart", axum::routing::any(host_escritas_rota))
+        .route("/api/host/docker/clean", axum::routing::any(host_escritas_rota))
+        .route("/api/host/cleanup/run", axum::routing::any(host_escritas_rota))
+        .route("/api/host/tuning/apply", axum::routing::any(host_escritas_rota))
+        .route("/api/host/orphans/delete", axum::routing::any(host_escritas_rota))
+        .route("/api/host/unify/apply", axum::routing::any(host_escritas_rota))
+        .route("/api/host/union/plan", axum::routing::any(host_escritas_rota))
+        .route("/api/host/union/mount", axum::routing::any(host_escritas_rota))
+        .route("/api/host/union/unmount", axum::routing::any(host_escritas_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/files", get(files_list))
@@ -784,6 +800,40 @@ async fn host_storage() -> Response {
     };
     let lista = containers.as_array().cloned().unwrap_or_default();
     Json(json!({"folders": pastas, "unify": unificacao::plano(&lista, &dispositivos)})).into_response()
+}
+
+/// Escritas do host (família 7): hostname, fuso, atualizações, energia, serviços, limpezas, ajustes, pastas órfãs, unificação e uniões.
+async fn host_escritas_rota(State(st): State<AppState>, Extension(user): Extension<SessionUser>, mut req: Request) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    let path = req.uri().path().to_string();
+    let metodo = req.method().as_str().to_string();
+    let corpo = match axum::body::to_bytes(req.into_body(), 10 * 1024).await {
+        Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
+            Ok(j) => j,
+            Err(_) => Value::Null,
+        },
+        Err(_) => Value::Null,
+    };
+    let confere = |senha: &str| {
+        match st.auth.check_credentials(&user.username, senha) {
+            Some(_) => Ok(()),
+            None => Err((StatusCode::FORBIDDEN, "Senha incorreta.".into())),
+        }
+    };
+    let (status, resposta) = host_escritas::atende(
+        &host_escritas::HostReal,
+        &metodo,
+        &path,
+        &corpo,
+        &user.username,
+        confere,
+    ).await;
+    match resposta {
+        Some(j) => (status, Json(j)).into_response(),
+        None => err(status, ""),
+    }
 }
 
 /// GET /api/host/arquivos-orfaos do Python: restos de apps removidos. Sem Docker, 502 (como no Python).
