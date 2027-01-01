@@ -17,7 +17,8 @@
     "message": "Disco sda1 em 91% de uso (/)",
     "tags": [
      "warning"
-    ]
+    ],
+    "priority": 4
    },
    "headers": {}
   }
@@ -40,7 +41,8 @@
     "message": "Processador a 82,5 °C",
     "tags": [
      "warning"
-    ]
+    ],
+    "priority": 4
    },
    "headers": {
     "Authorization": "Bearer tk-teste"
@@ -66,7 +68,8 @@
     "message": "Memória em 95% de uso",
     "tags": [
      "warning"
-    ]
+    ],
+    "priority": 4
    },
    "headers": {
     "Authorization": "Bearer x"
@@ -92,7 +95,8 @@
     "message": "x",
     "tags": [
      "warning"
-    ]
+    ],
+    "priority": 4
    },
    "headers": {}
   }
@@ -116,7 +120,8 @@
     "message": "x",
     "tags": [
      "warning"
-    ]
+    ],
+    "priority": 4
    },
    "headers": {}
   }
@@ -140,7 +145,8 @@
     "message": "x",
     "tags": [
      "warning"
-    ]
+    ],
+    "priority": 4
    },
    "headers": {}
   }

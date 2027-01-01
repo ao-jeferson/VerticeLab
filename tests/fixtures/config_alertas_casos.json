@@ -33,12 +33,16 @@
         "enabled": false,
         "server": "https://ntfy.sh",
         "topic": "",
-        "token": ""
+        "token": "",
+        "priority": 4,
+        "click_url": ""
       },
       "telegram": {
         "enabled": false,
         "bot_token": "",
-        "chat_id": ""
+        "chat_id": "",
+        "message_thread_id": "",
+        "silent": false
       },
       "mqtt": {
         "enabled": false,
@@ -90,12 +94,16 @@
         "enabled": false,
         "server": "https://ntfy.sh",
         "topic": "",
-        "token": ""
+        "token": "",
+        "priority": 4,
+        "click_url": ""
       },
       "telegram": {
         "enabled": false,
         "bot_token": "",
-        "chat_id": ""
+        "chat_id": "",
+        "message_thread_id": "",
+        "silent": false
       },
       "mqtt": {
         "enabled": false,
@@ -149,12 +157,16 @@
         "enabled": false,
         "server": "https://ntfy.sh",
         "topic": "",
-        "token": ""
+        "token": "",
+        "priority": 4,
+        "click_url": ""
       },
       "telegram": {
         "enabled": false,
         "bot_token": "",
-        "chat_id": ""
+        "chat_id": "",
+        "message_thread_id": "",
+        "silent": false
       },
       "mqtt": {
         "enabled": false,
@@ -206,12 +218,16 @@
         "enabled": true,
         "server": "https://ntfy.sh",
         "topic": "vl-teste",
-        "token": ""
+        "token": "",
+        "priority": 4,
+        "click_url": ""
       },
       "telegram": {
         "enabled": true,
         "bot_token": "123:ABC-teste",
-        "chat_id": "-100"
+        "chat_id": "-100",
+        "message_thread_id": "",
+        "silent": false
       },
       "mqtt": {
         "enabled": true,

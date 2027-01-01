@@ -1651,6 +1651,10 @@ class NotifyUpdate(BaseModel):
     password: Optional[str] = None
     server: Optional[str] = None
     token: Optional[str] = None
+    priority: Optional[int] = None
+    click_url: Optional[str] = None
+    message_thread_id: Optional[str] = None
+    silent: Optional[bool] = None
 
 
 

@@ -46,10 +46,13 @@ pub fn canais_publicos(cfg: &Value) -> Value {
         "ntfy": {
             "enabled": nt["enabled"], "server": nt["server"], "topic": nt["topic"],
             "has_token": !texto(&nt["token"]).is_empty(),
+            "priority": nt["priority"].as_i64().unwrap_or(4), "click_url": texto(&nt["click_url"]),
         },
         "telegram": {
             "enabled": tg["enabled"], "chat_id": tg["chat_id"],
             "has_token": !texto(&tg["bot_token"]).is_empty(),
+            "message_thread_id": texto(&tg["message_thread_id"]),
+            "silent": tg["silent"].as_bool().unwrap_or(false),
         },
         "mqtt": {
             "enabled": mq["enabled"], "host": mq["host"], "port": mq["port"], "topic": mq["topic"],
@@ -305,6 +308,17 @@ fn checa_ntfy(v: &Map<String, Value>) -> Result<(), String> {
             return Err("Tópico do ntfy: até 64 letras, números, traço ou underline.".into());
         }
     }
+    if let Some(p) = v.get("priority") {
+        if !matches!(p.as_i64(), Some(1..=5)) {
+            return Err("Prioridade do ntfy: use um número de 1 a 5.".into());
+        }
+    }
+    if let Some(click) = v.get("click_url").and_then(Value::as_str) {
+        let click = click.trim();
+        if !click.is_empty() && !regex::Regex::new(r"^https?://\S+$").unwrap().is_match(click) {
+            return Err("Link do ntfy: use um endereço http ou https completo.".into());
+        }
+    }
     Ok(())
 }
 
@@ -316,6 +330,20 @@ pub fn aplica_canal(cfg: &mut Value, nome: &str, corpo: &Map<String, Value>) -> 
     }
     if nome == "ntfy" {
         checa_ntfy(corpo)?;
+    }
+    if nome == "telegram" {
+        if let Some(chat) = corpo.get("chat_id").and_then(Value::as_str) {
+            let chat = chat.trim();
+            if !chat.is_empty() && !regex::Regex::new(r"^(-?\d+|@[A-Za-z0-9_]{5,})$").unwrap().is_match(chat) {
+                return Err("Chat ID do Telegram: use o número do chat ou @nome_do_canal.".into());
+            }
+        }
+        if let Some(thread) = corpo.get("message_thread_id").and_then(Value::as_str) {
+            let thread = thread.trim();
+            if !thread.is_empty() && !thread.chars().all(|c| c.is_ascii_digit()) {
+                return Err("Tópico do Telegram: use só o número do tópico (message_thread_id).".into());
+            }
+        }
     }
     if nome == "ntfy" {
         if let Some(novo) = corpo.get("server").and_then(Value::as_str) {
