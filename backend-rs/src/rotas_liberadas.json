@@ -408,6 +408,18 @@
     [
       "DELETE",
       "/api/credentials/{}"
+    ],
+    [
+      "GET",
+      "/api/notifications/push/key"
+    ],
+    [
+      "POST",
+      "/api/notifications/push/subscribe"
+    ],
+    [
+      "POST",
+      "/api/notifications/test/push"
     ]
   ],
   "pendentes": [
@@ -578,14 +590,6 @@
     [
       "POST",
       "/api/alerts/delete"
-    ],
-    [
-      "GET",
-      "/api/notifications/push/key"
-    ],
-    [
-      "POST",
-      "/api/notifications/push/subscribe"
     ]
   ],
   "soNoRust": [

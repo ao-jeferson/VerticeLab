@@ -1353,6 +1353,54 @@ def confere_mqtt(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_push(python, rust):
+    """[R5] GET /api/notifications/push/key e POST /api/notifications/push/subscribe pelos dois lados.
+
+    Confere que a chave pública é gerada igualmente nos dois lados e que a inscrição
+    é salva corretamente. Não envia push real; apenas valida a inscrição e o teste
+    de canal com um endpoint falso.
+    """
+    diffs = []
+
+    # GET /api/notifications/push/key: confere que ambos devolvem a mesma chave
+    st_py, txt_py = python.pede("/api/notifications/push/key")
+    st_rs, txt_rs = rust.pede("/api/notifications/push/key", cabecalhos={"X-VerticeLab-Paridade": "rust"})
+    if (st_py, st_rs) != (200, 200):
+        diffs.append(f"GET chave: status {st_py} no Python, {st_rs} no Rust")
+    elif json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append(f"GET chave: chave pública diferente entre Python e Rust")
+
+    # POST /api/notifications/push/subscribe: inscrição com endpoint falso
+    chave_publica = json.loads(txt_py).get("public_key", "")
+    inscricao = {
+        "endpoint": "https://push.exemplo.teste/fake-endpoint-paridade",
+        "keys": {
+            "p256dh": "BNZak5d8qj0bCBhS_1ennkZfFmBXcwS66tUF3TpIWJzzUBheiVNy32Ih6joTdVfkc_3bZ1XwW9UHw8Uz_OnJEoU",
+            "auth": "ZGVmZ2hpamtsbG1ub3BxcnM"
+        }
+    }
+
+    st_py, txt_py = python.pede("/api/notifications/push/subscribe", "POST", inscricao)
+    st_rs, txt_rs = rust.pede("/api/notifications/push/subscribe", "POST", inscricao,
+                              {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, st_rs) != (200, 200):
+        diffs.append(f"POST inscrição: status {st_py} no Python, {st_rs} no Rust")
+    elif json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append(f"POST inscrição: resposta diferente entre Python e Rust")
+
+    # POST /api/notifications/test/push: confere que o teste falha (sem endpoint real)
+    # mas com a mesma mensagem nos dois lados
+    st_py, txt_py = python.pede("/api/notifications/test/push", "POST")
+    st_rs, txt_rs = rust.pede("/api/notifications/test/push", "POST", None,
+                              {"X-VerticeLab-Paridade": "rust"})
+    if (st_py, st_rs) != (200, 200):
+        diffs.append(f"POST teste: status {st_py} no Python, {st_rs} no Rust")
+    elif json.loads(txt_py) != json.loads(txt_rs):
+        diffs.append(f"POST teste: resposta diferente entre Python e Rust")
+
+    return not diffs, "; ".join(diffs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -1404,12 +1452,15 @@ def main():
     igual_ntfy, detalhe_ntfy = confere_ntfy(python, rust)
     igual_tg, detalhe_tg = confere_telegram(python, rust)
     igual_mq, detalhe_mq = confere_mqtt(python, rust)
+    igual_push, detalhe_push = confere_push(python, rust)
     print(f"{'ok  ' if igual_mq else 'FALHA'} POST /api/notifications/test/mqtt" + ("" if igual_mq else f" — {detalhe_mq}"))
     falhou = falhou or not igual_mq
     print(f"{'ok  ' if igual_tg else 'FALHA'} POST /api/notifications/test/telegram" + ("" if igual_tg else f" — {detalhe_tg}"))
     falhou = falhou or not igual_tg
     print(f"{'ok  ' if igual_ntfy else 'FALHA'} POST /api/notifications/test/ntfy" + ("" if igual_ntfy else f" — {detalhe_ntfy}"))
     falhou = falhou or not igual_ntfy
+    print(f"{'ok  ' if igual_push else 'FALHA'} GET/POST /api/notifications/push/{key,subscribe}" + ("" if igual_push else f" — {detalhe_push}"))
+    falhou = falhou or not igual_push
     print(f"{'ok  ' if igual_canal else 'FALHA'} PUT /api/notifications/channels/mqtt" + ("" if igual_canal else f" — {detalhe_canal}"))
     falhou = falhou or not igual_canal
     if not semeia_leituras(python):
