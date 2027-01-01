@@ -396,6 +396,18 @@
     [
       "MKCOL",
       "/dav/{}/{}"
+    ],
+    [
+      "GET",
+      "/api/ai/connections"
+    ],
+    [
+      "PUT",
+      "/api/credentials/{}"
+    ],
+    [
+      "DELETE",
+      "/api/credentials/{}"
     ]
   ],
   "pendentes": [
@@ -558,18 +570,6 @@
     [
       "DELETE",
       "/api/servidores/{}"
-    ],
-    [
-      "GET",
-      "/api/ai/connections"
-    ],
-    [
-      "PUT",
-      "/api/credentials/{}"
-    ],
-    [
-      "DELETE",
-      "/api/credentials/{}"
     ]
   ],
   "soNoRust": [
