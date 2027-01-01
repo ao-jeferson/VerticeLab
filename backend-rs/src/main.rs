@@ -342,6 +342,8 @@ async fn main() {
         .route("/api/alerts/mute", put(alertas_api::silencio))
         .route("/api/notifications/channels/:channel", put(alertas_api::atualiza_canal))
         .route("/api/notifications/test/:channel", post(alertas_api::testa_canal))
+        .route("/api/notifications/push/key", get(alertas_api::push_key))
+        .route("/api/notifications/push/subscribe", post(alertas_api::push_subscribe))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/auth/me", get(auth_me))
         .route("/api/authelia/plan", get(authelia_plan))

@@ -408,6 +408,14 @@
     [
       "DELETE",
       "/api/credentials/{}"
+    ],
+    [
+      "GET",
+      "/api/notifications/push/key"
+    ],
+    [
+      "POST",
+      "/api/notifications/push/subscribe"
     ]
   ],
   "pendentes": [
