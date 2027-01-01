@@ -12,6 +12,8 @@ mod access;
 mod boot_id;
 mod setup_status;
 mod setup_endereco;
+mod setup_access;
+mod host_net;
 mod app_folders;
 mod backups_list;
 mod backup_sizes;
@@ -294,6 +296,7 @@ async fn main() {
         .route("/api/cloudflare", get(cloudflare_status_rota))
         .route("/api/setup/status", get(setup_status_rota))
         .route("/api/setup/public-address", get(setup_public_address_rota))
+        .route("/api/setup/access", get(setup_access_rota))
         .route("/api/setup/tunnel", get(setup_tunnel_rota))
         .route("/api/servidores", get(komodo_rotas::servidores).post(komodo_escrita::cria_servidor))
         .route("/api/servidores/:ref", axum::routing::delete(komodo_escrita::remove_servidor))
@@ -958,6 +961,39 @@ async fn setup_public_address_rota() -> Response {
     let dados = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
     let boot = boot_id::le_ou_cria(&boot_id::caminho(&dados));
     Json(setup_endereco::endereco_publico(&dominio, instalado, &boot).await).into_response()
+}
+
+/// GET /api/setup/access do Python: endereços local e público. Exige sessão. Pendente até o CI provar.
+async fn setup_access_rota(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let sessao = session_token(&headers).and_then(|t| st.auth.user_from_token(&t));
+    if sessao.is_none() {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    }
+    let linhas = infra_env::caminho()
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .map(|t| infra_env::le_pares(&t))
+        .unwrap_or_default();
+    let cfg_db = setup_config_leitura::todas().await.unwrap_or_default();
+    let host = headers
+        .get(axum::http::header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .map(|h| h.rsplit_once(':').map(|(a, _)| a).unwrap_or(h).trim_matches(|c| c == '[' || c == ']').to_string())
+        .unwrap_or_default();
+    let lan_config = linhas.get("LAN_IP").cloned().unwrap_or_else(|| std::env::var("LAN_IP").unwrap_or_default());
+    let lan = if host_net::is_private_ipv4(&host) {
+        host.clone()
+    } else if !lan_config.is_empty() {
+        lan_config
+    } else {
+        host_net::lan_ip(std::path::Path::new(&env_or("HOST_PROC", "/host/proc")))
+    };
+    let wan = setup_access::ip_publico().await;
+    let dominio = linhas.get("DOMAIN").cloned().unwrap_or_default();
+    let exposicao = cfg_db.get("exposure").cloned().unwrap_or_else(|| "local".into());
+    let tem_token = !cfg_db.get("cloudflare_tunnel_token").cloned().unwrap_or_default().is_empty();
+    let cfg = setup_access::Config { dominio: &dominio, exposicao: &exposicao, tem_token_tunel: tem_token };
+    Json(setup_access::resposta(&lan, &wan, &cfg)).into_response()
 }
 
 /// GET /api/setup/tunnel do Python: estado da conexão com a Cloudflare. Docker sem resposta: 503.

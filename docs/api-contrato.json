@@ -12052,7 +12052,7 @@
     },
     "/api/setup/access": {
       "get": {
-        "description": "**English:** Reads first-run setup. Backend today: Python.\n\n**Português:** Lê instalação inicial. Backend hoje: Python.\n\nEndereços de acesso local e público para a configuração salva.",
+        "description": "**English:** Reads first-run setup. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê instalação inicial. Backend hoje: Python (porte Rust aguardando paridade).\n\nEndereços de acesso local e público para a configuração salva.",
         "operationId": "setup_access_api_setup_access_get",
         "responses": {
           "200": {
@@ -12079,7 +12079,7 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/setup/account": {

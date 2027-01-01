@@ -413,7 +413,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/setup/access` | Setup Access | Python |
+| GET | `/api/setup/access` | Setup Access | Python (Rust port pending parity) |
 | POST | `/api/setup/account` | Setup Create Account | Python |
 | POST | `/api/setup/complete` | Setup Complete | Python |
 | POST | `/api/setup/config` | Setup Save Config | Python |

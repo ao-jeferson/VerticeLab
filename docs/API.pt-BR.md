@@ -413,7 +413,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/setup/access` | Setup Access | Python |
+| GET | `/api/setup/access` | Setup Access | Python (porte Rust aguardando paridade) |
 | POST | `/api/setup/account` | Setup Create Account | Python |
 | POST | `/api/setup/complete` | Setup Complete | Python |
 | POST | `/api/setup/config` | Setup Save Config | Python |

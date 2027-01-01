@@ -106,6 +106,8 @@ OBSERVADAS = [
     "/api/apps/meuapp/diagnostico",
     # [setup] Endereço público: no CI o domínio é vazio, então os dois lados devem dar url vazio; só observa até o CI provar.
     "/api/setup/public-address",
+    # [setup] Endereços de acesso: IP público vem de fora e a LAN vem do host; só observa até o CI provar.
+    "/api/setup/access",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
