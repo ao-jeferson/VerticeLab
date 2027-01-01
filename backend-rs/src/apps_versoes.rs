@@ -46,7 +46,7 @@ fn montagens_publicadas(repo: &Path, nome: &str) -> Vec<(String, String)> {
 }
 
 /// Risco de trocar para esta versão (_version_risk): só para app curado com volumes no catálogo.
-fn risco_da_versao(repo: &Path, nome: &str, sha: &str, volumes: &[String], em_uso: bool) -> Result<Value, String> {
+pub(crate) fn risco_da_versao(repo: &Path, nome: &str, sha: &str, volumes: &[String], em_uso: bool) -> Result<Value, String> {
     if volumes.is_empty() {
         return Ok(Value::Null);
     }
@@ -89,7 +89,7 @@ async fn em_execucao(docker: &Docker, nome: &str) -> Vec<Value> {
 }
 
 /// O contêiner do app existe pelo nome (_container_exists). Sem Docker, conta como ausente.
-async fn contenier_existe(docker: Option<&Docker>, nome: &str) -> bool {
+pub(crate) async fn contenier_existe(docker: Option<&Docker>, nome: &str) -> bool {
     let Some(docker) = docker else { return false };
     let Ok(containers) = coleta_app::contineres(docker).await else { return false };
     let alvo = format!("/{nome}");

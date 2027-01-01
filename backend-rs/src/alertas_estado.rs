@@ -512,6 +512,30 @@ impl Tracker {
             }
         }
     }
+
+    /// Exclui alertas pela chave (os de agora) ou pela linha do histórico, igual a Tracker.delete.
+    /// O item fica escondido mesmo se a gravação falhar; o erro sobe para a rota responder 503.
+    pub fn delete(&mut self, keys: &[String], ids: &[i64], everything: bool) -> rusqlite::Result<()> {
+        let mut linhas: std::collections::BTreeSet<i64> = ids.iter().copied().collect();
+        for (key, item) in self.open.iter_mut() {
+            if everything || keys.contains(key) || item.id.is_some_and(|id| linhas.contains(&id)) {
+                item.hidden = true;
+                if let Some(id) = item.id {
+                    linhas.insert(id);
+                }
+            }
+        }
+        let lista: Vec<i64> = linhas.into_iter().collect();
+        self.store.hide_alerts(if everything { None } else { Some(&lista) })
+    }
+
+    pub fn hidden(&self, key: &str) -> bool {
+        self.open.get(key).is_some_and(|i| i.hidden)
+    }
+
+    pub fn since(&self, key: &str) -> Option<f64> {
+        self.open.get(key).map(|i| i.since)
+    }
 }
 
 #[cfg(test)]
@@ -538,6 +562,37 @@ mod tests {
 
     fn fixture() -> Value {
         serde_json::from_str(include_str!("../../tests/fixtures/laco_alertas_casos.json")).unwrap()
+    }
+
+    #[test]
+    fn excluir_alertas_como_o_python() {
+        // tests/gerar_alertas_excluir.py: envios, GET /api/alerts e histórico depois de cada exclusão.
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/alertas_excluir_casos.json")).unwrap();
+        let t0 = f["t0"].as_f64().unwrap();
+        let mut tracker = Tracker::new(Store::open_memory().unwrap(), t0);
+        for (i, rodada) in f["rodadas"].as_array().unwrap().iter().enumerate() {
+            let now = t0 + 60.0 * i as f64;
+            let conds: Vec<Cond> = rodada["condicoes"].as_array().unwrap().iter().map(Cond::from_value).collect();
+            let send = tracker.step(&conds, &f["settings"], now, &[]);
+            if !send.is_empty() {
+                tracker.mark_sent(&send, now);
+            }
+            let chaves: Vec<&str> = send.iter().map(|c| c.key.as_str()).collect();
+            let esperado: Vec<&str> = rodada["envios"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+            assert_eq!(chaves, esperado, "envios da rodada {i}");
+            if let Some(ex) = rodada["exclusao"].as_object() {
+                let keys: Vec<String> = ex["keys"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+                let ids: Vec<i64> = ex["ids"].as_array().unwrap().iter().map(|v| v.as_i64().unwrap()).collect();
+                tracker.delete(&keys, &ids, ex["all"].as_bool().unwrap()).unwrap();
+            }
+            let agora: Vec<Value> = crate::alertas_laco::visao_agora(&tracker, &conds, now)
+                .into_iter()
+                .filter(|a| !tracker.hidden(a["key"].as_str().unwrap()))
+                .collect();
+            assert_eq!(Value::Array(agora), rodada["alertas"], "GET /api/alerts da rodada {i}");
+            let historico = tracker.store().alerts_history(100, None).unwrap();
+            assert_eq!(Value::Array(historico), rodada["historico"], "histórico da rodada {i}");
+        }
     }
 
     #[test]

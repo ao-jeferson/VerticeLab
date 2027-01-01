@@ -67,6 +67,8 @@ EXIGIDAS = [
     "/api/system/sensors",
     "/api/host/release-notes",
     "/api/weather",
+    # [Clima] Cidade com acento e espaço: mesma codificação no caminho do wttr.in nos dois lados.
+    "/api/weather?city=S%C3%A3o%20Paulo",
     "/api/todos",
     "/api/groups",
     "/api/home-layout",
@@ -91,6 +93,9 @@ EXIGIDAS = [
     "/api/activity?limit=-1",
     "/api/activity?search=" + "x" * 81,
     "/api/host/services",
+    # [Metricas] Histórico de deploys (git log do clone): o CI monta o mesmo clone nos dois lados.
+    # Segue pendente: em produção o contêiner Rust não tem o clone (ver PLANO-API-RUST.md).
+    "/api/history",
 ]
 
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
@@ -107,6 +112,11 @@ OBSERVADAS = [
     "/api/apps/meuapp/options",
     # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
     "/api/apps/meuapp/diagnostico",
+    # Proteção e endereço do app (admin): leem o compose do clone e o risco pelo Git; pendentes porque o Python baixa o repositório antes.
+    "/api/apps/meuapp/protection",
+    "/api/apps/meuapp/route",
+    "/api/apps/naoexiste-paridade/protection",
+    "/api/apps/nome%20invalido/route",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
@@ -133,7 +143,6 @@ OBSERVADAS = [
     "/api/alerts/history?limit=5",
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
-    "/api/history",
 ]
 
 # Métricas: o Rust descarrega o que amostrou ao ler; chamando ele primeiro,
@@ -945,9 +954,11 @@ COMPARTILHAMENTO = "paridade-fotos"
 SENHA_DAV = "senha-dav-paridade-12345"
 
 
-def dav(base, caminho, metodo, usuario=None, senha=None, rust=False, corpo=None):
+def dav(base, caminho, metodo, usuario=None, senha=None, rust=False, corpo=None, tipo=None):
     """Pedido ao /dav sem sessão do painel, com Basic (ou sem credencial). Devolve (status, corpo bruto)."""
     req = urllib.request.Request(base.rstrip("/") + caminho, method=metodo, data=corpo)
+    if tipo:
+        req.add_header("Content-Type", tipo)
     if usuario is not None:
         import base64
         cred = base64.b64encode(f"{usuario}:{senha}".encode()).decode()
@@ -1004,7 +1015,7 @@ def compara_dav(python_base, rust_base):
 
 
 COMPARTILHAMENTO_GRAVAVEL = "paridade-gravacao"
-PASTA_GRAVAVEL = ARQUIVOS_TESTE + "/gravavel"  # criada no CI; a escrita do Rust só vale aqui
+PASTA_GRAVAVEL = ARQUIVOS_TESTE + "/gravavel"  # criada no CI; disco gravável de teste
 
 
 def cria_compartilhamento_gravavel(python, senha_admin):
@@ -1030,21 +1041,31 @@ def compara_escrita_dav(python_base, rust_base):
     ok = True
     base = f"/dav/{COMPARTILHAMENTO_GRAVAVEL}"
     casos = [
-        ("MKCOL", "/{n}-pasta", None),
-        ("MKCOL", "/{n}-pasta", None),  # segunda vez: já existe
-        ("PUT", "/{n}-arq.txt", b"abc"),
-        ("PUT", "/{n}-arq.txt", b"novo conteudo"),  # sobrescreve
-        ("PUT", "/{n}-pasta/dentro.txt", b"x"),
-        ("PUT", "/{n}-inexistente/x.txt", b"x"),  # pasta-pai não existe
-        ("DELETE", "/{n}-arq.txt", None),
-        ("DELETE", "/{n}-arq.txt", None),  # segunda vez: não existe
-        ("DELETE", "/{n}-pasta", None),
-        ("PUT", "/../../etc/x-{n}", b"x"),  # travessia
-        ("MKCOL", "/../../{n}-fora", None),  # travessia
+        ("MKCOL", "/{n}-pasta", None, None),
+        ("MKCOL", "/{n}-pasta", None, None),  # segunda vez: já existe
+        ("PUT", "/{n}-arq.txt", b"abc", None),
+        ("PUT", "/{n}-arq.txt", b"novo conteudo", None),  # sobrescreve
+        ("PUT", "/{n}-pasta/dentro.txt", b"x", None),
+        ("PUT", "/{n}-inexistente/x.txt", b"x", None),  # pasta-pai não existe
+        # Níveis mais fundos que /dav/{}/{}: o Rust responde por /dav/{}/{*}.
+        ("MKCOL", "/{n}-pasta/sub", None, None),
+        ("MKCOL", "/{n}-pasta/sub/fundo", None, None),
+        ("PUT", "/{n}-pasta/sub/fundo/a.txt", b"fundo", None),
+        ("PUT", "/{n}-pasta/sub/dados.json", b'{"a": 1}', "application/json"),  # JSON é arquivo, não API
+        ("PUT", "/{n}-pasta/sub/ruim.json", b"{nao e json", "application/json"),
+        ("PUT", "/{n}-pasta/sub/.env", b"X=1", None),  # nome protegido
+        ("DELETE", "/{n}-pasta/sub/fundo/a.txt", None, None),
+        ("DELETE", "/{n}-pasta/sub", None, None),  # pasta com conteúdo
+        ("DELETE", "/{n}-arq.txt", None, None),
+        ("DELETE", "/{n}-arq.txt", None, None),  # segunda vez: não existe
+        ("DELETE", "/{n}-pasta", None, None),
+        ("PUT", "/../../etc/x-{n}", b"x", None),  # travessia
+        ("MKCOL", "/../../{n}-fora", None, None),  # travessia
+        ("MKCOL", "/{n}-a/../../../{n}-fora", None, None),  # travessia em nível fundo
     ]
-    for metodo, modelo, corpo in casos:
-        s_py, c_py = dav(python_base, base + modelo.format(n="py"), metodo, "ana", SENHA_DAV, corpo=corpo)
-        s_rs, c_rs = dav(rust_base, base + modelo.format(n="rs"), metodo, "ana", SENHA_DAV, rust=True, corpo=corpo)
+    for metodo, modelo, corpo, tipo in casos:
+        s_py, c_py = dav(python_base, base + modelo.format(n="py"), metodo, "ana", SENHA_DAV, corpo=corpo, tipo=tipo)
+        s_rs, c_rs = dav(rust_base, base + modelo.format(n="rs"), metodo, "ana", SENHA_DAV, rust=True, corpo=corpo, tipo=tipo)
         c_py = c_py.replace(b"py-", b"X-")
         c_rs = c_rs.replace(b"rs-", b"X-")
         igual = s_py == s_rs and mesmo_corpo(c_py, c_rs)
@@ -1052,6 +1073,13 @@ def compara_escrita_dav(python_base, rust_base):
         if not igual:
             print(f"     py: {c_py[:200]!r}")
             print(f"     rs: {c_rs[:200]!r}")
+        ok = ok and igual
+    # Escrita no próprio disco (/dav/{nome}, sem barra): 405 nos dois lados, antes da senha.
+    for metodo in ("PUT", "DELETE", "MKCOL"):
+        s_py, c_py = dav(python_base, base, metodo, "ana", SENHA_DAV, corpo=b"x" if metodo == "PUT" else None)
+        s_rs, c_rs = dav(rust_base, base, metodo, None, None, rust=True, corpo=b"x" if metodo == "PUT" else None)
+        igual = s_py == s_rs == 405 and mesmo_corpo(c_py, c_rs)
+        print(f"{'ok  ' if igual else 'FALHA'} escrita dav {metodo} na pasta do disco: {s_py}/{s_rs}")
         ok = ok and igual
     # Sem credencial e com senha errada: recusado igual nos dois lados.
     for usuario, senha in [(None, None), ("ana", "errada")]:

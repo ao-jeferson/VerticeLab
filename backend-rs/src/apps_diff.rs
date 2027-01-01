@@ -28,7 +28,7 @@ fn hash_valido(commit: &str) -> bool {
 }
 
 /// Tira o usuário e a senha de URLs na mensagem de erro, como o _run_git do Python.
-fn redige(texto: &str) -> String {
+pub(crate) fn redige(texto: &str) -> String {
     let mut saida = String::new();
     let mut resto = texto;
     while let Some(i) = resto.find("//") {

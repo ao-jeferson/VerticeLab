@@ -46,6 +46,9 @@ Rust na frente, Python atrás. Passos, um PR por passo:
    pelo fixture `trello_casos.json`, que cobre o ID da lista e os cartões; a chamada ao Trello fica de fora).
    Clima (`weather.rs`): previsão, cache de 15 min, lugares (`/api/widgets/places`), paridade pelo fixture
    `weather_casos.json` (montagem da previsão e lista de lugares; o Open-Meteo fica de fora).
+  Clima do Início (`clima.rs`, rota `GET /api/weather`, wttr.in): montagem da resposta com fixture
+  `clima_casos.json` gerado pelo Python (`tests/gerar_clima_casos.py`); campo que falta vira o erro fixo
+  nos dois lados, erro não entra no cache, resposta 3xx é erro (o httpx não segue redirecionamento).
    Bloqueio de endereço (`app/safe_fetch.py` e `backend-rs/src/remote.rs`, os mesmos): recusa loopback, link-local,
    Docker (172.16/12), não especificado, multicast e reservado; permite a rede local da casa e o CGNAT; conecta no IP
    checado e repete a checagem em cada redirecionamento. Usado por feed e calendário. Paridade pelo fixture
@@ -109,20 +112,36 @@ Contagem por `app/api/host.py` (34 rotas) contra o registro em `backend-rs/src/m
 
 Nenhuma rota de host foi liberada nesta auditoria: a paridade exige o job de CI com Docker e o homelab.
 
+## 0g. Métricas, sistema e histórico: situação de 2027-01-01
+
+- Liberadas no Rust, com paridade exigida no harness: `GET /api/system`, `GET /api/system/sensors`,
+  `GET /api/metrics`, `GET /api/metrics/apps` e `GET /api/metrics/apps/{name}` (inclusive os 422/400 de
+  período e nome inválidos).
+- `GET /api/history` (últimos 15 commits do clone de apps): portado em `backend-rs/src/historico_deploy.rs`,
+  com fixture gerada pela função do Python (`tests/gerar_historico_deploy.py`,
+  `tests/fixtures/historico_deploy_casos.json`) e exigido no harness pelo cabeçalho de paridade (o CI monta o
+  mesmo clone nos dois lados). **Segue pendente**: em produção o clone fica em `/tmp/verticelab-gitops` dentro
+  do contêiner do Python, e o contêiner Rust não o tem. Liberar agora daria lista vazia. Falta o clone
+  compartilhado (volume ou caminho do host, só leitura no Rust), que é o mesmo bloqueio das rotas
+  `/api/apps/{name}/versions`, `/diff`, `/compose` e `/options`.
+- Amostrador de métricas: os dois lados sabem gravar o `history.db`; o padrão segue no Python
+  (`VERTICELAB_AMOSTRADOR_METRICAS` vazio). Trocar para `rust` só quando o contêiner Rust for o backend padrão
+  em produção: com o Rust fora do ar, ninguém gravaria a série. O resumo semanal ainda lê a série pelo Python.
+
 ## 0e. Rotas de só leitura: host e containers (contagem de 2026-12-30)
 
 Contagem de rotas GET de `app/main.py` nesta área. "Responde no Rust" quer dizer que a rota existe no roteador do Rust. Paridade de JSON ainda não comparada ao vivo para essas rotas, exceto as condições de alerta.
 
 | Área | Rota | No Rust | Fonte |
 |---|---|---|---|
-| Host | `/api/system` | sim | sysfs, meminfo, Docker |
-| Host | `/api/system/sensors` | não | sensores + SMART |
+| Host | `/api/system` | sim (liberada) | sysfs, meminfo, Docker |
+| Host | `/api/system/sensors` | sim (liberada) | sensores + SMART |
 | Host | `/api/host/volumes` | sim | mountinfo, uniões mergerfs |
 | Host | `/api/host/networks` | não | Docker (redes) |
 | Host | `/api/disks/smart` | sim | SMART pelo auxiliar + log |
-| Host | `/api/metrics` | não | série gravada (history.db) |
-| Host | `/api/metrics/apps` | não | série gravada (history.db) |
-| Host | `/api/metrics/apps/{name}` | não | série gravada (history.db) |
+| Host | `/api/metrics` | sim (liberada) | série gravada (history.db) |
+| Host | `/api/metrics/apps` | sim (liberada) | série gravada (history.db) |
+| Host | `/api/metrics/apps/{name}` | sim (liberada) | série gravada (history.db) |
 | Containers | `/api/containers` | sim | Docker |
 | Containers | `/api/containers/{name}/logs` | sim | Docker |
 | Containers | `/api/containers/{name}/inspect` | não | Docker (inspect + stats) |
@@ -137,7 +156,7 @@ Rascunho gerado a partir de `app/` (rotas com decorador). Contagem aproximada: o
 
 | Módulo | Rotas | Já no Rust (aprox.) | Exemplos |
 |---|---:|---:|---|
-| clima.py | 1 | 0 | `GET /api/weather` |
+| clima.py | 1 | 1 | `GET /api/weather` (Rust em `clima.rs`, paridade por `clima_casos.json` e pelo harness HTTP) |
 | dns.py | 1 | 0 | `GET /api/dns/status` |
 | komodo.py | 4 | 0 | `GET /api/deploys/{update_id}`, `GET /api/komodo/status` |
 | inicio.py | 5 | 3 | `GET /api/todos`, `POST /api/todos` |
