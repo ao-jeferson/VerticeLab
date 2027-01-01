@@ -1,7 +1,8 @@
 <script>
   import { Server } from 'lucide-svelte';
-  import { sidebarFor, activeNavId } from '../nav.js';
-  import { activeRoute, hostDetail, settingsSection } from '../store.js';
+  import { sidebarFor, moduleSidebarFor, activeNavId } from '../nav.js';
+  import { moduleForRoute } from '../../lib/shell-layout.js';
+  import { activeRoute, hostDetail, settingsSection, themeState } from '../store.js';
   import { alerts, containers, health, me, network, system } from '../../lib/live.js';
   import { api } from '../../lib/api.js';
   import { groupAlerts } from '../../lib/alerts.js';
@@ -26,6 +27,10 @@
   $: groupedAlerts = groupAlerts($alerts.data?.alerts ?? []);
   $: backupAlert = groupedAlerts.some((a) => a.kind === 'backup');
   $: current = activeNavId($activeRoute, $settingsSection);
+  // Layout opcional: a lateral mostra as opções do módulo aberto no topo.
+  $: groups = $themeState.shell === 'modulos'
+    ? moduleSidebarFor(moduleForRoute($activeRoute, $settingsSection), $me.data?.role)
+    : sidebarFor($me.data?.role);
   $: hostName = $system.data?.hostname || 'Host';
   $: hostAddress = $network.data?.lan_ip || $network.data?.tailscale_ip || '';
   $: online = !!$system.data && !$system.error;
@@ -41,9 +46,9 @@
   }
 </script>
 
-<aside class="sidebar" aria-label="Navegação operacional">
+<aside class="sidebar" class:modulos={$themeState.shell === 'modulos'} aria-label="Navegação operacional">
   <nav class="nav-scroll">
-    {#each sidebarFor($me.data?.role) as group (group.title)}
+    {#each groups as group (group.title)}
       <div class="nav-group">
         <h2>{group.title}</h2>
         {#each group.items as item (item.id)}
@@ -101,6 +106,8 @@
     -webkit-backdrop-filter: blur(var(--vl-blur));
     color: var(--vl-text);
   }
+  /* Modo módulos: lateral um pouco mais larga e vidro sobre o papel de parede. */
+  .sidebar.modulos { width: 224px; }
   .nav-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 10px 12px; }
   .nav-group + .nav-group { margin-top: 28px; }
   .nav-group h2 {

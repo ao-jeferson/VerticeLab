@@ -3,8 +3,9 @@
   import { Bell, RefreshCw, Search } from 'lucide-svelte';
   import BrandMark from '../../components/BrandMark.svelte';
   import NotificationsPanel from './NotificationsPanel.svelte';
-  import { TOP_TABS, topTabsFor, accountFor, activeNavId } from '../nav.js';
-  import { activeRoute, hostDetail, searchOpen, settingsSection } from '../store.js';
+  import { TOP_TABS, topTabsFor, moduleTabsFor, accountFor, activeNavId } from '../nav.js';
+  import { moduleForRoute } from '../../lib/shell-layout.js';
+  import { activeRoute, hostDetail, searchOpen, settingsSection, themeState } from '../store.js';
   import { alerts, containers, me, system } from '../../lib/live.js';
   import { groupAlerts } from '../../lib/alerts.js';
   import { notifications, unread } from '../../lib/notifications.js';
@@ -21,6 +22,8 @@
   $: alertCount = groupAlerts($alerts.data?.alerts ?? []).length;
   $: unreadCount = $unread.length;
   $: current = activeNavId($activeRoute, $settingsSection);
+  $: modulos = $themeState.shell === 'modulos';
+  $: currentModule = moduleForRoute($activeRoute, $settingsSection);
   $: initials = ($me.data?.username ?? '?').slice(0, 2).toUpperCase();
   $: dateLabel = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   $: timeLabel = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -53,15 +56,26 @@
     <span class="homelab-badge">HOMELAB</span>
   </button>
 
-  <nav class="top-tabs" aria-label="Seções principais">
-    {#each topTabsFor($me.data?.role) as tab (tab.id)}
-      <button
-        type="button"
-        class:active={current === tab.id}
-        aria-current={current === tab.id ? 'page' : undefined}
-        on:click={() => go(tab)}
-      >{tab.label}</button>
-    {/each}
+  <nav class="top-tabs" class:modulos aria-label="Seções principais">
+    {#if modulos}
+      {#each moduleTabsFor($me.data?.role) as tab (tab.id)}
+        <button
+          type="button"
+          class:active={currentModule === tab.id}
+          aria-current={currentModule === tab.id ? 'page' : undefined}
+          on:click={() => go(tab)}
+        ><svelte:component this={tab.icon} size={16} /><span>{tab.label}</span></button>
+      {/each}
+    {:else}
+      {#each topTabsFor($me.data?.role) as tab (tab.id)}
+        <button
+          type="button"
+          class:active={current === tab.id}
+          aria-current={current === tab.id ? 'page' : undefined}
+          on:click={() => go(tab)}
+        >{tab.label}</button>
+      {/each}
+    {/if}
   </nav>
 
   <button type="button" class="search-box" aria-keyshortcuts="Control+K Meta+K" on:click={() => searchOpen.set(true)}>
@@ -158,6 +172,8 @@
     position: relative; flex: none; padding: 0 5px; border: 0; background: none;
     color: var(--vl-text-muted); font: inherit; font-size: 12.5px; font-weight: 550; cursor: pointer;
   }
+  .top-tabs.modulos button { display: inline-flex; align-items: center; gap: 7px; padding: 0 10px; }
+  .top-tabs.modulos button.active :global(.lucide) { color: var(--vl-accent); }
   .top-tabs button:hover { color: var(--vl-text); }
   .top-tabs button.active { color: var(--vl-text); font-weight: 700; }
   .top-tabs button.active::after {
