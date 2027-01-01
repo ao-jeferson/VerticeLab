@@ -892,6 +892,7 @@ def main():
             print(f"::error title=Paridade HTTP::{caminho} — {detalhe}")
         falhou = falhou or not igual
     falhou = falhou or not confere_r7(python, rust, comum_py, comum_rs)
+    falhou = falhou or not confere_escrita_r7(python, rust)
     for caminho in OBSERVADAS + args.observar:
         igual, detalhe = compara(python, rust, caminho)
         print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
@@ -994,6 +995,56 @@ def confere_r7(python, rust, comum_py, comum_rs):
         print(f"{'FALHA' if vazou else 'ok  '} {caminho}: valor da credencial de teste fora da resposta")
         falhou = falhou or vazou
     python.pede(f"/api/credentials/{R7_NOME}", "DELETE")
+    return not falhou
+
+
+def _sem_carimbo(texto):
+    """Lista de credenciais sem updated_at: o carimbo muda a cada gravação, não é divergência."""
+    dados = json.loads(texto)
+    for item in dados.get("items", []):
+        item.pop("updated_at", None)
+    return dados
+
+
+def confere_escrita_r7(python, rust):
+    """Escrita de credenciais: Python e Rust devem responder igual (status e campos) e o efeito
+    no banco tem de ser o mesmo, conferido pela leitura da lista sem o carimbo de data.
+    Nunca imprime o valor falso."""
+    falhou = False
+    # Nome inválido: os dois recusam com 400.
+    st_py, _ = python.pede("/api/credentials/AB", "PUT", {"value": "x", "label": ""})
+    st_rs, _ = rust.pede("/api/credentials/AB", "PUT", {"value": "x", "label": ""},
+                         cabecalhos={"X-VerticeLab-Paridade": "rust"})
+    igual = st_py == st_rs == 400
+    print(f"{'ok  ' if igual else 'FALHA'} PUT /api/credentials/AB (nome inválido): {st_py} / {st_rs}")
+    falhou = falhou or not igual
+    # Gravação: Python e Rust gravam a mesma credencial de teste com o mesmo status e campos.
+    st_py, txt_py = python.pede(f"/api/credentials/{R7_NOME}", "PUT",
+                                {"value": R7_VALOR_FALSO, "label": "Teste de paridade"})
+    st_rs, txt_rs = rust.pede(f"/api/credentials/{R7_NOME}", "PUT",
+                              {"value": R7_VALOR_FALSO, "label": "Teste de paridade"},
+                              cabecalhos={"X-VerticeLab-Paridade": "rust"})
+    campos_py = sorted(json.loads(txt_py).keys()) if st_py == 200 else []
+    campos_rs = sorted(json.loads(txt_rs).keys()) if st_rs == 200 else []
+    igual = st_py == st_rs == 200 and campos_py == campos_rs
+    print(f"{'ok  ' if igual else 'FALHA'} PUT /api/credentials/{R7_NOME}: {st_py} / {st_rs}, campos iguais")
+    falhou = falhou or not igual
+    # Efeito no banco: a lista lida pelos dois lados, sem carimbo, tem de bater e ter o valor salvo.
+    lista_py = python.pede("/api/credentials")[1]
+    lista_rs = rust.pede("/api/credentials", cabecalhos={"X-VerticeLab-Paridade": "rust"})[1]
+    item_py = next((i for i in _sem_carimbo(lista_py)["items"] if i["name"] == R7_NOME), {})
+    item_rs = next((i for i in _sem_carimbo(lista_rs)["items"] if i["name"] == R7_NOME), {})
+    igual = item_py == item_rs and item_py.get("has_value") is True
+    print(f"{'ok  ' if igual else 'FALHA'} lista depois da gravação: efeito igual e com valor")
+    falhou = falhou or not igual
+    # Apagar pelo Rust; a lista do Python deixa de ter a credencial.
+    st_rs, _ = rust.pede(f"/api/credentials/{R7_NOME}", "DELETE",
+                         cabecalhos={"X-VerticeLab-Paridade": "rust"})
+    lista_py = python.pede("/api/credentials")[1]
+    ainda = any(i["name"] == R7_NOME for i in _sem_carimbo(lista_py)["items"])
+    igual = st_rs == 200 and not ainda
+    print(f"{'ok  ' if igual else 'FALHA'} DELETE /api/credentials/{R7_NOME} pelo Rust: {st_rs}, some da lista")
+    falhou = falhou or not igual
     return not falhou
 
 
