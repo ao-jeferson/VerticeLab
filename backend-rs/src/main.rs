@@ -1377,10 +1377,10 @@ struct DiffQuery {
     to_apply: Option<String>,
 }
 
-/// GET /api/apps/{nome}/diff: igual ao Python (ver apps_diff.rs). Erros de Query saem como 422 do FastAPI.
+/// GET /api/apps/{nome}/diff: igual ao Python (ver apps_diff.rs). Erros de Query saem como 400 (Bad Request).
 async fn app_diff_rota(Path(nome): Path<String>, Query(q): Query<DiffQuery>) -> Response {
     if let Err(corpo) = apps_diff::valida_commit(q.commit.as_deref()) {
-        return (StatusCode::UNPROCESSABLE_ENTITY, Json(corpo)).into_response();
+        return (StatusCode::BAD_REQUEST, Json(corpo)).into_response();
     }
     let para_aplicar = matches!(q.to_apply.as_deref().map(str::to_ascii_lowercase).as_deref(), Some("1" | "true" | "on" | "yes"));
     let repo = clone_apps::caminho();

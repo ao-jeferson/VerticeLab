@@ -21,6 +21,15 @@ pub fn nome_valido(nome: &str) -> bool {
         && nome.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
 }
 
+/// Apps publicados em Git: PUBLISH_ID_RE do Python, apenas lowercase: [a-z0-9][a-z0-9._-]{0,80}
+pub fn publish_id_valido(nome: &str) -> bool {
+    let b = nome.as_bytes();
+    !b.is_empty()
+        && b.len() <= 81
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && nome.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'.' | b'_' | b'-'))
+}
+
 fn git(repo: &Path, args: &[&str]) -> Result<String, String> {
     let saida = Command::new("git").arg("-C").arg(repo).args(args).output().map_err(|e| e.to_string())?;
     if !saida.status.success() {
@@ -100,7 +109,7 @@ pub(crate) async fn contenier_existe(docker: Option<&Docker>, nome: &str) -> boo
 
 /// Resposta de /api/apps/{nome}/versions. Erro: (status HTTP, mensagem).
 pub async fn versoes(repo: &Path, nome: &str, catalogo: &Catalog, docker: Option<&Docker>) -> Result<Value, (u16, String)> {
-    if !nome_valido(nome) {
+    if !publish_id_valido(nome) {
         return Err((400, "Nome de app inválido.".into()));
     }
     if !clone_apps::pronto(repo) {
