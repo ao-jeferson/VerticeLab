@@ -82,6 +82,8 @@ mod proxy;
 mod rota_liberada;
 mod rates;
 mod publish;
+#[cfg(test)]
+mod alvos_teste;
 mod historico_atividade;
 mod groups;
 mod home_layout;
