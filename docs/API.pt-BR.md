@@ -212,9 +212,9 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/env` | Env List | Rust (paridade provada) |
 | GET | `/api/env/history` | Env History | Rust (paridade provada) |
 | GET | `/api/env/history/compare` | Env History Compare | Rust (paridade provada) |
-| POST | `/api/env/history/{direction}` | Env History Move | Python |
+| POST | `/api/env/history/{direction}` | Env History Move | Rust (paridade provada) |
 | POST | `/api/env/recreate` | Env Recreate | Python |
-| PUT | `/api/env/{key}` | Env Update | Python |
+| PUT | `/api/env/{key}` | Env Update | Rust (paridade provada) |
 
 ## files / arquivos
 
@@ -330,9 +330,9 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | POST | `/api/import/apply` | Import Apply | Python |
-| DELETE | `/api/import/key` | Import Key Remove | Python |
-| GET | `/api/import/key` | Import Key Status | Python |
-| PUT | `/api/import/key` | Import Key Save | Python |
+| DELETE | `/api/import/key` | Import Key Remove | Rust (paridade provada) |
+| GET | `/api/import/key` | Import Key Status | Rust (paridade provada) |
+| PUT | `/api/import/key` | Import Key Save | Rust (paridade provada) |
 | POST | `/api/import/preview` | Import Preview | Python |
 | POST | `/api/import/ssh/apply` | Import Ssh Apply | Python |
 | POST | `/api/import/ssh/preview` | Import Ssh Preview | Python |
@@ -428,8 +428,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/setup/access` | Setup Access | Rust (paridade provada) |
 | POST | `/api/setup/account` | Setup Create Account | Python |
 | POST | `/api/setup/complete` | Setup Complete | Python |
-| POST | `/api/setup/config` | Setup Save Config | Python |
-| POST | `/api/setup/domain` | Setup Save Domain | Python |
+| POST | `/api/setup/config` | Setup Save Config | Rust (paridade provada) |
+| POST | `/api/setup/domain` | Setup Save Domain | Rust (paridade provada) |
 | GET | `/api/setup/progress` | Setup Progress | Python |
 | GET | `/api/setup/public-address` | Setup Public Address | Rust (paridade provada) |
 | POST | `/api/setup/reset` | Setup Reset | Python |
