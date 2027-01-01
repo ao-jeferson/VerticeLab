@@ -365,32 +365,40 @@ def _gravar_falhas(falhas: dict) -> None:
     tmp.replace(FAILURES_FILE)
 
 
+_falhas_memoria: dict[str, list[float]] = {}  # reserva se o arquivo não puder ser gravado (ex.: sem permissão)
+
+
+def _edita_falhas(edita):
+    """Aplica edita(dict) às falhas, sob trava do arquivo. Se o arquivo não der, aplica à memória."""
+    with _lock:
+        try:
+            with arquivo_travado(FAILURES_FILE):
+                falhas = _ler_falhas()
+                resultado = edita(falhas)
+                _gravar_falhas(falhas)
+                return resultado
+        except OSError:
+            return edita(_falhas_memoria)
+
+
+def _bloqueia(falhas: dict, ip: str, now: float) -> bool:
+    recent = [t for t in falhas.get(ip, []) if now - t < LOCK_WINDOW]
+    falhas[ip] = recent
+    return len(recent) >= LOCK_MAX_FAILURES
+
+
 def is_locked(ip: str) -> bool:
-    """Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela. Se a trava do arquivo não sair, fecha: bloqueado."""
+    """Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela."""
     now = time.time()
-    try:
-        with _lock, arquivo_travado(FAILURES_FILE):
-            falhas = _ler_falhas()
-            recent = [t for t in falhas.get(ip, []) if now - t < LOCK_WINDOW]
-            falhas[ip] = recent
-            _gravar_falhas(falhas)
-            return len(recent) >= LOCK_MAX_FAILURES
-    except TimeoutError:
-        return True
+    return _edita_falhas(lambda falhas: _bloqueia(falhas, ip, now))
 
 
 def register_failure(ip: str) -> None:
-    with _lock, arquivo_travado(FAILURES_FILE):
-        falhas = _ler_falhas()
-        falhas.setdefault(ip, []).append(time.time())
-        _gravar_falhas(falhas)
+    _edita_falhas(lambda falhas: falhas.setdefault(ip, []).append(time.time()))
 
 
 def clear_failures(ip: str) -> None:
-    with _lock, arquivo_travado(FAILURES_FILE):
-        falhas = _ler_falhas()
-        falhas.pop(ip, None)
-        _gravar_falhas(falhas)
+    _edita_falhas(lambda falhas: falhas.pop(ip, None))
 
 
 # Carrega as sessões salvas ao importar o módulo (sobrevive a reinícios do container).
@@ -649,15 +657,33 @@ def _gravar_pendentes(pendentes: dict) -> None:
     tmp.replace(PENDING_FILE)
 
 
+_pendentes_memoria: dict[str, dict] = {}  # reserva se o arquivo não puder ser gravado
+
+
+def _edita_pendentes(edita):
+    """Aplica edita(dict) aos pendentes, sob trava do arquivo. Se o arquivo não der, aplica à memória."""
+    with _lock:
+        try:
+            with arquivo_travado(PENDING_FILE):
+                pendentes = _ler_pendentes()
+                resultado = edita(pendentes)
+                _gravar_pendentes(pendentes)
+                return resultado
+        except OSError:
+            return edita(_pendentes_memoria)
+
+
 def create_pending_login(username: str) -> str:
     """Token de uma etapa, enquanto a senha já foi aceita e falta o código do app."""
     token = secrets.token_urlsafe(32)
     now = time.time()
-    with _lock:
-        with arquivo_travado(PENDING_FILE):
-            pendentes = {k: v for k, v in _ler_pendentes().items() if v["expires"] > now}
-            pendentes[_key(token)] = {"user": username, "expires": now + PENDING_TTL, "attempts": 0}
-            _gravar_pendentes(pendentes)
+
+    def grava(pendentes: dict) -> None:
+        for k in [k for k, v in pendentes.items() if v["expires"] <= now]:
+            pendentes.pop(k, None)
+        pendentes[_key(token)] = {"user": username, "expires": now + PENDING_TTL, "attempts": 0}
+
+    _edita_pendentes(grava)
     return token
 
 
@@ -665,20 +691,19 @@ def take_pending_login(token: Optional[str], code: str) -> Optional[str]:
     """Confere o código no token de uma etapa. Devolve o usuário se valer, e apaga o token."""
     if not token:
         return None
-    with _lock, arquivo_travado(PENDING_FILE):
-        pendentes = _ler_pendentes()
+
+    def confere(pendentes: dict) -> Optional[str]:
         item = pendentes.get(_key(token))
         if not item or item["expires"] <= time.time():
             pendentes.pop(_key(token), None)
-            _gravar_pendentes(pendentes)
             return None
         username = item["user"]
         if check_second_factor(username, code):
             pendentes.pop(_key(token), None)
-            _gravar_pendentes(pendentes)
             return username
         item["attempts"] += 1
         if item["attempts"] >= PENDING_MAX_ATTEMPTS:
             pendentes.pop(_key(token), None)
-        _gravar_pendentes(pendentes)
         return None
+
+    return _edita_pendentes(confere)

@@ -118,6 +118,9 @@ pub struct Auth {
     falhas: PathBuf,
     /// Tokens de segundo fator pendentes, no arquivo compartilhado (login_pendente.json).
     pendente: PathBuf,
+    /// Reservas em memória, usadas se o arquivo não puder ser gravado (como no Python).
+    falhas_mem: Mutex<serde_json::Value>,
+    pendente_mem: Mutex<serde_json::Value>,
     write_lock: Mutex<()>,
 }
 
@@ -196,6 +199,13 @@ pub fn authelia_scrypt_hash(password: &str) -> String {
     format!("$scrypt$ln={},r={},p={}${}${}", log_n, r, p, B64_RAW.encode(salt), B64_RAW.encode(digest))
 }
 
+/// Aplica `edita` ao arquivo sob trava; se o arquivo não der (sem permissão, trava presa), aplica à reserva em memória.
+fn edita_com_reserva(caminho: &Path, reserva: &Mutex<serde_json::Value>, edita: impl Fn(&mut serde_json::Value)) {
+    if edita_json(caminho, serde_json::json!({}), |raiz| edita(raiz)).is_err() {
+        edita(&mut reserva.lock().unwrap());
+    }
+}
+
 /// Edição de um JSON em disco: trava entre processos, leitura (ou `padrao`), edição e gravação atômica 600.
 fn edita_json(caminho: &Path, padrao: serde_json::Value, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
     let _trava = Trava::pega(caminho)?;
@@ -227,6 +237,8 @@ impl Auth {
             sessions_path,
             falhas,
             pendente,
+            falhas_mem: Mutex::new(serde_json::json!({})),
+            pendente_mem: Mutex::new(serde_json::json!({})),
             write_lock: Mutex::new(()),
         }
     }
@@ -313,11 +325,11 @@ impl Auth {
     /// `valida` recebe o usuário e diz se o código bate. Igual a take_pending_login do Python: token
     /// expirado ou desconhecido não serve; acerto apaga o token; erro soma uma tentativa e a quinta apaga.
     #[allow(dead_code)] // ainda sem rota de login no Rust; a prova vem dos testes
-    pub fn pendente_consome(&self, token: &str, agora: f64, valida: impl FnOnce(&str) -> bool) -> Option<String> {
+    pub fn pendente_consome(&self, token: &str, agora: f64, valida: impl Fn(&str) -> bool) -> Option<String> {
         let chave = session_key(token);
-        let mut devolvido = None;
+        let devolvido = std::cell::RefCell::new(None);
         let _g = self.write_lock.lock().unwrap();
-        let _ = edita_json(&self.pendente, serde_json::json!({}), |raiz| {
+        edita_com_reserva(&self.pendente, &self.pendente_mem, |raiz| {
             let Some(mapa) = raiz.as_object_mut() else { return };
             let Some(item) = mapa.get(&chave).cloned() else { return };
             let usuario = item["user"].as_str().unwrap_or_default().to_string();
@@ -328,7 +340,7 @@ impl Auth {
             }
             if valida(&usuario) {
                 mapa.remove(&chave);
-                devolvido = Some(usuario);
+                *devolvido.borrow_mut() = Some(usuario);
                 return;
             }
             let tentativas = item["attempts"].as_u64().unwrap_or(0) + 1;
@@ -338,7 +350,7 @@ impl Auth {
                 mapa.insert(chave.clone(), serde_json::json!({ "user": usuario, "expires": expira, "attempts": tentativas }));
             }
         });
-        devolvido
+        devolvido.into_inner()
     }
 
     /// Sessão compartilhada com o Python: o Rust só lê o arquivo de sessões (o Python é o único que grava).
@@ -378,39 +390,36 @@ impl Auth {
     pub fn clear_failures(&self, ip: IpAddr) {
         let _g = self.write_lock.lock().unwrap();
         let chave = ip.to_string();
-        let _ = edita_json(&self.falhas, serde_json::json!({}), |raiz| {
+        edita_com_reserva(&self.falhas, &self.falhas_mem, |raiz| {
             if let Some(mapa) = raiz.as_object_mut() {
                 mapa.remove(&chave);
             }
         });
     }
 
-    /// Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela. Se a trava não sair, fecha: bloqueado.
+    /// Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela (mesma regra de _bloqueia no Python).
     fn bloqueado_em(&self, ip: IpAddr, agora: f64) -> bool {
         let _g = self.write_lock.lock().unwrap();
         let chave = ip.to_string();
         let janela = LOCK_WINDOW.as_secs_f64();
-        let mut bloqueado = false;
-        let gravou = edita_json(&self.falhas, serde_json::json!({}), |raiz| {
+        let bloqueado = std::cell::Cell::new(false);
+        edita_com_reserva(&self.falhas, &self.falhas_mem, |raiz| {
             let Some(mapa) = raiz.as_object_mut() else { return };
             let recentes: Vec<f64> = mapa
                 .get(&chave)
                 .and_then(|v| v.as_array())
                 .map(|v| v.iter().filter_map(|t| t.as_f64()).filter(|t| agora - t < janela).collect())
                 .unwrap_or_default();
-            bloqueado = recentes.len() >= LOCK_MAX_FAILURES;
+            bloqueado.set(recentes.len() >= LOCK_MAX_FAILURES);
             mapa.insert(chave.clone(), serde_json::json!(recentes));
         });
-        if gravou.is_err() {
-            return true;
-        }
-        bloqueado
+        bloqueado.get()
     }
 
     fn registra_em(&self, ip: IpAddr, agora: f64) {
         let _g = self.write_lock.lock().unwrap();
         let chave = ip.to_string();
-        let _ = edita_json(&self.falhas, serde_json::json!({}), |raiz| {
+        edita_com_reserva(&self.falhas, &self.falhas_mem, |raiz| {
             let Some(mapa) = raiz.as_object_mut() else { return };
             let entrada = mapa.entry(chave.clone()).or_insert_with(|| serde_json::json!([]));
             if let Some(lista) = entrada.as_array_mut() {
