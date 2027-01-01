@@ -10,16 +10,16 @@
 
   let cfg = null, loading = false, busy = '';
   const NAMES = { ntfy: 'ntfy', telegram: 'Telegram', mqtt: 'MQTT', push: 'Push' };
-  let nt = { enabled: false, server: 'https://ntfy.sh', topic: '', token: '' };
-  let tg = { enabled: false, bot_token: '', chat_id: '' };
+  let nt = { enabled: false, server: 'https://ntfy.sh', topic: '', token: '', priority: 4, click_url: '' };
+  let tg = { enabled: false, bot_token: '', chat_id: '', message_thread_id: '', silent: false };
   let mq = { enabled: false, host: '', port: 1883, topic: 'verticelab/alerts', username: '', password: '' };
   let pushSupported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
 
   async function load() {
     try {
       cfg = await api('/api/notifications/channels');
-      nt = { ...nt, enabled: cfg.ntfy.enabled, server: cfg.ntfy.server, topic: cfg.ntfy.topic };
-      tg = { ...tg, enabled: cfg.telegram.enabled, chat_id: cfg.telegram.chat_id };
+      nt = { ...nt, enabled: cfg.ntfy.enabled, server: cfg.ntfy.server, topic: cfg.ntfy.topic, priority: cfg.ntfy.priority ?? 4, click_url: cfg.ntfy.click_url ?? '' };
+      tg = { ...tg, enabled: cfg.telegram.enabled, chat_id: cfg.telegram.chat_id, message_thread_id: cfg.telegram.message_thread_id ?? '', silent: !!cfg.telegram.silent };
       mq = { ...mq, enabled: cfg.mqtt.enabled, host: cfg.mqtt.host, port: cfg.mqtt.port, topic: cfg.mqtt.topic, username: cfg.mqtt.username };
     } catch (e) { onError(e.message); }
     finally { loading = false; }
@@ -83,6 +83,20 @@
       <label class="field">Token de acesso
         <input class="vl-input" type="password" bind:value={nt.token} placeholder={cfg?.ntfy.has_token ? $t('notif.savedKeep') : 'só se o tópico for protegido'} autocomplete="off" />
       </label>
+      <div class="pair">
+        <label class="field">{$t('notif.priority')}
+          <select class="vl-input" bind:value={nt.priority}>
+            <option value={5}>5 — {$t('notif.priorityMax')}</option>
+            <option value={4}>4 — {$t('notif.priorityHigh')}</option>
+            <option value={3}>3 — {$t('notif.priorityDefault')}</option>
+            <option value={2}>2 — {$t('notif.priorityLow')}</option>
+            <option value={1}>1 — {$t('notif.priorityMin')}</option>
+          </select>
+        </label>
+        <label class="field">{$t('notif.clickUrl')}
+          <input class="vl-input" type="url" bind:value={nt.click_url} placeholder="https://…" autocomplete="off" />
+        </label>
+      </div>
       <p class="muted">{$t('notif.ntfyWarn')}</p>
       <div class="actions">
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('ntfy', nt)}>{#if busy === 'save:ntfy'}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>
@@ -99,6 +113,10 @@
       <label class="field">Chat ID
         <input class="vl-input" bind:value={tg.chat_id} placeholder={$t('notif.exChat')} />
       </label>
+      <label class="field">{$t('notif.threadId')}
+        <input class="vl-input" inputmode="numeric" bind:value={tg.message_thread_id} placeholder={$t('notif.threadHint')} autocomplete="off" />
+      </label>
+      <label class="check"><input type="checkbox" bind:checked={tg.silent} /> {$t('notif.silent')}</label>
       <div class="actions">
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('telegram', tg)}>{#if busy === 'save:telegram'}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('telegram')}>{#if busy === 'telegram'}<Loading inline text={$t('common.sending')} />{:else}<Send size={14} /> Testar{/if}</button>

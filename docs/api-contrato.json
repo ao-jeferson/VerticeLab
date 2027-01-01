@@ -1153,6 +1153,17 @@
             ],
             "title": "Chat Id"
           },
+          "click_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Click Url"
+          },
           "enabled": {
             "anyOf": [
               {
@@ -1174,6 +1185,17 @@
               }
             ],
             "title": "Host"
+          },
+          "message_thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Thread Id"
           },
           "password": {
             "anyOf": [
@@ -1197,6 +1219,17 @@
             ],
             "title": "Port"
           },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
           "server": {
             "anyOf": [
               {
@@ -1207,6 +1240,17 @@
               }
             ],
             "title": "Server"
+          },
+          "silent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Silent"
           },
           "token": {
             "anyOf": [

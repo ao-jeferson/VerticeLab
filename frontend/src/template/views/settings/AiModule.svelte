@@ -5,11 +5,13 @@
   import { api, apiPost } from '../../../lib/api.js';
   import { t } from '../../../lib/i18n.js';
 
-  let status = null, unavailable = false, testing = false, result = null, error = '';
+  let status = null, unavailable = false, testing = false, result = null, error = '', connections = [];
 
   onMount(async () => {
     try { status = await api('/api/ai/status'); }
     catch { unavailable = true; }
+    try { connections = (await api('/api/ai/connections'))?.connections ?? []; }
+    catch { connections = []; }
   });
 
   async function test() {
@@ -39,6 +41,14 @@
     {#if result?.ok}<p class="ok" role="status">{result.modelos} modelo(s).</p>{/if}
     {#if result && !result.ok}<p class="error" role="alert">{result.motivo}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {/if}
+  {#if connections.length}
+    <h5>{$t('ai.connections')}</h5>
+    <ul class="aliases">
+      {#each connections as c}
+        <li><strong>{c.name}</strong> · {c.kind} · {c.state}{c.models?.length ? ` · ${c.models.length} modelo(s)` : ''}{c.detail ? ` — ${c.detail}` : ''}</li>
+      {/each}
+    </ul>
   {/if}
   <h5>{$t('ai.aliases')}</h5>
   <ul class="aliases">
