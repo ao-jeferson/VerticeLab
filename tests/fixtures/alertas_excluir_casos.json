@@ -1,0 +1,2050 @@
+{
+ "t0": 1767139200.0,
+ "settings": {
+  "wait_minutes": 2,
+  "repeat_hours": 6,
+  "quiet": {
+   "enabled": false,
+   "start": "22:00",
+   "end": "07:00",
+   "timezone": "UTC"
+  }
+ },
+ "rodadas": [
+  {
+   "condicoes": [
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "since": "2025-12-31T00:00:00Z"
+    }
+   ],
+   "historico": []
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "since": "2025-12-31T00:00:00Z"
+    }
+   ],
+   "historico": []
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    }
+   ],
+   "envios": [
+    "app:web"
+   ],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "since": "2025-12-31T00:00:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 1,
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "started": "2025-12-31T00:00:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [
+    "disk:sda1:/"
+   ],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "since": "2025-12-31T00:00:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 1,
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "started": "2025-12-31T00:00:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "since": "2025-12-31T00:00:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 1,
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "started": "2025-12-31T00:00:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [
+    "memory:"
+   ],
+   "exclusao": {
+    "keys": [
+     "app:web"
+    ],
+    "ids": [],
+    "all": false
+   },
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [
+    "smart:S9"
+   ],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:07:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 4,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:07:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:07:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 4,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:07:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": {
+    "keys": [],
+    "ids": [
+     4
+    ],
+    "all": false
+   },
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "since": "2025-12-31T00:01:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    },
+    {
+     "id": 2,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "started": "2025-12-31T00:01:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": {
+    "keys": [
+     "disk:sda1:/",
+     "nao:existe"
+    ],
+    "ids": [],
+    "all": false
+   },
+   "alertas": [
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "since": "2025-12-31T00:20:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado",
+     "since": "2025-12-31T00:20:00Z"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "since": "2025-12-31T00:03:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 3,
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso",
+     "started": "2025-12-31T00:03:00Z",
+     "ended": null,
+     "notified": true
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": {
+    "keys": [],
+    "ids": [],
+    "all": true
+   },
+   "alertas": [],
+   "historico": []
+  },
+  {
+   "condicoes": [
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [],
+   "historico": []
+  },
+  {
+   "condicoes": [
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "memory:",
+     "kind": "memory",
+     "app": "",
+     "text": "Memória em 95% de uso"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)"
+    },
+    {
+     "key": "app:web",
+     "kind": "app",
+     "app": "web",
+     "text": "web: parado"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": {
+    "keys": [],
+    "ids": [
+     999
+    ],
+    "all": false
+   },
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 91% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 92% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 93% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 94% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "disk:sda1:/",
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "since": "2025-12-31T00:25:00Z"
+    },
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": null,
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": "2025-12-31T00:35:00Z",
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": "2025-12-31T00:35:00Z",
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  },
+  {
+   "condicoes": [
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha"
+    }
+   ],
+   "envios": [],
+   "exclusao": null,
+   "alertas": [
+    {
+     "key": "smart:S9",
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "since": "2025-12-31T00:24:00Z"
+    }
+   ],
+   "historico": [
+    {
+     "id": 7,
+     "kind": "disk",
+     "app": "",
+     "text": "Disco sda1 em 90% de uso (/)",
+     "started": "2025-12-31T00:25:00Z",
+     "ended": "2025-12-31T00:35:00Z",
+     "notified": false
+    },
+    {
+     "id": 6,
+     "kind": "smart",
+     "app": "",
+     "text": "Disco sdb: o SMART prevê falha",
+     "started": "2025-12-31T00:24:00Z",
+     "ended": null,
+     "notified": false
+    }
+   ]
+  }
+ ]
+}

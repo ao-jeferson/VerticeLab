@@ -269,11 +269,10 @@ pub async fn system_sensors() -> Response {
     Json(json!({"sensors": todos})).into_response()
 }
 
-// ---------- /api/network, /api/settings/network, /api/dns/status, /api/weather, /api/routes ----------
+// ---------- /api/network, /api/settings/network, /api/dns/status, /api/routes ----------
 
 static WAN: Mutex<Option<(f64, String)>> = Mutex::new(None);
 static DNS_CACHE: Mutex<Option<(f64, Value)>> = Mutex::new(None);
-static WEATHER_CACHE: Mutex<Option<HashMap<String, (f64, Value)>>> = Mutex::new(None);
 static ROUTES_CACHE: Mutex<Option<(f64, Value)>> = Mutex::new(None);
 
 fn cache_valido<T: Clone>(cache: &Mutex<Option<(f64, T)>>, ttl: f64) -> Option<T> {
@@ -374,59 +373,6 @@ pub async fn dns_status(State(st): State<AppState>) -> Response {
     };
     *DNS_CACHE.lock().unwrap_or_else(|p| p.into_inner()) = Some((metricas::agora(), valor.clone()));
     Json(valor).into_response()
-}
-
-fn encode_segmento(texto: &str) -> String {
-    let mut out = String::new();
-    for b in texto.bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
-}
-
-pub async fn weather(State(st): State<AppState>, uri: Uri) -> Response {
-    let q = query(&uri);
-    let city = q.get("city").cloned().unwrap_or_else(|| "Sao Paulo".into());
-    {
-        let guard = WEATHER_CACHE.lock().unwrap_or_else(|p| p.into_inner());
-        if let Some((em, valor)) = guard.as_ref().and_then(|m| m.get(&city)) {
-            if metricas::agora() - em < 600.0 {
-                return Json(valor.clone()).into_response();
-            }
-        }
-    }
-    let lido = async {
-        let resp = st
-            .http
-            .get(format!("https://wttr.in/{}?format=j1", encode_segmento(&city)))
-            .timeout(Duration::from_secs(4))
-            .send()
-            .await
-            .ok()?
-            .error_for_status()
-            .ok()?;
-        let dados: Value = resp.json().await.ok()?;
-        let cur = dados["current_condition"].as_array()?.first()?.clone();
-        Some(json!({
-            "city": city,
-            "temp_c": cur["temp_C"],
-            "desc": cur["weatherDesc"].as_array()?.first()?["value"],
-            "humidity": cur["humidity"],
-        }))
-    }
-    .await;
-    match lido {
-        Some(valor) => {
-            let mut guard = WEATHER_CACHE.lock().unwrap_or_else(|p| p.into_inner());
-            guard.get_or_insert_with(HashMap::new).insert(city, (metricas::agora(), valor.clone()));
-            Json(valor).into_response()
-        }
-        None => Json(json!({"city": city, "error": "Não foi possível ler o clima agora."})).into_response(),
-    }
 }
 
 pub async fn routes(State(st): State<AppState>) -> Response {

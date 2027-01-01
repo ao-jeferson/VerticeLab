@@ -1,0 +1,559 @@
+{
+  "casos": [
+    {
+      "nome": "sem_labels",
+      "compose": "services:\n  wiki:\n    image: x\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": false,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": false,
+        "domain": "casa.com",
+        "host": "",
+        "subdomain": "",
+        "routes": []
+      }
+    },
+    {
+      "nome": "vazio",
+      "compose": "",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": false,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": false,
+        "domain": "casa.com",
+        "host": "",
+        "subdomain": "",
+        "routes": []
+      }
+    },
+    {
+      "nome": "yaml_quebrado",
+      "compose": "services: [\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": false,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": "erro"
+    },
+    {
+      "nome": "raiz_lista",
+      "compose": "- a\n- b\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": "erro",
+      "rota": "erro"
+    },
+    {
+      "nome": "services_lista",
+      "compose": "services:\n  - a\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": "erro",
+      "rota": "erro"
+    },
+    {
+      "nome": "servico_nao_dict",
+      "compose": "services:\n  wiki: texto\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": false,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": false,
+        "domain": "casa.com",
+        "host": "",
+        "subdomain": "",
+        "routes": []
+      }
+    },
+    {
+      "nome": "labels_dict",
+      "compose": "services:\n  wiki:\n    labels:\n      traefik.http.routers.wiki.rule: Host(`wiki.casa.com`)\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": false,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": false,
+        "domain": "casa.com",
+        "host": "",
+        "subdomain": "",
+        "routes": []
+      }
+    },
+    {
+      "nome": "rota_simples",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n    - traefik.http.routers.wiki.entrypoints=web\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.casa.com",
+        "subdomain": "wiki",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "sem_dominio",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n",
+      "app": "wiki",
+      "dominio": "",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": false,
+        "domain": "",
+        "host": "",
+        "subdomain": "",
+        "routes": []
+      }
+    },
+    {
+      "nome": "direto_com_protecao",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n    - traefik.http.routers.wiki.entrypoints=websecure\n    - traefik.http.routers.wiki.tls=true\n    - traefik.http.routers.wiki.middlewares=wiki-ratelimit@docker, wiki-geoblock@docker,outro\n    - traefik.http.middlewares.wiki-geoblock.plugin.geoblock.countries=BR,PT\n    - traefik.http.middlewares.wiki-ratelimit.ratelimit.average=100\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": true,
+        "geoblock": true,
+        "countries": "BR,PT",
+        "direct": true
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.casa.com",
+        "subdomain": "wiki",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": true
+          }
+        ]
+      }
+    },
+    {
+      "nome": "so_geoblock_sem_arroba",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n    - traefik.http.routers.wiki.middlewares=wiki-geoblock\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": true,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.casa.com",
+        "subdomain": "wiki",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "middleware_de_outro_app",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n    - traefik.http.routers.wiki.middlewares=blog-ratelimit@docker\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.casa.com",
+        "subdomain": "wiki",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "chave_repetida_vale_a_ultima",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=Host(`velho.casa.com`)\n    - traefik.http.routers.wiki.middlewares=wiki-ratelimit@docker\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n    - traefik.http.routers.wiki.middlewares=\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.casa.com",
+        "subdomain": "wiki",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "varias_rotas",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki-3.rule=Host(`c.casa.com`)\n    - traefik.http.services.wiki-3.loadbalancer.server.port=8443\n    - traefik.http.services.wiki-3.loadbalancer.server.scheme=https\n    - traefik.http.routers.wiki-2.rule=Host(`b.casa.com`) || Host(`b2.casa.com`)\n    - traefik.http.routers.wiki-2.tls=true\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n    - traefik.http.services.wiki.loadbalancer.server.port=3000\n    - traefik.http.routers.wiki-x.rule=Host(`x.casa.com`)\n    - traefik.http.routers.wikix.rule=Host(`y.casa.com`)\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "c.casa.com",
+        "subdomain": "c",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": 3000,
+            "https": false
+          },
+          {
+            "subdomain": "b",
+            "host": "b.casa.com",
+            "primary": false,
+            "port": null,
+            "https": true
+          },
+          {
+            "subdomain": "b2",
+            "host": "b2.casa.com",
+            "primary": false,
+            "port": null,
+            "https": true
+          },
+          {
+            "subdomain": "c",
+            "host": "c.casa.com",
+            "primary": false,
+            "port": 8443,
+            "https": true
+          }
+        ]
+      }
+    },
+    {
+      "nome": "porta_nao_numerica",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n    - traefik.http.services.wiki.loadbalancer.server.port=abc\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.casa.com",
+        "subdomain": "wiki",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "espacos_na_label",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - ' traefik.http.routers.wiki.rule = Host(`wiki.casa.com`) '\n    - traefik.http.routers.wiki.tls = true\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": false,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": false,
+        "domain": "casa.com",
+        "host": "",
+        "subdomain": "",
+        "routes": []
+      }
+    },
+    {
+      "nome": "host_de_outro_dominio",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=Host(`wiki.outro.net`)\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.outro.net",
+        "subdomain": "wiki.outro.net",
+        "routes": [
+          {
+            "subdomain": "wiki.outro.net",
+            "host": "wiki.outro.net",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "regra_sem_host",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=PathPrefix(`/wiki`)\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": false,
+        "domain": "casa.com",
+        "host": "",
+        "subdomain": "",
+        "routes": []
+      }
+    },
+    {
+      "nome": "primeira_regra_de_outro_router",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.extra.rule=Host(`extra.casa.com`)\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "extra.casa.com",
+        "subdomain": "extra",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "rota_em_outro_servico",
+      "compose": "services:\n  db:\n    image: pg\n  web:\n    labels:\n      - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.casa.com",
+        "subdomain": "wiki",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "label_nao_texto",
+      "compose": "services:\n  wiki:\n    labels:\n      - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n      - 80\n      - true\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.casa.com",
+        "subdomain": "wiki",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "app_com_ponto",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.a.b.rule=Host(`ab.casa.com`)\n    - traefik.http.routers.aXb.rule=Host(`axb.casa.com`)\n",
+      "app": "a.b",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "ab.casa.com",
+        "subdomain": "ab",
+        "routes": [
+          {
+            "subdomain": "ab",
+            "host": "ab.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    },
+    {
+      "nome": "label_sem_igual",
+      "compose": "services:\n  wiki:\n    image: x\n    labels:\n    - traefik.http.routers.wiki.rule=Host(`wiki.casa.com`)\n    - traefik.enable\n",
+      "app": "wiki",
+      "dominio": "casa.com",
+      "protecao": {
+        "available": true,
+        "ratelimit": false,
+        "geoblock": false,
+        "countries": "",
+        "direct": false
+      },
+      "rota": {
+        "available": true,
+        "domain": "casa.com",
+        "host": "wiki.casa.com",
+        "subdomain": "wiki",
+        "routes": [
+          {
+            "subdomain": "wiki",
+            "host": "wiki.casa.com",
+            "primary": true,
+            "port": null,
+            "https": false
+          }
+        ]
+      }
+    }
+  ]
+}

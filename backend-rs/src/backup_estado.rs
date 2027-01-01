@@ -44,6 +44,8 @@ pub fn carrega_texto(texto: Option<&str>) -> Result<Value, String> {
     }
     obj.entry("apps").or_insert_with(|| json!({}));
     obj.entry("journal").or_insert(Value::Null);
+    obj.entry("job").or_insert(Value::Null);
+    obj.entry("queue").or_insert_with(|| json!([]));
     Ok(estado)
 }
 
@@ -107,6 +109,14 @@ pub fn apps_com_midia(estado: &Value) -> Vec<(String, String)> {
     apps
 }
 
+/// Status da fila de backup/restore: job em andamento e fila de espera.
+pub fn status(estado: &Value) -> Value {
+    json!({
+        "job": estado.get("job").cloned().unwrap_or(Value::Null),
+        "queue": estado.get("queue").cloned().unwrap_or(json!([])),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,5 +169,26 @@ mod tests {
         assert!(levar_externo(&e, "outro"));
         assert_eq!(chaves_de_midia(&e, "blog"), vec!["abc".to_string()]);
         assert_eq!(apps_com_midia(&e), vec![("blog".to_string(), "/srv/bk/midia/blog".to_string())]);
+    }
+
+    #[test]
+    fn status_le_job_e_fila_padrao() {
+        let e = carrega_texto(None).unwrap();
+        let s = status(&e);
+        assert_eq!(s["job"], Value::Null);
+        assert_eq!(s["queue"], json!([]));
+    }
+
+    #[test]
+    fn status_le_job_e_fila_do_arquivo() {
+        let e = carrega_texto(Some(
+            r#"{"job":{"app":"blog","kind":"backup","phase":"na fila","since":1.5,"percent":null},
+                "queue":[{"app":"loja","kind":"restore","since":2.5}]}"#,
+        ))
+        .unwrap();
+        let s = status(&e);
+        assert_eq!(s["job"]["app"], "blog");
+        assert_eq!(s["job"]["percent"], Value::Null);
+        assert_eq!(s["queue"][0]["app"], "loja");
     }
 }

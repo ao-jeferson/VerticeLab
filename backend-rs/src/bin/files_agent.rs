@@ -109,7 +109,7 @@ fn abre_pasta(partes: &[String]) -> Result<Pasta, Erro> {
                 let ok = unsafe {
                     libc::fstatat(atual.0, nome.as_ptr(), &mut info, libc::AT_SYMLINK_NOFOLLOW)
                 } == 0;
-                let link = ok && (info.st_mode & libc::S_IFMT) == libc::S_IFLNK;
+                let link = ok && ((info.st_mode as u32) & (libc::S_IFMT as u32)) == (libc::S_IFLNK as u32);
                 return Err(recusado(if link { "link" } else { "not_dir" }));
             }
             return Err(erro_do_sistema(errno));
@@ -141,7 +141,7 @@ fn abre_arquivo(partes: &[String]) -> Result<(Pasta, libc::stat), Erro> {
     if unsafe { libc::fstat(arquivo.0, &mut info) } != 0 {
         return Err(erro_do_sistema(ultimo_errno()));
     }
-    if (info.st_mode & libc::S_IFMT) != libc::S_IFREG {
+    if ((info.st_mode as u32) & (libc::S_IFMT as u32)) != (libc::S_IFREG as u32) {
         return Err(recusado("not_file"));
     }
     Ok((arquivo, info))
@@ -198,12 +198,11 @@ fn baixa(req: &Value) -> Result<(Value, Corpo), Erro> {
 }
 
 fn tipo_do_modo(modo: u32) -> &'static str {
-    match modo & libc::S_IFMT {
-        libc::S_IFDIR => "dir",
-        libc::S_IFREG => "file",
-        libc::S_IFLNK => "link",
-        _ => "other",
-    }
+    let tipo = modo & (libc::S_IFMT as u32);
+    if tipo == (libc::S_IFDIR as u32) { "dir" }
+    else if tipo == (libc::S_IFREG as u32) { "file" }
+    else if tipo == (libc::S_IFLNK as u32) { "link" }
+    else { "other" }
 }
 
 fn lista(req: &Value) -> Result<Value, Erro> {
@@ -287,7 +286,7 @@ fn stat_em(pasta: &Pasta, nome: &CString) -> Result<libc::stat, i32> {
 }
 
 fn tipo_do_stat(info: &libc::stat) -> u32 {
-    info.st_mode & libc::S_IFMT
+    (info.st_mode as u32) & (libc::S_IFMT as u32)
 }
 
 /// Cria pasta ou arquivo vazio, com o dono da pasta-pai. Nunca substitui (como create do Python).
@@ -348,7 +347,7 @@ fn envia(req: &Value, entrada: &mut impl Read) -> Result<(Value, Corpo), Erro> {
             if !sobrescreve {
                 return Err(recusado("exists"));
             }
-            if tipo_do_stat(&atual) != libc::S_IFREG {
+            if tipo_do_stat(&atual) != (libc::S_IFREG as u32) {
                 return Err(recusado("not_file"));
             }
             dono = atual;
@@ -451,7 +450,7 @@ fn apaga_arvore(pai: i32, nome: &CString) -> Result<(), i32> {
     if unsafe { libc::fstatat(pai, nome.as_ptr(), &mut info, libc::AT_SYMLINK_NOFOLLOW) } != 0 {
         return Err(ultimo_errno());
     }
-    if tipo_do_stat(&info) != libc::S_IFDIR {
+    if tipo_do_stat(&info) != (libc::S_IFDIR as u32) {
         // SAFETY: descritor e nome válidos.
         return if unsafe { libc::unlinkat(pai, nome.as_ptr(), 0) } == 0 { Ok(()) } else { Err(ultimo_errno()) };
     }
@@ -545,7 +544,7 @@ fn desfaz_escapes(texto: &str) -> String {
 fn apaga(req: &Value) -> Result<(Value, Corpo), Erro> {
     let (pasta, nome) = pai_e_nome(req)?;
     let info = stat_em(&pasta, &nome).map_err(erro_do_sistema)?;
-    if tipo_do_stat(&info) != libc::S_IFDIR {
+    if tipo_do_stat(&info) != (libc::S_IFDIR as u32) {
         // SAFETY: descritor e nome válidos; um link é apagado como link.
         if unsafe { libc::unlinkat(pasta.0, nome.as_ptr(), 0) } != 0 {
             return Err(erro_do_sistema(ultimo_errno()));
