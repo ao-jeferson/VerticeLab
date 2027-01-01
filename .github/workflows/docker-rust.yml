@@ -212,6 +212,8 @@ jobs:
           assert ops and all('**English:**' in o.get('description', '') and '**Português:**' in o.get('description', '') for o in ops), 'operação sem descrição bilíngue'
           print(f"openapi bilíngue ok: {len(ops)} operações")
           PY
+      - name: Volta automática do atualizador (versão falsa que falha, containers reais)
+        run: python3 scripts/teste_volta_atualizador.py
       - name: Logs em caso de falha
         if: failure()
         run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust logs --tail 300
