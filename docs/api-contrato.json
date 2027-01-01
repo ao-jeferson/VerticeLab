@@ -2814,7 +2814,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs AI connections. Backend today: Python.\n\n**Português:** Cria ou executa conexões de IA. Backend hoje: Python.",
+        "description": "**English:** Creates or runs AI connections. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa conexões de IA. Backend hoje: Rust (paridade provada).",
         "operationId": "ai_connections_create_api_ai_connections_post",
         "requestBody": {
           "content": {
@@ -2861,12 +2861,12 @@
         "tags": [
           "ai"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/ai/connections/{conn_id}": {
       "delete": {
-        "description": "**English:** Removes AI connections. Backend today: Python.\n\n**Português:** Remove conexões de IA. Backend hoje: Python.",
+        "description": "**English:** Removes AI connections. Backend today: Rust (parity proven).\n\n**Português:** Remove conexões de IA. Backend hoje: Rust (paridade provada).",
         "operationId": "ai_connections_delete_api_ai_connections__conn_id__delete",
         "parameters": [
           {
@@ -2914,10 +2914,10 @@
         "tags": [
           "ai"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       },
       "put": {
-        "description": "**English:** Replaces or updates AI connections. Backend today: Python.\n\n**Português:** Substitui ou atualiza conexões de IA. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates AI connections. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza conexões de IA. Backend hoje: Rust (paridade provada).",
         "operationId": "ai_connections_update_api_ai_connections__conn_id__put",
         "parameters": [
           {
@@ -2975,12 +2975,12 @@
         "tags": [
           "ai"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/ai/connections/{conn_id}/check": {
       "post": {
-        "description": "**English:** Creates or runs AI connections. Backend today: Python.\n\n**Português:** Cria ou executa conexões de IA. Backend hoje: Python.",
+        "description": "**English:** Creates or runs AI connections. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa conexões de IA. Backend hoje: Rust (paridade provada).",
         "operationId": "ai_connections_check_api_ai_connections__conn_id__check_post",
         "parameters": [
           {
@@ -3028,7 +3028,7 @@
         "tags": [
           "ai"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/alerts": {
@@ -7086,7 +7086,7 @@
     },
     "/api/credentials/{name}/reveal": {
       "post": {
-        "description": "**English:** Creates or runs credentials. Backend today: Python.\n\n**Português:** Cria ou executa credenciais. Backend hoje: Python.",
+        "description": "**English:** Creates or runs credentials. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa credenciais. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "credentials_reveal_api_credentials__name__reveal_post",
         "parameters": [
           {
@@ -7144,7 +7144,7 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/deploys/{update_id}": {

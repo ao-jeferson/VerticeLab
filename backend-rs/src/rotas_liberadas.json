@@ -689,6 +689,14 @@
     ],
     [
       "GET",
+      "/api/alerts"
+    ],
+    [
+      "POST",
+      "/api/alerts/delete"
+    ],
+    [
+      "GET",
       "/api/notifications/push/key"
     ],
     [

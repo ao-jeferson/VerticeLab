@@ -39,8 +39,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/alerts` | Get Alerts | Python |
-| POST | `/api/alerts/delete` | Delete Alerts | Python |
+| GET | `/api/alerts` | Get Alerts | Python (Rust port pending parity) |
+| POST | `/api/alerts/delete` | Delete Alerts | Python (Rust port pending parity) |
 | GET | `/api/alerts/history` | Get Alert History | Rust (parity proven) |
 | PUT | `/api/alerts/mute` | Mute Alerts | Rust (parity proven) |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (parity proven) |
