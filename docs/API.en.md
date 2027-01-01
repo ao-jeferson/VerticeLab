@@ -53,14 +53,14 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/app-backups` | Overview | Python |
 | GET | `/api/app-backups/apps/{name}` | Detail | Python (Rust port pending parity) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
-| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python |
-| POST | `/api/app-backups/apps/{name}/run` | Run | Python |
+| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python (Rust port pending parity) |
+| POST | `/api/app-backups/apps/{name}/run` | Run | Python (Rust port pending parity) |
 | GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Rust (parity proven) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
 | POST | `/api/app-backups/schedule` | Schedule | Python |
-| PUT | `/api/app-backups/settings` | Settings | Python |
+| PUT | `/api/app-backups/settings` | Settings | Python (Rust port pending parity) |
 | GET | `/api/app-backups/status` | Status | Rust (parity proven) |
 
 ## app updates / atualizações de apps
@@ -79,26 +79,26 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/apps` | List Apps | Rust (parity proven) |
+| GET | `/api/apps` | List Apps | Python (Rust port pending parity) |
 | POST | `/api/apps/{app_id}/geoblock` | Toggle Geoblock | Python |
-| GET | `/api/apps/{app_id}/protection` | App Protection State | Rust (parity proven) |
+| GET | `/api/apps/{app_id}/protection` | App Protection State | Python (Rust port pending parity) |
 | POST | `/api/apps/{app_id}/protection` | Set App Protection | Python |
 | POST | `/api/apps/{app_id}/ratelimit` | Toggle Ratelimit | Python |
-| GET | `/api/apps/{app_id}/route` | App Route State | Rust (parity proven) |
+| GET | `/api/apps/{app_id}/route` | App Route State | Python (Rust port pending parity) |
 | POST | `/api/apps/{app_id}/route` | Set App Route | Python |
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
-| GET | `/api/apps/{name}/address` | App Public Address | Rust (parity proven) |
+| GET | `/api/apps/{name}/address` | App Public Address | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/compose` | App Compose Text | Python (Rust port pending parity) |
-| GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Rust (parity proven) |
-| GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Rust (parity proven) |
+| GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Python (Rust port pending parity) |
+| GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/diff` | App Diff | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
 | GET | `/api/apps/{name}/gitops` | App Gitops | Python |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
-| GET | `/api/apps/{name}/options` | App Install Options | Rust (parity proven) |
+| GET | `/api/apps/{name}/options` | App Install Options | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
-| GET | `/api/apps/{name}/usage` | App Usage | Rust (parity proven) |
+| GET | `/api/apps/{name}/usage` | App Usage | Python (Rust port pending parity) |
 | GET | `/api/apps/{name}/versions` | App Versions | Python (Rust port pending parity) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 
