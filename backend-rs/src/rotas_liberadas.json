@@ -338,6 +338,34 @@
       "/api/setup/status"
     ],
     [
+      "POST",
+      "/api/setup/config"
+    ],
+    [
+      "POST",
+      "/api/setup/domain"
+    ],
+    [
+      "GET",
+      "/api/import/key"
+    ],
+    [
+      "PUT",
+      "/api/import/key"
+    ],
+    [
+      "DELETE",
+      "/api/import/key"
+    ],
+    [
+      "PUT",
+      "/api/env/{}"
+    ],
+    [
+      "POST",
+      "/api/env/history/{}"
+    ],
+    [
       "GET",
       "/api/hosts"
     ],

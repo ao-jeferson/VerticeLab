@@ -11,6 +11,9 @@
 mod access;
 mod boot_id;
 mod setup_status;
+mod setup_escrita;
+mod importacao_chave;
+mod infra_env_escrita;
 mod stacks_ro;
 mod setup_endereco;
 mod setup_access;
@@ -304,6 +307,12 @@ async fn main() {
         .route("/api/setup/public-address", get(setup_public_address_rota))
         .route("/api/setup/access", get(setup_access_rota))
         .route("/api/setup/tunnel", get(setup_tunnel_rota))
+        .route("/api/setup/config", post(setup_escrita::config))
+        .route("/api/setup/domain", post(setup_escrita::dominio))
+        .route(
+            "/api/import/key",
+            get(importacao_chave::status).put(importacao_chave::grava_rota).delete(importacao_chave::remove),
+        )
         .route("/api/servidores", get(komodo_rotas::servidores).post(komodo_escrita::cria_servidor))
         .route("/api/servidores/:ref", axum::routing::delete(komodo_escrita::remove_servidor))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
@@ -376,8 +385,10 @@ async fn main() {
         .route("/api/credentials", get(credentials_list))
         .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
         .route("/api/env", get(env_list))
+        .route("/api/env/:key", put(infra_env_escrita::altera))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
+        .route("/api/env/history/:direction", post(infra_env_escrita::move_rota))
         .route("/api/ai/connections", get(ai_connections_list))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
@@ -1400,7 +1411,7 @@ async fn app_options_rota(State(st): State<AppState>, Path(nome): Path<String>) 
 
 /// GET /api/apps/{nome}/diagnostico (admin): por que o app parou, pelo fim do log. Só lê o Docker. Ver app_problemas.rs.
 /// Erro não tratado no FastAPI: 500 com corpo de texto puro "Internal Server Error", sem JSON.
-fn erro_interno_fastapi() -> Response {
+pub(crate) fn erro_interno_fastapi() -> Response {
     (
         StatusCode::INTERNAL_SERVER_ERROR,
         [(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8")],
