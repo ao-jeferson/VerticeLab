@@ -275,6 +275,22 @@
     [
       "POST",
       "/api/hosts/{}/agent/update"
+    ],
+    [
+      "GET",
+      "/api/home-integrations"
+    ],
+    [
+      "PUT",
+      "/api/home-integrations/{}"
+    ],
+    [
+      "DELETE",
+      "/api/home-integrations/{}"
+    ],
+    [
+      "POST",
+      "/api/home-integrations/{}/test"
     ]
   ],
   "pendentes": [

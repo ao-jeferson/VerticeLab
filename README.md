@@ -4,7 +4,7 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-**Current version:** [v4.17.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.17.0)
+**Current version:** [v4.18.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.18.0)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
@@ -31,6 +31,20 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.18.0
+
+Current version: [v4.18.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.18.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.18.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.18.0).
+
+- **Home v4, separate from Overview:** boards Casa, Mídia, Monitoramento and Jogos (create your own), apps and widgets side by side in a resizable grid, drag/resize/folders kept, state on the tile, own mobile layout with Home as the first tab, and universal search (Ctrl+K) reaching boards and integrations.
+- **Integrations, once for many widgets:** Jellyfin, Sonarr, Radarr, qBittorrent, Home Assistant, Pi-hole/AdGuard, Uptime Kuma, Immich and Calendar/RSS. Login is separate from the widget, the secret stays on the server and is never returned, parameters are per integration, and you test before saving. Installed apps are discovered and suggested for integration.
+- Glass/transparency and discreet animations follow your settings on desktop and mobile (`prefers-reduced-motion` respected). Backend new in Rust (`/api/home-integrations*`), bilingual Swagger.
+
+Update from Settings > Server and download the new version on the main host (Agamemnon). Screenshots use clean simulated data on the real screen.
+
+![Home v4 desktop](docs/img/home-v4-desktop.png)
+![Home v4 integrations](docs/img/home-v4-integracoes.png)
+![Home v4 mobile](docs/img/home-v4-mobile.png)
 
 ## What's new in 4.17.0
 

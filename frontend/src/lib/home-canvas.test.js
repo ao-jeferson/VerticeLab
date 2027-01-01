@@ -43,6 +43,6 @@ test('[C23] normalize recusa tipo inválido e repetido', () => {
   assert.deepEqual(normalizeHomeItems([
     { kind: 'outro', key: 'x' }, { kind: 'app', key: 'a', span: 9 },
     { kind: 'app', key: 'a' }, { kind: 'widget', key: '' }, null,
-  ]), [{ kind: 'app', key: 'a', span: 1 }]);
+  ]), [{ kind: 'app', key: 'a', span: 1, board: 'casa' }]);
   assert.deepEqual(normalizeHomeItems('nada'), []);
 });

@@ -12,12 +12,12 @@ export { activeNavId } from '../lib/nav-rules.js';
 
 // route: tela do Screen.svelte. section: seção de Configurações. detail: detalhe do host.
 export const TOP_TABS = [
+  { id: 'home', label: 'Home', route: 'inicio-apps' },
   { id: 'visao-geral', label: 'Visão Geral', route: 'inicio' },
   { id: 'hosts', label: 'Hosts', route: 'operacao' },
   { id: 'apps', label: 'Apps', route: 'apps' },
   { id: 'loja', label: 'Loja', route: 'loja', admin: true },
   { id: 'conteineres', label: 'Contêineres', route: 'gitops' },
-  { id: 'armazenamento', label: 'Armazenamento', route: 'operacao', detail: 'storage' },
   { id: 'backups', label: 'Backups', route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio' },
   { id: 'deploys', label: 'Deploys', route: 'historico' },
   { id: 'logs', label: 'Logs', route: 'historico' },
@@ -28,6 +28,7 @@ export const SIDEBAR_GROUPS = [
   {
     title: 'Principal',
     items: [
+      { id: 'home', label: 'Home', icon: LayoutGrid, route: 'inicio-apps' },
       { id: 'visao-geral', label: 'Visão Geral', icon: LayoutDashboard, route: 'inicio' },
       { id: 'hosts', label: 'Hosts', icon: Server, route: 'operacao', countKey: 'hosts' },
       { id: 'apps', label: 'Apps', icon: LayoutGrid, route: 'apps' },
@@ -73,7 +74,7 @@ export const ACCOUNT_ITEMS = [
   { id: 'apps', label: 'Apps', icon: LayoutGrid },
   { id: 'loja', label: 'Loja', icon: ShoppingBag, admin: true },
   { id: 'operacao', label: 'Operação', icon: Activity },
-  { id: 'inicio-apps', label: 'Início e widgets', icon: Archive },
+  { id: 'inicio-apps', label: 'Home e widgets', icon: Archive },
   { id: 'mais', label: 'Mais', icon: MoreHorizontal },
   { id: 'configuracoes', label: 'Conta e sessão', icon: Settings, section: 'geral' },
 ];
