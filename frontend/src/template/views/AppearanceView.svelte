@@ -4,6 +4,8 @@
   import { themeState, resolvedTheme, ACCENT_COLORS, TEXT_COLORS, WALLPAPERS } from '../store.js';
   import Loading from '../../components/Loading.svelte';
   import { UPLOAD_PREFIX, uploadUrl, uploadWallpaper, listWallpapers, deleteWallpaper } from '../../lib/wallpaper-upload.js';
+  import { t } from '../../lib/i18n.js';
+  import { LayoutDashboard, LayoutGrid } from 'lucide-svelte';
 
   export let embedded = false;
   let sent = [];
@@ -58,6 +60,10 @@
 
   function setMode(mode) {
     themeState.update((s) => ({ ...s, mode }));
+  }
+
+  function setShell(shell) {
+    themeState.update((s) => ({ ...s, shell }));
   }
 
   function setIconStyle(iconStyle) {
@@ -206,6 +212,37 @@
           />
           <p class="note">Mais transparência deixa o papel de parede aparecer atrás dos painéis, com o desfoque acima. Em 5% os painéis ficam quase sólidos, o padrão operacional.</p>
         </div>
+      </div>
+
+      <div class="panel vl-glass">
+        <div class="panel-title"><LayoutDashboard size={16} /> {$t('layout.title')}</div>
+        <div class="theme-grid">
+          <button
+            class="theme-opt"
+            class:selected={($themeState.shell ?? 'atual') === 'atual'}
+            aria-pressed={($themeState.shell ?? 'atual') === 'atual'}
+            on:click={() => setShell('atual')}
+          >
+            <LayoutDashboard size={18} />
+            <div>
+              <strong>{$t('layout.current')}</strong>
+              <span>{$t('layout.currentHint')}</span>
+            </div>
+          </button>
+          <button
+            class="theme-opt"
+            class:selected={$themeState.shell === 'modulos'}
+            aria-pressed={$themeState.shell === 'modulos'}
+            on:click={() => setShell('modulos')}
+          >
+            <LayoutGrid size={18} />
+            <div>
+              <strong>{$t('layout.modules')}</strong>
+              <span>{$t('layout.modulesHint')}</span>
+            </div>
+          </button>
+        </div>
+        <p class="note">{$t('layout.note')}</p>
       </div>
 
       <div class="panel vl-glass">

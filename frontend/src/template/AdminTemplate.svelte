@@ -110,6 +110,7 @@
 <div
   class="vl-root"
   data-theme={$themeState.mode}
+  data-shell={$themeState.shell ?? 'atual'}
   style={styleVars}
 >
     {#if currentWp.url}
