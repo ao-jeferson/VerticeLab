@@ -408,6 +408,38 @@
     [
       "DELETE",
       "/api/credentials/{}"
+    ],
+    [
+      "GET",
+      "/dav/{}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}"
+    ],
+    [
+      "GET",
+      "/dav/{}/{*}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}/{*}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}/{*}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}/{*}"
     ]
   ],
   "pendentes": [
@@ -510,38 +542,6 @@
     [
       "GET",
       "/api/setup/tunnel"
-    ],
-    [
-      "GET",
-      "/dav/{}"
-    ],
-    [
-      "HEAD",
-      "/dav/{}"
-    ],
-    [
-      "OPTIONS",
-      "/dav/{}"
-    ],
-    [
-      "PROPFIND",
-      "/dav/{}"
-    ],
-    [
-      "GET",
-      "/dav/{}/{}"
-    ],
-    [
-      "HEAD",
-      "/dav/{}/{}"
-    ],
-    [
-      "OPTIONS",
-      "/dav/{}/{}"
-    ],
-    [
-      "PROPFIND",
-      "/dav/{}/{}"
     ],
     [
       "GET",
