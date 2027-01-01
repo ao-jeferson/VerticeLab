@@ -12388,7 +12388,7 @@
     },
     "/api/setup/status": {
       "get": {
-        "description": "**English:** Reads first-run setup. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê instalação inicial. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads first-run setup. Backend today: Rust (parity proven).\n\n**Português:** Lê instalação inicial. Backend hoje: Rust (paridade provada).",
         "operationId": "setup_status_api_setup_status_get",
         "responses": {
           "200": {
@@ -12415,7 +12415,7 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/setup/tunnel": {

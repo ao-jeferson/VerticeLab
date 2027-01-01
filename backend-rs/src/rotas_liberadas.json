@@ -332,6 +332,10 @@
     [
       "GET",
       "/api/host/cleanup"
+    ],
+    [
+      "GET",
+      "/api/setup/status"
     ]
   ],
   "pendentes": [
@@ -494,10 +498,6 @@
     [
       "DELETE",
       "/api/servidores/{}"
-    ],
-    [
-      "GET",
-      "/api/setup/status"
     ]
   ],
   "soNoRust": [

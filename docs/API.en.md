@@ -421,7 +421,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/setup/progress` | Setup Progress | Python |
 | GET | `/api/setup/public-address` | Setup Public Address | Python |
 | POST | `/api/setup/reset` | Setup Reset | Python |
-| GET | `/api/setup/status` | Setup Status | Python (Rust port pending parity) |
+| GET | `/api/setup/status` | Setup Status | Rust (parity proven) |
 | GET | `/api/setup/tunnel` | Setup Tunnel | Python (Rust port pending parity) |
 | POST | `/api/setup/tunnel` | Setup Start Tunnel | Python |
 
