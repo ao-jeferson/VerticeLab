@@ -373,6 +373,14 @@
     [
       "DELETE",
       "/api/credentials/{}"
+    ],
+    [
+      "GET",
+      "/api/authelia/plan"
+    ],
+    [
+      "POST",
+      "/api/authelia/apply"
     ]
   ],
   "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
@@ -380,10 +388,6 @@
     [
       "GET",
       "/api/ai/status"
-    ],
-    [
-      "GET",
-      "/api/authelia/plan"
     ],
     [
       "GET",
@@ -412,10 +416,6 @@
     [
       "POST",
       "/api/ai/test"
-    ],
-    [
-      "POST",
-      "/api/authelia/apply"
     ],
     [
       "GET",

@@ -81,6 +81,7 @@ import host_orphans
 import host_net
 import network_diagram
 import image_ref
+import authelia_sso
 import infra_apply
 import panel_routes
 import panel_update
@@ -852,6 +853,73 @@ def _has_authelia() -> Optional[bool]:
         return app_options.creates_authelia(c.labels for c in docker.from_env().containers.list())
     except Exception:
         return None
+
+
+class AutheliaApplyRequest(BaseModel):
+    confirm: bool = False
+
+
+def _authelia_plan_data():
+    """Plano do SSO + estado para a tela. Nada é gravado aqui; segredo não sai daqui."""
+    infra = os.getenv("VERTICELAB_HOST_INFRA", "")
+    directory = authelia_sso.authelia_dir()
+    env_text = ""
+    if infra:
+        env_file = Path(infra) / ".env"
+        env_text = env_file.read_text(encoding="utf-8") if env_file.is_file() else ""
+    if not env_text and DOMAIN:
+        env_text = f"DOMAIN={DOMAIN}\n"
+    def _read(name):
+        path = Path(directory) / name
+        return path.read_text(encoding="utf-8") if path.is_file() and not path.is_symlink() else ""
+    ready, missing = authn.authelia_users()
+    plan = authelia_sso.build_plan(directory, env_text, _read("configuration.yml"), _read("users_database.yml"), ready)
+    return plan, ready, missing, infra
+
+
+@app.get("/api/authelia/plan")
+def authelia_plan(request: Request):
+    """Plano do login único (SSO): estado, diff mascarado e próximo passo. Só administrador."""
+    _require_admin(request)
+    plan, ready, missing, _infra = _authelia_plan_data()
+    base = {
+        "authelia_on": _has_authelia() if DOMAIN and DOMAIN != authelia_sso.DOMAIN_PLACEHOLDER else None,
+        "apply_enabled": authelia_sso.apply_enabled(),
+        "users_ready": [name for name, _hash, _admin in ready],
+        "users_missing": missing,
+        "authelia_dir": authelia_sso.authelia_dir(),
+    }
+    if plan is None:
+        return {**base, "status": "sem_dominio", "domain": "", "sso_on": False, "files": [], "env_keys": [],
+                "panel_middlewares": "",
+                "message": "Sem domínio o Authelia não protege nada. O painel segue com a senha local e nada muda."}
+    return {**base, "status": "plano", "domain": plan.domain, "sso_on": plan.sso_on,
+            "files": [{"path": path, "diff": authelia_sso.line_diff(old, new)} for path, old, new in plan.files],
+            "env_keys": [key for key, _value in plan.env_updates], "panel_middlewares": "",
+            "message": "Confira o diff. Os segredos não aparecem aqui. Para gravar, confirme."}
+
+
+@app.post("/api/authelia/apply")
+def authelia_apply(req: AutheliaApplyRequest, request: Request):
+    """Grava a configuração do Authelia conferida no plano. Não liga o SSO do painel sozinho."""
+    _require_admin(request)
+    if not authelia_sso.apply_enabled():
+        raise HTTPException(status_code=403, detail="Gravar o Authelia está desligado (VL_AUTHELIA_APPLY). Nada foi alterado.")
+    if not req.confirm:
+        raise HTTPException(status_code=400, detail="Confirme o diff antes de gravar.")
+    plan, ready, _missing, infra = _authelia_plan_data()
+    if plan is None:
+        return {"status": "sem_dominio", "message": "Sem domínio nada é gravado."}
+    if not ready:
+        raise HTTPException(status_code=400, detail="Nenhum usuário pronto para o Authelia: entre no painel com a senha local (ou troque a senha) para gerar o hash, depois aplique de novo. Nada foi alterado.")
+    try:
+        authelia_sso.apply_plan(authelia_sso.authelia_dir(), infra, plan)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=500, detail=f"Não consegui gravar a configuração do Authelia: {exc}")
+    _log_activity("sso", "configuração do Authelia gravada pelo plano do painel")
+    return {"status": "gravado",
+            "message": "Configuração gravada. Instale ou reinicie o Authelia, confira o login em auth." + plan.domain +
+                       " e só então ligue VERTICELAB_SSO=1 no infra/.env e aplique a configuração do painel."}
 
 
 # Precisa vir antes de /api/catalog/{app_id}, que aceitaria "suggestions" como id.
@@ -2739,10 +2807,23 @@ def _direct_container_port(req: PublishRequest) -> int:
     return _https_container_port(req) or req.port
 
 
+# Labels que criam o middleware authelia@docker no container do próprio Authelia:
+# é ele que os outros apps (e a rota do painel) referenciam. Sem isto, instalar
+# o Authelia pelo catálogo não protegia nada.
+AUTHELIA_MIDDLEWARE_LABELS = (
+    '      - "traefik.http.middlewares.authelia.forwardauth.address=http://authelia:9091/api/authz/forward-auth"\n'
+    '      - "traefik.http.middlewares.authelia.forwardauth.trustForwardHeader=true"\n'
+    '      - "traefik.http.middlewares.authelia.forwardauth.authResponseHeaders=Remote-User,Remote-Groups,Remote-Email,Remote-Name"\n'
+)
+
+
 def _build_app_compose(req: PublishRequest) -> str:
-    sub = (req.subdomain or req.app_id).strip().lower()
+    is_authelia = req.app_id == "authelia" and not req.custom_compose
+    # O Authelia mora em auth.<domínio> (é o endereço que a configuração gerada anuncia).
+    sub = "auth" if is_authelia and DOMAIN else (req.subdomain or req.app_id).strip().lower()
     middlewares = []
-    if req.auth_mode == "auth":
+    # O próprio Authelia nunca passa pelo middleware dele (seria um laço de login).
+    if req.auth_mode == "auth" and not is_authelia:
         middlewares.append("authelia@docker")
     if req.rate_limit:
         middlewares.append(f"{req.app_id}-ratelimit@docker")
@@ -2821,13 +2902,14 @@ def _build_app_compose(req: PublishRequest) -> str:
             f'\n      - "traefik.http.services.{req.app_id}.loadbalancer.serversTransport={req.app_id}-tls@docker"'
             if secure else ""
         )
+        authelia_labels = AUTHELIA_MIDDLEWARE_LABELS if is_authelia else ""
         ai_label_lines = "".join(f'      - "{label}"\n' for label in ai_labels)
         expose = f"""    labels:
 {ai_label_lines}      - "traefik.enable=true"
       - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
 {router}
       - "traefik.http.services.{req.app_id}.loadbalancer.server.port={secure or req.port}"{tls_labels}{mw_label}{rl_labels}
-"""
+{authelia_labels}"""
         if opts.ports:
             expose += "    ports:\n" + app_options.port_lines(opts)
     else:
@@ -2839,6 +2921,10 @@ def _build_app_compose(req: PublishRequest) -> str:
     if ai_labels and not DOMAIN:
         expose = "    labels:\n" + "".join(f'      - "{label}"\n' for label in ai_labels) + expose
     folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req), _data_root(req))
+    if is_authelia:
+        # A configuração gerada pelo plano do SSO é gravada neste caminho; o volume
+        # do container tem que ser ele, senão o Authelia sobe sem configuração.
+        folders["/etc/authelia"] = authelia_sso.DEFAULT_AUTHELIA_DIR
     volumes = "".join(f"      - {host}:{path}\n" for path, host in folders.items()) + app_options.folder_lines(opts)
     volumes_block = f"    volumes:\n{volumes}" if volumes else ""
     if req.custom_compose:
@@ -2870,7 +2956,8 @@ def _app_url(req: PublishRequest, compose: str) -> str:
     if (app_options.services(compose).get(req.app_id) or {}).get("network_mode") == "host":
         return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{req.port}"
     if DOMAIN:
-        return f"https://{(req.subdomain or req.app_id).strip().lower()}.{DOMAIN}"
+        sub = "auth" if req.app_id == "authelia" and not req.custom_compose else (req.subdomain or req.app_id).strip().lower()
+        return f"https://{sub}.{DOMAIN}"
     ports = _compose_host_ports(compose)
     if not ports:
         return ""
@@ -3060,7 +3147,7 @@ def _create_app_account(app_id: str, username: str, password: str) -> None:
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
     authelia_note = ""
-    if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
+    if DOMAIN and req.app_id != "authelia" and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
         # O Authelia nunca impede a instalação: sem ele ligado, o app sai sem a proteção, com aviso.
         req.auth_mode = "public"
         authelia_note = "O Authelia não está ligado: o app foi publicado sem o login dele. Ligue o Authelia para proteger o acesso."

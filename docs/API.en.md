@@ -119,6 +119,13 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/auth/totp/enable` | Auth Totp Enable | Python |
 | POST | `/api/auth/totp/setup` | Auth Totp Setup | Python |
 
+## single sign-on (Authelia) / login único (Authelia)
+
+| Method | Route | Summary | Backend today |
+|---|---|---|---|
+| POST | `/api/authelia/apply` | Authelia Apply | Python (Rust port pending parity) |
+| GET | `/api/authelia/plan` | Authelia Plan | Python (Rust port pending parity) |
+
 ## backups / cópias de segurança
 
 | Method | Route | Summary | Backend today |

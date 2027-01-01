@@ -292,6 +292,17 @@
         "title": "ApplyVersionRequest",
         "type": "object"
       },
+      "AutheliaApplyRequest": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          }
+        },
+        "title": "AutheliaApplyRequest",
+        "type": "object"
+      },
       "AutoUpdates": {
         "properties": {
           "enabled": {
@@ -6176,6 +6187,90 @@
           "auth"
         ],
         "x-verticelab-backend": "python"
+      }
+    },
+    "/api/authelia/apply": {
+      "post": {
+        "description": "**English:** Creates or runs single sign-on (Authelia). Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa login único (Authelia). Backend hoje: Python (porte Rust aguardando paridade).\n\nGrava a configuração do Authelia conferida no plano. Não liga o SSO do painel sozinho.",
+        "operationId": "authelia_apply_api_authelia_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutheliaApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Authelia Apply",
+        "tags": [
+          "authelia"
+        ],
+        "x-verticelab-backend": "pendentes"
+      }
+    },
+    "/api/authelia/plan": {
+      "get": {
+        "description": "**English:** Reads single sign-on (Authelia). Backend today: Python (Rust port pending parity).\n\n**Português:** Lê login único (Authelia). Backend hoje: Python (porte Rust aguardando paridade).\n\nPlano do login único (SSO): estado, diff mascarado e próximo passo. Só administrador.",
+        "operationId": "authelia_plan_api_authelia_plan_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Authelia Plan",
+        "tags": [
+          "authelia"
+        ],
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/backups": {
@@ -15698,6 +15793,10 @@
     {
       "description": "authentication / autenticação",
       "name": "auth"
+    },
+    {
+      "description": "single sign-on (Authelia) / login único (Authelia)",
+      "name": "authelia"
     },
     {
       "description": "backups / cópias de segurança",

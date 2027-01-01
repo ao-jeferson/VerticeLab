@@ -5,6 +5,7 @@
   import ConfigModule from './settings/ConfigModule.svelte';
   import SessionModule from './settings/SessionModule.svelte';
   import UsersModule from './settings/UsersModule.svelte';
+  import SsoModule from './settings/SsoModule.svelte';
   import ServicesModule from './settings/ServicesModule.svelte';
   import WidgetsModule from './settings/WidgetsModule.svelte';
   import NetworkDiagramModule from './settings/NetworkDiagramModule.svelte';
@@ -106,6 +107,8 @@
         <PwaModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'usuarios'}
         <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
+      {:else if current === 'sso'}
+        <SsoModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'servicos'}
         <ServicesModule />
       {:else if current === 'aparencia'}

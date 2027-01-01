@@ -196,6 +196,12 @@ services:
       VERTICELAB_PARIDADE: ${VERTICELAB_PARIDADE:-}
       DNS_API_URL: ${DNS_API_URL:-}
       DNS_TYPE: ${DNS_TYPE:-}
+      # Login único (SSO): o plano/aplicação do Authelia grava só em
+      # /srv/stacks/authelia/authelia (o volume que o app authelia monta em
+      # /etc/authelia) e os segredos que faltam no infra/.env. Ligar o SSO do
+      # painel continua sendo VERTICELAB_SSO=1, passo separado da pessoa.
+      VL_AUTHELIA_APPLY: "1"
+      VL_AUTHELIA_DIR: /srv/stacks/authelia/authelia
       # Usados na troca de senha do admin para entrar no Komodo na primeira sincronização.
       KOMODO_INIT_ADMIN_USERNAME: ${KOMODO_INIT_ADMIN_USERNAME:-admin}
       KOMODO_INIT_ADMIN_PASSWORD: ${KOMODO_INIT_ADMIN_PASSWORD:-}
@@ -206,6 +212,9 @@ services:
       # infra/ no mesmo caminho do host (compose das dependências e .env).
       # Gravável: a troca de senha do admin grava a KOMODO_API_KEY no .env e o kopia/htpasswd.
       - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}
+      # Só a pasta do Authelia, não /srv/stacks inteiro: é onde o apply do SSO grava
+      # configuration.yml e users_database.yml (validação anti-traversal no código).
+      - /srv/stacks/authelia:/srv/stacks/authelia
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.vertice.rule=Host(`vertice.${DOMAIN}`)"
@@ -269,6 +278,10 @@ services:
       VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
       # Terminal de hosts da tailnet: estado lido da LocalAPI do Tailscale do host.
       VERTICELAB_TAILSCALE_SOCKET: /var/run/tailscale/tailscaled.sock
+      # Login único (SSO): aplicar o plano do Authelia ligado por padrão; o
+      # diretório é o mesmo que o app authelia monta em /etc/authelia.
+      VL_AUTHELIA_APPLY: "1"
+      VL_AUTHELIA_DIR: /srv/stacks/authelia/authelia
     volumes:
       - verticelab-data:/var/lib/verticelab
       # Socket local do Tailscale do host (lista de peers). Sem ele, a tela
@@ -281,6 +294,9 @@ services:
       # infra/ no mesmo caminho do host. Escrita liberada só para o infra/.env das credenciais
       # (PUT/DELETE de /api/credentials, autorizado pelo Jeferson em 2026-12-31).
       - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}
+      # Só a pasta do Authelia, não /srv/stacks inteiro: o apply do SSO grava
+      # configuration.yml e users_database.yml aqui (anti-traversal no código).
+      - /srv/stacks/authelia:/srv/stacks/authelia
     labels:
       - "traefik.enable=false"
 

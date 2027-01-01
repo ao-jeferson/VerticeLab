@@ -379,6 +379,19 @@ impl Auth {
         out
     }
 
+    /// Contas sem authelia_hash: ganham o hash no próximo login com senha ou na troca de senha.
+    pub fn authelia_missing(&self) -> Vec<String> {
+        let store = self.read_store();
+        let mut out: Vec<String> = store
+            .users
+            .iter()
+            .filter(|(_, u)| u.authelia_hash.is_none())
+            .map(|(name, _)| name.clone())
+            .collect();
+        out.sort();
+        out
+    }
+
     pub fn is_locked(&self, ip: IpAddr) -> bool {
         self.bloqueado_em(ip, epoch_now())
     }
