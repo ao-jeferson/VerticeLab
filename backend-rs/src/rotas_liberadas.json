@@ -247,6 +247,34 @@
     [
       "GET",
       "/api/tailscale/sessions"
+    ],
+    [
+      "GET",
+      "/api/hosts"
+    ],
+    [
+      "POST",
+      "/api/hosts"
+    ],
+    [
+      "POST",
+      "/api/hosts/plan"
+    ],
+    [
+      "POST",
+      "/api/hosts/license/plan"
+    ],
+    [
+      "PUT",
+      "/api/hosts/license"
+    ],
+    [
+      "DELETE",
+      "/api/hosts/{}"
+    ],
+    [
+      "POST",
+      "/api/hosts/{}/agent/update"
     ]
   ],
   "pendentes": [

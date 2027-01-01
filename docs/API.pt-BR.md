@@ -313,6 +313,18 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/host/updates/install` | Host Install Updates | Python |
 | GET | `/api/host/volumes` | Host Volumes View | Rust (paridade provada) |
 
+## hosts and host license / hosts e licença de hosts
+
+| Método | Rota | Resumo | Backend hoje |
+|---|---|---|---|
+| GET | `/api/hosts` | Hosts, agent and license / Hosts, agente e licença | Rust (paridade provada) |
+| POST | `/api/hosts` | Register tailnet host / Cadastrar host da tailnet | Rust (paridade provada) |
+| PUT | `/api/hosts/license` | Save host license / Salvar licença de hosts | Rust (paridade provada) |
+| POST | `/api/hosts/license/plan` | Preview host license / Prévia da licença de hosts | Rust (paridade provada) |
+| POST | `/api/hosts/plan` | Preview host registration / Prévia do cadastro de host | Rust (paridade provada) |
+| DELETE | `/api/hosts/{id}` | Remove host / Remover host | Rust (paridade provada) |
+| POST | `/api/hosts/{id}/agent/update` | Update Periphery agent / Atualizar agente Periphery | Rust (paridade provada) |
+
 ## import / import
 
 | Método | Rota | Resumo | Backend hoje |

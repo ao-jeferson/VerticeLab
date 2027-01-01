@@ -74,6 +74,7 @@ mod leituras;
 mod metricas;
 mod sensores;
 mod tailscale_terminal;
+mod hosts;
 
 use auth::{Auth, SessionUser, SESSION_COOKIE};
 use axum::{
@@ -277,6 +278,12 @@ async fn main() {
         .route("/api/tailscale/key/generate", post(tailscale_terminal::generate_key))
         .route("/api/tailscale/hosts/:id/ssh", put(tailscale_terminal::save_ssh_config))
         .route("/api/tailscale/sessions", get(tailscale_terminal::sessions))
+        .route("/api/hosts", get(hosts::list).post(hosts::add))
+        .route("/api/hosts/plan", post(hosts::plan_add))
+        .route("/api/hosts/license/plan", post(hosts::plan_license))
+        .route("/api/hosts/license", put(hosts::update_license))
+        .route("/api/hosts/:id", delete(hosts::remove))
+        .route("/api/hosts/:id/agent/update", post(hosts::update_agent))
         .route("/ws/tailscale-terminal/:id", get(tailscale_terminal::ws_terminal))
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.

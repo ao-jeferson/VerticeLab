@@ -5,7 +5,7 @@
 import {
   Activity, Archive, Boxes, DatabaseBackup, FolderOpen, Globe2, HardDrive,
   FolderGit2, History, LayoutDashboard, LayoutGrid, ListTree, MoreHorizontal, Palette,
-  Rocket, Server, Settings, ShoppingBag, SlidersHorizontal, CircleHelp,
+  Rocket, Server, Settings, ShoppingBag, SlidersHorizontal, CircleHelp, TerminalSquare,
 } from 'lucide-svelte';
 import { visibleGroups, visibleItems } from '../lib/nav-rules.js';
 export { activeNavId } from '../lib/nav-rules.js';
@@ -38,8 +38,15 @@ export const SIDEBAR_GROUPS = [
       { id: 'armazenamento', label: 'Armazenamento', icon: HardDrive, route: 'operacao', detail: 'storage' },
       { id: 'backups', label: 'Backups', icon: DatabaseBackup, route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio', alertKey: 'backup' },
       { id: 'deploys', label: 'Deploys', icon: Rocket, route: 'historico' },
-      { id: 'rede', label: 'Rede', icon: Globe2, route: 'configuracoes', section: 'rede', admin: true, fallback: 'operacao' },
       { id: 'logs', label: 'Logs', icon: ListTree, route: 'historico' },
+    ],
+  },
+  {
+    title: 'Hosts e rede',
+    items: [
+      { id: 'hosts-ligados', label: 'Hosts ligados', icon: Server, route: 'configuracoes', section: 'hosts', admin: true, fallback: 'operacao', countKey: 'hosts' },
+      { id: 'terminal-ssh', label: 'Terminal SSH', icon: TerminalSquare, route: 'configuracoes', section: 'hosts', admin: true, fallback: 'operacao' },
+      { id: 'rede', label: 'Rede e domínio', icon: Globe2, route: 'configuracoes', section: 'rede', admin: true, fallback: 'operacao' },
     ],
   },
   {

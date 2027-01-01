@@ -1,0 +1,28 @@
+# Agente Komodo Periphery de um host remoto (ex.: Orfeu), gerenciado pelo
+# VerticeLab do host principal (ex.: Agamemnon) pela tailnet.
+#
+# No host remoto, em /srv/stacks/verticelab-periphery/:
+#   1. copie este arquivo e o update.sh desta pasta;
+#   2. crie o .env ao lado (nunca vai para o Git nem para o painel):
+#        PERIPHERY_BIND_IP=100.x.y.z      # IP deste host na tailnet
+#        PERIPHERY_PASSKEY=<a mesma passkey do Komodo Core>
+#        PERIPHERY_TAG=1.19.5             # mesma versão do Komodo Core
+#   3. docker compose up -d
+#   4. no painel: Configurações > Hosts e terminal > cadastrar o host só
+#      com o nome e o endereço da tailnet.
+#
+# A porta 8120 escuta só no IP da tailnet: nada do agente fica exposto fora
+# dela. A passkey fica só neste host.
+services:
+  komodo-periphery:
+    image: ghcr.io/moghtech/komodo-periphery:${PERIPHERY_TAG:-1.19.5}
+    container_name: verticelab-komodo-periphery
+    restart: unless-stopped
+    ports:
+      - "${PERIPHERY_BIND_IP:?defina PERIPHERY_BIND_IP com o IP da tailnet deste host}:8120:8120"
+    environment:
+      PERIPHERY_PASSKEY: ${PERIPHERY_PASSKEY:?defina PERIPHERY_PASSKEY neste host}
+      PERIPHERY_ROOT_DIRECTORY: /srv/stacks
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /srv/stacks:/srv/stacks
