@@ -95,6 +95,33 @@
         "title": "AiConnectionIn",
         "type": "object"
       },
+      "AiInstallRequest": {
+        "description": "AI integration chosen at install/detail time / Integração com IA escolhida na instalação ou no detalhe.\n\nThe key is stored only as a Komodo secret, never in Git or logs.\nA chave fica só como segredo no Komodo, nunca no Git nem em log.",
+        "properties": {
+          "api_key": {
+            "default": "",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint": {
+            "default": "http://ai-gateway:8080/v1",
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "model": {
+            "default": "geral",
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "title": "AiInstallRequest",
+        "type": "object"
+      },
       "AlertSettingsUpdate": {
         "properties": {
           "enabled": {
@@ -504,6 +531,11 @@
             "default": false,
             "title": "Secret",
             "type": "boolean"
+          },
+          "secret_ref": {
+            "default": "",
+            "title": "Secret Ref",
+            "type": "string"
           },
           "value": {
             "default": "",
@@ -1330,6 +1362,16 @@
             "title": "Accept Risks",
             "type": "boolean"
           },
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiInstallRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "app_id": {
             "title": "App Id",
             "type": "string"
@@ -1455,6 +1497,11 @@
           "with_postgres": {
             "default": false,
             "title": "With Postgres",
+            "type": "boolean"
+          },
+          "with_redis": {
+            "default": false,
+            "title": "With Redis",
             "type": "boolean"
           }
         },

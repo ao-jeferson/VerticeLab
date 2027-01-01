@@ -2,6 +2,19 @@
 
 ## Não lançado
 
+- **IA na instalação e no detalhe do app:** apps homologados com integração
+  OpenAI-compatível ganham o bloco "Integração com IA" no formulário da Loja e
+  na aba Configuração do app instalado (ligar/desligar, modelo rapido/geral/
+  codigo, endereço do ai-gateway e chave como segredo no Komodo). O metadado
+  fica no catálogo (campo `ai`, ver `docs/catalogo-ia-e-banco.md`) e o estado
+  salvo nas etiquetas do compose publicado.
+- **Banco obrigatório do Nextcloud e do Paperless-ngx:** o catálogo marca
+  `defaults.with_postgres`/`with_redis`; a instalação inclui PostgreSQL (e
+  Redis no Paperless) na rede interna, com healthcheck, `depends_on` saudável
+  e as variáveis do banco já apontando para o serviço. Sem isso o Nextcloud
+  tentava PostgreSQL em localhost e o instalador falhava. Variável de banco
+  apontando para localhost passa a ser recusada na conferência.
+
 ## v4.17.0 — 31/12/2026
 
 Hosts de verdade no painel: um segundo host (ex.: Orfeu) entra pelo agente
