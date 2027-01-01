@@ -24,6 +24,7 @@
   import ShortcutForm from '../components/ShortcutForm.svelte';
   import WidgetsDialog from '../components/widgets/WidgetsDialog.svelte';
   import WhatsNewModal from '../components/WhatsNewModal.svelte';
+  import ContextMenu from '../components/ContextMenu.svelte';
 
   let isSmallScreen = false;
 
@@ -162,6 +163,7 @@
   {#if !bare && $shortcutForm}<ShortcutForm onClose={() => shortcutForm.set(false)} />{/if}
   {#if !bare && $widgetsDialog}<WidgetsDialog city={$widgetsDialog.city} onClose={() => widgetsDialog.set(null)} />{/if}
   {#if !bare && $searchOpen}<SearchDialog onClose={() => searchOpen.set(false)} />{/if}
+  <ContextMenu canSearch={!bare} canSettings={!bare} />
 </div>
 
 <style>
