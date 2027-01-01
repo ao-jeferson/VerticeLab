@@ -166,7 +166,10 @@ mod paridade {
     }
 
     fn setup_temp_repo() -> std::path::PathBuf {
-        let temp = std::env::temp_dir().join(format!("vl-apps-test-{}", std::process::id()));
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static COUNTER: AtomicU32 = AtomicU32::new(0);
+        let id = COUNTER.fetch_add(1, Ordering::SeqCst);
+        let temp = std::env::temp_dir().join(format!("vl-apps-test-{}-{}", std::process::id(), id));
         let _ = std::fs::remove_dir_all(&temp);
         std::fs::create_dir_all(&temp).unwrap();
 
@@ -174,14 +177,15 @@ mod paridade {
         run_git(&["config", "user.email", "test@test.com"], &temp);
         run_git(&["config", "user.name", "Test"], &temp);
 
-        let app_dir = temp.join("App/myapp");
-        std::fs::create_dir_all(&app_dir).unwrap();
-        std::fs::write(app_dir.join("docker-compose.yml"), "version: '3'\nservices:\n  web:\n    image: nginx:latest\n").unwrap();
+        let app_dir = temp.join("App").join("myapp");
+        std::fs::create_dir_all(&app_dir).expect("falhou ao criar app_dir");
+        let compose_path = app_dir.join("docker-compose.yml");
+        std::fs::write(&compose_path, "version: '3'\nservices:\n  web:\n    image: nginx:latest\n").unwrap();
 
         run_git(&["add", "."], &temp);
         run_git(&["commit", "-m", "feat(app): myapp v1"], &temp);
 
-        std::fs::write(app_dir.join("docker-compose.yml"), "version: '3'\nservices:\n  web:\n    image: nginx:1.19\n").unwrap();
+        std::fs::write(&compose_path, "version: '3'\nservices:\n  web:\n    image: nginx:1.19\n").unwrap();
         run_git(&["add", "."], &temp);
         run_git(&["commit", "-m", "feat(app): myapp v2"], &temp);
 
