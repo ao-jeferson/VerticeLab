@@ -88,7 +88,7 @@
     min-height: 48px;
     padding: 8px 12px;
     border: 1px solid var(--vl-border-strong, var(--vl-border));
-    border-radius: 14px;
+    border-radius: 10px;
     background: var(--vl-raised, var(--vl-surface));
     color: var(--vl-text);
     box-shadow: var(--vl-shadow);

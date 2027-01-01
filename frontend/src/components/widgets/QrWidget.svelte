@@ -29,7 +29,7 @@
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 16px; border-radius: 10px; }
   header { align-self: stretch; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .qr { width: min(200px, 100%); background: #fff; padding: 6px; border-radius: 10px; }
   .qr :global(svg) { display: block; width: 100%; height: auto; }

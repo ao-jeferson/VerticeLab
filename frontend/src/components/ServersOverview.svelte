@@ -68,7 +68,7 @@
   h2 { font-size: 16px; margin: 0; }
   label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
   ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
-  li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border-radius: 14px; font-size: 13px; min-width: 0; }
+  li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border-radius: 10px; font-size: 13px; min-width: 0; }
   li strong { font-size: 14px; overflow-wrap: break-word; }
   li.offline { opacity: 0.9; }
   .muted { color: var(--vl-text-muted); }

@@ -339,7 +339,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    border-radius: 12px;
+    border-radius: 10px;
     border: 1px solid var(--vl-red);
     background: linear-gradient(var(--vl-red-soft), var(--vl-red-soft)), var(--vl-surface);
     gap: 12px;
@@ -364,7 +364,7 @@
 
   .hosts-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
-  .host-panel { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .host-panel { padding: 16px; border-radius: 10px; display: flex; flex-direction: column; gap: 12px; }
   .host-top { display: flex; align-items: center; justify-content: space-between; }
   .host-id { display: flex; align-items: center; gap: 10px; }
   .host-title { font-size: 15px; font-weight: 700; }
@@ -389,7 +389,7 @@
   .hw-btn:hover { text-decoration: underline; }
 
   .ops-bottom { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; }
-  .panel { padding: 16px; border-radius: 14px; min-width: 0; }
+  .panel { padding: 16px; border-radius: 10px; min-width: 0; }
   .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
   .panel-head h3 { margin: 0; font-size: 15px; display: inline-flex; align-items: center; gap: 7px; }
   .panel-head span { font-size: 12px; color: var(--vl-text-muted); }

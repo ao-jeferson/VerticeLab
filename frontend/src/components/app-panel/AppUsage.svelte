@@ -35,7 +35,7 @@
 
 <style>
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-  .tiles div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 12px; border: 1px solid var(--vl-border); border-radius: 12px; }
+  .tiles div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 12px; border: 1px solid var(--vl-border); border-radius: 10px; }
   span, small { font-size: 12px; color: var(--vl-text-muted); }
   strong { font-size: 18px; font-variant-numeric: tabular-nums; }
   p { margin: -8px 0 18px; font-size: 13px; color: var(--vl-text-muted); }

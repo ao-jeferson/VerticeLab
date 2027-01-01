@@ -103,7 +103,7 @@
 </details>
 
 <style>
-  details { border: 1px solid var(--vl-border-strong); border-radius: 12px; min-width: 0; }
+  details { border: 1px solid var(--vl-border-strong); border-radius: 10px; min-width: 0; }
   summary { padding: 12px; cursor: pointer; font-size: 14px; font-weight: 600; }
   summary span { font-weight: 400; font-size: 13px; color: var(--vl-text-muted); }
   .body { padding: 4px 12px 14px; display: flex; flex-direction: column; gap: 14px; }

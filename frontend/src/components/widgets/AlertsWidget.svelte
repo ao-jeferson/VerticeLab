@@ -50,7 +50,7 @@
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 10px; }
   header { font-size: 14px; }
   ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
   li { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; }

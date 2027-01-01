@@ -668,9 +668,9 @@
   .st-stack.tone-blue { --tone: var(--vl-blue); --tone-soft: var(--vl-blue-soft); }
   .st-stack.tone-amber { --tone: var(--vl-amber); --tone-soft: var(--vl-amber-soft); }
   .st-stack-icons { display: flex; flex-wrap: wrap; gap: 8px; }
-  .st-stack-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
+  .st-stack-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: var(--vl-inset); border: 1px solid var(--vl-border); }
   .st-stacks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
-  .st-cell { position: relative; display: flex; align-items: stretch; border-radius: 14px; min-width: 0; overflow: hidden; }
+  .st-cell { position: relative; display: flex; align-items: stretch; border-radius: 10px; min-width: 0; overflow: hidden; }
   .st-cell:hover { background: var(--vl-surface-hover); border-color: var(--vl-accent); }
   .st-pin { flex: none; align-self: stretch; width: 44px; display: grid; place-items: center; background: none; border: 0; border-left: 1px solid var(--vl-border); font-size: 18px; line-height: 1; cursor: pointer; color: var(--vl-text-muted); }
   .st-pin:hover, .st-pin:focus-visible { color: var(--vl-amber); }
@@ -709,7 +709,7 @@
   .st-pager { display: flex; align-items: center; justify-content: center; gap: 12px; }
   .vl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  .st-panel { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .st-panel { padding: 16px; border-radius: 10px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .st-empty { align-items: center; color: var(--vl-text-muted); }
   .st-app-head { display: flex; align-items: center; gap: 14px; }
   .st-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

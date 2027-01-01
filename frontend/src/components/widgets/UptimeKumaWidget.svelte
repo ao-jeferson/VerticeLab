@@ -51,7 +51,7 @@
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 10px; }
   header { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
   li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }

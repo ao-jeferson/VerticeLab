@@ -5,7 +5,7 @@
 import {
   Activity, Archive, Boxes, DatabaseBackup, FolderOpen, Globe2, HardDrive,
   FolderGit2, History, LayoutDashboard, LayoutGrid, ListTree, MoreHorizontal, Palette,
-  Rocket, Server, Settings, ShoppingBag, SlidersHorizontal, CircleHelp, TerminalSquare,
+  Rocket, Server, Settings, ShoppingBag, SlidersHorizontal, CircleHelp, TerminalSquare, Sparkles,
 } from 'lucide-svelte';
 import { visibleGroups, visibleItems } from '../lib/nav-rules.js';
 export { activeNavId } from '../lib/nav-rules.js';
@@ -33,6 +33,7 @@ export const SIDEBAR_GROUPS = [
       { id: 'hosts', label: 'Hosts', icon: Server, route: 'operacao', countKey: 'hosts' },
       { id: 'apps', label: 'Apps', icon: LayoutGrid, route: 'apps' },
       { id: 'loja', label: 'Loja', icon: ShoppingBag, route: 'loja', admin: true },
+      { id: 'ia', label: 'IA', icon: Sparkles, route: 'configuracoes', section: 'ia', admin: true, fallback: 'inicio' },
       { id: 'arquivos', label: 'Arquivos', icon: FolderOpen, route: 'arquivos', admin: true },
       { id: 'operacao', label: 'Operação', icon: Activity, route: 'operacao' },
       { id: 'conteineres', label: 'Contêineres', icon: Boxes, route: 'gitops', countKey: 'containers' },

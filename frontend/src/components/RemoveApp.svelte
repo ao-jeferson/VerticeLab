@@ -58,7 +58,7 @@
 {/if}
 
 <style>
-  .remove { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .remove { padding: 16px; border-radius: 10px; display: flex; flex-direction: column; gap: 12px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
   form { display: flex; flex-direction: column; gap: 12px; font-size: 13px; }

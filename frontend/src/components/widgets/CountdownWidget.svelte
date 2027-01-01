@@ -26,7 +26,7 @@
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px; border-radius: 10px; }
   .name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
   .big { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .unit { font-size: 14px; font-weight: 400; color: var(--vl-text-muted); }

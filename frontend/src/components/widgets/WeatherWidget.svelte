@@ -69,7 +69,7 @@
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; padding: 16px; border-radius: 10px; }
   .widget > .vl-btn { align-self: flex-start; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   header button { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

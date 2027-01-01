@@ -399,7 +399,7 @@
   .new-folder .vl-input { width: 220px; }
   .add-apps { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 6px 11px; border: 1px solid var(--vl-border); border-radius: 999px; background: var(--vl-surface); color: var(--vl-text); font: inherit; font-size: 13px; cursor: pointer; }
-  .undo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 10px 14px; border: 1px solid var(--vl-border); border-radius: 12px; background: var(--vl-surface); font-size: 13px; }
+  .undo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 10px 14px; border: 1px solid var(--vl-border); border-radius: 10px; background: var(--vl-surface); font-size: 13px; }
   /* Grade Átrio/CasaOS sobre o fundo global (wallpaper/transparência [C14]). */
   .canvas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 12px; }
   .canvas.size-pequeno { grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); }
@@ -408,18 +408,18 @@
   .canvas-item.wide { grid-column: span 2; }
   @media (max-width: 420px) { .canvas-item.wide { grid-column: 1 / -1; } }
   .canvas-item > :global(article), .canvas-item > .folder { flex: 1; }
-  .canvas.editing .canvas-item { outline: 1px dashed var(--vl-border-strong); outline-offset: 3px; border-radius: 14px; }
+  .canvas.editing .canvas-item { outline: 1px dashed var(--vl-border-strong); outline-offset: 3px; border-radius: 10px; }
   .canvas-item.dragging { opacity: 0.55; }
   .widget-cell { display: flex; flex: 1; min-width: 0; }
   .widget-cell > :global(*) { flex: 1; min-width: 0; }
   .widget-cell.sized { overflow: hidden; }
   .widget-cell.sized > :global(*) { min-height: 0; overflow: auto; }
   .resize { position: absolute; left: 50%; bottom: 34px; z-index: 2; width: 48px; height: 10px; transform: translateX(-50%); border-radius: 6px; background: var(--vl-border-strong); cursor: ns-resize; touch-action: none; }
-  .folder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; min-height: 132px; padding: 16px 10px; border-radius: 14px; color: inherit; font: inherit; cursor: pointer; text-align: center; }
+  .folder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; min-height: 132px; padding: 16px 10px; border-radius: 10px; color: inherit; font: inherit; cursor: pointer; text-align: center; }
   .folder-icons { display: grid; grid-template-columns: repeat(2, 30px); gap: 6px; place-items: center; min-height: 62px; align-content: center; }
   .folder strong { font-size: 15px; overflow-wrap: anywhere; }
   .folder small { font-size: 12px; color: var(--vl-text-muted); }
-  .folder-open { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--vl-border); border-radius: 14px; }
+  .folder-open { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--vl-border); border-radius: 10px; }
   .item-tools { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .tool { display: inline-grid; place-items: center; min-width: 34px; min-height: 34px; padding: 0 7px; border: 1px solid var(--vl-border); border-radius: 9px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 12px; cursor: pointer; }
   .tool:hover:not(:disabled), .tool:focus-visible { color: var(--vl-text); background: var(--vl-surface-hover); }

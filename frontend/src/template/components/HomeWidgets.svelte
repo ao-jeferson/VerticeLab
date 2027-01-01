@@ -209,7 +209,7 @@
   .cell > :global(*) { flex: 1; min-width: 0; }
   .cell.full { grid-column: 1 / -1; }
   .cell { position: relative; }
-  .cell.arranging { cursor: grab; outline: 1px dashed var(--vl-border-strong); outline-offset: 4px; border-radius: 14px; }
+  .cell.arranging { cursor: grab; outline: 1px dashed var(--vl-border-strong); outline-offset: 4px; border-radius: 10px; }
   .cell.arranging :global(*) { pointer-events: none; }
   .cell.dragging { opacity: 0.5; }
   .cell.arranging .trash { pointer-events: auto; position: absolute; top: 8px; right: 8px; z-index: 2; min-height: 32px; min-width: 32px; display: grid; place-items: center; padding: 0 8px; border-radius: 10px; border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); font: inherit; font-size: 12px; cursor: pointer; }
@@ -219,11 +219,11 @@
   .cell.sized > :global(*) { min-height: 0; overflow: auto; }
   .cell.arranging .resize { pointer-events: auto; position: absolute; left: 50%; bottom: 2px; z-index: 2; width: 48px; height: 10px; transform: translateX(-50%); border-radius: 6px; background: var(--vl-border-strong); cursor: ns-resize; touch-action: none; }
   .cell.arranging .resize:hover { background: var(--vl-accent); }
-  .widget-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; padding: 6px; border-radius: 12px; }
+  .widget-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; padding: 6px; border-radius: 10px; }
   .widget-menu button { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--vl-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
   .widget-menu button:hover, .widget-menu button:focus-visible { background: var(--vl-surface-hover); }
   .widget-menu button.danger { color: var(--vl-red); }
-  .empty { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border: 1px dashed var(--vl-border-strong); border-radius: 14px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+  .empty { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border: 1px dashed var(--vl-border-strong); border-radius: 10px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
   .empty:hover { color: var(--vl-text); }
   p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   :global(.mobile-shell) .head button { min-height: 44px; color: var(--vl-accent-text); }

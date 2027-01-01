@@ -146,9 +146,9 @@
   .logs { display: flex; flex-direction: column; gap: 10px; height: 100%; }
   .tools { display: flex; gap: 8px; flex-wrap: wrap; }
   .tools .vl-select, .tools .vl-input { flex: 1 1 140px; width: auto; min-width: 0; }
-  pre { flex: 1; min-height: 160px; margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--vl-border); border-radius: 12px; background: var(--vl-inset); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; }
+  pre { flex: 1; min-height: 160px; margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--vl-border); border-radius: 10px; background: var(--vl-inset); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; }
   p { margin: 0; font-size: 13px; color: var(--vl-red); }
-  .inline-note { padding: 24px 12px; font-size: 13px; color: var(--vl-text-muted); text-align: center; border: 1px dashed var(--vl-border); border-radius: 12px; }
+  .inline-note { padding: 24px 12px; font-size: 13px; color: var(--vl-text-muted); text-align: center; border: 1px dashed var(--vl-border); border-radius: 10px; }
 
   .backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
   .dialog { width: min(860px, 100%); height: min(78vh, 760px); display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: var(--vl-radius-lg); border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); box-shadow: var(--vl-shadow); transition: width 0.2s ease; }
