@@ -18,6 +18,7 @@ from pathlib import Path
 # Recurso por segmento de caminho: (inglês, português).
 RECURSOS = {
     "activity": ("activity history", "histórico de atividades"),
+    "authelia": ("single sign-on (Authelia)", "login único (Authelia)"),
     "admin": ("administration", "administração"),
     "ai": ("AI connections", "conexões de IA"),
     "alerts": ("alerts", "alertas"),

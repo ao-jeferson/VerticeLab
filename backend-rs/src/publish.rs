@@ -50,9 +50,16 @@ impl KomodoConfig {
 /// Monta o docker-compose.yml da stack (mesmo formato do Python).
 pub fn build_compose(req: &PublishRequest, domain: &str) -> String {
     let app = &req.app_id;
-    let sub = req.subdomain.clone().filter(|s| !s.trim().is_empty()).unwrap_or_else(|| app.clone()).trim().to_lowercase();
+    // O próprio Authelia mora em auth.<domínio>, cria o middleware authelia@docker
+    // e nunca passa por ele (seria um laço de login). Igual ao publish do Python.
+    let is_authelia = app == "authelia" && req.custom_compose.as_deref().unwrap_or("").is_empty();
+    let sub = if is_authelia && !domain.is_empty() {
+        "auth".to_string()
+    } else {
+        req.subdomain.clone().filter(|s| !s.trim().is_empty()).unwrap_or_else(|| app.clone()).trim().to_lowercase()
+    };
     let mut middlewares: Vec<String> = vec![];
-    if req.auth_mode == "auth" {
+    if req.auth_mode == "auth" && !is_authelia {
         middlewares.push("authelia@docker".into());
     }
     if req.rate_limit {
@@ -88,8 +95,22 @@ pub fn build_compose(req: &PublishRequest, domain: &str) -> String {
     if let Some(custom) = req.custom_compose.clone().filter(|c| !c.is_empty()) {
         return custom;
     }
+    // Volume e labels do Authelia: a configuração gerada pelo plano do SSO é gravada
+    // em /srv/stacks/authelia/authelia, e é ela que o container monta em /etc/authelia.
+    let (volume, authelia_labels) = if is_authelia {
+        (
+            "/srv/stacks/authelia/authelia:/etc/authelia".to_string(),
+            if domain.is_empty() {
+                String::new()
+            } else {
+                "\n      - \"traefik.http.middlewares.authelia.forwardauth.address=http://authelia:9091/api/authz/forward-auth\"\n      - \"traefik.http.middlewares.authelia.forwardauth.trustForwardHeader=true\"\n      - \"traefik.http.middlewares.authelia.forwardauth.authResponseHeaders=Remote-User,Remote-Groups,Remote-Email,Remote-Name\"".to_string()
+            },
+        )
+    } else {
+        (format!("/srv/stacks/{app}/data:/data"), String::new())
+    };
     format!(
-        "{net_block}\nservices:\n  {app}:\n    image: {image}\n    container_name: {app}\n    restart: unless-stopped\n    networks:\n{app_nets}\n    volumes:\n      - /srv/stacks/{app}/data:/data\n    labels:\n      - \"traefik.enable=true\"\n      - \"traefik.http.routers.{app}.rule=Host(`{sub}.{domain}`)\"\n      - \"traefik.http.routers.{app}.entrypoints=web\"\n      - \"traefik.http.services.{app}.loadbalancer.server.port={port}\"{mw_label}{rl_labels}\n{pg_service}",
+        "{net_block}\nservices:\n  {app}:\n    image: {image}\n    container_name: {app}\n    restart: unless-stopped\n    networks:\n{app_nets}\n    volumes:\n      - {volume}\n    labels:\n      - \"traefik.enable=true\"\n      - \"traefik.http.routers.{app}.rule=Host(`{sub}.{domain}`)\"\n      - \"traefik.http.routers.{app}.entrypoints=web\"\n      - \"traefik.http.services.{app}.loadbalancer.server.port={port}\"{mw_label}{rl_labels}{authelia_labels}\n{pg_service}",
         image = req.image,
         port = req.port,
     )
@@ -210,4 +231,43 @@ pub fn subdomain_of(req: &PublishRequest) -> String {
         .unwrap_or_else(|| req.app_id.clone())
         .trim()
         .to_lowercase()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn req(app_id: &str) -> PublishRequest {
+        PublishRequest {
+            app_id: app_id.into(),
+            image: format!("{app_id}:latest"),
+            port: 9091,
+            subdomain: None,
+            auth_mode: "auth".into(),
+            rate_limit: false,
+            with_postgres: false,
+            env_vars: None,
+            custom_compose: None,
+            env_example: None,
+        }
+    }
+
+    #[test]
+    fn authelia_publicado_cria_o_middleware_em_auth_sem_se_proteger() {
+        let compose = build_compose(&req("authelia"), "exemplo.com.br");
+        assert!(compose.contains("Host(`auth.exemplo.com.br`)"), "{compose}");
+        assert!(compose.contains("traefik.http.middlewares.authelia.forwardauth.address=http://authelia:9091/api/authz/forward-auth"));
+        assert!(compose.contains("forwardauth.trustForwardHeader=true"));
+        assert!(compose.contains("authResponseHeaders=Remote-User,Remote-Groups,Remote-Email,Remote-Name"));
+        assert!(compose.contains("/srv/stacks/authelia/authelia:/etc/authelia"));
+        assert!(!compose.contains("routers.authelia.middlewares=authelia@docker"), "laço de login: {compose}");
+        assert!(compose.contains("- proxy"));
+    }
+
+    #[test]
+    fn app_comum_continua_com_o_middleware_do_authelia() {
+        let compose = build_compose(&req("wiki"), "exemplo.com.br");
+        assert!(compose.contains("routers.wiki.middlewares=authelia@docker"));
+        assert!(!compose.contains("forwardauth.address"));
+    }
 }

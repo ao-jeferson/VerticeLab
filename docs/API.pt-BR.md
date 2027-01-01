@@ -119,6 +119,13 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/auth/totp/enable` | Auth Totp Enable | Python |
 | POST | `/api/auth/totp/setup` | Auth Totp Setup | Python |
 
+## single sign-on (Authelia) / login único (Authelia)
+
+| Método | Rota | Resumo | Backend hoje |
+|---|---|---|---|
+| POST | `/api/authelia/apply` | Authelia Apply | Python (porte Rust aguardando paridade) |
+| GET | `/api/authelia/plan` | Authelia Plan | Python (porte Rust aguardando paridade) |
+
 ## backups / cópias de segurança
 
 | Método | Rota | Resumo | Backend hoje |
