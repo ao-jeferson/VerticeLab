@@ -484,6 +484,22 @@
     [
       "PUT",
       "/dav/{}/{}"
+    ],
+    [
+      "POST",
+      "/api/ai/connections"
+    ],
+    [
+      "PUT",
+      "/api/ai/connections/{}"
+    ],
+    [
+      "DELETE",
+      "/api/ai/connections/{}"
+    ],
+    [
+      "POST",
+      "/api/ai/connections/{}/check"
     ]
   ],
   "pendentes": [
@@ -710,6 +726,10 @@
     [
       "PUT",
       "/api/host/updates/automatic"
+    ],
+    [
+      "POST",
+      "/api/credentials/{}/reveal"
     ]
   ],
   "soNoRust": [

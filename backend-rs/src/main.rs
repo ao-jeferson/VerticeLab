@@ -62,6 +62,7 @@ mod credenciais;
 mod infra_env;
 mod infra_historico;
 mod ai_conexoes;
+mod ai_conexoes_escrita;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -380,8 +381,8 @@ async fn main() {
         .route("/api/alerts/mute", put(alertas_api::silencio))
         .route("/api/notifications/channels/:channel", put(alertas_api::atualiza_canal))
         .route("/api/notifications/test/:channel", post(alertas_api::testa_canal))
-        .route("/api/notifications/push/key", get(alertas_api::chave_push))
-        .route("/api/notifications/push/subscribe", post(alertas_api::inscreve_push))
+        .route("/api/notifications/push/key", get(alertas_api::push_key))
+        .route("/api/notifications/push/subscribe", post(alertas_api::push_subscribe))
         .route("/api/alerts", get(alertas_api::alertas_agora))
         .route("/api/alerts/delete", post(alertas_api::exclui_alertas))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
@@ -422,13 +423,16 @@ async fn main() {
         .route("/api/app-backups/apps/:name/restore", post(backup_restore_view))
         .route("/api/credentials", get(credentials_list))
         .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
+        .route("/api/credentials/:name/reveal", post(credentials_reveal))
         .route("/api/env", get(env_list))
         .route("/api/history", get(deploy_history_rota))
         .route("/api/env/:key", put(infra_env_escrita::altera))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
         .route("/api/env/history/:direction", post(infra_env_escrita::move_rota))
-        .route("/api/ai/connections", get(ai_connections_list))
+        .route("/api/ai/connections", get(ai_connections_list).post(ai_connections_create))
+        .route("/api/ai/connections/:conn_id", put(ai_connections_update).delete(ai_connections_delete))
+        .route("/api/ai/connections/:conn_id/check", post(ai_connections_check))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -1801,6 +1805,36 @@ async fn credentials_delete(
     }
 }
 
+#[derive(serde::Deserialize)]
+struct CredencialReveal {
+    password: String,
+}
+
+/// Revela uma credencial com confirmação de senha. Só administrador. ia_openai e ia_claude nunca são reveladas.
+async fn credentials_reveal(
+    State(st): State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    Extension(user): Extension<SessionUser>,
+    Json(corpo): Json<CredencialReveal>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    if corpo.password.is_empty() || st.auth.check_credentials(&user.username, &corpo.password).is_none() {
+        return err(StatusCode::FORBIDDEN, "Senha incorreta.");
+    }
+    if ["ia_openai", "ia_claude"].contains(&name.as_str()) {
+        return err(StatusCode::FORBIDDEN, "Esta credencial não pode ser revelada.");
+    }
+    match credenciais::reveal(&name).await {
+        Ok(value) => {
+            registra_configuracao(&format!("credencial {name} visualizada por {}", user.username));
+            Json(json!({"name": name, "value": value})).into_response()
+        }
+        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+    }
+}
+
 /// Linha "configuração" do histórico de atividade. Falha só vai para o log do serviço.
 fn registra_configuracao(detalhe: &str) {
     let dir = PathBuf::from(env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into()));
@@ -1861,6 +1895,56 @@ async fn ai_connections_list(Extension(user): Extension<SessionUser>) -> Respons
         return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
     }
     Json(ai_conexoes::lista()).into_response()
+}
+
+/// Só administrador. Cria uma nova conexão de IA.
+async fn ai_connections_create(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(req): Json<ai_conexoes_escrita::AiConnectionIn>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes_escrita::cria(&st.http, req).await {
+        Ok(conn) => Json(conn).into_response(),
+        Err(e) => err(StatusCode::BAD_REQUEST, e),
+    }
+}
+
+/// Só administrador. Atualiza uma conexão de IA.
+async fn ai_connections_update(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(conn_id): Path<String>, Json(req): Json<ai_conexoes_escrita::AiConnectionIn>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes_escrita::atualiza(&st.http, &conn_id, req).await {
+        Ok(conn) => Json(conn).into_response(),
+        Err(e) => {
+            let status = if e.contains("não encontrada") { StatusCode::NOT_FOUND } else { StatusCode::BAD_REQUEST };
+            err(status, e)
+        }
+    }
+}
+
+/// Só administrador. Deleta uma conexão de IA.
+async fn ai_connections_delete(Extension(user): Extension<SessionUser>, Path(conn_id): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes_escrita::deleta(&conn_id) {
+        Ok(()) => Json(json!({"status": "ok"})).into_response(),
+        Err(e) => {
+            let status = if e.contains("não encontrada") { StatusCode::NOT_FOUND } else { StatusCode::BAD_REQUEST };
+            err(status, e)
+        }
+    }
+}
+
+/// Só administrador. Testa uma conexão de IA agora (não espera o laço de fundo).
+async fn ai_connections_check(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(conn_id): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes::checa(&st.http, &conn_id).await {
+        Some(conn) => Json(conn).into_response(),
+        None => err(StatusCode::NOT_FOUND, "Conexão não encontrada."),
+    }
 }
 
 async fn widgets_rates(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {

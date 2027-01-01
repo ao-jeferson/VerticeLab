@@ -30,10 +30,10 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/ai/connections` | Ai Connections List | Rust (parity proven) |
-| POST | `/api/ai/connections` | Ai Connections Create | Python |
-| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python |
-| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python |
-| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Python |
+| POST | `/api/ai/connections` | Ai Connections Create | Rust (parity proven) |
+| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Rust (parity proven) |
+| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Rust (parity proven) |
+| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Rust (parity proven) |
 
 ## alerts / alertas
 
@@ -162,7 +162,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/credentials` | Credentials List | Rust (parity proven) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Rust (parity proven) |
 | PUT | `/api/credentials/{name}` | Credentials Save | Rust (parity proven) |
-| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
+| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python (Rust port pending parity) |
 
 ## WebDAV drive / disco WebDAV
 
