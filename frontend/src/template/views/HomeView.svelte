@@ -33,9 +33,9 @@
 <section class="page">
   <div class="page-header">
     <div>
-      <h1>{$t('nav.home')}</h1>
+      <h1>Home</h1>
       <p class="home-date">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      <p>{$t('home.subtitle')}</p>
+      <p>Quadros, widgets e apps do dia a dia · busca universal Ctrl+K</p>
     </div>
     <div class="header-actions">
       <button class="vl-btn" on:click={() => location.reload()}><RefreshCw size={14} /> {$t('common.refresh')}</button>
@@ -322,5 +322,14 @@
   .backup-meta {
     font-size: 13px;
     color: var(--vl-text-muted);
+  }
+@media (max-width: 768px) {
+    .page { min-width: 0; max-width: 100%; overflow: hidden; } .page > * { min-width: 0; max-width: 100%; } :global(.mobile-shell .boards), :global(.mobile-shell .head) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } :global(.mobile-shell .board-chip), :global(.mobile-shell .chip) { flex: none; }
+    .page-header { align-items: flex-start; }
+    .status-strip { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .status-item { flex: none; }
+    :global(.mobile-shell .canvas) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :global(.mobile-shell .canvas-item.wide) { grid-column: span 2; }
+    .bottom-grid { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

@@ -20,7 +20,7 @@ export function normalizeHomeItems(raw) {
     const id = `${item.kind}:${key}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    out.push({ kind: item.kind, key, span: item.span === 2 ? 2 : 1 });
+    out.push({ kind: item.kind, key, span: item.span === 2 ? 2 : 1, board: String(item.board || 'casa') });
   }
   return out;
 }
@@ -28,14 +28,14 @@ export function normalizeHomeItems(raw) {
 // Itens que a grade mostra, na ordem: primeiro os salvos que ainda existem,
 // depois os novos (widgets na ordem deles, apps soltos, pastas). Sem nada
 // salvo, é widgets, depois apps e pastas — o Início de antes, numa grade só.
-export function buildCanvasItems({ apps = [], widgets = [], layout, saved = [] } = {}) {
+export function buildCanvasItems({ apps = [], widgets = [], layout, saved = [], board = 'casa' } = {}) {
   const sections = sectionsFor(apps, layout);
   const loose = sections[0]?.apps ?? [];
   const folders = sections.slice(1);
   const available = new Map();
-  for (const w of widgets) available.set(`widget:${w.id}`, { kind: 'widget', key: String(w.id), span: w.span === 2 ? 2 : 1 });
-  for (const a of loose) available.set(`app:${a.key}`, { kind: 'app', key: a.key, span: 1 });
-  for (const g of folders) available.set(`group:${g.id}`, { kind: 'group', key: g.id, span: 1 });
+  for (const w of widgets) available.set(`widget:${w.id}`, { kind: 'widget', key: String(w.id), span: w.span === 2 ? 2 : 1, board });
+  for (const a of loose) available.set(`app:${a.key}`, { kind: 'app', key: a.key, span: 1, board });
+  for (const g of folders) available.set(`group:${g.id}`, { kind: 'group', key: g.id, span: 1, board });
 
   const items = [];
   const used = new Set();
@@ -43,7 +43,7 @@ export function buildCanvasItems({ apps = [], widgets = [], layout, saved = [] }
     const found = available.get(itemId(item));
     if (!found || used.has(itemId(item))) continue;
     used.add(itemId(item));
-    items.push({ ...found, span: item.span });
+    items.push({ ...found, span: item.span, board: item.board || board });
   }
   for (const [id, item] of available) {
     if (!used.has(id)) items.push(item);

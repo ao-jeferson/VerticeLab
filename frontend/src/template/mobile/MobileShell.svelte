@@ -17,7 +17,7 @@
   import MobileMore from './MobileMore.svelte';
 
   $: TABS = [
-    { id: 'inicio', label: $t('nav.overviewShort'), icon: Gauge, screen: MobileHome },
+    { id: 'inicio-apps', label: 'Home', icon: LayoutGrid, screen: Screen },
     { id: 'apps', label: $t('nav.gitops'), icon: LayoutGrid, screen: MobileApps },
     { id: 'loja', label: $t('nav.store'), icon: ShoppingBag, screen: MobileStore, admin: true },
     { id: 'operacao', label: $t('nav.ops'), icon: Activity, screen: MobileOperation },
@@ -55,7 +55,7 @@
 <div class="mobile-shell">
   <header class="m-header">
     {#if tab}
-      <button type="button" class="m-brand" aria-label={$t('mobile.goHome')} on:click={() => activeRoute.set('inicio')}>
+      <button type="button" class="m-brand" aria-label={$t('mobile.goHome')} on:click={() => activeRoute.set('inicio-apps')}>
         <span class="m-logo"><BrandMark size={20} /></span>
         <span class="m-title">VerticeLab</span>
         <span class="m-host-tag">{hostTag}</span>
@@ -105,7 +105,7 @@
     --mv-accent: #d93a42; --mv-accent-soft: rgba(217, 58, 66, .13); --mv-accent-text: #ff8a8f;
     --mv-green: #4ade80; --mv-green-soft: rgba(53, 199, 89, .14);
     --mv-amber: #fbbf24; --mv-amber-soft: rgba(245, 165, 36, .12);
-    max-width: 720px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column;
+    max-width: 720px; margin: 0 auto; overflow-x: hidden; min-height: 100dvh; display: flex; flex-direction: column;
     padding: env(safe-area-inset-top, 0px) 0 calc(78px + env(safe-area-inset-bottom, 0px));
     gap: 10px; background: var(--mv-bg); color: var(--mv-text);
   }
@@ -120,7 +120,7 @@
   .m-icon-btn { position: relative; width: 44px; height: 44px; border-radius: 12px; border: 0; background: none; color: #aeb8c8; display: grid; place-items: center; cursor: pointer; }
   .m-avatar { width: 30px; height: 30px; margin: 0 6px; border-radius: 50%; background: #27334d; color: #dbe4f5; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
   .m-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--mv-accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
-  .m-content { padding: 4px 16px 10px; display: flex; flex-direction: column; gap: 0; min-width: 0; }
+  .m-content { min-width: 0; max-width: 100vw; overflow-x: hidden; padding: 4px 16px 10px; display: flex; flex-direction: column; gap: 0; min-width: 0; }
   /* Barra inferior compacta, rente à borda, com safe-area: nada cortado atrás dela. */
   .m-bottom-nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;

@@ -264,6 +264,15 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/history` | Get Deploy History | Python (porte Rust aguardando paridade) |
 
+## home integrations / integrações da Home
+
+| Método | Rota | Resumo | Backend hoje |
+|---|---|---|---|
+| GET | `/api/home-integrations` | Home integrations / Integrações da Home | Rust (paridade provada) |
+| DELETE | `/api/home-integrations/{kind}` | Remove home integration / Remover integração da Home | Rust (paridade provada) |
+| PUT | `/api/home-integrations/{kind}` | Save home integration / Salvar integração da Home | Rust (paridade provada) |
+| POST | `/api/home-integrations/{kind}/test` | Test home integration / Testar integração da Home | Rust (paridade provada) |
+
 ## home layout / layout do Início
 
 | Método | Rota | Resumo | Backend hoje |

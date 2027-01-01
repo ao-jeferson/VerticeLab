@@ -2,6 +2,31 @@
 
 ## Não lançado
 
+## v4.18.0 — 01/01/2027
+
+Home v4 aprovada: quadros estilo Homarr separados da Visão Geral, widgets e
+apps lado a lado, integrações com login uma vez e segredo só no servidor,
+busca universal e layout mobile próprio. [VL-102 a VL-107]
+
+### Novidades
+- **Quadros:** Casa, Mídia, Monitoramento e Jogos por padrão, criar quadro
+  novo, mover app/widget entre quadros no Editar; ordem, largura, pastas,
+  arrastar e redimensionar mantidos e salvos na conta.
+- **Integrações:** Jellyfin, Sonarr, Radarr, qBittorrent, Home Assistant,
+  Pi-hole/AdGuard, Uptime Kuma, Immich e Calendário/RSS — endereço, usuário,
+  parâmetros e segredo por integração, teste antes de salvar, segredo nunca
+  devolvido à tela. Descoberta sugere integrar app instalado reconhecido.
+- **Busca universal (Ctrl+K)** alcança quadros/integrações; Home vira aba
+  própria no desktop e primeira aba no celular, Visão Geral continua separada.
+- Vidro/transparência e animações discretas conforme configuração,
+  `prefers-reduced-motion` respeitado. Backend novo só em Rust, Swagger
+  bilíngue inglês/português.
+
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- Capturas com dados simulados limpos sobre a tela real; prova final é o
+  uso no painel real depois de atualizar.
+
 ## v4.17.0 — 31/12/2026
 
 Hosts de verdade no painel: um segundo host (ex.: Orfeu) entra pelo agente

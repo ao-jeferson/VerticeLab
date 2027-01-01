@@ -5,6 +5,10 @@ export const KEY = 'vl-novidades-vista';
 
 // route e section apontam para a tela certa (ver template/store.js e nav.js). Sem route, o item só cita o caminho.
 export const HIGHLIGHTS = {
+  '4.18.0': [
+    { text: { 'pt-BR': 'Home v4 com quadros Casa, Mídia, Monitoramento e Jogos, separada da Visão Geral.', en: 'Home v4 with Casa, Media, Monitoring and Games boards, separate from Overview.', es: 'Home v4 con tableros Casa, Media, Monitoreo y Juegos, separada de la Vista general.' }, place: { 'pt-BR': 'Home', en: 'Home', es: 'Home' }, route: 'inicio-apps' },
+    { text: { 'pt-BR': 'Integrações: login uma vez para muitos widgets, segredo só no servidor, teste antes de salvar.', en: 'Integrations: sign in once for many widgets, secret only on the server, test before saving.', es: 'Integraciones: inicia sesión una vez para muchos widgets, secreto solo en el servidor, prueba antes de guardar.' }, place: { 'pt-BR': 'Home > Integrações', en: 'Home > Integrations', es: 'Home > Integraciones' }, route: 'inicio-apps' },
+  ],
   '4.7.0': [
     {
       text: {
