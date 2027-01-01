@@ -52,13 +52,15 @@ class SessaoParidade(unittest.TestCase):
 class BloqueioParidade(unittest.TestCase):
     def test_bloqueio_por_tentativas(self):
         from unittest import mock
-        for caso in CASOS["bloqueio"]:
-            with self.subTest(caso=caso["nome"]):
-                auth._failures.clear()
-                auth._failures["10.0.0.9"] = [caso["agora"] - s for s in caso["falhas_segundos_atras"]]
-                with mock.patch("auth.time.time", return_value=caso["agora"]):
-                    self.assertEqual(auth.is_locked("10.0.0.9"), caso["bloqueado"])
-        auth._failures.clear()
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(auth, "FAILURES_FILE", Path(tmp) / "falhas_login.json"):
+            for caso in CASOS["bloqueio"]:
+                with self.subTest(caso=caso["nome"]):
+                    auth.FAILURES_FILE.unlink(missing_ok=True)
+                    lista = [caso["agora"] - s for s in caso["falhas_segundos_atras"]]
+                    auth.FAILURES_FILE.write_text(json.dumps({"10.0.0.9": lista}), encoding="utf-8")
+                    with mock.patch("auth.time.time", return_value=caso["agora"]):
+                        self.assertEqual(auth.is_locked("10.0.0.9"), caso["bloqueado"])
 
 
 class SenhaParidade(unittest.TestCase):
