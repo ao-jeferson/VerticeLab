@@ -14766,7 +14766,7 @@
     },
     "/dav/{name}": {
       "get": {
-        "description": "**English:** Reads WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Lê disco WebDAV. Backend hoje: Rust (paridade provada).",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14813,10 +14813,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "head": {
-        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads headers of WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Rust (paridade provada).",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14863,10 +14863,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "options": {
-        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Lists methods for WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Rust (paridade provada).",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14913,10 +14913,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "propfind": {
-        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Rust (paridade provada).",
         "operationId": "dav_share_root",
         "parameters": [
           {
@@ -14963,7 +14963,7 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/dav/{name}/{rest}": {
@@ -15017,7 +15017,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "get": {
-        "description": "**English:** Reads WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Lê disco WebDAV. Backend hoje: Rust (paridade provada).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -15063,10 +15063,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "head": {
-        "description": "**English:** Reads headers of WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads headers of WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Lê os cabeçalhos de disco WebDAV. Backend hoje: Rust (paridade provada).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -15112,7 +15112,7 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "mkcol": {
         "description": "**English:** Creates a folder in WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Cria uma pasta em disco WebDAV. Backend hoje: Rust (paridade provada).",
@@ -15164,7 +15164,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "options": {
-        "description": "**English:** Lists methods for WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Lists methods for WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Lista os métodos de disco WebDAV. Backend hoje: Rust (paridade provada).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -15210,10 +15210,10 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "propfind": {
-        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Python (Rust port pending parity).\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Lists (WebDAV) WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Lista (WebDAV) disco WebDAV. Backend hoje: Rust (paridade provada).",
         "operationId": "dav_share_path",
         "parameters": [
           {
@@ -15259,7 +15259,7 @@
         "tags": [
           "dav"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "put": {
         "description": "**English:** Replaces or updates WebDAV drive. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza disco WebDAV. Backend hoje: Rust (paridade provada).",

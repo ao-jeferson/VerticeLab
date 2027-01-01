@@ -6,7 +6,7 @@ Este teste não depende do backend Python. Ele:
 3. Faz requisições HTTP diretas aos endpoints /dav
 4. Valida status, headers e corpo de resposta
 
-Roda: python3 -m unittest tests.test_webdav_rust_integration
+Roda: VERTICELAB_DAV_INTEGRACAO_URL=http://127.0.0.1:8100 python3 -m unittest tests.test_webdav_rust_integration
 """
 import base64
 import json
@@ -24,6 +24,10 @@ import urllib.error
 RAIZ = Path(__file__).resolve().parent.parent
 
 
+@unittest.skipUnless(
+    os.environ.get("VERTICELAB_DAV_INTEGRACAO_URL"),
+    "Requer servidor Rust rodando: aponte VERTICELAB_DAV_INTEGRACAO_URL (ex.: http://127.0.0.1:8100)",
+)
 class WebDAVRustIntegration(unittest.TestCase):
     """Testa integração do WebDAV Rust: PROPFIND, GET, HEAD com autenticação."""
 
@@ -63,8 +67,8 @@ class WebDAVRustIntegration(unittest.TestCase):
         cls.data_dir = str(cls.base.parent)
         os.environ["VERTICELAB_DATA_DIR"] = cls.data_dir
 
-        # URL base do servidor - ajuste se necessário
-        cls.base_url = "http://localhost:8000"
+        # URL base do servidor Rust de teste, vinda do ambiente.
+        cls.base_url = os.environ["VERTICELAB_DAV_INTEGRACAO_URL"].rstrip("/")
         cls.share_name = "fotos"
 
     @classmethod
@@ -233,7 +237,7 @@ class WebDAVRustIntegration(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    # Aviso: este teste requer o servidor Rust rodando em localhost:8000
+    # Aviso: este teste requer o servidor Rust rodando na URL de VERTICELAB_DAV_INTEGRACAO_URL
     # Para rodar: cd backend-rs && cargo run --bin verticelab --release
     print(__doc__)
     unittest.main()
