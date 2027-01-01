@@ -10,7 +10,7 @@ Como funciona:
 Passos que o CI não cobre e que são simulados aqui, com motivo:
 - `_confere_versao_no_codigo`: o app/version.py do repositório não diz a versão falsa, então a
   conferência é pulada. Nada mais do código de volta é desligado.
-- `HEALTH_SECONDS`: reduzido para 60 s, só para o teste não esperar 180 s.
+- `HEALTH_SECONDS`: reduzido para 120 s, só para o teste não esperar 180 s.
 - `STATE_FILE` e `BACKUPS`: apontam para pasta temporária, para não gravar no servidor.
 
 Se o teste falhar, o CI mostra o estado e o passo; este arquivo não toca o servidor real.
@@ -144,7 +144,7 @@ def main() -> int:
                 mock.patch.object(panel_updater, "STATE_FILE", Path(pasta_teste) / "estado.json"), \
                 mock.patch.object(panel_updater, "ESTADO", {}), \
                 mock.patch.object(panel_updater, "BACKUPS", backups), \
-                mock.patch.object(panel_updater, "HEALTH_SECONDS", 60), \
+                mock.patch.object(panel_updater, "HEALTH_SECONDS", 120), \
                 mock.patch.object(panel_updater, "_confere_versao_no_codigo", lambda versao: None), \
                 mock.patch.object(panel_updater, "_poda_copias", lambda atual: None), \
                 mock.patch.object(panel_updater.time, "sleep", lambda s: None), \
