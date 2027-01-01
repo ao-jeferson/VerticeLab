@@ -114,6 +114,8 @@ mod host_logs_tamanho;
 mod host_certificados;
 mod host_rede;
 mod cloudflare_status;
+mod cloudflare_plano;
+mod komodo_deploy;
 mod setup_config_leitura;
 mod dns_status;
 mod commits_app;
