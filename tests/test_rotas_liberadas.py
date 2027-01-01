@@ -76,11 +76,12 @@ class RotasLiberadasTest(unittest.TestCase):
         )
 
     def test_liberada_e_declarada_pelo_rust(self):
-        # PUT, DELETE e MKCOL do /dav são declarados com axum::routing::any, que este leitor não enxerga.
-        # A presença deles no Rust é provada por rota_liberada::dav_portao e pelo harness de paridade.
-        escritas_dav = {("PUT", "/dav/{}"), ("PUT", "/dav/{}/{}"), ("DELETE", "/dav/{}"), ("DELETE", "/dav/{}/{}"),
-                        ("MKCOL", "/dav/{}"), ("MKCOL", "/dav/{}/{}")}
-        fantasmas = self.liberadas - self.rust - escritas_dav
+        # O /dav inteiro é declarado com axum::routing::any, que este leitor não enxerga
+        # (nem a escrita PUT/DELETE/MKCOL, nem a leitura GET/HEAD/OPTIONS/PROPFIND).
+        # A presença dele no Rust é provada por rota_liberada::dav_portao e pelo harness de paridade.
+        dav_via_any = {(m, p) for m in ("GET", "HEAD", "OPTIONS", "PROPFIND", "PUT", "DELETE", "MKCOL")
+                       for p in ("/dav/{}", "/dav/{}/{}")}
+        fantasmas = self.liberadas - self.rust - dav_via_any
         self.assertEqual(sorted(fantasmas), [], "Liberadas que o Rust não declara")
 
     def test_pendente_e_so_do_contrato(self):

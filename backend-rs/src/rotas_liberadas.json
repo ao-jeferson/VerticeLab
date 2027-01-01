@@ -500,6 +500,38 @@
     [
       "POST",
       "/api/ai/connections/{}/check"
+    ],
+    [
+      "GET",
+      "/dav/{}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}"
+    ],
+    [
+      "GET",
+      "/dav/{}/{*}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}/{*}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}/{*}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}/{*}"
     ]
   ],
   "pendentes": [
@@ -600,30 +632,6 @@
       "/api/setup/tunnel"
     ],
     [
-      "GET",
-      "/dav/{}"
-    ],
-    [
-      "GET",
-      "/dav/{}/{}"
-    ],
-    [
-      "HEAD",
-      "/dav/{}"
-    ],
-    [
-      "HEAD",
-      "/dav/{}/{}"
-    ],
-    [
-      "OPTIONS",
-      "/dav/{}"
-    ],
-    [
-      "OPTIONS",
-      "/dav/{}/{}"
-    ],
-    [
       "POST",
       "/api/alerts/delete"
     ],
@@ -702,14 +710,6 @@
     [
       "POST",
       "/api/servidores"
-    ],
-    [
-      "PROPFIND",
-      "/dav/{}"
-    ],
-    [
-      "PROPFIND",
-      "/dav/{}/{}"
     ],
     [
       "PUT",

@@ -168,16 +168,16 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
-| HEAD | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
-| OPTIONS | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
-| PROPFIND | `/dav/{name}` | Dav | Python (porte Rust aguardando paridade) |
+| GET | `/dav/{name}` | Dav | Rust (paridade provada) |
+| HEAD | `/dav/{name}` | Dav | Rust (paridade provada) |
+| OPTIONS | `/dav/{name}` | Dav | Rust (paridade provada) |
+| PROPFIND | `/dav/{name}` | Dav | Rust (paridade provada) |
 | DELETE | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
-| GET | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
-| HEAD | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
+| GET | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
+| HEAD | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
 | MKCOL | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
-| OPTIONS | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
-| PROPFIND | `/dav/{name}/{rest}` | Dav | Python (porte Rust aguardando paridade) |
+| OPTIONS | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
+| PROPFIND | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
 | PUT | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
 
 ## deployments / implantações
