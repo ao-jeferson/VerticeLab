@@ -145,7 +145,7 @@ fn clean_home(home: Option<&HomeIn>) -> Result<Option<HomeOut>, String> {
             let mut out=Vec::new();
             for b in raw {
                 let name=b.name.split_whitespace().collect::<Vec<_>>().join(" ");
-                if !is_id(&b.id) || out.iter().any(|x:&BoardOut| x.id==b.id) || name.is_empty() || name.chars().count()>MAX_NAME { return Err("Quadro inválido no layout do Início.".into()); }
+                if !((4..=32).contains(&b.id.len()) && b.id.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())) || out.iter().any(|x:&BoardOut| x.id==b.id) || name.is_empty() || name.chars().count()>MAX_NAME { return Err("Quadro inválido no layout do Início.".into()); }
                 out.push(BoardOut{id:b.id.clone(),name});
             } out
         }

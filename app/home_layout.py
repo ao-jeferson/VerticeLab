@@ -63,7 +63,7 @@ def _clean_home(home: dict | None) -> dict | None:
         for b in boards_raw:
             if not isinstance(b, dict): raise ValueError("Quadro inválido no layout do Início.")
             bid, name = b.get("id", ""), " ".join(str(b.get("name", "")).split())
-            if not _ID.match(bid) or bid in board_ids or not name or len(name) > MAX_NAME:
+            if not re.match(r"^[a-z0-9]{4,32}$", bid) or bid in board_ids or not name or len(name) > MAX_NAME:
                 raise ValueError("Quadro inválido no layout do Início.")
             board_ids.add(bid); boards.append({"id": bid, "name": name})
     else:
