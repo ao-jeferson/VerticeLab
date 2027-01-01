@@ -63,6 +63,7 @@ mod publish;
 mod historico_atividade;
 mod groups;
 mod home_layout;
+mod home_integrations;
 mod network_diagram;
 mod todos;
 mod wallpapers;
@@ -225,6 +226,9 @@ async fn main() {
         .route("/api/stream", get(stream))
         .route("/api/widgets", get(widgets_list).post(widgets_create))
         .route("/api/home-layout", put(home_layout::put))
+        .route("/api/home-integrations", get(home_integrations::list))
+        .route("/api/home-integrations/:kind", put(home_integrations::put).delete(home_integrations::delete))
+        .route("/api/home-integrations/:kind/test", post(home_integrations::test))
         .route("/api/network/diagram", put(network_diagram::put))
         .route(
             "/api/wallpapers",

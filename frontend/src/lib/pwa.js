@@ -11,6 +11,7 @@ export function initialRoute(search = '', smallScreen = false) {
   if (tela === 'apps') return 'apps';
   if (tela === 'operacao') return 'operacao';
   if (tela === 'loja') return 'loja';
+  if (tela === 'home') return 'inicio-apps';
   return 'inicio';
 }
 
