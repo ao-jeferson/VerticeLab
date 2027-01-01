@@ -2342,9 +2342,12 @@ def app_diagnosis(name: str, request: Request):
 
 
 @app.get("/api/apps/{name}/diff")
-def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40), to_apply: bool = False):
+def app_diff(name: str, commit: str = Query(...), to_apply: bool = False):
     """O que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora."""
-    if not CONTAINER_NAME_RE.match(name) or not HASH_RE.match(commit):
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Parâmetros inválidos")
+    commit_len = len(commit)
+    if commit_len < 7 or commit_len > 40 or not HASH_RE.match(commit):
         raise HTTPException(status_code=400, detail="Parâmetros inválidos")
     if not (REPO_DIR / ".git").exists():
         raise HTTPException(status_code=409, detail="Repositório GitOps ainda não sincronizado")
@@ -3128,6 +3131,8 @@ def _app_repo_ready(name: str) -> None:
 @app.get("/api/apps/{name}/versions")
 def app_versions(name: str, request: Request):
     _require_session(request)
+    if not PUBLISH_ID_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
     _app_repo_ready(name)
     versions = _app_versions(name)
     if not versions:

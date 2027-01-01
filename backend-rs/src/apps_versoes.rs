@@ -21,6 +21,15 @@ pub fn nome_valido(nome: &str) -> bool {
         && nome.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
 }
 
+/// Apps publicados em Git: PUBLISH_ID_RE do Python, apenas lowercase: [a-z0-9][a-z0-9._-]{0,80}
+pub fn publish_id_valido(nome: &str) -> bool {
+    let b = nome.as_bytes();
+    !b.is_empty()
+        && b.len() <= 81
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && nome.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'.' | b'_' | b'-'))
+}
+
 fn git(repo: &Path, args: &[&str]) -> Result<String, String> {
     let saida = Command::new("git").arg("-C").arg(repo).args(args).output().map_err(|e| e.to_string())?;
     if !saida.status.success() {
@@ -100,7 +109,7 @@ pub(crate) async fn contenier_existe(docker: Option<&Docker>, nome: &str) -> boo
 
 /// Resposta de /api/apps/{nome}/versions. Erro: (status HTTP, mensagem).
 pub async fn versoes(repo: &Path, nome: &str, catalogo: &Catalog, docker: Option<&Docker>) -> Result<Value, (u16, String)> {
-    if !nome_valido(nome) {
+    if !publish_id_valido(nome) {
         return Err((400, "Nome de app inválido.".into()));
     }
     if !clone_apps::pronto(repo) {
@@ -148,4 +157,107 @@ pub async fn versoes(repo: &Path, nome: &str, catalogo: &Catalog, docker: Option
         "can_back": pos + 1 < lista.len(),
         "can_forward": pos > 0,
     }))
+}
+
+#[cfg(test)]
+mod paridade {
+    use super::*;
+    use std::process::Command;
+
+    fn run_git(args: &[&str], cwd: &Path) -> String {
+        let output = Command::new("git")
+            .arg("-C")
+            .arg(cwd)
+            .args(args)
+            .output()
+            .expect("git failed");
+        String::from_utf8_lossy(&output.stdout).trim().to_string()
+    }
+
+    fn setup_temp_repo() -> std::path::PathBuf {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static COUNTER: AtomicU32 = AtomicU32::new(0);
+        let id = COUNTER.fetch_add(1, Ordering::SeqCst);
+        let temp = std::env::temp_dir().join(format!("vl-apps-test-{}-{}", std::process::id(), id));
+        let _ = std::fs::remove_dir_all(&temp);
+        std::fs::create_dir_all(&temp).unwrap();
+
+        run_git(&["init"], &temp);
+        run_git(&["config", "user.email", "test@test.com"], &temp);
+        run_git(&["config", "user.name", "Test"], &temp);
+
+        let app_dir = temp.join("App").join("myapp");
+        std::fs::create_dir_all(&app_dir).expect("falhou ao criar app_dir");
+        let compose_path = app_dir.join("docker-compose.yml");
+        std::fs::write(&compose_path, "version: '3'\nservices:\n  web:\n    image: nginx:latest\n").unwrap();
+
+        run_git(&["add", "."], &temp);
+        run_git(&["commit", "-m", "feat(app): myapp v1"], &temp);
+
+        std::fs::write(&compose_path, "version: '3'\nservices:\n  web:\n    image: nginx:1.19\n").unwrap();
+        run_git(&["add", "."], &temp);
+        run_git(&["commit", "-m", "feat(app): myapp v2"], &temp);
+
+        temp
+    }
+
+    #[test]
+    fn compose_valido() {
+        let repo = setup_temp_repo();
+        let catalogo = Catalog { apps: Vec::new(), ids_icone: std::collections::HashSet::new() };
+        let resultado = crate::apps_compose::compose(&repo, "myapp", &catalogo, "example.com");
+        assert!(resultado.is_ok());
+        let valor = resultado.unwrap();
+        assert_eq!(valor["app"], "myapp");
+        assert!(valor["compose"].is_string());
+        assert!(valor["port"].is_number());
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn compose_inexistente() {
+        let repo = setup_temp_repo();
+        let catalogo = Catalog { apps: Vec::new(), ids_icone: std::collections::HashSet::new() };
+        let resultado = crate::apps_compose::compose(&repo, "nonexistent", &catalogo, "example.com");
+        assert!(resultado.is_err());
+        if let Err((status, _)) = resultado {
+            assert_eq!(status, 404);
+        }
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn compose_nome_invalido() {
+        let repo = setup_temp_repo();
+        let catalogo = Catalog { apps: Vec::new(), ids_icone: std::collections::HashSet::new() };
+        let resultado = crate::apps_compose::compose(&repo, "INVALID", &catalogo, "example.com");
+        assert!(resultado.is_err());
+        if let Err((status, _)) = resultado {
+            assert_eq!(status, 400);
+        }
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn diff_valido() {
+        let repo = setup_temp_repo();
+        let commit = run_git(&["rev-parse", "HEAD~1"], &repo);
+        let resultado = crate::apps_diff::diff(&repo, "myapp", &commit, false);
+        assert!(resultado.is_ok());
+        let valor = resultado.unwrap();
+        assert_eq!(valor["app"], "myapp");
+        assert!(valor["diff"].is_string());
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn diff_commit_invalido() {
+        let repo = setup_temp_repo();
+        let resultado = crate::apps_diff::diff(&repo, "myapp", "abc", false);
+        assert!(resultado.is_err());
+        if let Err((status, _)) = resultado {
+            assert_eq!(status, 400);
+        }
+        let _ = std::fs::remove_dir_all(&repo);
+    }
 }
