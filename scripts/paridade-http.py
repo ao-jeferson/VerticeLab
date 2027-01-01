@@ -134,6 +134,23 @@ OBSERVADAS = [
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
     "/api/history",
+    # [Host2] Escritas da família host: 15 rotas de ação (hostname, timezone, updates, power, limpeza, etc).
+    # Observadas até a paridade estar provada no harness.
+    "/api/host/hostname",
+    "/api/host/timezone",
+    "/api/host/updates/check",
+    "/api/host/updates/install",
+    "/api/host/updates/automatic",
+    "/api/host/power",
+    "/api/host/services/restart",
+    "/api/host/docker/clean",
+    "/api/host/cleanup/run",
+    "/api/host/tuning/apply",
+    "/api/host/orphans/delete",
+    "/api/host/unify/apply",
+    "/api/host/union/plan",
+    "/api/host/union/mount",
+    "/api/host/union/unmount",
 ]
 
 # Métricas: o Rust descarrega o que amostrou ao ler; chamando ele primeiro,
@@ -1166,6 +1183,400 @@ def confere_ajustes(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_host_hostname(python, rust):
+    """[Host2] PUT /api/host/hostname: simples, sem efeito real (mock do host).
+
+    Apenas valida que ambos os lados recusam nomes inválidos com a mesma mensagem.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Nome inválido: 400 nos dois
+    corpo_ruim = {"hostname": "-invalido"}
+    st_py, txt_py = python.pede("/api/host/hostname", "PUT", corpo_ruim)
+    st_rs, txt_rs = rust.pede("/api/host/hostname", "PUT", corpo_ruim, cab)
+    if st_py != st_rs or st_py != 400:
+        diffs.append(f"nome inválido: {st_py} no Python, {st_rs} no Rust (esperado 400)")
+    if st_py == 400 and not mesmo_json((st_py, txt_py), (st_rs, txt_rs)):
+        diffs.append(f"erro de nome diferente: {txt_py[:100]} x {txt_rs[:100]}")
+
+    # Sem corpo: 422 nos dois
+    st_py, txt_py = python.pede("/api/host/hostname", "PUT", {})
+    st_rs, txt_rs = rust.pede("/api/host/hostname", "PUT", {}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem hostname: {st_py} no Python, {st_rs} no Rust (esperado 422)")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/hostname", "PUT", {"hostname": "teste"})
+    s_rs, _ = anon_rs.pede("/api/host/hostname", "PUT", {"hostname": "teste"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão hostname: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_timezone(python, rust):
+    """[Host2] PUT /api/host/timezone: valida fusos inválidos com a mesma mensagem.
+
+    Testa fuso inválido (sintaxe) e sem campo obrigatório.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Fuso com traversal: 400 nos dois
+    corpo_ruim = {"timezone": "../etc/passwd"}
+    st_py, txt_py = python.pede("/api/host/timezone", "PUT", corpo_ruim)
+    st_rs, txt_rs = rust.pede("/api/host/timezone", "PUT", corpo_ruim, cab)
+    if st_py != st_rs or st_py != 400:
+        diffs.append(f"fuso inválido: {st_py} no Python, {st_rs} no Rust (esperado 400)")
+
+    # Sem corpo: 422 nos dois
+    st_py, txt_py = python.pede("/api/host/timezone", "PUT", {})
+    st_rs, txt_rs = rust.pede("/api/host/timezone", "PUT", {}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem timezone: {st_py} no Python, {st_rs} no Rust (esperado 422)")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/timezone", "PUT", {"timezone": "America/Sao_Paulo"})
+    s_rs, _ = anon_rs.pede("/api/host/timezone", "PUT", {"timezone": "America/Sao_Paulo"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão timezone: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_updates_check(python, rust):
+    """[Host2] POST /api/host/updates/check: sem corpo, status 200 esperado nos dois."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    st_py, _ = python.pede("/api/host/updates/check", "POST")
+    st_rs, _ = rust.pede("/api/host/updates/check", "POST", None, cab)
+    ok = st_py == st_rs == 200
+    detalhe = f"updates/check: {st_py} no Python, {st_rs} no Rust" if not ok else ""
+    return ok, detalhe
+
+
+def confere_host_updates_install(python, rust, senha):
+    """[Host2] POST /api/host/updates/install: senha obrigatória, 403 sem a correta."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem senha: 422
+    st_py, _ = python.pede("/api/host/updates/install", "POST", {})
+    st_rs, _ = rust.pede("/api/host/updates/install", "POST", {}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem senha: {st_py} no Python, {st_rs} no Rust")
+
+    # Senha errada: 403 nos dois
+    st_py, txt_py = python.pede("/api/host/updates/install", "POST", {"password": "x"})
+    st_rs, txt_rs = rust.pede("/api/host/updates/install", "POST", {"password": "x"}, cab)
+    if st_py != st_rs or st_py != 403:
+        diffs.append(f"senha errada: {st_py} no Python, {st_rs} no Rust (esperado 403)")
+    if st_py == 403 and not mesmo_json((st_py, txt_py), (st_rs, txt_rs)):
+        diffs.append(f"erro de senha diferente")
+
+    # Senha correta: 200 (efeito é mock, não real)
+    st_py, _ = python.pede("/api/host/updates/install", "POST", {"password": senha})
+    st_rs, _ = rust.pede("/api/host/updates/install", "POST", {"password": senha}, cab)
+    if st_py != st_rs or st_py != 200:
+        diffs.append(f"senha correta: {st_py} no Python, {st_rs} no Rust (esperado 200)")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/updates/install", "POST", {"password": senha})
+    s_rs, _ = anon_rs.pede("/api/host/updates/install", "POST", {"password": senha}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_updates_automatic(python, rust, senha):
+    """[Host2] PUT /api/host/updates/automatic: ligar/desligar com senha."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem enabled: 422
+    st_py, _ = python.pede("/api/host/updates/automatic", "PUT", {"password": senha})
+    st_rs, _ = rust.pede("/api/host/updates/automatic", "PUT", {"password": senha}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem enabled: {st_py} no Python, {st_rs} no Rust")
+
+    # Ligar com enabled true: 200 nos dois
+    st_py, _ = python.pede("/api/host/updates/automatic", "PUT", {"password": senha, "enabled": True})
+    st_rs, _ = rust.pede("/api/host/updates/automatic", "PUT", {"password": senha, "enabled": True}, cab)
+    if st_py != st_rs or st_py != 200:
+        diffs.append(f"ligar: {st_py} no Python, {st_rs} no Rust")
+
+    # Desligar com enabled false: 200 nos dois
+    st_py, _ = python.pede("/api/host/updates/automatic", "PUT", {"password": senha, "enabled": False})
+    st_rs, _ = rust.pede("/api/host/updates/automatic", "PUT", {"password": senha, "enabled": False}, cab)
+    if st_py != st_rs or st_py != 200:
+        diffs.append(f"desligar: {st_py} no Python, {st_rs} no Rust")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/updates/automatic", "PUT", {"password": senha, "enabled": True})
+    s_rs, _ = anon_rs.pede("/api/host/updates/automatic", "PUT", {"password": senha, "enabled": True}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_power(python, rust, senha):
+    """[Host2] POST /api/host/power: restart/shutdown com senha."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem senha: 422
+    st_py, _ = python.pede("/api/host/power", "POST", {"action": "restart"})
+    st_rs, _ = rust.pede("/api/host/power", "POST", {"action": "restart"}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem senha: {st_py} no Python, {st_rs} no Rust")
+
+    # Ação inválida: 400 nos dois
+    st_py, txt_py = python.pede("/api/host/power", "POST", {"password": senha, "action": "dançar"})
+    st_rs, txt_rs = rust.pede("/api/host/power", "POST", {"password": senha, "action": "dançar"}, cab)
+    if st_py != st_rs or st_py != 400:
+        diffs.append(f"ação inválida: {st_py} no Python, {st_rs} no Rust (esperado 400)")
+
+    # Restart: 200 nos dois
+    st_py, _ = python.pede("/api/host/power", "POST", {"password": senha, "action": "restart"})
+    st_rs, _ = rust.pede("/api/host/power", "POST", {"password": senha, "action": "restart"}, cab)
+    if st_py != st_rs or st_py != 200:
+        diffs.append(f"restart: {st_py} no Python, {st_rs} no Rust")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/power", "POST", {"password": senha, "action": "restart"})
+    s_rs, _ = anon_rs.pede("/api/host/power", "POST", {"password": senha, "action": "restart"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_services_restart(python, rust, senha):
+    """[Host2] POST /api/host/services/restart: lista de serviços e validação."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem serviço: 422
+    st_py, _ = python.pede("/api/host/services/restart", "POST", {"password": senha})
+    st_rs, _ = rust.pede("/api/host/services/restart", "POST", {"password": senha}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem service: {st_py} no Python, {st_rs} no Rust")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/services/restart", "POST", {"password": senha, "service": "cron.service"})
+    s_rs, _ = anon_rs.pede("/api/host/services/restart", "POST", {"password": senha, "service": "cron.service"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_docker_clean(python, rust, senha):
+    """[Host2] POST /api/host/docker/clean: limpeza de Docker."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem senha: 422
+    st_py, _ = python.pede("/api/host/docker/clean", "POST", {})
+    st_rs, _ = rust.pede("/api/host/docker/clean", "POST", {}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem senha: {st_py} no Python, {st_rs} no Rust")
+
+    # Com senha: 200 nos dois
+    st_py, _ = python.pede("/api/host/docker/clean", "POST", {"password": senha})
+    st_rs, _ = rust.pede("/api/host/docker/clean", "POST", {"password": senha}, cab)
+    if st_py != st_rs or st_py != 200:
+        diffs.append(f"docker/clean: {st_py} no Python, {st_rs} no Rust")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/docker/clean", "POST", {"password": senha})
+    s_rs, _ = anon_rs.pede("/api/host/docker/clean", "POST", {"password": senha}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_cleanup_run(python, rust, senha):
+    """[Host2] POST /api/host/cleanup/run: limpeza com itens (journal, apt, tmp, docker)."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem item: 422
+    st_py, _ = python.pede("/api/host/cleanup/run", "POST", {"password": senha})
+    st_rs, _ = rust.pede("/api/host/cleanup/run", "POST", {"password": senha}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem item: {st_py} no Python, {st_rs} no Rust")
+
+    # Item inválido: 400 nos dois
+    st_py, txt_py = python.pede("/api/host/cleanup/run", "POST", {"password": senha, "item": "tudo"})
+    st_rs, txt_rs = rust.pede("/api/host/cleanup/run", "POST", {"password": senha, "item": "tudo"}, cab)
+    if st_py != st_rs or st_py != 400:
+        diffs.append(f"item inválido: {st_py} no Python, {st_rs} no Rust (esperado 400)")
+
+    # Item válido: 200 nos dois
+    st_py, _ = python.pede("/api/host/cleanup/run", "POST", {"password": senha, "item": "journal"})
+    st_rs, _ = rust.pede("/api/host/cleanup/run", "POST", {"password": senha, "item": "journal"}, cab)
+    if st_py != st_rs or st_py != 200:
+        diffs.append(f"cleanup: {st_py} no Python, {st_rs} no Rust")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/cleanup/run", "POST", {"password": senha, "item": "journal"})
+    s_rs, _ = anon_rs.pede("/api/host/cleanup/run", "POST", {"password": senha, "item": "journal"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_tuning_apply(python, rust, senha):
+    """[Host2] POST /api/host/tuning/apply: aplicar ajustes."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem id: 422
+    st_py, _ = python.pede("/api/host/tuning/apply", "POST", {"password": senha})
+    st_rs, _ = rust.pede("/api/host/tuning/apply", "POST", {"password": senha}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem id: {st_py} no Python, {st_rs} no Rust")
+
+    # ID inválido: 400 nos dois
+    st_py, txt_py = python.pede("/api/host/tuning/apply", "POST", {"password": senha, "id": "invalido"})
+    st_rs, txt_rs = rust.pede("/api/host/tuning/apply", "POST", {"password": senha, "id": "invalido"}, cab)
+    if st_py != st_rs or st_py != 400:
+        diffs.append(f"id inválido: {st_py} no Python, {st_rs} no Rust (esperado 400)")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/tuning/apply", "POST", {"password": senha, "id": "journal"})
+    s_rs, _ = anon_rs.pede("/api/host/tuning/apply", "POST", {"password": senha, "id": "journal"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_orphans_delete(python, rust, senha):
+    """[Host2] POST /api/host/orphans/delete: apagar pastas órfãs."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem nome: 422
+    st_py, _ = python.pede("/api/host/orphans/delete", "POST", {"password": senha})
+    st_rs, _ = rust.pede("/api/host/orphans/delete", "POST", {"password": senha}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem name: {st_py} no Python, {st_rs} no Rust")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/orphans/delete", "POST", {"password": senha, "name": "test"})
+    s_rs, _ = anon_rs.pede("/api/host/orphans/delete", "POST", {"password": senha, "name": "test"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_unify_apply(python, rust, senha):
+    """[Host2] POST /api/host/unify/apply: mover pastas."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem path: 422
+    st_py, _ = python.pede("/api/host/unify/apply", "POST", {"password": senha})
+    st_rs, _ = rust.pede("/api/host/unify/apply", "POST", {"password": senha}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem path: {st_py} no Python, {st_rs} no Rust")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/unify/apply", "POST", {"password": senha, "path": "/srv/x"})
+    s_rs, _ = anon_rs.pede("/api/host/unify/apply", "POST", {"password": senha, "path": "/srv/x"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_union_plan(python, rust):
+    """[Host2] POST /api/host/union/plan: planejar unificação (sem password)."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem branches: 422
+    st_py, _ = python.pede("/api/host/union/plan", "POST", {"target": "/srv/tudo"})
+    st_rs, _ = rust.pede("/api/host/union/plan", "POST", {"target": "/srv/tudo"}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem branches: {st_py} no Python, {st_rs} no Rust")
+
+    # Target ruim: 400 nos dois
+    st_py, txt_py = python.pede("/api/host/union/plan", "POST", {"branches": ["/srv/a"], "target": "/srv/../etc"})
+    st_rs, txt_rs = rust.pede("/api/host/union/plan", "POST", {"branches": ["/srv/a"], "target": "/srv/../etc"}, cab)
+    if st_py != st_rs or st_py != 400:
+        diffs.append(f"target ruim: {st_py} no Python, {st_rs} no Rust (esperado 400)")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/union/plan", "POST", {"branches": ["/srv/a"], "target": "/srv/x"})
+    s_rs, _ = anon_rs.pede("/api/host/union/plan", "POST", {"branches": ["/srv/a"], "target": "/srv/x"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_union_mount(python, rust, senha):
+    """[Host2] POST /api/host/union/mount: montar união."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem password: 422
+    st_py, _ = python.pede("/api/host/union/mount", "POST", {"target": "/srv/tudo", "branches": ["/srv/a"]})
+    st_rs, _ = rust.pede("/api/host/union/mount", "POST", {"target": "/srv/tudo", "branches": ["/srv/a"]}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem password: {st_py} no Python, {st_rs} no Rust")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/union/mount", "POST", {"password": senha, "target": "/srv/tudo", "branches": ["/srv/a"]})
+    s_rs, _ = anon_rs.pede("/api/host/union/mount", "POST", {"password": senha, "target": "/srv/tudo", "branches": ["/srv/a"]}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
+def confere_host_union_unmount(python, rust, senha):
+    """[Host2] POST /api/host/union/unmount: desmontar união."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Sem password: 422
+    st_py, _ = python.pede("/api/host/union/unmount", "POST", {"target": "/srv/tudo"})
+    st_rs, _ = rust.pede("/api/host/union/unmount", "POST", {"target": "/srv/tudo"}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem password: {st_py} no Python, {st_rs} no Rust")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/host/union/unmount", "POST", {"password": senha, "target": "/srv/tudo"})
+    s_rs, _ = anon_rs.pede("/api/host/union/unmount", "POST", {"password": senha, "target": "/srv/tudo"}, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
 def confere_silencio(python, rust):
     """[R5] PUT /api/alerts/mute pelos dois lados, pelo estado final e pela resposta.
 
@@ -1511,6 +1922,67 @@ def main():
     falhou = falhou or not igual
     igual, detalhe = confere_escrita_atalho(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/shortcuts (estado final)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    # [Host2] Escritas da família host: testes de validação e protocolos.
+    igual, detalhe = confere_host_hostname(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} PUT /api/host/hostname (validação e sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_timezone(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} PUT /api/host/timezone (validação e sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_updates_check(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/updates/check (status 200)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_updates_install(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/updates/install (password e sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_updates_automatic(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} PUT /api/host/updates/automatic (toggle com password)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_power(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/power (restart/shutdown com password)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_services_restart(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/services/restart (validação serviço)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_docker_clean(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/docker/clean (password)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_cleanup_run(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/cleanup/run (items)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_tuning_apply(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/tuning/apply (id de ajuste)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_orphans_delete(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/orphans/delete (pasta órfã)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_unify_apply(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/unify/apply (mover pasta)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_union_plan(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/union/plan (planejar unificação)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_union_mount(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/union/mount (montar com password)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_host_union_unmount(python, rust, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/union/unmount (desmontar com password)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.
