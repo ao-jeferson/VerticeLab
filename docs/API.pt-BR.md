@@ -81,10 +81,10 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/apps` | List Apps | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{app_id}/geoblock` | Toggle Geoblock | Python |
-| GET | `/api/apps/{app_id}/protection` | App Protection State | Python |
+| GET | `/api/apps/{app_id}/protection` | App Protection State | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{app_id}/protection` | Set App Protection | Python |
 | POST | `/api/apps/{app_id}/ratelimit` | Toggle Ratelimit | Python |
-| GET | `/api/apps/{app_id}/route` | App Route State | Python |
+| GET | `/api/apps/{app_id}/route` | App Route State | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{app_id}/route` | Set App Route | Python |
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |

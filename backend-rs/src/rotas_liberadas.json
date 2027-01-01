@@ -408,6 +408,38 @@
     [
       "DELETE",
       "/api/credentials/{}"
+    ],
+    [
+      "GET",
+      "/api/apps"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/address"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diagnosis"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diagnostico"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/options"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/protection"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/route"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/usage"
     ]
   ],
   "pendentes": [
@@ -417,23 +449,11 @@
     ],
     [
       "GET",
-      "/api/apps"
-    ],
-    [
-      "GET",
       "/api/apps/{}/compose"
     ],
     [
       "GET",
-      "/api/apps/{}/diagnostico"
-    ],
-    [
-      "GET",
       "/api/apps/{}/diff"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/options"
     ],
     [
       "GET",
@@ -545,19 +565,7 @@
     ],
     [
       "GET",
-      "/api/apps/{}/address"
-    ],
-    [
-      "GET",
       "/.well-known/verticelab"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/usage"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/diagnosis"
     ],
     [
       "POST",
