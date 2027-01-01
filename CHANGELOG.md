@@ -1,6 +1,10 @@
 # Changelog
 
-## Não lançado
+## v4.20.0 — 01/01/2027
+
+IA na instalação e banco obrigatório: o bloco de integração com IA entra no formulário da Loja e no detalhe do app, e Nextcloud/Paperless-ngx sobem com o banco que exigem.
+
+### Novidades
 
 - **IA na instalação e no detalhe do app:** apps homologados com integração
   OpenAI-compatível ganham o bloco "Integração com IA" no formulário da Loja e
@@ -14,6 +18,10 @@
   e as variáveis do banco já apontando para o serviço. Sem isso o Nextcloud
   tentava PostgreSQL em localhost e o instalador falhava. Variável de banco
   apontando para localhost passa a ser recusada na conferência.
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- A chave de cada app precisa estar cadastrada no ai-gateway; o painel guarda a chave como segredo no Komodo.
+
 ## v4.19.0 — 01/01/2027
 
 Menu de contexto próprio: o botão direito em todo o painel abre o menu do

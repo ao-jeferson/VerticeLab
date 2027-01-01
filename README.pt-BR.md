@@ -4,7 +4,7 @@
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
-**Versão atual:** [v4.19.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0)
+**Versão atual:** [v4.20.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.20.0)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
@@ -31,6 +31,15 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.20.0
+
+Versão atual: [v4.20.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.20.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.20.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.20.0).
+
+- **IA na instalação e no detalhe do app:** apps homologados com integração OpenAI-compatível ganham o bloco "Integração com IA" no formulário da Loja e na aba Configuração do app instalado (ligar/desligar, modelo rapido/geral/codigo, endereço do ai-gateway e chave como segredo no Komodo). O metadado fica no catálogo (campo `ai`) e o estado salvo nas etiquetas do compose publicado.
+- **Banco obrigatório do Nextcloud e do Paperless-ngx:** o catálogo marca `defaults.with_postgres`/`with_redis`; a instalação inclui PostgreSQL (e Redis no Paperless) na rede interna, com healthcheck, `depends_on` saudável e as variáveis do banco já apontando para o serviço. Variável de banco em localhost passa a ser recusada.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
 
 ## Novidades na 4.19.0
 
