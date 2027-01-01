@@ -30,17 +30,17 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/ai/connections` | Ai Connections List | Rust (paridade provada) |
-| POST | `/api/ai/connections` | Ai Connections Create | Python |
-| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python |
-| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python |
-| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Python |
+| POST | `/api/ai/connections` | Ai Connections Create | Rust (paridade provada) |
+| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Rust (paridade provada) |
+| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Rust (paridade provada) |
+| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Rust (paridade provada) |
 
 ## alerts / alertas
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/alerts` | Get Alerts | Python (porte Rust aguardando paridade) |
-| POST | `/api/alerts/delete` | Delete Alerts | Python (porte Rust aguardando paridade) |
+| GET | `/api/alerts` | Get Alerts | Python |
+| POST | `/api/alerts/delete` | Delete Alerts | Python |
 | GET | `/api/alerts/history` | Get Alert History | Rust (paridade provada) |
 | PUT | `/api/alerts/mute` | Mute Alerts | Rust (paridade provada) |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (paridade provada) |
@@ -162,7 +162,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Rust (paridade provada) |
 | PUT | `/api/credentials/{name}` | Credentials Save | Rust (paridade provada) |
-| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
+| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python (porte Rust aguardando paridade) |
 
 ## WebDAV drive / disco WebDAV
 
