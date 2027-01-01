@@ -11,7 +11,7 @@
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
-**Versão atual:** [v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0)
+**Versão atual:** [v4.22.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
@@ -38,6 +38,20 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.22.0
+
+Versão atual: [v4.22.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.22.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0).
+
+- **Layout opcional Módulos, mantendo o atual:** em Aparência > Layout do painel, escolha **Atual** (padrão, como hoje) ou **Módulos** — opções principais no topo (Home, Visão Geral, Hosts, Apps, Loja, Arquivos, Sistema) com glyphicon à esquerda do rótulo e a lateral trocando com o módulo aberto: clicou Hosts no topo, a lateral mostra as opções do host. A escolha fica neste navegador; nada muda para quem não trocar.
+- **Tema claro de primeira classe:** tokens próprios de estado com contraste no claro, borda visível, superfície sólida, seletor nativo herdando o esquema de cor e teto de radius de 10px em todo o painel.
+- **Menu IA próprio:** item IA na lateral e seção própria em Configurações, com estado do gateway do Hades, teste de conexão e apelidos rapido/geral/codigo.
+- **Pin e grupos de apps:** fixe apps no topo e organize em grupos com nome e cor pelo menu do app, salvos na conta.
+- **Logo VerticeLab:** V ciano e romã com nós nos vértices, "um produto Hades Tech", no painel, no login, no PWA e nos READMEs.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+
+![Layout Módulos](docs/img/layout-modulos.png)
 
 ## Novidades na 4.21.0
 

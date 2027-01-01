@@ -5,6 +5,10 @@ export const KEY = 'vl-novidades-vista';
 
 // route e section apontam para a tela certa (ver template/store.js e nav.js). Sem route, o item só cita o caminho.
 export const HIGHLIGHTS = {
+  '4.22.0': [
+    { text: { 'pt-BR': 'Layout opcional Módulos: opções principais no topo e lateral do módulo aberto. O atual continua o padrão.', en: 'Optional Modules layout: main options on top and a sidebar for the open module. The current layout stays the default.', es: 'Diseño opcional Módulos: opciones principales arriba y lateral del módulo abierto. El actual sigue siendo el predeterminado.' }, place: { 'pt-BR': 'Aparência > Layout do painel', en: 'Appearance > Panel layout', es: 'Apariencia > Diseño del panel' }, route: 'configuracoes', section: 'aparencia' },
+    { text: { 'pt-BR': 'Tema claro de primeira classe, menu IA próprio, pin e grupos de apps e a logo nova do VerticeLab.', en: 'First-class light theme, own AI menu, pin and app groups and the new VerticeLab logo.', es: 'Tema claro de primera clase, menú IA propio, pin y grupos de apps y el nuevo logo de VerticeLab.' }, place: { 'pt-BR': 'Painel', en: 'Panel', es: 'Panel' } },
+  ],
   '4.21.0': [
     { text: { 'pt-BR': 'Login único (SSO) com Authelia: estado, plano com diff mascarado e próximo passo em Configurações > Segurança.', en: 'Single sign-on (SSO) with Authelia: state, masked-diff plan and next step in Settings > Security.', es: 'Inicio de sesión único (SSO) con Authelia: estado, plan con diff enmascarado y siguiente paso en Configuración > Seguridad.' }, place: { 'pt-BR': 'Configurações > Login único (SSO)', en: 'Settings > Single sign-on (SSO)', es: 'Configuración > Inicio de sesión único (SSO)' }, route: 'configuracoes', section: 'sso' },
   ],
