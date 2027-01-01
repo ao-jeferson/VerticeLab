@@ -107,7 +107,22 @@ def _contagens() -> dict:
     return {"atalhos": _lista("/api/shortcuts", "shortcuts"), "widgets": _lista("/api/widgets", "widgets")}
 
 
+def _garante_modulo_docker() -> None:
+    """O atualizador importa o módulo docker para ler a opção do SSO. No Python do runner ele não vem
+    instalado, e cada passo mostrava o aviso. Instala só no Python deste teste; o atualizador não muda."""
+    try:
+        import docker  # noqa: F401
+        return
+    except ImportError:
+        pass
+    for extra in ([], ["--break-system-packages"]):
+        if subprocess.run([sys.executable, "-m", "pip", "install", "-q", *extra, "docker"]).returncode == 0:
+            return
+    print("Não consegui instalar o módulo docker para o Python do teste.")
+
+
 def main() -> int:
+    _garante_modulo_docker()
     # Vale para o teste inteiro, inclusive a leitura da versão antes e depois da volta.
     urllib.request.urlopen = _urlopen_local
     antes = subprocess.run(["docker", "inspect", "-f", "{{.Image}}", panel_updater.UI], capture_output=True, text=True).stdout.strip()
