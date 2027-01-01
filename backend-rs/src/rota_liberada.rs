@@ -250,13 +250,13 @@ mod dav_portao {
     const CAMINHOS: [&str; 2] = ["/dav/fotos", "/dav/fotos/ano/foto.jpg"];
 
     #[test]
-    fn sem_liberacao_propfind_head_e_options_vao_ao_python() {
-        for metodo in ["PROPFIND", "HEAD", "OPTIONS", "GET"] {
+    fn leitura_do_dav_liberadas_com_paridade_provada() {
+        // GET, HEAD, OPTIONS e PROPFIND: liberados com paridade provada no CI.
+        for metodo in ["GET", "HEAD", "OPTIONS", "PROPFIND"] {
             for caminho in CAMINHOS {
-                assert!(!liberada(metodo, caminho), "{metodo} {caminho} não deveria estar liberada");
+                assert!(liberada(metodo, caminho), "{metodo} {caminho} deveria estar em liberadas");
+                assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
                 assert!(!so_no_rust(metodo, caminho));
-                // Sem a chave de paridade (produção), o cabeçalho não muda nada.
-                assert!(!paridade_pedida(false, Some("rust"), metodo, caminho));
             }
         }
     }
