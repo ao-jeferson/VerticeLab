@@ -5003,8 +5003,6 @@
             "name": "commit",
             "required": true,
             "schema": {
-              "maxLength": 40,
-              "minLength": 7,
               "title": "Commit",
               "type": "string"
             }
