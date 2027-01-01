@@ -673,10 +673,6 @@
     ],
     [
       "POST",
-      "/api/notifications/test/{}"
-    ],
-    [
-      "POST",
       "/api/servidores"
     ],
     [

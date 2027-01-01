@@ -373,9 +373,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/notifications/channels` | Notify Channels | Rust (parity proven) |
 | PUT | `/api/notifications/channels/{channel}` | Notify Update | Rust (parity proven) |
-| GET | `/api/notifications/push/key` | Notify Push Key | Python (Rust port pending parity) |
-| POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python (Rust port pending parity) |
-| POST | `/api/notifications/test/{channel}` | Notify Test | Python (Rust port pending parity) |
+| GET | `/api/notifications/push/key` | Notify Push Key | Rust (parity proven) |
+| POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Rust (parity proven) |
+| POST | `/api/notifications/test/{channel}` | Notify Test | Rust (parity proven) |
 
 ## OpenAPI schema / esquema OpenAPI
 
