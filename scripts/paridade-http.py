@@ -662,9 +662,9 @@ def confere_layout_inicio(python, rust):
     _, texto = python.pede("/api/home-layout")
     antes = json.loads(texto)
     bom = {"order": ["paridade-a"], "groups": [{"id": "paridade1", "name": "Teste", "keys": ["paridade-b"]}],
-           "home": {"items": [{"kind": "app", "key": "paridade-a", "span": 1},
-                              {"kind": "widget", "key": "w-paridade", "span": 2},
-                              {"kind": "group", "key": "paridade1", "span": 1}]}}
+           "home": {"boards": [{"id": "casa", "name": "Casa"}, {"id": "midia", "name": "Mídia"}, {"id": "monitoramento", "name": "Monitoramento"}, {"id": "jogos", "name": "Jogos"}], "activeBoard": "casa", "items": [{"kind": "app", "key": "paridade-a", "span": 1, "board": "casa"},
+                              {"kind": "widget", "key": "w-paridade", "span": 2, "board": "casa"},
+                              {"kind": "group", "key": "paridade1", "span": 1, "board": "casa"}]}}
     ruim = {"order": [], "groups": [{"id": "paridade1", "name": "x" * 41, "keys": []}]}
     diffs = []
     try:
