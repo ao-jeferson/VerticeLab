@@ -2,6 +2,35 @@
 
 ## Não lançado
 
+## v4.16.0 — 31/12/2026
+
+Mobile v3 aprovado pelo dono: o celular ganha telas próprias compactas,
+no lugar das telas do computador empilhadas.
+
+### Novidades
+- **Visão compacta:** resumo do host (CPU, memória, disco, temperatura e
+  gráfico de 24 h), favoritos com ícone real editáveis neste aparelho e
+  maior consumo agora, tudo de API real.
+- **Apps em lista densa agrupada** (Rodando/Paradas/Acessórios/Escondidos)
+  como padrão, com busca, filtro segmentado, CPU/memória por app e grade
+  compacta alternável com preferência salva.
+- **Loja com catálogo cedo:** busca, chips de categoria, filtros de
+  ordenação e grade compacta (lista alternável salva); instalar abre o
+  fluxo real de instalação.
+- **Operação sem duplicar a Visão:** números completos do host,
+  contêineres por CPU, alertas e ações do host.
+- **Mais agrupado:** conta, Painel, Sistema e Este aparelho.
+- **Navegação inferior compacta** com safe-area, alvos de toque de pelo
+  menos 40 px, tema escuro sólido, romã só em ação/seleção e verde só
+  operacional.
+- **Português (Brasil) é o idioma padrão** da interface (antes era
+  inglês), com as strings do mobile em chaves pt-BR/en/es e teste de
+  regressão.
+
+### Antes de atualizar
+- Atualize pela tela Configurações > Servidor, como nas versões anteriores.
+- Confira as cinco abas no celular e baixe a nova versão no Agamemnon.
+
 ## v4.15.1 — 31/12/2026
 
 Release agrupada das correções notadas no uso diário ([C14]–[C17]).
