@@ -24,6 +24,8 @@ jobs:
       KOMODO_API_URL: http://127.0.0.1:9120
       # Liga a comparação de rota pendente pelo Rust no harness de paridade.
       VERTICELAB_PARIDADE: "1"
+      # Única pasta onde o Rust grava no /dav (escrita de teste, só no CI).
+      VERTICELAB_ESCRITA_PASTA_DE_TESTE: /srv/stacks/paridade-teste/gravavel
     steps:
       - uses: actions/checkout@v4
       - name: Rede externa do Traefik (o compose a declara como externa)
@@ -180,6 +182,7 @@ jobs:
           printf 'services: {}\n' | sudo tee /srv/stacks/paridade-teste/app/compose.yml >/dev/null
           printf 'SEGREDO=1\n' | sudo tee /srv/stacks/paridade-teste/app/.env >/dev/null
           sudo ln -sfn /etc /srv/stacks/paridade-teste/link-fora
+          sudo mkdir -p /srv/stacks/paridade-teste/gravavel
           printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-a.txt >/dev/null
           printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-b.txt >/dev/null
           set +e
@@ -212,6 +215,8 @@ jobs:
           assert ops and all('**English:**' in o.get('description', '') and '**Português:**' in o.get('description', '') for o in ops), 'operação sem descrição bilíngue'
           print(f"openapi bilíngue ok: {len(ops)} operações")
           PY
+      - name: Volta automática do atualizador (versão falsa que falha, containers reais)
+        run: python3 scripts/teste_volta_atualizador.py
       - name: Logs em caso de falha
         if: failure()
         run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust logs --tail 300

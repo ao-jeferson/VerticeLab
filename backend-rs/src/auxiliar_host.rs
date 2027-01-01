@@ -513,6 +513,46 @@ pub fn configura_escrita(montagem: &str, pasta_de_teste: &str) -> Result<Value, 
     }))
 }
 
+/// Troca de escrita: pedido e conteúdo entram pela entrada, a resposta sai pela saída. Só monta a
+/// pasta de teste (a conferência fica em `configura_escrita`). Remove o container em todo caminho.
+pub async fn troca_escrita(
+    docker: &Docker,
+    imagem: &str,
+    montagem: &str,
+    pasta_de_teste: &str,
+    pedido: &Value,
+    corpo: &[u8],
+    limite: Duration,
+) -> Result<(Value, Vec<u8>), String> {
+    use bollard::container::AttachContainerOptions;
+
+    let cfg = configura_escrita(montagem, pasta_de_teste)?;
+    let nome = format!("verticelab-aux-{:016x}", rand::random::<u64>());
+    let mut config = monta_config(imagem, &cfg);
+    config.open_stdin = Some(true);
+    config.attach_stdin = Some(true);
+    config.attach_stdout = Some(true);
+    config.attach_stderr = Some(true);
+    config.tty = Some(false);
+    docker
+        .create_container(Some(CreateContainerOptions { name: nome.clone(), platform: None }), config)
+        .await
+        .map_err(|e| format!("auxiliar não criou: {e}"))?;
+    let mut entrada = pedido_linha(pedido);
+    entrada.extend_from_slice(corpo);
+    let resultado = troca_com_container_bytes(docker, &nome, entrada, limite, AttachContainerOptions::<String> {
+        stdin: Some(true),
+        stdout: Some(true),
+        stderr: Some(true),
+        stream: Some(true),
+        logs: None,
+        ..Default::default()
+    })
+    .await;
+    let _ = docker.remove_container(&nome, Some(RemoveContainerOptions { force: true, ..Default::default() })).await;
+    resultado
+}
+
 /// Roda uma troca de leitura: envia o pedido pela entrada, lê a saída até o fim do processo e remove o container.
 /// Remove o container em todo caminho, inclusive em erro ou prazo.
 pub async fn troca_leitura(
@@ -557,11 +597,21 @@ async fn troca_com_container(
     limite: Duration,
     anexo: bollard::container::AttachContainerOptions<String>,
 ) -> Result<(Value, Vec<u8>), String> {
+    troca_com_container_bytes(docker, nome, pedido_linha(pedido), limite, anexo).await
+}
+
+/// Igual a `troca_com_container`, mas manda bytes prontos: a linha de pedido e, na escrita, o conteúdo.
+async fn troca_com_container_bytes(
+    docker: &Docker,
+    nome: &str,
+    entrada: Vec<u8>,
+    limite: Duration,
+    anexo: bollard::container::AttachContainerOptions<String>,
+) -> Result<(Value, Vec<u8>), String> {
     use tokio::io::AsyncWriteExt;
 
     let mut conexao = docker.attach_container(nome, Some(anexo)).await.map_err(|e| format!("auxiliar não anexou: {e}"))?;
     docker.start_container::<String>(nome, None).await.map_err(|e| format!("auxiliar não iniciou: {e}"))?;
-    let entrada = pedido_linha(pedido);
     let _ = conexao.input.write_all(&entrada).await;
     let mut saida = Vec::new();
     let mut erro = Vec::new();

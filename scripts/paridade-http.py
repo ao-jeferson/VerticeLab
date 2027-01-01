@@ -943,9 +943,9 @@ COMPARTILHAMENTO = "paridade-fotos"
 SENHA_DAV = "senha-dav-paridade-12345"
 
 
-def dav(base, caminho, metodo, usuario=None, senha=None, rust=False):
+def dav(base, caminho, metodo, usuario=None, senha=None, rust=False, corpo=None):
     """Pedido ao /dav sem sessão do painel, com Basic (ou sem credencial). Devolve (status, corpo bruto)."""
-    req = urllib.request.Request(base.rstrip("/") + caminho, method=metodo)
+    req = urllib.request.Request(base.rstrip("/") + caminho, method=metodo, data=corpo)
     if usuario is not None:
         import base64
         cred = base64.b64encode(f"{usuario}:{senha}".encode()).decode()
@@ -998,6 +998,72 @@ def compara_dav(python_base, rust_base):
             print(f"     py: {c_py[:200]!r}")
             print(f"     rs: {c_rs[:200]!r}")
         ok = ok and igual
+    return ok
+
+
+COMPARTILHAMENTO_GRAVAVEL = "paridade-gravacao"
+PASTA_GRAVAVEL = ARQUIVOS_TESTE + "/gravavel"  # criada no CI; a escrita do Rust só vale aqui
+
+
+def cria_compartilhamento_gravavel(python, senha_admin):
+    """Disco de teste com escrita, só dentro da pasta gravavel."""
+    status, _ = python.pede("/api/files/shares", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO_GRAVAVEL, "path": PASTA_GRAVAVEL,
+        "kind": "webdav", "read_only": False, "username": "ana", "share_password": SENHA_DAV,
+    })
+    return status == 200
+
+
+def apaga_compartilhamento_gravavel(python, senha_admin):
+    python.pede("/api/files/shares/delete", "POST", {
+        "password": senha_admin, "name": COMPARTILHAMENTO_GRAVAVEL, "kind": "webdav"})
+
+
+def compara_escrita_dav(python_base, rust_base):
+    """PUT, MKCOL e DELETE do /dav: status e corpo iguais nos dois lados.
+
+    Cada lado escreve no seu próprio nome (py-/rs-) e o corpo é comparado com o nome trocado,
+    porque os dois usam o mesmo disco. Confere também a listagem final.
+    """
+    ok = True
+    base = f"/dav/{COMPARTILHAMENTO_GRAVAVEL}"
+    casos = [
+        ("MKCOL", "/{n}-pasta", None),
+        ("MKCOL", "/{n}-pasta", None),  # segunda vez: já existe
+        ("PUT", "/{n}-arq.txt", b"abc"),
+        ("PUT", "/{n}-arq.txt", b"novo conteudo"),  # sobrescreve
+        ("PUT", "/{n}-pasta/dentro.txt", b"x"),
+        ("PUT", "/{n}-inexistente/x.txt", b"x"),  # pasta-pai não existe
+        ("DELETE", "/{n}-arq.txt", None),
+        ("DELETE", "/{n}-arq.txt", None),  # segunda vez: não existe
+        ("DELETE", "/{n}-pasta", None),
+        ("PUT", "/../../etc/x-{n}", b"x"),  # travessia
+        ("MKCOL", "/../../{n}-fora", None),  # travessia
+    ]
+    for metodo, modelo, corpo in casos:
+        s_py, c_py = dav(python_base, base + modelo.format(n="py"), metodo, "ana", SENHA_DAV, corpo=corpo)
+        s_rs, c_rs = dav(rust_base, base + modelo.format(n="rs"), metodo, "ana", SENHA_DAV, rust=True, corpo=corpo)
+        c_py = c_py.replace(b"py-", b"X-")
+        c_rs = c_rs.replace(b"rs-", b"X-")
+        igual = s_py == s_rs and mesmo_corpo(c_py, c_rs)
+        print(f"{'ok  ' if igual else 'FALHA'} escrita dav {metodo} {modelo.format(n='{n}')}: {s_py}/{s_rs}")
+        if not igual:
+            print(f"     py: {c_py[:200]!r}")
+            print(f"     rs: {c_rs[:200]!r}")
+        ok = ok and igual
+    # Sem credencial e com senha errada: recusado igual nos dois lados.
+    for usuario, senha in [(None, None), ("ana", "errada")]:
+        s_py, _ = dav(python_base, base + "/py-x", "PUT", usuario, senha, corpo=b"x")
+        s_rs, _ = dav(rust_base, base + "/rs-x", "PUT", usuario, senha, rust=True, corpo=b"x")
+        igual = s_py == s_rs == 401
+        print(f"{'ok  ' if igual else 'FALHA'} escrita dav sem credencial válida ({usuario}): {s_py}/{s_rs}")
+        ok = ok and igual
+    # Disco somente leitura: recusado igual.
+    s_py, _ = dav(python_base, f"/dav/{COMPARTILHAMENTO}/py-x", "PUT", "ana", SENHA_DAV, corpo=b"x")
+    s_rs, _ = dav(rust_base, f"/dav/{COMPARTILHAMENTO}/rs-x", "PUT", "ana", SENHA_DAV, rust=True, corpo=b"x")
+    igual = s_py == s_rs == 403
+    print(f"{'ok  ' if igual else 'FALHA'} escrita dav em disco somente leitura: {s_py}/{s_rs}")
+    ok = ok and igual
     return ok
 
 
@@ -1355,6 +1421,12 @@ def main():
     time.sleep(5)
     if cria_compartilhamento(python, senha):
         falhou = falhou or not compara_dav(args.python, args.rust)
+        if cria_compartilhamento_gravavel(python, senha):
+            falhou = falhou or not compara_escrita_dav(args.python, args.rust)
+        else:
+            print("FALHA criar o compartilhamento gravável de teste")
+            falhou = True
+        apaga_compartilhamento_gravavel(python, senha)
         apaga_compartilhamento(python, senha)
     else:
         print("FALHA criar o compartilhamento WebDAV de teste")
