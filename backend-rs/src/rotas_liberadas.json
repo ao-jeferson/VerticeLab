@@ -502,6 +502,30 @@
     [
       "GET",
       "/api/setup/public-address"
+    ],
+    [
+      "PUT",
+      "/dav/{}"
+    ],
+    [
+      "PUT",
+      "/dav/{}/{}"
+    ],
+    [
+      "DELETE",
+      "/dav/{}"
+    ],
+    [
+      "DELETE",
+      "/dav/{}/{}"
+    ],
+    [
+      "MKCOL",
+      "/dav/{}"
+    ],
+    [
+      "MKCOL",
+      "/dav/{}/{}"
     ]
   ],
   "soNoRust": [

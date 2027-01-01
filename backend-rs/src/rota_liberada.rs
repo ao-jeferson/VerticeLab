@@ -195,8 +195,23 @@ mod dav_portao {
     }
 
     #[test]
-    fn escritas_do_dav_vao_sempre_ao_python_mesmo_com_a_chave() {
-        for metodo in ["PUT", "DELETE", "MKCOL", "MOVE", "COPY", "LOCK", "PROPPATCH"] {
+    fn escritas_do_dav_so_com_a_chave_de_paridade() {
+        // PUT, DELETE e MKCOL: pendentes. Sem a chave (produção), vão ao Python; com a chave do CI, ao Rust.
+        // O portão casa por número de segmentos: só até /dav/{}/{}. Níveis mais fundos vão ao Python.
+        for metodo in ["PUT", "DELETE", "MKCOL"] {
+            for caminho in ["/dav/fotos", "/dav/fotos/foto.jpg"] {
+                assert!(pendente(metodo, caminho), "{metodo} {caminho} deveria estar em pendentes");
+                assert!(!liberada(metodo, caminho), "{metodo} {caminho} liberada indevidamente");
+                assert!(!so_no_rust(metodo, caminho));
+                assert!(!paridade_pedida(false, Some("rust"), metodo, caminho));
+                assert!(paridade_pedida(true, Some("rust"), metodo, caminho));
+            }
+        }
+    }
+
+    #[test]
+    fn mover_copiar_bloquear_e_alterar_propriedades_nunca_vao_ao_rust() {
+        for metodo in ["MOVE", "COPY", "LOCK", "UNLOCK", "PROPPATCH"] {
             for caminho in CAMINHOS {
                 assert!(!liberada(metodo, caminho), "{metodo} {caminho} liberada indevidamente");
                 assert!(!so_no_rust(metodo, caminho));

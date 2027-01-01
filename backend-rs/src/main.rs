@@ -1955,9 +1955,104 @@ async fn files_duplicates(State(st): State<AppState>, req: Request) -> Response 
 // ---------- Disco WebDAV /dav/{nome}: PROPFIND, GET e HEAD (o resto segue ao Python) ----------
 
 /// Entrada do /dav: autenticação Basic por compartilhamento, como dav_router. Sem sessão do painel.
+/// Pasta de teste da escrita no /dav. Sem ela, PUT, DELETE e MKCOL seguem para o Python.
+fn escrita_pasta_de_teste() -> Option<String> {
+    let v = env_or("VERTICELAB_ESCRITA_PASTA_DE_TESTE", "");
+    if v.trim().is_empty() { None } else { Some(v.trim_end_matches('/').to_string()) }
+}
+
+/// Como `_movable` do Python: não apaga pasta que contenha uma raiz liberada ou pasta da plataforma.
+fn escrita_protegida(alvo: &str, raizes: &[String], extra: &[String]) -> bool {
+    raizes.iter().chain(extra.iter()).any(|r| r == alvo || r.starts_with(&format!("{alvo}/")))
+}
+
+/// PUT, DELETE e MKCOL no /dav, só para a pasta de teste. Fora dela, o pedido segue para o Python.
+#[allow(clippy::too_many_arguments)]
+async fn dav_escrita(
+    st: &AppState,
+    metodo: &str,
+    share: &compartilhamentos::Compartilhamento,
+    alvo_texto: &str,
+    raizes: &[String],
+    extra: &[String],
+    pasta_de_teste: Option<String>,
+    req: Request,
+) -> Response {
+    if share.read_only {
+        return (StatusCode::FORBIDDEN, Json(json!({"detail": "Este disco é somente leitura."}))).into_response();
+    }
+    let Some(pasta) = pasta_de_teste else {
+        return proxy::forward(&st.upstream, req).await;
+    };
+    let alvo = match files_rules::allowed(alvo_texto, raizes, extra, true) {
+        Ok(a) => a.as_str().to_string(),
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    if !alvo.starts_with(&format!("{pasta}/")) {
+        // Fora da pasta de teste a escrita não é feita aqui: o Python responde.
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let relativo: Vec<String> = alvo[pasta.len() + 1..].split('/').map(String::from).collect();
+    let erro_json = |codigo: String| {
+        let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+        (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+            Json(json!({"detail": texto, "code": codigo}))).into_response()
+    };
+    if metodo == "DELETE" && escrita_protegida(&alvo, raizes, extra) {
+        return (StatusCode::FORBIDDEN, Json(json!({
+            "detail": "Esta pasta contém uma pasta liberada ou dados da plataforma.",
+            "code": "protected"}))).into_response();
+    }
+    let corpo: Vec<u8> = if metodo == "PUT" {
+        match axum::body::to_bytes(req.into_body(), PUT_LIMITE).await {
+            Ok(b) => b.to_vec(),
+            Err(_) => return (StatusCode::PAYLOAD_TOO_LARGE, Json(json!({"detail": "Arquivo grande demais."}))).into_response(),
+        }
+    } else {
+        Vec::new()
+    };
+    let pedido = match metodo {
+        "MKCOL" => json!({"op": "create", "kind": "dir", "parts": relativo}),
+        "DELETE" => json!({"op": "delete", "parts": relativo}),
+        _ => json!({"op": "upload", "size": corpo.len(), "overwrite": true, "parts": relativo}),
+    };
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return erro_json(e),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(e) => return erro_json(e),
+    };
+    let (cabecalho, _) = match auxiliar_host::troca_escrita(
+        &docker, &imagem, &pasta, &pasta, &pedido, &corpo, Duration::from_secs(300),
+    ).await {
+        Ok(v) => v,
+        Err(e) => return erro_json(e),
+    };
+    if let Some(codigo) = cabecalho.get("error").and_then(|v| v.as_str()) {
+        return erro_json(codigo.to_string());
+    }
+    match metodo {
+        "DELETE" => StatusCode::NO_CONTENT.into_response(),
+        _ => StatusCode::CREATED.into_response(),
+    }
+}
+
+/// Limite do corpo de PUT, como UPLOAD_LIMIT do Python (1 GiB).
+const PUT_LIMITE: usize = 1024 * 1024 * 1024;
+
 async fn dav_entrada(State(st): State<AppState>, Path(params): Path<Vec<String>>, req: Request) -> Response {
     let metodo = req.method().as_str().to_string();
-    if !arquivos_no_rust() || !matches!(metodo.as_str(), "PROPFIND" | "GET" | "HEAD" | "OPTIONS") {
+    let escrita = matches!(metodo.as_str(), "PUT" | "DELETE" | "MKCOL");
+    let pasta_de_teste = escrita_pasta_de_teste();
+    if !arquivos_no_rust()
+        || !(matches!(metodo.as_str(), "PROPFIND" | "GET" | "HEAD" | "OPTIONS") || (escrita && pasta_de_teste.is_some()))
+    {
         return proxy::forward(&st.upstream, req).await;
     }
     let nome = params.first().cloned().unwrap_or_default();
@@ -1995,6 +2090,9 @@ async fn dav_entrada(State(st): State<AppState>, Path(params): Path<Vec<String>>
         }
     };
     let alvo_texto = alvo.as_str().to_string();
+    if escrita {
+        return dav_escrita(&st, &metodo, &share, &alvo_texto, &raizes, &extra, pasta_de_teste, req).await;
+    }
     let erro_do = |codigo: String| {
         let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
         (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
