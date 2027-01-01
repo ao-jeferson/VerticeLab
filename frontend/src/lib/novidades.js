@@ -5,6 +5,9 @@ export const KEY = 'vl-novidades-vista';
 
 // route e section apontam para a tela certa (ver template/store.js e nav.js). Sem route, o item só cita o caminho.
 export const HIGHLIGHTS = {
+  '4.21.0': [
+    { text: { 'pt-BR': 'Login único (SSO) com Authelia: estado, plano com diff mascarado e próximo passo em Configurações > Segurança.', en: 'Single sign-on (SSO) with Authelia: state, masked-diff plan and next step in Settings > Security.', es: 'Inicio de sesión único (SSO) con Authelia: estado, plan con diff enmascarado y siguiente paso en Configuración > Seguridad.' }, place: { 'pt-BR': 'Configurações > Login único (SSO)', en: 'Settings > Single sign-on (SSO)', es: 'Configuración > Inicio de sesión único (SSO)' }, route: 'configuracoes', section: 'sso' },
+  ],
   '4.20.0': [
     { text: { 'pt-BR': 'Apps homologados ganham Integração com IA na instalação e no detalhe; Nextcloud e Paperless sobem com o banco obrigatório.', en: 'Approved apps get AI integration on install and in details; Nextcloud and Paperless start with their required database.', es: 'Las apps homologadas ganan Integración con IA al instalar y en el detalle; Nextcloud y Paperless arrancan con su base obligatoria.' }, place: { 'pt-BR': 'Loja e Apps', en: 'Store and Apps', es: 'Tienda y Apps' } },
   ],
