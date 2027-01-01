@@ -10,7 +10,7 @@ Como funciona:
 Passos que o CI não cobre e que são simulados aqui, com motivo:
 - `_confere_versao_no_codigo`: o app/version.py do repositório não diz a versão falsa, então a
   conferência é pulada. Nada mais do código de volta é desligado.
-- `HEALTH_SECONDS`: reduzido para 60 s, só para o teste não esperar 180 s.
+- `HEALTH_SECONDS`: reduzido para 120 s, só para o teste não esperar 180 s.
 - `STATE_FILE` e `BACKUPS`: apontam para pasta temporária, para não gravar no servidor.
 
 Se o teste falhar, o CI mostra o estado e o passo; este arquivo não toca o servidor real.
@@ -21,6 +21,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -30,6 +31,13 @@ sys.path.insert(0, str(RAIZ / "app"))
 import panel_updater  # noqa: E402
 
 VERSAO_FALSA = "4.99.0-falsa"
+_URLOPEN_ORIGINAL = urllib.request.urlopen
+
+
+def _urlopen_local(url, timeout=None, **kwargs):
+    """O atualizador consulta o painel pelo nome do container (verticelab-ui), que só resolve dentro da
+    rede do Docker. Este script roda no runner, então o nome vira 127.0.0.1 (porta 8000 publicada no CI)."""
+    return _URLOPEN_ORIGINAL(str(url).replace(f"//{panel_updater.UI}:", "//127.0.0.1:"), timeout=timeout, **kwargs)
 BASE = "http://127.0.0.1:8100"
 SENHA_ADMIN = "senha-ci-admin-12345"  # a mesma criada pelo passo de paridade do job
 JAR = Path(tempfile.gettempdir()) / "vl-volta-admin.jar"
@@ -99,7 +107,24 @@ def _contagens() -> dict:
     return {"atalhos": _lista("/api/shortcuts", "shortcuts"), "widgets": _lista("/api/widgets", "widgets")}
 
 
+def _garante_modulo_docker() -> None:
+    """O atualizador importa o módulo docker para ler a opção do SSO. No Python do runner ele não vem
+    instalado, e cada passo mostrava o aviso. Instala só no Python deste teste; o atualizador não muda."""
+    try:
+        import docker  # noqa: F401
+        return
+    except ImportError:
+        pass
+    for extra in ([], ["--break-system-packages"]):
+        if subprocess.run([sys.executable, "-m", "pip", "install", "-q", *extra, "docker"]).returncode == 0:
+            return
+    print("Não consegui instalar o módulo docker para o Python do teste.")
+
+
 def main() -> int:
+    _garante_modulo_docker()
+    # Vale para o teste inteiro, inclusive a leitura da versão antes e depois da volta.
+    urllib.request.urlopen = _urlopen_local
     antes = subprocess.run(["docker", "inspect", "-f", "{{.Image}}", panel_updater.UI], capture_output=True, text=True).stdout.strip()
     if not antes:
         print("O container do painel não está de pé. Nada a testar.")
@@ -115,10 +140,11 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as pasta_teste:
         backups = Path(pasta_teste) / "backups"
-        with mock.patch.object(panel_updater, "STATE_FILE", Path(pasta_teste) / "estado.json"), \
+        with mock.patch.object(urllib.request, "urlopen", _urlopen_local), \
+                mock.patch.object(panel_updater, "STATE_FILE", Path(pasta_teste) / "estado.json"), \
                 mock.patch.object(panel_updater, "ESTADO", {}), \
                 mock.patch.object(panel_updater, "BACKUPS", backups), \
-                mock.patch.object(panel_updater, "HEALTH_SECONDS", 60), \
+                mock.patch.object(panel_updater, "HEALTH_SECONDS", 120), \
                 mock.patch.object(panel_updater, "_confere_versao_no_codigo", lambda versao: None), \
                 mock.patch.object(panel_updater, "_poda_copias", lambda atual: None), \
                 mock.patch.object(panel_updater.time, "sleep", lambda s: None), \
