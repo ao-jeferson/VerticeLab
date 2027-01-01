@@ -350,7 +350,7 @@
 
   .panel {
     padding: 18px;
-    border-radius: 14px;
+    border-radius: 10px;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -373,7 +373,7 @@
   .wp-card {
     background: transparent;
     border: 2px solid transparent;
-    border-radius: 12px;
+    border-radius: 10px;
     padding: 6px;
     text-align: left;
     cursor: pointer;
@@ -565,7 +565,7 @@
   :global(.mobile-shell) .appearance-grid { grid-template-columns: minmax(0, 1fr); }
   :global(.mobile-shell) .wp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .icon-sample { display: grid; place-items: center; flex: none; width: 40px; height: 40px; font-weight: 700; color: var(--vl-accent-text); background: linear-gradient(var(--vl-accent-soft), var(--vl-accent-soft)), var(--vl-surface); border: 1px solid var(--vl-border); }
-  .icon-sample.square { border-radius: 12px; }
+  .icon-sample.square { border-radius: 10px; }
   .icon-sample.round { border-radius: 50%; width: 32px; height: 32px; opacity: 0.6; }
 
   .left-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
@@ -573,7 +573,7 @@
   .preview-head { display: flex; align-items: center; justify-content: space-between; }
   .preview-head .ttl { display: inline-flex; align-items: center; gap: 8px; }
   .live { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--vl-text-muted); border: 1px solid var(--vl-border); border-radius: 999px; padding: 2px 8px; }
-  .preview-stage { position: relative; border-radius: 12px; overflow: hidden; min-height: 240px; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #27272a, #18181b) center / cover; }
+  .preview-stage { position: relative; border-radius: 10px; overflow: hidden; min-height: 240px; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #27272a, #18181b) center / cover; }
   .preview-veil { position: absolute; inset: 0; background: var(--vl-veil); backdrop-filter: blur(var(--blur, 0px)); }
   .preview-content { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 14px; color: var(--vl-text); }
   .preview-clock { text-align: center; display: grid; gap: 2px; }

@@ -77,7 +77,7 @@
 </section>
 
 <style>
-  .card { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 14px; }
+  .card { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 10px; }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
   p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }

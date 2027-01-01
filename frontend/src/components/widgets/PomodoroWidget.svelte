@@ -44,7 +44,7 @@
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 10px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
   small { font-size: 12px; color: var(--vl-text-muted); }
   .time { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; }

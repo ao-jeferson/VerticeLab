@@ -86,7 +86,7 @@
 </dialog>
 
 <style>
-  dialog { position: fixed; inset: 12px 12px 12px auto; width: min(560px, calc(100vw - 24px)); height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 1px solid var(--vl-border-strong); border-radius: 18px; background: var(--vl-surface-solid); color: var(--vl-text); box-shadow: var(--vl-shadow); overflow: hidden; }
+  dialog { position: fixed; inset: 12px 12px 12px auto; width: min(560px, calc(100vw - 24px)); height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 1px solid var(--vl-border-strong); border-radius: 10px; background: var(--vl-surface-solid); color: var(--vl-text); box-shadow: var(--vl-shadow); overflow: hidden; }
   dialog[open] { animation: slide 0.18s ease-out; }
   dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
   @keyframes slide { from { transform: translateX(24px); opacity: 0; } }
@@ -94,7 +94,7 @@
   @media (max-width: 600px) { dialog { inset: 0; width: 100vw; border: 0; border-radius: 0; } }
   .box { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 18px; }
   header { display: flex; align-items: center; gap: 12px; }
-  .icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--vl-surface-hover); }
+  .icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; background: var(--vl-surface-hover); }
   .title { flex: 1; min-width: 0; }
   h2 { margin: 0 0 3px; font-size: 18px; overflow-wrap: anywhere; }
   .state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -106,7 +106,7 @@
   .close:hover { background: var(--vl-surface-hover); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .actions a { text-decoration: none; }
-  .tabs { display: flex; flex: none; gap: 4px; padding: 4px; border: 1px solid var(--vl-border); border-radius: 11px; overflow-x: auto; }
+  .tabs { display: flex; flex: none; gap: 4px; padding: 4px; border: 1px solid var(--vl-border); border-radius: 10px; overflow-x: auto; }
   .tabs button { flex: 1; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--vl-text-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
   .tabs button:hover { color: var(--vl-text); }
   .tabs button.active { background: var(--vl-accent-soft); color: var(--vl-accent-text); font-weight: 600; }

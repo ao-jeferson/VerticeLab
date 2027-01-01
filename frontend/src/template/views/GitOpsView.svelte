@@ -326,7 +326,7 @@
   .drift-action { flex: none; white-space: nowrap; }
   :global(.mobile-shell) .todos-apps { display: none; }
   /* Celular: os cartões viram uma lista só, uma linha por item (rótulo à esquerda). */
-  :global(.mobile-shell) .meta-grid { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 16px; border-radius: 14px; background: var(--vl-surface); border: 1px solid var(--vl-border); overflow: hidden; }
+  :global(.mobile-shell) .meta-grid { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 16px; border-radius: 10px; background: var(--vl-surface); border: 1px solid var(--vl-border); overflow: hidden; }
   :global(.mobile-shell) .meta-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 12px; padding: 12px 0; border-radius: 0; background: none; border: 0; border-top: 1px solid var(--vl-border); }
   :global(.mobile-shell) .meta-card:first-child { border-top: 0; }
   :global(.mobile-shell) .meta-card { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
@@ -359,7 +359,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 16px 20px;
-    border-radius: 14px;
+    border-radius: 10px;
     gap: 12px;
     flex-wrap: wrap;
   }
@@ -373,7 +373,7 @@
   .hero-icon {
     width: 46px;
     height: 46px;
-    border-radius: 12px;
+    border-radius: 10px;
     background: var(--vl-accent-soft);
     color: var(--vl-accent-text);
     display: flex;
@@ -413,7 +413,7 @@
 
   .meta-card {
     padding: 14px;
-    border-radius: 12px;
+    border-radius: 10px;
   }
 
   .meta-label {
@@ -443,7 +443,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 18px;
-    border-radius: 12px;
+    border-radius: 10px;
     border-color: var(--vl-amber);
     background: linear-gradient(var(--vl-amber-soft), var(--vl-amber-soft)), var(--vl-surface);
     gap: 12px;
@@ -474,7 +474,7 @@
 
   .panel {
     padding: 16px;
-    border-radius: 14px;
+    border-radius: 10px;
   }
 
   .panel-head {
@@ -597,7 +597,7 @@
   :global(.mobile-shell) .panel-head { flex-wrap: wrap; gap: 2px 12px; }
   .apps-search { max-width: 360px; }
   .apps-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-  .app-row { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+  .app-row { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 10px; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
   .app-row strong { overflow-wrap: anywhere; }
   .app-row span { font-size: 12px; color: var(--vl-text-muted); }
   .app-row-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--vl-accent-soft); color: var(--vl-accent-text); display: flex; align-items: center; justify-content: center; }

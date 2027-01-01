@@ -22,7 +22,7 @@
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; border-radius: 10px; }
   .name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
   .muted { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--vl-text-muted); }
 </style>

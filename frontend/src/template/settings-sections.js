@@ -1,6 +1,6 @@
 // Seções de Configurações, por intenção: um assunto, um lugar.
 // A tela e a busca (Ctrl+K) leem esta lista.
-import { ArrowUpCircle, Bell, TriangleAlert, Container, DatabaseBackup, HardDrive, KeyRound, LayoutGrid, Network, Palette, Server, SlidersHorizontal, Users, ArrowDownToLine, Smartphone, Wrench } from 'lucide-svelte';
+import { ArrowUpCircle, Bell, TriangleAlert, Container, DatabaseBackup, HardDrive, KeyRound, LayoutGrid, Network, Palette, Server, SlidersHorizontal, Sparkles, Users, ArrowDownToLine, Smartphone, Wrench } from 'lucide-svelte';
 
 // IDs antigos continuam valendo como atalho para a casa nova do assunto.
 export const SETTINGS_ALIASES = {
@@ -13,6 +13,7 @@ export const SETTINGS_GROUPS = [
   { title: 'Conta', ids: ['geral', 'pwa'] },
   { title: 'Aparência', ids: ['aparencia', 'widgets'] },
   { title: 'Apps', ids: ['servicos', 'atualizar-apps', 'ferramentas', 'backup'] },
+  { title: 'IA', ids: ['ia'] },
   { title: 'Hosts e rede', ids: ['hosts', 'rede'] },
   { title: 'Segurança', ids: ['usuarios', 'sso', 'chaves'] },
   { title: 'Notificações', ids: ['notificacoes'] },
@@ -38,6 +39,9 @@ export const SETTINGS_SECTIONS = [
     { title: 'Atualizar apps', words: 'versão nova atualizar todos containers lote prévia confirmar backup' },
   ] },
   { id: 'ferramentas', icon: Wrench, admin: true, items: [{ title: 'Mostrar no painel', words: 'vikunja opentodo tarefas notas mostrar ocultar ferramentas opcionais ia' }] },
+  { id: 'ia', icon: Sparkles, admin: true, items: [
+    { title: 'Modelos e gateway', words: 'ia ai modelo gateway hades rapido geral codigo chave provedor openai' },
+  ] },
   { id: 'backup', icon: DatabaseBackup, admin: true, items: [
     { title: 'Cópia dos apps', words: 'backup kopia cópia restaurar agenda destino chave recuperação' },
   ] },

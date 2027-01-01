@@ -148,7 +148,7 @@
 </dialog>
 
 <style>
-  dialog { width: min(620px, calc(100vw - 24px)); max-height: min(70vh, 620px); margin: 12vh auto auto; padding: 0; border: 1px solid var(--vl-border-strong); border-radius: 16px; background: var(--vl-surface-solid); color: var(--vl-text); box-shadow: var(--vl-shadow); overflow: hidden; }
+  dialog { width: min(620px, calc(100vw - 24px)); max-height: min(70vh, 620px); margin: 12vh auto auto; padding: 0; border: 1px solid var(--vl-border-strong); border-radius: 10px; background: var(--vl-surface-solid); color: var(--vl-text); box-shadow: var(--vl-shadow); overflow: hidden; }
   dialog[open] { display: flex; flex-direction: column; }
   dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
   @media (max-width: 600px) { dialog { margin-top: 12px; max-height: calc(100dvh - 24px); } }

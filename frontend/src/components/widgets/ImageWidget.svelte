@@ -9,7 +9,7 @@
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border-radius: 14px; overflow: hidden; }
+  .widget { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border-radius: 10px; overflow: hidden; }
   img { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 10px; }
   small { font-size: 12px; color: var(--vl-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

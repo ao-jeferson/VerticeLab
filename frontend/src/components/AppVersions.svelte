@@ -170,7 +170,7 @@
 </section>
 
 <style>
-  .versions { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .versions { padding: 16px; border-radius: 10px; display: flex; flex-direction: column; gap: 12px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
   .nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

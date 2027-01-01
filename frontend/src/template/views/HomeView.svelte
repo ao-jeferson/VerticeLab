@@ -111,7 +111,7 @@
 
 <style>
   .home-date { margin: 2px 0 0; font-size: 14px; color: var(--vl-text-muted); }
-  .status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; border-radius: 14px; }
+  .status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; border-radius: 10px; }
   .status-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; }
   button.status-item { cursor: pointer; }
   button.status-item:hover strong { color: var(--vl-accent-text); }
@@ -164,7 +164,7 @@
 
   .kpi-card {
     padding: 16px;
-    border-radius: 14px;
+    border-radius: 10px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -261,7 +261,7 @@
 
   .bottom-card {
     padding: 16px;
-    border-radius: 14px;
+    border-radius: 10px;
     display: flex;
     flex-direction: column;
     gap: 10px;

@@ -12,7 +12,7 @@
 </section>
 
 <style>
-  .widget { min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { min-width: 0; padding: 16px; border-radius: 10px; }
   a { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: inherit; text-decoration: none; }
   a:hover strong { text-decoration: underline; }
   strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

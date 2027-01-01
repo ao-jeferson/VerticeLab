@@ -17,7 +17,7 @@
 
 <style>
   .data-warning {
-    display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; min-width: 0;
+    display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; min-width: 0;
     font-size: 13px; background: var(--vl-amber-soft); border: 1px solid var(--vl-amber); overflow-wrap: anywhere;
   }
   p { margin: 0; }

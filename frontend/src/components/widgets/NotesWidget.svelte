@@ -45,7 +45,7 @@
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border-radius: 10px; }
   header { display: flex; align-items: center; gap: 8px; }
   header input { flex: 1; min-width: 0; padding: 2px 0; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--vl-text); font: inherit; font-size: 14px; font-weight: 600; outline: none; }
   header input::placeholder { color: var(--vl-text); opacity: 1; }

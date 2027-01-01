@@ -12,6 +12,7 @@ export function activeNavId(route, section = '') {
   if (route === 'historico') return 'logs';
   if (route === 'configuracoes') {
     if (section === 'backup') return 'backups';
+    if (section === 'ia') return 'ia';
     if (section === 'rede') return 'rede';
     if (section === 'hosts') return 'hosts-ligados';
     if (section === 'servidor' || section === 'administracao') return 'sistema';

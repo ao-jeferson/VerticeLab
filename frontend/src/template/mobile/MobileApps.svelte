@@ -170,7 +170,7 @@
   .state { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; }
   .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; margin: 6px 0 4px; }
   .gapp { min-height: 96px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; min-width: 0; }
-  .gtile { width: 58px; height: 58px; border-radius: 16px; background: #1a2130; display: grid; place-items: center; margin: 0 auto; position: relative; }
+  .gtile { width: 58px; height: 58px; border-radius: 10px; background: #1a2130; display: grid; place-items: center; margin: 0 auto; position: relative; }
   .gtile .mv-dot { position: absolute; right: -2px; bottom: -2px; border: 2px solid #0b0e14; width: 11px; height: 11px; }
   .gname { display: block; font-size: 11.5px; font-weight: 600; color: #d5dbe7; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gapp small { display: block; font-size: 10.5px; color: #7e8aa0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

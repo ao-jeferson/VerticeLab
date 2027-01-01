@@ -55,7 +55,7 @@
   .sg-muted { font-size: 13px; color: var(--vl-text-muted); overflow-wrap: anywhere; }
   .sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .sg-card {
-    display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px;
+    display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 10px;
     color: var(--vl-text); text-align: left; cursor: pointer; min-width: 0;
   }
   .sg-desc { font-size: 13px; line-height: 1.35; color: var(--vl-text-muted); overflow-wrap: anywhere; }

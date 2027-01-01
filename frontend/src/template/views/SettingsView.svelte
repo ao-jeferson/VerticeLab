@@ -123,7 +123,8 @@
         {#if me?.role === 'admin'}<AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />{/if}
       {:else if current === 'ferramentas'}
         <OptionalToolsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
-        {#if me?.role === 'admin'}<AiModule />{/if}
+      {:else if current === 'ia'}
+        <AiModule />
       {:else if current === 'backup'}
         <BackupModule />
       {:else if current === 'atualizar-apps'}

@@ -46,7 +46,7 @@
 {/if}
 
 <style>
-  fieldset.ai { display: grid; gap: 8px; border: 1px solid var(--vl-border); border-radius: 11px; padding: 12px; margin: 0; }
+  fieldset.ai { display: grid; gap: 8px; border: 1px solid var(--vl-border); border-radius: 10px; padding: 12px; margin: 0; }
   legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
   label { display: grid; gap: 6px; font-size: 13px; color: var(--vl-muted); }
   label.check { display: flex; align-items: center; gap: 8px; color: var(--vl-text); min-height: 44px; }

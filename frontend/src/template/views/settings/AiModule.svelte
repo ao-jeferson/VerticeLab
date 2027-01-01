@@ -1,8 +1,9 @@
 <script>
-  // Conexão com IA (primeiro corte). Só aparece para administrador e só quando a API de IA responde:
-  // com o servidor em Python, a rota não existe e a seção simplesmente não é mostrada.
+  // Menu IA próprio (referência 1Panel, VL-120): modelos e gateway num lugar só.
+  // Sem a rota no backend, a tela diz isso — nunca fica em branco nem inventa estado.
   import { onMount } from 'svelte';
   import { api, apiPost } from '../../../lib/api.js';
+  import { t } from '../../../lib/i18n.js';
 
   let status = null, unavailable = false, testing = false, result = null, error = '';
 
@@ -19,22 +20,41 @@
   }
 </script>
 
-{#if status}
-  <section class="ai-module" aria-label="Conexão com IA">
-    <h4>IA (primeiro corte)</h4>
-    <p class="muted">Conexão com um provedor compatível com OpenAI. Fica desligada até AI_ENABLED=1 no infra/.env.</p>
+<section class="ai-module vl-glass" aria-label={$t('ai.title')}>
+  <h4>{$t('ai.title')}</h4>
+  <p class="muted">{$t('ai.subtitle')}</p>
+  {#if unavailable}
+    <p class="muted" role="status">{$t('ai.unavailable')}</p>
+  {:else if status}
     <dl>
-      <dt>Situação</dt><dd>{status.enabled ? 'ligada' : 'desligada'}</dd>
-      <dt>Endereço</dt><dd>{status.base_url || 'não definido'}</dd>
-      <dt>Modelo</dt><dd>{status.model || 'não definido'}</dd>
-      <dt>Chave</dt><dd>{status.has_key ? 'definida (não é mostrada)' : 'não definida'}</dd>
+      <dt>{$t('ai.status')}</dt><dd>{status.enabled ? $t('ai.on') : $t('ai.off')}</dd>
+      <dt>{$t('ai.address')}</dt><dd>{status.base_url || $t('ai.notSet')}</dd>
+      <dt>{$t('ai.model')}</dt><dd>{status.model || $t('ai.notSet')}</dd>
+      <dt>{$t('ai.key')}</dt><dd>{status.has_key ? $t('ai.keySet') : $t('ai.notSet')}</dd>
     </dl>
     <button class="vl-btn" on:click={test} disabled={testing || !status.enabled}>
-      {testing ? 'Testando…' : 'Testar conexão'}
+      {testing ? $t('ai.testing') : $t('ai.test')}
     </button>
-    {#if !status.enabled}<p class="muted">Ligue a IA para testar a conexão.</p>{/if}
-    {#if result?.ok}<p class="ok" role="status">Conexão ok: {result.modelos} modelo(s) listado(s).</p>{/if}
+    {#if !status.enabled}<p class="muted">{$t('ai.enableFirst')}</p>{/if}
+    {#if result?.ok}<p class="ok" role="status">{result.modelos} modelo(s).</p>{/if}
     {#if result && !result.ok}<p class="error" role="alert">{result.motivo}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-  </section>
-{/if}
+  {/if}
+  <h5>{$t('ai.aliases')}</h5>
+  <ul class="aliases">
+    <li><code>rapido</code> {$t('ai.aliasFast')}</li>
+    <li><code>geral</code> {$t('ai.aliasGeneral')}</li>
+    <li><code>codigo</code> {$t('ai.aliasCode')}</li>
+  </ul>
+</section>
+
+<style>
+  .ai-module { padding: 16px; border-radius: var(--vl-radius-lg); display: flex; flex-direction: column; gap: 10px; }
+  h4, h5 { margin: 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+  dt { color: var(--vl-text-muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .aliases { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+  .ok { color: var(--vl-green); margin: 0; }
+  .error { color: var(--vl-red); margin: 0; }
+</style>

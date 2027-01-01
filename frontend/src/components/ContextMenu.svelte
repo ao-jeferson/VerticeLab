@@ -183,7 +183,7 @@
     flex-direction: column;
     min-width: 230px;
     padding: 6px;
-    border-radius: 12px;
+    border-radius: 10px;
     animation: ctx-in 120ms ease-out;
     transform-origin: top left;
   }
