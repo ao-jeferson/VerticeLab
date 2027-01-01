@@ -46,6 +46,9 @@ Rust na frente, Python atrás. Passos, um PR por passo:
    pelo fixture `trello_casos.json`, que cobre o ID da lista e os cartões; a chamada ao Trello fica de fora).
    Clima (`weather.rs`): previsão, cache de 15 min, lugares (`/api/widgets/places`), paridade pelo fixture
    `weather_casos.json` (montagem da previsão e lista de lugares; o Open-Meteo fica de fora).
+  Clima do Início (`clima.rs`, rota `GET /api/weather`, wttr.in): montagem da resposta com fixture
+  `clima_casos.json` gerado pelo Python (`tests/gerar_clima_casos.py`); campo que falta vira o erro fixo
+  nos dois lados, erro não entra no cache, resposta 3xx é erro (o httpx não segue redirecionamento).
    Bloqueio de endereço (`app/safe_fetch.py` e `backend-rs/src/remote.rs`, os mesmos): recusa loopback, link-local,
    Docker (172.16/12), não especificado, multicast e reservado; permite a rede local da casa e o CGNAT; conecta no IP
    checado e repete a checagem em cada redirecionamento. Usado por feed e calendário. Paridade pelo fixture
@@ -137,7 +140,7 @@ Rascunho gerado a partir de `app/` (rotas com decorador). Contagem aproximada: o
 
 | Módulo | Rotas | Já no Rust (aprox.) | Exemplos |
 |---|---:|---:|---|
-| clima.py | 1 | 0 | `GET /api/weather` |
+| clima.py | 1 | 1 | `GET /api/weather` (Rust em `clima.rs`, paridade por `clima_casos.json` e pelo harness HTTP) |
 | dns.py | 1 | 0 | `GET /api/dns/status` |
 | komodo.py | 4 | 0 | `GET /api/deploys/{update_id}`, `GET /api/komodo/status` |
 | inicio.py | 5 | 3 | `GET /api/todos`, `POST /api/todos` |

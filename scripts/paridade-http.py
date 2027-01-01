@@ -67,6 +67,8 @@ EXIGIDAS = [
     "/api/system/sensors",
     "/api/host/release-notes",
     "/api/weather",
+    # [Clima] Cidade com acento e espaço: mesma codificação no caminho do wttr.in nos dois lados.
+    "/api/weather?city=S%C3%A3o%20Paulo",
     "/api/todos",
     "/api/groups",
     "/api/home-layout",
