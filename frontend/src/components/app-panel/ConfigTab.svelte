@@ -6,11 +6,13 @@
   import { containers } from '../../lib/live.js';
   import { installFromPublished, installPayload, missingRequired } from '../../lib/store-install.js';
   import InstallAdvanced from '../InstallAdvanced.svelte';
+  import AiInstall from '../AiInstall.svelte';
+  import { t } from '../../lib/i18n.js';
   import InstallRows from '../InstallRows.svelte';
   import Loading from '../Loading.svelte';
   export let app;
 
-  let form = null, published = false, loading = true, error = '';
+  let form = null, published = false, loading = true, error = '', aiCatalog = {};
   let busy = '', message = '', failed = false;
   let check = null, checkedKey = '';
 
@@ -31,7 +33,8 @@
     loading = true; error = '';
     try {
       const r = await api(`/api/apps/${encodeURIComponent(app.id)}/options`);
-      if (r.current) { form = installFromPublished(app, r.current); published = true; }
+      aiCatalog = r.ai_catalog ?? r.current?.ai_catalog ?? {};
+      if (r.current) { form = installFromPublished({ ...app, ai: aiCatalog, defaults: r.defaults ?? r.current.defaults ?? {} }, r.current); published = true; }
       else { error = 'Este app não tem formulário no Git. Use a aba YAML.'; }
     } catch (e) { error = `Não foi possível ler a instalação atual. ${e.message}`; }
     loading = false;
@@ -82,6 +85,7 @@
       </select>
     </label>
     <label class="check"><input type="checkbox" bind:checked={form.rate_limit} /> Limitar pedidos</label>
+    <AiInstall ai={aiCatalog} bind:form={form.ai} published={published} />
     <label>Pastas de dados (uma por linha, dentro do container)
       <textarea class="vl-input" rows="3" bind:value={form.volumes} spellcheck="false"></textarea>
     </label>

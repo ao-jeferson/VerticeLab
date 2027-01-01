@@ -14,6 +14,7 @@
   import Loading from '../../components/Loading.svelte';
   import PageSize from '../../components/PageSize.svelte';
   import InstallAdvanced from '../../components/InstallAdvanced.svelte';
+  import AiInstall from '../../components/AiInstall.svelte';
   import InstallRows from '../../components/InstallRows.svelte';
   import AddressCheck from '../../components/AddressCheck.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
@@ -428,7 +429,10 @@
           {/if}
         </p>
         {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> {$t('store.rateLimit')}</label>{/if}
-        <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} on:change={() => (form.options.env = withDatabase(app.id, form.options.env, form.with_postgres))} /> {$t('store.includePostgres')}</label>
+        <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} disabled={!!app.defaults?.with_postgres} on:change={() => (form.options.env = withDatabase(app.id, form.options.env, form.with_postgres))} /> {app.defaults?.with_postgres ? $t('store.postgresRequired') : $t('store.includePostgres')}</label>
+        {#if app.defaults?.with_redis}<label class="st-check"><input type="checkbox" bind:checked={form.with_redis} disabled /> {$t('store.redisRequired')}</label>{/if}
+        {#if app.defaults?.note}<p class="st-muted">{app.defaults.note}</p>{/if}
+        <AiInstall ai={app.ai} bind:form={form.ai} published={published} />
         {#if form.with_postgres}
           <p class="st-muted">A senha do banco é a variável <code>{databaseVariable(app.id)}</code>, abaixo, já criada pelo painel em uma instalação nova. Ela vale quando o banco é criado: trocar depois aqui não troca no banco. O app só usa o banco se for configurado para isso, com o servidor <code>{app.id}-db</code> e banco e usuário <code>{app.id}</code>. Veja na documentação dele quais variáveis usar.</p>
         {/if}
