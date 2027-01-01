@@ -283,6 +283,8 @@ services:
       - /proc:/host/proc:ro
       # Só leitura, autorizada pelo Jeferson (2026-12-31): configuração de stacks, como no Python.
       - /srv/stacks:/srv/stacks:ro
+      # infra/ no mesmo caminho do host, só leitura (Jeferson, 2026-12-31).
+      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}:ro
       # infra/ no mesmo caminho do host. Escrita liberada só para o infra/.env das credenciais
       # (PUT/DELETE de /api/credentials, autorizado pelo Jeferson em 2026-12-31).
     labels:
