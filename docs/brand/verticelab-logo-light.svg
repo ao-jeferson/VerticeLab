@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 120" role="img" aria-label="VerticeLab, um produto Hades Tech">
+  <title>VerticeLab</title>
+  <rect width="120" height="120" rx="16" fill="#071827"/>
+  <path d="M30 32 L60 88" stroke="#38D6E8" stroke-width="14" fill="none"/>
+  <path d="M60 88 L90 32" stroke="#E5484D" stroke-width="14" fill="none"/>
+  <circle cx="30" cy="32" r="6" fill="#38D6E8" stroke="#071827" stroke-width="3"/>
+  <circle cx="90" cy="32" r="6" fill="#E5484D" stroke="#071827" stroke-width="3"/>
+  <circle cx="60" cy="88" r="8" fill="#F2F7FB" stroke="#071827" stroke-width="3"/>
+  <text x="148" y="66" font-family="Inter, Arial, sans-serif" font-size="54" font-weight="800" fill="#0A1B2B">VerticeLab</text>
+  <text x="151" y="98" font-family="Inter, Arial, sans-serif" font-size="19" letter-spacing="3" fill="#4A657D">UM PRODUTO HADES TECH</text>
+</svg>

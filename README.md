@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/verticelab-logo-dark.svg">
+    <img src="docs/brand/verticelab-logo-light.svg" alt="VerticeLab, um produto Hades Tech" width="440">
+  </picture>
+</p>
+
 # VerticeLab
 
 **Language:** English · [Português (Brasil)](README.pt-BR.md)
