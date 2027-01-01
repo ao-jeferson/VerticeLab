@@ -71,6 +71,7 @@ mod auxiliar_host;
 mod notify;
 mod webpush;
 mod calendar_ics;
+mod clima;
 mod feeds;
 mod minecraft;
 mod trello;
@@ -386,7 +387,7 @@ async fn main() {
         .route("/api/widgets/:id/vikunja", get(widgets_vikunja))
         .route("/api/system/sensors", get(leituras::system_sensors))
         .route("/api/containers/:name/inspect", get(container_inspect))
-        .route("/api/weather", get(leituras::weather))
+        .route("/api/weather", get(clima::weather))
         .route("/api/todos", get(leituras::todos))
         .route("/api/groups", get(leituras::groups))
         .route("/api/home-layout", get(leituras::home_layout))
