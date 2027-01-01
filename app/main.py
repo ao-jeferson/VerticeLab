@@ -1906,14 +1906,22 @@ class HomeLayoutGroup(BaseModel):
     keys: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
 
 
+class HomeLayoutBoard(BaseModel):
+    id: str
+    name: str
+
+
 class HomeLayoutItem(BaseModel):
     kind: str = Field(max_length=20)
     key: str = Field(max_length=200)
     span: int = 1
+    board: str = Field(default="casa", max_length=40)
 
 
 class HomeLayoutHome(BaseModel):
     items: list[HomeLayoutItem] = Field(default_factory=list, max_length=home_layout.MAX_HOME_ITEMS)
+    boards: list[HomeLayoutBoard] | None = Field(default=None, max_length=home_layout.MAX_BOARDS)
+    activeBoard: str | None = Field(default=None, max_length=40)
 
 
 class HomeLayoutSave(BaseModel):

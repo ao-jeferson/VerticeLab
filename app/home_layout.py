@@ -16,6 +16,8 @@ MAX_GROUPS = 20
 MAX_APPS = 300
 MAX_NAME = 40
 MAX_HOME_ITEMS = 400
+MAX_BOARDS = 12
+DEFAULT_BOARDS = (("casa","Casa"),("midia","Mídia"),("monitoramento","Monitoramento"),("jogos","Jogos"))
 HOME_KINDS = ("app", "widget", "group")
 _lock = threading.Lock()
 _ID = re.compile(r"^[a-z0-9]{6,32}$")
@@ -53,11 +55,29 @@ def _clean_home(home: dict | None) -> dict | None:
     items = home.get("items", []) if isinstance(home, dict) else None
     if not isinstance(items, list) or len(items) > MAX_HOME_ITEMS:
         raise ValueError("Layout grande demais.")
+    boards_raw = home.get("boards") if isinstance(home, dict) else None
+    boards, board_ids = [], set()
+    if boards_raw is None:
+        boards = [{"id": i, "name": n} for i, n in DEFAULT_BOARDS]
+    elif isinstance(boards_raw, list) and 1 <= len(boards_raw) <= MAX_BOARDS:
+        for b in boards_raw:
+            if not isinstance(b, dict): raise ValueError("Quadro inválido no layout do Início.")
+            bid, name = b.get("id", ""), " ".join(str(b.get("name", "")).split())
+            if not _ID.match(bid) or bid in board_ids or not name or len(name) > MAX_NAME:
+                raise ValueError("Quadro inválido no layout do Início.")
+            board_ids.add(bid); boards.append({"id": bid, "name": name})
+    else:
+        raise ValueError("Quadro inválido no layout do Início.")
+    board_ids = {b["id"] for b in boards}
+    active = home.get("activeBoard") if isinstance(home, dict) else None
+    if active not in board_ids: active = boards[0]["id"]
     seen, out = set(), []
     for item in items:
         if not isinstance(item, dict):
             raise ValueError("Item inválido no layout do Início.")
         kind, key, span = item.get("kind"), item.get("key"), item.get("span", 1)
+        board = item.get("board") or boards[0]["id"]
+        if board not in board_ids: raise ValueError("Item inválido no layout do Início.")
         if kind not in HOME_KINDS or not isinstance(key, str) or not key or len(key) > 200:
             raise ValueError("Item inválido no layout do Início.")
         if span not in (1, 2):
@@ -65,8 +85,8 @@ def _clean_home(home: dict | None) -> dict | None:
         if (kind, key) in seen:
             continue
         seen.add((kind, key))
-        out.append({"kind": kind, "key": key, "span": span})
-    return {"items": out}
+        out.append({"kind": kind, "key": key, "span": span, "board": board})
+    return {"items": out, "boards": boards, "activeBoard": active}
 
 
 def clean(order: list[str], groups: list[dict], home: dict | None = None) -> dict:

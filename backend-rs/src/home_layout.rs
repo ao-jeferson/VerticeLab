@@ -17,6 +17,7 @@ pub const MAX_GROUPS: usize = 20;
 pub const MAX_APPS: usize = 300;
 pub const MAX_NAME: usize = 40;
 pub const MAX_HOME_ITEMS: usize = 400;
+pub const MAX_BOARDS: usize = 12;
 static LOCK: Mutex<()> = Mutex::new(());
 
 #[derive(Deserialize)]
@@ -33,7 +34,12 @@ pub struct ItemIn {
     pub key: String,
     #[serde(default = "span_padrao")]
     pub span: u8,
+    #[serde(default)]
+    pub board: Option<String>,
 }
+
+#[derive(Deserialize, Clone)]
+pub struct BoardIn { pub id: String, pub name: String }
 
 fn span_padrao() -> u8 { 1 }
 
@@ -41,6 +47,10 @@ fn span_padrao() -> u8 { 1 }
 pub struct HomeIn {
     #[serde(default)]
     pub items: Vec<ItemIn>,
+    #[serde(default)]
+    pub boards: Option<Vec<BoardIn>>,
+    #[serde(default, rename = "activeBoard")]
+    pub active_board: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -65,11 +75,18 @@ pub struct ItemOut {
     pub kind: String,
     pub key: String,
     pub span: u8,
+    pub board: String,
 }
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct BoardOut { pub id: String, pub name: String }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct HomeOut {
     pub items: Vec<ItemOut>,
+    pub boards: Vec<BoardOut>,
+    #[serde(rename = "activeBoard")]
+    pub active_board: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -121,6 +138,19 @@ fn clean_home(home: Option<&HomeIn>) -> Result<Option<HomeOut>, String> {
     if home.items.len() > MAX_HOME_ITEMS {
         return Err("Layout grande demais.".into());
     }
+    let boards: Vec<BoardOut> = match &home.boards {
+        None => [("casa","Casa"),("midia","Mídia"),("monitoramento","Monitoramento"),("jogos","Jogos")].iter().map(|(id,name)| BoardOut{id:(*id).into(),name:(*name).into()}).collect(),
+        Some(raw) => {
+            if raw.is_empty() || raw.len() > MAX_BOARDS { return Err("Quadro inválido no layout do Início.".into()); }
+            let mut out=Vec::new();
+            for b in raw {
+                let name=b.name.split_whitespace().collect::<Vec<_>>().join(" ");
+                if !is_id(&b.id) || out.iter().any(|x:&BoardOut| x.id==b.id) || name.is_empty() || name.chars().count()>MAX_NAME { return Err("Quadro inválido no layout do Início.".into()); }
+                out.push(BoardOut{id:b.id.clone(),name});
+            } out
+        }
+    };
+    let active_board = home.active_board.clone().filter(|id| boards.iter().any(|b| &b.id==id)).unwrap_or_else(|| boards[0].id.clone());
     let mut seen: Vec<(String, String)> = Vec::new();
     let mut items = Vec::new();
     for item in &home.items {
@@ -135,9 +165,11 @@ fn clean_home(home: Option<&HomeIn>) -> Result<Option<HomeOut>, String> {
             continue;
         }
         seen.push(id);
-        items.push(ItemOut { kind: item.kind.clone(), key: item.key.clone(), span: item.span });
+        let board = item.board.clone().unwrap_or_else(|| boards[0].id.clone());
+        if !boards.iter().any(|b| b.id == board) { return Err("Item inválido no layout do Início.".into()); }
+        items.push(ItemOut { kind: item.kind.clone(), key: item.key.clone(), span: item.span, board });
     }
-    Ok(Some(HomeOut { items }))
+    Ok(Some(HomeOut { items, boards, active_board }))
 }
 
 pub fn clean(order: &[String], groups: &[GroupIn], home: Option<&HomeIn>) -> Result<Layout, String> {
@@ -220,20 +252,20 @@ mod tests {
 
     #[test]
     fn grade_do_inicio_c23() {
-        let home = HomeIn { items: vec![
-            ItemIn { kind: "app".into(), key: "r:wiki".into(), span: 1 },
-            ItemIn { kind: "widget".into(), key: "w1".into(), span: 2 },
-            ItemIn { kind: "app".into(), key: "r:wiki".into(), span: 2 },
+        let home = HomeIn { boards: None, active_board: None, items: vec![
+            ItemIn { kind: "app".into(), key: "r:wiki".into(), span: 1, board: None },
+            ItemIn { kind: "widget".into(), key: "w1".into(), span: 2, board: Some("midia".into()) },
+            ItemIn { kind: "app".into(), key: "r:wiki".into(), span: 2, board: None },
         ] };
         let layout = clean(&[], &[], Some(&home)).unwrap();
         let items = &layout.home.unwrap().items;
         assert_eq!(items.len(), 2);
-        assert_eq!(items[1].span, 2);
+        assert_eq!(items[1].span, 2); assert_eq!(items[1].board, "midia");
         // Ausente continua ausente (cliente antigo), igual ao Python.
         assert!(clean(&[], &[], None).unwrap().home.is_none());
-        let ruim = HomeIn { items: vec![ItemIn { kind: "outro".into(), key: "x".into(), span: 1 }] };
+        let ruim = HomeIn { boards: None, active_board: None, items: vec![ItemIn { kind: "outro".into(), key: "x".into(), span: 1, board: None }] };
         assert!(clean(&[], &[], Some(&ruim)).is_err());
-        let span_ruim = HomeIn { items: vec![ItemIn { kind: "app".into(), key: "x".into(), span: 3 }] };
+        let span_ruim = HomeIn { boards: None, active_board: None, items: vec![ItemIn { kind: "app".into(), key: "x".into(), span: 3, board: None }] };
         assert!(clean(&[], &[], Some(&span_ruim)).is_err());
     }
 
