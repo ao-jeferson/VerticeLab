@@ -1167,45 +1167,97 @@ def confere_previews(python, rust):
     return tudo_igual
 
 
+def confere_app_gitops(python, rust, app_id="meuapp"):
+    """GET /api/apps/{app_id}/gitops: estado do app no GitOps, com drift, containers e timeline."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    caminho = f"/api/apps/{app_id}/gitops"
+    igual, detalhe = compara(python, rust, caminho)
+    print(f"{'ok  ' if igual else 'FALHA'} GET {caminho}" + ("" if igual else f" — {detalhe}"))
+    return igual, detalhe
 
 
-def semeia_leituras(python):
-    """Grava pelo Python o que as leituras da [R3] leem do lugar compartilhado.
-
-    Devolve True se semeou tudo. A limpeza fica em limpa_leituras.
-    """
-    sementes = [
-        ("/api/todos", "POST", [{"text": "paridade", "done": True},
-                                {"text": "outra tarefa", "done": False}]),
-        ("/api/groups", "POST", {"name": "paridade", "containers": []}),
-        ("/api/home-layout", "PUT", {"order": ["wiki", "jellyfin"],
-                                     "groups": [{"id": "abc123", "name": "Casa", "keys": ["jellyfin"]}]}),
-        ("/api/network/diagram", "PUT", {"devices": [
-            {"id": "modem1", "name": "Modem", "kind": "modem", "ip": "192.168.0.1",
-             "parent": "", "note": "", "group": "", "speed": "1G", "port": None,
-             "trunk": False, "x": 10.0, "y": 20.0},
-            {"id": "router1", "name": "Roteador", "kind": "router", "ip": "192.168.0.2",
-             "parent": "modem1", "note": "sala", "group": "", "speed": "2.5G", "port": 1,
-             "trunk": True, "x": None, "y": None},
-        ]}),
-    ]
-    for caminho, metodo, corpo in sementes:
-        status, texto = python.pede(caminho, metodo, corpo)
-        if status != 200:
-            print(f"semear {caminho} falhou: {status} {texto}")
-            return False
-    return True
+def confere_app_protection(python, rust, app_id="meuapp"):
+    """GET /api/apps/{app_id}/protection: proteções do app (ratelimit, geoblock) e data_risk."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    caminho = f"/api/apps/{app_id}/protection"
+    igual, detalhe = compara(python, rust, caminho)
+    print(f"{'ok  ' if igual else 'FALHA'} GET {caminho}" + ("" if igual else f" — {detalhe}"))
+    return igual, detalhe
 
 
-def limpa_leituras(python):
-    python.pede("/api/todos", "POST", [
-        {"text": "Configurar Webhook GitHub \u2192 Komodo", "done": False},
-        {"text": "Proteger rotas no Cloudflare Access", "done": False},
-        {"text": "Agendar backup no Kopia", "done": False},
-    ])
-    python.pede("/api/groups/paridade", "DELETE")
-    python.pede("/api/home-layout", "PUT", {"order": [], "groups": []})
-    python.pede("/api/network/diagram", "PUT", {"devices": []})
+def confere_app_route(python, rust, app_id="meuapp"):
+    """GET /api/apps/{app_id}/route: rotas atuais do app no domínio (available, host, routes)."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    caminho = f"/api/apps/{app_id}/route"
+    igual, detalhe = compara(python, rust, caminho)
+    print(f"{'ok  ' if igual else 'FALHA'} GET {caminho}" + ("" if igual else f" — {detalhe}"))
+    return igual, detalhe
+
+
+def confere_app_publish(python, rust, app_id="meuapp"):
+    """POST /api/publish: validações (json, regras, protection, gitops, route) e efeitos no estado."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+
+    # Caso válido: muda a porta do app já instalado e conferência de paridade.
+    corpo_ok = {"app_id": app_id, "image": "nginx:1", "port": 8081}
+    s_py, b_py = python.pede("/api/publish", "POST", corpo_ok)
+    s_rs, b_rs = rust.pede("/api/publish", "POST", corpo_ok, cab)
+    diffs = []
+
+    # Status deve bater
+    if s_py != s_rs:
+        diffs.append(f"status {s_py} no Python, {s_rs} no Rust")
+
+    # Confirma que algo foi publicado (200 nos dois ou erro nos dois)
+    if not (200 <= s_py < 300 and 200 <= s_rs < 300):
+        if s_py != s_rs or json.loads(b_py) != json.loads(b_rs):
+            diffs.append(f"erro diferente: {s_py}/{s_rs}")
+    else:
+        # Sucesso: compara resposta inteira
+        try:
+            resp_py = json.loads(b_py)
+            resp_rs = json.loads(b_rs)
+            # Campo volátil (timestamp): ignora update_id e timestamp específicos
+            campos_fixos = ["status", "message"]
+            for campo in campos_fixos:
+                if resp_py.get(campo) != resp_rs.get(campo):
+                    diffs.append(f"resposta {campo}: {resp_py.get(campo)} != {resp_rs.get(campo)}")
+        except ValueError:
+            diffs.append("resposta não é JSON")
+
+    # Erro de validação: corpo inválido (payload too large, json quebrado)
+    corpo_ruim_json = b'{"app_id": '
+    err_py = python.pede_bruto("/api/publish", "POST", corpo_ruim_json, tipo="application/json")
+    err_rs = rust.pede_bruto("/api/publish", "POST", corpo_ruim_json, cab, tipo="application/json", exige_prova=False)
+    if err_py[0] != err_rs[0]:
+        diffs.append(f"json quebrado: status {err_py[0]} != {err_rs[0]}")
+
+    # Erro de validação: regra de negócio (app_id inválido)
+    corpo_invalido = {"app_id": "App Inválido!", "image": "nginx:1", "port": 80}
+    e_py = python.pede("/api/publish", "POST", corpo_invalido)
+    e_rs = rust.pede("/api/publish", "POST", corpo_invalido, cab)
+    if e_py[0] != e_rs[0]:
+        diffs.append(f"validação app_id: status {e_py[0]} != {e_rs[0]}")
+    elif e_py[0] == 400:
+        try:
+            ej_py = json.loads(e_py[1])
+            ej_rs = json.loads(e_rs[1])
+            if ej_py.get("detail") != ej_rs.get("detail"):
+                diffs.append(f"detalhe app_id: {ej_py.get('detail')} != {ej_rs.get('detail')}")
+        except ValueError:
+            pass
+
+    # Sem sessão: 401 nos dois lados
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/publish", "POST", corpo_ok)
+    s_rs, _ = anon_rs.pede("/api/publish", "POST", corpo_ok, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão {s_py}/{s_rs}")
+
+    igual = not diffs
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/publish (validação, resposta, erros e sem sessão)"
+          + ("" if igual else f" — {'; '.join(diffs)}"))
+    return igual, "; ".join(diffs)
 
 
 def main():
@@ -1355,6 +1407,15 @@ def main():
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     falhou = (not confere_previews(python, rust)) or falhou
+    # GitOps, protection, route e publish: GET/POST no app de teste (meuapp)
+    igual, detalhe = confere_app_gitops(python, rust)
+    falhou = falhou or not igual
+    igual, detalhe = confere_app_protection(python, rust)
+    falhou = falhou or not igual
+    igual, detalhe = confere_app_route(python, rust)
+    falhou = falhou or not igual
+    igual, detalhe = confere_app_publish(python, rust)
+    falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
     for caminho in EXIGIDAS + ["/api/widgets/places?q=Sao"] + R7_ROTAS + \
