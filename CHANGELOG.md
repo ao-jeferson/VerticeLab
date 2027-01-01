@@ -2,6 +2,27 @@
 
 ## Não lançado
 
+## v4.19.0 — 01/01/2027
+
+Menu de contexto próprio: o botão direito em todo o painel abre o menu do
+VerticeLab, nunca o do sistema operacional, com opções coerentes com onde o
+clique caiu.
+
+### Novidades
+- **Por contexto:** campo editável (recortar, copiar, colar, selecionar
+  tudo — desabilitado quando não cabe), link (abrir, nova aba, copiar
+  endereço), imagem (abrir, copiar endereço, salvar), texto selecionado
+  (copiar), terminal (copiar/colar) e página (voltar, avançar, recarregar,
+  copiar endereço, buscar no painel e aparência).
+- Menus específicos existentes (app no Início, widget) continuam vencendo.
+- Teclado (setas, Home/End, Escape), vidro do tema, animação discreta com
+  `prefers-reduced-motion`, pt-BR/en/es.
+
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- Colar depende da permissão de leitura da área de transferência do
+  navegador; negada, falha sem quebrar.
+
 ## v4.18.0 — 01/01/2027
 
 Home v4 aprovada: quadros estilo Homarr separados da Visão Geral, widgets e

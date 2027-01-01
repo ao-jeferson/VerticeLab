@@ -4,7 +4,7 @@
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
-**Versão atual:** [v4.18.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.18.0)
+**Versão atual:** [v4.19.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
@@ -31,6 +31,16 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.19.0
+
+Versão atual: [v4.19.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.19.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0).
+
+- **Menu de contexto próprio:** o botão direito em todo o painel abre o menu do VerticeLab, nunca o do sistema operacional, com opções coerentes com onde o clique caiu — campo editável (recortar, copiar, colar, selecionar tudo), link (abrir, nova aba, copiar endereço), imagem (abrir, copiar endereço, salvar), texto selecionado (copiar), terminal (copiar/colar) e página (voltar, avançar, recarregar, copiar endereço, buscar no painel e aparência). Menus específicos existentes (app no Início, widget) continuam vencendo. Teclado, vidro do tema, animação discreta com `prefers-reduced-motion`, pt-BR/en/es.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+
+![Menu de contexto](docs/img/menu-contexto.png)
 
 ## Novidades na 4.18.0
 
