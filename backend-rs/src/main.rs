@@ -1842,16 +1842,32 @@ async fn backup_status_view() -> Response {
 }
 
 /// Igual a GET /api/app-backups/apps/{name}/sizes do Python: tamanho de cada pasta do app, medido no auxiliar.
-/// GET /api/app-backups/apps/{name}: detalhe do app. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
+/// GET /api/app-backups/apps/{name}: detalhe do app com status da fila. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
 async fn backup_detail_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
     let docker = match docker::connect() {
         Ok(d) => d,
         Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
     };
-    match coleta_app::detalhe(&docker, &nome).await {
-        Ok(v) => Json(v).into_response(),
-        Err((codigo, msg)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), msg),
+    let detalhe = match coleta_app::detalhe(&docker, &nome).await {
+        Ok(v) => v,
+        Err((codigo, msg)) => return err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), msg),
+    };
+    // Merge com o status da fila (job e queue)
+    let caminho = std::path::Path::new(&env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab")).join("app-backups.json");
+    let status = match backup_estado::carrega(&caminho) {
+        Ok(estado) => backup_estado::status(&estado),
+        Err(_) => json!({"job": null, "queue": []}),
+    };
+    let mut resultado = detalhe;
+    if let Some(obj) = resultado.as_object_mut() {
+        if let Some(job) = status.get("job") {
+            obj.insert("job".to_string(), job.clone());
+        }
+        if let Some(queue) = status.get("queue") {
+            obj.insert("queue".to_string(), queue.clone());
+        }
     }
+    Json(resultado).into_response()
 }
 
 async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
