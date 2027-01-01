@@ -46,7 +46,12 @@ pub fn monta(saida: Option<&str>) -> Value {
                 .into_iter()
                 .filter_map(|linha| {
                     let partes: Vec<&str> = linha.splitn(3, '|').collect();
-                    (partes.len() == 3).then(|| json!({"hash": partes[0], "date": partes[1], "message": partes[2]}))
+                    if partes.len() != 3 {
+                        return None;
+                    }
+                    // O git da imagem do Python emite UTC com Z no %cI; o do bookworm (Rust), +00:00.
+                    let data = partes[1].strip_suffix("+00:00").map(|d| format!("{d}Z"));
+                    Some(json!({"hash": partes[0], "date": data.as_deref().unwrap_or(partes[1]), "message": partes[2]}))
                 })
                 .collect()
         })
