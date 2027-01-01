@@ -20,7 +20,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         corpo = self.rfile.read(tamanho).decode("utf-8", "replace")
         with LOCK:
             ULTIMO["caminho"] = self.path
-            ULTIMO["corpo"] = json.loads(corpo) if corpo else None
+            try:
+                ULTIMO["corpo"] = json.loads(corpo) if corpo else None
+            except ValueError:
+                # Corpo binário (push cifrado): guarda só o tamanho.
+                ULTIMO["corpo"] = {"bytes": tamanho}
             ULTIMO["autorizacao"] = self.headers.get("Authorization")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

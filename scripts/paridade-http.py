@@ -1401,7 +1401,7 @@ def confere_push(python, rust):
     # POST /api/notifications/push/subscribe: inscrição com endpoint falso
     chave_publica = json.loads(txt_py).get("public_key", "")
     inscricao = {
-        "endpoint": "https://push.exemplo.teste/fake-endpoint-paridade",
+        "endpoint": "http://verticelab-ntfy-falso:8080/push-paridade",
         "keys": {
             "p256dh": "BNZak5d8qj0bCBhS_1ennkZfFmBXcwS66tUF3TpIWJzzUBheiVNy32Ih6joTdVfkc_3bZ1XwW9UHw8Uz_OnJEoU",
             "auth": "ZGVmZ2hpamtsbG1ub3BxcnM"
@@ -1416,15 +1416,35 @@ def confere_push(python, rust):
     elif json.loads(txt_py) != json.loads(txt_rs):
         diffs.append(f"POST inscrição: resposta diferente entre Python e Rust")
 
-    # POST /api/notifications/test/push: confere que o teste falha (sem endpoint real)
-    # mas com a mesma mensagem nos dois lados
+    # POST /api/notifications/test/push: a inscrição aponta para o falso do CI
+    # (o mesmo do ntfy, POST em qualquer caminho responde 200), então o envio
+    # cifrado chega lá pelos dois lados. Endpoint inventado sem DNS não serve:
+    # o erro de transporte sobe nos dois lados (400), com texto de biblioteca
+    # diferente, e não prova paridade nenhuma.
+    def ultimo():
+        with urllib.request.urlopen("http://127.0.0.1:18080/_ultimo", timeout=10) as r:
+            return json.loads(r.read().decode())
+
     st_py, txt_py = python.pede("/api/notifications/test/push", "POST")
+    recebido_py = ultimo()
     st_rs, txt_rs = rust.pede("/api/notifications/test/push", "POST", None,
                               {"X-VerticeLab-Paridade": "rust"})
+    recebido_rs = ultimo()
     if (st_py, st_rs) != (200, 200):
-        diffs.append(f"POST teste: status {st_py} no Python, {st_rs} no Rust")
+        diffs.append(f"POST teste: status {st_py} no Python, {st_rs} no Rust "
+                     f"({txt_py[:200]} x {txt_rs[:200]})")
     elif json.loads(txt_py) != json.loads(txt_rs):
-        diffs.append(f"POST teste: resposta diferente entre Python e Rust")
+        diffs.append(f"POST teste: resposta diferente entre Python e Rust "
+                     f"({txt_py[:200]} x {txt_rs[:200]})")
+    if recebido_py["caminho"] != "/push-paridade" or recebido_rs["caminho"] != "/push-paridade":
+        diffs.append(f"POST teste: falso recebeu {recebido_py['caminho']!r} do Python "
+                     f"e {recebido_rs['caminho']!r} do Rust")
+    if recebido_py["corpo"] != recebido_rs["corpo"]:
+        diffs.append(f"POST teste: corpo cifrado de tamanho diferente "
+                     f"({recebido_py['corpo']} x {recebido_rs['corpo']})")
+    for lado, recebido in (("Python", recebido_py), ("Rust", recebido_rs)):
+        if not (recebido["autorizacao"] or "").startswith("vapid t="):
+            diffs.append(f"POST teste: sem cabeçalho VAPID do {lado}")
 
     return not diffs, "; ".join(diffs)
 
