@@ -306,9 +306,15 @@ diff /tmp/python.json /tmp/rust.json
 ## Status de Implementação
 
 **Rodada 1 — Porting em Andamento (branch feature/rust-usuarios-ia)**:
-- [ ] GET /api/notifications/push/key
-- [ ] POST /api/notifications/push/subscribe
-- [ ] POST /api/credentials/{name}/reveal
+- [x] GET /api/notifications/push/key (implementado, em teste de compilação)
+- [x] POST /api/notifications/push/subscribe (implementado, em teste de compilação)
+- [x] POST /api/credentials/{name}/reveal (implementado, em teste de compilação)
+
+**Rodada 2 — Próximas (planejadas)**:
+- [ ] POST /api/ai/connections
+- [ ] PUT /api/ai/connections/{conn_id}
+- [ ] DELETE /api/ai/connections/{conn_id}
+- [ ] POST /api/ai/connections/{conn_id}/check
 
 ---
 

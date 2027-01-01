@@ -378,6 +378,7 @@ async fn main() {
         .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/credentials", get(credentials_list))
         .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
+        .route("/api/credentials/:name/reveal", post(credentials_reveal))
         .route("/api/env", get(env_list))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
@@ -1684,6 +1685,36 @@ async fn credentials_delete(
             Json(json!({"status": "deleted"})).into_response()
         }
         Err(credenciais::Falha(status, motivo)) => err(status, motivo),
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct CredencialReveal {
+    password: String,
+}
+
+/// Revela uma credencial com confirmação de senha. Só administrador. ia_openai e ia_claude nunca são reveladas.
+async fn credentials_reveal(
+    State(st): State<AppState>,
+    axum::extract::Path(name): axum::extract::Path<String>,
+    Extension(user): Extension<SessionUser>,
+    Json(corpo): Json<CredencialReveal>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    if corpo.password.is_empty() || st.auth.check_credentials(&user.username, &corpo.password).is_none() {
+        return err(StatusCode::FORBIDDEN, "Senha incorreta.");
+    }
+    if ["ia_openai", "ia_claude"].contains(&name.as_str()) {
+        return err(StatusCode::FORBIDDEN, "Esta credencial não pode ser revelada.");
+    }
+    match credenciais::reveal(&name).await {
+        Ok(value) => {
+            registra_configuracao(&format!("credencial {name} visualizada por {}", user.username));
+            Json(json!({"name": name, "value": value})).into_response()
+        }
+        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
     }
 }
 

@@ -416,6 +416,10 @@
     [
       "POST",
       "/api/notifications/push/subscribe"
+    ],
+    [
+      "POST",
+      "/api/credentials/{}/reveal"
     ]
   ],
   "pendentes": [
