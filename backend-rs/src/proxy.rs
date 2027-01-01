@@ -37,6 +37,8 @@ pub struct Upstream {
     /// Cliente sem normalização de URL: o `reqwest` resolve `..` e `%2e%2e` ao montar a URL,
     /// e o Python recebia `/etc` no lugar de `/dav/x/../../etc`.
     cru: HyperCliente,
+    /// Com `VERTICELAB_SEM_PROXY=1`, nada é repassado ao Python: rota não portada responde 404.
+    desligado: bool,
 }
 
 type HyperCliente = hyper_util::client::legacy::Client<
@@ -53,7 +55,10 @@ impl Upstream {
             .expect("cliente HTTP do repasse");
         let cru = hyper_util::client::legacy::Client::builder(hyper_util::rt::TokioExecutor::new())
             .build_http();
-        Self { base: base.trim_end_matches('/').to_string(), client, cru }
+        let desligado = std::env::var("VERTICELAB_SEM_PROXY")
+            .map(|v| matches!(v.trim(), "1" | "true" | "sim"))
+            .unwrap_or(false);
+        Self { base: base.trim_end_matches('/').to_string(), client, cru, desligado }
     }
 
     /// GET de um JSON do Python, com prazo curto. Qualquer falha vira None.
@@ -121,6 +126,9 @@ pub async fn forward(upstream: &Upstream, req: Request<Body>) -> Response<Body> 
 }
 
 async fn forward_com_prazo(upstream: &Upstream, req: Request<Body>, prazo: Duration) -> Response<Body> {
+    if upstream.desligado {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     let (parts, body) = req.into_parts();
     let url = target_url(&upstream.base, &parts.uri);
     let Ok(uri) = url.parse::<Uri>() else {
@@ -198,6 +206,9 @@ pub async fn ws_forward(
     path_and_query: &str,
     headers: &HeaderMap,
 ) -> Response<Body> {
+    if upstream.desligado {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     let ws_base = if let Some(rest) = upstream.base.strip_prefix("https://") {
         format!("wss://{rest}")
     } else if let Some(rest) = upstream.base.strip_prefix("http://") {
