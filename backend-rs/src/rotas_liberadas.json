@@ -484,6 +484,22 @@
     [
       "PUT",
       "/dav/{}/{}"
+    ],
+    [
+      "POST",
+      "/api/ai/connections"
+    ],
+    [
+      "PUT",
+      "/api/ai/connections/{}"
+    ],
+    [
+      "DELETE",
+      "/api/ai/connections/{}"
+    ],
+    [
+      "POST",
+      "/api/ai/connections/{}/check"
     ]
   ],
   "pendentes": [
@@ -613,6 +629,14 @@
     ],
     [
       "POST",
+      "/api/app-backups/apps/{}/restore"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/run"
+    ],
+    [
+      "POST",
       "/api/containers/{}/action"
     ],
     [
@@ -689,6 +713,10 @@
     ],
     [
       "PUT",
+      "/api/app-backups/settings"
+    ],
+    [
+      "PUT",
       "/api/host/hostname"
     ],
     [
@@ -698,6 +726,10 @@
     [
       "PUT",
       "/api/host/updates/automatic"
+    ],
+    [
+      "POST",
+      "/api/credentials/{}/reveal"
     ]
   ],
   "soNoRust": [
@@ -716,6 +748,10 @@
     [
       "GET",
       "/api/stream"
+    ],
+    [
+      "GET",
+      "/ws/tailscale-terminal/{}"
     ],
     [
       "GET",
@@ -740,10 +776,6 @@
     [
       "POST",
       "/api/authelia/apply"
-    ],
-    [
-      "GET",
-      "/ws/tailscale-terminal/{}"
     ]
   ],
   "sonda": [
