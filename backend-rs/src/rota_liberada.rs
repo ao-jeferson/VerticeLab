@@ -32,11 +32,17 @@ fn lista() -> &'static Lista {
     LISTA.get_or_init(|| serde_json::from_str(ARQUIVO).expect("rotas_liberadas.json inválido"))
 }
 
-/// Compara caminho com padrão: `{}` e `:nome` casam qualquer segmento.
+/// Compara caminho com padrão: `{}` e `:nome` casam qualquer segmento. `{*}`, só no fim, casa um
+/// ou mais segmentos (o resto do caminho, como `{rest:path}` do FastAPI e `*rest` do axum).
 fn casa(padrao: &str, caminho: &str) -> bool {
-    let p: Vec<&str> = padrao.trim_end_matches('/').split('/').collect();
+    let mut p: Vec<&str> = padrao.trim_end_matches('/').split('/').collect();
     let c: Vec<&str> = caminho.trim_end_matches('/').split('/').collect();
-    p.len() == c.len()
+    let resto = p.last() == Some(&"{*}");
+    if resto {
+        p.pop();
+    }
+    let tamanho_ok = if resto { c.len() > p.len() } else { p.len() == c.len() };
+    tamanho_ok
         && p.iter().zip(c.iter()).all(|(ps, cs)| {
             ps == cs || ps.starts_with(":") || *ps == "{}"
         })
@@ -120,23 +126,33 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
     }
     // Corpo JSON que não se lê: o Python responde (o parser de lá gera a mensagem do 422),
     // e nada é gravado aqui. Só para corpo JSON; upload binário segue para o Rust.
-    let json = req
+    // Início e widgets: o Rust dá a mesma resposta (corpo_json.rs), depois da sessão.
+    // O /dav não tem corpo JSON de API: PUT grava o arquivo como veio, seja qual for o tipo.
+    let tipo = req
         .headers()
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .is_some_and(|v| v.contains("json"));
-    let req = if json {
+        .map(str::to_string);
+    let req = if !caminho.starts_with("/dav/") && tipo.as_deref().is_some_and(|v| v.contains("json")) {
         let (partes, corpo) = req.into_parts();
         let bytes = match axum::body::to_bytes(corpo, LIMITE_CORPO_JSON).await {
             Ok(b) => b,
             Err(_) => return axum::response::IntoResponse::into_response((axum::http::StatusCode::PAYLOAD_TOO_LARGE, "Corpo grande demais.")),
         };
-        let req = Request::from_parts(partes, axum::body::Body::from(bytes.clone()));
-        if !bytes.is_empty() && serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
-            return crate::proxy::forward(&st.upstream, req).await;
-        }
-        if bytes.is_empty() {
-            return crate::proxy::forward(&st.upstream, req).await;
+        let mut req = Request::from_parts(partes, axum::body::Body::from(bytes.clone()));
+        if bytes.is_empty() || serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
+            match crate::corpo_json::familia(&metodo, &caminho) {
+                Some(crate::corpo_json::Familia::SemCorpo) => {}
+                Some(crate::corpo_json::Familia::ComCorpo) if crate::corpo_json::tipo_json(tipo.as_deref().unwrap_or("")) => {
+                    match crate::corpo_json::recusa(&bytes) {
+                        crate::corpo_json::Decisao::Responde(status, corpo) => {
+                            req.extensions_mut().insert(CorpoRecusado(status, corpo));
+                        }
+                        crate::corpo_json::Decisao::Repassa => return crate::proxy::forward(&st.upstream, req).await,
+                    }
+                }
+                _ => return crate::proxy::forward(&st.upstream, req).await,
+            }
         }
         req
     } else {
@@ -152,6 +168,18 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
     resposta
 }
 
+/// Resposta do FastAPI para o corpo JSON ilegível, guardada até a sessão ser conferida.
+#[derive(Clone)]
+struct CorpoRecusado(axum::http::StatusCode, serde_json::Value);
+
+/// Por dentro da sessão, como no Python: sem login é 401, sem permissão 403, e só depois o 422.
+pub async fn responde_corpo_recusado(mut req: Request, next: Next) -> Response {
+    match req.extensions_mut().remove::<CorpoRecusado>() {
+        Some(CorpoRecusado(status, corpo)) => axum::response::IntoResponse::into_response((status, axum::Json(corpo))),
+        None => next.run(req).await,
+    }
+}
+
 /// Limite de um corpo JSON lido para decidir a rota (1 MiB).
 const LIMITE_CORPO_JSON: usize = 1024 * 1024;
 
@@ -165,6 +193,15 @@ mod testes {
         assert!(casa("/api/widgets/:id/note", "/api/widgets/abc/note"));
         assert!(!casa("/api/widgets/{}/note", "/api/widgets/abc/height"));
         assert!(!casa("/api/widgets/{}", "/api/widgets/a/b"));
+    }
+
+    #[test]
+    fn resto_do_caminho_casa_um_ou_mais_segmentos() {
+        assert!(casa("/dav/{}/{*}", "/dav/fotos/a"));
+        assert!(casa("/dav/{}/{*}", "/dav/fotos/a/b/c.jpg"));
+        assert!(!casa("/dav/{}/{*}", "/dav/fotos"));
+        assert!(!casa("/dav/{}/{*}", "/dav/fotos/"));
+        assert!(!casa("/dav/{}/{*}", "/api/fotos/a"));
     }
 
     #[test]
@@ -225,17 +262,16 @@ mod dav_portao {
     }
 
     #[test]
-    fn escritas_do_dav_so_com_a_chave_de_paridade() {
-        // PUT, DELETE e MKCOL: liberados com paridade provada no CI. O portão casa por número de segmentos:
-        // só até /dav/{}/{}. Níveis mais fundos vão ao Python.
+    fn escritas_do_dav_liberadas_em_qualquer_nivel() {
+        // PUT, DELETE e MKCOL: liberados com paridade provada no CI, em qualquer nível (/dav/{}/{*}).
+        // Em /dav/{} o Rust responde 405 como o FastAPI, sem gravar nada.
         for metodo in ["PUT", "DELETE", "MKCOL"] {
-            for caminho in ["/dav/fotos", "/dav/fotos/foto.jpg"] {
+            for caminho in ["/dav/fotos", "/dav/fotos/foto.jpg", "/dav/fotos/ano/mes/foto.jpg"] {
                 assert!(liberada(metodo, caminho), "{metodo} {caminho} deveria estar em liberadas");
                 assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
                 assert!(!so_no_rust(metodo, caminho));
             }
         }
-        assert!(!liberada("PUT", "/dav/fotos/a/b/c"), "nível mais fundo que /dav/{{}}/{{}} vai ao Python");
     }
 
     #[test]

@@ -18,23 +18,24 @@ pub struct Entrada<'a> {
     pub sessao: Option<(&'a str, bool)>,
 }
 
-pub fn resposta(e: Entrada) -> Value {
-    let concluido = e.installed_at.is_some();
+/// `_setup_status()` do Python: banco, conclusão e etapas. Base da resposta do status e das etapas do assistente.
+pub fn base(installed_at: Option<String>, config: Result<&HashMap<String, String>, &String>) -> Map<String, Value> {
+    let concluido = installed_at.is_some();
     let mut out = Map::new();
-    match e.config.as_ref() {
+    match config {
         Err(erro) => {
             let motivo = if erro.contains("password authentication failed") { "password" } else { "unavailable" };
             out.insert("db_ok".into(), json!(false));
             out.insert("db_error".into(), json!(motivo));
             out.insert("complete".into(), json!(concluido));
-            out.insert("installed_at".into(), json!(e.installed_at));
+            out.insert("installed_at".into(), json!(installed_at));
             out.insert("steps".into(), json!({}));
         }
         Ok(cfg) => {
             let get = |k: &str| cfg.get(k).map(String::as_str).unwrap_or("");
             out.insert("db_ok".into(), json!(true));
             out.insert("complete".into(), json!(concluido));
-            out.insert("installed_at".into(), json!(e.installed_at));
+            out.insert("installed_at".into(), json!(installed_at));
             out.insert(
                 "steps".into(),
                 json!({
@@ -45,6 +46,12 @@ pub fn resposta(e: Entrada) -> Value {
             );
         }
     }
+    out
+}
+
+pub fn resposta(e: Entrada) -> Value {
+    let concluido = e.installed_at.is_some();
+    let mut out = base(e.installed_at.clone(), e.config.as_ref().map(|c| *c));
     out.insert("needs_account".into(), json!(e.precisa_conta));
     out.insert("boot_id".into(), json!(e.boot_id));
     out.insert("authenticated".into(), json!(e.sessao.is_some()));
