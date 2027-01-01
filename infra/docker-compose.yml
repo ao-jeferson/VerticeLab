@@ -270,6 +270,9 @@ services:
       VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
       # Terminal de hosts da tailnet: estado lido da LocalAPI do Tailscale do host.
       VERTICELAB_TAILSCALE_SOCKET: /var/run/tailscale/tailscaled.sock
+      # Clone do repositório GitOps: leitura do histórico de commits de apps (GET /api/history).
+      # Mesmo caminho padrão que o Python usa (/tmp/verticelab-gitops).
+      VERTICELAB_CLONE_APPS: ${VERTICELAB_CLONE_APPS:-/tmp/verticelab-gitops}
     volumes:
       - verticelab-data:/var/lib/verticelab
       # Socket local do Tailscale do host (lista de peers). Sem ele, a tela
@@ -281,6 +284,9 @@ services:
       - /proc:/host/proc:ro
       # Só leitura, autorizada pelo Jeferson (2026-12-31): configuração de stacks, como no Python.
       - /srv/stacks:/srv/stacks:ro
+      # Clone do repositório GitOps: somente leitura (padrão /tmp/verticelab-gitops).
+      # Mantido pela sincronização automática do Python; o Rust lê o histórico de commits.
+      - ${VERTICELAB_CLONE_APPS:-/tmp/verticelab-gitops}:/tmp/verticelab-gitops:ro
       # infra/ no mesmo caminho do host, só leitura (Jeferson, 2026-12-31).
       - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}:ro
       # infra/ no mesmo caminho do host. Escrita liberada só para o infra/.env das credenciais
