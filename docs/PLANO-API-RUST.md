@@ -89,6 +89,26 @@ Rust na frente, Python atrás. Passos, um PR por passo:
 - Leitura ao vivo das fontes no CI (2026-12-30): Traefik (`alertas_rotas::monta` contra `tests/servidor_traefik_falso.py`, comparado com `main._build_routes`) e backups (`alertas_backup::alertas` e `app_backup.alerts()` lendo o mesmo `app-backups.json`). Pausas dos backups seguem em memória no Python: falta ler o job em memória no Rust.
 - Ainda falta para liberar a chave: o laço do Rust (ver o bloqueio acima), o SMART de disco físico provado e as pausas dos backups lidas no Rust. Por isso a chave continua `False`.
 
+## 0f. Família 7 (host): auditoria de 2027-01-01
+
+Contagem por `app/api/host.py` (34 rotas) contra o registro em `backend-rs/src/main.rs`:
+
+- Já registradas no Rust, mas ainda fora de `rotas_liberadas.json` (Python continua atendendo): leituras de
+  `/api/host/volumes`, `/api/host/services`, `/api/host/logs`, `/api/host/docker`, `/api/host/storage`,
+  `/api/host/tuning`, `/api/host/arquivos-orfaos`, `/api/host/logs-tamanho`, `/api/host/cleanup`,
+  `/api/host/conferencias`, `/api/host/certificados-portas`, `/api/host/release-notes` (liberada), `/api/host/networks`.
+  Liberar cada uma exige paridade JSON comprovada no CI (`scripts/paridade-http.py`, job com Docker).
+- Sem porte no Rust, leitura: `GET /api/host/admin` (`host_admin.state()`), `GET /api/host/disk-usage` e
+  `GET /api/host/disk-usage/files` (`disk_usage.py`, com job em segundo plano), `GET /api/host/union` e
+  `GET /api/host/union/candidates` (`host_union.py`).
+- Sem porte no Rust, escrita (ficam no Python até a contagem de escrita): hostname, timezone, updates
+  (check, install, automatic), power, services/restart, docker/clean, cleanup/run, tuning/apply,
+  orphans/delete, unify/apply, disk-usage POST, union plan/mount/unmount.
+- Fora do porte por decisão de segurança: `panel-update` (GET, check, install). É o atualizador do painel;
+  só muda com a volta automática provada.
+
+Nenhuma rota de host foi liberada nesta auditoria: a paridade exige o job de CI com Docker e o homelab.
+
 ## 0e. Rotas de só leitura: host e containers (contagem de 2026-12-30)
 
 Contagem de rotas GET de `app/main.py` nesta área. "Responde no Rust" quer dizer que a rota existe no roteador do Rust. Paridade de JSON ainda não comparada ao vivo para essas rotas, exceto as condições de alerta.
