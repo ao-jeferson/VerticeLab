@@ -1,0 +1,68 @@
+{
+  "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+  "commit1": "7ccc35e8cf93bb0009e1802f3cdd86eaaa4d8bab",
+  "commit2": "4d6d0e798e44606a78b61d074e19a62868a0a01f",
+  "commit3": "4c99ee0424b8a3650bb513bb9851d058c11ccadb",
+  "casos": [
+    {
+      "tipo": "compose",
+      "nome": "myapp",
+      "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+      "esperado_status": 200
+    },
+    {
+      "tipo": "compose",
+      "nome": "otherw",
+      "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+      "esperado_status": 200
+    },
+    {
+      "tipo": "compose",
+      "nome": "nonexistent",
+      "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+      "esperado_status": 404
+    },
+    {
+      "tipo": "diff",
+      "nome": "myapp",
+      "commit": "7ccc35e8cf93bb0009e1802f3cdd86eaaa4d8bab",
+      "to_apply": false,
+      "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+      "esperado_status": 200
+    },
+    {
+      "tipo": "diff",
+      "nome": "myapp",
+      "commit": "4d6d0e798e44606a78b61d074e19a62868a0a01f",
+      "to_apply": false,
+      "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+      "esperado_status": 200
+    },
+    {
+      "tipo": "diff",
+      "nome": "myapp",
+      "commit": "7ccc35e8cf93bb0009e1802f3cdd86eaaa4d8bab",
+      "to_apply": true,
+      "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+      "esperado_status": 200
+    },
+    {
+      "tipo": "versions",
+      "nome": "myapp",
+      "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+      "esperado_status": 200
+    },
+    {
+      "tipo": "versions",
+      "nome": "otherw",
+      "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+      "esperado_status": 200
+    },
+    {
+      "tipo": "versions",
+      "nome": "nonexistent",
+      "repo": "/var/folders/sc/rlyrl4mx34s7jpllxr67j0wc0000gn/T/verticelab-apps-test-hp6g42iy",
+      "esperado_status": 404
+    }
+  ]
+}
