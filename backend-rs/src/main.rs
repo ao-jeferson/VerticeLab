@@ -21,6 +21,7 @@ mod backup_sizes;
 mod backup_espaco;
 mod restauracao_casa;
 mod backup_estado;
+mod backup_exec;
 mod dados_fora_do_volume;
 mod kopia_lista;
 mod kopia_exec;
@@ -374,6 +375,8 @@ async fn main() {
         .route("/api/app-backups/status", get(backup_status_view))
         .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
         .route("/api/app-backups/apps/:name", get(backup_detail_view))
+        .route("/api/app-backups/apps/:name/run", post(backup_run_view))
+        .route("/api/app-backups/apps/:name/restore", post(backup_restore_view))
         .route("/api/credentials", get(credentials_list))
         .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
         .route("/api/env", get(env_list))
@@ -1921,6 +1924,61 @@ async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String
         Err(e) => err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {e}")),
     }
 }
+
+/// POST /api/app-backups/apps/{name}/run: pede um backup do app. Equivalente a Python.
+async fn backup_run_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
+    // Valida que o app existe
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let lista = match docker.list_containers(Some(bollard::container::ListContainersOptions::<String> { all: true, ..Default::default() })).await {
+        Ok(l) => l,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let containers: Vec<Value> = lista.iter().filter_map(|c| serde_json::to_value(c).ok()).collect();
+    let app = match backup_sizes::resolve(&nome, &containers) {
+        Some(a) => a,
+        None => return err(StatusCode::NOT_FOUND, format!("{nome} não tem containers neste servidor.")),
+    };
+
+    // Enfileira o backup
+    match backup_exec::enfileira(&app, "backup") {
+        Ok(status) => Json(status).into_response(),
+        Err(e) => {
+            let codigo = if e.contains("Já há") { StatusCode::CONFLICT } else { StatusCode::BAD_REQUEST };
+            err(codigo, e)
+        }
+    }
+}
+
+/// POST /api/app-backups/apps/{name}/restore: pede restauração do app. Equivalente a Python.
+async fn backup_restore_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
+    // Valida que o app existe (mesmo que o restore, precisa validar)
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let lista = match docker.list_containers(Some(bollard::container::ListContainersOptions::<String> { all: true, ..Default::default() })).await {
+        Ok(l) => l,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let containers: Vec<Value> = lista.iter().filter_map(|c| serde_json::to_value(c).ok()).collect();
+    let app = match backup_sizes::resolve(&nome, &containers) {
+        Some(a) => a,
+        None => return err(StatusCode::NOT_FOUND, format!("{nome} não tem containers neste servidor.")),
+    };
+
+    // Enfileira o restore
+    match backup_exec::enfileira(&app, "restore") {
+        Ok(status) => Json(status).into_response(),
+        Err(e) => {
+            let codigo = if e.contains("Já há") { StatusCode::CONFLICT } else { StatusCode::BAD_REQUEST };
+            err(codigo, e)
+        }
+    }
+}
+
 // ---------- Arquivos do servidor: leitura (só administradores, pelo middleware) ----------
 
 /// Caminho da query (?path=...). Sem ele, a rota não atende e o pedido segue ao Python.

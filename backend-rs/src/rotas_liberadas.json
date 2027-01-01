@@ -416,6 +416,14 @@
   ],
   "pendentes": [
     [
+      "POST",
+      "/api/app-backups/apps/{}/run"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/restore"
+    ],
+    [
       "GET",
       "/api/app-backups/apps/{}"
     ],
