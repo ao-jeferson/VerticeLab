@@ -17,6 +17,7 @@ Se o teste falhar, o CI mostra o estado e o passo; este arquivo não toca o serv
 """
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -59,6 +60,18 @@ def _lista(caminho: str, chave: str) -> int:
     raise RuntimeError(f"{caminho} não devolveu uma lista: {str(dados)[:200]}")
 
 
+def _garante_senha_pg() -> None:
+    """O compose da versão nova lê VERTICELAB_PG_PASSWORD do infra/.env. No CI esse arquivo é de teste
+    e não tem a chave; aqui ela é acrescentada com a senha do job (só no .env de teste do CI)."""
+    env = Path(panel_updater.INFRA) / ".env"
+    texto = env.read_text() if env.exists() else ""
+    if any(linha.startswith("VERTICELAB_PG_PASSWORD=") for linha in texto.splitlines()):
+        return
+    senha = os.environ.get("VERTICELAB_PG_PASSWORD", "teste-ci-senha")
+    sep = "\n" if texto and not texto.endswith("\n") else ""
+    env.write_text(f"{texto}{sep}VERTICELAB_PG_PASSWORD={senha}\n")
+
+
 def _cria(caminho: str, corpo: dict) -> None:
     """Cria um item pela API, como o painel faz. Corpo igual ao que o Rust aceita (shortcuts.rs, widgets_api.rs)."""
     res = subprocess.run(
@@ -87,6 +100,7 @@ def main() -> int:
         return 1
     versao_em_uso = panel_updater._versao_em_uso()
     print(f"Versão no ar antes do teste: {versao_em_uso}")
+    _garante_senha_pg()
     _login()
     _semeia()
     antes_dados = _contagens()
