@@ -67,6 +67,8 @@ EXIGIDAS = [
     "/api/system/sensors",
     "/api/host/release-notes",
     "/api/weather",
+    # [Clima] Cidade com acento e espaço: mesma codificação no caminho do wttr.in nos dois lados.
+    "/api/weather?city=S%C3%A3o%20Paulo",
     "/api/todos",
     "/api/groups",
     "/api/home-layout",
@@ -91,6 +93,9 @@ EXIGIDAS = [
     "/api/activity?limit=-1",
     "/api/activity?search=" + "x" * 81,
     "/api/host/services",
+    # [Metricas] Histórico de deploys (git log do clone): o CI monta o mesmo clone nos dois lados.
+    # Segue pendente: em produção o contêiner Rust não tem o clone (ver PLANO-API-RUST.md).
+    "/api/history",
 ]
 
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
@@ -107,6 +112,11 @@ OBSERVADAS = [
     "/api/apps/meuapp/options",
     # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
     "/api/apps/meuapp/diagnostico",
+    # Proteção e endereço do app (admin): leem o compose do clone e o risco pelo Git; pendentes porque o Python baixa o repositório antes.
+    "/api/apps/meuapp/protection",
+    "/api/apps/meuapp/route",
+    "/api/apps/naoexiste-paridade/protection",
+    "/api/apps/nome%20invalido/route",
     # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
     "/api/setup/tunnel",
     # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
@@ -133,7 +143,6 @@ OBSERVADAS = [
     "/api/alerts/history?limit=5",
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
-    "/api/history",
 ]
 
 # Métricas: o Rust descarrega o que amostrou ao ler; chamando ele primeiro,

@@ -1,0 +1,397 @@
+{
+  "casos": [
+    {
+      "nome": "sucesso",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "24",
+            "weatherDesc": [
+              {
+                "value": "Partly cloudy"
+              }
+            ],
+            "humidity": "70",
+            "FeelsLikeC": "26"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "temp_c": "24",
+        "desc": "Partly cloudy",
+        "humidity": "70"
+      }
+    },
+    {
+      "nome": "sucesso_com_acento",
+      "city": "São Paulo",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "24",
+            "weatherDesc": [
+              {
+                "value": "Partly cloudy"
+              }
+            ],
+            "humidity": "70",
+            "FeelsLikeC": "26"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "São Paulo",
+        "temp_c": "24",
+        "desc": "Partly cloudy",
+        "humidity": "70"
+      }
+    },
+    {
+      "nome": "cidade_vazia",
+      "city": "",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "24",
+            "weatherDesc": [
+              {
+                "value": "Partly cloudy"
+              }
+            ],
+            "humidity": "70",
+            "FeelsLikeC": "26"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "",
+        "temp_c": "24",
+        "desc": "Partly cloudy",
+        "humidity": "70"
+      }
+    },
+    {
+      "nome": "numeros_em_vez_de_texto",
+      "city": "Curitiba",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": 18,
+            "weatherDesc": [
+              {
+                "value": "Rain"
+              }
+            ],
+            "humidity": 91.5
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Curitiba",
+        "temp_c": 18,
+        "desc": "Rain",
+        "humidity": 91.5
+      }
+    },
+    {
+      "nome": "valores_nulos",
+      "city": "Recife",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": null,
+            "weatherDesc": [
+              {
+                "value": null
+              }
+            ],
+            "humidity": null
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Recife",
+        "temp_c": null,
+        "desc": null,
+        "humidity": null
+      }
+    },
+    {
+      "nome": "usa_so_o_primeiro",
+      "city": "Natal",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "24",
+            "weatherDesc": [
+              {
+                "value": "Partly cloudy"
+              }
+            ],
+            "humidity": "70",
+            "FeelsLikeC": "26"
+          },
+          {
+            "temp_C": "1",
+            "weatherDesc": [
+              {
+                "value": "x"
+              }
+            ],
+            "humidity": "1"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Natal",
+        "temp_c": "24",
+        "desc": "Partly cloudy",
+        "humidity": "70"
+      }
+    },
+    {
+      "nome": "sem_current_condition",
+      "city": "Sao Paulo",
+      "entrada": {
+        "weather": []
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "current_condition_vazio",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": []
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "current_condition_objeto",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": {
+          "0": {
+            "temp_C": "24",
+            "weatherDesc": [
+              {
+                "value": "Partly cloudy"
+              }
+            ],
+            "humidity": "70",
+            "FeelsLikeC": "26"
+          }
+        }
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "current_condition_texto",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": "abc"
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "item_e_lista",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": [
+          [
+            "24"
+          ]
+        ]
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "sem_temp",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": [
+          {
+            "weatherDesc": [
+              {
+                "value": "Sunny"
+              }
+            ],
+            "humidity": "50"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "sem_humidity",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "30",
+            "weatherDesc": [
+              {
+                "value": "Sunny"
+              }
+            ]
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "sem_weatherDesc",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "30",
+            "humidity": "50"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "weatherDesc_vazio",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "30",
+            "weatherDesc": [],
+            "humidity": "50"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "weatherDesc_texto",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "30",
+            "weatherDesc": "Sunny",
+            "humidity": "50"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "weatherDesc_sem_value",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "30",
+            "weatherDesc": [
+              {
+                "text": "Sunny"
+              }
+            ],
+            "humidity": "50"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "weatherDesc_item_texto",
+      "city": "Sao Paulo",
+      "entrada": {
+        "current_condition": [
+          {
+            "temp_C": "30",
+            "weatherDesc": [
+              "Sunny"
+            ],
+            "humidity": "50"
+          }
+        ]
+      },
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "resposta_lista",
+      "city": "Sao Paulo",
+      "entrada": [
+        {
+          "current_condition": [
+            {
+              "temp_C": "24",
+              "weatherDesc": [
+                {
+                  "value": "Partly cloudy"
+                }
+              ],
+              "humidity": "70",
+              "FeelsLikeC": "26"
+            }
+          ]
+        }
+      ],
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "resposta_texto",
+      "city": "Sao Paulo",
+      "entrada": "Unknown location",
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    },
+    {
+      "nome": "resposta_nula",
+      "city": "Sao Paulo",
+      "entrada": null,
+      "esperado": {
+        "city": "Sao Paulo",
+        "error": "Não foi possível ler o clima agora."
+      }
+    }
+  ]
+}

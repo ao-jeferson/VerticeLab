@@ -3022,6 +3022,7 @@ dependencies = [
  "hkdf",
  "hmac 0.12.1",
  "hyper-util",
+ "indexmap 2.15.0",
  "libc",
  "p256",
  "pbkdf2",

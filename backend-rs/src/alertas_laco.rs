@@ -17,6 +17,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const INTERVALO: Duration = Duration::from_secs(30);
@@ -82,8 +83,37 @@ fn grava_privado(caminho: &Path, texto: &str) -> Result<(), String> {
     std::fs::rename(&tmp, caminho).map_err(|e| e.to_string())
 }
 
+/// Estado que as rotas leem: o Tracker e as condições da última leitura (ALERTS_NOW do Python).
+/// Só existe com o laço do Rust ligado; com o Python avaliando, GET /api/alerts e POST /api/alerts/delete vão ao Python.
+pub struct Compartilhado {
+    pub tracker: Tracker,
+    pub agora: Vec<Value>,
+}
+
+static ESTADO: OnceLock<Mutex<Compartilhado>> = OnceLock::new();
+
+pub fn estado() -> Option<&'static Mutex<Compartilhado>> {
+    ESTADO.get()
+}
+
+/// Trava o estado mesmo se uma rodada anterior entrou em pânico com ele travado.
+pub fn trava(m: &Mutex<Compartilhado>) -> std::sync::MutexGuard<'_, Compartilhado> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Condições de agora no formato de ALERTS_NOW: since vem do Tracker (ou agora, se ainda não tem).
+pub fn visao_agora(tracker: &Tracker, achados: &[crate::alertas_estado::Cond], agora: f64) -> Vec<Value> {
+    achados
+        .iter()
+        .map(|c| {
+            let desde = tracker.since(&c.key).unwrap_or(agora);
+            json!({"key": c.key, "kind": c.kind, "app": c.app, "text": c.text, "since": crate::rotas_host::iso(desde as i64)})
+        })
+        .collect()
+}
+
 /// Tira as inscrições que o navegador cancelou (404/410), como notify._send_push.
-fn apaga_inscricoes(caminho: &Path, mortas: &[String]) -> Result<(), String> {
+pub fn apaga_inscricoes(caminho: &Path, mortas: &[String]) -> Result<(), String> {
     let texto = std::fs::read_to_string(caminho).map_err(|e| e.to_string())?;
     let mut cfg: Value = serde_json::from_str(&texto).map_err(|_| "notifications.json ilegível".to_string())?;
     if let Some(subs) = cfg["push"]["subscriptions"].as_array_mut() {
@@ -100,7 +130,7 @@ pub struct Laco {
     sys: PathBuf,
     traefik_url: String,
     dominio: String,
-    tracker: Tracker,
+    estado: &'static Mutex<Compartilhado>,
     smart_lido_em: f64,
     smart: Vec<Value>,
     smart_checado: f64,
@@ -172,13 +202,18 @@ impl Laco {
             "smart": self.smart,
             "configuracao": configuracao,
         });
-        let (achados, nao_lidos, salvou) = compoe(self.tracker.store(), &entrada, &alertas_backup_lista, agora, fresh)
-            .map_err(|e| e.to_string())?;
-        if fresh && salvou {
-            self.smart_checado = self.smart_lido_em;
-        }
-
-        let enviar = self.tracker.step(&achados, &configuracao, agora, &nao_lidos);
+        // Trava só a parte sem espera: compor, avançar o estado e guardar a visão de agora.
+        let enviar = {
+            let mut estado = trava(self.estado);
+            let (achados, nao_lidos, salvou) = compoe(estado.tracker.store(), &entrada, &alertas_backup_lista, agora, fresh)
+                .map_err(|e| e.to_string())?;
+            if fresh && salvou {
+                self.smart_checado = self.smart_lido_em;
+            }
+            let enviar = estado.tracker.step(&achados, &configuracao, agora, &nao_lidos);
+            estado.agora = visao_agora(&estado.tracker, &achados, agora);
+            enviar
+        };
         if enviar.is_empty() {
             return Ok(());
         }
@@ -197,12 +232,13 @@ impl Laco {
             }
         }
         if !despacho.mortas.is_empty() {
+            let _trava = crate::alertas_api::trava_canais();
             if let Err(e) = apaga_inscricoes(&self.dados.join("notifications.json"), &despacho.mortas) {
                 println!("[alertas] não foi possível tirar inscrições canceladas: {e}");
             }
         }
         if despacho.ok {
-            self.tracker.mark_sent(&enviar, agora);
+            trava(self.estado).tracker.mark_sent(&enviar, agora);
         }
         Ok(())
     }
@@ -212,6 +248,10 @@ impl Laco {
 pub async fn inicia(dados: PathBuf, host_proc: PathBuf, sys: PathBuf, traefik_url: String, dominio: String) -> Result<(), String> {
     let docker = Docker::connect_with_defaults().map_err(|e| e.to_string())?;
     let store = Store::open(&dados.join("history.db")).map_err(|e| e.to_string())?;
+    let compartilhado = Mutex::new(Compartilhado { tracker: Tracker::new(store, agora()), agora: Vec::new() });
+    if ESTADO.set(compartilhado).is_err() {
+        return Err("laço de alertas já iniciado".into());
+    }
     let mut laco = Laco {
         docker,
         cliente: reqwest::Client::new(),
@@ -220,7 +260,7 @@ pub async fn inicia(dados: PathBuf, host_proc: PathBuf, sys: PathBuf, traefik_ur
         sys,
         traefik_url,
         dominio,
-        tracker: Tracker::new(store, agora()),
+        estado: ESTADO.get().expect("estado recém-criado"),
         smart_lido_em: 0.0,
         smart: Vec::new(),
         smart_checado: 0.0,

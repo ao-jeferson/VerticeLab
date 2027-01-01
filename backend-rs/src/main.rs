@@ -11,6 +11,9 @@
 mod access;
 mod boot_id;
 mod setup_status;
+mod setup_escrita;
+mod importacao_chave;
+mod infra_env_escrita;
 mod stacks_ro;
 mod setup_endereco;
 mod setup_access;
@@ -71,6 +74,7 @@ mod auxiliar_host;
 mod notify;
 mod webpush;
 mod calendar_ics;
+mod clima;
 mod feeds;
 mod minecraft;
 mod trello;
@@ -85,9 +89,11 @@ mod vikunja;
 mod estatico;
 mod proxy;
 mod rota_liberada;
+mod corpo_json;
 mod rates;
 mod publish;
 mod historico_atividade;
+mod historico_deploy;
 mod groups;
 mod home_layout;
 mod network_diagram;
@@ -110,6 +116,7 @@ mod host_restos;
 mod host_restos_leitura;
 mod host_conferencias;
 mod host_limpeza;
+mod host_escritas;
 mod host_logs_tamanho;
 mod host_certificados;
 mod host_rede;
@@ -137,6 +144,7 @@ mod host_redes;
 mod app_endereco;
 mod apps_versoes;
 mod apps_diff;
+mod app_protecao_rota;
 mod apps_compose;
 mod apps_opcoes;
 mod versao_detalhe;
@@ -304,6 +312,12 @@ async fn main() {
         .route("/api/setup/public-address", get(setup_public_address_rota))
         .route("/api/setup/access", get(setup_access_rota))
         .route("/api/setup/tunnel", get(setup_tunnel_rota))
+        .route("/api/setup/config", post(setup_escrita::config))
+        .route("/api/setup/domain", post(setup_escrita::dominio))
+        .route(
+            "/api/import/key",
+            get(importacao_chave::status).put(importacao_chave::grava_rota).delete(importacao_chave::remove),
+        )
         .route("/api/servidores", get(komodo_rotas::servidores).post(komodo_escrita::cria_servidor))
         .route("/api/servidores/:ref", axum::routing::delete(komodo_escrita::remove_servidor))
         .route("/api/servidores/containers", get(komodo_rotas::containers))
@@ -322,9 +336,26 @@ async fn main() {
         .route("/api/apps/:nome/address", get(app_address_rota))
         .route("/api/apps/:nome/usage", get(app_usage_rota))
         .route("/api/apps/:nome/diagnosis", get(app_diagnosis_rota))
+        .route("/api/apps/:nome/protection", get(app_protection_rota))
+        .route("/api/apps/:nome/route", get(app_route_rota))
         .route("/.well-known/verticelab", get(alcance_de_boot_rota))
         .route("/api/apps", get(apps_lista_rota))
         .route("/api/host/networks", get(host_networks_rota))
+        .route("/api/host/hostname", axum::routing::any(host_escritas_rota))
+        .route("/api/host/timezone", axum::routing::any(host_escritas_rota))
+        .route("/api/host/updates/check", axum::routing::any(host_escritas_rota))
+        .route("/api/host/updates/install", axum::routing::any(host_escritas_rota))
+        .route("/api/host/updates/automatic", axum::routing::any(host_escritas_rota))
+        .route("/api/host/power", axum::routing::any(host_escritas_rota))
+        .route("/api/host/services/restart", axum::routing::any(host_escritas_rota))
+        .route("/api/host/docker/clean", axum::routing::any(host_escritas_rota))
+        .route("/api/host/cleanup/run", axum::routing::any(host_escritas_rota))
+        .route("/api/host/tuning/apply", axum::routing::any(host_escritas_rota))
+        .route("/api/host/orphans/delete", axum::routing::any(host_escritas_rota))
+        .route("/api/host/unify/apply", axum::routing::any(host_escritas_rota))
+        .route("/api/host/union/plan", axum::routing::any(host_escritas_rota))
+        .route("/api/host/union/mount", axum::routing::any(host_escritas_rota))
+        .route("/api/host/union/unmount", axum::routing::any(host_escritas_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
         .route("/api/files", get(files_list))
@@ -341,6 +372,10 @@ async fn main() {
         .route("/api/alerts/mute", put(alertas_api::silencio))
         .route("/api/notifications/channels/:channel", put(alertas_api::atualiza_canal))
         .route("/api/notifications/test/:channel", post(alertas_api::testa_canal))
+        .route("/api/notifications/push/key", get(alertas_api::chave_push))
+        .route("/api/notifications/push/subscribe", post(alertas_api::inscreve_push))
+        .route("/api/alerts", get(alertas_api::alertas_agora))
+        .route("/api/alerts/delete", post(alertas_api::exclui_alertas))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/auth/me", get(auth_me))
         .route("/api/authelia/plan", get(authelia_plan))
@@ -371,13 +406,17 @@ async fn main() {
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/backups", get(backups_list_view))
+        .route("/api/app-backups/status", get(backup_status_view))
         .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
         .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/credentials", get(credentials_list))
         .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
         .route("/api/env", get(env_list))
+        .route("/api/history", get(deploy_history_rota))
+        .route("/api/env/:key", put(infra_env_escrita::altera))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
+        .route("/api/env/history/:direction", post(infra_env_escrita::move_rota))
         .route("/api/ai/connections", get(ai_connections_list))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
@@ -386,7 +425,7 @@ async fn main() {
         .route("/api/widgets/:id/vikunja", get(widgets_vikunja))
         .route("/api/system/sensors", get(leituras::system_sensors))
         .route("/api/containers/:name/inspect", get(container_inspect))
-        .route("/api/weather", get(leituras::weather))
+        .route("/api/weather", get(clima::weather))
         .route("/api/todos", get(leituras::todos))
         .route("/api/groups", get(leituras::groups))
         .route("/api/home-layout", get(leituras::home_layout))
@@ -414,6 +453,7 @@ async fn main() {
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
+        .layer(middleware::from_fn(rota_liberada::responde_corpo_recusado))
         .layer(middleware::from_fn_with_state(state.clone(), require_session))
         .layer(middleware::from_fn_with_state(state.clone(), rota_liberada::filtra))
         .with_state(state);
@@ -762,6 +802,40 @@ async fn host_storage() -> Response {
     };
     let lista = containers.as_array().cloned().unwrap_or_default();
     Json(json!({"folders": pastas, "unify": unificacao::plano(&lista, &dispositivos)})).into_response()
+}
+
+/// Escritas do host (família 7): hostname, fuso, atualizações, energia, serviços, limpezas, ajustes, pastas órfãs, unificação e uniões.
+async fn host_escritas_rota(State(st): State<AppState>, Extension(user): Extension<SessionUser>, mut req: Request) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    let path = req.uri().path().to_string();
+    let metodo = req.method().as_str().to_string();
+    let corpo = match axum::body::to_bytes(req.into_body(), 10 * 1024).await {
+        Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
+            Ok(j) => j,
+            Err(_) => Value::Null,
+        },
+        Err(_) => Value::Null,
+    };
+    let confere = |senha: &str| {
+        match st.auth.check_credentials(&user.username, senha) {
+            Some(_) => Ok(()),
+            None => Err((StatusCode::FORBIDDEN, "Senha incorreta.".into())),
+        }
+    };
+    let (status, resposta) = host_escritas::atende(
+        &host_escritas::HostReal,
+        &metodo,
+        &path,
+        &corpo,
+        &user.username,
+        confere,
+    ).await;
+    match resposta {
+        Some(j) => (status, Json(j)).into_response(),
+        None => err(status, ""),
+    }
 }
 
 /// GET /api/host/arquivos-orfaos do Python: restos de apps removidos. Sem Docker, 502 (como no Python).
@@ -1254,6 +1328,14 @@ async fn authelia_present() -> Option<bool> {
     }
 }
 
+/// GET /api/history: últimos commits do clone de apps (ver historico_deploy.rs).
+/// Pendente: em produção só o contêiner do Python tem o clone em /tmp/verticelab-gitops.
+async fn deploy_history_rota() -> Response {
+    let repo = clone_apps::caminho();
+    let saida = tokio::task::spawn_blocking(move || historico_deploy::le(&repo)).await.ok().flatten();
+    Json(historico_deploy::monta(saida.as_deref())).into_response()
+}
+
 /// GET /api/apps/{nome}/versions: igual ao Python (ver apps_versoes.rs). Pendente até o _ensure_apps_repo sair do Python.
 async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
     let repo = clone_apps::caminho();
@@ -1262,6 +1344,31 @@ async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>)
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
+}
+
+fn resposta_protecao_rota(r: Result<Value, app_protecao_rota::Erro>) -> Response {
+    match r {
+        Ok(v) => Json(v).into_response(),
+        Err((_, None)) => erro_interno_fastapi(),
+        Err((codigo, Some(mensagem))) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{id}/protection: limite de pedidos, bloqueio por país e risco aos dados. Ver app_protecao_rota.rs.
+async fn app_protection_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let docker = docker::connect().ok();
+    let r = app_protecao_rota::estado_protecao(&clone_apps::caminho(), &nome, &catalog::atual(&st.catalog), docker.as_ref()).await;
+    resposta_protecao_rota(r)
+}
+
+/// GET /api/apps/{id}/route (admin): endereço atual do app no domínio. Ver app_protecao_rota.rs.
+async fn app_route_rota(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    let docker = docker::connect().ok();
+    let r = app_protecao_rota::estado_rota(&clone_apps::caminho(), &nome, &st.cfg.domain, &catalog::atual(&st.catalog), docker.as_ref()).await;
+    resposta_protecao_rota(r)
 }
 
 #[derive(Deserialize)]
@@ -1400,7 +1507,7 @@ async fn app_options_rota(State(st): State<AppState>, Path(nome): Path<String>) 
 
 /// GET /api/apps/{nome}/diagnostico (admin): por que o app parou, pelo fim do log. Só lê o Docker. Ver app_problemas.rs.
 /// Erro não tratado no FastAPI: 500 com corpo de texto puro "Internal Server Error", sem JSON.
-fn erro_interno_fastapi() -> Response {
+pub(crate) fn erro_interno_fastapi() -> Response {
     (
         StatusCode::INTERNAL_SERVER_ERROR,
         [(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8")],
@@ -1828,17 +1935,45 @@ async fn backups_list_view() -> Response {
     Json(backups_list::lista(&dir)).into_response()
 }
 
+/// Igual a GET /api/app-backups/status do Python: job em andamento e fila de espera.
+async fn backup_status_view() -> Response {
+    let caminho = std::path::Path::new(&env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab")).join("app-backups.json");
+    match backup_estado::carrega(&caminho) {
+        Ok(estado) => Json(backup_estado::status(&estado)).into_response(),
+        Err(e) => {
+            eprintln!("[backup] erro ao ler status: {e}");
+            err(StatusCode::INTERNAL_SERVER_ERROR, "Não foi possível ler o status do backup.")
+        }
+    }
+}
+
 /// Igual a GET /api/app-backups/apps/{name}/sizes do Python: tamanho de cada pasta do app, medido no auxiliar.
-/// GET /api/app-backups/apps/{name}: detalhe do app. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
+/// GET /api/app-backups/apps/{name}: detalhe do app com status da fila. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
 async fn backup_detail_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
     let docker = match docker::connect() {
         Ok(d) => d,
         Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
     };
-    match coleta_app::detalhe(&docker, &nome).await {
-        Ok(v) => Json(v).into_response(),
-        Err((codigo, msg)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), msg),
+    let detalhe = match coleta_app::detalhe(&docker, &nome).await {
+        Ok(v) => v,
+        Err((codigo, msg)) => return err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), msg),
+    };
+    // Merge com o status da fila (job e queue)
+    let caminho = std::path::Path::new(&env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab")).join("app-backups.json");
+    let status = match backup_estado::carrega(&caminho) {
+        Ok(estado) => backup_estado::status(&estado),
+        Err(_) => json!({"job": null, "queue": []}),
+    };
+    let mut resultado = detalhe;
+    if let Some(obj) = resultado.as_object_mut() {
+        if let Some(job) = status.get("job") {
+            obj.insert("job".to_string(), job.clone());
+        }
+        if let Some(queue) = status.get("queue") {
+            obj.insert("queue".to_string(), queue.clone());
+        }
     }
+    Json(resultado).into_response()
 }
 
 async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
