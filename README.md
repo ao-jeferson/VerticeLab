@@ -4,7 +4,7 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-**Current version:** [v4.18.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.18.0)
+**Current version:** [v4.19.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
@@ -31,6 +31,16 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.19.0
+
+Current version: [v4.19.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.19.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0).
+
+- **Own context menu:** right-click anywhere in the panel opens the VerticeLab menu, never the operating system's, with options that fit where you clicked — editable field (cut, copy, paste, select all), link (open, new tab, copy address), image (open, copy address, save), selected text (copy), terminal (copy/paste) and page (back, forward, reload, copy address, panel search and appearance). Existing specific menus (Home app, widget) still win. Keyboard friendly, glass follows your theme, discreet animation with `prefers-reduced-motion`, pt-BR/en/es.
+
+Update from Settings > Server and download the new version on the main host (Agamemnon).
+
+![Context menu](docs/img/menu-contexto.png)
 
 ## What's new in 4.18.0
 
