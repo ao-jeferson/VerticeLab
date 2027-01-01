@@ -456,6 +456,10 @@
       "/api/app-backups/apps/{}"
     ],
     [
+      "PUT",
+      "/api/app-backups/settings"
+    ],
+    [
       "GET",
       "/api/apps"
     ],
