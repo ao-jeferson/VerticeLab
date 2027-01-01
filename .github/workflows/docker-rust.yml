@@ -24,19 +24,54 @@ jobs:
       KOMODO_API_URL: http://127.0.0.1:9120
       # Liga a comparação de rota pendente pelo Rust no harness de paridade.
       VERTICELAB_PARIDADE: "1"
+      # Única pasta onde o Rust grava no /dav (escrita de teste, só no CI).
+      VERTICELAB_ESCRITA_PASTA_DE_TESTE: /srv/stacks/paridade-teste/gravavel
     steps:
       - uses: actions/checkout@v4
       - name: Rede externa do Traefik (o compose a declara como externa)
         run: docker network create proxy || true
+      - name: Grava no infra/.env de teste as chaves do Komodo falso (só CI, arquivo ignorado pelo Git)
+        # Os dois lados leem infra/.env pelo VERTICELAB_HOST_INFRA; as chaves são de teste, sem valor real.
+        run: |
+          printf 'KOMODO_API_KEY=chave-ci\nKOMODO_API_SECRET=segredo-ci\n' > infra/.env
+      - name: Repositório de apps de teste (Git local, só para a paridade)
+        run: |
+          set -eu
+          d="${{ runner.temp }}/ci-apps"
+          rm -rf "$d" "$d.git"
+          mkdir -p "$d/App/meuapp"
+          cd "$d"
+          git init -q -b main
+          git config user.name ci && git config user.email ci@example.invalid
+          printf '%s\n' 'services:' '  meuapp:' '    image: nginx:alpine' '    labels:' '      - traefik.enable=true' > App/meuapp/docker-compose.yml
+          git add -A && git commit -q -m "apps de teste"
+          # Segunda versão: o /diff precisa de um commit anterior para o caso feliz.
+          printf '%s\n' '    environment:' '      - TZ=UTC' >> App/meuapp/docker-compose.yml
+          git commit -qam "segunda versão de teste"
+          git clone -q --bare "$d" "$d.git"
+          echo "VERTICELAB_CI_APPS=$d.git" >> "$GITHUB_ENV"
+          echo "VERTICELAB_CI_CLONE=$d" >> "$GITHUB_ENV"
+      - name: Compose sem profile já inclui o backend Rust
+        run: |
+          # O perfil Rust é o padrão: um `up` sem --profile precisa listar verticelab-rust e o Python.
+          servicos=$(VERTICELAB_PG_PASSWORD=ci docker compose -f infra/docker-compose.yml config --services)
+          echo "$servicos"
+          echo "$servicos" | grep -qx verticelab-rust
+          echo "$servicos" | grep -qx verticelab-ui
       - name: Sobe Postgres, painel Python e backend Rust
-        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-ntfy-falso verticelab-mqtt-falso
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-komodo-core verticelab-ntfy-falso verticelab-mqtt-falso
       - name: Espera o Rust responder
         run: |
           for i in $(seq 1 90); do
             if curl -fs http://127.0.0.1:8100/api/health >/dev/null 2>&1; then exit 0; fi
             sleep 2
           done
-          echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml --profile rust logs --tail 200; exit 1
+          echo "Rust não respondeu em 180 s"; docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust logs --tail 200; exit 1
+      - name: Testes de integração da listagem de Arquivos (auxiliar real)
+        env:
+          VERTICELAB_EXIGIR_DOCKER: "1"
+        run: |
+          cd backend-rs && cargo test arquivos_leitura -- --ignored --nocapture
       - name: Health do Rust
         run: |
           curl -fs http://127.0.0.1:8100/api/health | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["backend"]=="rust", d; print("health ok:", d["backend"])'
@@ -110,9 +145,28 @@ jobs:
           # 7. Mesma sessão do administrador vale direto no Python (8000)
           c=$(codigo -b /tmp/admin.jar http://127.0.0.1:8000/api/auth/me)
           echo "me admin direto no Python: $c"; test "$c" = "200"
+      - name: Cria backups de teste na pasta compartilhada (lista de backups)
+        run: |
+          # Tamanhos e datas fixos: o harness compara a lista inteira entre Python e Rust.
+          docker exec verticelab-ui sh -c '
+            set -eu
+            mkdir -p /var/lib/verticelab/backups
+            head -c 1000 /dev/zero > /var/lib/verticelab/backups/verticelab-2026-12-01.tar.gz
+            head -c 2500 /dev/zero > /var/lib/verticelab/backups/verticelab-2026-12-30.tar.gz
+            touch -d "2026-12-01 10:00:00 UTC" /var/lib/verticelab/backups/verticelab-2026-12-01.tar.gz
+            touch -d "2026-12-30 18:30:00 UTC" /var/lib/verticelab/backups/verticelab-2026-12-30.tar.gz
+            ls -l /var/lib/verticelab/backups
+          '
+          # App de teste: um projeto do Compose com uma pasta de tamanho fixo (tamanho do sizes e do detail).
+          sudo install -d /opt/vl-teste
+          sudo sh -c 'head -c 3000 /dev/zero > /opt/vl-teste/dados.bin && head -c 9000 /dev/zero > /opt/vl-teste/midia.bin'
+          docker pull busybox >/dev/null
+          docker run -d --name vl-teste-web --restart no \
+            --label com.docker.compose.project=vl-teste --label com.docker.compose.service=web \
+            -v /opt/vl-teste:/dados busybox sleep 1800
       - name: Semeia histórico falso do infra (env-history) no volume de dados
         run: |
-          docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml --profile rust exec -T verticelab-ui sh -c '
+          docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust exec -T verticelab-ui sh -c '
             d=/var/lib/verticelab/env-history
             mkdir -p "$d"
             printf "TESTE_PUBLICO=antes\nTESTE_SECRET=segredo-falso-ci-r7-nao-usar\nSO_ANTES=1\n" > "$d/civersao1.env"
@@ -144,8 +198,27 @@ jobs:
           VERTICELAB_PARIDADE_USUARIO_COMUM: comum
           VERTICELAB_PARIDADE_SENHA_COMUM: senha-ci-comum-12345
         run: |
+          # Pasta de teste de Arquivos dentro da raiz liberada por padrão (/srv/stacks), só no CI.
+          sudo mkdir -p /srv/stacks/paridade-teste/app
+          printf 'services: {}\n' | sudo tee /srv/stacks/paridade-teste/app/compose.yml >/dev/null
+          printf 'SEGREDO=1\n' | sudo tee /srv/stacks/paridade-teste/app/.env >/dev/null
+          sudo ln -sfn /etc /srv/stacks/paridade-teste/link-fora
+          sudo mkdir -p /srv/stacks/paridade-teste/gravavel
+          printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-a.txt >/dev/null
+          printf 'mesmo conteudo\n' | sudo tee /srv/stacks/paridade-teste/dup-b.txt >/dev/null
+          set +e
           python3 scripts/paridade-http.py \
-            --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100
+            --python http://127.0.0.1:8000 --rust http://127.0.0.1:8100 2>&1 | tee /tmp/paridade.log
+          codigo=${PIPESTATUS[0]}
+          # Anotação do CI com cada divergência, para ler sem abrir o log inteiro.
+          grep '^FALHA' /tmp/paridade.log | while IFS= read -r linha; do
+            echo "::error title=Paridade HTTP::$linha"
+          done
+          grep '^obs ' /tmp/paridade.log | while IFS= read -r linha; do
+            echo "::warning title=Paridade HTTP::$linha"
+          done
+          set -e
+          test "$codigo" = "0"
           # Swagger protegido: sem sessão fecha, com sessão de admin abre.
           codigo=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8100/api/docs)
           echo "GET /api/docs sem sessão: $codigo"; test "$codigo" = "401"
@@ -167,7 +240,7 @@ jobs:
         run: python3 scripts/teste_volta_atualizador.py
       - name: Logs em caso de falha
         if: failure()
-        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml --profile rust logs --tail 300
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust logs --tail 300
       - name: Derruba o compose
         if: always()
-        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml --profile rust down -v
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust down -v

@@ -224,10 +224,11 @@ services:
       - "traefik.http.routers.vertice-endereco.service=vertice"
       - "traefik.http.services.vertice.loadbalancer.server.port=8000"
 
-  # Backend Rust na frente (passo 4 do plano). Só sobe com --profile rust; o padrão continua o Python.
+  # Backend Rust na frente (passo 4 do plano). Sobe por padrão, sem profile. Porta 8100, não a 8000:
+  # o painel segue em 8000 até a prova de atualização e volta automática (CLAUDE.md, [R12]).
   # Atende o que já portou e repassa o resto ao verticelab-ui (que segue existindo por trás).
+  # Python continua disponível como upstream e na porta 8000; sai de cena só na limpeza.
   verticelab-rust:
-    profiles: ["rust"]
     build:
       context: ..
       dockerfile: Dockerfile.rust
@@ -267,6 +268,8 @@ services:
       # [R7] Leitura do infra/.env (GET /api/env), decisão do dono em 2026-12-31:
       # o Rust lê o infra somente leitura; segredo nunca sai na resposta nem em log.
       VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
+      # Só CI: única pasta onde o Rust grava no /dav. Vazio = escrita segue no Python.
+      VERTICELAB_ESCRITA_PASTA_DE_TESTE: ${VERTICELAB_ESCRITA_PASTA_DE_TESTE:-}
       # Terminal de hosts da tailnet: estado lido da LocalAPI do Tailscale do host.
       VERTICELAB_TAILSCALE_SOCKET: /var/run/tailscale/tailscaled.sock
     volumes:
@@ -278,6 +281,10 @@ services:
       # sem o socket, /api/containers e /api/disks/smart voltam vazios com erro.
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /proc:/host/proc:ro
+      # Só leitura, autorizada pelo Jeferson (2026-12-31): configuração de stacks, como no Python.
+      - /srv/stacks:/srv/stacks:ro
+      # infra/ no mesmo caminho do host, só leitura (Jeferson, 2026-12-31).
+      - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}:ro
       # infra/ no mesmo caminho do host. Escrita liberada só para o infra/.env das credenciais
       # (PUT/DELETE de /api/credentials, autorizado pelo Jeferson em 2026-12-31).
       - ${VERTICELAB_HOST_INFRA}:${VERTICELAB_HOST_INFRA}

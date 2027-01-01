@@ -1,0 +1,29 @@
+{
+  "casos": [
+    {
+      "nome": "recusa de token por último",
+      "logs": "starting tunnel\nUnauthorized: token is not valid eyJ0ZXN0ZSI6InRva2VuLWNpLWZhbHNvIn0\n",
+      "resultado": "rejected"
+    },
+    {
+      "nome": "falha de rede depois de recusa",
+      "logs": "Unauthorized\nedge discovery: error dialing\n",
+      "resultado": "network"
+    },
+    {
+      "nome": "só rede",
+      "logs": "Could not lookup srv record\nfailed to dial 1.2.3.4\n",
+      "resultado": "network"
+    },
+    {
+      "nome": "sem motivo conhecido",
+      "logs": "Registered tunnel connection\n",
+      "resultado": "connecting"
+    },
+    {
+      "nome": "sem log",
+      "logs": "",
+      "resultado": "connecting"
+    }
+  ]
+}

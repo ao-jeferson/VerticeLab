@@ -1,0 +1,255 @@
+{
+  "reach": [
+    {
+      "titulo": "boot certo no caminho de prova",
+      "entrada": {
+        "status": 200,
+        "location": null,
+        "cf_mitigated": false,
+        "corpo": {
+          "boot_id": "boot-teste"
+        },
+        "corpo_invalido": false
+      },
+      "resultado": "here"
+    },
+    {
+      "titulo": "200 com outro boot (outro servidor)",
+      "entrada": {
+        "status": 200,
+        "location": null,
+        "cf_mitigated": false,
+        "corpo": {
+          "boot_id": "outro"
+        },
+        "corpo_invalido": false
+      },
+      "resultado": "other"
+    },
+    {
+      "titulo": "200 com corpo que não é JSON",
+      "entrada": {
+        "status": 200,
+        "location": null,
+        "cf_mitigated": false,
+        "corpo": null,
+        "corpo_invalido": true
+      },
+      "resultado": "other"
+    },
+    {
+      "titulo": "200 com JSON que não é objeto",
+      "entrada": {
+        "status": 200,
+        "location": null,
+        "cf_mitigated": false,
+        "corpo": [
+          "x"
+        ],
+        "corpo_invalido": false
+      },
+      "resultado": "other"
+    },
+    {
+      "titulo": "login da Cloudflare antes do app",
+      "entrada": {
+        "status": 302,
+        "location": "https://equipe.cloudflareaccess.com/login",
+        "cf_mitigated": false,
+        "corpo": null,
+        "corpo_invalido": false
+      },
+      "resultado": "unknown"
+    },
+    {
+      "titulo": "redirecionamento para outro site",
+      "entrada": {
+        "status": 302,
+        "location": "https://outro.exemplo.com/",
+        "cf_mitigated": false,
+        "corpo": null,
+        "corpo_invalido": false
+      },
+      "resultado": "other"
+    },
+    {
+      "titulo": "bloqueio do Cloudflare (cf-mitigated)",
+      "entrada": {
+        "status": 200,
+        "location": null,
+        "cf_mitigated": true,
+        "corpo": null,
+        "corpo_invalido": true
+      },
+      "resultado": "unknown"
+    },
+    {
+      "titulo": "403 do outro lado",
+      "entrada": {
+        "status": 403,
+        "location": null,
+        "cf_mitigated": false,
+        "corpo": null,
+        "corpo_invalido": false
+      },
+      "resultado": "unknown"
+    },
+    {
+      "titulo": "429 do outro lado",
+      "entrada": {
+        "status": 429,
+        "location": null,
+        "cf_mitigated": false,
+        "corpo": null,
+        "corpo_invalido": false
+      },
+      "resultado": "unknown"
+    },
+    {
+      "titulo": "502 do proxy",
+      "entrada": {
+        "status": 502,
+        "location": null,
+        "cf_mitigated": false,
+        "corpo": null,
+        "corpo_invalido": false
+      },
+      "resultado": "offline"
+    },
+    {
+      "titulo": "503 do proxy",
+      "entrada": {
+        "status": 503,
+        "location": null,
+        "cf_mitigated": false,
+        "corpo": null,
+        "corpo_invalido": false
+      },
+      "resultado": "offline"
+    },
+    {
+      "titulo": "404 de outro servidor",
+      "entrada": {
+        "status": 404,
+        "location": null,
+        "cf_mitigated": false,
+        "corpo": null,
+        "corpo_invalido": false
+      },
+      "resultado": "other"
+    },
+    {
+      "titulo": "tempo esgotado",
+      "entrada": {
+        "erro": "TimeoutException"
+      },
+      "resultado": "unknown"
+    },
+    {
+      "titulo": "erro de conexão ou certificado",
+      "entrada": {
+        "erro": "ConnectError"
+      },
+      "resultado": "offline"
+    }
+  ],
+  "container": [
+    {
+      "titulo": "container não encontrado",
+      "attrs": null,
+      "resultado": "O container do app não foi encontrado."
+    },
+    {
+      "titulo": "parado",
+      "attrs": {
+        "State": {
+          "Status": "exited"
+        },
+        "NetworkSettings": {
+          "Networks": {
+            "proxy": {}
+          }
+        }
+      },
+      "resultado": "O container do app não está no ar. Veja os logs dele em Apps."
+    },
+    {
+      "titulo": "ainda iniciando",
+      "attrs": {
+        "State": {
+          "Status": "running",
+          "Health": {
+            "Status": "starting"
+          }
+        },
+        "NetworkSettings": {
+          "Networks": {
+            "proxy": {}
+          }
+        }
+      },
+      "resultado": "O app ainda está iniciando."
+    },
+    {
+      "titulo": "com falha de saúde",
+      "attrs": {
+        "State": {
+          "Status": "running",
+          "Health": {
+            "Status": "unhealthy"
+          }
+        },
+        "NetworkSettings": {
+          "Networks": {
+            "proxy": {}
+          }
+        }
+      },
+      "resultado": "O app está no ar, mas acusa falha. Veja os logs dele em Apps."
+    },
+    {
+      "titulo": "fora da rede proxy",
+      "attrs": {
+        "State": {
+          "Status": "running"
+        },
+        "NetworkSettings": {
+          "Networks": {
+            "interna": {}
+          }
+        }
+      },
+      "resultado": "O container do app não está na rede proxy, por onde o Traefik chega até ele."
+    },
+    {
+      "titulo": "no ar e na rede proxy",
+      "attrs": {
+        "State": {
+          "Status": "running",
+          "Health": {
+            "Status": "healthy"
+          }
+        },
+        "NetworkSettings": {
+          "Networks": {
+            "proxy": {}
+          }
+        }
+      },
+      "resultado": ""
+    }
+  ],
+  "ajuda": [
+    {
+      "host": "app.exemplo.com",
+      "direto": true,
+      "resultado": "Aponte o DNS de app.exemplo.com para o IP deste servidor, com as portas 80 e 443 liberadas."
+    },
+    {
+      "host": "app.exemplo.com",
+      "direto": false,
+      "resultado": "Na Cloudflare, abra o túnel deste servidor e inclua o endereço público app.exemplo.com, com o serviço http://verticelab-traefik:80. Se já existir um registro de DNS com esse nome, confira antes se outro servidor o usa."
+    }
+  ],
+  "boot_id": "boot-teste"
+}

@@ -59,6 +59,13 @@ class RotasLiberadasTest(unittest.TestCase):
         cls.sonda = {(m.upper(), normaliza(p)) for m, p in dados["sonda"]}
         cls.contrato = do_contrato()
         cls.rust = do_rust()
+        # PROPFIND, HEAD, OPTIONS, PUT, DELETE e MKCOL do /dav não entram no OpenAPI (o FastAPI só lista os métodos padrão).
+        # A paridade deles é provada direto no harness; aqui só saem do conjunto que o contrato precisa cobrir.
+        cls.pendentes_fora_do_contrato = {
+            (m, p) for m, p in cls.pendentes
+            if m in ("PROPFIND", "HEAD", "OPTIONS", "PUT", "DELETE", "MKCOL") and p.startswith("/dav/")
+        }
+        cls.pendentes = cls.pendentes - cls.pendentes_fora_do_contrato
 
     def test_toda_rota_do_rust_no_contrato_esta_classificada(self):
         declaradas = self.rust & self.contrato
@@ -69,7 +76,11 @@ class RotasLiberadasTest(unittest.TestCase):
         )
 
     def test_liberada_e_declarada_pelo_rust(self):
-        fantasmas = self.liberadas - self.rust
+        # PUT, DELETE e MKCOL do /dav são declarados com axum::routing::any, que este leitor não enxerga.
+        # A presença deles no Rust é provada por rota_liberada::dav_portao e pelo harness de paridade.
+        escritas_dav = {("PUT", "/dav/{}"), ("PUT", "/dav/{}/{}"), ("DELETE", "/dav/{}"), ("DELETE", "/dav/{}/{}"),
+                        ("MKCOL", "/dav/{}"), ("MKCOL", "/dav/{}/{}")}
+        fantasmas = self.liberadas - self.rust - escritas_dav
         self.assertEqual(sorted(fantasmas), [], "Liberadas que o Rust não declara")
 
     def test_pendente_e_so_do_contrato(self):

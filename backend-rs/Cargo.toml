@@ -4,6 +4,7 @@ version = "4.1.0"
 edition = "2021"
 
 [dependencies]
+libc = "0.2"
 regex = "1"
 axum = { version = "0.7", features = ["ws"] }
 tokio = { version = "1", features = ["full"] }
@@ -16,8 +17,10 @@ base64 = "0.22"
 rand = "0.8"
 subtle = "2"
 sha2 = "0.10"
+pbkdf2 = "0.12"
 chrono-tz = "0.10"
 url = "2"
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tokio-tungstenite = "0.24"
@@ -28,6 +31,8 @@ aes-gcm = "0.10"
 hkdf = "0.12"
 rumqttc = "0.24"
 rusqlite = { version = "0.32", features = ["bundled"] }
+x509-parser = { version = "0.16", default-features = false }
+serde_yaml_ng = "0.10"
 hmac = "0.12"
 sha1 = "0.10"
 portable-pty = "0.8"

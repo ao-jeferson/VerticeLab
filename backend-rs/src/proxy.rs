@@ -34,7 +34,17 @@ const HOP_BY_HOP: [&str; 8] = [
 pub struct Upstream {
     base: String,
     client: reqwest::Client,
+    /// Cliente sem normalização de URL: o `reqwest` resolve `..` e `%2e%2e` ao montar a URL,
+    /// e o Python recebia `/etc` no lugar de `/dav/x/../../etc`.
+    cru: HyperCliente,
+    /// Com `VERTICELAB_SEM_PROXY=1`, nada é repassado ao Python: rota não portada responde 404.
+    desligado: bool,
 }
+
+type HyperCliente = hyper_util::client::legacy::Client<
+    hyper_util::client::legacy::connect::HttpConnector,
+    Body,
+>;
 
 impl Upstream {
     pub fn new(base: &str) -> Self {
@@ -43,7 +53,12 @@ impl Upstream {
             .timeout(Duration::from_secs(120))
             .build()
             .expect("cliente HTTP do repasse");
-        Self { base: base.trim_end_matches('/').to_string(), client }
+        let cru = hyper_util::client::legacy::Client::builder(hyper_util::rt::TokioExecutor::new())
+            .build_http();
+        let desligado = std::env::var("VERTICELAB_SEM_PROXY")
+            .map(|v| matches!(v.trim(), "1" | "true" | "sim"))
+            .unwrap_or(false);
+        Self { base: base.trim_end_matches('/').to_string(), client, cru, desligado }
     }
 
     /// GET de um JSON do Python, com prazo curto. Qualquer falha vira None.
@@ -102,28 +117,58 @@ pub fn response_headers(upstream: &HeaderMap) -> HeaderMap {
 }
 
 /// Repassa uma requisição HTTP e devolve a resposta do backend, em fluxo (sem juntar tudo na memória).
+/// Prazo total do repasse, como o `timeout` do `reqwest` que existia antes: cobre o envio,
+/// os cabeçalhos e o corpo da resposta inteira.
+const PRAZO_DO_REPASSE: Duration = Duration::from_secs(120);
+
 pub async fn forward(upstream: &Upstream, req: Request<Body>) -> Response<Body> {
+    forward_com_prazo(upstream, req, PRAZO_DO_REPASSE).await
+}
+
+async fn forward_com_prazo(upstream: &Upstream, req: Request<Body>, prazo: Duration) -> Response<Body> {
+    if upstream.desligado {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     let (parts, body) = req.into_parts();
     let url = target_url(&upstream.base, &parts.uri);
-    let stream = body.into_data_stream();
-    let result = upstream
-        .client
-        .request(parts.method.clone(), url)
-        .headers(request_headers(&parts.headers))
-        .body(reqwest::Body::wrap_stream(stream))
-        .send()
-        .await;
-    match result {
-        Ok(resp) => {
-            let status = resp.status();
-            let headers = response_headers(resp.headers());
-            let mut out = Response::new(Body::from_stream(resp.bytes_stream()));
-            *out.status_mut() = status;
-            *out.headers_mut() = headers;
+    let Ok(uri) = url.parse::<Uri>() else {
+        return (StatusCode::BAD_REQUEST, "Caminho inválido.").into_response();
+    };
+    let limite = tokio::time::Instant::now() + prazo;
+    let mut pedido = Request::new(body);
+    *pedido.method_mut() = parts.method.clone();
+    *pedido.uri_mut() = uri;
+    *pedido.headers_mut() = request_headers(&parts.headers);
+    match tokio::time::timeout_at(limite, upstream.cru.request(pedido)).await {
+        Ok(Ok(resp)) => {
+            let (partes, corpo) = resp.into_parts();
+            let mut out = Response::new(limita_ate(Body::new(corpo), limite));
+            *out.status_mut() = partes.status;
+            *out.headers_mut() = response_headers(&partes.headers);
             out
         }
-        Err(_) => (StatusCode::BAD_GATEWAY, "O backend não respondeu.").into_response(),
+        _ => (StatusCode::BAD_GATEWAY, "O backend não respondeu.").into_response(),
     }
+}
+
+/// Corta o corpo da resposta quando o prazo total acaba, mesmo no meio do fluxo.
+fn limita_ate(corpo: Body, limite: tokio::time::Instant) -> Body {
+    let fluxo = Box::pin(corpo.into_data_stream());
+    let estado = (fluxo, false);
+    Body::from_stream(futures_util::stream::unfold(estado, move |(mut fluxo, parou)| async move {
+        if parou {
+            return None;
+        }
+        match tokio::time::timeout_at(limite, fluxo.next()).await {
+            Ok(Some(Ok(pedaco))) => Some((Ok::<_, std::io::Error>(pedaco), (fluxo, false))),
+            Ok(Some(Err(erro))) => Some((Err(std::io::Error::other(erro)), (fluxo, true))),
+            Ok(None) => None,
+            Err(_) => Some((
+                Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "prazo do repasse")),
+                (fluxo, true),
+            )),
+        }
+    }))
 }
 
 fn to_tungstenite(msg: AxMessage) -> TgMessage {
@@ -161,6 +206,9 @@ pub async fn ws_forward(
     path_and_query: &str,
     headers: &HeaderMap,
 ) -> Response<Body> {
+    if upstream.desligado {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     let ws_base = if let Some(rest) = upstream.base.strip_prefix("https://") {
         format!("wss://{rest}")
     } else if let Some(rest) = upstream.base.strip_prefix("http://") {
@@ -280,6 +328,147 @@ mod tests {
         assert_eq!(out.get(header::HOST).unwrap(), "evil.example");
         assert!(out.get(header::CONNECTION).is_none());
         assert_eq!(out.get(header::COOKIE).unwrap(), "s=abc");
+    }
+
+    /// Socket cru: manda a linha de requisição exata e devolve o corpo da resposta.
+    async fn cru(addr: &str, linha: &str) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut s = tokio::net::TcpStream::connect(addr.trim_start_matches("http://")).await.unwrap();
+        s.write_all(format!("{linha}\r\nHost: t\r\nConnection: close\r\n\r\n").as_bytes()).await.unwrap();
+        let mut bruto = Vec::new();
+        s.read_to_end(&mut bruto).await.unwrap();
+        String::from_utf8_lossy(&bruto).into_owned()
+    }
+
+    #[tokio::test]
+    async fn caminho_com_voltar_chega_ao_backend_cru() {
+        let upstream = spawn(Router::new().fallback(any(echo_http))).await;
+        let up = Upstream::new(&upstream);
+        let front = spawn(Router::new().fallback(any(move |req: Request<Body>| {
+            let up = up.clone();
+            async move { forward(&up, req).await }
+        })))
+        .await;
+        for (enviado, esperado) in [
+            ("/dav/paridade-fotos/../../etc", "/dav/paridade-fotos/../../etc"),
+            ("/dav/paridade-fotos/%2e%2e/%2e%2e/etc", "/dav/paridade-fotos/%2e%2e/%2e%2e/etc"),
+            ("/dav/x/..", "/dav/x/.."),
+        ] {
+            let resp = cru(&front, &format!("GET {enviado} HTTP/1.1")).await;
+            let corpo = resp.split("\r\n\r\n").nth(1).unwrap_or("");
+            let v: Value = serde_json::from_str(corpo).unwrap();
+            assert_eq!(v["path"], esperado, "{enviado}");
+        }
+    }
+
+    #[tokio::test]
+    async fn repasse_nao_segue_redirecionamento() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        let hits = Arc::new(AtomicUsize::new(0));
+        let h = hits.clone();
+        let base = spawn(Router::new().route(
+            "/r",
+            any(move || {
+                let h = h.clone();
+                async move {
+                    h.fetch_add(1, Ordering::SeqCst);
+                    (StatusCode::FOUND, [(header::LOCATION, "/destino")], "")
+                }
+            }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let req = Request::builder().uri("/r").body(Body::empty()).unwrap();
+        let resp = forward(&up, req).await;
+        assert_eq!(resp.status(), StatusCode::FOUND);
+        assert_eq!(resp.headers().get(header::LOCATION).unwrap(), "/destino");
+        assert_eq!(hits.load(Ordering::SeqCst), 1, "não pode seguir o redirecionamento");
+    }
+
+    #[tokio::test]
+    async fn repasse_mantem_cabecalhos_repetidos() {
+        let base = spawn(Router::new().route(
+            "/c",
+            any(|| async {
+                let mut r = Response::new(Body::empty());
+                r.headers_mut().append(header::SET_COOKIE, HeaderValue::from_static("a=1; HttpOnly"));
+                r.headers_mut().append(header::SET_COOKIE, HeaderValue::from_static("b=2; HttpOnly"));
+                r
+            }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let resp = forward(&up, Request::builder().uri("/c").body(Body::empty()).unwrap()).await;
+        let cookies: Vec<_> = resp.headers().get_all(header::SET_COOKIE).iter().collect();
+        assert_eq!(cookies.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn prazo_total_corta_corpo_lento() {
+        let base = spawn(Router::new().route(
+            "/lento",
+            any(|| async {
+                let partes = futures_util::stream::unfold(0u32, |n| async move {
+                    if n >= 50 {
+                        return None;
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    Some((Ok::<_, std::io::Error>(axum::body::Bytes::from("x")), n + 1))
+                });
+                Response::new(Body::from_stream(partes))
+            }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let req = Request::builder().uri("/lento").body(Body::empty()).unwrap();
+        let resp = forward_com_prazo(&up, req, Duration::from_millis(500)).await;
+        assert_eq!(resp.status(), StatusCode::OK);
+        let r = axum::body::to_bytes(resp.into_body(), usize::MAX).await;
+        assert!(r.is_err(), "o corpo lento tem de ser cortado pelo prazo total");
+    }
+
+    #[tokio::test]
+    async fn repasse_envia_upload_grande_em_fluxo() {
+        let base = spawn(Router::new().route(
+            "/eco",
+            any(|req: Request<Body>| async move { Response::new(req.into_body()) }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let corpo = vec![7u8; 3 * 1024 * 1024];
+        let req = Request::builder().method("POST").uri("/eco").body(Body::from(corpo.clone())).unwrap();
+        let resp = forward(&up, req).await;
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        assert_eq!(bytes.len(), corpo.len());
+        assert!(bytes.iter().all(|b| *b == 7));
+    }
+
+    #[tokio::test]
+    async fn repasse_devolve_resposta_em_pedacos() {
+        use futures_util::stream;
+        let base = spawn(Router::new().route(
+            "/s",
+            any(|| async {
+                let partes = stream::iter(vec![
+                    Ok::<_, std::io::Error>(axum::body::Bytes::from("data: um\n\n")),
+                    Ok(axum::body::Bytes::from("data: dois\n\n")),
+                ]);
+                Response::new(Body::from_stream(partes))
+            }),
+        ))
+        .await;
+        let up = Upstream::new(&base);
+        let resp = forward(&up, Request::builder().uri("/s").body(Body::empty()).unwrap()).await;
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        assert_eq!(&bytes[..], b"data: um\n\ndata: dois\n\n");
+    }
+
+    #[tokio::test]
+    async fn python_fora_do_ar_vira_502() {
+        let up = Upstream::new("http://127.0.0.1:1");
+        let resp = forward(&up, Request::builder().uri("/api/x").body(Body::empty()).unwrap()).await;
+        assert_eq!(resp.status(), StatusCode::BAD_GATEWAY);
     }
 
     #[tokio::test]

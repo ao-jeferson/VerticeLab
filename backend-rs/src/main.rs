@@ -9,6 +9,27 @@
 //! o FastAPI (o login é o mesmo).
 
 mod access;
+mod boot_id;
+mod setup_status;
+mod stacks_ro;
+mod setup_endereco;
+mod setup_access;
+mod host_net;
+mod app_folders;
+mod backups_list;
+mod backup_sizes;
+mod backup_espaco;
+mod restauracao_casa;
+mod backup_estado;
+mod dados_fora_do_volume;
+mod kopia_lista;
+mod kopia_exec;
+mod imagem_em_uso;
+mod disco_do_backup;
+mod versao_do_app;
+mod clone_apps;
+mod detalhe_app;
+mod coleta_app;
 mod ai;
 mod auth;
 mod authelia;
@@ -17,10 +38,14 @@ mod auth_r11;
 #[cfg(test)]
 #[path = "testes/auth_r11_rotas.rs"]
 mod auth_r11_rotas;
+#[cfg(test)]
+#[path = "testes/auth_sessao.rs"]
+mod auth_sessao;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
 mod docker;
+mod files_rules;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
 mod networks;
 mod credenciais;
@@ -40,6 +65,8 @@ mod alertas_envio;
 mod alertas_laco;
 mod rotas_host;
 mod discos_host;
+mod arquivos_leitura;
+mod compartilhamentos;
 mod auxiliar_host;
 mod notify;
 mod webpush;
@@ -70,6 +97,55 @@ mod shortcuts;
 mod alertas_api;
 mod resumo_semanal;
 mod system;
+mod host_servicos;
+mod komodo_cliente;
+mod komodo_escrita;
+mod komodo_servidores;
+mod komodo_visao;
+mod komodo_rotas;
+mod host_storage;
+mod host_orfas;
+mod host_tuning;
+mod host_restos;
+mod host_restos_leitura;
+mod host_conferencias;
+mod host_limpeza;
+mod host_logs_tamanho;
+mod host_certificados;
+mod host_rede;
+mod cloudflare_status;
+mod cloudflare_plano;
+mod komodo_deploy;
+mod setup_config_leitura;
+mod dns_status;
+mod commits_app;
+mod dados_risco;
+mod recursos_app;
+mod version_notes;
+mod app_options;
+mod app_problemas;
+mod app_diagnostico;
+mod app_diagnostico_leitura;
+mod app_diagnostico_sonda;
+mod app_uso;
+mod app_diagnosis_completo;
+mod app_alcance;
+mod app_endereco_rota;
+mod app_update_visao;
+mod apps_lista;
+mod host_redes;
+mod app_endereco;
+mod apps_versoes;
+mod apps_diff;
+mod apps_compose;
+mod apps_opcoes;
+mod versao_detalhe;
+mod tunel_motivo;
+mod tunel_estado;
+mod disco_pastas;
+mod unificacao;
+use host_servicos as rotas_host_servicos;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 mod leituras;
 mod metricas;
 mod sensores;
@@ -89,6 +165,7 @@ use axum::{
     Json, Router,
 };
 use catalog::Catalog;
+const CATALOGO_URL: &str = "https://raw.githubusercontent.com/ao-jeferson/verticelab-catalogo/main/catalogo.json";
 use futures_util::{stream::unfold, Stream};
 use publish::{GitConfig, GitOutcome, KomodoConfig, PublishRequest};
 use serde::Deserialize;
@@ -103,7 +180,7 @@ struct AppState {
     sampler: Arc<Mutex<system::Sampler>>,
     amostrador: Arc<std::sync::Mutex<metricas::Amostrador>>,
     auth: Arc<Auth>,
-    catalog: Arc<Catalog>,
+    catalog: catalog::CatalogoVivo,
     http: reqwest::Client,
     cfg: Arc<Config>,
     tailscale_terminal: Arc<tailscale_terminal::TerminalState>,
@@ -177,7 +254,11 @@ async fn main() {
     if let Err(e) = auth.ensure_store() {
         eprintln!("aviso: não foi possível criar o usuário padrão: {e}");
     }
-    let catalog = Catalog::load(&PathBuf::from(env_or("CATALOG_FILE", "data/catalogo.json")));
+    // CATALOG_FILE, se definido, manda (testes e CI). Sem ele: a cópia guardada, e a do painel se ela não servir.
+    let catalog = match std::env::var("CATALOG_FILE") {
+        Ok(caminho) => Catalog::load(&PathBuf::from(caminho)),
+        Err(_) => Catalog::load_com_copia(&catalog::caminho_guardado(), &PathBuf::from("data/catalogo.json")),
+    };
     let state = AppState {
         widgets: Arc::new(home_widgets::Store::new(PathBuf::from(data_dir.clone()).join("home-widgets.json"))),
         upstream: proxy::Upstream::new(&env_or("VERTICELAB_PY_UPSTREAM", "http://127.0.0.1:8000")),
@@ -187,13 +268,14 @@ async fn main() {
             PathBuf::from("/sys"),
         ))),
         auth,
-        catalog: Arc::new(catalog),
+        catalog: Arc::new(std::sync::RwLock::new(Arc::new(catalog))),
         http: reqwest::Client::new(),
         cfg: Arc::new(config_from_env()),
         tailscale_terminal: Arc::new(tailscale_terminal::TerminalState::new(PathBuf::from(data_dir.clone()))),
     };
 
     metricas::inicia(state.amostrador.clone());
+    tokio::spawn(catalog::vigiar(state.catalog.clone(), CATALOGO_URL));
     tokio::spawn(ai_conexoes::roda_laco(state.http.clone()));
 
     let app = Router::new()
@@ -207,12 +289,52 @@ async fn main() {
         .route("/api/containers", get(list_containers))
         .route("/api/host/volumes", get(host_volumes_view))
         .route("/api/disks/smart", get(disks_smart))
+        .route("/api/host/services", get(host_services))
+        .route("/api/host/logs", get(host_logs))
+        .route("/api/host/docker", get(host_docker))
+        .route("/api/host/storage", get(host_storage))
+        .route("/api/host/tuning", get(host_tuning))
+        .route("/api/host/arquivos-orfaos", get(host_arquivos_orfaos))
+        .route("/api/host/logs-tamanho", get(host_logs_tamanho_rota))
+        .route("/api/host/cleanup", get(host_cleanup_preview_rota))
+        .route("/api/host/conferencias", get(host_conferencias))
+        .route("/api/host/certificados-portas", get(host_certificados_portas))
+        .route("/api/cloudflare", get(cloudflare_status_rota))
+        .route("/api/setup/status", get(setup_status_rota))
+        .route("/api/setup/public-address", get(setup_public_address_rota))
+        .route("/api/setup/access", get(setup_access_rota))
+        .route("/api/setup/tunnel", get(setup_tunnel_rota))
+        .route("/api/servidores", get(komodo_rotas::servidores).post(komodo_escrita::cria_servidor))
+        .route("/api/servidores/:ref", axum::routing::delete(komodo_escrita::remove_servidor))
+        .route("/api/servidores/containers", get(komodo_rotas::containers))
+        .route("/api/servidores/resumo", get(komodo_rotas::resumo))
+        .route("/api/komodo/status", get(komodo_rotas::status))
+        .route("/api/komodo/stacks", get(komodo_rotas::stacks))
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
         .route("/api/catalog/:id", get(get_catalog_app))
+        .route("/api/apps/:nome/versions", get(app_versions_rota))
+        .route("/api/apps/:nome/diff", get(app_diff_rota))
+        .route("/api/apps/:nome/compose", get(app_compose_rota))
+        .route("/api/apps/:nome/options", get(app_options_rota))
+        .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
+        .route("/api/apps/:nome/address", get(app_address_rota))
+        .route("/api/apps/:nome/usage", get(app_usage_rota))
+        .route("/api/apps/:nome/diagnosis", get(app_diagnosis_rota))
+        .route("/.well-known/verticelab", get(alcance_de_boot_rota))
+        .route("/api/apps", get(apps_lista_rota))
+        .route("/api/host/networks", get(host_networks_rota))
         .route("/api/publish", post(publish_app))
         .route("/api/shortcuts", get(shortcuts::list).post(shortcuts::create))
+        .route("/api/files", get(files_list))
+        .route("/api/files/content", get(files_content))
+        .route("/api/files/image", get(files_image))
+        .route("/api/files/size", get(files_size))
+        .route("/api/files/download", get(files_download))
+        .route("/dav/:nome", axum::routing::any(dav_entrada))
+        .route("/dav/:nome/*rest", axum::routing::any(dav_entrada))
+        .route("/api/files/duplicates", get(files_duplicates))
         .route("/api/notifications/channels", get(alertas_api::canais))
         .route("/api/alerts/settings", get(alertas_api::ajustes).put(alertas_api::atualiza_ajustes))
         .route("/api/alerts/history", get(alertas_api::historico))
@@ -220,6 +342,7 @@ async fn main() {
         .route("/api/notifications/channels/:channel", put(alertas_api::atualiza_canal))
         .route("/api/notifications/test/:channel", post(alertas_api::testa_canal))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
+        .route("/api/auth/me", get(auth_me))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
@@ -247,6 +370,9 @@ async fn main() {
         .route("/api/widgets/:id/trello", get(widgets_trello))
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
+        .route("/api/backups", get(backups_list_view))
+        .route("/api/app-backups/apps/:name/sizes", get(backup_sizes_view))
+        .route("/api/app-backups/apps/:name", get(backup_detail_view))
         .route("/api/credentials", get(credentials_list))
         .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
         .route("/api/env", get(env_list))
@@ -310,6 +436,42 @@ fn session_token(headers: &HeaderMap) -> Option<String> {
         let (k, v) = pair.trim().split_once('=')?;
         (k == SESSION_COOKIE && !v.is_empty()).then(|| v.to_string())
     })
+}
+
+/// [R11] Resposta de GET /api/auth/me, igual ao Python: 401 sem sessão válida, senão usuário, troca
+/// pendente, papel e idioma. Pura: recebe a sessão já lida do arquivo compartilhado.
+pub fn me_resposta(auth: &Auth, token: Option<&str>) -> (StatusCode, Value) {
+    let user = token.and_then(|t| auth.user_from_token(t));
+    let Some(user) = user else {
+        return (StatusCode::UNAUTHORIZED, json!({"detail": "Não autenticado."}));
+    };
+    let (papel, idioma) = auth.perfil(&user.username).unwrap_or_else(|| ("admin".into(), "pt-BR".into()));
+    (
+        StatusCode::OK,
+        json!({
+            "username": user.username,
+            "must_change_password": user.must_change_password,
+            "role": papel,
+            "language": idioma,
+        }),
+    )
+}
+
+/// [R11] Resposta de GET /api/auth/totp (status do segundo fator), igual ao Python.
+pub fn totp_status_resposta(auth: &Auth, token: Option<&str>) -> (StatusCode, Value) {
+    let user = token.and_then(|t| auth.user_from_token(t));
+    let Some(user) = user else {
+        return (StatusCode::UNAUTHORIZED, json!({"detail": "Não autenticado."}));
+    };
+    let ativo = auth.totp_ativo(&user.username).unwrap_or(false);
+    (StatusCode::OK, json!({ "enabled": ativo }))
+}
+
+/// Handler montado no roteador. Hoje só /api/auth/me está montado, e a rota segue em pendentes:
+/// o Python responde até a família de auth ir a um único PR.
+async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let (status, corpo) = me_resposta(&st.auth, session_token(&headers).as_deref());
+    (status, Json(corpo)).into_response()
 }
 
 /// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).
@@ -547,6 +709,385 @@ async fn host_volumes_view() -> Response {
     Json(json!({"volumes": rotas_host::install_volumes(&mountinfo, std::path::Path::new("/sys"))})).into_response()
 }
 
+/// Roda um script no host pelo auxiliar (igual a host_admin._on_host). Erro vira (status, detalhe) como no Python.
+async fn roda_no_host(script: &str, args: &[String]) -> Result<String, (StatusCode, String)> {
+    roda_no_host_prazo(script, args, 30).await
+}
+
+async fn roda_no_host_prazo(script: &str, args: &[String], prazo_s: u64) -> Result<String, (StatusCode, String)> {
+    const DOCKER: &str = "Não foi possível acessar o servidor pelo Docker. Veja os logs do verticelab-ui.";
+    let docker = docker::connect().map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
+    let imagem = auxiliar_host::imagem_do_painel(&docker).await.map_err(|_| (StatusCode::BAD_GATEWAY, DOCKER.to_string()))?;
+    let cfg = auxiliar_host::configura_host(script, args);
+    match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(prazo_s)).await {
+        Ok(s) if s.codigo == 0 => Ok(s.stdout),
+        Ok(s) => {
+            let ultima = s.stderr.trim().lines().last().unwrap_or("").to_string();
+            let detalhe = if ultima.is_empty() { format!("O comando terminou com código {}.", s.codigo) } else { ultima };
+            let status = match s.codigo {
+                64 => StatusCode::BAD_REQUEST,
+                75 => StatusCode::CONFLICT,
+                _ => StatusCode::BAD_GATEWAY,
+            };
+            Err((status, detalhe))
+        }
+        Err(e) if e.starts_with("não terminou") => Err((StatusCode::BAD_GATEWAY, "O servidor não respondeu a tempo.".to_string())),
+        Err(_) => Err((StatusCode::BAD_GATEWAY, DOCKER.to_string())),
+    }
+}
+
+/// Igual a GET /api/host/services do Python.
+async fn host_services() -> Response {
+    match roda_no_host(rotas_host_servicos::SCRIPT_SERVICOS, &[]).await {
+        Ok(saida) => Json(json!({"services": host_servicos::servicos(&saida, host_servicos::NAO_REINICIAR)})).into_response(),
+        Err((status, detalhe)) => err(status, detalhe),
+    }
+}
+
+/// GET /api/host/storage do Python: pastas (metadados) e plano de unificação.
+/// Docker indisponível vira 502 com a mesma mensagem do Python.
+async fn host_storage() -> Response {
+    let pastas = match roda_no_host(host_storage::SCRIPT_METADADOS, &[]).await {
+        Ok(saida) => host_storage::metadados(&saida),
+        Err((status, detalhe)) => return err(status, detalhe),
+    };
+    let containers = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let raizes = unificacao::raizes(containers.as_array().map(Vec::as_slice).unwrap_or(&[]));
+    let dispositivos = match roda_no_host(host_storage::SCRIPT_DISPOSITIVOS, &raizes).await {
+        Ok(saida) => saida,
+        Err((status, detalhe)) => return err(status, detalhe),
+    };
+    let lista = containers.as_array().cloned().unwrap_or_default();
+    Json(json!({"folders": pastas, "unify": unificacao::plano(&lista, &dispositivos)})).into_response()
+}
+
+/// GET /api/host/arquivos-orfaos do Python: restos de apps removidos. Sem Docker, 502 (como no Python).
+async fn host_arquivos_orfaos() -> Response {
+    let containers = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: Docker indisponível"),
+    };
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: Docker indisponível"),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: Docker indisponível"),
+    };
+    let saida = match auxiliar_host::roda(&docker, &imagem, &host_restos_leitura::configura_du(), Duration::from_secs(120)).await {
+        Ok(s) => s.stdout,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "não consegui listar as pastas: leitura do disco falhou"),
+    };
+    let linhas: Vec<String> = saida.lines().map(String::from).collect();
+    let nomes = host_restos_leitura::instalados(containers.as_array().map(Vec::as_slice).unwrap_or(&[]));
+    Json(host_restos::orfaos(&linhas, &nomes)).into_response()
+}
+
+/// GET /api/host/logs-tamanho do Python: journal e logs dos containers, só leitura.
+/// Falha do auxiliar vira 502 com o detalhe próprio da rota, como no Python.
+async fn host_logs_tamanho_rota() -> Response {
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return err(StatusCode::BAD_GATEWAY, format!("não consegui medir os logs: {e}")),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(e) => return err(StatusCode::BAD_GATEWAY, format!("não consegui medir os logs: {e}")),
+    };
+    let saida = match auxiliar_host::roda(&docker, &imagem, &host_logs_tamanho::configura(), Duration::from_secs(120)).await {
+        Ok(s) => s.stdout,
+        Err(e) if e.starts_with("não terminou") => {
+            return err(StatusCode::BAD_GATEWAY, "não consegui medir os logs: sh não terminou em 120 s")
+        }
+        Err(e) => return err(StatusCode::BAD_GATEWAY, format!("não consegui medir os logs: {e}")),
+    };
+    let linhas: Vec<String> = saida.lines().map(String::from).collect();
+    // Sem lista de containers, os nomes caem para o id curto, como no Python.
+    let nomes = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => host_logs_tamanho::nomes_por_id(c.as_array().map(Vec::as_slice).unwrap_or(&[])),
+        Err(_) => Default::default(),
+    };
+    Json(host_logs_tamanho::tamanhos(&linhas, &nomes)).into_response()
+}
+
+/// GET /api/host/cleanup do Python: o que cada limpeza apagaria, sem apagar nada.
+/// Um item que falhou traz o erro e não derruba os outros, como no Python.
+async fn host_cleanup_preview_rota() -> Response {
+    let mut items = Vec::new();
+    for (id, titulo, detalhe) in host_limpeza::itens() {
+        let (previa, erro) = if id == "docker" {
+            match rotas_host_servicos::df_docker().await {
+                Ok(uso) => (host_limpeza::previa_docker(&rotas_host_servicos::uso_docker(&uso)), String::new()),
+                Err(_) => (
+                    json!({"bytes": 0, "count": 0, "sample": []}),
+                    "Não foi possível ler o espaço usado pelo Docker.".to_string(),
+                ),
+            }
+        } else {
+            let script = host_limpeza::script_previa(id).unwrap_or_default();
+            match roda_no_host_prazo(&script, &[], 120).await {
+                Ok(saida) => (host_limpeza::analisa_previa(&saida), String::new()),
+                Err((_, detalhe)) => (json!({"bytes": 0, "count": 0, "sample": []}), detalhe),
+            }
+        };
+        items.push(host_limpeza::entrada(id, &titulo, &detalhe, &previa, &erro));
+    }
+    Json(json!({"items": items})).into_response()
+}
+
+/// GET /api/host/conferencias do Python. Sem o caminho do infra (VERTICELAB_HOST_INFRA) não há como conferir:
+/// responde 503 em vez de "ok"; em produção a rota segue em pendentes e o Python responde.
+async fn host_conferencias() -> Response {
+    let caminho = match infra_env::caminho() {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::SERVICE_UNAVAILABLE, "Não consegui conferir: caminho do infra ausente."),
+    };
+    let env = host_conferencias::env_do_caminho(&caminho);
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não consegui conferir: Docker indisponível."),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não consegui conferir: Docker indisponível."),
+    };
+    let cfg = host_conferencias::configura_gravaveis();
+    let saida = match auxiliar_host::roda(&docker, &imagem, &cfg, Duration::from_secs(120)).await {
+        Ok(s) => s.stdout,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não consegui conferir as pastas."),
+    };
+    let gravaveis = host_conferencias::gravaveis_de(&saida);
+    Json(host_conferencias::conferencias(&env, &gravaveis)).into_response()
+}
+
+/// GET /api/host/certificados-portas do Python: certificados do acme.json, portas em escuta e donos.
+/// Sem o caminho do infra, certificados ficam "arquivo: false", como no Python.
+async fn host_certificados_portas() -> Response {
+    let acme: Option<Value> = infra_env::caminho()
+        .ok()
+        .map(|c| c.parent().unwrap_or(std::path::Path::new("")).join("traefik/letsencrypt/acme.json"))
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let agora = chrono::Utc::now().timestamp();
+    let certificados = host_certificados::certificados(acme.as_ref(), agora);
+
+    let mut arquivos: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let raiz = std::path::PathBuf::from(std::env::var("HOST_PROC").unwrap_or_else(|_| "/host/proc".into()));
+    for nome in ["tcp", "tcp6", "udp", "udp6"] {
+        let linhas = std::fs::read_to_string(raiz.join("1/net").join(nome)).map(|t| t.lines().map(String::from).collect()).unwrap_or_default();
+        arquivos.insert(nome.to_string(), linhas);
+    }
+    let sockets = host_rede::parse_sockets(&arquivos);
+    let (publicadas, por_id) = match rotas_host_servicos::containers_docker().await {
+        Ok(lista) => publicadas_e_nomes(&lista),
+        Err(_) => (Default::default(), Default::default()),
+    };
+    let inodes: BTreeSet<String> = sockets.iter().filter_map(|s| s["inode"].as_str().map(String::from)).collect();
+    let processos: HashMap<String, Value> = host_rede::socket_owners(&inodes, &raiz);
+    let escuta = host_rede::identificar(&sockets, &publicadas, &processos, &por_id);
+    let tcp: BTreeSet<u32> = sockets.iter().filter(|s| s["protocolo"] == "tcp").filter_map(|s| s["porta"].as_u64().map(|p| p as u32)).collect();
+    let pub_portas: HashMap<u32, String> = publicadas.iter().map(|((p, _), (c, _))| (*p, c.clone())).collect();
+    Json(json!({
+        "certificados": certificados,
+        "portas": tcp.iter().collect::<Vec<_>>(),
+        "donos": host_rede::donos(&tcp, &pub_portas),
+        "escuta": escuta,
+    })).into_response()
+}
+
+/// Portas publicadas por containers em execução e mapa id -> nome (igual a publicadas_por_container).
+fn publicadas_e_nomes(lista: &Value) -> (host_rede::Publicadas, HashMap<String, String>) {
+    let mut publicadas: host_rede::Publicadas = HashMap::new();
+    let mut por_id: HashMap<String, String> = HashMap::new();
+    for c in lista.as_array().map(Vec::as_slice).unwrap_or(&[]) {
+        let nome = c["Names"][0].as_str().unwrap_or("").trim_start_matches('/').to_string();
+        if let Some(id) = c["Id"].as_str() {
+            por_id.insert(id.to_string(), nome.clone());
+        }
+        if c["State"].as_str() != Some("running") {
+            continue;
+        }
+        for p in c["Ports"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
+            let Some(publica) = p["PublicPort"].as_u64() else { continue };
+            let protocolo = p["Type"].as_str().unwrap_or("tcp").to_string();
+            let interna = p["PrivatePort"].as_u64().map(|v| v as u32);
+            publicadas.entry((publica as u32, protocolo)).or_insert((nome.clone(), interna));
+        }
+    }
+    (publicadas, por_id)
+}
+
+/// GET /api/cloudflare do Python (status). Dominio vem de DOMAIN no ambiente; no Python ele pode vir do infra/.env
+/// (ressalva registrada), por isso a rota segue em pendentes. Erro de banco vira 502 genérico.
+async fn cloudflare_status_rota() -> Response {
+    match setup_config_leitura::todas().await {
+        Ok(cfg) => {
+            let dominio = std::env::var("DOMAIN").unwrap_or_default();
+            Json(cloudflare_status::status(&cfg, &dominio)).into_response()
+        }
+        Err(detalhe) => err(StatusCode::BAD_GATEWAY, detalhe),
+    }
+}
+
+/// GET /api/dns/status do Python: status do AdGuard ou Pi-hole pela URL do ambiente. Pendente até o CI provar.
+async fn dns_status_rota() -> Response {
+    Json(dns_status::consulta().await).into_response()
+}
+
+/// GET /api/setup/status do Python. Pendente: o Python atende na frente; o Rust responde só na prova de paridade.
+async fn setup_status_rota(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let token = session_token(&headers);
+    let sessao = token.as_deref().and_then(|t| st.auth.user_from_token(t));
+    let installed_at = infra_env::caminho()
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| infra_env::le_pares(&t).get(setup_status::CHAVE_INSTALADO).cloned())
+        .filter(|v| !v.is_empty());
+    let config = setup_config_leitura::todas().await;
+    let dados = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let boot = boot_id::le_ou_cria(&boot_id::caminho(&dados));
+    let usuario = sessao.as_ref().map(|u| (u.username.clone(), u.is_admin));
+    let resposta = setup_status::resposta(setup_status::Entrada {
+        installed_at,
+        config: config.as_ref().map_err(|e| e.clone()),
+        precisa_conta: st.auth.primeiro_uso(),
+        boot_id: &boot,
+        sessao: usuario.as_ref().map(|(n, a)| (n.as_str(), *a)),
+    });
+    Json(resposta).into_response()
+}
+
+/// GET /api/setup/public-address do Python: endereço no domínio e se ele já abre. Sem login.
+async fn setup_public_address_rota() -> Response {
+    let dominio = match infra_env::caminho().ok().and_then(|p| std::fs::read_to_string(p).ok()) {
+        Some(t) => infra_env::le_pares(&t).get("DOMAIN").cloned().unwrap_or_default(),
+        None => std::env::var("DOMAIN").unwrap_or_default(),
+    };
+    let instalado = infra_env::caminho()
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| infra_env::le_pares(&t).get(setup_status::CHAVE_INSTALADO).cloned())
+        .is_some_and(|v| !v.is_empty());
+    let dados = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let boot = boot_id::le_ou_cria(&boot_id::caminho(&dados));
+    Json(setup_endereco::endereco_publico(&dominio, instalado, &boot).await).into_response()
+}
+
+/// GET /api/setup/access do Python: endereços local e público. Exige sessão. Pendente até o CI provar.
+async fn setup_access_rota(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let sessao = session_token(&headers).and_then(|t| st.auth.user_from_token(&t));
+    if sessao.is_none() {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    }
+    let linhas = infra_env::caminho()
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .map(|t| infra_env::le_pares(&t))
+        .unwrap_or_default();
+    let cfg_db = setup_config_leitura::todas().await.unwrap_or_default();
+    let host = headers
+        .get(axum::http::header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .map(|h| h.rsplit_once(':').map(|(a, _)| a).unwrap_or(h).trim_matches(|c| c == '[' || c == ']').to_string())
+        .unwrap_or_default();
+    let lan_config = linhas.get("LAN_IP").cloned().unwrap_or_else(|| std::env::var("LAN_IP").unwrap_or_default());
+    let lan = if host_net::is_private_ipv4(&host) {
+        host.clone()
+    } else if !lan_config.is_empty() {
+        lan_config
+    } else {
+        host_net::lan_ip(std::path::Path::new(&env_or("HOST_PROC", "/host/proc")))
+    };
+    let wan = setup_access::ip_publico().await;
+    let dominio = linhas.get("DOMAIN").cloned().unwrap_or_default();
+    let exposicao = cfg_db.get("exposure").cloned().unwrap_or_else(|| "local".into());
+    let tem_token = !cfg_db.get("cloudflare_tunnel_token").cloned().unwrap_or_default().is_empty();
+    let cfg = setup_access::Config { dominio: &dominio, exposicao: &exposicao, tem_token_tunel: tem_token };
+    Json(setup_access::resposta(&lan, &wan, &cfg)).into_response()
+}
+
+/// GET /api/setup/tunnel do Python: estado da conexão com a Cloudflare. Docker sem resposta: 503.
+async fn setup_tunnel_rota() -> Response {
+    let lista = match rotas_host_servicos::containers_docker().await {
+        Ok(l) => l,
+        Err(_) => return err(StatusCode::SERVICE_UNAVAILABLE, "O Docker não respondeu."),
+    };
+    let id = lista
+        .as_array()
+        .and_then(|a| a.iter().find(|c| c["Names"].as_array().is_some_and(|n| n.iter().any(|x| x.as_str() == Some(&format!("/{}", tunel_estado::CONTAINER))))))
+        .and_then(|c| c["Id"].as_str().map(String::from))
+        .unwrap_or_default();
+    let logs = async {
+        if id.is_empty() {
+            Ok(Vec::new())
+        } else {
+            tunel_estado::logs_do_socket(&id).await
+        }
+    };
+    match tunel_estado::resposta(&lista, logs).await {
+        Ok(r) => Json(r).into_response(),
+        Err(_) => err(StatusCode::SERVICE_UNAVAILABLE, "O Docker não respondeu."),
+    }
+}
+
+/// GET /api/host/tuning do Python: sugestões de ajuste. Sem Docker, as órfãs ficam de fora (como no Python).
+async fn host_tuning() -> Response {
+    let saida = match roda_no_host(host_tuning::SCRIPT_AJUSTE, &[]).await {
+        Ok(s) => s,
+        Err((status, detalhe)) => return err(status, detalhe),
+    };
+    let v = host_tuning::valores(&saida);
+    let pastas: Vec<String> = v.get("stacks").map(|s| s.split_whitespace().map(String::from).collect()).unwrap_or_default();
+    let orfas = match rotas_host_servicos::containers_docker().await {
+        Ok(c) => host_orfas::orfas(&pastas, c.as_array().map(Vec::as_slice).unwrap_or(&[])),
+        Err(_) => Vec::new(),
+    };
+    Json(json!({"items": host_tuning::itens(&v, &orfas)})).into_response()
+}
+
+/// Igual a GET /api/host/docker do Python: uso do Docker pelo socket, com a mesma leitura e o mesmo erro (502).
+async fn host_docker() -> Response {
+    match rotas_host_servicos::df_docker().await {
+        Ok(usage) => Json(rotas_host_servicos::uso_docker(&usage)).into_response(),
+        Err(_) => err(StatusCode::BAD_GATEWAY, "Não foi possível ler o espaço usado pelo Docker."),
+    }
+}
+
+#[derive(Deserialize)]
+struct HostLogsQuery {
+    service: Option<String>,
+    errors: Option<String>,
+}
+
+/// Igual a GET /api/host/logs do Python: ValueError vira 400 e HostError vira 502.
+async fn host_logs(Query(q): Query<HostLogsQuery>) -> Response {
+    let unidade = q.service.unwrap_or_default();
+    let mut args: Vec<String> = Vec::new();
+    if !unidade.is_empty() {
+        if !rotas_host_servicos::unidade_valida(&unidade) {
+            return err(StatusCode::BAD_REQUEST, "Serviço inválido.");
+        }
+        args.push(format!("--unit={unidade}"));
+    }
+    let erros = match q.errors.as_deref().map(|v| v.to_ascii_lowercase()) {
+        None => false,
+        Some(v) if matches!(v.as_str(), "true" | "1" | "yes" | "on") => true,
+        Some(v) if matches!(v.as_str(), "false" | "0" | "no" | "off" | "") => false,
+        Some(_) => return err(StatusCode::UNPROCESSABLE_ENTITY, "valor booleano inválido"),
+    };
+    if erros {
+        args.push("--priority=err".to_string());
+    }
+    match roda_no_host(rotas_host_servicos::SCRIPT_LOGS, &args).await {
+        Ok(saida) => Json(json!({"lines": saida.lines().collect::<Vec<_>>()})).into_response(),
+        Err((_, detalhe)) => err(StatusCode::BAD_GATEWAY, detalhe),
+    }
+}
+
 /// Igual a /api/disks/smart do Python: a leitura de cada disco pelo auxiliar, com as mudanças gravadas no histórico.
 async fn disks_smart() -> Response {
     let data = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
@@ -585,7 +1126,7 @@ async fn storage() -> Response {
 async fn list_containers(State(st): State<AppState>) -> Response {
     let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
     let resultado = match docker::connect() {
-        Ok(d) => containers_view::lista_ao_vivo(&d, &st.catalog, &lan_ip).await,
+        Ok(d) => containers_view::lista_ao_vivo(&d, &catalog::atual(&st.catalog), &lan_ip).await,
         Err(e) => Err(e),
     };
     match resultado {
@@ -703,13 +1244,212 @@ async fn get_catalog(State(st): State<AppState>, Query(q): Query<CatalogQuery>) 
     let installed = installed_names().await;
     // Sem domínio o Python nem checa o Authelia (None).
     let authelia = if st.cfg.domain.is_empty() { None } else { authelia_present().await };
-    Json(st.catalog.list(&q.q, &q.category, &q.sort, q.page, q.per_page, &installed, &st.cfg.domain, authelia)).into_response()
+    Json(catalog::atual(&st.catalog).list(&q.q, &q.category, &q.sort, q.page, q.per_page, &installed, &st.cfg.domain, authelia)).into_response()
 }
 
 async fn authelia_present() -> Option<bool> {
     match docker::connect() {
         Ok(d) => docker::creates_authelia(&d).await,
         Err(_) => None,
+    }
+}
+
+/// GET /api/apps/{nome}/versions: igual ao Python (ver apps_versoes.rs). Pendente até o _ensure_apps_repo sair do Python.
+async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let repo = clone_apps::caminho();
+    let docker = docker::connect().ok();
+    match apps_versoes::versoes(&repo, &nome, &catalog::atual(&st.catalog), docker.as_ref()).await {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+#[derive(Deserialize)]
+struct DiffQuery {
+    commit: Option<String>,
+    to_apply: Option<String>,
+}
+
+/// GET /api/apps/{nome}/diff: igual ao Python (ver apps_diff.rs). Erros de Query saem como 422 do FastAPI.
+async fn app_diff_rota(Path(nome): Path<String>, Query(q): Query<DiffQuery>) -> Response {
+    if let Err(corpo) = apps_diff::valida_commit(q.commit.as_deref()) {
+        return (StatusCode::UNPROCESSABLE_ENTITY, Json(corpo)).into_response();
+    }
+    let para_aplicar = matches!(q.to_apply.as_deref().map(str::to_ascii_lowercase).as_deref(), Some("1" | "true" | "on" | "yes"));
+    let repo = clone_apps::caminho();
+    match apps_diff::diff(&repo, &nome, q.commit.as_deref().unwrap_or(""), para_aplicar) {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{nome}/compose: só administrador (o arquivo traz as variáveis do app). Ver apps_compose.rs.
+async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    let repo = clone_apps::caminho();
+    match apps_compose::compose(&repo, &nome, &catalog::atual(&st.catalog), &st.cfg.domain) {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{nome}/options: formulário do app já publicado para a Loja. Ver apps_opcoes.rs.
+/// GET /.well-known/verticelab: prova de que um domínio chega a este servidor. Sem login e sem cache.
+async fn alcance_de_boot_rota() -> Response {
+    ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(app_endereco_rota::prova_de_alcance())).into_response()
+}
+
+/// GET /api/apps/{nome}/diagnosis: por que o app não responde, só lendo Docker, porta, Traefik e atualização.
+/// Ver app_diagnosis_completo.rs. Falha ao falar com o Docker vira 502, como no Python.
+async fn app_diagnosis_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let valido = !nome.is_empty()
+        && nome.len() <= 127
+        && nome.as_bytes()[0].is_ascii_alphanumeric()
+        && nome.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    let rotas = alertas_rotas::monta(&st.http, &app_endereco_rota::traefik_url(), &st.cfg.domain)
+        .await
+        .get("routes")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let dados = std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into());
+    let estado = std::fs::read_to_string(std::path::Path::new(&dados).join("app-updates.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .unwrap_or_else(|| json!({"apps": {}}));
+    let pasta = clone_apps::caminho().join(versao_do_app::APPS_DIR);
+    let apps: Vec<String> = std::fs::read_dir(pasta)
+        .map(|entradas| {
+            entradas
+                .filter_map(|e| e.ok())
+                .filter(|e| e.path().join("docker-compose.yml").is_file())
+                .filter_map(|e| e.file_name().into_string().ok())
+                .collect()
+        })
+        .unwrap_or_default();
+    let atualizacao = app_diagnosis_completo::atualizacao_do_app(&estado, &apps, &nome);
+    match app_diagnosis_completo::diagnostico(&nome, &rotas, atualizacao).await {
+        Ok(v) => Json(v).into_response(),
+        Err(()) => err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    }
+}
+
+/// GET /api/apps/{nome}/usage: CPU, memória e rede de cada container do app, pelo socket do Docker. Ver app_uso.rs.
+/// Nome com regra do CONTAINER_NAME_RE do Python; erro do Docker vira 502 "Docker indisponível".
+async fn app_usage_rota(Path(nome): Path<String>) -> Response {
+    let valido = !nome.is_empty()
+        && nome.len() <= 127
+        && nome.as_bytes()[0].is_ascii_alphanumeric()
+        && nome.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    match app_uso::usage_pelo_socket(&nome).await {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{nome}/address (admin): testa o endereço do app no domínio. Ver app_endereco_rota.rs.
+/// Sem domínio ou sem rótulo de rota no compose, responde state "none", como o Python.
+async fn app_address_rota(Extension(user): Extension<SessionUser>, State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    if !apps_compose::publish_id_valido(&nome) {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    let caminho = clone_apps::caminho().join(versao_do_app::APPS_DIR).join(&nome).join("docker-compose.yml");
+    let host = match app_endereco_rota::passo_do_compose(app_endereco_rota::le_compose(&caminho), &st.cfg.domain, &nome) {
+        Err(()) => return erro_interno_fastapi(),
+        Ok(None) => return Json(json!({"state": "none", "url": "", "message": ""})).into_response(),
+        Ok(Some(host)) => host,
+    };
+    let cfg = credenciais::ler_config().await.ok();
+    let cliente_host = match reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build() {
+        Ok(c) => c,
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error"),
+    };
+    let base = format!("https://{host}");
+    let resultado = app_endereco_rota::checa(
+        &nome,
+        &host,
+        cfg.as_ref(),
+        &st.http,
+        &app_endereco_rota::traefik_url(),
+        &cliente_host,
+        &base,
+        app_endereco_rota::boot_id(),
+    )
+    .await;
+    Json(resultado).into_response()
+}
+
+async fn app_options_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let repo = clone_apps::caminho();
+    match apps_opcoes::opcoes(&repo, &nome, &catalog::atual(&st.catalog), &st.cfg.domain) {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{nome}/diagnostico (admin): por que o app parou, pelo fim do log. Só lê o Docker. Ver app_problemas.rs.
+/// Erro não tratado no FastAPI: 500 com corpo de texto puro "Internal Server Error", sem JSON.
+fn erro_interno_fastapi() -> Response {
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        [(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        "Internal Server Error",
+    )
+        .into_response()
+}
+
+async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
+    // CONTAINER_NAME_RE do Python: ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,126}$
+    let valido = !nome.is_empty()
+        && nome.len() <= 127
+        && nome.as_bytes()[0].is_ascii_alphanumeric()
+        && nome.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+    if !valido {
+        return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
+    }
+    let Ok(bruto) = host_servicos::get_bruto(&format!("/containers/{nome}/json")).await else {
+        return erro_interno_fastapi();
+    };
+    let Ok(info) = serde_json::from_slice::<Value>(&bruto) else {
+        return erro_interno_fastapi();
+    };
+    if info.get("message").is_some() && info.get("State").is_none() {
+        return Json(json!({"status": "missing", "problemas": []})).into_response();
+    }
+    let status = info["State"]["Status"].as_str().unwrap_or("").to_string();
+    let logs = match host_servicos::get_bruto(&format!("/containers/{nome}/logs?stdout=1&stderr=1&tail=300")).await {
+        Ok(quadros) => tunel_estado::logs_sem_quadros(&quadros),
+        Err(_) => return erro_interno_fastapi(),
+    };
+    Json(json!({"status": status, "problemas": app_problemas::diagnose(&logs, &status)})).into_response()
+}
+
+/// GET /api/apps: apps conhecidos (pastas do host e containers). Ver apps_lista.rs.
+async fn apps_lista_rota(State(st): State<AppState>) -> Response {
+    let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
+    let docker = docker::connect().ok();
+    Json(apps_lista::lista(docker.as_ref(), &catalog::atual(&st.catalog), &lan_ip).await).into_response()
+}
+
+/// GET /api/host/networks: redes Docker para escolher a rede do app. Ver host_redes.rs.
+async fn host_networks_rota() -> Response {
+    match host_redes::nomes_do_docker().await {
+        Some(nomes) => Json(host_redes::resposta(&nomes)).into_response(),
+        None => err(StatusCode::SERVICE_UNAVAILABLE, "O Docker não respondeu. Não dá para listar as redes."),
     }
 }
 
@@ -723,7 +1463,7 @@ async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> 
     }
     let installed = installed_names().await;
     let is_installed = installed.iter().any(|n| n.contains(&id));
-    match st.catalog.detail(&id, is_installed) {
+    match catalog::atual(&st.catalog).detail(&id, is_installed) {
         Some(v) => Json(v).into_response(),
         None => err(StatusCode::NOT_FOUND, "App não encontrado no catálogo"),
     }
@@ -1078,4 +1818,452 @@ async fn ws_terminal(
 ) -> Response {
     let pq = uri.path_and_query().map(|p| p.as_str().to_string()).unwrap_or_else(|| format!("/ws/terminal/{name}"));
     proxy::ws_forward(&st.upstream, ws, &pq, &headers).await
+}
+
+// ---------- [R10] leitura de backups ----------
+
+/// Igual a GET /api/backups do Python: lista os backups de arquivo, sem criar nem apagar nada.
+async fn backups_list_view() -> Response {
+    let dir = PathBuf::from(env_or("VERTICELAB_BACKUP_DIR", "/var/lib/verticelab/backups"));
+    Json(backups_list::lista(&dir)).into_response()
+}
+
+/// Igual a GET /api/app-backups/apps/{name}/sizes do Python: tamanho de cada pasta do app, medido no auxiliar.
+/// GET /api/app-backups/apps/{name}: detalhe do app. Fica em pendentes até o CI provar paridade; o Python segue respondendo.
+async fn backup_detail_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    match coleta_app::detalhe(&docker, &nome).await {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, msg)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), msg),
+    }
+}
+
+async fn backup_sizes_view(axum::extract::Path(nome): axum::extract::Path<String>) -> Response {
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let lista = match docker.list_containers(Some(bollard::container::ListContainersOptions::<String> { all: true, ..Default::default() })).await {
+        Ok(l) => l,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let containers: Vec<Value> = lista.iter().filter_map(|c| serde_json::to_value(c).ok()).collect();
+    let app = match backup_sizes::resolve(&nome, &containers) {
+        Some(a) => a,
+        None => return err(StatusCode::NOT_FOUND, format!("{nome} não tem containers neste servidor.")),
+    };
+    let pastas = app_folders::folders(&app, &containers);
+    if pastas.is_empty() {
+        return Json(json!({"sizes": {}})).into_response();
+    }
+    let alvo: Vec<(String, String, bool)> = pastas
+        .iter()
+        .map(|f| (
+            f["key"].as_str().unwrap_or("").to_string(),
+            f["source"].as_str().unwrap_or("").to_string(),
+            f["kind"].as_str() == Some("volume"),
+        ))
+        .collect();
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    let segundos: u64 = 60;
+    let limite = std::time::Duration::from_secs(segundos * alvo.len() as u64 + 60);
+    let saida = match auxiliar_host::roda(&docker, &imagem, &backup_sizes::configura(&alvo, segundos), limite).await {
+        Ok(s) => s,
+        Err(_) => return err(StatusCode::BAD_GATEWAY, "Não foi possível falar com o Docker."),
+    };
+    if saida.codigo != 0 {
+        let fim: String = saida.stderr.trim().chars().rev().take(200).collect::<Vec<_>>().into_iter().rev().collect();
+        return err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {fim}"));
+    }
+    match backup_sizes::interpreta(&saida.stdout) {
+        Ok(lidos) => {
+            let tamanhos: serde_json::Map<String, Value> = lidos
+                .into_iter()
+                .map(|(chave, v)| (chave, v["size"].clone()))
+                .collect();
+            Json(json!({"sizes": tamanhos})).into_response()
+        }
+        Err(e) => err(StatusCode::CONFLICT, format!("Não foi possível ler as pastas do app: {e}")),
+    }
+}
+// ---------- Arquivos do servidor: leitura (só administradores, pelo middleware) ----------
+
+/// Caminho da query (?path=...). Sem ele, a rota não atende e o pedido segue ao Python.
+fn caminho_da_query(req: &Request) -> Option<String> {
+    url::form_urlencoded::parse(req.uri().query().unwrap_or("").as_bytes())
+        .find(|(k, _)| k == "path")
+        .map(|(_, v)| v.into_owned())
+}
+
+/// Sem VERTICELAB_HOST_INFRA a proteção da instalação não existe aqui, então o Python atende (como antes).
+fn arquivos_no_rust() -> bool {
+    !env_or("VERTICELAB_HOST_INFRA", "").is_empty()
+}
+
+/// Confere o caminho, lê pelo auxiliar e responde como host_files: listagem, conteúdo ou imagem.
+async fn arquivos_responde(st: &AppState, req: Request, modo: &str) -> Response {
+    if !arquivos_no_rust() {
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let Some(caminho) = caminho_da_query(&req) else {
+        return proxy::forward(&st.upstream, req).await;
+    };
+    let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let raizes = arquivos_leitura::raizes(&dir);
+    let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
+    let alvo = match files_rules::allowed(&caminho, &raizes, &extra, modo == "conteudo" || modo == "imagem") {
+        Ok(a) => a,
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    if modo == "imagem" {
+        let resultado = match docker::connect() {
+            Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
+                Ok(imagem) => arquivos_leitura::le_imagem(&d, &imagem, &alvo).await,
+                Err(e) => Err(e),
+            },
+            Err(e) => Err(e),
+        };
+        return match resultado {
+            Ok((bytes, tipo)) => (
+                StatusCode::OK,
+                [
+                    (header::CONTENT_TYPE, tipo),
+                    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                    (header::CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox"),
+                    (header::CACHE_CONTROL, "no-store"),
+                ],
+                bytes,
+            )
+                .into_response(),
+            Err(codigo) => {
+                let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+                (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+                    Json(json!({"detail": texto, "code": codigo}))).into_response()
+            }
+        };
+    }
+    let resultado = match docker::connect() {
+        Ok(d) => match auxiliar_host::imagem_do_painel(&d).await {
+            Ok(imagem) => match modo {
+                "conteudo" => arquivos_leitura::le_texto(&d, &imagem, &alvo).await,
+                "tamanho" => arquivos_leitura::operacao_de_pasta(&d, &imagem, &alvo, "size", 180)
+                    .await
+                    .map(|c| arquivos_leitura::tamanho_da_pasta(&c)),
+                "duplicados" => arquivos_leitura::operacao_de_pasta(&d, &imagem, &alvo, "dupes", 600)
+                    .await
+                    .map(|c| arquivos_leitura::duplicados_da_pasta(&c)),
+                _ => arquivos_leitura::lista(&d, &imagem, &alvo, &extra).await,
+            },
+            Err(e) => Err(e),
+        },
+        Err(e) => Err(e),
+    };
+    match resultado {
+        Ok(v) => Json(v).into_response(),
+        Err(codigo) => {
+            let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+            (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+                Json(json!({"detail": texto, "code": codigo}))).into_response()
+        }
+    }
+}
+
+async fn files_list(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "lista").await
+}
+
+async fn files_content(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "conteudo").await
+}
+
+async fn files_image(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "imagem").await
+}
+
+/// GET /api/files/download: o corpo vai em fluxo, do auxiliar até o cliente. Se o cliente sair, o container é removido.
+async fn files_download(State(st): State<AppState>, req: Request) -> Response {
+    if !arquivos_no_rust() {
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let Some(caminho) = caminho_da_query(&req) else {
+        return proxy::forward(&st.upstream, req).await;
+    };
+    let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let raizes = arquivos_leitura::raizes(&dir);
+    let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
+    let alvo = match files_rules::allowed(&caminho, &raizes, &extra, true) {
+        Ok(a) => a,
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let erro_do = |codigo: String| {
+        let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+        (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+            Json(json!({"detail": texto, "code": codigo}))).into_response()
+    };
+    let d = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return erro_do(e),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&d).await {
+        Ok(i) => i,
+        Err(e) => return erro_do(e),
+    };
+    let Some(montagem) = arquivos_leitura::pasta_montada(&alvo.as_str()) else {
+        return erro_do("caminho sem pasta de primeiro nível".to_string());
+    };
+    let pedido = json!({ "op": "download", "parts": arquivos_leitura::partes_do_caminho(&alvo.as_str()) });
+    let fluxo = match auxiliar_host::troca_leitura_fluxo(d, imagem, montagem, pedido, Duration::from_secs(3600)).await {
+        Ok(f) => f,
+        Err(e) => return erro_do(e),
+    };
+    if let Some(codigo) = fluxo.cabecalho.get("error").and_then(|v| v.as_str()) {
+        return erro_do(codigo.to_string());
+    }
+    let tamanho = fluxo.cabecalho["size"].as_u64().unwrap_or(0);
+    let nome = alvo.as_str().rsplit('/').next().unwrap_or("").to_string();
+    let corpo = futures_util::stream::unfold(fluxo.corpo, |mut rx| async move {
+        rx.recv().await.map(|item| {
+            let pedaco = item.map(axum::body::Bytes::from).map_err(std::io::Error::other);
+            (pedaco, rx)
+        })
+    });
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+            (header::CONTENT_LENGTH, tamanho.to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", arquivos_leitura::quota_nome(&nome))),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".to_string()),
+            (header::CONTENT_SECURITY_POLICY, "default-src 'none'; sandbox".to_string()),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+        axum::body::Body::from_stream(corpo),
+    )
+        .into_response()
+}
+
+async fn files_size(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "tamanho").await
+}
+
+async fn files_duplicates(State(st): State<AppState>, req: Request) -> Response {
+    arquivos_responde(&st, req, "duplicados").await
+}
+
+// ---------- Disco WebDAV /dav/{nome}: PROPFIND, GET e HEAD (o resto segue ao Python) ----------
+
+/// Entrada do /dav: autenticação Basic por compartilhamento, como dav_router. Sem sessão do painel.
+/// Pasta de teste da escrita no /dav. Sem ela, PUT, DELETE e MKCOL seguem para o Python.
+fn escrita_pasta_de_teste() -> Option<String> {
+    let v = env_or("VERTICELAB_ESCRITA_PASTA_DE_TESTE", "");
+    if v.trim().is_empty() { None } else { Some(v.trim_end_matches('/').to_string()) }
+}
+
+/// Como `_movable` do Python: não apaga pasta que contenha uma raiz liberada ou pasta da plataforma.
+fn escrita_protegida(alvo: &str, raizes: &[String], extra: &[String]) -> bool {
+    raizes.iter().chain(extra.iter()).any(|r| r == alvo || r.starts_with(&format!("{alvo}/")))
+}
+
+/// PUT, DELETE e MKCOL no /dav, só para a pasta de teste. Fora dela, o pedido segue para o Python.
+#[allow(clippy::too_many_arguments)]
+async fn dav_escrita(
+    st: &AppState,
+    metodo: &str,
+    share: &compartilhamentos::Compartilhamento,
+    alvo_texto: &str,
+    raizes: &[String],
+    extra: &[String],
+    pasta_de_teste: Option<String>,
+    req: Request,
+) -> Response {
+    if share.read_only {
+        return (StatusCode::FORBIDDEN, Json(json!({"detail": "Este disco é somente leitura."}))).into_response();
+    }
+    let Some(pasta) = pasta_de_teste else {
+        return proxy::forward(&st.upstream, req).await;
+    };
+    let alvo = match files_rules::allowed(alvo_texto, raizes, extra, true) {
+        Ok(a) => a.as_str().to_string(),
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    if !alvo.starts_with(&format!("{pasta}/")) {
+        // Fora da pasta de teste a escrita não é feita aqui: o Python responde.
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let relativo: Vec<String> = alvo[pasta.len() + 1..].split('/').map(String::from).collect();
+    let erro_json = |codigo: String| {
+        let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+        (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+            Json(json!({"detail": texto, "code": codigo}))).into_response()
+    };
+    if metodo == "DELETE" && escrita_protegida(&alvo, raizes, extra) {
+        return (StatusCode::FORBIDDEN, Json(json!({
+            "detail": "Esta pasta contém uma pasta liberada ou dados da plataforma.",
+            "code": "protected"}))).into_response();
+    }
+    let corpo: Vec<u8> = if metodo == "PUT" {
+        match axum::body::to_bytes(req.into_body(), PUT_LIMITE).await {
+            Ok(b) => b.to_vec(),
+            Err(_) => return (StatusCode::PAYLOAD_TOO_LARGE, Json(json!({"detail": "Arquivo grande demais."}))).into_response(),
+        }
+    } else {
+        Vec::new()
+    };
+    let pedido = match metodo {
+        "MKCOL" => json!({"op": "create", "kind": "dir", "parts": relativo}),
+        "DELETE" => json!({"op": "delete", "parts": relativo}),
+        _ => json!({"op": "upload", "size": corpo.len(), "overwrite": true, "parts": relativo}),
+    };
+    let docker = match docker::connect() {
+        Ok(d) => d,
+        Err(e) => return erro_json(e),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&docker).await {
+        Ok(i) => i,
+        Err(e) => return erro_json(e),
+    };
+    let (cabecalho, _) = match auxiliar_host::troca_escrita(
+        &docker, &imagem, &pasta, &pasta, &pedido, &corpo, Duration::from_secs(300),
+    ).await {
+        Ok(v) => v,
+        Err(e) => return erro_json(e),
+    };
+    if let Some(codigo) = cabecalho.get("error").and_then(|v| v.as_str()) {
+        return erro_json(codigo.to_string());
+    }
+    match metodo {
+        "DELETE" => StatusCode::NO_CONTENT.into_response(),
+        _ => StatusCode::CREATED.into_response(),
+    }
+}
+
+/// Limite do corpo de PUT, como UPLOAD_LIMIT do Python (1 GiB).
+const PUT_LIMITE: usize = 1024 * 1024 * 1024;
+
+async fn dav_entrada(State(st): State<AppState>, Path(params): Path<Vec<String>>, req: Request) -> Response {
+    let metodo = req.method().as_str().to_string();
+    let escrita = matches!(metodo.as_str(), "PUT" | "DELETE" | "MKCOL");
+    let pasta_de_teste = escrita_pasta_de_teste();
+    if !arquivos_no_rust()
+        || !(matches!(metodo.as_str(), "PROPFIND" | "GET" | "HEAD" | "OPTIONS") || (escrita && pasta_de_teste.is_some()))
+    {
+        return proxy::forward(&st.upstream, req).await;
+    }
+    let nome = params.first().cloned().unwrap_or_default();
+    let rest = params.get(1).cloned().unwrap_or_default();
+    let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    let raizes = arquivos_leitura::raizes(&dir);
+    let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
+    let nao_autorizado = || {
+        (
+            StatusCode::UNAUTHORIZED,
+            [(header::WWW_AUTHENTICATE, "Basic realm=\"VerticeLab\"")],
+            Json(json!({"detail": "Usuário ou senha do disco inválidos."})),
+        )
+            .into_response()
+    };
+    let cabecalho = req.headers().get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let Some((usuario, senha)) = compartilhamentos::credenciais_basic(&cabecalho) else {
+        return nao_autorizado();
+    };
+    let lista = compartilhamentos::le_compartilhamentos(&dir);
+    let Some(share) = compartilhamentos::autentica(&lista, &nome, &usuario, &senha, &raizes, &extra) else {
+        return nao_autorizado();
+    };
+    if metodo == "OPTIONS" {
+        return (StatusCode::OK, [("DAV", "1"), ("Allow", "OPTIONS, PROPFIND, GET, HEAD, PUT, DELETE, MKCOL")]).into_response();
+    }
+    let resto = rest.trim_matches('/');
+    let alvo_texto = format!("{}{}", share.path.trim_end_matches('/'), if resto.is_empty() { String::new() } else { format!("/{resto}") });
+    let alvo = match files_rules::allowed(&alvo_texto, &raizes, &extra, false) {
+        Ok(a) => a,
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let alvo_texto = alvo.as_str().to_string();
+    if escrita {
+        return dav_escrita(&st, &metodo, &share, &alvo_texto, &raizes, &extra, pasta_de_teste, req).await;
+    }
+    let erro_do = |codigo: String| {
+        let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
+        (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
+            Json(json!({"detail": texto, "code": codigo}))).into_response()
+    };
+    let docker_ok = docker::connect();
+    let d = match docker_ok {
+        Ok(d) => d,
+        Err(e) => return erro_do(e),
+    };
+    let imagem = match auxiliar_host::imagem_do_painel(&d).await {
+        Ok(i) => i,
+        Err(e) => return erro_do(e),
+    };
+    if metodo == "PROPFIND" {
+        let (entradas, e_pasta) = match arquivos_leitura::lista(&d, &imagem, &alvo_texto, &extra).await {
+            Ok(v) => (v["entries"].as_array().cloned().unwrap_or_default(), true),
+            Err(_) => (Vec::new(), false),
+        };
+        let corpo = compartilhamentos::xml_propfind(&nome, &rest, &entradas, e_pasta);
+        return (StatusCode::MULTI_STATUS, [(header::CONTENT_TYPE, "application/xml")], corpo).into_response();
+    }
+    // GET e HEAD: o arquivo sai em fluxo. Como o Python, a pasta liberada em si não serve, só o que está dentro.
+    let alvo_arquivo = match files_rules::allowed(&alvo_texto, &raizes, &extra, true) {
+        Ok(a) => a.as_str().to_string(),
+        Err(erro) => {
+            let (status, codigo, texto) = arquivos_leitura::erro_de_regra(erro);
+            return (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST),
+                Json(json!({"detail": texto, "code": codigo}))).into_response();
+        }
+    };
+    let Some(montagem) = arquivos_leitura::pasta_montada(&alvo_arquivo) else {
+        return erro_do("caminho sem pasta de primeiro nível".to_string());
+    };
+    let pedido = json!({ "op": "download", "parts": arquivos_leitura::partes_do_caminho(&alvo_arquivo) });
+    let fluxo = match auxiliar_host::troca_leitura_fluxo(d, imagem, montagem, pedido, Duration::from_secs(3600)).await {
+        Ok(f) => f,
+        Err(e) => return erro_do(e),
+    };
+    if let Some(codigo) = fluxo.cabecalho.get("error").and_then(|v| v.as_str()) {
+        return erro_do(codigo.to_string());
+    }
+    let tamanho = fluxo.cabecalho["size"].as_u64().unwrap_or(0);
+    if metodo == "HEAD" {
+        return (StatusCode::OK, [(header::CONTENT_LENGTH, tamanho.to_string())]).into_response();
+    }
+    let corpo = futures_util::stream::unfold(fluxo.corpo, |mut rx| async move {
+        rx.recv().await.map(|item| {
+            let pedaco = item.map(axum::body::Bytes::from).map_err(std::io::Error::other);
+            (pedaco, rx)
+        })
+    });
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+            (header::CONTENT_LENGTH, tamanho.to_string()),
+        ],
+        axum::body::Body::from_stream(corpo),
+    )
+        .into_response()
 }

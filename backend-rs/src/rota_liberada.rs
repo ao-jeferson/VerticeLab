@@ -162,8 +162,8 @@ mod testes {
         assert!(pendente("GET", "/api/catalog/suggestions"));
         assert!(liberada("GET", "/api/catalog/suggestions"));
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
-        assert!(paridade_pedida(true, Some("rust"), "POST", "/api/widgets"));
-        assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/widgets"));
+        assert!(paridade_pedida(true, Some("rust"), "POST", "/api/publish"));
+        assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));
         // Rota que o Rust nem declara não entra.
         assert!(!paridade_pedida(true, Some("rust"), "GET", "/api/users"));
     }
@@ -173,5 +173,50 @@ mod testes {
         // Alteram o servidor: só entram na lista com teste de paridade e decisão explícita.
         assert!(!liberada("POST", "/api/publish"));
         assert!(!liberada("POST", "/api/containers/web/action"));
+    }
+}
+
+#[cfg(test)]
+mod dav_portao {
+    use super::*;
+
+    const CAMINHOS: [&str; 2] = ["/dav/fotos", "/dav/fotos/ano/foto.jpg"];
+
+    #[test]
+    fn sem_liberacao_propfind_head_e_options_vao_ao_python() {
+        for metodo in ["PROPFIND", "HEAD", "OPTIONS", "GET"] {
+            for caminho in CAMINHOS {
+                assert!(!liberada(metodo, caminho), "{metodo} {caminho} não deveria estar liberada");
+                assert!(!so_no_rust(metodo, caminho));
+                // Sem a chave de paridade (produção), o cabeçalho não muda nada.
+                assert!(!paridade_pedida(false, Some("rust"), metodo, caminho));
+            }
+        }
+    }
+
+    #[test]
+    fn escritas_do_dav_so_com_a_chave_de_paridade() {
+        // PUT, DELETE e MKCOL: liberados com paridade provada no CI. O portão casa por número de segmentos:
+        // só até /dav/{}/{}. Níveis mais fundos vão ao Python.
+        for metodo in ["PUT", "DELETE", "MKCOL"] {
+            for caminho in ["/dav/fotos", "/dav/fotos/foto.jpg"] {
+                assert!(liberada(metodo, caminho), "{metodo} {caminho} deveria estar em liberadas");
+                assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
+                assert!(!so_no_rust(metodo, caminho));
+            }
+        }
+        assert!(!liberada("PUT", "/dav/fotos/a/b/c"), "nível mais fundo que /dav/{{}}/{{}} vai ao Python");
+    }
+
+    #[test]
+    fn mover_copiar_bloquear_e_alterar_propriedades_nunca_vao_ao_rust() {
+        for metodo in ["MOVE", "COPY", "LOCK", "UNLOCK", "PROPPATCH"] {
+            for caminho in CAMINHOS {
+                assert!(!liberada(metodo, caminho), "{metodo} {caminho} liberada indevidamente");
+                assert!(!so_no_rust(metodo, caminho));
+                assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
+                assert!(!paridade_pedida(true, Some("rust"), metodo, caminho));
+            }
+        }
     }
 }

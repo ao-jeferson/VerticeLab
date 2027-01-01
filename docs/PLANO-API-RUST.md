@@ -89,6 +89,26 @@ Rust na frente, Python atrás. Passos, um PR por passo:
 - Leitura ao vivo das fontes no CI (2026-12-30): Traefik (`alertas_rotas::monta` contra `tests/servidor_traefik_falso.py`, comparado com `main._build_routes`) e backups (`alertas_backup::alertas` e `app_backup.alerts()` lendo o mesmo `app-backups.json`). Pausas dos backups seguem em memória no Python: falta ler o job em memória no Rust.
 - Ainda falta para liberar a chave: o laço do Rust (ver o bloqueio acima), o SMART de disco físico provado e as pausas dos backups lidas no Rust. Por isso a chave continua `False`.
 
+## 0f. Família 7 (host): auditoria de 2027-01-01
+
+Contagem por `app/api/host.py` (34 rotas) contra o registro em `backend-rs/src/main.rs`:
+
+- Já registradas no Rust, mas ainda fora de `rotas_liberadas.json` (Python continua atendendo): leituras de
+  `/api/host/volumes`, `/api/host/services`, `/api/host/logs`, `/api/host/docker`, `/api/host/storage`,
+  `/api/host/tuning`, `/api/host/arquivos-orfaos`, `/api/host/logs-tamanho`, `/api/host/cleanup`,
+  `/api/host/conferencias`, `/api/host/certificados-portas`, `/api/host/release-notes` (liberada), `/api/host/networks`.
+  Liberar cada uma exige paridade JSON comprovada no CI (`scripts/paridade-http.py`, job com Docker).
+- Sem porte no Rust, leitura: `GET /api/host/admin` (`host_admin.state()`), `GET /api/host/disk-usage` e
+  `GET /api/host/disk-usage/files` (`disk_usage.py`, com job em segundo plano), `GET /api/host/union` e
+  `GET /api/host/union/candidates` (`host_union.py`).
+- Sem porte no Rust, escrita (ficam no Python até a contagem de escrita): hostname, timezone, updates
+  (check, install, automatic), power, services/restart, docker/clean, cleanup/run, tuning/apply,
+  orphans/delete, unify/apply, disk-usage POST, union plan/mount/unmount.
+- Fora do porte por decisão de segurança: `panel-update` (GET, check, install). É o atualizador do painel;
+  só muda com a volta automática provada.
+
+Nenhuma rota de host foi liberada nesta auditoria: a paridade exige o job de CI com Docker e o homelab.
+
 ## 0e. Rotas de só leitura: host e containers (contagem de 2026-12-30)
 
 Contagem de rotas GET de `app/main.py` nesta área. "Responde no Rust" quer dizer que a rota existe no roteador do Rust. Paridade de JSON ainda não comparada ao vivo para essas rotas, exceto as condições de alerta.
@@ -281,3 +301,17 @@ Nada entra em E5 sem o aval do coordenador (pedido da própria nota de planejame
 ## 8. Pendências novas por PR
 
 - **Servidores do Komodo, leitura (2026-12-30).** `GET /api/servidores/resumo` (estado, CPU, memória, containers e apps por servidor) está em Python, em `komodo_setup.servers_overview()`. Precisa ser portada para Rust junto com `/api/servidores` e `/api/servidores/containers`, com o mesmo contrato e o mesmo comportamento: servidor fora do ar sai com `online=false` e sem uso; falha na contagem de containers sai como `null`, sem erro.
+
+## 0f. [R10] Leitura de backups por app (estado em 2026-12-31)
+
+Nenhuma rota de backup foi liberada ao Rust nesta etapa. Motivo, rota a rota (`app/backup_api.py`):
+
+- `GET /api/app-backups` (visão geral): lê o estado e a lista de apps, que vem dos contêineres (Docker, `app_folders.by_app`). Falta o porte de `app_folders` (pastas, pausas, mídia). O bloco `status()` vem da fila em memória do Python, que o Rust não enxerga.
+- `GET /api/app-backups/status`: job e fila. O job já sai do arquivo `app-backups.json` (`alertas_backup::pausados`), mas a fila só existe em memória no Python. Sem ela, a resposta não tem paridade.
+- `GET /api/app-backups/mirror-preview`: mede o destino externo no disco. Fica para depois.
+- `GET /api/app-backups/apps/{name}` e `/sizes`: precisam do Kopia (snapshots e tamanhos, pelo container auxiliar sem rede) e do Docker. Sem paridade ao vivo.
+- `GET /api/backups` (arquivos `verticelab-*.tar.gz`) continua só no Python; não entrou no escopo.
+
+Limites desta etapa: o serviço `verticelab-rust` não tem leitura de `infra` nem de `/srv/stacks` (ainda pendente de autorização). Sem essas pastas e sem Kopia real, nenhum GET de backup pode ser provado igual ao Python. O segredo da chave de recuperação (`/api/app-backups/recovery-key`) fica fora: é POST, e não será portado sem prova própria.
+
+Próximo passo: portar primeiro a leitura de `app-backups.json` para o GET de estado, com a fila sendo levada para o arquivo junto com o job, e só então liberar `GET /api/app-backups/status` com paridade.

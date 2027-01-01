@@ -1,0 +1,250 @@
+{
+  "boot_id": "bc50a462c3344911a4cfd1967546f2ec",
+  "casos": [
+    {
+      "titulo": "traefik fora do ar",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": null,
+        "problema_container": "",
+        "alcance": "offline",
+        "direto": true,
+        "codigo_final": null
+      },
+      "resultado": {
+        "state": "wrong",
+        "url": "https://app.exemplo.com",
+        "message": "O Traefik deste servidor não responde."
+      }
+    },
+    {
+      "titulo": "rota ausente",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [],
+        "problema_container": "",
+        "alcance": "offline",
+        "direto": true,
+        "codigo_final": null
+      },
+      "resultado": {
+        "state": "wrong",
+        "url": "https://app.exemplo.com",
+        "message": "O Traefik ainda não tem a rota deste app."
+      }
+    },
+    {
+      "titulo": "rota ausente e container iniciando",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [],
+        "problema_container": "O app ainda está iniciando.",
+        "alcance": "offline",
+        "direto": true,
+        "codigo_final": null
+      },
+      "resultado": {
+        "state": "wrong",
+        "url": "https://app.exemplo.com",
+        "message": "O Traefik ainda não tem a rota deste app. O app ainda está iniciando."
+      }
+    },
+    {
+      "titulo": "rota recusada pelo Traefik",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [
+          {
+            "provider": "docker",
+            "name": "meuapp@docker",
+            "rule": "Host(`app.exemplo.com`)",
+            "status": "disabled",
+            "error": [
+              "porta duplicada"
+            ]
+          }
+        ],
+        "problema_container": "",
+        "alcance": "offline",
+        "direto": true,
+        "codigo_final": null
+      },
+      "resultado": {
+        "state": "wrong",
+        "url": "https://app.exemplo.com",
+        "message": "O Traefik recusou a rota deste app: porta duplicada."
+      }
+    },
+    {
+      "titulo": "no ar, código 200",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [
+          {
+            "provider": "docker",
+            "name": "meuapp@docker",
+            "rule": "Host(`app.exemplo.com`)",
+            "status": "enabled",
+            "middlewares": []
+          }
+        ],
+        "problema_container": "",
+        "alcance": "here",
+        "direto": true,
+        "codigo_final": 200
+      },
+      "resultado": {
+        "state": "ok",
+        "url": "https://app.exemplo.com",
+        "message": ""
+      }
+    },
+    {
+      "titulo": "no ar, código 503 do app",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [
+          {
+            "provider": "docker",
+            "name": "meuapp@docker",
+            "rule": "Host(`app.exemplo.com`)",
+            "status": "enabled",
+            "middlewares": []
+          }
+        ],
+        "problema_container": "",
+        "alcance": "here",
+        "direto": true,
+        "codigo_final": 503
+      },
+      "resultado": {
+        "state": "wrong",
+        "url": "https://app.exemplo.com",
+        "message": "O endereço chega a este servidor, mas o app não responde. Ele pode estar iniciando, ou a porta interna está errada."
+      }
+    },
+    {
+      "titulo": "no ar, sem resposta do app",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [
+          {
+            "provider": "docker",
+            "name": "meuapp@docker",
+            "rule": "Host(`app.exemplo.com`)",
+            "status": "enabled",
+            "middlewares": []
+          }
+        ],
+        "problema_container": "",
+        "alcance": "here",
+        "direto": true,
+        "codigo_final": 504
+      },
+      "resultado": {
+        "state": "wrong",
+        "url": "https://app.exemplo.com",
+        "message": "O endereço chega a este servidor, mas o app não responde. Ele pode estar iniciando, ou a porta interna está errada."
+      }
+    },
+    {
+      "titulo": "leva a outro servidor, DNS direto",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [
+          {
+            "provider": "docker",
+            "name": "meuapp@docker",
+            "rule": "Host(`app.exemplo.com`)",
+            "status": "enabled",
+            "middlewares": []
+          }
+        ],
+        "problema_container": "",
+        "alcance": "other",
+        "direto": true,
+        "codigo_final": null
+      },
+      "resultado": {
+        "state": "wrong",
+        "url": "https://app.exemplo.com",
+        "message": "O app está instalado, mas app.exemplo.com leva a outro servidor, não a este. Aponte o DNS de app.exemplo.com para o IP deste servidor, com as portas 80 e 443 liberadas.",
+        "host": "app.exemplo.com"
+      }
+    },
+    {
+      "titulo": "não abre, túnel da Cloudflare",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [
+          {
+            "provider": "docker",
+            "name": "meuapp@docker",
+            "rule": "Host(`app.exemplo.com`)",
+            "status": "enabled",
+            "middlewares": []
+          }
+        ],
+        "problema_container": "",
+        "alcance": "offline",
+        "direto": false,
+        "codigo_final": null
+      },
+      "resultado": {
+        "state": "wrong",
+        "url": "https://app.exemplo.com",
+        "message": "O app está instalado, mas app.exemplo.com não abre pela internet. Na Cloudflare, abra o túnel deste servidor e inclua o endereço público app.exemplo.com, com o serviço http://verticelab-traefik:80. Se já existir um registro de DNS com esse nome, confira antes se outro servidor o usa.",
+        "host": "app.exemplo.com"
+      }
+    },
+    {
+      "titulo": "sem confirmação (tempo esgotado)",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [
+          {
+            "provider": "docker",
+            "name": "meuapp@docker",
+            "rule": "Host(`app.exemplo.com`)",
+            "status": "enabled",
+            "middlewares": []
+          }
+        ],
+        "problema_container": "",
+        "alcance": "unknown",
+        "direto": true,
+        "codigo_final": null
+      },
+      "resultado": {
+        "state": "unknown",
+        "url": "https://app.exemplo.com",
+        "message": "Não deu para confirmar daqui se app.exemplo.com chega a este servidor. Abra o endereço para conferir."
+      }
+    },
+    {
+      "titulo": "configuração ilegível cai no túnel",
+      "entrada": {
+        "host": "app.exemplo.com",
+        "roteadores": [
+          {
+            "provider": "docker",
+            "name": "meuapp@docker",
+            "rule": "Host(`app.exemplo.com`)",
+            "status": "enabled",
+            "middlewares": []
+          }
+        ],
+        "problema_container": "",
+        "alcance": "other",
+        "direto": false,
+        "codigo_final": null
+      },
+      "resultado": {
+        "state": "wrong",
+        "url": "https://app.exemplo.com",
+        "message": "O app está instalado, mas app.exemplo.com leva a outro servidor, não a este. Na Cloudflare, abra o túnel deste servidor e inclua o endereço público app.exemplo.com, com o serviço http://verticelab-traefik:80. Se já existir um registro de DNS com esse nome, confira antes se outro servidor o usa.",
+        "host": "app.exemplo.com"
+      }
+    }
+  ]
+}
