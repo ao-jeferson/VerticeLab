@@ -59,6 +59,23 @@ def _lista(caminho: str, chave: str) -> int:
     raise RuntimeError(f"{caminho} não devolveu uma lista: {str(dados)[:200]}")
 
 
+def _cria(caminho: str, corpo: dict) -> None:
+    """Cria um item pela API, como o painel faz. Corpo igual ao que o Rust aceita (shortcuts.rs, widgets_api.rs)."""
+    res = subprocess.run(
+        ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-b", str(JAR), "-X", "POST",
+         "-H", "Content-Type: application/json", "-d", json.dumps(corpo), f"{BASE}{caminho}"],
+        capture_output=True, text=True,
+    )
+    if res.stdout.strip() not in ("200", "201"):
+        raise RuntimeError(f"criar em {caminho} falhou: {res.stdout.strip()}")
+
+
+def _semeia() -> None:
+    """Um atalho e um widget de nota, para a contagem ter o que conferir depois da volta."""
+    _cria("/api/shortcuts", {"name": "Teste CI", "url": "https://example.invalid/ci"})
+    _cria("/api/widgets", {"kind": "notes", "title": "Nota de teste CI", "target": ""})
+
+
 def _contagens() -> dict:
     return {"atalhos": _lista("/api/shortcuts", "shortcuts"), "widgets": _lista("/api/widgets", "widgets")}
 
@@ -71,6 +88,7 @@ def main() -> int:
     versao_em_uso = panel_updater._versao_em_uso()
     print(f"Versão no ar antes do teste: {versao_em_uso}")
     _login()
+    _semeia()
     antes_dados = _contagens()
     print(f"Antes da troca: {antes_dados}")
     commit = subprocess.run(["git", "-C", str(RAIZ), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -103,6 +121,8 @@ def main() -> int:
         falhas.append(f"versão depois da volta é {versao_depois!r}, esperava {versao_em_uso!r}")
     if not depois:
         falhas.append("o container do painel não voltou")
+    if antes_dados["atalhos"] < 1 or antes_dados["widgets"] < 1:
+        falhas.append(f"dados de teste não entraram: {antes_dados}")
     if depois_dados != antes_dados:
         falhas.append(f"contagens mudaram: antes {antes_dados}, depois {depois_dados}")
     if falhas:
