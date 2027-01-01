@@ -79,6 +79,20 @@ pub fn paridade_pedida(chave_ligada: bool, cabecalho: Option<&str>, metodo: &str
     chave_ligada && cabecalho == Some("rust") && pendente(metodo, caminho)
 }
 
+/// Rotas que leem o estado em memória do avaliador de alertas (ALERTS_NOW e o Tracker).
+/// Quem atende é quem avalia: com VERTICELAB_AVALIADOR_ALERTAS=rust o Rust, senão o Python.
+/// Ficam em `pendentes` no JSON; a troca do avaliador é que as tira do Python.
+const DO_AVALIADOR: [(&str, &str); 2] = [("GET", "/api/alerts"), ("POST", "/api/alerts/delete")];
+
+pub fn do_avaliador(metodo: &str, caminho: &str) -> bool {
+    DO_AVALIADOR.iter().any(|(m, p)| m.eq_ignore_ascii_case(metodo) && casa(p, caminho))
+}
+
+/// Verdadeiro se a rota vai ao Rust porque o Rust é quem avalia os alertas.
+pub fn pelo_avaliador(rust_avalia: bool, metodo: &str, caminho: &str) -> bool {
+    rust_avalia && do_avaliador(metodo, caminho)
+}
+
 /// Liberadas e só-Rust seguem para o Rust. As demais rotas seguem para o Python.
 pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Response {
     let caminho = req.uri().path().to_string();
@@ -92,10 +106,12 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
     let com_paridade = chave && cabecalho.as_deref() == Some("rust");
     // Pendente ganha de liberada com curinga: /api/catalog/suggestions não pode
     // cair em GET /api/catalog/{} liberado. Só o harness tira a pendente do Python.
-    if pendente(&metodo, &caminho) && !paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho) {
+    let do_laco = pelo_avaliador(crate::avaliador::rust_avalia(), &metodo, &caminho);
+    if pendente(&metodo, &caminho) && !do_laco && !paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho) {
         return crate::proxy::forward(&st.upstream, req).await;
     }
-    let do_rust = liberada(&metodo, &caminho)
+    let do_rust = do_laco
+        || liberada(&metodo, &caminho)
         || so_no_rust(&metodo, &caminho)
         || sonda(&metodo, &caminho)
         || paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho);
@@ -187,6 +203,20 @@ mod testes {
         assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));
         // Rota que o Rust nem declara não entra.
         assert!(!paridade_pedida(true, Some("rust"), "GET", "/api/users"));
+    }
+
+    #[test]
+    fn alertas_de_agora_sao_de_quem_avalia() {
+        // Com o Python avaliando, GET /api/alerts e o excluir seguem no Python (pendentes, fora de liberadas).
+        for (m, c) in [("GET", "/api/alerts"), ("POST", "/api/alerts/delete")] {
+            assert!(pendente(m, c), "{m} {c}");
+            assert!(!liberada(m, c), "{m} {c}");
+            assert!(!pelo_avaliador(false, m, c));
+            assert!(pelo_avaliador(true, m, c));
+        }
+        // Só essas duas: histórico e ajustes têm a própria liberação.
+        assert!(!do_avaliador("GET", "/api/alerts/history"));
+        assert!(!do_avaliador("PUT", "/api/alerts/delete"));
     }
 
     #[test]

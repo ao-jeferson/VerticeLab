@@ -570,6 +570,22 @@
     [
       "DELETE",
       "/api/servidores/{}"
+    ],
+    [
+      "GET",
+      "/api/alerts"
+    ],
+    [
+      "POST",
+      "/api/alerts/delete"
+    ],
+    [
+      "GET",
+      "/api/notifications/push/key"
+    ],
+    [
+      "POST",
+      "/api/notifications/push/subscribe"
     ]
   ],
   "soNoRust": [

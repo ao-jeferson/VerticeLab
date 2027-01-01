@@ -78,6 +78,16 @@ pub fn load_vapid(pem: &str) -> Result<SecretKey, String> {
         .map_err(|e| format!("chave VAPID inválida: {e}"))
 }
 
+/// Par VAPID novo, como notify.ensure_vapid (py_vapid): PEM PKCS#8 sem senha e a pública sem compressão em base64url.
+/// O PEM volta só para ser gravado no notifications.json; nunca vai para resposta nem log.
+pub fn gera_vapid() -> Result<(String, String), String> {
+    use p256::pkcs8::{EncodePrivateKey, LineEnding};
+    let chave = SecretKey::random(&mut rand::rngs::OsRng);
+    let pem = chave.to_pkcs8_pem(LineEnding::LF).map_err(|_| "não foi possível gerar a chave VAPID".to_string())?;
+    let publica = B64.encode(chave.public_key().to_encoded_point(false).as_bytes());
+    Ok((pem.to_string(), publica))
+}
+
 /// Origem do endereço do navegador (aud do VAPID): esquema, host e porta.
 pub fn origin(endpoint: &str) -> Result<String, String> {
     let url = url::Url::parse(endpoint).map_err(|e| e.to_string())?;
@@ -162,6 +172,19 @@ mod tests {
             let corpo = encrypt_with(&as_secret, &salt, &ua_public, &auth, caso["texto"].as_str().unwrap().as_bytes()).unwrap();
             assert_eq!(B64.encode(&corpo), caso["corpo"].as_str().unwrap(), "{nome}");
         }
+    }
+
+    #[test]
+    fn vapid_gerado_se_le_de_volta_e_a_publica_bate() {
+        let (pem, publica) = gera_vapid().unwrap();
+        assert!(pem.starts_with("-----BEGIN PRIVATE KEY-----\n"), "PKCS#8 como o py_vapid");
+        let chave = load_vapid(&pem).unwrap();
+        let bruta = B64.decode(&publica).unwrap();
+        assert_eq!(bruta.len(), 65);
+        assert_eq!(bruta[0], 4, "ponto sem compressão, como X962 UncompressedPoint");
+        assert_eq!(bruta, chave.public_key().to_encoded_point(false).as_bytes());
+        assert!(!publica.contains('='));
+        assert_ne!(gera_vapid().unwrap().0, pem, "cada chamada gera um par novo");
     }
 
     #[test]
