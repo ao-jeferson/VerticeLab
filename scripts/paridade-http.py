@@ -144,23 +144,11 @@ OBSERVADAS = [
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
     "/api/history",
-    # [Host2] Escritas da família host: 15 rotas de ação (hostname, timezone, updates, power, limpeza, etc).
-    # Observadas até a paridade estar provada no harness.
-    "/api/host/hostname",
-    "/api/host/timezone",
-    "/api/host/updates/check",
-    "/api/host/updates/install",
-    "/api/host/updates/automatic",
-    "/api/host/power",
-    "/api/host/services/restart",
-    "/api/host/docker/clean",
-    "/api/host/cleanup/run",
-    "/api/host/tuning/apply",
-    "/api/host/orphans/delete",
-    "/api/host/unify/apply",
-    "/api/host/union/plan",
-    "/api/host/union/mount",
-    "/api/host/union/unmount",
+    # [Host2] As 15 escritas da família host (hostname, timezone, updates,
+    # power, limpeza, etc.) não entram aqui: OBSERVADAS compara com GET e
+    # elas só existem como PUT/POST pendentes, então o Rust repassa ao
+    # Python e a prova de resposta reprova o harness inteiro. A paridade
+    # delas é conferida, com o método certo, nas confere_host_* abaixo.
 ]
 
 # Métricas: o Rust descarrega o que amostrou ao ler; chamando ele primeiro,
