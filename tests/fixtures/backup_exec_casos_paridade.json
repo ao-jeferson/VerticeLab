@@ -1,0 +1,130 @@
+[
+  {
+    "nome": "enfileira_backup_valido",
+    "descricao": "Enfileirar um backup retorna status com app na fila",
+    "inicial": {
+      "settings": {
+        "hour": 3,
+        "timezone": "America/Sao_Paulo",
+        "location": "/srv/backups",
+        "mirror": "",
+        "password": ""
+      },
+      "apps": {},
+      "job": null,
+      "queue": []
+    },
+    "operacao": {
+      "tipo": "enfileira",
+      "app": "blog",
+      "kind": "backup"
+    },
+    "esperado_status": {
+      "job": null,
+      "queue": [
+        {
+          "app": "blog",
+          "kind": "backup"
+        }
+      ]
+    }
+  },
+  {
+    "nome": "rejeita_app_ocupado",
+    "descricao": "Tentar enfileirar quando app está na fila levanta erro 409",
+    "inicial": {
+      "settings": {
+        "hour": 3,
+        "timezone": "America/Sao_Paulo",
+        "location": "/srv/backups",
+        "mirror": "",
+        "password": ""
+      },
+      "apps": {},
+      "job": null,
+      "queue": [
+        {
+          "app": "blog",
+          "kind": "backup",
+          "since": 1.5
+        }
+      ]
+    },
+    "operacao": {
+      "tipo": "enfileira",
+      "app": "blog",
+      "kind": "restore"
+    },
+    "esperado_erro": "Já há",
+    "esperado_codigo": 409
+  },
+  {
+    "nome": "enfileira_restore_diferente",
+    "descricao": "Enfileirar restore para app diferente funciona",
+    "inicial": {
+      "settings": {
+        "hour": 3,
+        "timezone": "America/Sao_Paulo",
+        "location": "/srv/backups",
+        "mirror": "",
+        "password": ""
+      },
+      "apps": {},
+      "job": null,
+      "queue": [
+        {
+          "app": "blog",
+          "kind": "backup",
+          "since": 1.5
+        }
+      ]
+    },
+    "operacao": {
+      "tipo": "enfileira",
+      "app": "gitea",
+      "kind": "restore"
+    },
+    "esperado_status": {
+      "job": null,
+      "queue": [
+        {
+          "app": "blog",
+          "kind": "backup"
+        },
+        {
+          "app": "gitea",
+          "kind": "restore"
+        }
+      ]
+    }
+  },
+  {
+    "nome": "job_em_andamento_bloqueia",
+    "descricao": "Se há job em andamento para o app, enfileirar é bloqueado",
+    "inicial": {
+      "settings": {
+        "hour": 3,
+        "timezone": "America/Sao_Paulo",
+        "location": "/srv/backups",
+        "mirror": "",
+        "password": ""
+      },
+      "apps": {},
+      "job": {
+        "app": "blog",
+        "kind": "backup",
+        "phase": "copiando",
+        "since": 2.0,
+        "percent": 50
+      },
+      "queue": []
+    },
+    "operacao": {
+      "tipo": "enfileira",
+      "app": "blog",
+      "kind": "restore"
+    },
+    "esperado_erro": "Já há",
+    "esperado_codigo": 409
+  }
+]

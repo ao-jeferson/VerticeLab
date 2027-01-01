@@ -53,14 +53,14 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/app-backups` | Overview | Python |
 | GET | `/api/app-backups/apps/{name}` | Detail | Python (porte Rust aguardando paridade) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
-| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python |
-| POST | `/api/app-backups/apps/{name}/run` | Run | Python |
+| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python (porte Rust aguardando paridade) |
+| POST | `/api/app-backups/apps/{name}/run` | Run | Python (porte Rust aguardando paridade) |
 | GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Rust (paridade provada) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
 | POST | `/api/app-backups/schedule` | Schedule | Python |
-| PUT | `/api/app-backups/settings` | Settings | Python |
+| PUT | `/api/app-backups/settings` | Settings | Python (porte Rust aguardando paridade) |
 | GET | `/api/app-backups/status` | Status | Rust (paridade provada) |
 
 ## app updates / atualizações de apps

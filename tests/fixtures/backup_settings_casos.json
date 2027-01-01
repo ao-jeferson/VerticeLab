@@ -1,0 +1,109 @@
+{
+  "casos": [
+    {
+      "id": "settings_valid_basic",
+      "description": "Valid backup settings with basic configuration",
+      "method": "PUT",
+      "path": "/api/app-backups/settings",
+      "request": {
+        "hour": 2,
+        "timezone": "UTC",
+        "location": "/mnt/backup",
+        "mirror": ""
+      },
+      "expected_status": 200,
+      "expected_response": {
+        "settings": {
+          "hour": 2,
+          "timezone": "UTC",
+          "location": "/mnt/backup",
+          "mirror": ""
+        }
+      }
+    },
+    {
+      "id": "settings_with_mirror",
+      "description": "Valid backup settings with mirror location",
+      "method": "PUT",
+      "path": "/api/app-backups/settings",
+      "request": {
+        "hour": 3,
+        "timezone": "America/Sao_Paulo",
+        "location": "/data/backups",
+        "mirror": "/mnt/mirror"
+      },
+      "expected_status": 200,
+      "expected_response": {
+        "settings": {
+          "hour": 3,
+          "timezone": "America/Sao_Paulo",
+          "location": "/data/backups",
+          "mirror": "/mnt/mirror"
+        }
+      }
+    },
+    {
+      "id": "settings_invalid_hour",
+      "description": "Invalid hour (> 23)",
+      "method": "PUT",
+      "path": "/api/app-backups/settings",
+      "request": {
+        "hour": 25,
+        "timezone": "UTC",
+        "location": "/mnt/backup",
+        "mirror": ""
+      },
+      "expected_status": 400,
+      "expected_error": "Horário inválido"
+    },
+    {
+      "id": "settings_invalid_timezone",
+      "description": "Invalid timezone format",
+      "method": "PUT",
+      "path": "/api/app-backups/settings",
+      "request": {
+        "hour": 2,
+        "timezone": "",
+        "location": "/mnt/backup",
+        "mirror": ""
+      },
+      "expected_status": 400,
+      "expected_error": "Fuso horário inválido"
+    },
+    {
+      "id": "settings_invalid_location",
+      "description": "Invalid location with relative path",
+      "method": "PUT",
+      "path": "/api/app-backups/settings",
+      "request": {
+        "hour": 2,
+        "timezone": "UTC",
+        "location": "../etc",
+        "mirror": ""
+      },
+      "expected_status": 400,
+      "expected_error": "caminho inválido"
+    },
+    {
+      "id": "settings_normalized_paths",
+      "description": "Paths with extra slashes get normalized",
+      "method": "PUT",
+      "path": "/api/app-backups/settings",
+      "request": {
+        "hour": 2,
+        "timezone": "UTC",
+        "location": "///mnt/backup///",
+        "mirror": "/mnt/mirror/"
+      },
+      "expected_status": 200,
+      "expected_response": {
+        "settings": {
+          "hour": 2,
+          "timezone": "UTC",
+          "location": "/mnt/backup",
+          "mirror": "/mnt/mirror"
+        }
+      }
+    }
+  ]
+}

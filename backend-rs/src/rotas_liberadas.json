@@ -613,6 +613,14 @@
     ],
     [
       "POST",
+      "/api/app-backups/apps/{}/restore"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/run"
+    ],
+    [
+      "POST",
       "/api/containers/{}/action"
     ],
     [
@@ -686,6 +694,10 @@
     [
       "PROPFIND",
       "/dav/{}/{}"
+    ],
+    [
+      "PUT",
+      "/api/app-backups/settings"
     ],
     [
       "PUT",

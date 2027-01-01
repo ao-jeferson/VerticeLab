@@ -3469,7 +3469,7 @@
     },
     "/api/app-backups/apps/{name}/restore": {
       "post": {
-        "description": "**English:** Creates or runs apps. Backend today: Python.\n\n**Português:** Cria ou executa apps. Backend hoje: Python.",
+        "description": "**English:** Creates or runs apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "restore_api_app_backups_apps__name__restore_post",
         "parameters": [
           {
@@ -3527,12 +3527,12 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/app-backups/apps/{name}/run": {
       "post": {
-        "description": "**English:** Creates or runs apps. Backend today: Python.\n\n**Português:** Cria ou executa apps. Backend hoje: Python.",
+        "description": "**English:** Creates or runs apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "run_api_app_backups_apps__name__run_post",
         "parameters": [
           {
@@ -3580,7 +3580,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/app-backups/apps/{name}/sizes": {
@@ -3826,7 +3826,7 @@
     },
     "/api/app-backups/settings": {
       "put": {
-        "description": "**English:** Replaces or updates app backups. Backend today: Python.\n\n**Português:** Substitui ou atualiza cópias dos apps. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates app backups. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza cópias dos apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "settings_api_app_backups_settings_put",
         "requestBody": {
           "content": {
@@ -3873,7 +3873,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/app-backups/status": {
