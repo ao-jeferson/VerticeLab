@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FolderPlus, Grid2x2, GripVertical, LayoutGrid, Link2, List, Pencil, Rows3, SlidersHorizontal, Trash2 } from 'lucide-svelte';
   import AppCard from './AppCard.svelte';
-  import { prefs, toggleCollapsed, toggleHidden } from '../lib/prefs.js';
+  import { prefs, toggleCollapsed, toggleHidden, togglePinnedApp } from '../lib/prefs.js';
   import { openAppPanel } from '../template/store.js';
   import { me } from '../lib/live.js';
   import { shortcutForm } from '../template/store.js';
@@ -13,6 +13,7 @@
   import { APPS_LAYOUTS, APPS_SIZES, flattenSections, resolveAppsLayout, variantForMode, withAppsLayout } from '../lib/apps-view.js';
   import { addGroup, groupOf, moveGroup, nudgeGroup, nudgeInSection, placeApp, removeGroup, renameGroup, sectionsFor } from '../lib/layout.js';
   import { homeLayout, layoutError, changeLayout, loadLayout } from '../lib/home-layout.js';
+  import { isPinned, withPinnedSection } from '../lib/pinned.js';
   export let apps;
   // Início usa sempre o modo compacto, para caber sem rolar; a tela de Apps segue a preferência.
   export let forceCompact = false;
@@ -86,6 +87,13 @@
   let dragKey = null;
   let dragGroup = null;
   let newName = '';
+  let creatingGroup = false;
+  let groupInput;
+  function openCreateGroup() {
+    creatingGroup = true;
+    organizing = true;
+    requestAnimationFrame(() => groupInput?.focus());
+  }
   let renamingId = null;
   let renameText = '';
 
@@ -107,7 +115,9 @@
   $: allowed = new Set(filterApps(listed, query, state).map((a) => a.key));
   $: groupedSections = sectionsFor(listed, $homeLayout).map((s) => ({ ...s, shown: s.apps.filter((a) => allowed.has(a.key)) }));
   // [C22] Tudo junto numa seção só; em Organizar os grupos voltam, para mover entre eles.
-  $: sections = organizing || layout.grouped ? groupedSections : flattenSections(groupedSections);
+  $: baseSections = organizing || layout.grouped ? groupedSections : flattenSections(groupedSections);
+  // Pin: Fixados no topo fora de Organizar (em Organizar, grupos normais p/ arrastar).
+  $: sections = organizing ? baseSections : withPinnedSection(baseSections, $prefs.pinnedApps ?? [], $t('grid.pinned'));
   // Fora de Organizar, grupo sem app visível some; em Organizar, aparece para receber arrasto.
   $: visible = organizing ? sections : sections.filter((s) => s.shown.length);
 
@@ -120,6 +130,7 @@
     if (!name) return;
     changeLayout(addGroup($homeLayout, name, newId()));
     newName = '';
+    creatingGroup = false;
   }
 
   function startRename(s) {
@@ -174,6 +185,7 @@
     <button type="button" class="chip" class:active={showHidden} aria-pressed={showHidden} on:click={() => (showHidden = !showHidden)}>{$t('grid.hiddenApps')} <span>{hiddenApps.length}</span></button>
   {/if}
   <button type="button" class="vl-btn vl-btn-sm" aria-pressed={organizing} on:click={() => (organizing = !organizing)}><GripVertical size={14} /> {organizing ? $t('common.done') : $t('grid.organize')}</button>
+  <button type="button" class="vl-btn vl-btn-sm" on:click={openCreateGroup}><FolderPlus size={14} /> {$t('grid.createGroup')}</button>
   {#if $me.data?.role === 'admin'}<button type="button" class="vl-btn vl-btn-sm" on:click={() => shortcutForm.set(true)}><Link2 size={14} /> {$t('grid.newShortcut')}</button>{/if}
   {#if !forceCompact}
     <div class="view-toggle" role="group" aria-label={$t('grid.view')}>
@@ -208,10 +220,10 @@
     <button type="button" class="vl-btn vl-btn-sm" on:click={() => (lastHidden = null)}>OK</button>
   </p>
 {/if}
-{#if organizing}
+{#if organizing || creatingGroup}
   <div class="group-tools">
     <form class="new-group" on:submit|preventDefault={createGroup}>
-      <input class="vl-input" type="text" maxlength="40" placeholder={$t('grid.groupName')} aria-label={$t('grid.newGroupName')} bind:value={newName} />
+      <input class="vl-input" type="text" maxlength="40" bind:this={groupInput} placeholder={$t('grid.groupName')} aria-label={$t('grid.newGroupName')} bind:value={newName} />
       <button type="submit" class="vl-btn vl-btn-sm" disabled={!newName.trim()}><FolderPlus size={14} /> {$t('grid.createGroup')}</button>
     </form>
     <p>{$t('grid.dragHelp')}</p>
@@ -276,7 +288,11 @@
                   on:pointermove={(e) => e.buttons === 0 && holdEnd()} on:click|capture={swallowAfterHold} on:contextmenu={(e) => openAppMenu(e, app)}>
                   <AppCard {app} {compact} variant={variantForMode(view)} size={layout.size}
                     showDomain={layout.showDomain} showState={layout.showState} showDescription={layout.showDescription}
-                    hidden={isHidden(app, $prefs.hidden)} onToggleHidden={() => toggleFromMenu(app)} />
+                    hidden={isHidden(app, $prefs.hidden)} onToggleHidden={() => toggleFromMenu(app)}
+                    pinned={isPinned($prefs.pinnedApps ?? [], app.key)} onTogglePin={() => togglePinnedApp(app.key)}
+                    groups={$homeLayout.groups} currentGroup={groupOf($homeLayout, app.key)}
+                    onMoveToGroup={(gid) => changeLayout(placeApp($homeLayout, app.key, gid, null))}
+                    onCreateGroup={openCreateGroup} />
                 </div>
               </div>
             {/if}

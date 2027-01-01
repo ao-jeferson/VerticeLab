@@ -1,7 +1,7 @@
 <script>
   // Cartão de um app: clicar abre o app em outra aba, e o menu abre o painel lateral.
   // Parado ou com vários endereços, o cartão inteiro leva ao painel, onde dá para iniciar ou escolher.
-  import { ArrowUpCircle, ExternalLink } from 'lucide-svelte';
+  import { ArrowUpCircle, ExternalLink, Pin } from 'lucide-svelte';
   import ContainerMenu from './ContainerMenu.svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import { openAppPanel, themeState } from '../template/store.js';
@@ -20,6 +20,12 @@
   // [C20] Ocultar/Mostrar no menu ...; a tela dona passa estado e ação ([C16]).
   export let hidden = false;
   export let onToggleHidden = null;
+  export let pinned = false;
+  export let onTogglePin = null;
+  export let groups = [];
+  export let currentGroup = null;
+  export let onMoveToGroup = null;
+  export let onCreateGroup = null;
   $: tile = variant === 'tile';
   $: list = variant === 'list';
   $: atrio = variant === 'atrio';
@@ -57,7 +63,7 @@
   >
     <span class="icon" class:square={$themeState.iconStyle === 'square'}><SelfhIcon slug={app.icon} alt="" size={iconSize} /></span>
     <span class="text">
-      <strong lang="en">{app.name}</strong>
+      <strong lang="en">{app.name}{#if pinned} <span class="pin-badge" title={$t('grid.pinned')}><Pin size={12} /></span>{/if}</strong>
       {#if showState}<span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>{/if}
       {#if app.update}<span class="new"><ArrowUpCircle size={13} /> Versão nova</span>{/if}
       {#if app.accessory}<span class="accessory">{app.accessory.parent ? `${$t('app.accessoryOf')} ${app.accessory.parent}` : $t('app.accessory')}</span>{/if}
@@ -68,7 +74,8 @@
   <span class="more-wrap"><ContainerMenu name={app.name} {hidden} url={app.url ?? ''} canOpen={!!opens}
     onDetails={() => openAppPanel(app, tab)} {onToggleHidden}
     onOpenTab={() => openContainerAppAs(app, () => openAppPanel(app, tab), 'tab')}
-    onOpenWindow={() => openContainerAppAs(app, () => openAppPanel(app, tab), 'window')} /></span>
+    onOpenWindow={() => openContainerAppAs(app, () => openAppPanel(app, tab), 'window')}
+    {pinned} {onTogglePin} {groups} {currentGroup} {onMoveToGroup} {onCreateGroup} /></span>
 </article>
 
 <style>
@@ -81,6 +88,7 @@
   .text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
   /* Nome inteiro: quebra em quantas linhas precisar, sem reticências. */
   strong { font-size: 14px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; word-break: normal; hyphens: auto; }
+  .pin-badge { display: inline-flex; vertical-align: -1px; color: var(--vl-accent-text); }
   .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
   .state.green { color: var(--vl-green); }
   .state.red { color: var(--vl-red); }
