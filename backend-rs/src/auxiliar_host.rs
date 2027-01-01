@@ -492,14 +492,15 @@ pub fn configura_leitura(montagem: &str) -> Value {
 /// Capacidades de escrita do auxiliar, as mesmas que o Python pede em `files_host._open`.
 const CAPACIDADES_DE_ESCRITA: [&str; 3] = ["DAC_OVERRIDE", "CHOWN", "FOWNER"];
 
-/// Configuração do auxiliar para escrita: montagem rw, mas só em uma pasta de teste explícita.
+/// Configuração do auxiliar para escrita: montagem rw da pasta de primeiro nível, como `_open` do Python.
 ///
-/// Recusa qualquer montagem que não seja a pasta de teste, inclusive o compartilhamento real:
-/// a escrita nunca chega ao host sem essa conferência. Rede desligada, rootfs só leitura,
-/// sem capacidades além das de escrita listadas acima.
-pub fn configura_escrita(montagem: &str, pasta_de_teste: &str) -> Result<Value, String> {
-    if pasta_de_teste.is_empty() || montagem != pasta_de_teste {
-        return Err("escrita só na pasta de teste".into());
+/// Só aceita uma pasta de primeiro nível (ex.: `/srv`): nunca `/`, nunca caminho relativo nem com
+/// `..`. O agente confere cada parte do caminho, então um link no meio dele não desvia a montagem.
+/// Rede desligada, rootfs só leitura, sem capacidades além das de escrita listadas acima.
+pub fn configura_escrita(montagem: &str) -> Result<Value, String> {
+    let nome = montagem.strip_prefix('/').unwrap_or("");
+    if nome.is_empty() || nome.contains('/') || nome == "." || nome == ".." {
+        return Err("escrita só monta pasta de primeiro nível".into());
     }
     Ok(json!({
         "command": ["python", "-I", "/app/files_agent.py"],
@@ -513,20 +514,19 @@ pub fn configura_escrita(montagem: &str, pasta_de_teste: &str) -> Result<Value, 
     }))
 }
 
-/// Troca de escrita: pedido e conteúdo entram pela entrada, a resposta sai pela saída. Só monta a
-/// pasta de teste (a conferência fica em `configura_escrita`). Remove o container em todo caminho.
+/// Troca de escrita: pedido e conteúdo entram pela entrada, a resposta sai pela saída. Só monta
+/// pasta de primeiro nível (a conferência fica em `configura_escrita`). Remove o container em todo caminho.
 pub async fn troca_escrita(
     docker: &Docker,
     imagem: &str,
     montagem: &str,
-    pasta_de_teste: &str,
     pedido: &Value,
     corpo: &[u8],
     limite: Duration,
 ) -> Result<(Value, Vec<u8>), String> {
     use bollard::container::AttachContainerOptions;
 
-    let cfg = configura_escrita(montagem, pasta_de_teste)?;
+    let cfg = configura_escrita(montagem)?;
     let nome = format!("verticelab-aux-{:016x}", rand::random::<u64>());
     let mut config = monta_config(imagem, &cfg);
     config.open_stdin = Some(true);
@@ -843,9 +843,10 @@ mod configura_escrita_testes {
     use super::*;
 
     #[test]
-    fn escrita_so_monta_a_pasta_de_teste() {
-        let cfg = configura_escrita("/srv/stacks/paridade-teste", "/srv/stacks/paridade-teste").unwrap();
-        assert_eq!(cfg["volumes"]["/srv/stacks/paridade-teste"]["mode"], "rw");
+    fn escrita_monta_a_pasta_de_primeiro_nivel_isolada() {
+        let cfg = configura_escrita("/srv").unwrap();
+        assert_eq!(cfg["volumes"]["/srv"]["mode"], "rw");
+        assert_eq!(cfg["volumes"]["/srv"]["bind"], "/files");
         assert_eq!(cfg["network_mode"], "none");
         assert_eq!(cfg["read_only"], true);
         assert_eq!(cfg["cap_drop"], json!(["ALL"]));
@@ -853,10 +854,9 @@ mod configura_escrita_testes {
     }
 
     #[test]
-    fn escrita_recusa_compartilhamento_real_e_pasta_vazia() {
-        assert!(configura_escrita("/srv/stacks", "/srv/stacks/paridade-teste").is_err());
-        assert!(configura_escrita("/srv/stacks/paridade-teste/app", "/srv/stacks/paridade-teste").is_err());
-        assert!(configura_escrita("/srv/stacks/paridade-teste", "").is_err());
-        assert!(configura_escrita("", "").is_err());
+    fn escrita_recusa_raiz_subpasta_e_caminho_torto() {
+        for ruim in ["", "/", "srv", "/srv/stacks", "/srv/", "/..", "/.", "//srv"] {
+            assert!(configura_escrita(ruim).is_err(), "{ruim:?} não deveria montar");
+        }
     }
 }
