@@ -13,7 +13,7 @@ export const SETTINGS_GROUPS = [
   { title: 'Conta', ids: ['geral', 'pwa'] },
   { title: 'Aparência', ids: ['aparencia', 'widgets'] },
   { title: 'Apps', ids: ['servicos', 'atualizar-apps', 'ferramentas', 'backup'] },
-  { title: 'Rede e domínio', ids: ['rede'] },
+  { title: 'Hosts e rede', ids: ['hosts', 'rede'] },
   { title: 'Segurança', ids: ['usuarios', 'chaves'] },
   { title: 'Notificações', ids: ['notificacoes'] },
   { title: 'Sistema', ids: ['servidor', 'armazenamento', 'importar'] },
@@ -41,6 +41,10 @@ export const SETTINGS_SECTIONS = [
   { id: 'backup', icon: DatabaseBackup, admin: true, items: [
     { title: 'Cópia dos apps', words: 'backup kopia cópia restaurar agenda destino chave recuperação' },
   ] },
+  { id: 'hosts', icon: Server, admin: true, items: [
+    { title: 'Hosts ligados', words: 'komodo hosts servidor remoto orfeu agente periphery licença limite plano tailnet' },
+    { title: 'Terminal dos hosts da tailnet', words: 'tailscale tailnet terminal ssh host chave sessão' },
+  ] },
   { id: 'rede', icon: Network, admin: true, items: [
     { title: 'Domínio e Cloudflare', words: 'domínio token cloudflare túnel dns endereço certificado' },
     { title: 'Mapa da rede local', words: 'dispositivos aparelhos roteador switch computador ip topologia diagrama' },
@@ -57,8 +61,6 @@ export const SETTINGS_SECTIONS = [
   { id: 'servidor', icon: Server, admin: true, items: [
     { title: 'Servidor', words: 'nome hostname fuso horário pacotes sistema atualizar host' },
     { title: 'Atualizar o VerticeLab', words: 'versão release atualizar painel notas versão changelog' },
-    { title: 'Servidores ligados', words: 'komodo servidores host remoto' },
-    { title: 'Terminal dos hosts da tailnet', words: 'tailscale tailnet terminal ssh host chave sessão' },
     { title: 'Registro de ações', words: 'auditoria histórico ações' },
   ] },
   { id: 'armazenamento', icon: HardDrive, admin: true, items: [

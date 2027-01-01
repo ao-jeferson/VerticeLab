@@ -14,8 +14,8 @@
     if ($me.data?.role !== 'admin' || serverRequested) return;
     serverRequested = true;
     try {
-      const result = await api('/api/servidores/resumo');
-      serverCount = result.servers?.length ?? null;
+      const result = await api('/api/hosts');
+      serverCount = result.hosts?.length ?? null;
     } catch {
       serverCount = null;
     }

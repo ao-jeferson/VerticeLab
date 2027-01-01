@@ -42,6 +42,7 @@ RECURSOS = {
     "history": ("history", "histórico"),
     "home-layout": ("home layout", "layout do Início"),
     "host": ("host", "servidor"),
+    "hosts": ("hosts and host license", "hosts e licença de hosts"),
     "komodo": ("Komodo", "Komodo"),
     "metrics": ("metrics", "métricas"),
     "networks": ("networks", "redes"),
@@ -130,6 +131,60 @@ ROTAS_SO_RUST = {
             "summary": "Terminal sessions / Sessões do terminal",
             "description": "Active and recent terminal sessions, without commands or output. Admin only. / Sessões ativas e recentes do terminal, sem comandos nem saída. Só administrador.",
             "responses": {"200": {"description": "Active and recent sessions / Sessões ativas e recentes"}},
+        }
+    },
+    "/api/hosts": {
+        "get": {
+            "summary": "Hosts, agent and license / Hosts, agente e licença",
+            "description": "Lists Komodo hosts with status, apps, containers and Periphery agent version/health, plus the host-count license and the versioned GitOps file state. Missing readings stay empty. Admin only. / Lista os hosts do Komodo com estado, apps, contêineres e versão/saúde do agente Periphery, mais a licença por quantidade de hosts e o estado do arquivo GitOps versionado. Leitura ausente fica vazia. Só administrador.",
+            "responses": {"200": {"description": "Hosts, license and GitOps state / Hosts, licença e estado GitOps"}},
+        },
+        "post": {
+            "summary": "Register tailnet host / Cadastrar host da tailnet",
+            "description": "Registers a remote Periphery agent by name and tailnet address only (100.64.0.0/10, fd7a:115c:a1e0::/48 or *.ts.net), after preview and confirmation, and versions the host count in verticelab/hosts.json without secrets. Blocked with code license_limit when the plan limit is reached; existing hosts keep working. Admin only. / Cadastra um agente Periphery remoto só com nome e endereço da tailnet (100.64.0.0/10, fd7a:115c:a1e0::/48 ou *.ts.net), após prévia e confirmação, e versiona a quantidade de hosts em verticelab/hosts.json sem segredos. Bloqueado com código license_limit ao atingir o limite do plano; hosts atuais continuam funcionando. Só administrador.",
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["name", "tailnet_address", "confirm"], "properties": {"name": {"type": "string"}, "tailnet_address": {"type": "string"}, "confirm": {"type": "boolean"}}}}}},
+            "responses": {"200": {"description": "Registered host / Host cadastrado"}, "403": {"description": "License limit reached / Limite da licença atingido"}},
+        },
+    },
+    "/api/hosts/plan": {
+        "post": {
+            "summary": "Preview host registration / Prévia do cadastro de host",
+            "description": "Validates the tailnet address, checks the license and returns the GitOps file diff before registering. Writes nothing. Admin only. / Valida o endereço da tailnet, confere a licença e devolve o diff do arquivo GitOps antes do cadastro. Não grava nada. Só administrador.",
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["name", "tailnet_address"], "properties": {"name": {"type": "string"}, "tailnet_address": {"type": "string"}}}}}},
+            "responses": {"200": {"description": "License verdict and diff / Veredito da licença e diff"}},
+        }
+    },
+    "/api/hosts/license/plan": {
+        "post": {
+            "summary": "Preview host license / Prévia da licença de hosts",
+            "description": "Returns the license verdict for the current host count and the GitOps diff for the new plan/limits. Free up to free_limit (default 3); paid above it, with configurable paid_limit (null means unlimited). Writes nothing. Admin only. / Devolve o veredito da licença para a quantidade atual de hosts e o diff GitOps do novo plano/limites. Gratuito até free_limit (padrão 3); pago acima, com paid_limit configurável (null é sem limite). Não grava nada. Só administrador.",
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["plan", "free_limit"], "properties": {"plan": {"type": "string", "enum": ["free", "paid"]}, "free_limit": {"type": "integer", "minimum": 1}, "paid_limit": {"type": ["integer", "null"], "minimum": 1}}}}}},
+            "responses": {"200": {"description": "License verdict and diff / Veredito da licença e diff"}},
+        }
+    },
+    "/api/hosts/license": {
+        "put": {
+            "summary": "Save host license / Salvar licença de hosts",
+            "description": "Saves plan and limits to the versioned GitOps file after preview and confirmation. Hosts above the new limit keep working; only new registrations are blocked. Admin only. / Salva plano e limites no arquivo GitOps versionado após prévia e confirmação. Hosts acima do novo limite continuam funcionando; só cadastros novos ficam bloqueados. Só administrador.",
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["plan", "free_limit", "confirm"], "properties": {"plan": {"type": "string", "enum": ["free", "paid"]}, "free_limit": {"type": "integer", "minimum": 1}, "paid_limit": {"type": ["integer", "null"], "minimum": 1}, "confirm": {"type": "boolean"}}}}}},
+            "responses": {"200": {"description": "Saved license / Licença salva"}},
+        }
+    },
+    "/api/hosts/{id}": {
+        "delete": {
+            "summary": "Remove host / Remover host",
+            "description": "Removes a remote host from Komodo and from the versioned file. Refuses the panel host and hosts that still have apps. Containers and folders on that host are not touched. Admin only. / Remove um host remoto do Komodo e do arquivo versionado. Recusa o host principal e hosts que ainda têm apps. Contêineres e pastas daquele host não são tocados. Só administrador.",
+            "parameters": [{"name": "id", "in": "path", "required": True, "schema": {"type": "string"}}],
+            "responses": {"200": {"description": "Removed / Removido"}},
+        }
+    },
+    "/api/hosts/{id}/agent/update": {
+        "post": {
+            "summary": "Update Periphery agent / Atualizar agente Periphery",
+            "description": "Updates only the Periphery agent container on a tailnet host to the Komodo Core version, through a fixed SSH command on the tailnet after panel-password confirmation. Health is checked on that host and it rolls back automatically to the previous version on failure; the result is recorded. Admin only. / Atualiza só o contêiner do agente Periphery num host da tailnet para a versão do Komodo Core, por comando SSH fixo na tailnet após confirmar a senha do painel. A saúde é conferida naquele host e ele volta sozinho para a versão anterior se falhar; o resultado fica registrado. Só administrador.",
+            "parameters": [{"name": "id", "in": "path", "required": True, "schema": {"type": "string"}}],
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["password", "confirm"], "properties": {"password": {"type": "string"}, "confirm": {"type": "boolean"}}}}}},
+            "responses": {"200": {"description": "Update result / Resultado da atualização"}},
         }
     },
 }

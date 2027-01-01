@@ -144,7 +144,7 @@ impl TerminalState {
         })
     }
 
-    fn check_password(&self, st: &AppState, user: &SessionUser, password: &str) -> Result<(), Response> {
+    pub(crate) fn check_password(&self, st: &AppState, user: &SessionUser, password: &str) -> Result<(), Response> {
         if !user.is_admin {
             return Err(crate::err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto."));
         }
@@ -660,6 +660,46 @@ fn ssh_args(peer: &Peer, config: &SshConfig, key: &FsPath, known_hosts: &FsPath)
         key.display().to_string(),
         format!("{}@{}", config.user.trim(), address),
     ])
+}
+
+
+/// Roda um comando fixo (montado pelo painel, nunca pelo navegador) num host
+/// da tailnet, com a mesma chave, o mesmo usuário e a mesma conferência de
+/// destino do terminal. Devolve (código, stdout, stderr).
+pub(crate) async fn run_fixed_command(
+    state: &TerminalState,
+    address: &str,
+    command: &str,
+) -> Result<(i32, String, String), String> {
+    let peers = tailscale_status()?;
+    let peer = peers
+        .iter()
+        .find(|p| p.addresses.iter().any(|a| a == address) || p.dns_name == address)
+        .ok_or_else(|| "Host não encontrado na tailnet agora.".to_string())?;
+    let config = state.config();
+    let ssh_config = config
+        .hosts
+        .get(&peer.id)
+        .ok_or_else(|| "Configure o usuário SSH deste host no terminal da tailnet antes.".to_string())?;
+    if !state.key_path().is_file() {
+        return Err("A chave SSH do painel ainda não foi cadastrada no terminal da tailnet.".into());
+    }
+    let mut args = ssh_args(peer, ssh_config, &state.key_path(), &state.known_hosts_path())?;
+    // Sem terminal interativo para comando fixo.
+    args.retain(|a| a != "-tt" && a != "RequestTTY=force");
+    args.push(command.to_string());
+    let output = tokio::time::timeout(
+        Duration::from_secs(240),
+        tokio::process::Command::new("ssh").args(&args).stdin(Stdio::null()).output(),
+    )
+    .await
+    .map_err(|_| "O comando no host demorou demais e foi interrompido.".to_string())?
+    .map_err(|_| "O cliente SSH não está disponível no servidor.".to_string())?;
+    Ok((
+        output.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&output.stdout).to_string(),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    ))
 }
 
 fn now_epoch() -> i64 {

@@ -2,6 +2,54 @@
 
 ## Não lançado
 
+## v4.17.0 — 31/12/2026
+
+Hosts de verdade no painel: um segundo host (ex.: Orfeu) entra pelo agente
+Komodo Periphery só pela tailnet, com a quantidade de hosts versionada no
+GitOps e licença gratuita até 3 hosts. [VL-96 a VL-101]
+
+### Novidades
+- **[H1] Host remoto pela tailnet:** cadastro só com nome e endereço da
+  tailnet (100.64.0.0/10 ou nome `.ts.net`), com prévia do diff antes de
+  confirmar. A tela nova **Configurações > Hosts e terminal** mostra estado,
+  apps, contêineres, CPU/RAM e versão e saúde do agente Periphery de cada
+  host; sem leitura, o campo fica vazio, nunca inventado. A passkey do
+  agente fica só no host dele. No host remoto, o agente sobe pelo compose
+  de `infra/periphery/`, com a porta 8120 só no IP da tailnet.
+- **[H2] Atualização do agente com volta automática:** "Atualizar agente"
+  pede a senha do painel e roda comando fixo por SSH na tailnet; só o
+  contêiner do Periphery é recriado, a saúde é conferida no host e ele
+  volta sozinho para a versão anterior se não responder. O resultado fica
+  registrado junto do host.
+- **[H3] Quantidade de hosts versionada (GitOps):**
+  `verticelab/hosts.json` no repositório de apps guarda quantidade,
+  identidade não secreta dos hosts, plano e limite, sem segredo. Cadastro e
+  licença mostram o diff antes de aplicar; reconstruir o painel preserva o
+  cadastro.
+- **[H4] Licença de hosts:** gratuito até 3 hosts (contando o principal),
+  pago acima com limite configurável (vazio é sem limite). Quem já está
+  acima do limite continua usando tudo; só cadastro novo fica bloqueado.
+  Ainda não há cobrança integrada: o plano registrado é o declarado pelo
+  administrador.
+- **Menus agrupados:** hosts, terminal SSH e rede/domínio ficam perto —
+  grupo "Hosts e rede" no menu lateral e nas Configurações, e atalho no
+  Mais do celular v3 (layout aprovado preservado). Animações discretas no
+  celular e no computador, desligadas com `prefers-reduced-motion`; o
+  vidro continua obedecendo à transparência configurada.
+- **Backend novo só em Rust** (`/api/hosts*`), com Swagger bilíngue
+  inglês/português e textos da tela em pt-BR, inglês e espanhol.
+
+### Antes de atualizar
+- Atualize pela tela Configurações > Servidor, como nas versões anteriores,
+  e baixe a nova versão no host principal (Agamemnon).
+- Para ligar o segundo host: no host remoto, siga `docs/HOSTS.md`
+  (Tailscale na mesma tailnet, compose de `infra/periphery/` com a passkey
+  só lá); depois cadastre nome e endereço da tailnet no painel.
+- Limite conhecido: a prova com o Orfeu real (agente respondendo, update e
+  volta) ainda depende de baixar esta versão no Agamemnon e subir o agente
+  no Orfeu; as capturas desta versão usam dados simulados limpos sobre a
+  tela real.
+
 ## v4.16.0 — 31/12/2026
 
 Mobile v3 aprovado pelo dono: o celular ganha telas próprias compactas,
