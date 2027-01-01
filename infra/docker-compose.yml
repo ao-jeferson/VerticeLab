@@ -224,10 +224,11 @@ services:
       - "traefik.http.routers.vertice-endereco.service=vertice"
       - "traefik.http.services.vertice.loadbalancer.server.port=8000"
 
-  # Backend Rust na frente (passo 4 do plano). Só sobe com --profile rust; o padrão continua o Python.
+  # Backend Rust na frente (passo 4 do plano). Sobe por padrão, sem profile. Porta 8100, não a 8000:
+  # o painel segue em 8000 até a prova de atualização e volta automática (CLAUDE.md, [R12]).
   # Atende o que já portou e repassa o resto ao verticelab-ui (que segue existindo por trás).
+  # Python continua disponível como upstream e na porta 8000; sai de cena só na limpeza.
   verticelab-rust:
-    profiles: ["rust"]
     build:
       context: ..
       dockerfile: Dockerfile.rust
