@@ -129,7 +129,7 @@ pub fn commit_e_push(repo: &Repo, mensagem: &str) -> Result<(), Falha> {
         }
     }
     static RECUSA: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let recusa = RECUSA.get_or_init(|| regex::Regex::new(r"(?i)40[13]|denied|not granted|Authentication failed").unwrap());
+    let recusa = RECUSA.get_or_init(|| regex::Regex::new(r"(?i)returned error: 40[13]|HTTP/[0-9.]+ 40[13]|denied|not granted|Authentication failed").unwrap());
     if recusa.is_match(&detalhe) {
         return Err((502, format!("Nada foi publicado: o repositório recusou o envio. {AJUDA_TOKEN}")));
     }
@@ -728,6 +728,17 @@ mod testes {
     #[test]
     fn token_nunca_sai_no_erro() {
         assert_eq!(sem_token("fatal: https://x-access-token:abc@github.com/a/b"), "fatal: https://github.com/a/b");
+    }
+
+    #[test]
+    fn recusa_so_por_codigo_http_e_nao_por_digitos_do_caminho() {
+        // Caminho com 401/403 no nome: o erro de remoto inexistente não é recusa de token.
+        let caminho = "/tmp/verticelab-git-4013-403-nao-existe.git";
+        let erro_caminho = format!("fatal: '{caminho}' does not appear to be a git repository");
+        let re = regex::Regex::new(r"(?i)returned error: 40[13]|HTTP/[0-9.]+ 40[13]|denied|not granted|Authentication failed").unwrap();
+        assert!(!re.is_match(&erro_caminho));
+        assert!(re.is_match("fatal: unable to access 'https://x': The requested URL returned error: 403"));
+        assert!(re.is_match("remote: Permission to x denied to y."));
     }
 
     #[test]
