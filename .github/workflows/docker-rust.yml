@@ -46,7 +46,7 @@ jobs:
         env:
           # Domínio preenchido: o compose passa DOMAIN ao Python e ao Rust, que têm de responder o mesmo.
           DOMAIN: exemplo.test
-        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-ntfy-falso verticelab-mqtt-falso
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml -f infra/ci-komodo.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-ntfy-falso verticelab-mqtt-falso verticelab-komodo-falso
       - name: Espera o Rust responder
         run: |
           for i in $(seq 1 90); do

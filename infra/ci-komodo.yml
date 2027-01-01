@@ -1,0 +1,20 @@
+# Usado só pelo job de paridade do CI (docker-rust.yml): sobe um Komodo falso (tests/komodo_falso.py).
+# Não tem credencial real: as chaves de teste só passam pelos cabeçalhos e o falso não as grava.
+services:
+  verticelab-komodo-falso:
+    image: python:3.12-slim
+    command: ["python3", "-I", "/app/komodo_falso.py", "--porta", "9120"]
+    volumes:
+      - ../tests:/app:ro
+    ports:
+      - "127.0.0.1:19120:9120"
+    networks:
+      verticelab-internal:
+        aliases:
+          - verticelab-komodo-falso
+  verticelab-ui:
+    environment:
+      KOMODO_API_URL: http://verticelab-komodo-falso:9120
+  verticelab-rust:
+    environment:
+      KOMODO_API_URL: http://verticelab-komodo-falso:9120
