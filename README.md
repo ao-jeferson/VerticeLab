@@ -11,7 +11,7 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-**Current version:** [v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0)
+**Current version:** [v4.22.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
@@ -38,6 +38,20 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.22.0
+
+Current version: [v4.22.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.22.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0).
+
+- **Optional Modules layout, current one kept:** in Appearance > Panel layout, pick **Current** (default, as today) or **Modules** — main options on top (Home, Overview, Hosts, Apps, Store, Files, System) with a glyphicon left of each label, and the sidebar switching with the open module: click Hosts on top and the sidebar shows the host options. The choice stays in this browser; nothing changes if you do not switch.
+- **First-class light theme:** own state tokens with light contrast, visible borders, solid surfaces, native picker following the colour scheme, and a 10px radius ceiling across the panel.
+- **Own AI menu:** AI item in the sidebar and its own Settings section, with Hades gateway state, connection test and rapido/geral/codigo aliases.
+- **Pin and app groups:** pin apps on top and organize them in named, coloured groups from the app menu, saved to your account.
+- **VerticeLab logo:** cyan and pomegranate V with nodes on the vertices, "a Hades Tech product", in the panel, sign-in, PWA and READMEs.
+
+Update from Settings > Server and download the new version on the main host (Agamemnon).
+
+![Modules layout](docs/img/layout-modulos.png)
 
 ## What's new in 4.21.0
 

@@ -2,6 +2,34 @@
 
 ## Não lançado
 
+## v4.22.0 — 01/01/2027
+
+Layout opcional "Módulos" mantendo o atual, tema claro de primeira classe,
+menu IA próprio, pin e grupos de apps e a logo nova do VerticeLab.
+
+### Novidades
+- **Layout opcional Módulos:** em Aparência > Layout do painel, escolha
+  **Atual** (padrão, como hoje) ou **Módulos** — opções principais no topo
+  (Home, Visão Geral, Hosts, Apps, Loja, Arquivos, Sistema) com glyphicon à
+  esquerda do rótulo e a barra lateral trocando com o módulo aberto: clicou
+  Hosts no topo, a lateral mostra as opções do host. A escolha fica neste
+  navegador e nada muda para quem não trocar.
+- **Tema claro de primeira classe:** tokens próprios de estado com contraste
+  no claro, borda visível, superfície sólida e seletor nativo herdando o
+  esquema de cor. Radius com teto de 10px em todo o painel.
+- **Menu IA próprio:** item IA na lateral e seção própria em Configurações,
+  com estado do gateway do Hades, teste de conexão e apelidos
+  rapido/geral/codigo.
+- **Pin e grupos de apps:** fixe apps no topo e organize em grupos pelo menu
+  do app, com nome e cor, salvos na conta.
+- **Logo VerticeLab:** V ciano e romã com nós nos vértices, "um produto
+  Hades Tech", no painel, no login, no PWA e nos READMEs.
+
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- O layout novo é opcional: sem trocar em Aparência, o painel continua
+  exatamente como estava.
+
 ## v4.21.0 — 01/01/2027
 
 Login único (SSO) com Authelia ponta a ponta: tela em Configurações, plano
