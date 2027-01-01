@@ -16,7 +16,7 @@ Rotas de gerenciamento de chaves e credenciais salvas. Dados em `setup_config` (
 | Método | Caminho | Autenticação | Status em rotas_liberadas | Impl. | Observações |
 |--------|---------|--------------|--------------------------|-------|-------------|
 | GET | /api/credentials | Admin | ✅ liberada | Rust | Lista nomes, rótulos, estado. Sem valores. |
-| POST | /api/credentials/{name}/reveal | Admin (senha) | ❌ pendente | Python | Retorna o valor; registra quem viu. NEVER_REVEAL: ia_openai, ia_claude |
+| POST | /api/credentials/{name}/reveal | Admin (senha) | ❌ pendente | Rust | Retorna o valor; registra quem viu. NEVER_REVEAL: ia_openai, ia_claude. Impl. Rust mas sem paridade HTTP provada. |
 | PUT | /api/credentials/{name} | Admin | ✅ liberada | Rust | Grava ou altera; valor vazio apaga. |
 | DELETE | /api/credentials/{name} | Admin | ✅ liberada | Rust | Remove credencial custom (não embutida). |
 
@@ -85,12 +85,13 @@ Rotas de configuração e teste de canais de notificação. Dados em Postgres.
 | GET | /api/notifications/channels | Sessão | ✅ liberada | Rust | Lista canais (Telegram, SMTP, Discord, etc.). |
 | PUT | /api/notifications/channels/{channel} | Admin | ✅ liberada | Rust | Altera configuração do canal (sem expor tokens). |
 | POST | /api/notifications/test/{channel} | Admin | ✅ liberada | Rust | Envia teste pelo canal. |
-| GET | /api/notifications/push/key | Sessão | ❌ pendente | Python | Retorna chave VAPID para push notifications. |
-| POST | /api/notifications/push/subscribe | Sessão | ❌ pendente | Python | Registra subscription de push. |
+| GET | /api/notifications/push/key | Sessão | ❌ pendente | Rust | Retorna chave VAPID para push notifications. Impl. Rust mas sem paridade HTTP provada. ⚠️ SOBREPOSIÇÃO: feature/rust-push também porta. |
+| POST | /api/notifications/push/subscribe | Sessão | ❌ pendente | Rust | Registra subscription de push. Impl. Rust mas sem paridade HTTP provada. ⚠️ SOBREPOSIÇÃO: feature/rust-push também porta. |
 
 **Dependências**: Postgres, provedores de notificação (Telegram, Discord, SMTP)
 **Rota leve?**: SIM (push/key e push/subscribe são leves)
 **Ordem sugerida**: GET/PUT/POST test primeiro (já em Rust). Push depois.
+**⚠️ ATENÇÃO - SOBREPOSIÇÃO DETECTADA**: feature/rust-push (commit 8e46d09e) também porta as rotas GET /api/notifications/push/key e POST /api/notifications/push/subscribe. Ambas as branches têm implementações similares. Coordenar merge: manter implementação que passar em paridade HTTP provada, descartar duplicata.
 
 ---
 
@@ -318,8 +319,39 @@ diff /tmp/python.json /tmp/rust.json
 
 ---
 
+## Teste de Paridade HTTP
+
+Antes de liberar qualquer rota de "pendentes", execute:
+
+```bash
+# Gera fixtures de teste
+python3 tests/gerar_usuarios_ia_casos.py
+
+# Roda testes de paridade HTTP (requer Python em 8001 e Rust em 5000)
+VERTICELAB_PYTHON_URL=http://localhost:8001 \
+VERTICELAB_RUST_URL=http://localhost:5000 \
+python3 -m pytest tests/test_usuarios_ia_parity.py -v
+```
+
+Ou com unittest:
+```bash
+python3 -m unittest discover tests test_usuarios_ia_parity -v
+```
+
+### Status de Paridade (Rodada 2 — usuarios-IA2)
+
+3 rotas foram marcadas como "liberadas" SEM paridade HTTP provada:
+- GET /api/notifications/push/key (movida para pendentes)
+- POST /api/notifications/push/subscribe (movida para pendentes)
+- POST /api/credentials/{name}/reveal (movida para pendentes)
+
+Motivo: Compilação funcionou, testes unitários passaram, mas HTTP parity com Python ainda não foi testada em ambiente real.
+
+Ação necessária: Rodar ambiente completo (Python em 8001, Rust em 5000) com dados de teste reais e validar respostas HTTP idênticas antes de mover de volta para "liberadas".
+
 ## Notas
 
 - Todas as credenciais/tokens/senhas usam dados FALSOS em testes; nunca legam reais.
 - I18n (pt-BR/en/es) será aplicado só se houver mudança em rotas com mensagens.
 - Swagger será atualizado com bilíngue (EN+PT) conforme rotas forem portadas.
+- Rotas sem paridade HTTP provada voltam SEMPRE para "pendentes" até que a prova seja feita.

@@ -455,7 +455,7 @@ pub async fn push_key() -> Response {
 
 /// Gera o par de chaves VAPID na primeira vez, igual a app/notify.py ensure_vapid.
 fn gera_vapid(arquivo: &std::path::Path, cfg: &Value) -> Result<String, String> {
-    use sec1::EncodePrivateKey;
+    use sec1::EncodeEcPrivateKey;
     use p256::SecretKey;
     use p256::elliptic_curve::sec1::ToEncodedPoint;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;

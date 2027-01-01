@@ -3033,6 +3033,7 @@ dependencies = [
  "rumqttc",
  "rusqlite",
  "scrypt",
+ "sec1",
  "serde",
  "serde_json",
  "serde_yaml_ng",
