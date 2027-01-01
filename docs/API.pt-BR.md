@@ -39,8 +39,8 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/alerts` | Get Alerts | Python |
-| POST | `/api/alerts/delete` | Delete Alerts | Python |
+| GET | `/api/alerts` | Get Alerts | Python (porte Rust aguardando paridade) |
+| POST | `/api/alerts/delete` | Delete Alerts | Python (porte Rust aguardando paridade) |
 | GET | `/api/alerts/history` | Get Alert History | Rust (paridade provada) |
 | PUT | `/api/alerts/mute` | Mute Alerts | Rust (paridade provada) |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (paridade provada) |
@@ -373,8 +373,8 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/notifications/channels` | Notify Channels | Rust (paridade provada) |
 | PUT | `/api/notifications/channels/{channel}` | Notify Update | Rust (paridade provada) |
-| GET | `/api/notifications/push/key` | Notify Push Key | Python |
-| POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python |
+| GET | `/api/notifications/push/key` | Notify Push Key | Python (porte Rust aguardando paridade) |
+| POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python (porte Rust aguardando paridade) |
 | POST | `/api/notifications/test/{channel}` | Notify Test | Python (porte Rust aguardando paridade) |
 
 ## OpenAPI schema / esquema OpenAPI
