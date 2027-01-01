@@ -6923,7 +6923,7 @@
     },
     "/api/credentials/{name}": {
       "delete": {
-        "description": "**English:** Removes credentials. Backend today: Python.\n\n**Português:** Remove credenciais. Backend hoje: Python.",
+        "description": "**English:** Removes credentials. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove credenciais. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "credentials_delete_api_credentials__name__delete",
         "parameters": [
           {
@@ -6971,10 +6971,10 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "put": {
-        "description": "**English:** Replaces or updates credentials. Backend today: Python.\n\n**Português:** Substitui ou atualiza credenciais. Backend hoje: Python.",
+        "description": "**English:** Replaces or updates credentials. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza credenciais. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "credentials_save_api_credentials__name__put",
         "parameters": [
           {
@@ -7032,7 +7032,7 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/credentials/{name}/reveal": {

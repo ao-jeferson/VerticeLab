@@ -235,6 +235,7 @@ async fn main() {
         .route("/api/widgets/places", get(widgets_places))
         .route("/api/host/release-notes", get(host_release_notes))
         .route("/api/credentials", get(credentials_list))
+        .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
         .route("/api/env", get(env_list))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
@@ -865,6 +866,60 @@ async fn credentials_list(Extension(user): Extension<SessionUser>) -> Response {
     match credenciais::ler_config().await {
         Ok(cfg) => Json(json!({"items": credenciais::monta_itens(&cfg)})).into_response(),
         Err(motivo) => err(StatusCode::SERVICE_UNAVAILABLE, motivo),
+    }
+}
+
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+struct CredencialSalva {
+    value: String,
+    label: String,
+}
+
+/// Grava ou troca uma credencial. Só administrador. O valor nunca entra no histórico.
+async fn credentials_save(
+    axum::extract::Path(name): axum::extract::Path<String>,
+    Extension(user): Extension<SessionUser>,
+    Json(corpo): Json<CredencialSalva>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match credenciais::gravar(&name, &corpo.value, &corpo.label, &user.username).await {
+        Ok(resposta) => {
+            let acao = if corpo.value.trim().is_empty() { "apagada" } else { "alterada" };
+            registra_configuracao(&format!(
+                "credencial {name} {acao} por {} (valor não registrado)",
+                user.username
+            ));
+            Json(resposta).into_response()
+        }
+        Err(credenciais::Falha(status, motivo)) => err(status, motivo),
+    }
+}
+
+/// Apaga uma credencial criada pelo painel. Só administrador.
+async fn credentials_delete(
+    axum::extract::Path(name): axum::extract::Path<String>,
+    Extension(user): Extension<SessionUser>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match credenciais::apagar(&name).await {
+        Ok(()) => {
+            registra_configuracao(&format!("credencial {name} apagada por {}", user.username));
+            Json(json!({"status": "deleted"})).into_response()
+        }
+        Err(credenciais::Falha(status, motivo)) => err(status, motivo),
+    }
+}
+
+/// Linha "configuração" do histórico de atividade. Falha só vai para o log do serviço.
+fn registra_configuracao(detalhe: &str) {
+    let dir = PathBuf::from(env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into()));
+    if let Err(e) = historico_atividade::registra(&dir, "configuração", detalhe) {
+        eprintln!("[historico] não gravou configuração: {e}");
     }
 }
 

@@ -160,8 +160,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
-| DELETE | `/api/credentials/{name}` | Credentials Delete | Python |
-| PUT | `/api/credentials/{name}` | Credentials Save | Python |
+| DELETE | `/api/credentials/{name}` | Credentials Delete | Python (porte Rust aguardando paridade) |
+| PUT | `/api/credentials/{name}` | Credentials Save | Python (porte Rust aguardando paridade) |
 | POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
 
 ## WebDAV drive / disco WebDAV
