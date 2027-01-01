@@ -93,6 +93,7 @@ mod corpo_json;
 mod rates;
 mod publish;
 mod historico_atividade;
+mod historico_deploy;
 mod groups;
 mod home_layout;
 mod network_diagram;
@@ -411,6 +412,7 @@ async fn main() {
         .route("/api/credentials", get(credentials_list))
         .route("/api/credentials/:name", put(credentials_save).delete(credentials_delete))
         .route("/api/env", get(env_list))
+        .route("/api/history", get(deploy_history_rota))
         .route("/api/env/:key", put(infra_env_escrita::altera))
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
@@ -1324,6 +1326,14 @@ async fn authelia_present() -> Option<bool> {
         Ok(d) => docker::creates_authelia(&d).await,
         Err(_) => None,
     }
+}
+
+/// GET /api/history: últimos commits do clone de apps (ver historico_deploy.rs).
+/// Pendente: em produção só o contêiner do Python tem o clone em /tmp/verticelab-gitops.
+async fn deploy_history_rota() -> Response {
+    let repo = clone_apps::caminho();
+    let saida = tokio::task::spawn_blocking(move || historico_deploy::le(&repo)).await.ok().flatten();
+    Json(historico_deploy::monta(saida.as_deref())).into_response()
 }
 
 /// GET /api/apps/{nome}/versions: igual ao Python (ver apps_versoes.rs). Pendente até o _ensure_apps_repo sair do Python.

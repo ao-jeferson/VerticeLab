@@ -93,6 +93,9 @@ EXIGIDAS = [
     "/api/activity?limit=-1",
     "/api/activity?search=" + "x" * 81,
     "/api/host/services",
+    # [Metricas] Histórico de deploys (git log do clone): o CI monta o mesmo clone nos dois lados.
+    # Segue pendente: em produção o contêiner Rust não tem o clone (ver PLANO-API-RUST.md).
+    "/api/history",
 ]
 
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
@@ -140,7 +143,6 @@ OBSERVADAS = [
     "/api/alerts/history?limit=5",
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
-    "/api/history",
 ]
 
 # Métricas: o Rust descarrega o que amostrou ao ler; chamando ele primeiro,
