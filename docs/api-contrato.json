@@ -2784,7 +2784,7 @@
     },
     "/api/ai/connections": {
       "get": {
-        "description": "**English:** Reads AI connections. Backend today: Rust (parity proven).\n\n**Português:** Lê conexões de IA. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads AI connections. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê conexões de IA. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "ai_connections_list_api_ai_connections_get",
         "responses": {
           "200": {
@@ -2811,7 +2811,7 @@
         "tags": [
           "ai"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
         "description": "**English:** Creates or runs AI connections. Backend today: Python.\n\n**Português:** Cria ou executa conexões de IA. Backend hoje: Python.",
@@ -6972,7 +6972,7 @@
     },
     "/api/credentials/{name}": {
       "delete": {
-        "description": "**English:** Removes credentials. Backend today: Rust (parity proven).\n\n**Português:** Remove credenciais. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Removes credentials. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove credenciais. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "credentials_delete_api_credentials__name__delete",
         "parameters": [
           {
@@ -7020,10 +7020,10 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       },
       "put": {
-        "description": "**English:** Replaces or updates credentials. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza credenciais. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Replaces or updates credentials. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza credenciais. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "credentials_save_api_credentials__name__put",
         "parameters": [
           {
@@ -7081,7 +7081,7 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/credentials/{name}/reveal": {
