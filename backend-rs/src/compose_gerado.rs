@@ -60,10 +60,19 @@ pub fn gera(req: &Value, ctx: &Contexto) -> String {
     let rl = rl_labels(&app, limite, roteador.contains("entrypoints=websecure"));
 
     let db_var = app.to_uppercase().replace('-', "_") + "_DB_PASSWORD";
+    // Hífen quebra o CREATE DATABASE do Postgres: o banco e o usuário usam o id com _ (_db_name do Python,
+    // sem compose publicado anterior; o nome já publicado ainda não é lido aqui).
+    let db = app.replace('-', "_");
     let pg_service = if postgres {
         format!(
-            "\n  {app}-db:\n    image: postgres:16-alpine\n    container_name: {app}-db\n    restart: unless-stopped\n    networks:\n      - internal\n    environment:\n      POSTGRES_DB: {app}\n      POSTGRES_USER: {app}\n      POSTGRES_PASSWORD: ${{{db_var}:?defina {db_var} no Komodo}}\n    volumes:\n      - /srv/stacks/{app}/db:/var/lib/postgresql/data\n"
+            "\n  {app}-db:\n    image: postgres:16-alpine\n    container_name: {app}-db\n    restart: unless-stopped\n    networks:\n      - internal\n    environment:\n      POSTGRES_DB: {db}\n      POSTGRES_USER: {db}\n      POSTGRES_PASSWORD: ${{{db_var}:?defina {db_var} no Komodo}}\n    volumes:\n      - /srv/stacks/{app}/db:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U {db} -d {db}\"]\n      interval: 5s\n      timeout: 3s\n      retries: 12\n"
         )
+    } else {
+        String::new()
+    };
+    // O app só sobe depois que o Postgres incluído responder (depends_on do Python).
+    let depends = if postgres {
+        format!("    depends_on:\n      {app}-db:\n        condition: service_healthy\n")
     } else {
         String::new()
     };
@@ -126,7 +135,7 @@ pub fn gera(req: &Value, ctx: &Contexto) -> String {
     let reinicio_txt = if reinicio == "no" { "\"no\"".to_string() } else { reinicio };
     let prefixo = if no_host { String::new() } else { format!("{net_block}\n") };
     format!(
-        "{prefixo}services:\n  {app}:\n    image: {imagem}\n    container_name: {app}\n    restart: {reinicio_txt}\n{network}{env}{volumes_block}{extras}{expose}{pg_service}"
+        "{prefixo}services:\n  {app}:\n    image: {imagem}\n    container_name: {app}\n    restart: {reinicio_txt}\n{network}{depends}{env}{volumes_block}{extras}{expose}{pg_service}"
     )
 }
 

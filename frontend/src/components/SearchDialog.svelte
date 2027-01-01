@@ -75,6 +75,7 @@
   });
   $: actions = [
     ...(isAdmin ? [{ id: 'act:shortcut', group: 'Ação', label: 'Criar atalho externo', words: 'link novo adicionar', icon: Link2, start: true, run: () => shortcutForm.set(true) }] : []),
+    { id: 'act:home-boards', group: 'Ação', label: 'Home: quadros e integrações', words: 'board quadro casa midia jogos jellyfin sonarr integracao widget', icon: LayoutGrid, start: true, run: () => activeRoute.set('inicio-apps') },
     { id: 'act:widgets', group: 'Ação', label: 'Organizar widgets do Início', words: 'tempo clima previsão notas anotação adicionar', icon: LayoutGrid, start: true, run: () => widgetsDialog.set({}) },
     { id: 'act:theme', group: 'Ação', label: 'Alternar tema claro e escuro', icon: SunMoon, start: true, run: () => themeState.update((s) => ({ ...s, mode: s.mode === 'dark' ? 'light' : 'dark' })) },
     { id: 'act:sensors', group: 'Ação', label: 'Ver sensores de temperatura', icon: Thermometer, run: () => hostDetail.set('sensors') },

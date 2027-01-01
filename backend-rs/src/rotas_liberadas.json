@@ -210,6 +210,22 @@
     ],
     [
       "GET",
+      "/api/credentials"
+    ],
+    [
+      "GET",
+      "/api/env/history"
+    ],
+    [
+      "GET",
+      "/api/env/history/compare"
+    ],
+    [
+      "GET",
+      "/api/env"
+    ],
+    [
+      "GET",
       "/api/tailscale/hosts"
     ],
     [
@@ -259,6 +275,22 @@
     [
       "POST",
       "/api/hosts/{}/agent/update"
+    ],
+    [
+      "GET",
+      "/api/home-integrations"
+    ],
+    [
+      "PUT",
+      "/api/home-integrations/{}"
+    ],
+    [
+      "DELETE",
+      "/api/home-integrations/{}"
+    ],
+    [
+      "POST",
+      "/api/home-integrations/{}/test"
     ],
     [
       "POST",
@@ -348,11 +380,19 @@
     ],
     [
       "GET",
-      "/api/apps/{}/protection"
+      "/api/authelia/plan"
+    ],
+    [
+      "POST",
+      "/api/authelia/apply"
     ],
     [
       "GET",
       "/api/apps/{}/gitops"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/protection"
     ],
     [
       "GET",
@@ -364,10 +404,6 @@
     [
       "GET",
       "/api/ai/status"
-    ],
-    [
-      "GET",
-      "/api/authelia/plan"
     ],
     [
       "GET",
@@ -396,10 +432,6 @@
     [
       "POST",
       "/api/ai/test"
-    ],
-    [
-      "POST",
-      "/api/authelia/apply"
     ],
     [
       "GET",

@@ -14,7 +14,7 @@ export const SETTINGS_GROUPS = [
   { title: 'Aparência', ids: ['aparencia', 'widgets'] },
   { title: 'Apps', ids: ['servicos', 'atualizar-apps', 'ferramentas', 'backup'] },
   { title: 'Hosts e rede', ids: ['hosts', 'rede'] },
-  { title: 'Segurança', ids: ['usuarios', 'chaves'] },
+  { title: 'Segurança', ids: ['usuarios', 'sso', 'chaves'] },
   { title: 'Notificações', ids: ['notificacoes'] },
   { title: 'Sistema', ids: ['servidor', 'armazenamento', 'importar'] },
   { title: 'Zona de perigo', ids: ['perigo'] },
@@ -50,6 +50,9 @@ export const SETTINGS_SECTIONS = [
     { title: 'Mapa da rede local', words: 'dispositivos aparelhos roteador switch computador ip topologia diagrama' },
   ] },
   { id: 'usuarios', icon: Users, admin: true, items: [{ title: 'Usuários', words: 'conta papel administrador criar usuário' }] },
+  { id: 'sso', icon: KeyRound, admin: true, items: [
+    { title: 'Login único (SSO)', words: 'sso authelia login único sessão proteger apps domínio auth middleware' },
+  ] },
   { id: 'chaves', icon: KeyRound, admin: true, items: [
     { title: 'Chaves e credenciais', words: 'chave credencial token senha api segredo github ia' },
     { title: 'Variáveis avançadas', words: 'env variáveis segredo domínio fuso histórico' },

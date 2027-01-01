@@ -82,6 +82,7 @@ import host_orphans
 import host_net
 import network_diagram
 import image_ref
+import authelia_sso
 import infra_apply
 import panel_routes
 import panel_update
@@ -245,6 +246,7 @@ def _store_apps() -> list[dict]:
             "volumes": a.get("volumes", DEFAULT_VOLUMES),
             "suggest": a["suggest"],
             "defaults": a["defaults"],
+            "ai": a.get("ai") or {},
         }
         for ref, a in CATALOG.items()
     ]
@@ -286,6 +288,18 @@ async def start_catalog_watcher():
     asyncio.create_task(_watch())
 
 
+class AiInstallRequest(BaseModel):
+    """AI integration chosen at install/detail time / Integração com IA escolhida na instalação ou no detalhe.
+
+    The key is stored only as a Komodo secret, never in Git or logs.
+    A chave fica só como segredo no Komodo, nunca no Git nem em log.
+    """
+    enabled: bool = False
+    model: str = "geral"  # alias do ai-gateway: rapido, geral ou codigo
+    endpoint: str = "http://ai-gateway:8080/v1"
+    api_key: str = ""  # em branco mantém a que já está no Komodo
+
+
 class PublishRequest(BaseModel):
     app_id: str
     image: str
@@ -294,6 +308,8 @@ class PublishRequest(BaseModel):
     auth_mode: str = "auth"
     rate_limit: bool = False
     with_postgres: bool = False
+    with_redis: bool = False
+    ai: Optional[AiInstallRequest] = None  # None: chamada antiga, não mexe na IA do app
     env_vars: Optional[str] = None
     custom_compose: Optional[str] = None
     env_example: Optional[str] = None
@@ -838,6 +854,73 @@ def _has_authelia() -> Optional[bool]:
         return app_options.creates_authelia(c.labels for c in docker.from_env().containers.list())
     except Exception:
         return None
+
+
+class AutheliaApplyRequest(BaseModel):
+    confirm: bool = False
+
+
+def _authelia_plan_data():
+    """Plano do SSO + estado para a tela. Nada é gravado aqui; segredo não sai daqui."""
+    infra = os.getenv("VERTICELAB_HOST_INFRA", "")
+    directory = authelia_sso.authelia_dir()
+    env_text = ""
+    if infra:
+        env_file = Path(infra) / ".env"
+        env_text = env_file.read_text(encoding="utf-8") if env_file.is_file() else ""
+    if not env_text and DOMAIN:
+        env_text = f"DOMAIN={DOMAIN}\n"
+    def _read(name):
+        path = Path(directory) / name
+        return path.read_text(encoding="utf-8") if path.is_file() and not path.is_symlink() else ""
+    ready, missing = authn.authelia_users()
+    plan = authelia_sso.build_plan(directory, env_text, _read("configuration.yml"), _read("users_database.yml"), ready)
+    return plan, ready, missing, infra
+
+
+@app.get("/api/authelia/plan")
+def authelia_plan(request: Request):
+    """Plano do login único (SSO): estado, diff mascarado e próximo passo. Só administrador."""
+    _require_admin(request)
+    plan, ready, missing, _infra = _authelia_plan_data()
+    base = {
+        "authelia_on": _has_authelia() if DOMAIN and DOMAIN != authelia_sso.DOMAIN_PLACEHOLDER else None,
+        "apply_enabled": authelia_sso.apply_enabled(),
+        "users_ready": [name for name, _hash, _admin in ready],
+        "users_missing": missing,
+        "authelia_dir": authelia_sso.authelia_dir(),
+    }
+    if plan is None:
+        return {**base, "status": "sem_dominio", "domain": "", "sso_on": False, "files": [], "env_keys": [],
+                "panel_middlewares": "",
+                "message": "Sem domínio o Authelia não protege nada. O painel segue com a senha local e nada muda."}
+    return {**base, "status": "plano", "domain": plan.domain, "sso_on": plan.sso_on,
+            "files": [{"path": path, "diff": authelia_sso.line_diff(old, new)} for path, old, new in plan.files],
+            "env_keys": [key for key, _value in plan.env_updates], "panel_middlewares": "",
+            "message": "Confira o diff. Os segredos não aparecem aqui. Para gravar, confirme."}
+
+
+@app.post("/api/authelia/apply")
+def authelia_apply(req: AutheliaApplyRequest, request: Request):
+    """Grava a configuração do Authelia conferida no plano. Não liga o SSO do painel sozinho."""
+    _require_admin(request)
+    if not authelia_sso.apply_enabled():
+        raise HTTPException(status_code=403, detail="Gravar o Authelia está desligado (VL_AUTHELIA_APPLY). Nada foi alterado.")
+    if not req.confirm:
+        raise HTTPException(status_code=400, detail="Confirme o diff antes de gravar.")
+    plan, ready, _missing, infra = _authelia_plan_data()
+    if plan is None:
+        return {"status": "sem_dominio", "message": "Sem domínio nada é gravado."}
+    if not ready:
+        raise HTTPException(status_code=400, detail="Nenhum usuário pronto para o Authelia: entre no painel com a senha local (ou troque a senha) para gerar o hash, depois aplique de novo. Nada foi alterado.")
+    try:
+        authelia_sso.apply_plan(authelia_sso.authelia_dir(), infra, plan)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=500, detail=f"Não consegui gravar a configuração do Authelia: {exc}")
+    _log_activity("sso", "configuração do Authelia gravada pelo plano do painel")
+    return {"status": "gravado",
+            "message": "Configuração gravada. Instale ou reinicie o Authelia, confira o login em auth." + plan.domain +
+                       " e só então ligue VERTICELAB_SSO=1 no infra/.env e aplique a configuração do painel."}
 
 
 # Precisa vir antes de /api/catalog/{app_id}, que aceitaria "suggestions" como id.
@@ -1902,14 +1985,22 @@ class HomeLayoutGroup(BaseModel):
     keys: list[str] = Field(default_factory=list, max_length=home_layout.MAX_APPS)
 
 
+class HomeLayoutBoard(BaseModel):
+    id: str
+    name: str
+
+
 class HomeLayoutItem(BaseModel):
     kind: str = Field(max_length=20)
     key: str = Field(max_length=200)
     span: int = 1
+    board: str = Field(default="casa", max_length=40)
 
 
 class HomeLayoutHome(BaseModel):
     items: list[HomeLayoutItem] = Field(default_factory=list, max_length=home_layout.MAX_HOME_ITEMS)
+    boards: list[HomeLayoutBoard] | None = Field(default=None, max_length=home_layout.MAX_BOARDS)
+    activeBoard: str | None = Field(default=None, max_length=40)
 
 
 class HomeLayoutSave(BaseModel):
@@ -2287,10 +2378,14 @@ def app_install_options(name: str, request: Request):
     path = REPO_DIR / APPS_DIR / name / "docker-compose.yml"
     _ensure_apps_repo()
     current = app_options.read(path.read_text(encoding="utf-8"), name, _app_details(name).get("volumes", []), DOMAIN) if path.exists() else None
+    details = _known_app(name)
     if current:
         # O formulário reabre com o login atual: "panel" se a senha do VerticeLab está nas variáveis do app.
         current["options"]["login_mode"] = app_login.mode_of(name, [e.get("name", "") for e in current["options"]["env"]])
-    return {"published": current is not None, "current": current}
+        current["ai_catalog"] = details.get("ai") or {}
+        current["defaults"] = details.get("defaults") or {}
+    return {"published": current is not None, "current": current,
+            "ai_catalog": details.get("ai") or {}, "defaults": details.get("defaults") or {}}
 
 
 @app.get("/api/apps/{name}/compose")
@@ -2429,6 +2524,102 @@ def _commit_and_push(message: str) -> None:
         raise HTTPException(status_code=502, detail=f"Nada foi publicado. {exc.detail}")
 
 
+
+AI_MODELS = ("rapido", "geral", "codigo")
+AI_ENDPOINT = "http://ai-gateway:8080/v1"
+DB_HOST_ENVS = ("POSTGRES_HOST", "MYSQL_HOST", "MARIADB_HOST", "PAPERLESS_DBHOST", "DB_HOST", "DATABASE_HOST")
+
+
+def _db_name(app_id: str) -> str:
+    """Nome do banco/usuário do Postgres incluído: o já publicado, ou o id sem hífen (hífen quebra CREATE DATABASE)."""
+    service = app_options.services(_published_compose(app_id)).get(f"{app_id}-db") or {}
+    env = {e["name"]: e["value"] for e in app_options._env(service.get("environment"))}
+    return env.get("POSTGRES_DB") or app_id.replace("-", "_")
+
+
+def _ai_env_names(details: dict) -> list[str]:
+    env = (details.get("ai") or {}).get("env") or {}
+    return [env[k] for k in ("base_url", "api_key") if env.get(k)] + list(env.get("model") or [])
+
+
+def _normalize_publish(req: PublishRequest) -> None:
+    """Aplica o catálogo homologado ao pedido: banco obrigatório, variáveis do banco e da IA.
+
+    Sem isso o Nextcloud subia sem banco e o instalador tentava PostgreSQL em localhost.
+    A chave da IA entra como variável secreta: o compose guarda só ${NOME:?...} e o valor vai ao Komodo.
+    """
+    if req.custom_compose and not req.options:
+        return  # YAML editado à mão vale como está
+    details = _known_app(req.app_id)
+    defaults = details.get("defaults") or {}
+    if defaults.get("with_postgres"):
+        req.with_postgres = True
+    if defaults.get("with_redis"):
+        req.with_redis = True
+    if req.options is None and (req.with_postgres or req.with_redis or req.ai):
+        req.options = app_options.Options()
+    if not req.options:
+        return
+    env = [e for e in req.options.env]
+    names = {e.name.strip() for e in env}
+
+    def add(name, value, secret=False, secret_ref=""):
+        if name and name not in names:
+            env.append(app_options.EnvVar(name=name, value=value, secret=secret, secret_ref=secret_ref))
+            names.add(name)
+
+    if req.with_postgres:
+        db_var = req.app_id.upper().replace("-", "_") + "_DB_PASSWORD"
+        add("POSTGRES_HOST", f"{req.app_id}-db")
+        add("POSTGRES_DB", _db_name(req.app_id))
+        add("POSTGRES_USER", _db_name(req.app_id))
+        add("POSTGRES_PASSWORD", "", secret=True, secret_ref=db_var)
+        for item in defaults.get("db_env") or []:
+            value = str(item.get("value") or "")
+            value = (value.replace("{db_host}", f"{req.app_id}-db").replace("{db_name}", _db_name(req.app_id))
+                     .replace("{db_user}", _db_name(req.app_id)).replace("{redis_host}", f"{req.app_id}-redis"))
+            if value == "{db_password}":
+                add(item["name"], "", secret=True, secret_ref=db_var)
+            else:
+                add(item["name"], value)
+    if req.with_redis:
+        add("REDIS_HOST", f"{req.app_id}-redis")
+        if not req.with_postgres:
+            for item in defaults.get("db_env") or []:
+                if "{redis_host}" in str(item.get("value") or ""):
+                    add(item["name"], str(item["value"]).replace("{redis_host}", f"{req.app_id}-redis"))
+    if req.ai is not None:
+        ai = details.get("ai") or {}
+        if req.ai.enabled and not ai:
+            raise HTTPException(status_code=400, detail="Este app não tem integração com IA homologada no catálogo.")
+        if req.ai.model not in AI_MODELS:
+            raise HTTPException(status_code=400, detail="Modelo de IA inválido: use rapido, geral ou codigo.")
+        if not re.fullmatch(r"https?://[A-Za-z0-9._-]+(:\d+)?(/[A-Za-z0-9._/-]*)?", req.ai.endpoint.strip()):
+            raise HTTPException(status_code=400, detail="Endereço de IA inválido: use uma URL http ou https, sem espaços.")
+        drop = set(_ai_env_names(details))
+        env = [e for e in env if e.name.strip() not in drop]
+        names = {e.name.strip() for e in env}
+        if req.ai.enabled and ai.get("kind") == "env":
+            spec = ai.get("env") or {}
+            add(spec.get("base_url", ""), req.ai.endpoint.strip())
+            for model_env in spec.get("model") or []:
+                add(model_env, req.ai.model)
+            if spec.get("api_key"):
+                env.append(app_options.EnvVar(name=spec["api_key"], value=req.ai.api_key, secret=True))
+    req.options.env = env
+    for e in env:
+        value = e.value.strip()
+        host = ""
+        if e.name.strip() in DB_HOST_ENVS:
+            host = value.split(":")[0]
+        elif e.name.strip() in ("DATABASE_URL", "PAPERLESS_REDIS", "REDIS_URL"):
+            host = re.sub(r"^[a-z+]+://([^/@:]+@)?", "", value).split(":")[0].split("/")[0]
+        if host in ("localhost", "127.0.0.1", "::1"):
+            raise HTTPException(status_code=400, detail=(
+                f"{e.name.strip()} aponta para {host}: dentro do container isso é o próprio app, não o banco. "
+                f"Use o nome do serviço do banco (ex.: {req.app_id}-db) ou host.docker.internal."))
+
+
 def _validate_publish_request(req: PublishRequest) -> None:
     if req.options and req.options.login_mode == "panel" and not app_login.supports(req.app_id):
         raise HTTPException(status_code=400, detail="Este app não tem login que aceite a senha do VerticeLab. Escolha o login próprio.")
@@ -2444,11 +2635,12 @@ def _validate_publish_request(req: PublishRequest) -> None:
         raise HTTPException(status_code=400, detail="Porta interna inválida")
     if not req.custom_compose and not req.image.strip():
         raise HTTPException(status_code=400, detail="Imagem Docker obrigatória")
+    _normalize_publish(req)
     try:
         _data_folders(req)
         app_options.check(req.options or app_options.Options())
-        if req.options and req.options.network == "host" and req.with_postgres:
-            raise ValueError("Na rede do servidor o app não alcança o Postgres incluído: use só um dos dois")
+        if req.options and req.options.network == "host" and (req.with_postgres or req.with_redis):
+            raise ValueError("Na rede do servidor o app não alcança o banco incluído: use só um dos dois")
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -2611,10 +2803,23 @@ def _direct_container_port(req: PublishRequest) -> int:
     return _https_container_port(req) or req.port
 
 
+# Labels que criam o middleware authelia@docker no container do próprio Authelia:
+# é ele que os outros apps (e a rota do painel) referenciam. Sem isto, instalar
+# o Authelia pelo catálogo não protegia nada.
+AUTHELIA_MIDDLEWARE_LABELS = (
+    '      - "traefik.http.middlewares.authelia.forwardauth.address=http://authelia:9091/api/authz/forward-auth"\n'
+    '      - "traefik.http.middlewares.authelia.forwardauth.trustForwardHeader=true"\n'
+    '      - "traefik.http.middlewares.authelia.forwardauth.authResponseHeaders=Remote-User,Remote-Groups,Remote-Email,Remote-Name"\n'
+)
+
+
 def _build_app_compose(req: PublishRequest) -> str:
-    sub = (req.subdomain or req.app_id).strip().lower()
+    is_authelia = req.app_id == "authelia" and not req.custom_compose
+    # O Authelia mora em auth.<domínio> (é o endereço que a configuração gerada anuncia).
+    sub = "auth" if is_authelia and DOMAIN else (req.subdomain or req.app_id).strip().lower()
     middlewares = []
-    if req.auth_mode == "auth":
+    # O próprio Authelia nunca passa pelo middleware dele (seria um laço de login).
+    if req.auth_mode == "auth" and not is_authelia:
         middlewares.append("authelia@docker")
     if req.rate_limit:
         middlewares.append(f"{req.app_id}-ratelimit@docker")
@@ -2625,6 +2830,7 @@ def _build_app_compose(req: PublishRequest) -> str:
         for key, value in app_protection.rate_config("entrypoints=websecure" in router).items()
     ) if req.rate_limit else ""
     db_var = req.app_id.upper().replace("-", "_") + "_DB_PASSWORD"
+    db_name = _db_name(req.app_id)
     pg_service = (
         f"""
   {req.app_id}-db:
@@ -2634,20 +2840,51 @@ def _build_app_compose(req: PublishRequest) -> str:
     networks:
       - internal
     environment:
-      POSTGRES_DB: {req.app_id}
-      POSTGRES_USER: {req.app_id}
+      POSTGRES_DB: {db_name}
+      POSTGRES_USER: {db_name}
       POSTGRES_PASSWORD: ${{{db_var}:?defina {db_var} no Komodo}}
     volumes:
       - /srv/stacks/{req.app_id}/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {db_name} -d {db_name}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 """
         if req.with_postgres
         else ""
     )
+    redis_service = (
+        f"""
+  {req.app_id}-redis:
+    image: redis:7-alpine
+    container_name: {req.app_id}-redis
+    restart: unless-stopped
+    networks:
+      - internal
+    volumes:
+      - /srv/stacks/{req.app_id}/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+"""
+        if req.with_redis
+        else ""
+    )
+    sidecars = [name for name, on in ((f"{req.app_id}-db", req.with_postgres), (f"{req.app_id}-redis", req.with_redis)) if on]
+    depends = ("    depends_on:\n" + "".join(f"      {name}:\n        condition: service_healthy\n" for name in sidecars)) if sidecars else ""
     opts = req.options or app_options.Options()
     extra = app_options.extra_network(opts)  # rede que já existe no servidor, além da proxy
     net_block = "networks:\n  proxy:\n    external: true\n" + (f"  {extra}:\n    external: true\n" if extra else "")
-    net_block += "  internal:\n    driver: bridge\n" if req.with_postgres else ""
-    app_nets = "\n".join(f"      - {name}" for name in ["proxy", *([extra] if extra else []), *(["internal"] if req.with_postgres else [])])
+    net_block += "  internal:\n    driver: bridge\n" if sidecars else ""
+    app_nets = "\n".join(f"      - {name}" for name in ["proxy", *([extra] if extra else []), *(["internal"] if sidecars else [])])
+    # Estado da IA salvo no compose publicado (sem segredo): é o que a aba de detalhe lê de volta.
+    ai_labels = []
+    if req.ai is not None:
+        ai_labels = [f'verticelab.ai.enabled={"true" if req.ai.enabled else "false"}',
+                     f"verticelab.ai.model={req.ai.model}", f"verticelab.ai.endpoint={req.ai.endpoint.strip()}"]
     on_host = opts.network == "host"
     if on_host:
         expose = ""  # O app abre as portas direto no servidor; o Traefik não o alcança por nome.
@@ -2661,12 +2898,14 @@ def _build_app_compose(req: PublishRequest) -> str:
             f'\n      - "traefik.http.services.{req.app_id}.loadbalancer.serversTransport={req.app_id}-tls@docker"'
             if secure else ""
         )
+        authelia_labels = AUTHELIA_MIDDLEWARE_LABELS if is_authelia else ""
+        ai_label_lines = "".join(f'      - "{label}"\n' for label in ai_labels)
         expose = f"""    labels:
-      - "traefik.enable=true"
+{ai_label_lines}      - "traefik.enable=true"
       - "traefik.http.routers.{req.app_id}.rule=Host(`{sub}.{DOMAIN}`)"
 {router}
       - "traefik.http.services.{req.app_id}.loadbalancer.server.port={secure or req.port}"{tls_labels}{mw_label}{rl_labels}
-"""
+{authelia_labels}"""
         if opts.ports:
             expose += "    ports:\n" + app_options.port_lines(opts)
     else:
@@ -2675,7 +2914,13 @@ def _build_app_compose(req: PublishRequest) -> str:
       - "{_app_host_port(req)}:{_direct_container_port(req)}"
 {app_options.port_lines(opts)}"""
     network = "    network_mode: host\n" if on_host else f"    networks:\n{app_nets}\n"
+    if ai_labels and not DOMAIN:
+        expose = "    labels:\n" + "".join(f'      - "{label}"\n' for label in ai_labels) + expose
     folders = app_data.mounts(req.app_id, _data_folders(req), _kept_mounts(req), _data_root(req))
+    if is_authelia:
+        # A configuração gerada pelo plano do SSO é gravada neste caminho; o volume
+        # do container tem que ser ele, senão o Authelia sobe sem configuração.
+        folders["/etc/authelia"] = authelia_sso.DEFAULT_AUTHELIA_DIR
     volumes = "".join(f"      - {host}:{path}\n" for path, host in folders.items()) + app_options.folder_lines(opts)
     volumes_block = f"    volumes:\n{volumes}" if volumes else ""
     if req.custom_compose:
@@ -2685,7 +2930,7 @@ def _build_app_compose(req: PublishRequest) -> str:
     image: {req.image}
     container_name: {req.app_id}
     restart: {'"no"' if opts.restart == "no" else opts.restart}
-{network}{app_options.env_lines(opts)}{volumes_block}{app_options.extra_lines(opts)}{expose}{pg_service}"""
+{network}{depends}{app_options.env_lines(opts)}{volumes_block}{app_options.extra_lines(opts)}{expose}{pg_service}{redis_service}"""
 
     return _fill_address(req, compose_content)
 
@@ -2707,7 +2952,8 @@ def _app_url(req: PublishRequest, compose: str) -> str:
     if (app_options.services(compose).get(req.app_id) or {}).get("network_mode") == "host":
         return f"http://{admin_sync.read_setting('LAN_IP') or 'IP-DO-SERVIDOR'}:{req.port}"
     if DOMAIN:
-        return f"https://{(req.subdomain or req.app_id).strip().lower()}.{DOMAIN}"
+        sub = "auth" if req.app_id == "authelia" and not req.custom_compose else (req.subdomain or req.app_id).strip().lower()
+        return f"https://{sub}.{DOMAIN}"
     ports = _compose_host_ports(compose)
     if not ports:
         return ""
@@ -2897,7 +3143,7 @@ def _create_app_account(app_id: str, username: str, password: str) -> None:
 def publish_app(req: PublishRequest, request: Request):
     _validate_publish_request(req)
     authelia_note = ""
-    if DOMAIN and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
+    if DOMAIN and req.app_id != "authelia" and req.auth_mode == "auth" and not req.custom_compose and _has_authelia() is False:
         # O Authelia nunca impede a instalação: sem ele ligado, o app sai sem a proteção, com aviso.
         req.auth_mode = "public"
         authelia_note = "O Authelia não está ligado: o app foi publicado sem o login dele. Ligue o Authelia para proteger o acesso."

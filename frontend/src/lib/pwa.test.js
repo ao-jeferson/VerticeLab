@@ -7,6 +7,7 @@ test('atalho do manifest abre a tela pedida', () => {
   assert.equal(initialRoute('?tela=apps', true), 'apps');
   assert.equal(initialRoute('?tela=apps', false), 'apps');
   assert.equal(initialRoute('?tela=operacao'), 'operacao');
+  assert.equal(initialRoute('?tela=home'), 'inicio-apps');
   assert.equal(initialRoute(''), 'inicio');
   assert.equal(initialRoute('?tela=qualquer'), 'inicio');
 });

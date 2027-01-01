@@ -112,6 +112,77 @@ fn defaults(raw: &Value) -> Value {
     if campo(raw, "docker_socket") == &Value::Bool(true) {
         out.insert("docker_socket".into(), json!(true));
     }
+    // Banco obrigatório do app (defaults.with_postgres/with_redis em app/catalog.py).
+    for chave in ["with_postgres", "with_redis"] {
+        if campo(raw, chave) == &Value::Bool(true) {
+            out.insert(chave.into(), json!(true));
+        }
+    }
+    let db_env: Vec<Value> = raw
+        .get("db_env")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|e| e.as_object().is_some_and(|o| patterns().env.is_match(&py_str(campo(o, "name")))))
+        .cloned()
+        .collect();
+    if !db_env.is_empty() {
+        out.insert("db_env".into(), Value::Array(db_env));
+    }
+    Value::Object(out)
+}
+
+/// Ajustes locais homologados (app/data/catalogo-local.json), mesclados sobre o catálogo
+/// baixado para a atualização diária não apagar IA nem banco obrigatório.
+fn local() -> &'static Map<String, Value> {
+    static LOCAL: OnceLock<Map<String, Value>> = OnceLock::new();
+    LOCAL.get_or_init(|| {
+        serde_json::from_str::<Value>(include_str!("../../app/data/catalogo-local.json"))
+            .ok()
+            .and_then(|v| v.get("apps").and_then(Value::as_object).cloned())
+            .unwrap_or_default()
+    })
+}
+
+/// `_ai()` do Python: integração com IA homologada, ou objeto vazio.
+fn ai(raw: &Value) -> Value {
+    let Some(raw) = raw.as_object() else { return json!({}) };
+    let kind = texto(campo(raw, "kind"), 20);
+    if !["env", "app", "worker", "mcp", "provider"].contains(&kind.as_str()) {
+        return json!({});
+    }
+    let env_raw = campo(raw, "env").as_object();
+    let mut env = Map::new();
+    for chave in ["base_url", "api_key"] {
+        let nome = env_raw.map(|e| texto(campo(e, chave), 100)).unwrap_or_default();
+        if patterns().env.is_match(&nome) {
+            env.insert(chave.into(), json!(nome));
+        }
+    }
+    let modelos: Vec<Value> = env_raw
+        .and_then(|e| e.get("model"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|m| m.as_str().is_some_and(|m| patterns().env.is_match(m)))
+        .cloned()
+        .collect();
+    if !modelos.is_empty() {
+        env.insert("model".into(), Value::Array(modelos));
+    }
+    let mut out = Map::new();
+    out.insert("kind".into(), json!(kind));
+    if !env.is_empty() {
+        out.insert("env".into(), Value::Object(env));
+    }
+    let modelo = texto(campo(raw, "default_model"), 60);
+    out.insert("default_model".into(), json!(if modelo.is_empty() { "geral".into() } else { modelo }));
+    for chave in ["note", "docs"] {
+        let t = texto(campo(raw, chave), if chave == "docs" { 300 } else { 2000 });
+        if !t.is_empty() {
+            out.insert(chave.into(), json!(t));
+        }
+    }
     Value::Object(out)
 }
 
@@ -151,7 +222,15 @@ fn parse_app(raw: &Map<String, Value>) -> Option<Map<String, Value>> {
     app.insert("description".into(), if description.is_empty() { Value::Null } else { json!(description) });
     app.insert("summary".into(), json!(texto(campo(raw, "summary"), 2000)));
     app.insert("suggest".into(), json!(campo(raw, "suggest") != &Value::Bool(false)));
-    app.insert("defaults".into(), defaults(campo(raw, "defaults")));
+    // defaults/ai: o registro local homologado vence o catálogo baixado.
+    let ajuste = local().get(&id).and_then(Value::as_object);
+    let mut defaults_raw = campo(raw, "defaults").as_object().cloned().unwrap_or_default();
+    if let Some(d) = ajuste.and_then(|a| a.get("defaults")).and_then(Value::as_object) {
+        defaults_raw.extend(d.iter().map(|(k, v)| (k.clone(), v.clone())));
+    }
+    app.insert("defaults".into(), defaults(&Value::Object(defaults_raw)));
+    let ai_raw = ajuste.and_then(|a| a.get("ai")).unwrap_or_else(|| campo(raw, "ai"));
+    app.insert("ai".into(), ai(ai_raw));
     app.insert("origin".into(), json!(texto(campo(raw, "origin"), 40)));
     let needs: Vec<Value> = campo(raw, "needs").as_array().into_iter().flatten().map(|n| json!(texto(n, 40))).collect();
     app.insert("needs".into(), Value::Array(needs));
@@ -277,6 +356,7 @@ fn item(app: &Map<String, Value>) -> Map<String, Value> {
     m.insert("volumes".into(), app.get("volumes").cloned().unwrap_or(json!(["/data"])));
     m.insert("suggest".into(), app.get("suggest").cloned().unwrap_or(json!(true)));
     m.insert("defaults".into(), app.get("defaults").cloned().unwrap_or(json!({})));
+    m.insert("ai".into(), app.get("ai").cloned().unwrap_or(json!({})));
     m
 }
 

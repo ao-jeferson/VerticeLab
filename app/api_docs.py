@@ -18,6 +18,7 @@ from pathlib import Path
 # Recurso por segmento de caminho: (inglês, português).
 RECURSOS = {
     "activity": ("activity history", "histórico de atividades"),
+    "authelia": ("single sign-on (Authelia)", "login único (Authelia)"),
     "admin": ("administration", "administração"),
     "ai": ("AI connections", "conexões de IA"),
     "alerts": ("alerts", "alertas"),
@@ -41,6 +42,7 @@ RECURSOS = {
     "groups": ("groups", "grupos"),
     "history": ("history", "histórico"),
     "home-layout": ("home layout", "layout do Início"),
+    "home-integrations": ("home integrations", "integrações da Home"),
     "host": ("host", "servidor"),
     "hosts": ("hosts and host license", "hosts e licença de hosts"),
     "komodo": ("Komodo", "Komodo"),
@@ -88,6 +90,13 @@ BACKENDS = {
 # Swagger e a referência gerada continuarem completos e bilíngues; o backend
 # que responde é marcado por rotas_liberadas.json (soNoRust).
 ROTAS_SO_RUST = {
+    "/api/home-integrations": {"get": {"summary": "Home integrations / Integrações da Home", "description": "Lists this account integrations without secrets. / Lista as integrações desta conta sem segredos.", "responses": {"200": {"description": "Integrations / Integrações"}}}},
+    "/api/home-integrations/{kind}": {
+        "put": {"summary": "Save home integration / Salvar integração da Home", "description": "Saves URL, username, parameters and secret on the server. The secret is never returned; empty keeps the saved one. / Salva endereço, usuário, parâmetros e segredo no servidor. O segredo nunca é devolvido; vazio mantém o salvo.", "parameters": [{"name": "kind", "in": "path", "required": True, "schema": {"type": "string"}}], "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["url"], "properties": {"url": {"type": "string"}, "username": {"type": "string"}, "secret": {"type": "string"}, "params": {"type": "object", "additionalProperties": {"type": "string"}}}}}}}, "responses": {"200": {"description": "Saved integration without secret / Integração salva sem segredo"}}},
+        "delete": {"summary": "Remove home integration / Remover integração da Home", "description": "Removes this account integration and its secret. / Remove a integração desta conta e seu segredo.", "parameters": [{"name": "kind", "in": "path", "required": True, "schema": {"type": "string"}}], "responses": {"200": {"description": "Removed / Removida"}}},
+    },
+    "/api/home-integrations/{kind}/test": {"post": {"summary": "Test home integration / Testar integração da Home", "description": "Tests reachability from the server before saving, or the saved integration when URL is empty. / Testa o alcance a partir do servidor antes de salvar, ou a integração salva quando o endereço vem vazio.", "parameters": [{"name": "kind", "in": "path", "required": True, "schema": {"type": "string"}}], "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "properties": {"url": {"type": "string"}, "username": {"type": "string"}, "secret": {"type": "string"}, "params": {"type": "object", "additionalProperties": {"type": "string"}}}}}}}, "responses": {"200": {"description": "Test result / Resultado do teste"}}}},
+
     "/api/tailscale/hosts": {
         "get": {
             "summary": "Tailnet hosts / Hosts da tailnet",

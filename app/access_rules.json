@@ -56,7 +56,8 @@
       "/api/widgets/{}/calendar",
       "/api/widgets/{}/rates",
       "/api/widgets/{}/vikunja",
-      "/api/home-layout"
+      "/api/home-layout",
+      "/api/home-integrations"
     ],
     "POST": [
       "/api/auth/password",
@@ -66,7 +67,8 @@
       "/api/widgets",
       "/api/auth/totp/setup",
       "/api/auth/totp/enable",
-      "/api/auth/totp/disable"
+      "/api/auth/totp/disable",
+      "/api/home-integrations/{}/test"
     ],
     "PUT": [
       "/api/widgets/order",
@@ -74,11 +76,13 @@
       "/api/widgets/{}/note",
       "/api/widgets/{}/span",
       "/api/widgets/{}/tasks",
-      "/api/home-layout"
+      "/api/home-layout",
+      "/api/home-integrations/{}"
     ],
     "DELETE": [
       "/api/wallpapers/{}",
-      "/api/widgets/{}"
+      "/api/widgets/{}",
+      "/api/home-integrations/{}"
     ]
   }
 }

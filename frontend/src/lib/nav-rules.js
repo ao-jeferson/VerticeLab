@@ -4,6 +4,7 @@
 // Qual item acende para a rota atual. Configurações acende pela seção aberta.
 export function activeNavId(route, section = '') {
   if (route === 'inicio') return 'visao-geral';
+  if (route === 'inicio-apps') return 'home';
   if (route === 'apps') return 'apps';
   if (route === 'loja') return 'loja';
   if (route === 'arquivos') return 'arquivos';

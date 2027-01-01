@@ -2,6 +2,103 @@
 
 ## Não lançado
 
+## v4.21.0 — 01/01/2027
+
+Login único (SSO) com Authelia ponta a ponta: tela em Configurações, plano
+com diff mascarado, Authelia nascendo em `auth.<domínio>` criando o
+middleware, e o hash das contas gerado no login local.
+
+### Novidades
+- **Tela do SSO:** Configurações › Segurança › Login único (SSO) mostra o
+  estado (sem domínio, Authelia desligado, pronto, ligado), o próximo passo
+  e o plano do que muda, com segredos e hashes mascarados. Aplicar pede
+  confirmação e não liga o SSO sozinho.
+- **Authelia pela Loja:** ao publicar com domínio, nasce em
+  `auth.<domínio>`, na rede `proxy`, com a configuração gerada montada em
+  `/etc/authelia` e criando o middleware `authelia@docker` que protege os
+  apps. Sem domínio, nada é forçado.
+- **Hash das contas:** cada conta ganha o hash no formato do Authelia no
+  login local, na criação e na troca de senha; a senha em texto nunca é
+  guardada. Pelo IP local, a senha local continua valendo sempre.
+- Guia completo em `docs/sso-authelia.md`, incluindo a volta atrás
+  (`VERTICELAB_SSO=0`).
+
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- Para ligar: domínio real, entrar uma vez com a senha local, aplicar o
+  plano na tela do SSO, instalar/reiniciar o Authelia e conferir o login
+  em `auth.<domínio>`; só então `VERTICELAB_SSO=1` no `infra/.env`.
+- Prova com domínio real só no servidor: confira o login do Authelia antes
+  de ligar o SSO do painel. O IP local é a saída se algo travar.
+
+## v4.20.0 — 01/01/2027
+
+IA na instalação e banco obrigatório: o bloco de integração com IA entra no formulário da Loja e no detalhe do app, e Nextcloud/Paperless-ngx sobem com o banco que exigem.
+
+### Novidades
+
+- **IA na instalação e no detalhe do app:** apps homologados com integração
+  OpenAI-compatível ganham o bloco "Integração com IA" no formulário da Loja e
+  na aba Configuração do app instalado (ligar/desligar, modelo rapido/geral/
+  codigo, endereço do ai-gateway e chave como segredo no Komodo). O metadado
+  fica no catálogo (campo `ai`, ver `docs/catalogo-ia-e-banco.md`) e o estado
+  salvo nas etiquetas do compose publicado.
+- **Banco obrigatório do Nextcloud e do Paperless-ngx:** o catálogo marca
+  `defaults.with_postgres`/`with_redis`; a instalação inclui PostgreSQL (e
+  Redis no Paperless) na rede interna, com healthcheck, `depends_on` saudável
+  e as variáveis do banco já apontando para o serviço. Sem isso o Nextcloud
+  tentava PostgreSQL em localhost e o instalador falhava. Variável de banco
+  apontando para localhost passa a ser recusada na conferência.
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- A chave de cada app precisa estar cadastrada no ai-gateway; o painel guarda a chave como segredo no Komodo.
+
+## v4.19.0 — 01/01/2027
+
+Menu de contexto próprio: o botão direito em todo o painel abre o menu do
+VerticeLab, nunca o do sistema operacional, com opções coerentes com onde o
+clique caiu.
+
+### Novidades
+- **Por contexto:** campo editável (recortar, copiar, colar, selecionar
+  tudo — desabilitado quando não cabe), link (abrir, nova aba, copiar
+  endereço), imagem (abrir, copiar endereço, salvar), texto selecionado
+  (copiar), terminal (copiar/colar) e página (voltar, avançar, recarregar,
+  copiar endereço, buscar no painel e aparência).
+- Menus específicos existentes (app no Início, widget) continuam vencendo.
+- Teclado (setas, Home/End, Escape), vidro do tema, animação discreta com
+  `prefers-reduced-motion`, pt-BR/en/es.
+
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- Colar depende da permissão de leitura da área de transferência do
+  navegador; negada, falha sem quebrar.
+
+## v4.18.0 — 01/01/2027
+
+Home v4 aprovada: quadros estilo Homarr separados da Visão Geral, widgets e
+apps lado a lado, integrações com login uma vez e segredo só no servidor,
+busca universal e layout mobile próprio. [VL-102 a VL-107]
+
+### Novidades
+- **Quadros:** Casa, Mídia, Monitoramento e Jogos por padrão, criar quadro
+  novo, mover app/widget entre quadros no Editar; ordem, largura, pastas,
+  arrastar e redimensionar mantidos e salvos na conta.
+- **Integrações:** Jellyfin, Sonarr, Radarr, qBittorrent, Home Assistant,
+  Pi-hole/AdGuard, Uptime Kuma, Immich e Calendário/RSS — endereço, usuário,
+  parâmetros e segredo por integração, teste antes de salvar, segredo nunca
+  devolvido à tela. Descoberta sugere integrar app instalado reconhecido.
+- **Busca universal (Ctrl+K)** alcança quadros/integrações; Home vira aba
+  própria no desktop e primeira aba no celular, Visão Geral continua separada.
+- Vidro/transparência e animações discretas conforme configuração,
+  `prefers-reduced-motion` respeitado. Backend novo só em Rust, Swagger
+  bilíngue inglês/português.
+
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- Capturas com dados simulados limpos sobre a tela real; prova final é o
+  uso no painel real depois de atualizar.
+
 ## v4.17.0 — 31/12/2026
 
 Hosts de verdade no painel: um segundo host (ex.: Orfeu) entra pelo agente

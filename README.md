@@ -4,7 +4,7 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-**Current version:** [v4.17.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.17.0)
+**Current version:** [v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
@@ -31,6 +31,51 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.21.0
+
+Current version: [v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.21.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0).
+
+- **Single sign-on (SSO) with Authelia, end to end:** Settings > Security > Single sign-on shows the state (no domain, Authelia off, ready, on), the next step and the plan with secrets and hashes masked; applying asks for confirmation and does not turn SSO on by itself.
+- **Authelia from the Store:** with a domain it starts at `auth.<domain>` on the `proxy` network, mounts the generated configuration at `/etc/authelia` and creates the `authelia@docker` middleware that protects apps. Without a domain, nothing is forced.
+- **Account hashes:** each account gets its Authelia-format hash on local sign-in, creation and password change; the plain password is never stored. Over the local IP, the local password always keeps working. Full guide in `docs/sso-authelia.md`.
+
+Update from Settings > Server and download the new version on the main host (Agamemnon).
+
+![Single sign-on](docs/img/sso-authelia.png)
+
+## What's new in 4.20.0
+
+Current version: [v4.20.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.20.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.20.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.20.0).
+
+- **AI on install and in app details:** approved apps with OpenAI-compatible integration get an "AI integration" block in the Store install form and in the installed app Configuration tab (on/off, rapido/geral/codigo model, ai-gateway address, key as a Komodo secret). Metadata lives in the catalog (`ai` field); state is saved in the published compose labels.
+- **Required database for Nextcloud and Paperless-ngx:** the catalog marks `defaults.with_postgres`/`with_redis`; install includes PostgreSQL (and Redis for Paperless) on the internal network, with healthcheck, healthy `depends_on` and database variables already pointing at the service. Database variables pointing at localhost are now refused.
+
+Update from Settings > Server and download the new version on the main host (Agamemnon).
+
+## What's new in 4.19.0
+
+Current version: [v4.19.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.19.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0).
+
+- **Own context menu:** right-click anywhere in the panel opens the VerticeLab menu, never the operating system's, with options that fit where you clicked — editable field (cut, copy, paste, select all), link (open, new tab, copy address), image (open, copy address, save), selected text (copy), terminal (copy/paste) and page (back, forward, reload, copy address, panel search and appearance). Existing specific menus (Home app, widget) still win. Keyboard friendly, glass follows your theme, discreet animation with `prefers-reduced-motion`, pt-BR/en/es.
+
+Update from Settings > Server and download the new version on the main host (Agamemnon).
+
+![Context menu](docs/img/menu-contexto.png)
+
+## What's new in 4.18.0
+
+Current version: [v4.18.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.18.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.18.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.18.0).
+
+- **Home v4, separate from Overview:** boards Casa, Mídia, Monitoramento and Jogos (create your own), apps and widgets side by side in a resizable grid, drag/resize/folders kept, state on the tile, own mobile layout with Home as the first tab, and universal search (Ctrl+K) reaching boards and integrations.
+- **Integrations, once for many widgets:** Jellyfin, Sonarr, Radarr, qBittorrent, Home Assistant, Pi-hole/AdGuard, Uptime Kuma, Immich and Calendar/RSS. Login is separate from the widget, the secret stays on the server and is never returned, parameters are per integration, and you test before saving. Installed apps are discovered and suggested for integration.
+- Glass/transparency and discreet animations follow your settings on desktop and mobile (`prefers-reduced-motion` respected). Backend new in Rust (`/api/home-integrations*`), bilingual Swagger.
+
+Update from Settings > Server and download the new version on the main host (Agamemnon). Screenshots use clean simulated data on the real screen.
+
+![Home v4 desktop](docs/img/home-v4-desktop.png)
+![Home v4 integrations](docs/img/home-v4-integracoes.png)
+![Home v4 mobile](docs/img/home-v4-mobile.png)
 
 ## What's new in 4.17.0
 

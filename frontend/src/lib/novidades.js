@@ -5,6 +5,19 @@ export const KEY = 'vl-novidades-vista';
 
 // route e section apontam para a tela certa (ver template/store.js e nav.js). Sem route, o item só cita o caminho.
 export const HIGHLIGHTS = {
+  '4.21.0': [
+    { text: { 'pt-BR': 'Login único (SSO) com Authelia: estado, plano com diff mascarado e próximo passo em Configurações > Segurança.', en: 'Single sign-on (SSO) with Authelia: state, masked-diff plan and next step in Settings > Security.', es: 'Inicio de sesión único (SSO) con Authelia: estado, plan con diff enmascarado y siguiente paso en Configuración > Seguridad.' }, place: { 'pt-BR': 'Configurações > Login único (SSO)', en: 'Settings > Single sign-on (SSO)', es: 'Configuración > Inicio de sesión único (SSO)' }, route: 'configuracoes', section: 'sso' },
+  ],
+  '4.20.0': [
+    { text: { 'pt-BR': 'Apps homologados ganham Integração com IA na instalação e no detalhe; Nextcloud e Paperless sobem com o banco obrigatório.', en: 'Approved apps get AI integration on install and in details; Nextcloud and Paperless start with their required database.', es: 'Las apps homologadas ganan Integración con IA al instalar y en el detalle; Nextcloud y Paperless arrancan con su base obligatoria.' }, place: { 'pt-BR': 'Loja e Apps', en: 'Store and Apps', es: 'Tienda y Apps' } },
+  ],
+  '4.19.0': [
+    { text: { 'pt-BR': 'Botão direito agora abre o menu do VerticeLab, com opções do contexto: campo, link, imagem, seleção, terminal ou página.', en: 'Right-click now opens the VerticeLab menu, with options for the context: field, link, image, selection, terminal or page.', es: 'El clic derecho ahora abre el menú de VerticeLab, con opciones del contexto: campo, enlace, imagen, selección, terminal o página.' }, place: { 'pt-BR': 'Todo o painel', en: 'Whole panel', es: 'Todo el panel' } },
+  ],
+  '4.18.0': [
+    { text: { 'pt-BR': 'Home v4 com quadros Casa, Mídia, Monitoramento e Jogos, separada da Visão Geral.', en: 'Home v4 with Casa, Media, Monitoring and Games boards, separate from Overview.', es: 'Home v4 con tableros Casa, Media, Monitoreo y Juegos, separada de la Vista general.' }, place: { 'pt-BR': 'Home', en: 'Home', es: 'Home' }, route: 'inicio-apps' },
+    { text: { 'pt-BR': 'Integrações: login uma vez para muitos widgets, segredo só no servidor, teste antes de salvar.', en: 'Integrations: sign in once for many widgets, secret only on the server, test before saving.', es: 'Integraciones: inicia sesión una vez para muchos widgets, secreto solo en el servidor, prueba antes de guardar.' }, place: { 'pt-BR': 'Home > Integrações', en: 'Home > Integrations', es: 'Home > Integraciones' }, route: 'inicio-apps' },
+  ],
   '4.7.0': [
     {
       text: {
