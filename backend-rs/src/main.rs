@@ -55,6 +55,7 @@ mod credenciais;
 mod infra_env;
 mod infra_historico;
 mod ai_conexoes;
+mod ai_conexoes_escrita;
 mod home_widgets;
 mod avaliador;
 mod alertas;
@@ -416,7 +417,9 @@ async fn main() {
         .route("/api/env/history", get(env_history))
         .route("/api/env/history/compare", get(env_history_compare))
         .route("/api/env/history/:direction", post(infra_env_escrita::move_rota))
-        .route("/api/ai/connections", get(ai_connections_list))
+        .route("/api/ai/connections", get(ai_connections_list).post(ai_connections_create))
+        .route("/api/ai/connections/:conn_id", put(ai_connections_update).delete(ai_connections_delete))
+        .route("/api/ai/connections/:conn_id/check", post(ai_connections_check))
         .route("/api/widgets/:id/weather", get(widgets_weather))
         .route("/api/widgets/:id/rates", get(widgets_rates))
         .route("/api/widgets/:id/uptime-kuma", get(widgets_uptime_kuma))
@@ -1879,6 +1882,56 @@ async fn ai_connections_list(Extension(user): Extension<SessionUser>) -> Respons
         return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
     }
     Json(ai_conexoes::lista()).into_response()
+}
+
+/// Só administrador. Cria uma nova conexão de IA.
+async fn ai_connections_create(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Json(req): Json<ai_conexoes_escrita::AiConnectionIn>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes_escrita::cria(&st.http, req).await {
+        Ok(conn) => Json(conn).into_response(),
+        Err(e) => err(StatusCode::BAD_REQUEST, e),
+    }
+}
+
+/// Só administrador. Atualiza uma conexão de IA.
+async fn ai_connections_update(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(conn_id): Path<String>, Json(req): Json<ai_conexoes_escrita::AiConnectionIn>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes_escrita::atualiza(&st.http, &conn_id, req).await {
+        Ok(conn) => Json(conn).into_response(),
+        Err(e) => {
+            let status = if e.contains("não encontrada") { StatusCode::NOT_FOUND } else { StatusCode::BAD_REQUEST };
+            err(status, e)
+        }
+    }
+}
+
+/// Só administrador. Deleta uma conexão de IA.
+async fn ai_connections_delete(Extension(user): Extension<SessionUser>, Path(conn_id): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes_escrita::deleta(&conn_id) {
+        Ok(()) => Json(json!({"status": "ok"})).into_response(),
+        Err(e) => {
+            let status = if e.contains("não encontrada") { StatusCode::NOT_FOUND } else { StatusCode::BAD_REQUEST };
+            err(status, e)
+        }
+    }
+}
+
+/// Só administrador. Testa uma conexão de IA agora (não espera o laço de fundo).
+async fn ai_connections_check(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(conn_id): Path<String>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    match ai_conexoes::checa(&st.http, &conn_id).await {
+        Some(conn) => Json(conn).into_response(),
+        None => err(StatusCode::NOT_FOUND, "Conexão não encontrada."),
+    }
 }
 
 async fn widgets_rates(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(id): Path<String>) -> Response {
