@@ -32,11 +32,17 @@ fn lista() -> &'static Lista {
     LISTA.get_or_init(|| serde_json::from_str(ARQUIVO).expect("rotas_liberadas.json inválido"))
 }
 
-/// Compara caminho com padrão: `{}` e `:nome` casam qualquer segmento.
+/// Compara caminho com padrão: `{}` e `:nome` casam qualquer segmento. `{*}`, só no fim, casa um
+/// ou mais segmentos (o resto do caminho, como `{rest:path}` do FastAPI e `*rest` do axum).
 fn casa(padrao: &str, caminho: &str) -> bool {
-    let p: Vec<&str> = padrao.trim_end_matches('/').split('/').collect();
+    let mut p: Vec<&str> = padrao.trim_end_matches('/').split('/').collect();
     let c: Vec<&str> = caminho.trim_end_matches('/').split('/').collect();
-    p.len() == c.len()
+    let resto = p.last() == Some(&"{*}");
+    if resto {
+        p.pop();
+    }
+    let tamanho_ok = if resto { c.len() > p.len() } else { p.len() == c.len() };
+    tamanho_ok
         && p.iter().zip(c.iter()).all(|(ps, cs)| {
             ps == cs || ps.starts_with(":") || *ps == "{}"
         })
@@ -104,7 +110,9 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
     }
     // Corpo JSON que não se lê: o Python responde (o parser de lá gera a mensagem do 422),
     // e nada é gravado aqui. Só para corpo JSON; upload binário segue para o Rust.
-    let json = req
+    // O /dav não tem corpo JSON de API: PUT grava o arquivo como veio, seja qual for o tipo.
+    let json = !caminho.starts_with("/dav/")
+        && req
         .headers()
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
@@ -152,6 +160,15 @@ mod testes {
     }
 
     #[test]
+    fn resto_do_caminho_casa_um_ou_mais_segmentos() {
+        assert!(casa("/dav/{}/{*}", "/dav/fotos/a"));
+        assert!(casa("/dav/{}/{*}", "/dav/fotos/a/b/c.jpg"));
+        assert!(!casa("/dav/{}/{*}", "/dav/fotos"));
+        assert!(!casa("/dav/{}/{*}", "/dav/fotos/"));
+        assert!(!casa("/dav/{}/{*}", "/api/fotos/a"));
+    }
+
+    #[test]
     fn paridade_so_com_chave_cabecalho_e_leitura_pendente() {
         // /api/history segue pendente na [R3]: serve de exemplo de candidata.
         assert!(paridade_pedida(true, Some("rust"), "GET", "/api/history"));
@@ -195,17 +212,16 @@ mod dav_portao {
     }
 
     #[test]
-    fn escritas_do_dav_so_com_a_chave_de_paridade() {
-        // PUT, DELETE e MKCOL: liberados com paridade provada no CI. O portão casa por número de segmentos:
-        // só até /dav/{}/{}. Níveis mais fundos vão ao Python.
+    fn escritas_do_dav_liberadas_em_qualquer_nivel() {
+        // PUT, DELETE e MKCOL: liberados com paridade provada no CI, em qualquer nível (/dav/{}/{*}).
+        // Em /dav/{} o Rust responde 405 como o FastAPI, sem gravar nada.
         for metodo in ["PUT", "DELETE", "MKCOL"] {
-            for caminho in ["/dav/fotos", "/dav/fotos/foto.jpg"] {
+            for caminho in ["/dav/fotos", "/dav/fotos/foto.jpg", "/dav/fotos/ano/mes/foto.jpg"] {
                 assert!(liberada(metodo, caminho), "{metodo} {caminho} deveria estar em liberadas");
                 assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
                 assert!(!so_no_rust(metodo, caminho));
             }
         }
-        assert!(!liberada("PUT", "/dav/fotos/a/b/c"), "nível mais fundo que /dav/{{}}/{{}} vai ao Python");
     }
 
     #[test]

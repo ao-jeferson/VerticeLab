@@ -2064,38 +2064,46 @@ async fn files_duplicates(State(st): State<AppState>, req: Request) -> Response 
     arquivos_responde(&st, req, "duplicados").await
 }
 
-// ---------- Disco WebDAV /dav/{nome}: PROPFIND, GET e HEAD (o resto segue ao Python) ----------
+// ---------- Disco WebDAV /dav/{nome}: PROPFIND, GET, HEAD, PUT, DELETE e MKCOL ----------
 
-/// Entrada do /dav: autenticação Basic por compartilhamento, como dav_router. Sem sessão do painel.
-/// Pasta de teste da escrita no /dav. Sem ela, PUT, DELETE e MKCOL seguem para o Python.
-fn escrita_pasta_de_teste() -> Option<String> {
-    let v = env_or("VERTICELAB_ESCRITA_PASTA_DE_TESTE", "");
-    if v.trim().is_empty() { None } else { Some(v.trim_end_matches('/').to_string()) }
-}
-
-/// Como `_movable` do Python: não apaga pasta que contenha uma raiz liberada ou pasta da plataforma.
+/// Como `_movable` do Python: não apaga pasta que contenha uma raiz liberada, pasta da plataforma
+/// (PROTECTED_DIRS) ou a pasta da instalação.
 fn escrita_protegida(alvo: &str, raizes: &[String], extra: &[String]) -> bool {
-    raizes.iter().chain(extra.iter()).any(|r| r == alvo || r.starts_with(&format!("{alvo}/")))
+    files_rules::PROTECTED_DIRS
+        .iter()
+        .map(|d| d.to_string())
+        .chain(raizes.iter().cloned())
+        .chain(extra.iter().cloned())
+        .any(|r| r == alvo || r.starts_with(&format!("{alvo}/")))
 }
 
-/// PUT, DELETE e MKCOL no /dav, só para a pasta de teste. Fora dela, o pedido segue para o Python.
-#[allow(clippy::too_many_arguments)]
+/// Prazo da troca de escrita, como no Python: upload 60 s + 1 s por MB, delete 300 s, create 30 s.
+fn prazo_escrita(metodo: &str, tamanho: usize) -> Duration {
+    match metodo {
+        "PUT" => Duration::from_secs_f64(60.0 + tamanho as f64 / 1_000_000.0),
+        "DELETE" => Duration::from_secs(300),
+        _ => Duration::from_secs(30),
+    }
+}
+
+/// Erro do Docker ao montar pasta que não existe vira not_found, como `_session` do Python.
+fn codigo_do_erro_de_escrita(erro: String) -> String {
+    if erro.contains("bind source path does not exist") { "not_found".to_string() } else { erro }
+}
+
+/// PUT, DELETE e MKCOL no /dav, como dav_router do Python: o auxiliar monta a pasta de primeiro
+/// nível em rw, isolado (sem rede, rootfs só leitura), e o agente confere cada parte do caminho.
 async fn dav_escrita(
-    st: &AppState,
     metodo: &str,
     share: &compartilhamentos::Compartilhamento,
     alvo_texto: &str,
     raizes: &[String],
     extra: &[String],
-    pasta_de_teste: Option<String>,
     req: Request,
 ) -> Response {
     if share.read_only {
         return (StatusCode::FORBIDDEN, Json(json!({"detail": "Este disco é somente leitura."}))).into_response();
     }
-    let Some(pasta) = pasta_de_teste else {
-        return proxy::forward(&st.upstream, req).await;
-    };
     let alvo = match files_rules::allowed(alvo_texto, raizes, extra, true) {
         Ok(a) => a.as_str().to_string(),
         Err(erro) => {
@@ -2104,11 +2112,6 @@ async fn dav_escrita(
                 Json(json!({"detail": texto, "code": codigo}))).into_response();
         }
     };
-    if !alvo.starts_with(&format!("{pasta}/")) {
-        // Fora da pasta de teste a escrita não é feita aqui: o Python responde.
-        return proxy::forward(&st.upstream, req).await;
-    }
-    let relativo: Vec<String> = alvo[pasta.len() + 1..].split('/').map(String::from).collect();
     let erro_json = |codigo: String| {
         let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
         (StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY),
@@ -2119,6 +2122,9 @@ async fn dav_escrita(
             "detail": "Esta pasta contém uma pasta liberada ou dados da plataforma.",
             "code": "protected"}))).into_response();
     }
+    let Some(montagem) = arquivos_leitura::pasta_montada(&alvo) else {
+        return erro_json("caminho sem pasta de primeiro nível".to_string());
+    };
     let corpo: Vec<u8> = if metodo == "PUT" {
         match axum::body::to_bytes(req.into_body(), PUT_LIMITE).await {
             Ok(b) => b.to_vec(),
@@ -2127,10 +2133,11 @@ async fn dav_escrita(
     } else {
         Vec::new()
     };
+    let partes = arquivos_leitura::partes_do_caminho(&alvo);
     let pedido = match metodo {
-        "MKCOL" => json!({"op": "create", "kind": "dir", "parts": relativo}),
-        "DELETE" => json!({"op": "delete", "parts": relativo}),
-        _ => json!({"op": "upload", "size": corpo.len(), "overwrite": true, "parts": relativo}),
+        "MKCOL" => json!({"op": "create", "kind": "dir", "parts": partes}),
+        "DELETE" => json!({"op": "delete", "parts": partes}),
+        _ => json!({"op": "upload", "size": corpo.len(), "overwrite": true, "parts": partes}),
     };
     let docker = match docker::connect() {
         Ok(d) => d,
@@ -2140,11 +2147,10 @@ async fn dav_escrita(
         Ok(i) => i,
         Err(e) => return erro_json(e),
     };
-    let (cabecalho, _) = match auxiliar_host::troca_escrita(
-        &docker, &imagem, &pasta, &pasta, &pedido, &corpo, Duration::from_secs(300),
-    ).await {
+    let prazo = prazo_escrita(metodo, corpo.len());
+    let (cabecalho, _) = match auxiliar_host::troca_escrita(&docker, &imagem, &montagem, &pedido, &corpo, prazo).await {
         Ok(v) => v,
-        Err(e) => return erro_json(e),
+        Err(e) => return erro_json(codigo_do_erro_de_escrita(e)),
     };
     if let Some(codigo) = cabecalho.get("error").and_then(|v| v.as_str()) {
         return erro_json(codigo.to_string());
@@ -2158,17 +2164,77 @@ async fn dav_escrita(
 /// Limite do corpo de PUT, como UPLOAD_LIMIT do Python (1 GiB).
 const PUT_LIMITE: usize = 1024 * 1024 * 1024;
 
+/// Escrita no próprio disco (/dav/{nome}, sem resto): o Python não tem a rota (só OPTIONS, PROPFIND,
+/// GET e HEAD em /dav/{name}) e o FastAPI responde 405 antes da autenticação. Com a barra final
+/// (/dav/{nome}/) o Rust também recusa: apagar ou sobrescrever o disco inteiro pelo WebDAV não é feito.
+fn dav_escrita_na_raiz(caminho: &str) -> Response {
+    if caminho.ends_with('/') {
+        return (StatusCode::FORBIDDEN, Json(json!({
+            "detail": "A pasta do disco não é alterada pelo WebDAV.", "code": "protected"}))).into_response();
+    }
+    (
+        StatusCode::METHOD_NOT_ALLOWED,
+        [(header::ALLOW, "OPTIONS, PROPFIND, GET, HEAD")],
+        Json(json!({"detail": "Method Not Allowed"})),
+    )
+        .into_response()
+}
+
+#[cfg(test)]
+mod testes_dav_escrita {
+    use super::*;
+
+    #[test]
+    fn apagar_nao_leva_pasta_com_raiz_ou_dados_da_plataforma() {
+        let raizes = vec!["/srv/dados".to_string()];
+        let extra = vec!["/opt/verticelab".to_string()];
+        // Contém PROTECTED_DIRS (/srv/backups, /srv/stacks/komodo...), raiz liberada ou a instalação.
+        assert!(escrita_protegida("/srv", &raizes, &extra));
+        assert!(escrita_protegida("/srv/stacks", &raizes, &extra));
+        assert!(escrita_protegida("/srv/backups", &raizes, &extra));
+        assert!(escrita_protegida("/srv/dados", &raizes, &extra));
+        assert!(escrita_protegida("/opt", &raizes, &extra));
+        // Dentro da raiz, sem nada protegido embaixo: pode.
+        assert!(!escrita_protegida("/srv/dados/fotos", &raizes, &extra));
+        assert!(!escrita_protegida("/srv/stacks/meuapp", &raizes, &extra));
+        // Prefixo de nome não é pasta-mãe.
+        assert!(!escrita_protegida("/srv/back", &raizes, &extra));
+    }
+
+    #[test]
+    fn prazo_como_o_python() {
+        assert_eq!(prazo_escrita("PUT", 0), Duration::from_secs(60));
+        assert_eq!(prazo_escrita("PUT", 1_000_000_000), Duration::from_secs(1060));
+        assert_eq!(prazo_escrita("DELETE", 0), Duration::from_secs(300));
+        assert_eq!(prazo_escrita("MKCOL", 0), Duration::from_secs(30));
+    }
+
+    #[test]
+    fn pasta_que_nao_existe_vira_not_found() {
+        assert_eq!(codigo_do_erro_de_escrita("auxiliar não criou: bind source path does not exist: /x".into()), "not_found");
+        assert_eq!(codigo_do_erro_de_escrita("timeout".into()), "timeout");
+    }
+
+    #[test]
+    fn escrita_na_pasta_do_disco_nunca_grava() {
+        let r = dav_escrita_na_raiz("/dav/fotos");
+        assert_eq!(r.status(), StatusCode::METHOD_NOT_ALLOWED);
+        assert_eq!(r.headers()[header::ALLOW], "OPTIONS, PROPFIND, GET, HEAD");
+        assert_eq!(dav_escrita_na_raiz("/dav/fotos/").status(), StatusCode::FORBIDDEN);
+    }
+}
+
 async fn dav_entrada(State(st): State<AppState>, Path(params): Path<Vec<String>>, req: Request) -> Response {
     let metodo = req.method().as_str().to_string();
     let escrita = matches!(metodo.as_str(), "PUT" | "DELETE" | "MKCOL");
-    let pasta_de_teste = escrita_pasta_de_teste();
-    if !arquivos_no_rust()
-        || !(matches!(metodo.as_str(), "PROPFIND" | "GET" | "HEAD" | "OPTIONS") || (escrita && pasta_de_teste.is_some()))
-    {
+    if !arquivos_no_rust() || !(matches!(metodo.as_str(), "PROPFIND" | "GET" | "HEAD" | "OPTIONS") || escrita) {
         return proxy::forward(&st.upstream, req).await;
     }
     let nome = params.first().cloned().unwrap_or_default();
     let rest = params.get(1).cloned().unwrap_or_default();
+    if escrita && rest.trim_matches('/').is_empty() {
+        return dav_escrita_na_raiz(req.uri().path());
+    }
     let dir = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
     let raizes = arquivos_leitura::raizes(&dir);
     let extra = arquivos_leitura::pastas_da_instalacao(&env_or("VERTICELAB_HOST_INFRA", ""));
@@ -2203,7 +2269,7 @@ async fn dav_entrada(State(st): State<AppState>, Path(params): Path<Vec<String>>
     };
     let alvo_texto = alvo.as_str().to_string();
     if escrita {
-        return dav_escrita(&st, &metodo, &share, &alvo_texto, &raizes, &extra, pasta_de_teste, req).await;
+        return dav_escrita(&metodo, &share, &alvo_texto, &raizes, &extra, req).await;
     }
     let erro_do = |codigo: String| {
         let (status, texto) = arquivos_leitura::erro_do_agente(&codigo);
