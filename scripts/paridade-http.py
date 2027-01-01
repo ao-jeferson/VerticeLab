@@ -1293,11 +1293,10 @@ def confere_host_updates_install(python, rust, senha):
     if st_py == 403 and not mesmo_json((st_py, txt_py), (st_rs, txt_rs)):
         diffs.append(f"erro de senha diferente")
 
-    # Senha correta: 200 (efeito é mock, não real)
-    st_py, _ = python.pede("/api/host/updates/install", "POST", {"password": senha})
-    st_rs, _ = rust.pede("/api/host/updates/install", "POST", {"password": senha}, cab)
-    if st_py != st_rs or st_py != 200:
-        diffs.append(f"senha correta: {st_py} no Python, {st_rs} no Rust (esperado 200)")
+    # Senha correta não se executa aqui: o efeito é real no host do CI (sobe a
+    # unidade verticelab-update), então o segundo lado receberia 409 de
+    # atualização em andamento e as ações seguintes ficariam ocupadas. O
+    # caminho de sucesso e o 409 são provados pela fixture host_escritas.
 
     # 401 sem sessão
     anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
@@ -1320,11 +1319,9 @@ def confere_host_updates_automatic(python, rust, senha):
     if st_py != st_rs or st_py != 422:
         diffs.append(f"sem enabled: {st_py} no Python, {st_rs} no Rust")
 
-    # Ligar com enabled true: 200 nos dois
-    st_py, _ = python.pede("/api/host/updates/automatic", "PUT", {"password": senha, "enabled": True})
-    st_rs, _ = rust.pede("/api/host/updates/automatic", "PUT", {"password": senha, "enabled": True}, cab)
-    if st_py != st_rs or st_py != 200:
-        diffs.append(f"ligar: {st_py} no Python, {st_rs} no Rust")
+    # Ligar não se executa aqui: instala unattended-upgrades pela unidade
+    # verticelab-update no host do CI (segundo lado: 409). Sucesso provado
+    # pela fixture host_escritas; desligar abaixo prova o caminho feliz.
 
     # Desligar com enabled false: 200 nos dois
     st_py, _ = python.pede("/api/host/updates/automatic", "PUT", {"password": senha, "enabled": False})
@@ -1359,11 +1356,9 @@ def confere_host_power(python, rust, senha):
     if st_py != st_rs or st_py != 400:
         diffs.append(f"ação inválida: {st_py} no Python, {st_rs} no Rust (esperado 400)")
 
-    # Restart: 200 nos dois
-    st_py, _ = python.pede("/api/host/power", "POST", {"password": senha, "action": "restart"})
-    st_rs, _ = rust.pede("/api/host/power", "POST", {"password": senha, "action": "restart"}, cab)
-    if st_py != st_rs or st_py != 200:
-        diffs.append(f"restart: {st_py} no Python, {st_rs} no Rust")
+    # Restart/shutdown com a senha correta não se executa aqui: agendaria o
+    # reboot/poweroff real do host do CI. Sucesso provado pela fixture
+    # host_escritas (energia reiniciar/desligar).
 
     # 401 sem sessão
     anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
