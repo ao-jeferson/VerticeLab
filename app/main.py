@@ -364,8 +364,8 @@ def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
     )
     if res.returncode != 0:
         # A URL do remoto leva o token: nunca vai para a tela.
-        error_msg = re.sub(r'//[^@/\s]+@', '//', res.stderr.strip())
-        raise HTTPException(status_code=500, detail=f"Erro Git: {error_msg}")
+        limpo = re.sub(r'//[^@/\s]+@', '//', res.stderr.strip())
+        raise HTTPException(status_code=500, detail=f"Erro Git: {limpo}")
     return res.stdout.strip()
 
 
@@ -2992,8 +2992,8 @@ def publish_app(req: PublishRequest, request: Request):
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
         try:
-            url_part = f" em {url}" if url else ""
-            httpx.post(webhook, json={"content": f"🚀 VerticeLab: App `{req.app_id}` publicada{url_part}"}, timeout=2.0)
+            local = f" em {url}" if url else ""
+            httpx.post(webhook, json={"content": f"🚀 VerticeLab: App `{req.app_id}` publicada{local}"}, timeout=2.0)
         except Exception:
             pass
 
