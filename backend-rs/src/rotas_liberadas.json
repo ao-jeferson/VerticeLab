@@ -15,6 +15,10 @@
     ],
     [
       "GET",
+      "/api/app-backups/status"
+    ],
+    [
+      "GET",
       "/api/app-backups/apps/{}/sizes"
     ],
     [
@@ -338,6 +342,34 @@
       "/api/setup/status"
     ],
     [
+      "POST",
+      "/api/setup/config"
+    ],
+    [
+      "POST",
+      "/api/setup/domain"
+    ],
+    [
+      "GET",
+      "/api/import/key"
+    ],
+    [
+      "PUT",
+      "/api/import/key"
+    ],
+    [
+      "DELETE",
+      "/api/import/key"
+    ],
+    [
+      "PUT",
+      "/api/env/{}"
+    ],
+    [
+      "POST",
+      "/api/env/history/{}"
+    ],
+    [
       "GET",
       "/api/hosts"
     ],
@@ -379,7 +411,7 @@
     ],
     [
       "PUT",
-      "/dav/{}/{}"
+      "/dav/{}/{*}"
     ],
     [
       "DELETE",
@@ -387,7 +419,7 @@
     ],
     [
       "DELETE",
-      "/dav/{}/{}"
+      "/dav/{}/{*}"
     ],
     [
       "MKCOL",
@@ -395,7 +427,7 @@
     ],
     [
       "MKCOL",
-      "/dav/{}/{}"
+      "/dav/{}/{*}"
     ],
     [
       "GET",
@@ -408,12 +440,6 @@
     [
       "DELETE",
       "/api/credentials/{}"
-    ]
-  ],
-  "pendentes": [
-    [
-      "GET",
-      "/api/app-backups/apps/{}"
     ],
     [
       "GET",
@@ -421,7 +447,11 @@
     ],
     [
       "GET",
-      "/api/apps/{}/compose"
+      "/api/apps/{}/address"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diagnosis"
     ],
     [
       "GET",
@@ -429,11 +459,93 @@
     ],
     [
       "GET",
-      "/api/apps/{}/diff"
+      "/api/apps/{}/options"
     ],
     [
       "GET",
-      "/api/apps/{}/options"
+      "/api/apps/{}/protection"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/route"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/usage"
+    ]
+  ],
+  "pendentes": [
+    [
+      "PUT",
+      "/api/host/hostname"
+    ],
+    [
+      "PUT",
+      "/api/host/timezone"
+    ],
+    [
+      "POST",
+      "/api/host/updates/check"
+    ],
+    [
+      "POST",
+      "/api/host/updates/install"
+    ],
+    [
+      "PUT",
+      "/api/host/updates/automatic"
+    ],
+    [
+      "POST",
+      "/api/host/power"
+    ],
+    [
+      "POST",
+      "/api/host/services/restart"
+    ],
+    [
+      "POST",
+      "/api/host/docker/clean"
+    ],
+    [
+      "POST",
+      "/api/host/cleanup/run"
+    ],
+    [
+      "POST",
+      "/api/host/tuning/apply"
+    ],
+    [
+      "POST",
+      "/api/host/orphans/delete"
+    ],
+    [
+      "POST",
+      "/api/host/unify/apply"
+    ],
+    [
+      "POST",
+      "/api/host/union/plan"
+    ],
+    [
+      "POST",
+      "/api/host/union/mount"
+    ],
+    [
+      "POST",
+      "/api/host/union/unmount"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/compose"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diff"
     ],
     [
       "GET",
@@ -545,19 +657,7 @@
     ],
     [
       "GET",
-      "/api/apps/{}/address"
-    ],
-    [
-      "GET",
       "/.well-known/verticelab"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/usage"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/diagnosis"
     ],
     [
       "POST",

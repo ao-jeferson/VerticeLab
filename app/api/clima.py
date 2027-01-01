@@ -6,22 +6,33 @@ from api.deps import _cached_async
 
 router = APIRouter()
 
+# Texto fixo, igual ao Rust: a mensagem da biblioteca difere entre os lados.
+ERRO = "Não foi possível ler o clima agora."
+
+
+def _weather_from(city: str, data) -> dict:
+    """Resposta da rota a partir do JSON do wttr.in. Sem rede; o Rust (clima.rs) segue esta."""
+    try:
+        cur = data["current_condition"][0]
+        return {
+            "city": city,
+            "temp_c": cur["temp_C"],
+            "desc": cur["weatherDesc"][0]["value"],
+            "humidity": cur["humidity"],
+        }
+    except Exception:
+        return {"city": city, "error": ERRO}
+
 
 async def _fetch_weather(city: str) -> dict:
     try:
         async with httpx.AsyncClient(timeout=4.0) as client:
             r = await client.get(f"https://wttr.in/{city}?format=j1")
             r.raise_for_status()
-            cur = r.json()["current_condition"][0]
-            return {
-                "city": city,
-                "temp_c": cur["temp_C"],
-                "desc": cur["weatherDesc"][0]["value"],
-                "humidity": cur["humidity"],
-            }
+            data = r.json()
     except Exception:
-        # Texto fixo, igual ao Rust: a mensagem da biblioteca difere entre os lados.
-        return {"city": city, "error": "Não foi possível ler o clima agora."}
+        return {"city": city, "error": ERRO}
+    return _weather_from(city, data)
 
 
 @router.get("/api/weather")

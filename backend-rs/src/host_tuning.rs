@@ -9,15 +9,7 @@ pub const JOURNAL_LIMIT: u64 = 200 * 1000 * 1000;
 pub const APT_CACHE_LIMIT: u64 = 100 * 1000 * 1000;
 
 /// Igual a TUNING_SCRIPT do Python.
-pub const SCRIPT_AJUSTE: &str = r#"
-echo "journal=$(du -sb /var/log/journal 2>/dev/null | cut -f1)"
-echo "apt_cache=$(du -sb /var/cache/apt/archives 2>/dev/null | cut -f1)"
-echo "autoremove=$(LC_ALL=C apt-get -s autoremove 2>/dev/null | grep -c '^Remv ')"
-echo "tmp_old=$(find /tmp /var/tmp -xdev -mindepth 1 -mtime +10 2>/dev/null | wc -l)"
-echo "stacks=$(ls -1 /srv/stacks 2>/dev/null | tr '\n' ' ')"
-echo "failed=$(LC_ALL=C systemctl list-units --type=service --state=failed --plain --no-legend --no-pager 2>/dev/null | wc -l)"
-exit 0
-"#;
+pub const SCRIPT_AJUSTE: &str = "\necho \"journal=$(du -sb /var/log/journal 2>/dev/null | cut -f1)\"\necho \"apt_cache=$(du -sb /var/cache/apt/archives 2>/dev/null | cut -f1)\"\necho \"autoremove=$(LC_ALL=C apt-get -s autoremove 2>/dev/null | grep -c '^Remv ')\"\necho \"tmp_old=$(find /tmp /var/tmp -xdev -mindepth 1 -mtime +10 2>/dev/null | wc -l)\"\necho \"stacks=$(ls -1 /srv/stacks 2>/dev/null | tr '\n' ' ')\"\necho \"failed=$(LC_ALL=C systemctl list-units --type=service --state=failed --plain --no-legend --no-pager 2>/dev/null | wc -l)\"\nexit 0\n";
 
 /// Igual a _tuning_values: chave=valor por linha; a primeira '=' separa; o valor é aparado.
 pub fn valores(saida: &str) -> BTreeMap<String, String> {
