@@ -3,6 +3,7 @@
 Config em <dados>/notifications.json, permissão 600. Segredos nunca voltam para a tela:
 a API devolve só se já existem. Cada envio com falha entra no log de atividade.
 """
+from __future__ import annotations
 import base64
 import json
 import os

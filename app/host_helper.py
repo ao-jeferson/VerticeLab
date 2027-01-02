@@ -6,6 +6,7 @@ e o remove ao terminar. Passe comandos fixos no código: quem escolhe os argumen
 controla o que roda no host.
 """
 
+from __future__ import annotations
 import json
 import socket
 import threading

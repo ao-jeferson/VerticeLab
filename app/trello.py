@@ -4,6 +4,7 @@ A chave e o token ficam no módulo de Chaves e credenciais (nomes `trello_key` e
 O servidor consulta e guarda por 5 minutos: o navegador nunca fala com o Trello nem vê os dados.
 """
 
+from __future__ import annotations
 import re
 import time
 

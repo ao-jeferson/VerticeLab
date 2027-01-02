@@ -1,5 +1,6 @@
 """Tamanho dos logs do servidor (journald) e dos containers. Só mostra; nada aqui apaga ou gira logs."""
 
+from __future__ import annotations
 import docker
 
 import host_helper

@@ -4,6 +4,7 @@ O navegador nunca fala com o site do feed: o servidor busca, lê e guarda por 15
 Só http e https, com limite de tamanho e de redirecionamentos.
 """
 
+from __future__ import annotations
 import json
 import time
 import xml.etree.ElementTree as ET

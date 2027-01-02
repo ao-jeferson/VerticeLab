@@ -4,6 +4,7 @@ O container no ar não garante isso: o DNS ou o túnel podem levar a outro servi
 404 no lugar do app. A prova é o caminho CHECK_PATH, que o Traefik atende em qualquer domínio
 e entrega ao painel: a resposta certa traz o identificador desta execução.
 """
+from __future__ import annotations
 import re
 from typing import Optional
 from urllib.parse import urlparse

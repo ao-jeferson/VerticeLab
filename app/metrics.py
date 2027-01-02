@@ -4,6 +4,7 @@ As leituras se somam na memória em blocos de poucos minutos e vão para o disco
 uma semana de um servidor com 50 apps cabe em poucos MB (ver history.py).
 """
 
+from __future__ import annotations
 import sqlite3
 import threading
 import time

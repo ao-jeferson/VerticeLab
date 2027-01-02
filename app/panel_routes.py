@@ -7,6 +7,7 @@ sobrescreve — e viram um overlay gerado (docker-compose.panel-routes.yml, tamb
 não rastreado) que o compose do painel e o atualizador sempre incluem. Assim a
 rota sobrevive a atualização e recriação do verticelab-ui.
 """
+from __future__ import annotations
 import re
 from pathlib import Path
 

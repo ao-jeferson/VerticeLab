@@ -4,6 +4,7 @@ SQLite, e não o Postgres da configuração, porque é local ao processo, não g
 parado e continua funcionando se o banco do assistente estiver fora do ar.
 """
 
+from __future__ import annotations
 import json
 import os
 import sqlite3

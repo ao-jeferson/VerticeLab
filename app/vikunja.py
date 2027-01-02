@@ -5,6 +5,7 @@ Chaves e credenciais, com o nome `vikunja_token`. O servidor consulta e guarda p
 o navegador nunca fala com o Vikunja.
 """
 
+from __future__ import annotations
 import re
 import time
 from urllib.parse import urlsplit

@@ -3,6 +3,7 @@
 Cada passo indica o lugar: `formulario` (Loja, aba Formulário), `yaml` (Loja, aba YAML) ou
 `recriar` (botão Recriar do painel do app). Não executa nada e não altera o app.
 """
+from __future__ import annotations
 import re
 
 FORMULARIO, YAML, RECRIAR = "formulario", "yaml", "recriar"

@@ -2,6 +2,7 @@
 
 Paths: POST {url}/read/<Tipo> e POST {url}/execute/<Tipo>, corpo = parâmetros.
 """
+from __future__ import annotations
 import os
 from typing import Optional
 

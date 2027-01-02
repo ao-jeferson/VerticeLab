@@ -2,6 +2,7 @@
 
 Entre o commit no Git e o fim do deploy no Komodo, o container ainda é o antigo. Isso não é drift.
 """
+from __future__ import annotations
 import threading
 import time
 from collections import Counter

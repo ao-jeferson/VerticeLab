@@ -5,6 +5,7 @@ no GitHub (data, link e texto quando não há seção no CHANGELOG). A resposta 
 nada de servidor, IP ou domínio. Leitura feita de tempos em tempos e guardada em memória por uma hora.
 """
 
+from __future__ import annotations
 import json
 import os
 import re

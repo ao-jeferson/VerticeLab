@@ -7,6 +7,7 @@ As rotas sem login ficam em public_paths.
 A fonte é app/access_rules.json, lido também pelo Rust (backend-rs/src/access.rs). Assim as duas
 versões não divergem enquanto convivem.
 """
+from __future__ import annotations
 import json
 import re
 from pathlib import Path

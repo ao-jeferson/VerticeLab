@@ -5,6 +5,7 @@ host, ou seja, como root no servidor. Por isso nada vindo da tela vira texto de 
 valores são validados aqui e passados como argumento ($1).
 """
 
+from __future__ import annotations
 import json
 import os
 import re

@@ -3,6 +3,7 @@
 Montado pelo main.py com as checagens de administrador, para não depender do app aqui.
 """
 
+from __future__ import annotations
 import tempfile
 import threading
 from typing import Callable, Literal, Optional

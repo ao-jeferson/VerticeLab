@@ -6,6 +6,7 @@ Dividido em duas partes: `gather` lê o Docker e a rede; `diagnose` só decide, 
 Dado que não foi lido não vira achado: sem leitura, o campo fica vazio e a tela diz que não há leitura.
 """
 
+from __future__ import annotations
 import re
 import socket
 from typing import Optional

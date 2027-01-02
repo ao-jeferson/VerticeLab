@@ -1,6 +1,7 @@
 """Containers de outros servidores, vindos do Komodo. Só leitura, sem IP na resposta."""
 
 
+from __future__ import annotations
 def normalize(items: list[dict], server_names: dict[str, str]) -> list[dict]:
     """Transforma a resposta do Komodo (ListAllDockerContainers) numa lista simples.
 

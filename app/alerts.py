@@ -4,6 +4,7 @@ O main.py lê as condições do momento e entrega a lista aqui. Uma condição �
 {"key", "kind", "app", "text"}; a chave é a mesma enquanto o problema for o mesmo.
 """
 
+from __future__ import annotations
 import json
 import os
 import sqlite3
