@@ -122,6 +122,8 @@ EXIGIDAS = [
     # [Leituras3] Host/logs: variações de serviço e flags.
     "/api/host/logs?service=x",
     "/api/host/logs?service=verticelab-ui.service&errors=true",
+    # [R11] Conferências: ambiente e pastas graváveis; fixture em ci-infra com docker-compose.yml fake.
+    "/api/host/conferencias",
 ]
 
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
@@ -143,9 +145,6 @@ OBSERVADAS = [
     "/api/apps/meuapp/route",
     "/api/apps/naoexiste-paridade/protection",
     "/api/apps/nome%20invalido/route",
-    # Conferências: no CI o Python deu 502 (auxiliar) e o Rust 200; sem paridade
-    # provada a rota segue pendente e só observada. [LeiturasFinal]
-    "/api/host/conferencias",
     # Servidores do Komodo: pendentes, só relata. No CI o Python responde 503
     # (sem chave gravada no infra/.env) e o Rust 200 (credenciais do ambiente):
     # sem paridade provada, nenhuma das 5 rotas é liberada.
