@@ -8,7 +8,7 @@ Usa fixture FAKE com Docker Compose para validar:
 - POST /api/auth/password
 
 Sem autenticação, todos os endpoints são públicos para recuperação.
-Comando: python3 tests/test_auth_recover_http.py
+Comando: python3 tests/run_auth_recover_http_test.py
 """
 
 import subprocess
