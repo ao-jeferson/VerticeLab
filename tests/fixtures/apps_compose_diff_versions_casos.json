@@ -1,8 +1,8 @@
 {
   "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
-  "commit1": "de42035017c3090b5b63b3d98323c3fa755cf177",
-  "commit2": "29ef87ecd5e90bb6f3da3f7c3fab139a8df8499c",
-  "commit3": "9999f5cf72379798f5135e8668b4714f0d620361",
+  "commit1": "02936853fcf12c79331c77d9a1598f311186a66c",
+  "commit2": "db72a032b9d00d23a630ca327624edfce17e3451",
+  "commit3": "b8485ba342b39c9d315f9207fad835c62b51cf40",
   "casos": [
     {
       "tipo": "compose",
@@ -25,7 +25,7 @@
     {
       "tipo": "diff",
       "nome": "myapp",
-      "commit": "de42035017c3090b5b63b3d98323c3fa755cf177",
+      "commit": "02936853fcf12c79331c77d9a1598f311186a66c",
       "to_apply": false,
       "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
       "esperado_status": 200
@@ -33,7 +33,7 @@
     {
       "tipo": "diff",
       "nome": "myapp",
-      "commit": "29ef87ecd5e90bb6f3da3f7c3fab139a8df8499c",
+      "commit": "db72a032b9d00d23a630ca327624edfce17e3451",
       "to_apply": false,
       "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
       "esperado_status": 200
@@ -41,7 +41,7 @@
     {
       "tipo": "diff",
       "nome": "myapp",
-      "commit": "de42035017c3090b5b63b3d98323c3fa755cf177",
+      "commit": "02936853fcf12c79331c77d9a1598f311186a66c",
       "to_apply": true,
       "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
       "esperado_status": 200
