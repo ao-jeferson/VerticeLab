@@ -2,6 +2,7 @@
 """Gera fixtures de paridade para GET /api/apps/{name}/compose, diff, versions."""
 
 import json
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -18,8 +19,15 @@ def run_git(args: list[str], cwd: Path) -> str:
 
 
 def criar_repo_temporario():
-    """Cria um repositório Git com apps falsos."""
-    temp = Path(tempfile.mkdtemp(prefix="verticelab-apps-test-"))
+    """Cria um repositório Git com apps falsos junto ao fixture, para portabilidade."""
+    # Salva o repositório ao lado do fixture para ser portável entre máquinas
+    fixtures_dir = RAIZ / "tests" / "fixtures"
+    temp = fixtures_dir / ".repo"
+
+    # Remove repo anterior se existir (para regenerar limpo)
+    if temp.exists():
+        shutil.rmtree(temp)
+    temp.mkdir(parents=True)
 
     # Inicia repositório
     run_git(["init"], temp)
