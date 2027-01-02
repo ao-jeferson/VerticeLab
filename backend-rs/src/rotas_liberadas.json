@@ -514,6 +514,10 @@
       "/api/ai/connections/{}/check"
     ],
     [
+      "POST",
+      "/api/containers/{}/action"
+    ],
+    [
       "GET",
       "/dav/{}"
     ],
@@ -650,10 +654,6 @@
     [
       "POST",
       "/api/app-backups/apps/{}/run"
-    ],
-    [
-      "POST",
-      "/api/containers/{}/action"
     ],
     [
       "POST",
