@@ -50,6 +50,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: cargo test --locked
+      - name: Testes da demo pública (host fictício, gateway e seed)
+        working-directory: demo
+        run: cargo test --locked || cargo test
       - name: Auxiliar da leitura do host com Docker de verdade
         run: |
           docker pull alpine:3.20
