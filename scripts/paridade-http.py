@@ -93,6 +93,10 @@ EXIGIDAS = [
     "/api/activity?limit=-1",
     "/api/activity?search=" + "x" * 81,
     "/api/host/services",
+    # [R6] Servidores: leitura da lista e sumarizações (liberadas com paridade provada no CI).
+    "/api/servidores",
+    "/api/servidores/containers",
+    "/api/servidores/resumo",
     # [Metricas] Histórico de deploys (git log do clone): o CI monta o mesmo clone nos dois lados.
     # Segue pendente: em produção o contêiner Rust não tem o clone (ver PLANO-API-RUST.md).
     "/api/history",
@@ -128,10 +132,8 @@ OBSERVADAS = [
     "/api/host/docker",
     # Certificados e portas em escuta: lê o acme.json e /proc do host; só relata até o CI provar.
     "/api/host/certificados-portas",
-    # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
-    "/api/servidores",
-    "/api/servidores/containers",
-    "/api/servidores/resumo",
+    # Servidores do Komodo: escritas (POST/DELETE) observadas até o CI com Komodo falso provar paridade.
+    "/api/servidores",  # POST e DELETE apenas (GET liberados acima em EXIGIDAS)
     # Komodo: status e stacks, observadas até o CI com Komodo falso provar.
     "/api/komodo/status",
     "/api/komodo/stacks",

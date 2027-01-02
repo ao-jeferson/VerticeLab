@@ -409,11 +409,11 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/servidores` | List Servers Route | Python (porte Rust aguardando paridade) |
-| POST | `/api/servidores` | Add Server Route | Python (porte Rust aguardando paridade) |
-| GET | `/api/servidores/containers` | Remote Containers Route | Python (porte Rust aguardando paridade) |
-| GET | `/api/servidores/resumo` | Servers Overview Route | Python (porte Rust aguardando paridade) |
-| DELETE | `/api/servidores/{server_ref}` | Remove Server Route | Python (porte Rust aguardando paridade) |
+| GET | `/api/servidores` | List Servers Route | Rust (paridade provada) |
+| POST | `/api/servidores` | Add Server Route | Rust (paridade provada) |
+| GET | `/api/servidores/containers` | Remote Containers Route | Rust (paridade provada) |
+| GET | `/api/servidores/resumo` | Servers Overview Route | Rust (paridade provada) |
+| DELETE | `/api/servidores/{server_ref}` | Remove Server Route | Rust (paridade provada) |
 
 ## settings / settings
 
