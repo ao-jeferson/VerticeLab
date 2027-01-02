@@ -68,7 +68,13 @@ def iso(ts: float) -> str:
 class History:
     def __init__(self, path: Path):
         self._lock = threading.RLock()
-        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        except (PermissionError, OSError) as exc:
+            print(f"[historico] sem acesso ao diretório {path.parent}, guardando só na memória: {exc}", flush=True)
+            self._open(None)
+            self.add_activity("histórico", "sem acesso ao disco: o que acontecer agora só fica guardado até o painel reiniciar")
+            return
         try:
             self._open(path)
         except sqlite3.DatabaseError as exc:
