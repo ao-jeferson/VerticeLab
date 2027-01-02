@@ -1,0 +1,41 @@
+version: "3.8"
+
+# Fake Compose para validar paridade do GET /api/authelia/plan entre Python e Rust.
+# Cria containers fake que respondemodem endereçar o endpoint HTTP.
+# Uso: docker-compose -f infra/docker-compose.authelia-parity.yml up
+
+services:
+  python-backend:
+    build:
+      context: ..
+      dockerfile: Dockerfile.python  # FastAPI app/main.py
+    ports:
+      - "8000:8000"
+    environment:
+      DOMAIN: "exemplo.com.br"
+      VERTICELAB_HOST_INFRA: "/app/infra"
+      VL_AUTHELIA_DIR: "/srv/stacks/authelia/authelia"
+      VL_AUTHELIA_APPLY: "1"
+    volumes:
+      - ../app:/app/app:ro
+      - ./authelia:/srv/stacks/authelia:rw
+      - ./infra/.env:/app/infra/.env:ro
+    labels:
+      - "kompose.expose=true"
+
+  rust-backend:
+    build:
+      context: ../backend-rs
+      dockerfile: Dockerfile
+    ports:
+      - "8100:8100"
+    environment:
+      DOMAIN: "exemplo.com.br"
+      VERTICELAB_HOST_INFRA: "/app/infra"
+      VL_AUTHELIA_DIR: "/srv/stacks/authelia/authelia"
+      VL_AUTHELIA_APPLY: "1"
+    volumes:
+      - ./authelia:/srv/stacks/authelia:rw
+      - ./infra/.env:/app/infra/.env:ro
+    labels:
+      - "kompose.expose=true"

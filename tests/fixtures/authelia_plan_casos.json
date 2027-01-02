@@ -1,0 +1,32 @@
+{
+  "casos": [
+    {
+      "nome": "sem_dominio",
+      "status": 401,
+      "body": {
+        "detail": "Não autenticado."
+      }
+    },
+    {
+      "nome": "dominio_placeholder",
+      "status": 401,
+      "body": {
+        "detail": "Não autenticado."
+      }
+    },
+    {
+      "nome": "dominio_real_sem_usuarios",
+      "status": 401,
+      "body": {
+        "detail": "Não autenticado."
+      }
+    },
+    {
+      "nome": "dominio_real_com_admin",
+      "status": 401,
+      "body": {
+        "detail": "Não autenticado."
+      }
+    }
+  ]
+}
