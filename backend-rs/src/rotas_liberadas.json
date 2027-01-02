@@ -51,6 +51,10 @@
     ],
     [
       "GET",
+      "/api/auth/me"
+    ],
+    [
+      "GET",
       "/api/ai/connections"
     ],
     [
@@ -68,6 +72,22 @@
     [
       "GET",
       "/api/app-backups/status"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/run"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/restore"
+    ],
+    [
+      "PUT",
+      "/api/app-backups/settings"
     ],
     [
       "GET",
@@ -346,6 +366,18 @@
       "/api/widgets/{}/weather"
     ],
     [
+      "GET",
+      "/api/apps/{}/compose"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diff"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/versions"
+    ],
+    [
       "MKCOL",
       "/dav/{}"
     ],
@@ -544,6 +576,66 @@
     [
       "PROPFIND",
       "/dav/{}/{*}"
+    ],
+    [
+      "POST",
+      "/api/host/cleanup/run"
+    ],
+    [
+      "POST",
+      "/api/host/docker/clean"
+    ],
+    [
+      "POST",
+      "/api/host/orphans/delete"
+    ],
+    [
+      "POST",
+      "/api/host/power"
+    ],
+    [
+      "POST",
+      "/api/host/services/restart"
+    ],
+    [
+      "POST",
+      "/api/host/tuning/apply"
+    ],
+    [
+      "POST",
+      "/api/host/unify/apply"
+    ],
+    [
+      "POST",
+      "/api/host/union/mount"
+    ],
+    [
+      "POST",
+      "/api/host/union/plan"
+    ],
+    [
+      "POST",
+      "/api/host/union/unmount"
+    ],
+    [
+      "POST",
+      "/api/host/updates/check"
+    ],
+    [
+      "POST",
+      "/api/host/updates/install"
+    ],
+    [
+      "PUT",
+      "/api/host/hostname"
+    ],
+    [
+      "PUT",
+      "/api/host/timezone"
+    ],
+    [
+      "PUT",
+      "/api/host/updates/automatic"
     ]
   ],
   "pendentes": [
@@ -562,26 +654,6 @@
     [
       "GET",
       "/api/alerts"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/compose"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/diff"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/versions"
-    ],
-    [
-      "GET",
-      "/api/auth/me"
     ],
     [
       "GET",
@@ -649,59 +721,7 @@
     ],
     [
       "POST",
-      "/api/app-backups/apps/{}/restore"
-    ],
-    [
-      "POST",
-      "/api/app-backups/apps/{}/run"
-    ],
-    [
-      "POST",
-      "/api/host/cleanup/run"
-    ],
-    [
-      "POST",
-      "/api/host/docker/clean"
-    ],
-    [
-      "POST",
-      "/api/host/orphans/delete"
-    ],
-    [
-      "POST",
-      "/api/host/power"
-    ],
-    [
-      "POST",
-      "/api/host/services/restart"
-    ],
-    [
-      "POST",
-      "/api/host/tuning/apply"
-    ],
-    [
-      "POST",
-      "/api/host/unify/apply"
-    ],
-    [
-      "POST",
-      "/api/host/union/mount"
-    ],
-    [
-      "POST",
-      "/api/host/union/plan"
-    ],
-    [
-      "POST",
-      "/api/host/union/unmount"
-    ],
-    [
-      "POST",
-      "/api/host/updates/check"
-    ],
-    [
-      "POST",
-      "/api/host/updates/install"
+      "/api/containers/{}/action"
     ],
     [
       "POST",
@@ -710,22 +730,6 @@
     [
       "POST",
       "/api/servidores"
-    ],
-    [
-      "PUT",
-      "/api/app-backups/settings"
-    ],
-    [
-      "PUT",
-      "/api/host/hostname"
-    ],
-    [
-      "PUT",
-      "/api/host/timezone"
-    ],
-    [
-      "PUT",
-      "/api/host/updates/automatic"
     ],
     [
       "POST",

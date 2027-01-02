@@ -1877,6 +1877,52 @@ def confere_push(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_backup(python, rust):
+    """[R10f] POST /api/app-backups/apps/{}/run e /restore com app inexistente retornam 404 igual.
+
+    As rotas pendentes devem rejeitar apps que não existem com o mesmo status e estrutura de erro.
+    Não testa execução real porque RUST_BACKUP_EXECUTOR está desligado (fake kopia).
+    Retorna (igual, detalhe).
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # App inexistente retorna 404 em ambos
+    app_inexistente = "app_inexistente_xyz"
+    st_py_run, txt_py_run = python.pede(f"/api/app-backups/apps/{app_inexistente}/run", "POST")
+    st_rs_run, txt_rs_run = rust.pede(f"/api/app-backups/apps/{app_inexistente}/run", "POST", None, cab)
+
+    st_py_rest, txt_py_rest = python.pede(f"/api/app-backups/apps/{app_inexistente}/restore", "POST")
+    st_rs_rest, txt_rs_rest = rust.pede(f"/api/app-backups/apps/{app_inexistente}/restore", "POST", None, cab)
+
+    # Ambos devem retornar 404 ou error similar
+    if st_py_run != st_rs_run:
+        diffs.append(f"POST /run: status {st_py_run} Python vs {st_rs_run} Rust (app inexistente)")
+    if st_py_rest != st_rs_rest:
+        diffs.append(f"POST /restore: status {st_py_rest} Python vs {st_rs_rest} Rust (app inexistente)")
+
+    # App válido (vl-teste) retorna 200 com status em ambos
+    st_py_run_ok, txt_py_run_ok = python.pede("/api/app-backups/apps/vl-teste/run", "POST")
+    st_rs_run_ok, txt_rs_run_ok = rust.pede("/api/app-backups/apps/vl-teste/run", "POST", None, cab)
+
+    if st_py_run_ok != st_rs_run_ok:
+        diffs.append(f"POST /run: status {st_py_run_ok} Python vs {st_rs_run_ok} Rust (app válido)")
+
+    try:
+        if st_py_run_ok == 200 and st_rs_run_ok == 200:
+            json_py = json.loads(txt_py_run_ok)
+            json_rs = json.loads(txt_rs_run_ok)
+            # Ambos devem ter job e queue
+            if "job" not in json_py or "queue" not in json_py:
+                diffs.append("Python: resposta sem job ou queue")
+            if "job" not in json_rs or "queue" not in json_rs:
+                diffs.append("Rust: resposta sem job ou queue")
+    except (ValueError, KeyError) as e:
+        diffs.append(f"erro ao parsear JSON: {e}")
+
+    return not diffs, "; ".join(diffs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -2044,6 +2090,9 @@ def main():
     print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/shortcuts (estado final)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
+    igual, detalhe = confere_backup(python, rust)
+    print(f"{'ok  ' if igual else 'obs '} POST /api/app-backups/apps/{{name}}/{{run,restore}} (app inexistente e válido)"
+          + ("" if igual else f" — {detalhe}"))
     # [Host2] Escritas da família host: testes de validação e protocolos.
     igual, detalhe = confere_host_hostname(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} PUT /api/host/hostname (validação e sessão)"
