@@ -185,7 +185,7 @@ use catalog::Catalog;
 const CATALOGO_URL: &str = "https://raw.githubusercontent.com/ao-jeferson/verticelab-catalogo/main/catalogo.json";
 use futures_util::{stream::unfold, Stream};
 use publish::{GitConfig, GitOutcome, KomodoConfig, PublishRequest};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{convert::Infallible, env, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
 use tokio::sync::Mutex;
@@ -390,6 +390,9 @@ async fn main() {
         .route("/api/alerts/delete", post(alertas_api::exclui_alertas))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/auth/me", get(auth_me))
+        .route("/api/auth/recover/request", post(auth_recover_request))
+        .route("/api/auth/recover/confirm", post(auth_recover_confirm))
+        .route("/api/auth/password", post(auth_password))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
@@ -496,6 +499,42 @@ fn session_token(headers: &HeaderMap) -> Option<String> {
     })
 }
 
+#[derive(Deserialize)]
+struct RecoverRequest {
+    username: String,
+}
+
+#[derive(Deserialize)]
+struct RecoverConfirmRequest {
+    username: String,
+    code: String,
+    new_password: String,
+}
+
+#[derive(Deserialize)]
+struct PasswordChangeRequest {
+    current: String,
+    new: String,
+}
+
+#[derive(Serialize)]
+struct RecoverResponse {
+    status: String,
+    message: String,
+}
+
+#[derive(Serialize)]
+struct ConfirmResponse {
+    status: String,
+}
+
+#[derive(Serialize)]
+struct PasswordChangeResponse {
+    status: String,
+    message: String,
+    warnings: Vec<String>,
+}
+
 /// [R11] Resposta de GET /api/auth/me, igual ao Python: 401 sem sessão válida, senão usuário, troca
 /// pendente, papel e idioma. Pura: recebe a sessão já lida do arquivo compartilhado.
 pub fn me_resposta(auth: &Auth, token: Option<&str>) -> (StatusCode, Value) {
@@ -532,6 +571,60 @@ async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
     (status, Json(corpo)).into_response()
 }
 
+async fn auth_recover_request(
+    State(st): State<AppState>,
+    axum::extract::Json(req): axum::extract::Json<RecoverRequest>,
+) -> Response {
+    let username = req.username.trim();
+    let _code = st.auth.request_recovery(username);
+    let resp = RecoverResponse {
+        status: "sent".to_string(),
+        message: "Se a conta existir, um código foi enviado pelos canais de notificação ligados.".to_string(),
+    };
+    (StatusCode::OK, Json(resp)).into_response()
+}
+
+async fn auth_recover_confirm(
+    State(st): State<AppState>,
+    axum::extract::Json(req): axum::extract::Json<RecoverConfirmRequest>,
+) -> Response {
+    match st
+        .auth
+        .confirm_recovery(req.username.trim(), &req.code, &req.new_password)
+    {
+        Ok(_) => {
+            let resp = ConfirmResponse {
+                status: "ok".to_string(),
+            };
+            (StatusCode::OK, Json(resp)).into_response()
+        }
+        Err(msg) => err(StatusCode::BAD_REQUEST, &msg),
+    }
+}
+
+async fn auth_password(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::Json(req): axum::extract::Json<PasswordChangeRequest>,
+) -> Response {
+    let user = session_token(&headers)
+        .and_then(|t| st.auth.user_from_token(&t))
+        .or_else(|| sso_session(&st, &headers));
+    let Some(user) = user else {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    };
+    match st.auth.change_password(&user.username, &req.current, &req.new) {
+        Ok(_) => {
+            let resp = PasswordChangeResponse {
+                status: "saved".to_string(),
+                message: "Senha alterada com sucesso. Outras sessões foram encerradas.".to_string(),
+                warnings: vec![],
+            };
+            (StatusCode::OK, Json(resp)).into_response()
+        }
+        Err(msg) => err(StatusCode::BAD_REQUEST, &msg),
+    }
+}
 
 /// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).
 fn sso_session(st: &AppState, headers: &HeaderMap) -> Option<auth::SessionUser> {
