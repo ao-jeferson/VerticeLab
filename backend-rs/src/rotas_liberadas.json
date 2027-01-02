@@ -23,10 +23,6 @@
     ],
     [
       "DELETE",
-      "/api/servidores/{}"
-    ],
-    [
-      "DELETE",
       "/api/shortcuts/{}"
     ],
     [
@@ -507,10 +503,6 @@
     ],
     [
       "POST",
-      "/api/servidores"
-    ],
-    [
-      "POST",
       "/api/setup/config"
     ],
     [
@@ -728,12 +720,12 @@
       "/api/setup/tunnel"
     ],
     [
-      "POST",
-      "/api/containers/{}/action"
+      "DELETE",
+      "/api/servidores/{}"
     ],
     [
       "POST",
-      "/api/credentials/{}/reveal"
+      "/api/servidores"
     ],
     [
       "POST",
