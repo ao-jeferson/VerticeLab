@@ -564,6 +564,66 @@
     [
       "PROPFIND",
       "/dav/{}/{*}"
+    ],
+    [
+      "POST",
+      "/api/host/cleanup/run"
+    ],
+    [
+      "POST",
+      "/api/host/docker/clean"
+    ],
+    [
+      "POST",
+      "/api/host/orphans/delete"
+    ],
+    [
+      "POST",
+      "/api/host/power"
+    ],
+    [
+      "POST",
+      "/api/host/services/restart"
+    ],
+    [
+      "POST",
+      "/api/host/tuning/apply"
+    ],
+    [
+      "POST",
+      "/api/host/unify/apply"
+    ],
+    [
+      "POST",
+      "/api/host/union/mount"
+    ],
+    [
+      "POST",
+      "/api/host/union/plan"
+    ],
+    [
+      "POST",
+      "/api/host/union/unmount"
+    ],
+    [
+      "POST",
+      "/api/host/updates/check"
+    ],
+    [
+      "POST",
+      "/api/host/updates/install"
+    ],
+    [
+      "PUT",
+      "/api/host/hostname"
+    ],
+    [
+      "PUT",
+      "/api/host/timezone"
+    ],
+    [
+      "PUT",
+      "/api/host/updates/automatic"
     ]
   ],
   "pendentes": [
@@ -661,71 +721,11 @@
     ],
     [
       "POST",
-      "/api/host/cleanup/run"
-    ],
-    [
-      "POST",
-      "/api/host/docker/clean"
-    ],
-    [
-      "POST",
-      "/api/host/orphans/delete"
-    ],
-    [
-      "POST",
-      "/api/host/power"
-    ],
-    [
-      "POST",
-      "/api/host/services/restart"
-    ],
-    [
-      "POST",
-      "/api/host/tuning/apply"
-    ],
-    [
-      "POST",
-      "/api/host/unify/apply"
-    ],
-    [
-      "POST",
-      "/api/host/union/mount"
-    ],
-    [
-      "POST",
-      "/api/host/union/plan"
-    ],
-    [
-      "POST",
-      "/api/host/union/unmount"
-    ],
-    [
-      "POST",
-      "/api/host/updates/check"
-    ],
-    [
-      "POST",
-      "/api/host/updates/install"
-    ],
-    [
-      "POST",
       "/api/publish"
     ],
     [
       "POST",
       "/api/servidores"
-    ],
-    [
-      "PUT",
-      "/api/host/hostname"
-    ],
-    [
-      "PUT",
-      "/api/host/timezone"
-    ],
-    [
-      "PUT",
-      "/api/host/updates/automatic"
     ],
     [
       "POST",
