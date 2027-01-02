@@ -39,16 +39,29 @@ pub async fn envia_telegram(client: &reqwest::Client, base: &str, cfg: &Value, t
     valida_telegram(cfg)?;
     let token = cfg["bot_token"].as_str().unwrap_or_default();
     let url = format!("{}/bot{token}/sendMessage", base.trim_end_matches('/'));
+    let mut payload = json!({"chat_id": cfg["chat_id"],
+        "text": texto.chars().take(4096).collect::<String>(),
+        "disable_notification": cfg["silent"].as_bool().unwrap_or(false),
+        "link_preview_options": {"is_disabled": true}});
+    if let Some(thread) = cfg["message_thread_id"].as_str().and_then(|s| s.trim().parse::<i64>().ok()) {
+        payload["message_thread_id"] = json!(thread);
+    }
     let resp = client
         .post(url)
-        .json(&json!({"chat_id": cfg["chat_id"], "text": texto}))
+        .json(&payload)
         .timeout(Duration::from_secs(10))
         .send()
         .await
         .map_err(|e| format!("Telegram indisponível: {}", e.without_url()))?;
     let codigo = resp.status().as_u16();
     if codigo != 200 {
-        return Err(telegram_erro_status(codigo));
+        let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
+        let mut detail: String = body["description"].as_str().unwrap_or("").chars().take(200).collect();
+        if let Some(retry) = body["parameters"]["retry_after"].as_i64() {
+            detail += &format!(" (tente de novo em {retry} s)");
+        }
+        return Err(if detail.trim().is_empty() { telegram_erro_status(codigo) }
+                   else { format!("{}: {detail}", telegram_erro_status(codigo)) });
     }
     Ok(())
 }

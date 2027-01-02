@@ -1,10 +1,17 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/verticelab-logo-dark.svg">
+    <img src="docs/brand/verticelab-logo-light.svg" alt="VerticeLab, um produto Hades Tech" width="440">
+  </picture>
+</p>
+
 # VerticeLab
 
 **Idioma:** [English](README.md) · Português (Brasil)
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
-**Versão atual:** [v4.17.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.17.0)
+**Versão atual:** [v4.23.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.23.0)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
@@ -31,6 +38,78 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.23.0
+
+Versão atual: [v4.23.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.23.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.23.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.23.0).
+
+- **Painel traduzido por dentro (PT/EN/ES):** navegação do shell (topo, lateral, módulos e conta), busca Ctrl+K, notificações e banner de alertas, Visão Geral e Operação, detalhe do app, Configurações inteiras, Apps, Loja e Início, Arquivos, histórico, setup, aparência, recuperar senha/PWA e backup. Datas e horas seguem o idioma da conta. Textos crus vindos da API, do backend ou do catálogo continuam como vêm — a tradução cobre a interface, não o que cada serviço devolve.
+- **Segundo fator com QR code:** o QR do endereço otpauth é gerado no próprio navegador (o segredo não sai do aparelho), com fundo branco e margem de leitura. Chave manual e link de configuração ficam recolhidos, fora da tela e de capturas.
+- **Telegram e ntfy melhores:** Telegram com tópico, envio silencioso e erro legível; ntfy com prioridade, link e erro detalhado — nos backends Python e Rust, em paridade.
+- **Conexões de IA na tela:** o menu IA lista as conexões configuradas, além do estado do gateway e do teste de conexão.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+
+![Assistente de setup em português, v4.23.0](docs/img/setup-i18n-pt.png)
+
+## Novidades na 4.22.0
+
+Versão atual: [v4.22.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.22.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0).
+
+- **Layout opcional Módulos, mantendo o atual:** em Aparência > Layout do painel, escolha **Atual** (padrão, como hoje) ou **Módulos** — opções principais no topo (Home, Visão Geral, Hosts, Apps, Loja, Arquivos, Sistema) com glyphicon à esquerda do rótulo e a lateral trocando com o módulo aberto: clicou Hosts no topo, a lateral mostra as opções do host. A escolha fica neste navegador; nada muda para quem não trocar.
+- **Tema claro de primeira classe:** tokens próprios de estado com contraste no claro, borda visível, superfície sólida, seletor nativo herdando o esquema de cor e teto de radius de 10px em todo o painel.
+- **Menu IA próprio:** item IA na lateral e seção própria em Configurações, com estado do gateway do Hades, teste de conexão e apelidos rapido/geral/codigo.
+- **Pin e grupos de apps:** fixe apps no topo e organize em grupos com nome e cor pelo menu do app, salvos na conta.
+- **Logo VerticeLab:** V ciano e romã com nós nos vértices, "um produto Hades Tech", no painel, no login, no PWA e nos READMEs.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+
+![Layout Módulos](docs/img/layout-modulos.png)
+
+## Novidades na 4.21.0
+
+Versão atual: [v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.21.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.21.0).
+
+- **Login único (SSO) com Authelia, ponta a ponta:** Configurações > Segurança > Login único (SSO) mostra o estado (sem domínio, Authelia desligado, pronto, ligado), o próximo passo e o plano com segredos e hashes mascarados; aplicar pede confirmação e não liga o SSO sozinho.
+- **Authelia pela Loja:** com domínio, nasce em `auth.<domínio>`, na rede `proxy`, monta a configuração gerada em `/etc/authelia` e cria o middleware `authelia@docker` que protege os apps. Sem domínio, nada é forçado.
+- **Hash das contas:** cada conta ganha o hash no formato do Authelia no login local, na criação e na troca de senha; a senha em texto nunca é guardada. Pelo IP local, a senha local continua valendo sempre. Guia completo em `docs/sso-authelia.md`.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+
+![Login único](docs/img/sso-authelia.png)
+
+## Novidades na 4.20.0
+
+Versão atual: [v4.20.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.20.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.20.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.20.0).
+
+- **IA na instalação e no detalhe do app:** apps homologados com integração OpenAI-compatível ganham o bloco "Integração com IA" no formulário da Loja e na aba Configuração do app instalado (ligar/desligar, modelo rapido/geral/codigo, endereço do ai-gateway e chave como segredo no Komodo). O metadado fica no catálogo (campo `ai`) e o estado salvo nas etiquetas do compose publicado.
+- **Banco obrigatório do Nextcloud e do Paperless-ngx:** o catálogo marca `defaults.with_postgres`/`with_redis`; a instalação inclui PostgreSQL (e Redis no Paperless) na rede interna, com healthcheck, `depends_on` saudável e as variáveis do banco já apontando para o serviço. Variável de banco em localhost passa a ser recusada.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+
+## Novidades na 4.19.0
+
+Versão atual: [v4.19.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.19.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.19.0).
+
+- **Menu de contexto próprio:** o botão direito em todo o painel abre o menu do VerticeLab, nunca o do sistema operacional, com opções coerentes com onde o clique caiu — campo editável (recortar, copiar, colar, selecionar tudo), link (abrir, nova aba, copiar endereço), imagem (abrir, copiar endereço, salvar), texto selecionado (copiar), terminal (copiar/colar) e página (voltar, avançar, recarregar, copiar endereço, buscar no painel e aparência). Menus específicos existentes (app no Início, widget) continuam vencendo. Teclado, vidro do tema, animação discreta com `prefers-reduced-motion`, pt-BR/en/es.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+
+![Menu de contexto](docs/img/menu-contexto.png)
+
+## Novidades na 4.18.0
+
+Versão atual: [v4.18.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.18.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.18.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.18.0).
+
+- **Home v4, separada da Visão Geral:** quadros Casa, Mídia, Monitoramento e Jogos (crie os seus), apps e widgets lado a lado em grade redimensionável, arrastar/redimensionar/pastas mantidos, estado no tile, layout mobile próprio com Home na primeira aba e busca universal (Ctrl+K) alcançando quadros e integrações.
+- **Integrações, uma vez para muitos widgets:** Jellyfin, Sonarr, Radarr, qBittorrent, Home Assistant, Pi-hole/AdGuard, Uptime Kuma, Immich e Calendário/RSS. Login separado do widget, segredo só no servidor e nunca devolvido, parâmetros por integração e teste antes de salvar. Apps instalados são descobertos e sugeridos para integrar.
+- Vidro/transparência e animações discretas seguem sua configuração no desktop e no celular (`prefers-reduced-motion` respeitado). Backend novo em Rust (`/api/home-integrations*`), Swagger bilíngue.
+
+Atualize em Configurações > Servidor e baixe a nova versão no host principal (Agamemnon). Capturas com dados simulados limpos sobre a tela real.
+
+![Home v4 desktop](docs/img/home-v4-desktop.png)
+![Home v4 integrações](docs/img/home-v4-integracoes.png)
+![Home v4 mobile](docs/img/home-v4-mobile.png)
 
 ## Novidades na 4.17.0
 

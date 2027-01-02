@@ -95,6 +95,33 @@
         "title": "AiConnectionIn",
         "type": "object"
       },
+      "AiInstallRequest": {
+        "description": "AI integration chosen at install/detail time / Integração com IA escolhida na instalação ou no detalhe.\n\nThe key is stored only as a Komodo secret, never in Git or logs.\nA chave fica só como segredo no Komodo, nunca no Git nem em log.",
+        "properties": {
+          "api_key": {
+            "default": "",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "endpoint": {
+            "default": "http://ai-gateway:8080/v1",
+            "title": "Endpoint",
+            "type": "string"
+          },
+          "model": {
+            "default": "geral",
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "title": "AiInstallRequest",
+        "type": "object"
+      },
       "AlertSettingsUpdate": {
         "properties": {
           "enabled": {
@@ -263,6 +290,17 @@
           }
         },
         "title": "ApplyVersionRequest",
+        "type": "object"
+      },
+      "AutheliaApplyRequest": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          }
+        },
+        "title": "AutheliaApplyRequest",
         "type": "object"
       },
       "AutoUpdates": {
@@ -505,6 +543,11 @@
             "title": "Secret",
             "type": "boolean"
           },
+          "secret_ref": {
+            "default": "",
+            "title": "Secret Ref",
+            "type": "string"
+          },
           "value": {
             "default": "",
             "title": "Value",
@@ -708,6 +751,24 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HomeLayoutBoard": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "HomeLayoutBoard",
+        "type": "object"
+      },
       "HomeLayoutGroup": {
         "properties": {
           "id": {
@@ -738,6 +799,33 @@
       },
       "HomeLayoutHome": {
         "properties": {
+          "activeBoard": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activeboard"
+          },
+          "boards": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HomeLayoutBoard"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boards"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/HomeLayoutItem"
@@ -752,6 +840,12 @@
       },
       "HomeLayoutItem": {
         "properties": {
+          "board": {
+            "default": "casa",
+            "maxLength": 40,
+            "title": "Board",
+            "type": "string"
+          },
           "key": {
             "maxLength": 200,
             "title": "Key",
@@ -1059,6 +1153,17 @@
             ],
             "title": "Chat Id"
           },
+          "click_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Click Url"
+          },
           "enabled": {
             "anyOf": [
               {
@@ -1080,6 +1185,17 @@
               }
             ],
             "title": "Host"
+          },
+          "message_thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Thread Id"
           },
           "password": {
             "anyOf": [
@@ -1103,6 +1219,17 @@
             ],
             "title": "Port"
           },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
           "server": {
             "anyOf": [
               {
@@ -1113,6 +1240,17 @@
               }
             ],
             "title": "Server"
+          },
+          "silent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Silent"
           },
           "token": {
             "anyOf": [
@@ -1330,6 +1468,16 @@
             "title": "Accept Risks",
             "type": "boolean"
           },
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiInstallRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "app_id": {
             "title": "App Id",
             "type": "string"
@@ -1455,6 +1603,11 @@
           "with_postgres": {
             "default": false,
             "title": "With Postgres",
+            "type": "boolean"
+          },
+          "with_redis": {
+            "default": false,
+            "title": "With Redis",
             "type": "boolean"
           }
         },
@@ -6078,6 +6231,90 @@
         "x-verticelab-backend": "pendentes"
       }
     },
+    "/api/authelia/apply": {
+      "post": {
+        "description": "**English:** Creates or runs single sign-on (Authelia). Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa login único (Authelia). Backend hoje: Python (porte Rust aguardando paridade).\n\nGrava a configuração do Authelia conferida no plano. Não liga o SSO do painel sozinho.",
+        "operationId": "authelia_apply_api_authelia_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutheliaApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Authelia Apply",
+        "tags": [
+          "authelia"
+        ],
+        "x-verticelab-backend": "pendentes"
+      }
+    },
+    "/api/authelia/plan": {
+      "get": {
+        "description": "**English:** Reads single sign-on (Authelia). Backend today: Python (Rust port pending parity).\n\n**Português:** Lê login único (Authelia). Backend hoje: Python (porte Rust aguardando paridade).\n\nPlano do login único (SSO): estado, diff mascarado e próximo passo. Só administrador.",
+        "operationId": "authelia_plan_api_authelia_plan_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Authelia Plan",
+        "tags": [
+          "authelia"
+        ],
+        "x-verticelab-backend": "pendentes"
+      }
+    },
     "/api/backups": {
       "get": {
         "description": "**English:** Reads backups. Backend today: Rust (parity proven).\n\n**Português:** Lê cópias de segurança. Backend hoje: Rust (paridade provada).",
@@ -8974,6 +9211,195 @@
         "summary": "Get Deploy History",
         "tags": [
           "history"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/home-integrations": {
+      "get": {
+        "description": "**English:** Reads home integrations. Backend today: Rust (parity proven).\n\n**Português:** Lê integrações da Home. Backend hoje: Rust (paridade provada).\n\nLists this account integrations without secrets. / Lista as integrações desta conta sem segredos.",
+        "responses": {
+          "200": {
+            "description": "Integrations / Integrações"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Home integrations / Integrações da Home",
+        "tags": [
+          "home-integrations"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/home-integrations/{kind}": {
+      "delete": {
+        "description": "**English:** Removes home integrations. Backend today: Rust (parity proven).\n\n**Português:** Remove integrações da Home. Backend hoje: Rust (paridade provada).\n\nRemoves this account integration and its secret. / Remove a integração desta conta e seu segredo.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed / Removida"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Remove home integration / Remover integração da Home",
+        "tags": [
+          "home-integrations"
+        ],
+        "x-verticelab-backend": "liberadas"
+      },
+      "put": {
+        "description": "**English:** Replaces or updates home integrations. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza integrações da Home. Backend hoje: Rust (paridade provada).\n\nSaves URL, username, parameters and secret on the server. The secret is never returned; empty keeps the saved one. / Salva endereço, usuário, parâmetros e segredo no servidor. O segredo nunca é devolvido; vazio mantém o salvo.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "params": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "secret": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved integration without secret / Integração salva sem segredo"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Save home integration / Salvar integração da Home",
+        "tags": [
+          "home-integrations"
+        ],
+        "x-verticelab-backend": "liberadas"
+      }
+    },
+    "/api/home-integrations/{kind}/test": {
+      "post": {
+        "description": "**English:** Creates or runs home integrations. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa integrações da Home. Backend hoje: Rust (paridade provada).\n\nTests reachability from the server before saving, or the saved integration when URL is empty. / Testa o alcance a partir do servidor antes de salvar, ou a integração salva quando o endereço vem vazio.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "params": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "secret": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Test result / Resultado do teste"
+          },
+          "401": {
+            "description": "Not signed in / Sem sessão"
+          },
+          "403": {
+            "description": "Admin only, or password change required / Só administrador, ou troca de senha pendente"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Test home integration / Testar integração da Home",
+        "tags": [
+          "home-integrations"
         ],
         "x-verticelab-backend": "liberadas"
       }
@@ -15410,6 +15836,10 @@
       "name": "auth"
     },
     {
+      "description": "single sign-on (Authelia) / login único (Authelia)",
+      "name": "authelia"
+    },
+    {
       "description": "backups / cópias de segurança",
       "name": "backups"
     },
@@ -15468,6 +15898,10 @@
     {
       "description": "history / histórico",
       "name": "history"
+    },
+    {
+      "description": "home integrations / integrações da Home",
+      "name": "home-integrations"
     },
     {
       "description": "home layout / layout do Início",

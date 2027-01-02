@@ -68,32 +68,32 @@
 
 
 <dl>
-  {#if app.url}<div><dt>Endereço</dt><dd><a href={app.url} target="_blank" rel="noreferrer" on:click|preventDefault={() => openContainerApp(app, () => {}, true)}>{app.host}</a></dd></div>{/if}
-  {#if app.containers.length}<div><dt>Containers</dt><dd>{running} de {app.containers.length} rodando</dd></div>{/if}
-  {#if app.containers.length === 1}<div><dt>Imagem</dt><dd><code>{shortImage(app.image)}</code></dd></div>{/if}
+  {#if app.url}<div><dt>{$t('ap.overview.address')}</dt><dd><a href={app.url} target="_blank" rel="noreferrer" on:click|preventDefault={() => openContainerApp(app, () => {}, true)}>{app.host}</a></dd></div>{/if}
+  {#if app.containers.length}<div><dt>{$t('ap.overview.containers')}</dt><dd>{$t('ap.overview.runningOf').replace('{running}', running).replace('{total}', app.containers.length)}</dd></div>{/if}
+  {#if app.containers.length === 1}<div><dt>{$t('ap.overview.image')}</dt><dd><code>{shortImage(app.image)}</code></dd></div>{/if}
 </dl>
 
 {#if isAdmin && inGit && running && app.url?.startsWith('https://')}{#key app.id}<AddressCheck name={app.id} url={app.url} />{/key}{/if}
 {#if isAdmin && inGit && app.url?.startsWith('https://')}<RouteForm {app} />{/if}
 
 {#if app.containers.length}
-  <h3>Containers</h3>
+  <h3>{$t('ap.overview.containers')}</h3>
   <ul>
     {#each app.containers as c (c.name)}
       <li>
         <SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={20} />
         <div class="who"><strong>{c.name}</strong>{#if c.accessory}<span class="acc">{$t('app.accessory')}</span>{/if}<small>{shortImage(c.image)}</small></div>
-        <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{containerState(c) === 'stopped' ? statusLabel(c.status) : STATES[containerState(c)].label}</span>
-        {#if c.url && c.status === 'running'}<a class="open" href={c.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${c.name}`} title={c.url} on:click|preventDefault={() => openContainerApp({ url: c.url, name: c.name }, () => {}, true)}><ExternalLink size={16} /></a>{/if}
+        <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{containerState(c) === 'stopped' ? statusLabel(c.status, $t) : $t(STATES[containerState(c)].labelKey)}</span>
+        {#if c.url && c.status === 'running'}<a class="open" href={c.url} target="_blank" rel="noreferrer" aria-label={$t('ap.overview.openName').replace('{name}', c.name)} title={c.url} on:click|preventDefault={() => openContainerApp({ url: c.url, name: c.name }, () => {}, true)}><ExternalLink size={16} /></a>{/if}
         {#if isAdmin && !app.platform && app.containers.length > 1}<ContainerActions container={c} />{/if}
       </li>
     {/each}
   </ul>
 {:else if app.shortcut}
-  <p>Atalho para um endereço fora deste servidor. O painel só abre o link: não controla nem verifica o que está lá.</p>
+  <p>{$t('ap.overview.shortcutNote')}</p>
   {#if isAdmin}<RemoveShortcut {app} />{/if}
 {:else}
-  <p>Este endereço vem do Traefik, mas o painel não encontrou o container dele. Por isso, daqui só dá para abrir.</p>
+  <p>{$t('ap.overview.traefikNote')}</p>
 {/if}
 
 {#if isAdmin && app.state === 'stopped' && app.containers.length}<ProblemCard name={app.id} />{/if}

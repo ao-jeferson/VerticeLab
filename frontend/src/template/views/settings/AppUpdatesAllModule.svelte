@@ -29,7 +29,7 @@
     busy = true;
     try {
       const r = await apiPost('/api/app-updates/batch', body);
-      onInfo(`${body.apps.length} ${body.apps.length === 1 ? 'app entrou' : 'apps entraram'} na fila. Acompanhe a aba Atualização de cada um.`);
+      onInfo($t(body.apps.length === 1 ? 'cfg.upall.queuedOne' : 'cfg.upall.queuedMany').replace('{count}', body.apps.length));
       reviewing = false;
       await load();
       return r;
@@ -52,7 +52,7 @@
     <p class="muted">{$t('upall.none')}</p>
     <button class="vl-btn vl-btn-sm" type="button" on:click={load}>{$t('upall.checkAgain')}</button>
   {:else if !reviewing}
-    <p class="muted">{$t('upall.help')} Só entra quem muda de versão de verdade; etiqueta igual, como latest para latest, fica fora.</p>
+    <p class="muted">{$t('upall.help')} {$t('cfg.upall.helpExtra')}</p>
     <ul>
       {#each rows as row (row.app)}
         <li class:risk={row.unsafe.length}>
@@ -62,25 +62,25 @@
             <strong>{row.app}</strong>
           </label>
           <span class="changes">{row.changes.map((c) => `${c.service}: ${c.from} → ${c.to}`).join(' · ')}</span>
-          {#if row.error}<span class="warn">Não verificado: {row.error}</span>{/if}
+          {#if row.error}<span class="warn">{$t('cfg.upall.notChecked').replace('{error}', row.error)}</span>{/if}
           {#if row.failed_before}<span class="warn">{$t('upall.failedBefore')}</span>{/if}
           {#if row.unsafe.length}
-            <span class="warn">Tem dados dentro do container ({row.unsafe.map((u) => u.service).join(', ')}). Atualizar pode apagá-los.</span>
+            <span class="warn">{$t('cfg.upall.unsafe').replace('{services}', row.unsafe.map((u) => u.service).join(', '))}</span>
             <label class="check">
               <input type="checkbox" checked={consent.includes(row.app)} disabled={!selected.includes(row.app) || busy}
                 on:change={() => (consent = toggle(consent, row.app))} />
-              Aceito perder esses dados de {row.app}
+              {$t('cfg.upall.acceptLoss').replace('{app}', row.app)}
             </label>
           {/if}
         </li>
       {/each}
     </ul>
     <div class="row">
-      <button class="vl-btn vl-btn-primary" type="button" disabled={!body.apps.length || busy || body.apps.some((a) => rows.find((r) => r.app === a)?.unsafe.length && !consent.includes(a))} on:click={() => (reviewing = true)}>Revisar ({body.apps.length})</button>
+      <button class="vl-btn vl-btn-primary" type="button" disabled={!body.apps.length || busy || body.apps.some((a) => rows.find((r) => r.app === a)?.unsafe.length && !consent.includes(a))} on:click={() => (reviewing = true)}>{$t('cfg.upall.review').replace('{count}', body.apps.length)}</button>
     </div>
   {:else}
     <div class="review" role="status">
-      <p><strong>{batchReview(body)}</strong></p>
+      <p><strong>{batchReview(body, $t)}</strong></p>
       <ul>{#each body.apps as app (app)}<li><strong>{app}</strong></li>{/each}</ul>
       <div class="row">
         <button class="vl-btn vl-btn-primary" type="button" disabled={busy} on:click={apply}>{busy ? $t('common.sending') : $t('upall.confirm')}</button>

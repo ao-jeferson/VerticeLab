@@ -466,6 +466,28 @@
       "/api/hosts/{}/agent/update"
     ],
     [
+      "GET",
+      "/api/home-integrations"
+    ],
+    [
+      "PUT",
+      "/api/home-integrations/{}"
+    ],
+    [
+      "DELETE",
+      "/api/home-integrations/{}"
+    ],
+    [
+      "POST",
+      "/api/home-integrations/{}/test"
+    ]
+  ],
+  "pendentes": [
+    [
+      "GET",
+      "/api/catalog/suggestions"
+    ],
+    [
       "POST",
       "/api/notifications/push/subscribe"
     ],
@@ -591,6 +613,7 @@
     ],
     [
       "DELETE",
+<<<<<<< HEAD
       "/api/ai/connections/{}"
     ],
     [
@@ -790,16 +813,23 @@
     [
       "POST",
       "/api/publish"
+=======
+      "/api/credentials/{}"
+    ],
+    [
+      "GET",
+      "/api/authelia/plan"
+    ],
+    [
+      "POST",
+      "/api/authelia/apply"
+>>>>>>> origin/main
     ]
   ],
   "soNoRust": [
     [
       "GET",
       "/api/ai/status"
-    ],
-    [
-      "GET",
-      "/api/authelia/plan"
     ],
     [
       "GET",
@@ -834,8 +864,13 @@
       "/api/ai/test"
     ],
     [
+<<<<<<< HEAD
       "POST",
       "/api/authelia/apply"
+=======
+      "GET",
+      "/ws/tailscale-terminal/{}"
+>>>>>>> origin/main
     ]
   ],
   "sonda": [

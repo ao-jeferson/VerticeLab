@@ -48,16 +48,16 @@ export function notificationOrigin(n) {
 export function notificationTarget(n) {
   const { app } = notificationOrigin(n);
   const action = (n.action || '').toLowerCase();
-  if (n.kind === 'backup' || action === 'backup') return { label: 'Abrir Backup', route: 'configuracoes', section: 'backup' };
-  if (n.kind === 'disk' || n.kind === 'smart') return { label: 'Ver armazenamento', route: 'operacao', host: 'storage' };
-  if (n.kind === 'temp' || n.kind === 'memory') return { label: 'Ver sensores', route: 'operacao', host: 'sensors' };
+  if (n.kind === 'backup' || action === 'backup') return { labelKey: 'notif.targetBackup', route: 'configuracoes', section: 'backup' };
+  if (n.kind === 'disk' || n.kind === 'smart') return { labelKey: 'notif.targetStorage', route: 'operacao', host: 'storage' };
+  if (n.kind === 'temp' || n.kind === 'memory') return { labelKey: 'notif.targetSensors', route: 'operacao', host: 'sensors' };
   if (action === 'publicar' || /gitops|komodo/.test((n.detail || '').toLowerCase())) {
-    return { label: 'Abrir GitOps', route: 'gitops', app };
+    return { labelKey: 'notif.targetGitops', route: 'gitops', app };
   }
   if (n.type === 'auth' || AUTH_ACTIONS.includes(action)) {
-    return { label: 'Abrir Usuários e segurança', route: 'configuracoes', section: 'usuarios' };
+    return { labelKey: 'notif.targetUsers', route: 'configuracoes', section: 'usuarios' };
   }
-  if (app) return { label: `Abrir ${app} e ver o log`, app, tab: 'logs' };
-  if (n.level === 'alerta') return { label: 'Ver em Operação', route: 'operacao' };
+  if (app) return { labelKey: 'notif.targetAppLog', labelName: app, app, tab: 'logs' };
+  if (n.level === 'alerta') return { labelKey: 'notif.targetOps', route: 'operacao' };
   return null;
 }

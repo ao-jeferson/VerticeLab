@@ -19,6 +19,9 @@ URL = f"https://raw.githubusercontent.com/{REPO}/main/catalogo.json"
 FILES_URL = f"https://cdn.jsdelivr.net/gh/{REPO}@main"
 SELFHST_ICONS = "https://cdn.jsdelivr.net/gh/selfhst/icons/"
 BUNDLED = Path(__file__).resolve().parent / "data/catalogo.json"
+# Ajustes locais homologados (IA e banco obrigatório): mesclados sobre o catálogo baixado,
+# para a atualização diária do verticelab-catalogo não apagar a opção. Ver docs/catalogo-ia-e-banco.md.
+LOCAL = Path(__file__).resolve().parent / "data/catalogo-local.json"
 SAVED = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "catalogo.json"
 MAX_BYTES = 20_000_000
 
@@ -33,12 +36,53 @@ def _text(value, limit: int = 2000) -> str:
     return value[:limit] if isinstance(value, str) else ""
 
 
+def _env_list(raw) -> list:
+    return [e for e in raw or [] if isinstance(e, dict) and ENV_RE.fullmatch(str(e.get("name")))]
+
+
 def _defaults(raw) -> dict:
     raw = raw if isinstance(raw, dict) else {}
-    env = [e for e in raw.get("env") or [] if isinstance(e, dict) and ENV_RE.fullmatch(str(e.get("name")))]
-    out = {"env": env, "note": _text(raw.get("note")), "command": _text(raw.get("command")),
-           "docker_socket": raw.get("docker_socket") is True}  # o app precisa do socket do Docker
+    out = {"env": _env_list(raw.get("env")), "note": _text(raw.get("note")), "command": _text(raw.get("command")),
+           "docker_socket": raw.get("docker_socket") is True,  # o app precisa do socket do Docker
+           # Banco obrigatório do app: a instalação inclui o serviço e injeta o endereço dele
+           # (sem isso o app tenta localhost e falha, como o Nextcloud fazia).
+           "with_postgres": raw.get("with_postgres") is True,
+           "with_redis": raw.get("with_redis") is True,
+           "db_env": _env_list(raw.get("db_env"))}  # variáveis do banco, com {db_host} e afins
     return {k: v for k, v in out.items() if v}
+
+
+AI_KINDS = ("env", "app", "worker", "mcp", "provider")
+
+
+def _ai(raw) -> dict:
+    """Integração com IA do app, como homologado no catálogo. Vazio: sem integração conhecida.
+
+    kind env: o painel injeta endpoint, chave e modelo nas variáveis do app.
+    kind app/worker/mcp/provider: a tela mostra o caminho, sem injetar variável que o app ignora.
+    """
+    raw = raw if isinstance(raw, dict) else {}
+    if raw.get("kind") not in AI_KINDS:
+        return {}
+    env = raw.get("env") if isinstance(raw.get("env"), dict) else {}
+    names = {}
+    for key in ("base_url", "api_key"):
+        if ENV_RE.fullmatch(str(env.get(key) or "")):
+            names[key] = env[key]
+    models = [m for m in env.get("model") or [] if ENV_RE.fullmatch(str(m))]
+    if models:
+        names["model"] = models
+    out = {"kind": raw["kind"], "env": names, "default_model": _text(raw.get("default_model"), 60) or "geral",
+           "note": _text(raw.get("note")), "docs": _text(raw.get("docs"), 300)}
+    return {k: v for k, v in out.items() if v}
+
+
+def _local() -> dict:
+    try:
+        data = json.loads(LOCAL.read_bytes())
+        return data.get("apps") or {} if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
 def _app(raw: dict) -> dict:
@@ -52,7 +96,9 @@ def _app(raw: dict) -> dict:
         "description": _text(raw.get("description")) or None,
         "summary": _text(raw.get("summary")),
         "suggest": raw.get("suggest", True) is not False,
-        "defaults": _defaults(raw.get("defaults")),
+        "defaults": _defaults({**(raw.get("defaults") or {}), **((_local().get(app_id) or {}).get("defaults") or {})}
+                              if isinstance(raw.get("defaults"), dict) or _local().get(app_id) else raw.get("defaults")),
+        "ai": _ai((_local().get(app_id) or {}).get("ai") or raw.get("ai")),
         "origin": _text(raw.get("origin"), 40),
         "needs": [_text(n, 40) for n in raw.get("needs") or []],
         "formats": raw.get("formats") or {},

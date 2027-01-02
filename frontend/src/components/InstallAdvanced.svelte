@@ -1,6 +1,7 @@
 <script>
   // Opções avançadas da instalação, fechadas por padrão. As regras e os limites estão em app/app_options.py.
   import { onMount } from 'svelte';
+  import { t } from '../lib/i18n.js';
   import InstallRows from './InstallRows.svelte';
   import { CAPABILITIES } from '../lib/store-install.js';
   import { api } from '../lib/api.js';
@@ -13,97 +14,97 @@
   let networks = [], networkError = '';
   onMount(async () => {
     try { networks = (await api('/api/host/networks')).networks.filter((n) => n !== 'proxy'); }
-    catch { networkError = 'Não foi possível listar as redes do servidor.'; }
+    catch { networkError = $t('st.adv.networksFail'); }
   });
   const dockerSocket = (path) => /(^|\/)docker\.sock$/.test(path || '');
 </script>
 
 <details>
-  <summary>Opções avançadas <span>portas, pastas do servidor, recursos, comando e permissões</span></summary>
+  <summary>{$t('st.adv.title')} <span>{$t('st.adv.subtitle')}</span></summary>
   <div class="body">
     {#if options.network !== 'host'}
-      <InstallRows title="Portas adicionais" hint="Só para apps que usam mais de uma porta, como DNS ou torrent." add="Incluir porta" blank={{ host: '', container: '', protocol: 'tcp' }} bind:rows={options.ports} let:i>
-        <input class="vl-input" type="number" min="1" max="65535" placeholder="No servidor" aria-label="Porta no servidor" bind:value={options.ports[i].host} />
-        <input class="vl-input" type="number" min="1" max="65535" placeholder="No container" aria-label="Porta no container" bind:value={options.ports[i].container} />
-        <select class="vl-select" aria-label="Protocolo" bind:value={options.ports[i].protocol}><option value="tcp">TCP</option><option value="udp">UDP</option></select>
+      <InstallRows title={$t('st.adv.extraPorts')} hint={$t('st.adv.extraPortsHint')} add={$t('st.adv.addPort')} blank={{ host: '', container: '', protocol: 'tcp' }} bind:rows={options.ports} let:i>
+        <input class="vl-input" type="number" min="1" max="65535" placeholder={$t('st.adv.onServer')} aria-label={$t('st.adv.portOnServer')} bind:value={options.ports[i].host} />
+        <input class="vl-input" type="number" min="1" max="65535" placeholder={$t('st.adv.inContainer')} aria-label={$t('st.adv.portInContainer')} bind:value={options.ports[i].container} />
+        <select class="vl-select" aria-label={$t('st.adv.protocol')} bind:value={options.ports[i].protocol}><option value="tcp">TCP</option><option value="udp">UDP</option></select>
       </InstallRows>
     {/if}
 
     <div class="fields">
-      <label>Reinício
+      <label>{$t('st.adv.restart')}
         <select class="vl-select" bind:value={options.restart}>
-          <option value="unless-stopped">Sempre, menos se eu parar</option>
-          <option value="always">Sempre</option>
-          <option value="on-failure">Só depois de falha</option>
-          <option value="no">Nunca</option>
+          <option value="unless-stopped">{$t('st.adv.restartUnless')}</option>
+          <option value="always">{$t('st.adv.restartAlways')}</option>
+          <option value="on-failure">{$t('st.adv.restartOnFailure')}</option>
+          <option value="no">{$t('st.adv.restartNever')}</option>
         </select>
       </label>
-      <label>Limite de memória (MB)<input class="vl-input" type="number" min="16" placeholder="Sem limite" bind:value={options.memory_mb} /></label>
-      <label>Prioridade de CPU
+      <label>{$t('st.adv.memoryLimit')}<input class="vl-input" type="number" min="16" placeholder={$t('st.adv.noLimit')} bind:value={options.memory_mb} /></label>
+      <label>{$t('st.adv.cpuPriority')}
         <select class="vl-select" bind:value={options.cpu}>
-          <option value="low">Baixa</option>
-          <option value="normal">Normal</option>
-          <option value="high">Alta</option>
+          <option value="low">{$t('st.adv.cpuLow')}</option>
+          <option value="normal">{$t('st.adv.cpuNormal')}</option>
+          <option value="high">{$t('st.adv.cpuHigh')}</option>
         </select>
       </label>
     </div>
-    <label>Comando do container<input class="vl-input code" placeholder="Padrão da imagem" autocapitalize="none" spellcheck="false" bind:value={options.command} /></label>
+    <label>{$t('st.adv.command')}<input class="vl-input code" placeholder={$t('st.adv.commandPlaceholder')} autocapitalize="none" spellcheck="false" bind:value={options.command} /></label>
 
     <div class="danger">
-      <h3>Acesso ao servidor</h3>
-      <p>Estas opções tiram parte da proteção do container. Use só se a documentação do app pedir e você confiar nele.</p>
+      <h3>{$t('st.adv.serverAccess')}</h3>
+      <p>{$t('st.adv.serverAccessHelp')}</p>
 
-      <InstallRows title="Pastas do servidor" hint="Para mídia, documentos ou um HD. O app enxerga a pasta de verdade, e ela não entra no backup de /srv/stacks." add="Incluir pasta" blank={{ host: '', container: '', read_only: true }} bind:rows={options.host_folders} let:i>
-        <input class="vl-input" placeholder="/mnt/hd/filmes" aria-label="Pasta no servidor" autocapitalize="none" bind:value={options.host_folders[i].host} />
-        <input class="vl-input" placeholder="/filmes no container" aria-label="Pasta no container" autocapitalize="none" bind:value={options.host_folders[i].container} />
-        <label><input type="checkbox" bind:checked={options.host_folders[i].read_only} /> Só leitura</label>
+      <InstallRows title={$t('st.adv.hostFolders')} hint={$t('st.adv.hostFoldersHint')} add={$t('st.adv.addFolder')} blank={{ host: '', container: '', read_only: true }} bind:rows={options.host_folders} let:i>
+        <input class="vl-input" placeholder="/mnt/hd/filmes" aria-label={$t('st.adv.folderOnServer')} autocapitalize="none" bind:value={options.host_folders[i].host} />
+        <input class="vl-input" placeholder={$t('st.adv.folderInContainerPlaceholder')} aria-label={$t('st.adv.folderInContainer')} autocapitalize="none" bind:value={options.host_folders[i].container} />
+        <label><input type="checkbox" bind:checked={options.host_folders[i].read_only} /> {$t('st.adv.readOnly')}</label>
         {#if dockerSocket(options.host_folders[i].host)}
-          <p class="warn">Isto dá ao app o controle do Docker, ou seja, de todo o servidor. Use só se a documentação do app pedir.</p>
+          <p class="warn">{$t('st.adv.dockerSocketWarn')}</p>
         {/if}
       </InstallRows>
 
-      <InstallRows title="Dispositivos" hint="Como placa de vídeo (/dev/dri) ou adaptador Zigbee (/dev/ttyUSB0)." add="Incluir dispositivo" blank={{ host: '', container: '' }} bind:rows={options.devices} let:i>
-        <input class="vl-input" placeholder="/dev/dri" aria-label="Dispositivo no servidor" autocapitalize="none" bind:value={options.devices[i].host} />
-        <input class="vl-input" placeholder="No container: o mesmo" aria-label="Dispositivo no container" autocapitalize="none" bind:value={options.devices[i].container} />
+      <InstallRows title={$t('st.adv.devices')} hint={$t('st.adv.devicesHint')} add={$t('st.adv.addDevice')} blank={{ host: '', container: '' }} bind:rows={options.devices} let:i>
+        <input class="vl-input" placeholder="/dev/dri" aria-label={$t('st.adv.deviceOnServer')} autocapitalize="none" bind:value={options.devices[i].host} />
+        <input class="vl-input" placeholder={$t('st.adv.deviceInContainerPlaceholder')} aria-label={$t('st.adv.deviceInContainer')} autocapitalize="none" bind:value={options.devices[i].container} />
       </InstallRows>
 
 
-      <label>Rede
+      <label>{$t('st.adv.network')}
         <select class="vl-select" bind:value={options.network}>
-          <option value="proxy">Só a proxy (recomendado)</option>
-          {#each networks as net}<option value={net}>{net}, além da proxy</option>{/each}
+          <option value="proxy">{$t('st.adv.networkProxy')}</option>
+          {#each networks as net}<option value={net}>{$t('st.adv.networkAlsoProxy').replace('{net}', net)}</option>{/each}
           {#if options.network !== 'proxy' && options.network !== 'host' && !networks.includes(options.network)}
             <option value={options.network}>{options.network}</option>
           {/if}
-          <option value="host">Rede do servidor (host)</option>
+          <option value="host">{$t('st.adv.networkHost')}</option>
         </select>
       </label>
       {#if networkError}<p>{networkError}</p>{/if}
       {#if options.network !== 'proxy' && options.network !== 'host'}
-        <p>O app entra na proxy, para o Traefik alcançá-lo, e também em {options.network}.</p>
+        <p>{$t('st.adv.networkAlsoHelp').replace('{network}', options.network)}</p>
       {/if}
       {#if options.network === 'host'}
-        <p>O app abre direto na porta {port} do servidor{hasDomain ? ', pelo IP e sem o domínio nem a tela de login' : ''}. As portas adicionais não se aplicam.</p>
+        <p>{$t('st.adv.networkHostHelp').replace('{port}', port).replace('{suffix}', hasDomain ? $t('st.adv.networkHostSuffix') : '')}</p>
       {/if}
 
-      <label>Permissões do sistema (cap_add)
+      <label>{$t('st.adv.capabilities')}
         <select class="vl-select caps" multiple size="5" bind:value={options.capabilities}>
           {#each CAPABILITIES as cap}<option value={cap}>{cap}</option>{/each}
         </select>
       </label>
       {#if needsSocket || options.docker_socket}
         <div class="socket">
-          <label class="check"><input type="checkbox" bind:checked={options.docker_socket} /> Conversar com o Docker do servidor (docker.sock)</label>
-          <p class="warn">Dá ao app controle total do servidor: ele cria, altera e apaga qualquer container e lê o que estiver neles. Marque só se a documentação do app pedir, como Dozzle, Portainer ou Beszel.</p>
+          <label class="check"><input type="checkbox" bind:checked={options.docker_socket} /> {$t('st.adv.dockerSocket')}</label>
+          <p class="warn">{$t('st.adv.dockerSocketHelp')}</p>
         </div>
       {/if}
-      <label class="check"><input type="checkbox" bind:checked={options.privileged} /> Modo privilegiado: acesso total ao servidor</label>
+      <label class="check"><input type="checkbox" bind:checked={options.privileged} /> {$t('st.adv.privileged')}</label>
     </div>
   </div>
 </details>
 
 <style>
-  details { border: 1px solid var(--vl-border-strong); border-radius: 12px; min-width: 0; }
+  details { border: 1px solid var(--vl-border-strong); border-radius: 10px; min-width: 0; }
   summary { padding: 12px; cursor: pointer; font-size: 14px; font-weight: 600; }
   summary span { font-weight: 400; font-size: 13px; color: var(--vl-text-muted); }
   .body { padding: 4px 12px 14px; display: flex; flex-direction: column; gap: 14px; }

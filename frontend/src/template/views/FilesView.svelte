@@ -1,6 +1,7 @@
 <script>
   // Arquivos do servidor, dentro das pastas liberadas. Só administradores; as regras ficam em app/host_files.py.
   import { onMount } from 'svelte';
+  import { t, locale } from '../../lib/i18n.js';
   import { ChevronRight, Copy, File, FilePlus, Folder, FolderCog, FolderPlus, Image, Link2, Lock, HardDrive, MoreVertical, MoveRight, RotateCw, Search, Trash2, Upload } from 'lucide-svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { breadcrumbs, filterEntries, isImage, joinPath, rootOf, SORTS, sortEntries } from '../../lib/files.js';
@@ -40,7 +41,7 @@
       chosen = new Set(); bulkConfirm = ''; dupes = null;
     } catch (e) {
       // Mensagem técnica ("/api/files?...: HTTP 500") não ajuda quem usa o painel.
-      if (mine === request) error = `Não foi possível abrir esta pasta agora. ${e.message.replace(/^\/api\/[^:]*: ?/, '')}`.trim();
+      if (mine === request) error = $t('fl.openError').replace('{error}', e.message.replace(/^\/api\/[^:]*: ?/, '')).trim();
     } finally { if (mine === request) loading = false; }
   }
 
@@ -62,9 +63,9 @@
   }
 
   const locked = (e) => e.protected || (e.kind !== 'dir' && e.kind !== 'file');
-  const reason = (e) => e.protected ? 'Protegido: guarda segredos ou dados internos da plataforma'
-    : e.kind === 'link' ? 'Link simbólico: o painel não abre' : 'Item especial: o painel não abre';
-  const when = (seconds) => new Date(seconds * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const reason = (e) => e.protected ? $t('fl.protected')
+    : e.kind === 'link' ? $t('fl.symlink') : $t('fl.special');
+  const when = (seconds) => new Date(seconds * 1000).toLocaleString($locale, { dateStyle: 'short', timeStyle: 'short' });
 
   function rootsSaved(list) {
     roots = list;
@@ -92,7 +93,7 @@
     if (!hasFiles(e)) return;
     e.preventDefault();
     const folders = [...e.dataTransfer.items].some((i) => i.webkitGetAsEntry?.()?.isDirectory);
-    if (folders) { error = 'O envio aceita arquivos, não pastas. Crie a pasta aqui e envie os arquivos dela.'; return; }
+    if (folders) { error = $t('fl.uploadFilesOnly'); return; }
     send([...e.dataTransfer.files]);
   }
 
@@ -115,8 +116,8 @@
     try {
       const paths = [...chosen].map((name) => joinPath(dir.path, name));
       const r = await apiPost('/api/files/delete-many', { paths, confirm: bulkConfirm });
-      await changed(`${r.deleted} ${r.deleted === 1 ? 'item apagado' : 'itens apagados'}.`);
-      if (r.failed.length) error = `${r.failed.length} não foram apagados: ${r.failed.map((f) => f.error).join(' ')}`;
+      await changed($t(r.deleted === 1 ? 'fl.deletedOne' : 'fl.deletedMany').replace('{count}', r.deleted));
+      if (r.failed.length) error = $t('fl.notDeleted').replace('{count}', r.failed.length).replace('{errors}', r.failed.map((f) => f.error).join(' '));
     } catch (e) { error = e.message; }
     finally { bulkBusy = false; }
   }
@@ -132,8 +133,8 @@
       } catch (e) { failed.push(`${name}: ${e.message}`); }
     }
     bulkBusy = false;
-    await changed(`${done} ${done === 1 ? 'item' : 'itens'} ${move ? 'movido' : 'copiado'}${done === 1 ? '' : 's'}.`);
-    if (failed.length) error = `Não foram ${move ? 'movidos' : 'copiados'}: ${failed.join('; ')}`;
+    await changed($t(move ? (done === 1 ? 'fl.movedOne' : 'fl.movedMany') : (done === 1 ? 'fl.copiedOne' : 'fl.copiedMany')).replace('{count}', done));
+    if (failed.length) error = $t(move ? 'fl.notMoved' : 'fl.notCopied').replace('{errors}', failed.join('; '));
   }
 
   // Soma os arquivos da pasta aberta. Só lê: não mexe em nada.
@@ -141,8 +142,8 @@
     sizing = true; error = ''; info = '';
     try {
       const r = await api(`/api/files/size?path=${encodeURIComponent(dir.path)}`);
-      const count = `${r.files} ${r.files === 1 ? 'arquivo' : 'arquivos'}`;
-      info = `${formatBytes(r.bytes)} em ${count} nesta pasta${r.partial ? '. A conta é parcial: a pasta tem itens demais' : ''}.`;
+      const count = $t(r.files === 1 ? 'fl.fileOne' : 'fl.fileMany').replace('{count}', r.files);
+      info = $t('fl.sizeInfo').replace('{size}', formatBytes(r.bytes)).replace('{count}', count).replace('{partial}', r.partial ? $t('fl.sizePartial') : '');
     } catch (e) { error = e.message; }
     finally { sizing = false; }
   }
@@ -166,14 +167,14 @@
 <section class="page">
   <div class="page-head">
     <div>
-      <h1>Arquivos</h1>
-      <p>Pastas do servidor liberadas para o painel.</p>
+      <h1>{$t('fl.title')}</h1>
+      <p>{$t('fl.subtitle')}</p>
     </div>
-    <button type="button" class="vl-btn" on:click={() => (choosingRoots = true)}><FolderCog size={15} /> Pastas liberadas</button>
+    <button type="button" class="vl-btn" on:click={() => (choosingRoots = true)}><FolderCog size={15} /> {$t('fl.roots')}</button>
   </div>
 
   {#if roots.length > 1}
-    <div class="roots" role="group" aria-label="Pastas liberadas">
+    <div class="roots" role="group" aria-label={$t('fl.roots')}>
       {#each roots as r (r)}
         <button type="button" class="vl-btn vl-btn-sm" class:active={r === root} aria-pressed={r === root} on:click={() => open(r)}>{r}</button>
       {/each}
@@ -185,20 +186,20 @@
   <div class="panel vl-glass" class:dragging on:dragover={(e) => { if (hasFiles(e)) { e.preventDefault(); dragging = true; } }} on:dragleave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) dragging = false; }} on:drop={dropped}>
     {#if dir}
       <div class="bar">
-        <nav class="crumbs" aria-label="Caminho">
+        <nav class="crumbs" aria-label={$t('fl.path')}>
           {#each crumbs as c, i (c.path)}
             {#if i}<ChevronRight size={13} aria-hidden="true" />{/if}
             <button type="button" aria-current={i === crumbs.length - 1 ? 'page' : undefined} on:click={() => open(c.path)}>{c.label}</button>
           {/each}
         </nav>
         <div class="actions">
-          <button type="button" class="vl-btn vl-btn-sm vl-btn-primary" on:click={() => picker.click()}><Upload size={14} /> Enviar</button>
+          <button type="button" class="vl-btn vl-btn-sm vl-btn-primary" on:click={() => picker.click()}><Upload size={14} /> {$t('fl.upload')}</button>
           <input type="file" multiple hidden bind:this={picker} on:change={picked} />
-          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'file')}><FilePlus size={14} /> Novo arquivo</button>
-          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'dir')}><FolderPlus size={14} /> Nova pasta</button>
-          <button type="button" class="vl-btn vl-btn-sm" disabled={loading || looking} on:click={findDuplicates}><Copy size={14} /> {looking ? 'Procurando…' : 'Duplicatas'}</button>
-          <button type="button" class="vl-btn vl-btn-sm" disabled={loading || sizing} on:click={folderSize}><HardDrive size={14} /> {sizing ? 'Contando…' : 'Tamanho da pasta'}</button>
-          <button type="button" class="vl-btn vl-btn-sm" aria-label="Atualizar" title="Atualizar" disabled={loading} on:click={() => open(dir.path)}><RotateCw size={14} /></button>
+          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'file')}><FilePlus size={14} /> {$t('fl.newFile')}</button>
+          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (creating = 'dir')}><FolderPlus size={14} /> {$t('fl.newFolder')}</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={loading || looking} on:click={findDuplicates}><Copy size={14} /> {looking ? $t('fl.searching') : $t('fl.duplicates')}</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={loading || sizing} on:click={folderSize}><HardDrive size={14} /> {sizing ? $t('fl.counting') : $t('fl.folderSize')}</button>
+          <button type="button" class="vl-btn vl-btn-sm" aria-label={$t('fl.refresh')} title={$t('fl.refresh')} disabled={loading} on:click={() => open(dir.path)}><RotateCw size={14} /></button>
         </div>
       </div>
     {/if}
@@ -207,41 +208,41 @@
     {#if info}<p class="vl-alert vl-alert-green" role="status">{info}</p>{/if}
 
     {#if loading && !dir}
-      <Loading text="Lendo a pasta…" />
+      <Loading text={$t('fl.readingFolder')} />
     {:else if dir}
       {#if dir.entries.length > 1}
         <div class="tools">
-          <label class="search"><span class="vl-sr-only">Buscar nesta pasta</span>
+          <label class="search"><span class="vl-sr-only">{$t('fl.searchHere')}</span>
             <Search size={14} aria-hidden="true" />
-            <input class="vl-input" type="search" placeholder="Buscar nesta pasta" autocomplete="off" spellcheck="false" bind:value={query} />
+            <input class="vl-input" type="search" placeholder={$t('fl.searchHere')} autocomplete="off" spellcheck="false" bind:value={query} />
           </label>
-          <label class="sort"><span>Ordenar por</span>
+          <label class="sort"><span>{$t('fl.sortBy')}</span>
             <select class="vl-input" bind:value={sort}>
-              {#each SORTS as s (s.key)}<option value={s.key}>{s.label}</option>{/each}
+              {#each SORTS as s (s.key)}<option value={s.key}>{$t(s.labelKey)}</option>{/each}
             </select>
           </label>
         </div>
       {/if}
       {#if chosen.size}
-        <div class="bulk" role="region" aria-label="Itens escolhidos">
-          <span>{chosen.size} {chosen.size === 1 ? 'escolhido' : 'escolhidos'}</span>
-          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (chosen = new Set())}>Limpar escolha</button>
-          <label class="bulk-dest"><span>Pasta de destino</span>
+        <div class="bulk" role="region" aria-label={$t('fl.chosen')}>
+          <span>{chosen.size} {chosen.size === 1 ? $t('fl.chosenOne') : $t('fl.chosenMany')}</span>
+          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (chosen = new Set())}>{$t('fl.clearChoice')}</button>
+          <label class="bulk-dest"><span>{$t('fl.destFolder')}</span>
             <input class="vl-input" placeholder={dir.path} autocomplete="off" spellcheck="false" bind:value={destination} />
           </label>
-          <button type="button" class="vl-btn vl-btn-sm" disabled={bulkBusy || !destination.trim()} on:click={() => transfer(false)}><Copy size={14} /> Copiar</button>
-          <button type="button" class="vl-btn vl-btn-sm" disabled={bulkBusy || !destination.trim()} on:click={() => transfer(true)}><MoveRight size={14} /> Mover</button>
-          <label class="bulk-confirm"><span>Digite {chosen.size} para confirmar</span>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={bulkBusy || !destination.trim()} on:click={() => transfer(false)}><Copy size={14} /> {$t('fl.copy')}</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={bulkBusy || !destination.trim()} on:click={() => transfer(true)}><MoveRight size={14} /> {$t('fl.move')}</button>
+          <label class="bulk-confirm"><span>{$t('fl.typeToConfirm').replace('{count}', chosen.size)}</span>
             <input class="vl-input" inputmode="numeric" autocomplete="off" bind:value={bulkConfirm} />
           </label>
-          <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" disabled={bulkBusy || bulkConfirm !== String(chosen.size)} on:click={deleteChosen}><Trash2 size={14} /> Apagar escolhidos</button>
+          <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" disabled={bulkBusy || bulkConfirm !== String(chosen.size)} on:click={deleteChosen}><Trash2 size={14} /> {$t('fl.deleteChosen')}</button>
         </div>
       {/if}
-      <Collapsible id="arquivos-entradas" title="Itens da pasta" badge={countBadge(shown.length, dir.entries.length)} forceOpen={searchForcesOpen(query) || chosen.size > 0}>
+      <Collapsible id="arquivos-entradas" title={$t('fl.folderItems')} badge={countBadge(shown.length, dir.entries.length)} forceOpen={searchForcesOpen(query) || chosen.size > 0}>
       <ul class="entries" class:loading aria-busy={loading}>
         {#each shown as e (e.kind + e.name)}
           <li class:managed={manageable(e)}>
-            {#if pickable(e)}<input type="checkbox" class="pick" aria-label={`Escolher ${e.name}`} checked={chosen.has(e.name)} disabled={loading} on:change={() => toggle(e)} />{/if}
+            {#if pickable(e)}<input type="checkbox" class="pick" aria-label={$t('fl.choose').replace('{name}', e.name)} checked={chosen.has(e.name)} disabled={loading} on:change={() => toggle(e)} />{/if}
             <button type="button" class="entry" disabled={loading || locked(e)} title={locked(e) ? reason(e) : undefined} on:click={() => openEntry(e)}>
               <span class="icon" class:folder={e.kind === 'dir'}>
                 {#if e.protected}<Lock size={17} />{:else if e.kind === 'dir'}<Folder size={17} />{:else if e.kind === 'link'}<Link2 size={17} />{:else if isImage(e.name)}<Image size={17} />{:else}<File size={17} />{/if}
@@ -250,38 +251,38 @@
               <span class="size">{e.kind === 'file' ? formatBytes(e.size) : ''}</span>
               <span class="date">{when(e.mtime)}</span>
             </button>
-            {#if manageable(e)}<button type="button" class="vl-icon-btn" aria-label={`Ações de ${e.name}`} title="Ações" disabled={loading} on:click={() => (selected = e)}><MoreVertical size={16} /></button>{/if}
+            {#if manageable(e)}<button type="button" class="vl-icon-btn" aria-label={$t('fl.actionsOf').replace('{name}', e.name)} title={$t('fl.actions')} disabled={loading} on:click={() => (selected = e)}><MoreVertical size={16} /></button>{/if}
           </li>
         {/each}
       </ul>
       </Collapsible>
       {#if dupes}
-        <section class="dupes" aria-label="Arquivos iguais">
-          <Collapsible id="arquivos-duplicatas" title="Arquivos iguais" badge={countBadge(dupes.groups.length)}>
+        <section class="dupes" aria-label={$t('fl.sameFiles')}>
+          <Collapsible id="arquivos-duplicatas" title={$t('fl.sameFiles')} badge={countBadge(dupes.groups.length)}>
           <div class="bulk">
-            <span>{dupes.total ? `${dupes.total} ${dupes.total === 1 ? 'grupo' : 'grupos'} de arquivos iguais. Dá para liberar ${formatBytes(dupes.wasted)} apagando as cópias.` : 'Nenhum arquivo igual nesta pasta.'}</span>
-            {#if dupes.partial}<small class="muted">A busca parou antes do fim: a pasta tem itens demais.</small>{/if}
-            <button type="button" class="vl-btn vl-btn-sm" on:click={() => (dupes = null)}>Fechar</button>
+            <span>{dupes.total ? $t('fl.dupeGroups').replace('{count}', dupes.total).replace('{groups}', $t(dupes.total === 1 ? 'fl.groupOne' : 'fl.groupMany')).replace('{size}', formatBytes(dupes.wasted)) : $t('fl.noDupes')}</span>
+            {#if dupes.partial}<small class="muted">{$t('fl.dupePartial')}</small>{/if}
+            <button type="button" class="vl-btn vl-btn-sm" on:click={() => (dupes = null)}>{$t('fl.close')}</button>
           </div>
           {#each dupes.groups as g (g.paths.join('|'))}
             <div class="group">
-              <strong>{formatBytes(g.size)} cada</strong>
+              <strong>{$t('fl.each').replace('{size}', formatBytes(g.size))}</strong>
               <ul>{#each g.paths as p (p)}<li>{p}</li>{/each}</ul>
             </div>
           {/each}
           </Collapsible>
         </section>
       {/if}
-      {#if !dir.entries.length}<div class="vl-empty"><Folder size={22} /><p>Pasta vazia.</p></div>
-      {:else if !shown.length}<p class="muted">Nenhum item com “{query}” nesta pasta.</p>{/if}
-      {#if dir.truncated}<p class="muted">A pasta tem itens demais. Mostrando {dir.entries.length} deles.</p>{/if}
+      {#if !dir.entries.length}<div class="vl-empty"><Folder size={22} /><p>{$t('fl.emptyFolder')}</p></div>
+      {:else if !shown.length}<p class="muted">{$t('fl.noneNamed').replace('{query}', query)}</p>{/if}
+      {#if dir.truncated}<p class="muted">{$t('fl.truncated').replace('{count}', dir.entries.length)}</p>{/if}
     {:else if !roots.length && !error}
-      <div class="vl-empty"><FolderCog size={22} /><p>Nenhuma pasta liberada. Escolha em Pastas liberadas.</p></div>
+      <div class="vl-empty"><FolderCog size={22} /><p>{$t('fl.noRoots')}</p></div>
     {:else if error}
-      <div><button type="button" class="vl-btn" on:click={start}>Tentar de novo</button></div>
+      <div><button type="button" class="vl-btn" on:click={start}>{$t('common.retry')}</button></div>
     {/if}
   </div>
-  <SharesPanel currentPath={dir?.path ?? ''} onOpen={open} onRelease={(mount) => { choosingRoots = true; info = `Libere ${mount} em Pastas liberadas para abrir esta unidade.`; }} />
+  <SharesPanel currentPath={dir?.path ?? ''} onOpen={open} onRelease={(mount) => { choosingRoots = true; info = $t('fl.releaseUnit').replace('{mount}', mount); }} />
 </section>
 
 {#if $fileDraft}

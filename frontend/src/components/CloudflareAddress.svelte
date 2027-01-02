@@ -1,6 +1,7 @@
 <script>
   // Cria o endereço na Cloudflare: mostra o que vai mudar e só grava depois da confirmação.
   import { onMount } from 'svelte';
+  import { t } from '../lib/i18n.js';
   import { Cloud } from 'lucide-svelte';
   import { api, apiPost } from '../lib/api.js';
   import CloudflareToken from './CloudflareToken.svelte';
@@ -48,33 +49,33 @@
 
 {#if status?.available}
   {#if busy === 'auto'}
-    <Loading inline text="Criando o endereço na Cloudflare…" />
+    <Loading inline text={$t('st.cf.creatingAddress')} />
   {:else if !open}
-    <button class="vl-btn vl-btn-sm vl-btn-primary" type="button" on:click={read}><Cloud size={14} /> Criar na Cloudflare…</button>
+    <button class="vl-btn vl-btn-sm vl-btn-primary" type="button" on:click={read}><Cloud size={14} /> {$t('st.cf.createButton')}</button>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
   {:else}
-    <div class="cf" role="group" aria-label="Criar o endereço na Cloudflare">
+    <div class="cf" role="group" aria-label={$t('st.cf.createAria')}>
       {#if !status.token}
         <CloudflareToken permissions={status.permissions} onSaved={saved} />
       {:else if busy === 'read'}
-        <Loading inline text="Lendo a Cloudflare…" />
+        <Loading inline text={$t('st.cf.reading')} />
       {:else if plan && !plan.steps.length}
-        <p>O endereço já está certo no túnel e no DNS. A mudança pode levar alguns minutos para valer.</p>
+        <p>{$t('st.cf.alreadyOk')}</p>
       {:else if plan}
-        <p><strong>O painel vai fazer isto na sua conta da Cloudflare:</strong></p>
+        <p><strong>{$t('st.cf.willDo')}</strong></p>
         <ul>{#each plan.steps as step}<li>{step}</li>{/each}</ul>
         {#if plan.replaces.length}
-          <p class="risk"><strong>Isto substitui o destino atual.</strong> {plan.replaces.join(' ')} Quem usa esse endereço hoje passa a abrir este servidor.</p>
-          <label><input type="checkbox" bind:checked={accepted} disabled={!!busy} /> Entendi, pode trocar</label>
+          <p class="risk"><strong>{$t('st.cf.replacesStrong')}</strong> {plan.replaces.join(' ')} {$t('st.cf.replacesAfter')}</p>
+          <label><input type="checkbox" bind:checked={accepted} disabled={!!busy} /> {$t('st.cf.understoodSwap')}</label>
         {:else}
-          <p class="muted">Os outros endereços do domínio não mudam.</p>
+          <p class="muted">{$t('st.cf.othersUnchanged')}</p>
         {/if}
       {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <div class="actions">
-        {#if plan?.steps.length}<button class="vl-btn vl-btn-sm vl-btn-primary" type="button" disabled={!!busy || (plan.replaces.length > 0 && !accepted)} on:click={create}>{#if busy === 'write'}<Loading inline text="Criando…" />{:else}Confirmar{/if}</button>{/if}
-        {#if error && status.token && !plan}<button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={read}>Ler de novo</button>{/if}
-        <button class="vl-btn vl-btn-sm" type="button" disabled={busy === 'write'} on:click={() => (open = false)}>Fechar</button>
+        {#if plan?.steps.length}<button class="vl-btn vl-btn-sm vl-btn-primary" type="button" disabled={!!busy || (plan.replaces.length > 0 && !accepted)} on:click={create}>{#if busy === 'write'}<Loading inline text={$t('st.cf.creating')} />{:else}{$t('st.cf.confirm')}{/if}</button>{/if}
+        {#if error && status.token && !plan}<button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={read}>{$t('st.cf.readAgain')}</button>{/if}
+        <button class="vl-btn vl-btn-sm" type="button" disabled={busy === 'write'} on:click={() => (open = false)}>{$t('st.cf.close')}</button>
       </div>
     </div>
   {/if}

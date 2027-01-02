@@ -160,3 +160,22 @@ test('pasta dos apps: /srv/stacks no sistema e verticelab-stacks nos outros volu
   assert.equal(storageRoot('/'), '/srv/stacks');
   assert.equal(storageRoot('/mnt/hd/'), '/mnt/hd/verticelab-stacks');
 });
+
+test("banco obrigatório do catálogo já vem ligado, com a senha criada", () => {
+  const nextcloud = { id: "nextcloud", image: "nextcloud:latest", port: 80, defaults: { with_postgres: true, env: [{ name: "NEXTCLOUD_TRUSTED_DOMAINS", value: "{host}" }] }, ai: { kind: "app", default_model: "geral" } };
+  const f = installDefaults(nextcloud);
+  assert.equal(f.with_postgres, true);
+  assert.equal(f.options.env.find((e) => e.name === "NEXTCLOUD_DB_PASSWORD")?.secret, true);
+  assert.equal(installPayload(nextcloud, f).with_postgres, true);
+});
+
+test("IA do catálogo entra no corpo da publicação e reabre do estado salvo", () => {
+  const webui = { id: "open-webui", image: "ghcr.io/open-webui/open-webui:main", port: 8080, ai: { kind: "env", default_model: "geral" } };
+  const f = installDefaults(webui);
+  assert.deepEqual([f.ai.enabled, f.ai.model, f.ai.endpoint], [false, "geral", "http://ai-gateway:8080/v1"]);
+  f.ai = { enabled: true, model: "codigo", endpoint: "http://ai-gateway:8080/v1", api_key: "chave" };
+  assert.deepEqual(installPayload(webui, f).ai, f.ai);
+  const current = { image: webui.image, port: 8080, volumes: ["/app/backend/data"], options: { env: [] }, ai: { enabled: true, model: "rapido", endpoint: "http://ai-gateway:8080/v1" }, ai_catalog: webui.ai };
+  const reopened = installFromPublished({ id: "open-webui" }, current);
+  assert.deepEqual([reopened.ai.enabled, reopened.ai.model, reopened.ai.api_key], [true, "rapido", ""]);
+});

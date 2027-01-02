@@ -3,20 +3,24 @@
   import Loading from './Loading.svelte';
   import { sensors } from '../lib/live.js';
   import { groupSensors, tempLevel, sensorLabel } from '../lib/host.js';
+  import { t } from '../lib/i18n.js';
   export let onClose;
-  $: groups = groupSensors($sensors.data?.sensors ?? []);
+  $: groups = groupSensors($sensors.data?.sensors ?? [], {
+    cpu: $t('op.sensorKind.cpu'), disk: $t('op.sensorKind.disk'), memory: $t('op.sensorKind.memory'),
+    gpu: $t('op.sensorKind.gpu'), other: $t('op.sensorKind.other'),
+  });
 </script>
 
-<Modal title="Sensores de temperatura" {onClose}>
+<Modal title={$t('op.sensorsTitle')} {onClose}>
   {#if $sensors.loading}
-    <Loading text="Lendo os sensores…" />
+    <Loading text={$t('op.readingSensors')} />
   {:else if $sensors.error}
-    <p class="muted">Não foi possível ler os sensores: {$sensors.error}</p>
+    <p class="muted">{$t('op.sensorsReadError').replace('{error}', $sensors.error)}</p>
   {:else if !groups.length}
-    <p class="muted">Este host não informa temperatura. É o normal em máquinas virtuais, porque os sensores ficam no computador que as hospeda.</p>
+    <p class="muted">{$t('op.noTempInfo')}</p>
   {:else}
     {#if !groups.some((g) => g.kind === 'cpu')}
-      <p class="muted">O processador deste host não informa temperatura.</p>
+      <p class="muted">{$t('op.cpuNoTemp')}</p>
     {/if}
     {#each groups as g}
       <h3>{g.title}</h3>
@@ -26,15 +30,15 @@
           {#each src.items as s}
             <div class="row">
               <span class="vl-dot vl-dot-{tempLevel(s)}"></span>
-              <span>{sensorLabel(s, src.items.length)}</span>
-              {#if s.crit_c ?? s.max_c}<small>limite {s.crit_c ?? s.max_c} °C</small>{/if}
+              <span>{sensorLabel(s, src.items.length, { sensor: $t('op.sensorName'), temperature: $t('op.sensorTemperature') })}</span>
+              {#if s.crit_c ?? s.max_c}<small>{$t('op.sensorLimit').replace('{value}', s.crit_c ?? s.max_c)}</small>{/if}
               <strong>{s.temp_c} °C</strong>
             </div>
           {/each}
         </div>
       {/each}
     {/each}
-    <p class="muted">Atualiza a cada 5 segundos.</p>
+    <p class="muted">{$t('op.sensorsRefresh')}</p>
   {/if}
 </Modal>
 

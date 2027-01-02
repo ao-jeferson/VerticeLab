@@ -8,6 +8,7 @@
   import { widgetsDialog } from '../store.js';
   import { WIDGET_KINDS as KINDS } from '../../lib/widget-kinds.js';
   import StatusWidget from '../../components/widgets/StatusWidget.svelte';
+  import { t } from '../../lib/i18n.js';
 
   // Uma leitura que falha zera data: sem isto, a nota sumiria enquanto a pessoa digita.
   let list = null;
@@ -72,7 +73,7 @@
     try {
       await apiPost(path, body, method);
     } catch (e) {
-      saveError = `Não foi possível salvar: ${e.message}`;
+      saveError = $t('widgets.saveError').replace('{error}', e.message);
     }
     widgets.refresh();
   }
@@ -142,7 +143,7 @@
       await apiPost('/api/widgets/order', { ids }, 'PUT');
       saveError = '';
     } catch (e) {
-      saveError = `Não foi possível salvar a ordem: ${e.message}`;
+      saveError = $t('widgets.saveOrderError').replace('{error}', e.message);
     }
     widgets.refresh();
   }
@@ -156,27 +157,27 @@
 {#if shown?.length}
   <div class="head">
     <h2>Widgets</h2>
-    {#if arranging}<button type="button" class="done" on:click={stopArranging}>Pronto</button>{/if}
-    <button type="button" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> Adicionar</button>
+    {#if arranging}<button type="button" class="done" on:click={stopArranging}>{$t('common.done')}</button>{/if}
+    <button type="button" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> {$t('common.add')}</button>
   </div>
   {#if saveError}<p role="alert">{saveError}</p>{/if}
   <div class="widgets">
     {#each shown as widget (widget.id)}
       <div class="cell" class:full={widget.span === 2} class:arranging class:dragging={dragId === widget.id}
         class:sized={heightOf(widget) > 0} style={heightOf(widget) > 0 ? `height: ${heightOf(widget)}px` : undefined}
-        draggable={arranging} role={arranging ? 'listitem' : undefined} aria-label={arranging ? 'Widget, arraste para trocar de lugar' : undefined}
+        draggable={arranging} role={arranging ? 'listitem' : undefined} aria-label={arranging ? $t('widgets.dragAria') : undefined}
         on:pointerdown={(e) => startHold(e, widget.id)} on:pointerup={cancelHold} on:pointerleave={cancelHold}
         on:pointermove={(e) => e.buttons === 0 && cancelHold()} on:contextmenu={(e) => openMenu(e, widget.id)}
         on:dragstart={() => (dragId = widget.id)} on:dragend={() => (dragId = null)}
         on:dragover|preventDefault on:drop|preventDefault={() => drop(widget.id)}>
         <svelte:component this={KINDS[widget.kind] ?? StatusWidget} {widget} />
         {#if arranging}
-          <span class="resize" role="separator" aria-orientation="horizontal" aria-label="Alterar a altura do widget"
+          <span class="resize" role="separator" aria-orientation="horizontal" aria-label={$t('home.resizeHeight')}
             on:pointerdown={(e) => startResize(e, widget)}></span>
           <button type="button" class="trash" class:confirm={pendingRemove === widget.id}
-            aria-label={pendingRemove === widget.id ? 'Toque de novo para remover do Início' : 'Remover do Início'}
+            aria-label={pendingRemove === widget.id ? $t('widgets.removeConfirmAria') : $t('widgets.removeHome')}
             on:click={() => remove(widget)}>
-            {#if pendingRemove === widget.id}Remover{:else}<Trash2 size={15} />{/if}
+            {#if pendingRemove === widget.id}{$t('widgets.remove')}{:else}<Trash2 size={15} />{/if}
           </button>
         {/if}
       </div>
@@ -186,17 +187,17 @@
   {@const target = list.find((w) => w.id === menu.id)}
   {#if target}
     <div class="widget-menu vl-overlay" role="menu" style="left: {Math.min(menu.x, window.innerWidth - 220)}px; top: {Math.min(menu.y, window.innerHeight - 180)}px">
-      <button type="button" role="menuitem" on:click={() => toggleWidth(target)}><Maximize2 size={14} /> {(target.span ?? 1) === 2 ? 'Voltar a uma coluna' : 'Ocupar a linha inteira'}</button>
-      {#if target.height}<button type="button" role="menuitem" on:click={() => resetHeight(target)}><Maximize2 size={14} /> Altura automática</button>{/if}
-      {#if list[0]?.id !== target.id}<button type="button" role="menuitem" on:click={() => moveToTop(target)}><ArrowUpToLine size={14} /> Mover para o topo</button>{/if}
-      <button type="button" role="menuitem" class="danger" on:click={() => remove(target)}><Trash2 size={14} /> {pendingRemove === target.id ? 'Confirmar remoção' : 'Remover do Início'}</button>
+      <button type="button" role="menuitem" on:click={() => toggleWidth(target)}><Maximize2 size={14} /> {(target.span ?? 1) === 2 ? $t('widgets.oneColumn') : $t('widgets.fullRow')}</button>
+      {#if target.height}<button type="button" role="menuitem" on:click={() => resetHeight(target)}><Maximize2 size={14} /> {$t('widgets.autoHeight')}</button>{/if}
+      {#if list[0]?.id !== target.id}<button type="button" role="menuitem" on:click={() => moveToTop(target)}><ArrowUpToLine size={14} /> {$t('widgets.moveTop')}</button>{/if}
+      <button type="button" role="menuitem" class="danger" on:click={() => remove(target)}><Trash2 size={14} /> {pendingRemove === target.id ? $t('widgets.confirmRemoval') : $t('widgets.removeHome')}</button>
     </div>
   {/if}
 {/if}
 {:else if list}
-  <button type="button" class="empty" on:click={() => widgetsDialog.set({})}><Plus size={15} /> Adicionar previsão do tempo ou bloco de notas</button>
+  <button type="button" class="empty" on:click={() => widgetsDialog.set({})}><Plus size={15} /> {$t('widgets.addWeatherNotes')}</button>
 {:else if $widgets.error}
-  <p>Widgets indisponíveis: {$widgets.error}</p>
+  <p>{$t('home.widgetsUnavailable')}: {$widgets.error}</p>
 {/if}
 
 <style>
@@ -209,7 +210,7 @@
   .cell > :global(*) { flex: 1; min-width: 0; }
   .cell.full { grid-column: 1 / -1; }
   .cell { position: relative; }
-  .cell.arranging { cursor: grab; outline: 1px dashed var(--vl-border-strong); outline-offset: 4px; border-radius: 14px; }
+  .cell.arranging { cursor: grab; outline: 1px dashed var(--vl-border-strong); outline-offset: 4px; border-radius: 10px; }
   .cell.arranging :global(*) { pointer-events: none; }
   .cell.dragging { opacity: 0.5; }
   .cell.arranging .trash { pointer-events: auto; position: absolute; top: 8px; right: 8px; z-index: 2; min-height: 32px; min-width: 32px; display: grid; place-items: center; padding: 0 8px; border-radius: 10px; border: 1px solid var(--vl-border-strong); background: var(--vl-surface-solid); color: var(--vl-text); font: inherit; font-size: 12px; cursor: pointer; }
@@ -219,11 +220,11 @@
   .cell.sized > :global(*) { min-height: 0; overflow: auto; }
   .cell.arranging .resize { pointer-events: auto; position: absolute; left: 50%; bottom: 2px; z-index: 2; width: 48px; height: 10px; transform: translateX(-50%); border-radius: 6px; background: var(--vl-border-strong); cursor: ns-resize; touch-action: none; }
   .cell.arranging .resize:hover { background: var(--vl-accent); }
-  .widget-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; padding: 6px; border-radius: 12px; }
+  .widget-menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; padding: 6px; border-radius: 10px; }
   .widget-menu button { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--vl-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
   .widget-menu button:hover, .widget-menu button:focus-visible { background: var(--vl-surface-hover); }
   .widget-menu button.danger { color: var(--vl-red); }
-  .empty { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border: 1px dashed var(--vl-border-strong); border-radius: 14px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+  .empty { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border: 1px dashed var(--vl-border-strong); border-radius: 10px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
   .empty:hover { color: var(--vl-text); }
   p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
   :global(.mobile-shell) .head button { min-height: 44px; color: var(--vl-accent-text); }

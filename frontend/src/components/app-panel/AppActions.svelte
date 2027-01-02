@@ -2,6 +2,7 @@
   // Iniciar, parar e reiniciar o app inteiro. Fica no topo do painel, ao lado de Abrir.
   import { Pause, Play, RotateCw, Square } from 'lucide-svelte';
   import { ACTION_LABELS, appAction } from '../../lib/app-actions.js';
+  import { t } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let app;
   export let first = ''; // ação já escolhida fora do painel, como na busca
@@ -32,7 +33,7 @@
 
 {#each actions as a (a)}
   <button type="button" class="vl-btn" disabled={!!busy} on:click={() => run(a)}>
-    {#if busy === a}<Loading inline text={ACTION_LABELS[a][1]} />{:else}<svelte:component this={ICONS[a]} size={14} /> {ACTION_LABELS[a][0]}{/if}
+    {#if busy === a}<Loading inline text={$t(ACTION_LABELS[a][1])} />{:else}<svelte:component this={ICONS[a]} size={14} /> {$t(ACTION_LABELS[a][0])}{/if}
   </button>
 {/each}
 {#if msg}<p class:failed role={failed ? 'alert' : 'status'}>{msg}</p>{/if}

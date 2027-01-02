@@ -119,6 +119,13 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/auth/totp/enable` | Auth Totp Enable | Python (porte Rust aguardando paridade) |
 | POST | `/api/auth/totp/setup` | Auth Totp Setup | Python (porte Rust aguardando paridade) |
 
+## single sign-on (Authelia) / login único (Authelia)
+
+| Método | Rota | Resumo | Backend hoje |
+|---|---|---|---|
+| POST | `/api/authelia/apply` | Authelia Apply | Python (porte Rust aguardando paridade) |
+| GET | `/api/authelia/plan` | Authelia Plan | Python (porte Rust aguardando paridade) |
+
 ## backups / cópias de segurança
 
 | Método | Rota | Resumo | Backend hoje |
@@ -263,6 +270,15 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/history` | Get Deploy History | Rust (paridade provada) |
+
+## home integrations / integrações da Home
+
+| Método | Rota | Resumo | Backend hoje |
+|---|---|---|---|
+| GET | `/api/home-integrations` | Home integrations / Integrações da Home | Rust (paridade provada) |
+| DELETE | `/api/home-integrations/{kind}` | Remove home integration / Remover integração da Home | Rust (paridade provada) |
+| PUT | `/api/home-integrations/{kind}` | Save home integration / Salvar integração da Home | Rust (paridade provada) |
+| POST | `/api/home-integrations/{kind}/test` | Test home integration / Testar integração da Home | Rust (paridade provada) |
 
 ## home layout / layout do Início
 

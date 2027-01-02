@@ -8,13 +8,18 @@
   import Stats from '../history/Stats.svelte';
   import TimeChart from '../history/TimeChart.svelte';
   import Loading from '../Loading.svelte';
+  import { locale, t } from '../../lib/i18n.js';
   export let app;
 
   let period = '24h';
   const metrics = periodic((wanted) => api(`/api/metrics/apps/${encodeURIComponent(app.id)}?period=${wanted}`));
   onDestroy(metrics.stop);
   $: metrics.load(period);
-  $: ({ data, loaded, error } = $metrics);
+  $: ({ data, loaded, error, errorDetail } = $metrics);
+  $: fmtBytes = (v) => formatBytes(v, $locale);
+  $: fmtPercent = (v) => percent(v, $locale);
+  $: fmtRate = (v) => rate(v, $locale);
+  $: statLabels = [$t('ap.charts.min'), $t('ap.charts.avg'), $t('ap.charts.peak')];
   $: s = data?.series ?? {};
   $: frame = data && { start: data.start, end: data.end, step: data.step };
   const color = 'var(--vl-blue)';
@@ -22,23 +27,23 @@
 
 <div class="charts">
   <div><RangeToggle bind:value={period} /></div>
-  {#if error}<p role="alert">{error}</p>{/if}
+  {#if error}<p role="alert">{$t('ap.charts.readError').replace('{error}', errorDetail || error)}</p>{/if}
   {#if data}
     <div class="list" class:stale={loaded !== period}>
-      <TimeChart title="Processador, em % do servidor" {...frame} format={percent} series={[{ name: 'Processador', color, ...s.cpu }]}>
-        {#if s.cpu}<Stats items={stats(s.cpu, percent)} />{/if}
+      <TimeChart title={$t('ap.charts.cpuTitle')} {...frame} format={fmtPercent} series={[{ name: $t('ap.charts.cpu'), color, ...s.cpu }]}>
+        {#if s.cpu}<Stats items={stats(s.cpu, fmtPercent, statLabels)} />{/if}
       </TimeChart>
-      <TimeChart title="Memória" {...frame} base={1024} format={formatBytes} series={[{ name: 'Memória', color, ...s.memory }]}>
-        {#if s.memory}<Stats items={stats(s.memory, formatBytes)} />{/if}
+      <TimeChart title={$t('ap.usage.memory')} {...frame} base={1024} format={fmtBytes} series={[{ name: $t('ap.usage.memory'), color, ...s.memory }]}>
+        {#if s.memory}<Stats items={stats(s.memory, fmtBytes, statLabels)} />{/if}
       </TimeChart>
-      <TimeChart title="Rede" {...frame} base={1024} band={false} format={rate}
-        note={s.cpu && !s.rx ? 'Este app usa a rede do servidor ou a de outro container, e o Docker não separa o tráfego dele.' : ''}
-        series={[{ name: 'Recebido', color, ...s.rx }, { name: 'Enviado', color: 'var(--vl-amber)', ...s.tx }]}>
-        {#if s.rx}<Stats items={[['Recebido', formatBytes(s.rx.total)], ['Enviado', formatBytes(s.tx.total)]]} />{/if}
+      <TimeChart title={$t('ap.usage.network')} {...frame} base={1024} band={false} format={fmtRate}
+        note={s.cpu && !s.rx ? $t('ap.charts.networkNote') : ''}
+        series={[{ name: $t('ap.charts.received'), color, ...s.rx }, { name: $t('ap.charts.sent'), color: 'var(--vl-amber)', ...s.tx }]}>
+        {#if s.rx}<Stats items={[[$t('ap.charts.received'), fmtBytes(s.rx.total)], [$t('ap.charts.sent'), fmtBytes(s.tx.total)]]} />{/if}
       </TimeChart>
     </div>
   {:else if !error}
-    <Loading text="Lendo as métricas…" />
+    <Loading text={$t('ap.charts.reading')} />
   {/if}
 </div>
 
