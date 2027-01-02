@@ -33,10 +33,26 @@ FIXTURE_PATH = RAIZ / "tests" / "fixtures" / "apps_compose_diff_versions_casos.j
 
 
 def carrega_fixture():
-    """Carrega o fixture gerado."""
+    """Carrega o fixture gerado e converte paths para portabilidade."""
     if not FIXTURE_PATH.exists():
         raise FileNotFoundError(f"Fixture não encontrado: {FIXTURE_PATH}. Rode: python tests/gerar_apps_compose_diff_versions.py")
-    return json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+    fixture_json = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+
+    # Se o repo for um caminho relativo dentro de fixtures, resolve-o como absoluto
+    repo_path = fixture_json.get("repo", "")
+    fixture_dir = FIXTURE_PATH.parent
+    repo_relative = fixture_dir / ".repo"
+
+    # Converte repo do fixture para absoluto se for relativo
+    if not Path(repo_path).is_absolute() or not Path(repo_path).exists():
+        repo_path = str(repo_relative)
+
+    fixture_json["repo"] = repo_path
+    # Atualiza todos os casos com o repo correto
+    for caso in fixture_json.get("casos", []):
+        caso["repo"] = repo_path
+
+    return fixture_json
 
 
 @unittest.skipIf(SKIP_PYTHON_TESTS, SKIP_PYTHON_TESTS)
