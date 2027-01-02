@@ -2,9 +2,9 @@
 import { formatWhen } from './versions.js';
 
 export const FREQUENCIES = [
-  { id: 'off', label: 'Sem agenda' },
-  { id: 'daily', label: 'Todo dia' },
-  { id: 'weekly', label: 'Todo domingo' },
+  { id: 'off', label: 'Sem agenda', labelKey: 'ap.backup.freqOff' },
+  { id: 'daily', label: 'Todo dia', labelKey: 'ap.backup.freqDaily' },
+  { id: 'weekly', label: 'Todo domingo', labelKey: 'ap.backup.freqWeekly' },
 ];
 
 const REASONS = {
@@ -13,23 +13,35 @@ const REASONS = {
   'antes de restaurar': 'Antes de restaurar',
   'antes de atualizar': 'Antes de atualizar',
 };
-export const reasonLabel = (snapshot) => REASONS[snapshot.tags?.motivo] ?? 'Backup';
+const REASON_KEYS = {
+  manual: 'ap.backup.reasonManual',
+  agendado: 'ap.backup.reasonScheduled',
+  'antes de restaurar': 'ap.backup.reasonBeforeRestore',
+  'antes de atualizar': 'ap.backup.reasonBeforeUpdate',
+};
+// `tr` é o $t da conta; sem ele, o texto segue em português (telas de outros lotes).
+export const reasonLabel = (snapshot, tr) => tr
+  ? tr(REASON_KEYS[snapshot.tags?.motivo] ?? 'ap.backup.reasonDefault')
+  : REASONS[snapshot.tags?.motivo] ?? 'Backup';
 
-export function formatSize(bytes) {
-  if (bytes == null) return 'tamanho não calculado';
+export function formatSize(bytes, tr, locale = 'pt-BR') {
+  if (bytes == null) return tr ? tr('ap.backup.sizeUnknown') : 'tamanho não calculado';
   for (const [unit, value] of [['TB', 1e12], ['GB', 1e9], ['MB', 1e6]]) {
-    if (bytes >= value) return `${(bytes / value).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${unit}`;
+    if (bytes >= value) return `${(bytes / value).toLocaleString(locale, { maximumFractionDigits: 1 })} ${unit}`;
   }
   return `${Math.max(bytes ? 1 : 0, Math.round(bytes / 1e3))} KB`;
 }
 
 // Situação do backup de um app em uma linha: { tone, label, detail }.
-export function backupState({ last, last_ok: lastOk }) {
-  if (!last) return { tone: 'amber', label: 'Nunca feito', detail: 'Os dados deste app não têm cópia.' };
-  const kept = lastOk ? ` Último bom: ${formatWhen(lastOk.at)}.` : ' Ainda não há um backup bom.';
-  if (last.state === 'failed') return { tone: 'red', label: 'Falhou', detail: `${formatWhen(last.at)}: ${last.message}.${kept}` };
-  if (last.state === 'warning') return { tone: 'amber', label: 'Com aviso', detail: `${formatWhen(last.at)}: ${last.message}.` };
-  return { tone: 'green', label: 'Feito', detail: `${formatWhen(last.at)}, ${formatSize(last.size)}` };
+export function backupState({ last, last_ok: lastOk }, tr, locale = 'pt-BR') {
+  const when = (iso) => formatWhen(iso, undefined, false, locale);
+  if (!last) return { tone: 'amber', label: tr ? tr('ap.backup.stateNever') : 'Nunca feito', detail: tr ? tr('ap.backup.stateNeverDetail') : 'Os dados deste app não têm cópia.' };
+  const kept = lastOk
+    ? ` ${tr ? tr('ap.backup.lastGood').replace('{when}', when(lastOk.at)) : `Último bom: ${when(lastOk.at)}.`}`
+    : ` ${tr ? tr('ap.backup.noGood') : 'Ainda não há um backup bom.'}`;
+  if (last.state === 'failed') return { tone: 'red', label: tr ? tr('ap.backup.stateFailed') : 'Falhou', detail: `${when(last.at)}: ${last.message}.${kept}` };
+  if (last.state === 'warning') return { tone: 'amber', label: tr ? tr('ap.backup.stateWarning') : 'Com aviso', detail: `${when(last.at)}: ${last.message}.` };
+  return { tone: 'green', label: tr ? tr('ap.backup.stateDone') : 'Feito', detail: `${when(last.at)}, ${formatSize(last.size, tr, locale)}` };
 }
 
 // Resumo de todos os apps, para o Início.

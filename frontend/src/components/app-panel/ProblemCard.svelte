@@ -2,9 +2,10 @@
   // Por que o app parou e o que fazer, pelo log do container. Só para administradores.
   import { api } from '../../lib/api.js';
   import Loading from '../Loading.svelte';
+  import { t } from '../../lib/i18n.js';
   export let name;
 
-  const WHERE = { formulario: 'Loja, aba Formulário', yaml: 'Loja, aba YAML', recriar: 'Botão Recriar', logs: 'Aba Logs' };
+  const WHERE = { formulario: 'ap.problem.whereForm', yaml: 'ap.problem.whereYaml', recriar: 'ap.problem.whereRecreate', logs: 'ap.problem.whereLogs' };
   let state = null;
   let error = '';
 
@@ -20,19 +21,19 @@
 </script>
 
 {#if error}
-  <p class="muted" role="status">Não foi possível ler o motivo: {error}</p>
+  <p class="muted" role="status">{$t('ap.problem.readError').replace('{error}', error)}</p>
 {:else if !state}
-  <Loading text="Lendo o log…" />
+  <Loading text={$t('ap.logs.reading')} />
 {:else if state.problemas.length}
-  <section class="problemas" aria-label="Por que o app parou">
-    <h3>Por que parou</h3>
+  <section class="problemas" aria-label={$t('ap.problem.aria')}>
+    <h3>{$t('ap.problem.title')}</h3>
     {#each state.problemas as p (p.id)}
       <article>
         <strong>{p.titulo}</strong>
         <p>{p.explicacao}</p>
         <ol>
           {#each p.passos as passo}
-            <li><span class="onde">{WHERE[passo.onde] ?? passo.onde}:</span> {passo.texto}</li>
+            <li><span class="onde">{WHERE[passo.onde] ? $t(WHERE[passo.onde]) : passo.onde}:</span> {passo.texto}</li>
           {/each}
         </ol>
       </article>

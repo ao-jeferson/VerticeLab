@@ -15,16 +15,16 @@ import UpdateTab from './UpdateTab.svelte';
 import DiagnosisTab from './DiagnosisTab.svelte';
 
 export const TABS = [
-  { id: 'geral', label: 'Geral', component: OverviewTab, show: () => true },
-  { id: 'diagnostico', label: 'Diagnóstico', component: DiagnosisTab, show: (app) => app.containers.length > 0 && !app.platform },
-  { id: 'graficos', label: 'Gráficos', component: ChartsTab },
-  { id: 'logs', label: 'Logs', component: LogsTab, admin: true },
-  { id: 'acesso', label: 'Acesso', component: AccessTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform && app.links.some((c) => /^https:\/\/[^:/]+(\/|$)/.test(c.url)) },
-  { id: 'backup', label: 'Backup', component: BackupTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
-  { id: 'atualizar', label: 'Atualização', component: UpdateTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
-  { id: 'configuracao', label: 'Configuração', component: ConfigTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
-  { id: 'yaml', label: 'YAML', component: ComposeTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
-  { id: 'terminal', label: 'Terminal', component: TerminalTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
+  { id: 'geral', labelKey: 'ap.tab.overview', component: OverviewTab, show: () => true },
+  { id: 'diagnostico', labelKey: 'ap.tab.diagnosis', component: DiagnosisTab, show: (app) => app.containers.length > 0 && !app.platform },
+  { id: 'graficos', labelKey: 'ap.tab.charts', component: ChartsTab },
+  { id: 'logs', labelKey: 'ap.tab.logs', component: LogsTab, admin: true },
+  { id: 'acesso', labelKey: 'ap.tab.access', component: AccessTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform && app.links.some((c) => /^https:\/\/[^:/]+(\/|$)/.test(c.url)) },
+  { id: 'backup', labelKey: 'ap.tab.backup', component: BackupTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
+  { id: 'atualizar', labelKey: 'ap.tab.update', component: UpdateTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
+  { id: 'configuracao', labelKey: 'ap.tab.config', component: ConfigTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
+  { id: 'yaml', labelKey: 'ap.tab.yaml', component: ComposeTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
+  { id: 'terminal', labelKey: 'ap.tab.terminal', component: TerminalTab, admin: true, show: (app) => app.containers.length > 0 && !app.platform },
 ];
 
 const hasContainer = (app) => app.containers.length > 0;
