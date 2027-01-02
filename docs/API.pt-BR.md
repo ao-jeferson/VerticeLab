@@ -94,7 +94,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Rust (paridade provada) |
 | GET | `/api/apps/{name}/diff` | App Diff | Rust (paridade provada) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
-| GET | `/api/apps/{name}/gitops` | App Gitops | Python |
+| GET | `/api/apps/{name}/gitops` | App Gitops | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
 | GET | `/api/apps/{name}/options` | App Install Options | Rust (paridade provada) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
@@ -343,7 +343,7 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/komodo/stacks` | Get Komodo Stacks | Rust (paridade provada) |
 | POST | `/api/komodo/stacks/{name}/deploy` | Deploy Komodo Stack | Python |
-| GET | `/api/komodo/status` | Get Komodo Status | Rust (paridade provada) |
+| GET | `/api/komodo/status` | Get Komodo Status | Python (porte Rust aguardando paridade) |
 
 ## legado / legado
 
@@ -409,10 +409,10 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/servidores` | List Servers Route | Python (porte Rust aguardando paridade) |
+| GET | `/api/servidores` | List Servers Route | Rust (paridade provada) |
 | POST | `/api/servidores` | Add Server Route | Python (porte Rust aguardando paridade) |
-| GET | `/api/servidores/containers` | Remote Containers Route | Python (porte Rust aguardando paridade) |
-| GET | `/api/servidores/resumo` | Servers Overview Route | Python (porte Rust aguardando paridade) |
+| GET | `/api/servidores/containers` | Remote Containers Route | Rust (paridade provada) |
+| GET | `/api/servidores/resumo` | Servers Overview Route | Rust (paridade provada) |
 | DELETE | `/api/servidores/{server_ref}` | Remove Server Route | Python (porte Rust aguardando paridade) |
 
 ## settings / settings

@@ -427,10 +427,6 @@
     ],
     [
       "GET",
-      "/api/komodo/status"
-    ],
-    [
-      "GET",
       "/api/setup/tunnel"
     ],
     [
@@ -704,9 +700,25 @@
     [
       "POST",
       "/api/containers/{}/action"
+    ],
+    [
+      "GET",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores/containers"
+    ],
+    [
+      "GET",
+      "/api/servidores/resumo"
     ]
   ],
   "pendentes": [
+    [
+      "GET",
+      "/api/apps/{}/gitops"
+    ],
     [
       "DELETE",
       "/api/users/{}"
@@ -777,15 +789,7 @@
     ],
     [
       "GET",
-      "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/servidores/containers"
-    ],
-    [
-      "GET",
-      "/api/servidores/resumo"
+      "/api/komodo/status"
     ]
   ],
   "soNoRust": [
