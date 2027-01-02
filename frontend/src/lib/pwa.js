@@ -3,6 +3,7 @@
 // pwa.test.js; o resto só roda no navegador.
 
 export const INSTALL_DISMISSED_KEY = 'verticelab:pwa-instalar-dispensado';
+export const UPDATE_DISMISSED_KEY = 'verticelab:pwa-atualizacao-dispensada';
 
 // Atalhos do manifest chegam como /?tela=apps ou /?tela=operacao.
 // Apps é a rota 'apps' no celular e no computador ([C13]).
@@ -40,6 +41,36 @@ export function dismissInstall(storage = globalThis.localStorage) {
   }
 }
 
+// Banner de nova versão: dispensar lembra a versão (re-auditoria v4.23,
+// regra 2). A mesma versão não volta em reload nenhum; só uma mais nova avisa.
+export function compareVersions(a, b) {
+  const parts = (v) => String(v ?? '').replace(/^v/i, '').split(/[^0-9]+/).filter(Boolean).map(Number);
+  const [pa, pb] = [parts(a), parts(b)];
+  if (!pa.length || !pb.length) return String(a ?? '') === String(b ?? '') ? 0 : 1;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0) ? 1 : -1;
+  }
+  return 0;
+}
+
+export function dismissedUpdateVersion(storage = globalThis.localStorage) {
+  try { return storage?.getItem(UPDATE_DISMISSED_KEY) || ''; } catch { return ''; }
+}
+
+export function dismissUpdate(version, storage = globalThis.localStorage) {
+  if (!version) return;
+  try { storage?.setItem(UPDATE_DISMISSED_KEY, String(version)); } catch { /* vale só nesta sessão */ }
+}
+
+export function shouldShowUpdate(version, dismissed = dismissedUpdateVersion()) {
+  if (!version) return true; // sem identidade da versão, avisar é melhor que esconder para sempre
+  if (!dismissed || version === dismissed) return !dismissed;
+  // Versão semântica: só mais nova que a dispensada avisa. Hash de build
+  // (o VERSION do service worker) não tem ordem: diferente é build nova.
+  const semver = (v) => /^v?\d+\.\d+/.test(String(v));
+  return !(semver(version) && semver(dismissed)) || compareVersions(version, dismissed) > 0;
+}
+
 // Registra o SW sempre (não só com push): é o que torna o painel instalável
 // e abre o shell offline. Nova versão não troca sozinha: avisa e espera o
 // toque em Atualizar, para não recarregar no meio de um formulário.
@@ -59,7 +90,22 @@ export function registerPwa({ onUpdate } = {}) {
       const announce = (worker) => {
         if (!worker || !navigator.serviceWorker.controller) return;
         waiting = worker;
-        onUpdate?.(() => waiting?.postMessage({ type: 'SKIP_WAITING' }));
+        const apply = () => waiting?.postMessage({ type: 'SKIP_WAITING' });
+        // A versão mora no SW novo: pergunta antes de avisar, para o banner
+        // dispensado daquela versão nem aparecer. Sem resposta, avisa sem versão.
+        let answered = false;
+        try {
+          const channel = new MessageChannel();
+          channel.port1.onmessage = (event) => {
+            if (answered) return;
+            answered = true;
+            onUpdate?.(apply, event.data?.version || '');
+          };
+          worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+          setTimeout(() => { if (!answered) { answered = true; onUpdate?.(apply, ''); } }, 800);
+        } catch {
+          onUpdate?.(apply, '');
+        }
       };
       announce(registration.waiting);
       registration.addEventListener('updatefound', () => {

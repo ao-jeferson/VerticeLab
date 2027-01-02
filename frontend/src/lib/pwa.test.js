@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { initialRoute, isStandalone, shouldShowInstall, installDismissed, dismissInstall } from './pwa.js';
+import { compareVersions, dismissUpdate, dismissedUpdateVersion, initialRoute, isStandalone, shouldShowInstall, shouldShowUpdate, installDismissed, dismissInstall } from './pwa.js';
 
 test('atalho do manifest abre a tela pedida', () => {
   assert.equal(initialRoute('?tela=apps', true), 'apps');
@@ -50,4 +50,19 @@ test('service worker não cacheia a API e preserva o push', () => {
   assert.match(sw, /offline: true/);
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /SKIP_WAITING/);
+});
+
+test('banner de nova versão dispensado não volta na mesma versão', () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  assert.equal(shouldShowUpdate('4.24.0', dismissedUpdateVersion(storage)), true);
+  dismissUpdate('4.24.0', storage);
+  assert.equal(dismissedUpdateVersion(storage), '4.24.0');
+  assert.equal(shouldShowUpdate('4.24.0', dismissedUpdateVersion(storage)), false);
+  assert.equal(shouldShowUpdate('4.23.0', dismissedUpdateVersion(storage)), false);
+  assert.equal(shouldShowUpdate('4.25.0', dismissedUpdateVersion(storage)), true);
+  // Hash de build diferente é build nova, mesmo sem ordem entre hashes.
+  assert.equal(shouldShowUpdate('abc123def456', 'abc123def456'), false);
+  assert.equal(shouldShowUpdate('000000000001', 'abc123def456'), true);
+  assert.equal(compareVersions('v4.24.0', '4.23.9'), 1);
 });

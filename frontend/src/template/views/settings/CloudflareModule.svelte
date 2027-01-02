@@ -8,7 +8,7 @@
   export let onError = () => {};
   export let onInfo = () => {};
 
-  let status = null, busy = false;
+  let status = null, busy = false, replacing = false;
   const load = async () => { status = await api('/api/cloudflare').catch(() => null); };
   onMount(load);
 
@@ -24,10 +24,15 @@
   <div class="panel vl-glass">
     <h3><Cloud size={16} /> {$t('cf.addresses')}</h3>
     <p class="muted">{$t('cf.addressesHelp')}</p>
-    {#if status.token}
-      <div class="row"><span class="vl-badge vl-badge-green">{$t('cf.tokenSaved')}</span>
+    {#if status.token && !replacing}
+      <div class="row"><span class="vl-badge vl-badge-green">{$t('secret.configured')}</span>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={busy} on:click={() => (replacing = true)}>{$t('secret.replace')}</button>
         <button class="vl-btn vl-btn-sm" type="button" disabled={busy} on:click={forget}>{$t('cf.deleteToken')}</button></div>
-    {:else}<CloudflareToken permissions={status.permissions} onSaved={() => { onInfo($t('cf.tokenSavedMsg')); load(); }} />{/if}
+    {:else}
+      {#if !status.token}<p class="muted">{$t('secret.notConfigured')}</p>{/if}
+      <CloudflareToken permissions={status.permissions} onSaved={() => { replacing = false; onInfo($t('cf.tokenSavedMsg')); load(); }} />
+      {#if replacing}<div class="row"><button class="vl-btn vl-btn-sm" type="button" on:click={() => (replacing = false)}>{$t('common.cancel')}</button></div>{/if}
+    {/if}
   </div>
 {/if}
 

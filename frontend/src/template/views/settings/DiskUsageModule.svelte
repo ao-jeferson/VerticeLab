@@ -3,34 +3,45 @@
   import { locale, t } from '../../../lib/i18n.js';
   import { ChartPie } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
-  import { system } from '../../../lib/live.js';
+  import { installedApps, system } from '../../../lib/live.js';
   import Loading from '../../../components/Loading.svelte';
   import Collapsible from '../../../components/Collapsible.svelte';
   import { countBadge } from '../../../lib/collapse.js';
 
-  let scan = null, error = '', timer;
+  let scan = null, error = '', timer, following = true, controller = null;
 
   const size = (bytes) => bytes == null ? $t('cfg.disk.cantSum')
     : bytes >= 1e12 ? `${(bytes / 1e12).toLocaleString($locale, { maximumFractionDigits: 2 })} TB`
     : bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString($locale, { maximumFractionDigits: 1 })} GB`
     : `${Math.round(bytes / 1e6)} MB`;
-  const label = (name) => name === 'verticelab' ? 'VerticeLab' : name;
+  $: humanNames = new Map(($installedApps.data ?? []).flatMap((a) => [[a.key, a.name], [a.id, a.name]]).filter(([k, v]) => k && v));
+  const label = (name) => name === 'verticelab' ? 'VerticeLab' : humanNames.get(name) ?? name;
 
   function follow() {
     clearTimeout(timer);
-    if (scan?.running) timer = setTimeout(load, 3000);
+    if (following && scan?.running) timer = setTimeout(load, 3000);
   }
 
   async function load() {
-    try { scan = await api('/api/host/disk-usage'); error = ''; }
-    catch { error = $t('cfg.disk.readError'); }
+    controller?.abort();
+    controller = new AbortController();
+    try { scan = await api('/api/host/disk-usage', { signal: controller.signal, timeoutMs: 20000 }); error = ''; }
+    catch (e) { if (e?.name !== 'AbortError') error = $t('cfg.disk.readError'); }
     follow();
   }
 
   async function start() {
-    try { scan = await apiPost('/api/host/disk-usage', {}); error = ''; }
+    following = true;
+    try { scan = await apiPost('/api/host/disk-usage', {}, 'POST', { timeoutMs: 20000 }); error = ''; }
     catch (e) { error = e.message; }
     follow();
+  }
+
+  // A varredura roda no servidor; parar de acompanhar só solta esta tela.
+  function stopFollowing() {
+    following = false;
+    clearTimeout(timer);
+    controller?.abort();
   }
 
   // Arquivos maiores de cada pasta, por caminho: { loading } | { files } | { error }.
@@ -40,7 +51,7 @@
     if (top[path]) { const { [path]: _, ...rest } = top; top = rest; return; }
     top = { ...top, [path]: { loading: true } };
     try {
-      const r = await api(`/api/host/disk-usage/files?path=${encodeURIComponent(path)}`);
+      const r = await api(`/api/host/disk-usage/files?path=${encodeURIComponent(path)}`, { timeoutMs: 30000 });
       top = { ...top, [path]: { files: r.files } };
     } catch (e) {
       top = { ...top, [path]: { error: e.message } };
@@ -48,7 +59,7 @@
   }
 
   onMount(load);
-  onDestroy(() => clearTimeout(timer));
+  onDestroy(() => { clearTimeout(timer); controller?.abort(); });
 
   // Um volume que abrange mais de um disco aparece em cada um deles: mostra uma vez só, pelo caminho.
   $: partitions = [...new Map(($system.data?.disks ?? [])
@@ -99,7 +110,10 @@
   {#if error || scan?.error}<p class="msg-error" role="alert">{error || scan.error}</p>{/if}
   <div class="row">
     <button class="vl-btn" disabled={!scan || scan.running} on:click={start}>{$t(scan?.finished_at ? 'cfg.disk.sumAgain' : 'cfg.disk.sumByApp')}</button>
-    {#if scan?.running}<Loading inline text={$t('cfg.disk.summing').replace('{done}', Math.min(scan.done + 1, scan.total)).replace('{total}', scan.total)} />
+    {#if scan?.running && following}<Loading inline text={$t('cfg.disk.summing').replace('{done}', Math.min(scan.done + 1, scan.total)).replace('{total}', scan.total)} />
+      <button class="vl-btn vl-btn-sm" type="button" on:click={stopFollowing}>{$t('cfg.disk.stopFollowing')}</button>
+    {:else if scan?.running}<span class="muted">{$t('cfg.disk.stillRunning')}</span>
+      <button class="vl-btn vl-btn-sm" type="button" on:click={() => { following = true; load(); }}>{$t('cfg.disk.followAgain')}</button>
     {:else if scan?.finished_at}<span class="muted">{$t('cfg.disk.sumFrom').replace('{when}', new Date(scan.finished_at * 1000).toLocaleString($locale, { dateStyle: 'short', timeStyle: 'short' }))}</span>{/if}
   </div>
 </div>

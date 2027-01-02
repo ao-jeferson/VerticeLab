@@ -11,6 +11,7 @@
   } from 'lucide-svelte';
   import { contextMenuItems } from '../lib/context-menu.js';
   import { copyText } from '../lib/clipboard.js';
+  import { showToast } from '../lib/toast.js';
   import { t } from '../lib/i18n.js';
   import { activeRoute, searchOpen, settingsSection } from '../template/store.js';
 
@@ -102,14 +103,20 @@
     }
   }
 
+  async function copyWithToast(text, link = false) {
+    const ok = await copyText(text);
+    showToast($t(ok ? (link ? 'toast.linkCopied' : 'toast.copied') : 'toast.copyFailed'), ok ? 'ok' : 'error');
+    return ok;
+  }
+
   async function choose(id) {
     const m = menu;
     close();
     if (!m) return;
     const target = m.target;
-    if (id === 'copy') await copyText(m.selectionText);
+    if (id === 'copy') await copyWithToast(m.selectionText);
     else if (id === 'cut') {
-      await copyText(m.selectionText);
+      await copyWithToast(m.selectionText);
       target?.focus();
       if (target && 'setRangeText' in target) {
         target.setRangeText('', target.selectionStart, target.selectionEnd, 'end');
@@ -122,8 +129,8 @@
       else if (target) window.getSelection()?.selectAllChildren(target);
     } else if (id === 'openLink') window.location.assign(m.href);
     else if (id === 'openLinkTab' || id === 'openImage') window.open(id === 'openImage' ? m.src : m.href, '_blank', 'noopener');
-    else if (id === 'copyLink') await copyText(m.href);
-    else if (id === 'copyImageAddress') await copyText(m.src);
+    else if (id === 'copyLink') await copyWithToast(m.href, true);
+    else if (id === 'copyImageAddress') await copyWithToast(m.src, true);
     else if (id === 'saveImage') {
       const a = document.createElement('a');
       a.href = m.src;
@@ -133,7 +140,7 @@
     } else if (id === 'back') window.history.back();
     else if (id === 'forward') window.history.forward();
     else if (id === 'reload') window.location.reload();
-    else if (id === 'copyPageAddress') await copyText(window.location.href);
+    else if (id === 'copyPageAddress') await copyWithToast(window.location.href, true);
     else if (id === 'search') searchOpen.set(true);
     else if (id === 'appearance') { settingsSection.set('aparencia'); activeRoute.set('configuracoes'); }
   }

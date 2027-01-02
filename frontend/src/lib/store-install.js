@@ -1,4 +1,5 @@
 // Regras da instalação pela Loja, sem tela: formulário inicial, corpo enviado à API e leitura da resposta.
+import { plain } from './search.js';
 const DEFAULT_ENV = [['TZ', 'America/Sao_Paulo'], ['PUID', '1000'], ['PGID', '1000']];
 
 // Mesma lista de app/app_options.py; um teste compara as duas.
@@ -184,5 +185,7 @@ export function publishTone(result) {
 }
 
 export function catalogQuery({ q = '', category = '', page = 1, sort = '', size = 20 }) {
-  return '/api/catalog?' + new URLSearchParams({ q, category, page: String(page), per_page: String(size), ...(sort && { sort }) });
+  // Sem acento e sem caixa: digitar "música" acha o app de música (o servidor
+  // compara texto cru, então a normalização acontece aqui, na ida).
+  return '/api/catalog?' + new URLSearchParams({ q: plain(q).trim(), category, page: String(page), per_page: String(size), ...(sort && { sort }) });
 }

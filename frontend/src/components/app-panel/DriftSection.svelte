@@ -61,7 +61,7 @@
     <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={ajustar}>{busy === 'ajustar' ? $t('ap.drift.adjusting') : $t('ap.drift.adjust')}</button>
     <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={salvar}>{busy === 'salvar' ? $t('ap.drift.saving') : $t('ap.drift.saveAttention')}</button>
     <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={rollback}>{busy === 'rollback' ? $t('ap.drift.rollingBack') : $t('ap.drift.rollback')}</button>
-    <RemoveApp name={app.id} unsaved={warning?.folders} onRemoved={(r) => { message = r.message; apps.refresh(); containers.refresh(); }} verb={$t('ap.drift.deleteVerb')} />
+    <RemoveApp name={app.id} unsaved={warning?.folders} onRemoved={(r) => { message = r.message; apps.refresh(); containers.refresh(); }} verb="delete" />
   </div>
   <p class="hint">{$t('ap.drift.hint')}</p>
   {#if error}<p class="err" role="alert">{error}</p>{/if}
