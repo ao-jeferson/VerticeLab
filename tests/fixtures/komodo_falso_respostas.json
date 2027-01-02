@@ -1,4 +1,5 @@
 {
+  "GetVersion": "1.19.5",
   "ListServers": [
     {"id": "s1", "name": "Casa", "info": {"address": "https://verticelab-komodo-periphery:8120", "state": "Ok"}},
     {"id": "s2", "name": "Remoto", "info": {"address": "https://10.0.0.5:8120", "state": "NotOk"}}

@@ -145,9 +145,12 @@ OBSERVADAS = [
     "/api/apps/meuapp/route",
     "/api/apps/naoexiste-paridade/protection",
     "/api/apps/nome%20invalido/route",
+    # Conferências: no CI o Python deu 502 (auxiliar) e o Rust 200; sem paridade
+    # provada a rota segue pendente e só observada. [LeiturasFinal]
+    "/api/host/conferencias",
     # Servidores do Komodo: pendentes, só relata. No CI o Python responde 503
     # (sem chave gravada no infra/.env) e o Rust 200 (credenciais do ambiente):
-    # sem paridade provada, nenhuma das 5 rotas é liberada.
+    # sem paridade provada, nenhuma das 3 rotas é liberada.
     "/api/servidores",
     "/api/servidores/containers",
     "/api/servidores/resumo",

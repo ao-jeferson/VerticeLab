@@ -423,10 +423,6 @@
     ],
     [
       "GET",
-      "/api/komodo/status"
-    ],
-    [
-      "GET",
       "/api/setup/tunnel"
     ],
     [
@@ -700,6 +696,18 @@
     [
       "POST",
       "/api/containers/{}/action"
+    ],
+    [
+      "GET",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores/containers"
+    ],
+    [
+      "GET",
+      "/api/servidores/resumo"
     ]
   ],
   "pendentes": [
@@ -773,19 +781,11 @@
     ],
     [
       "GET",
-      "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/servidores/containers"
-    ],
-    [
-      "GET",
-      "/api/servidores/resumo"
-    ],
-    [
-      "GET",
       "/api/host/conferencias"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
     ]
   ],
   "soNoRust": [
