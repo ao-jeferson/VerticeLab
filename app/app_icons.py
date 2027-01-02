@@ -2,6 +2,7 @@
 
 O nome da imagem sozinho erra muito: adguard/adguardhome é adguard-home, jgraph/drawio é draw-io.
 """
+from __future__ import annotations
 # Imagens de apoio cujo nome não é o do catálogo.
 ALIASES = {"postgres": "postgresql", "mongo": "mongodb", "cloudflared": "cloudflare"}
 

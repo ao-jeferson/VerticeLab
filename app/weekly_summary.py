@@ -4,6 +4,7 @@ Sai uma vez por semana, na primeira verificação de segunda-feira a partir das 
 pelo mesmo caminho dos alertas, então quem já recebe avisos recebe o resumo sem configurar nada.
 """
 
+from __future__ import annotations
 import json
 from datetime import datetime, timedelta
 from pathlib import Path

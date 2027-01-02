@@ -6,6 +6,7 @@ O estado (ligado, indisponível, sem resposta, recusada) fica em memória. A che
 refaz o teste de cada conexão; quando ela cai, a próxima tentativa espera mais a cada falha.
 """
 
+from __future__ import annotations
 import json
 import logging
 import os

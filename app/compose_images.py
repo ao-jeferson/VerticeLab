@@ -1,5 +1,6 @@
 """Lê e troca a imagem de cada serviço no docker-compose.yml, sem mexer no resto do texto."""
 
+from __future__ import annotations
 import yaml
 
 

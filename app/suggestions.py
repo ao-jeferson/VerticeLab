@@ -1,4 +1,5 @@
 """Sugestões da Loja: sorteio sobre o catálogo que já está em memória, sem rede nem disco."""
+from __future__ import annotations
 import random
 
 

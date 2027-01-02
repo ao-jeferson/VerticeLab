@@ -3,6 +3,7 @@
 O servidor lê a página (config e batimentos) e guarda por 60 segundos.
 """
 
+from __future__ import annotations
 import time
 from urllib.parse import urlsplit
 

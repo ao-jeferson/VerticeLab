@@ -4,6 +4,7 @@ Só a lista de modelos é consultada (GET). Ela não gasta tokens e serve de tes
 O resultado é um estado, nunca uma exceção, e nenhuma mensagem traz a chave.
 """
 
+from __future__ import annotations
 from urllib.parse import urlsplit
 
 import httpx

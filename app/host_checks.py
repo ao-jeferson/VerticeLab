@@ -1,5 +1,6 @@
 """Conferências de metadados do host e do painel. Só leitura: nada aqui troca permissão ou dono."""
 
+from __future__ import annotations
 import os
 from pathlib import Path
 

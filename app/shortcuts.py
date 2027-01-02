@@ -1,5 +1,6 @@
 """Atalhos do Início para endereços fora deste servidor. Valem para todos os usuários do painel."""
 
+from __future__ import annotations
 import json
 import os
 import threading

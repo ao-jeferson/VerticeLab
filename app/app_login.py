@@ -5,6 +5,7 @@ Com `login_mode` "panel", a senha vai ao Komodo como variável secreta (igual à
 nunca ao compose nem ao Git. Apps fora da lista usam o login próprio, e a tela deve dizer isso.
 """
 
+from __future__ import annotations
 import app_options
 
 # app_id -> variáveis do app que recebem a senha do VerticeLab.

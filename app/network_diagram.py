@@ -6,6 +6,7 @@ fica na internet, o roteador no modem, o computador no roteador. Quem não apont
 ninguém fica no topo.
 """
 
+from __future__ import annotations
 import ipaddress
 import json
 import re

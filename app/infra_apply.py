@@ -4,6 +4,7 @@ O infra/.env é a fonte única lida pelo Compose. O Postgres guarda o que o assi
 coletou; ao concluir, os valores vão para o .env e o painel é recriado para lê-los.
 """
 
+from __future__ import annotations
 import base64
 import binascii
 import json

@@ -1,4 +1,5 @@
 """Rotas para criar endereços na Cloudflare. As regras ficam em cloudflare.py. Só administradores."""
+from __future__ import annotations
 import re
 from typing import Callable
 

@@ -8,6 +8,7 @@ Uma operação por vez. Antes de parar qualquer container, a lista do que parou 
 disco: se o painel cair no meio, ele religa os apps e desfaz a restauração ao voltar.
 """
 
+from __future__ import annotations
 import json
 import os
 import secrets

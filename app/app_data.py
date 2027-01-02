@@ -1,4 +1,5 @@
 """Onde cada app guarda dados, e como isso vira pasta em /srv/stacks/<app> (docs/CRITERIOS.md)."""
+from __future__ import annotations
 import re
 from pathlib import PurePosixPath
 

@@ -3,6 +3,7 @@
 Só leitura e sem login: imagem privada aparece como não verificada.
 """
 
+from __future__ import annotations
 import hashlib
 import re
 from urllib.parse import urljoin

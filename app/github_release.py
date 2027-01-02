@@ -4,6 +4,7 @@ O token é opcional e fica no módulo de Chaves e credenciais (`github_widget_to
 públicos funcionam com o limite anônimo do GitHub. O servidor guarda por 15 minutos; o navegador nunca fala com o GitHub.
 """
 
+from __future__ import annotations
 import re
 import time
 

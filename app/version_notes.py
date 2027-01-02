@@ -3,6 +3,7 @@
 O commit guarda, na descrição, quem publicou, o que estava instalado e o que entra. O digest fica registrado
 porque uma tag como latest aponta para outra imagem com o tempo.
 """
+from __future__ import annotations
 import yaml
 
 import app_options

@@ -4,6 +4,7 @@ O servidor consulta e guarda por 15 minutos: o navegador nunca fala com o servi�
 Uso gratuito só não comercial; os dados são CC BY 4.0 e a tela precisa citar a fonte.
 """
 
+from __future__ import annotations
 import time
 
 import httpx
