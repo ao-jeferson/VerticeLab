@@ -6,8 +6,10 @@ services:
       VERTICELAB_HOST_INFRA: /ci-infra
     volumes:
       - ./ci-infra:/ci-infra:ro
+      - ${VERTICELAB_CI_APPS}:/ci-git-repo:ro
   verticelab-rust:
     environment:
       VERTICELAB_HOST_INFRA: /ci-infra
     volumes:
       - ./ci-infra:/ci-infra:ro
+      - ${VERTICELAB_CI_APPS}:/ci-git-repo:ro

@@ -50,7 +50,7 @@ jobs:
           git clone -q --bare "$d" "$d.git"
           echo "VERTICELAB_CI_APPS=$d.git" >> "$GITHUB_ENV"
           echo "VERTICELAB_CI_CLONE=$d" >> "$GITHUB_ENV"
-          echo "GIT_REPO_URL=file://$d.git" >> "$GITHUB_ENV"
+          echo "GIT_REPO_URL=/ci-git-repo" >> "$GITHUB_ENV"
       - name: Compose sem profile já inclui o backend Rust
         run: |
           # O perfil Rust é o padrão: um `up` sem --profile precisa listar verticelab-rust e o Python.
