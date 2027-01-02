@@ -644,6 +644,10 @@
   ],
   "pendentes": [
     [
+      "POST",
+      "/api/containers/{}/action"
+    ],
+    [
       "DELETE",
       "/api/servidores/{}"
     ],
@@ -662,10 +666,6 @@
     [
       "GET",
       "/api/cloudflare"
-    ],
-    [
-      "POST",
-      "/api/containers/{}/action"
     ],
     [
       "POST",

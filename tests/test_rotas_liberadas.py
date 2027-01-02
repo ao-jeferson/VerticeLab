@@ -110,6 +110,17 @@ class RotasLiberadasTest(unittest.TestCase):
     def test_publicar_e_acao_de_container_nao_entram_sem_prova(self):
         self.assertEqual(self.liberadas & PROIBIDAS_SEM_PROVA, set())
 
+    def test_sem_duplicatas_dentro_da_mesma_lista(self):
+        dados = json.loads(LISTA.read_text(encoding="utf-8"))
+        for lista_nome in ["liberadas", "pendentes", "soNoRust", "sonda"]:
+            rotas = dados[lista_nome]
+            rotas_str = [json.dumps(r) for r in rotas]
+            duplicadas = [r for r in rotas_str if rotas_str.count(r) > 1]
+            self.assertEqual(
+                sorted(set(duplicadas)), [],
+                f"{lista_nome}: há duplicatas dentro da mesma lista"
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

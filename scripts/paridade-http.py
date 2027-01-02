@@ -143,6 +143,10 @@ OBSERVADAS = [
     "/api/alerts/history?limit=5",
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
+    # [Leituras3] Sugestões do catálogo: apps aleatórios com descrição, sem instalados.
+    "/api/catalog/suggestions",
+    "/api/catalog/suggestions?count=3",
+    "/api/catalog/suggestions?count=24",
     "/api/history",
     # [Host2] As 15 escritas da família host (hostname, timezone, updates,
     # power, limpeza, etc.) não entram aqui: OBSERVADAS compara com GET e
@@ -161,6 +165,13 @@ WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
 
 # [R10] Detalhe do app de teste, ocioso: a rota segue em pendentes, então só observa a paridade.
 OBSERVADAS += ["/api/app-backups/apps/vl-teste"]
+# [Leituras3] Rotas restantes: acesso, redes, download e wellknown (sem servico real, só fixtures).
+OBSERVADAS += [
+    "/.well-known/verticelab",
+    "/api/app-backups/apps/vl-teste/sizes",
+    "/api/files/download?path=/srv/stacks/paridade-teste/app/.env",
+    "/api/host/networks",
+]
 # [R7] Leitura de Chaves e credenciais (só GET): administrador, sem valor na resposta.
 R7_ROTAS = [
     "/api/credentials",
@@ -1589,6 +1600,39 @@ def confere_host_union_unmount(python, rust, senha):
     return not diffs, "; ".join(diffs)
 
 
+def confere_containers_action(python, rust):
+    """POST /api/containers/{}/action: start/stop/restart com validações."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Ação inválida: 400 nos dois
+    st_py, txt_py = python.pede("/api/containers/verticelab-ui/action?action=dan%C3%A7ar", "POST")
+    st_rs, txt_rs = rust.pede("/api/containers/verticelab-ui/action?action=dan%C3%A7ar", "POST", None, cab)
+    if st_py != st_rs or st_py != 400:
+        diffs.append(f"ação inválida: {st_py} no Python, {st_rs} no Rust (esperado 400)")
+
+    # Container protegido não pode ser parado: 409 nos dois
+    st_py, txt_py = python.pede("/api/containers/verticelab-ui/action?action=stop", "POST")
+    st_rs, txt_rs = rust.pede("/api/containers/verticelab-ui/action?action=stop", "POST", None, cab)
+    if st_py != st_rs or st_py != 409:
+        diffs.append(f"container protegido stop: {st_py} no Python, {st_rs} no Rust (esperado 409)")
+
+    # Nome inválido: 400 nos dois
+    st_py, txt_py = python.pede("/api/containers/nome%20invalido/action?action=start", "POST")
+    st_rs, txt_rs = rust.pede("/api/containers/nome%20invalido/action?action=start", "POST", None, cab)
+    if st_py != st_rs or st_py != 400:
+        diffs.append(f"nome inválido: {st_py} no Python, {st_rs} no Rust (esperado 400)")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/containers/verticelab-ui/action?action=start", "POST")
+    s_rs, _ = anon_rs.pede("/api/containers/verticelab-ui/action?action=start", "POST", None, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
 def confere_silencio(python, rust):
     """[R5] PUT /api/alerts/mute pelos dois lados, pelo estado final e pela resposta.
 
@@ -2119,6 +2163,10 @@ def main():
     falhou = falhou or not igual
     igual, detalhe = confere_host_union_unmount(python, rust, senha)
     print(f"{'ok  ' if igual else 'FALHA'} POST /api/host/union/unmount (desmontar com password)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_containers_action(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/containers/{{}}/action (validações)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.

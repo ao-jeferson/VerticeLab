@@ -328,6 +328,31 @@ impl Catalog {
         }).collect()
     }
 
+    /// Sugestões: apps aleatórios com descrição, sem os instalados (pick_suggestions do Python).
+    pub fn suggestions(&self, installed_names: &[String], count: usize) -> Vec<Value> {
+        use rand::seq::SliceRandom;
+        let mut pool: Vec<&Map<String, Value>> = self.apps.iter()
+            .filter(|a| {
+                let tem_desc = texto_do(a, "description").len() > 0;
+                let sugestivel = a.get("suggest").map(|s| s.as_bool().unwrap_or(true)).unwrap_or(true);
+                let nao_instalado = !installed_names.iter().any(|n| n.to_lowercase().contains(&id_de(a).to_lowercase()));
+                tem_desc && sugestivel && nao_instalado
+            })
+            .collect();
+
+        let mut rng = rand::thread_rng();
+        pool.shuffle(&mut rng);
+
+        pool.into_iter()
+            .take(count)
+            .map(|a| Value::Object({
+                let mut m = item(a);
+                m.insert("installed".into(), json!(false));
+                m
+            }))
+            .collect()
+    }
+
     /// Porta HTTPS própria de cada app conferido (_app_details(...).get("https_port") em app/main.py).
     pub fn portas_https(&self) -> HashMap<String, u64> {
         self.apps

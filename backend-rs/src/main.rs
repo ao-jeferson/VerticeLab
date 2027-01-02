@@ -336,6 +336,7 @@ async fn main() {
         .route("/api/containers/:name/logs", get(container_logs))
         .route("/api/containers/:name/action", post(container_action))
         .route("/api/catalog", get(get_catalog))
+        .route("/api/catalog/suggestions", get(catalog_suggestions_rota))
         .route("/api/catalog/:id", get(get_catalog_app))
         .route("/api/apps/:nome/versions", get(app_versions_rota))
         .route("/api/apps/:nome/diff", get(app_diff_rota))
@@ -1260,12 +1261,22 @@ struct ActionQuery {
     action: String,
 }
 
-async fn container_action(Path(name): Path<String>, Query(q): Query<ActionQuery>) -> Response {
+async fn container_action(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(name): Path<String>, Query(q): Query<ActionQuery>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
     if !docker::is_valid_name(&name) {
         return err(StatusCode::BAD_REQUEST, "nome inválido");
     }
     if !matches!(q.action.as_str(), "start" | "stop" | "restart") {
         return err(StatusCode::BAD_REQUEST, "ação inválida");
+    }
+    let backup_state = match backup_estado::carrega(&backup_estado::caminho_padrao()) {
+        Ok(estado) => estado,
+        Err(_) => serde_json::json!({}),
+    };
+    if backup_state.get("job").and_then(|j| j.as_object()).is_some() {
+        return err(StatusCode::CONFLICT, format!("Há um backup ou uma restauração de {} em andamento. Espere terminar.", name));
     }
     let docker = match docker::connect() {
         Ok(d) => d,
@@ -1589,6 +1600,22 @@ async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> 
         Some(v) => Json(v).into_response(),
         None => err(StatusCode::NOT_FOUND, "App não encontrado no catálogo"),
     }
+}
+
+/// GET /api/catalog/suggestions: sugestões aleatórias de apps (pick_suggestions do Python).
+#[derive(Deserialize)]
+struct SuggestionsQuery {
+    #[serde(default = "default_suggestions")]
+    count: usize,
+}
+
+fn default_suggestions() -> usize { 6 }
+
+async fn catalog_suggestions_rota(State(st): State<AppState>, Query(q): Query<SuggestionsQuery>) -> Response {
+    let count = q.count.max(1).min(24);
+    let installed = installed_names().await;
+    let suggestions = catalog::atual(&st.catalog).suggestions(&installed, count);
+    Json(json!({"apps": suggestions})).into_response()
 }
 
 // ---------- publicação GitOps ----------
