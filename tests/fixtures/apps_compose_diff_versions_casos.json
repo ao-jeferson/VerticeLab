@@ -1,67 +1,67 @@
 {
-  "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
-  "commit1": "02936853fcf12c79331c77d9a1598f311186a66c",
-  "commit2": "db72a032b9d00d23a630ca327624edfce17e3451",
-  "commit3": "b8485ba342b39c9d315f9207fad835c62b51cf40",
+  "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
+  "commit1": "be6f0b44dfe07f92fecb86edd34e032167f3ddd3",
+  "commit2": "624ab04b005c1d4a6f1bb60c4c4b51d06952c2c6",
+  "commit3": "80375cb49dec12e5517757fc07e284508934e394",
   "casos": [
     {
       "tipo": "compose",
       "nome": "myapp",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "compose",
       "nome": "otherw",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "compose",
       "nome": "nonexistent",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 404
     },
     {
       "tipo": "diff",
       "nome": "myapp",
-      "commit": "02936853fcf12c79331c77d9a1598f311186a66c",
+      "commit": "be6f0b44dfe07f92fecb86edd34e032167f3ddd3",
       "to_apply": false,
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "diff",
       "nome": "myapp",
-      "commit": "db72a032b9d00d23a630ca327624edfce17e3451",
+      "commit": "624ab04b005c1d4a6f1bb60c4c4b51d06952c2c6",
       "to_apply": false,
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "diff",
       "nome": "myapp",
-      "commit": "02936853fcf12c79331c77d9a1598f311186a66c",
+      "commit": "be6f0b44dfe07f92fecb86edd34e032167f3ddd3",
       "to_apply": true,
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "versions",
       "nome": "myapp",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "versions",
       "nome": "otherw",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "versions",
       "nome": "nonexistent",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-apps-promocao/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 404
     }
   ]

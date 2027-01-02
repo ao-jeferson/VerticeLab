@@ -1,5 +1,5 @@
 //! Autenticação compatível com app/auth.py: mesmo arquivo auth.json e mesmo
-//! formato de hash (scrypt$n$r$p$salt$hash em base64 padrão), para os dois
+//! formato de hash (scrypt$n$r$p$salt$hash em base64 padrão, ou bcrypt $2a$...), para os dois
 //! backends compartilharem usuários.
 
 use base64::{engine::general_purpose::{STANDARD as B64, STANDARD_NO_PAD as B64_RAW, URL_SAFE_NO_PAD}, Engine};
@@ -172,6 +172,9 @@ pub fn hash_password(password: &str) -> String {
 }
 
 pub fn verify_password(password: &str, stored: &str) -> bool {
+    if stored.starts_with("$2") {
+        return bcrypt::verify(password, stored).unwrap_or(false);
+    }
     let parts: Vec<&str> = stored.split('$').collect();
     if parts.len() != 6 || parts[0] != "scrypt" {
         return false;
