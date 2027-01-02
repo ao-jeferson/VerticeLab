@@ -1,0 +1,205 @@
+# Demo pública do VerticeLab (ver demo/README.md).
+# O painel roda sem socket do Docker, sem /proc do host e sem saída para a
+# internet ou para a rede local: conversa com um host fictício (demo-host)
+# numa rede interna, e só o gateway aparece no Traefik.
+#
+# VerticeLab public demo (see demo/README.md).
+# The panel runs with no Docker socket, no host /proc and no egress to the
+# internet or the LAN: it talks to a fictional host (demo-host) on an
+# internal network, and only the gateway shows up in Traefik.
+name: verticelab-demo
+
+networks:
+  proxy:
+    external: true
+  demo-internal:
+    internal: true
+
+volumes:
+  demo-data:
+  demo-pgdata:
+  demo-infra:
+  fakeproc:
+  fakesys-block:
+  fakesys-hwmon:
+  fakesys-thermal:
+
+x-demo-image: &demo-image ${DEMO_IMAGE:-ghcr.io/ao-jeferson/verticelab-demo:prod}
+x-panel-image: &panel-image ${PANEL_IMAGE:-ghcr.io/ao-jeferson/verticelab-panel:prod}
+x-limits: &limits
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+
+services:
+  # Grava contas, histórico fictício e marca de instalação; acerta donos.
+  # Writes accounts, fictional history and the installed mark; fixes owners.
+  seed-db:
+    image: *demo-image
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      verticelab-demo seed-db &&
+      chown -R 10001:10001 /var/lib/verticelab /demo-infra /fakeproc
+      /fakesys-block /fakesys-hwmon /fakesys-thermal
+    environment:
+      VERTICELAB_DATA_DIR: /var/lib/verticelab
+      DEMO_INFRA_DIR: /demo-infra
+    volumes:
+      - demo-data:/var/lib/verticelab
+      - demo-infra:/demo-infra
+      - fakeproc:/fakeproc
+      - fakesys-block:/fakesys-block
+      - fakesys-hwmon:/fakesys-hwmon
+      - fakesys-thermal:/fakesys-thermal
+    networks: [demo-internal]
+    mem_limit: 128m
+    cpus: 0.5
+    <<: *limits
+
+  demo-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: verticelab
+      POSTGRES_USER: verticelab
+      # Senha só da demo, banco só na rede interna, dados descartáveis.
+      # Demo-only password, database only on the internal network, throwaway data.
+      POSTGRES_PASSWORD: demo-descartavel
+    volumes:
+      - demo-pgdata:/var/lib/postgresql/data
+    networks: [demo-internal]
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U verticelab -d verticelab"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    <<: *limits
+
+  # Host fictício: API do Docker falsa + /proc e /sys simulados.
+  # Fictional host: fake Docker API + simulated /proc and /sys.
+  demo-host:
+    image: *demo-image
+    command: ["host"]
+    restart: unless-stopped
+    environment:
+      DEMO_HOST_BIND: 0.0.0.0:2375
+      DEMO_FAKEPROC_DIR: /fakeproc
+      DEMO_FAKESYS_BLOCK: /fakesys-block
+      DEMO_FAKESYS_HWMON: /fakesys-hwmon
+      DEMO_FAKESYS_THERMAL: /fakesys-thermal
+    volumes:
+      - fakeproc:/fakeproc
+      - fakesys-block:/fakesys-block
+      - fakesys-hwmon:/fakesys-hwmon
+      - fakesys-thermal:/fakesys-thermal
+    networks: [demo-internal]
+    mem_limit: 128m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "verticelab-demo", "healthcheck", "127.0.0.1:2375", "/_ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    <<: *limits
+
+  # Painel de verdade, conta pública somente leitura, sem privilégio real.
+  # The real panel, public read-only account, no real privilege.
+  panel:
+    image: *panel-image
+    container_name: verticelab-ui
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    environment:
+      HOME: /tmp
+      TZ: America/Sao_Paulo
+      DOCKER_HOST: tcp://demo-host:2375
+      HOST_PROC: /fakeproc
+      VERTICELAB_DATA_DIR: /var/lib/verticelab
+      VERTICELAB_AUTH_FILE: /var/lib/verticelab/auth.json
+      VERTICELAB_HOST_INFRA: /demo-infra
+      VERTICELAB_DATABASE_URL: postgresql://verticelab:demo-descartavel@demo-postgres:5432/verticelab
+      DOMAIN: ""
+      LAN_IP: ""
+      GIT_REPO_URL: ""
+      GIT_BRANCH: main
+      GIT_USER_NAME: VerticeLab Demo
+      GIT_USER_EMAIL: ""
+      GITHUB_TOKEN: ""
+      KOMODO_API_URL: http://demo-host:9120
+      KOMODO_API_KEY: ""
+      KOMODO_API_SECRET: ""
+      TRAEFIK_API_URL: http://demo-host:8080
+    volumes:
+      - demo-data:/var/lib/verticelab
+      - demo-infra:/demo-infra
+      - fakeproc:/fakeproc:ro
+      - fakesys-block:/sys/block:ro
+      - fakesys-hwmon:/sys/class/hwmon:ro
+      - fakesys-thermal:/sys/class/thermal:ro
+    networks: [demo-internal]
+    depends_on:
+      seed-db:
+        condition: service_completed_successfully
+      demo-postgres:
+        condition: service_healthy
+      demo-host:
+        condition: service_started
+    mem_limit: 768m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    <<: *limits
+
+  # Widgets da conta pública, pela API, depois que o painel responde.
+  # Public account widgets, through the API, once the panel answers.
+  seed-api:
+    image: *demo-image
+    command: ["seed-api"]
+    environment:
+      DEMO_PANEL: panel:8000
+    networks: [demo-internal]
+    depends_on:
+      panel:
+        condition: service_healthy
+    mem_limit: 128m
+    cpus: 0.5
+    <<: *limits
+
+  # Única porta pública: limite por IP + bloqueios da conta compartilhada.
+  # The only public door: per-IP limit + shared-account blocks.
+  gateway:
+    image: *demo-image
+    command: ["gateway"]
+    restart: unless-stopped
+    environment:
+      DEMO_GATEWAY_BIND: 0.0.0.0:8080
+      DEMO_PANEL: panel:8000
+    networks: [proxy, demo-internal]
+    ports:
+      - "127.0.0.1:8096:8080"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.verticelab-demo.rule=Host(`demo.hadestech.com.br`)"
+      - "traefik.http.routers.verticelab-demo.entrypoints=web"
+      - "traefik.http.services.verticelab-demo.loadbalancer.server.port=8080"
+    depends_on:
+      panel:
+        condition: service_started
+    mem_limit: 128m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "verticelab-demo", "healthcheck", "127.0.0.1:8080", "/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    <<: *limits
