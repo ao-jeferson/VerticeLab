@@ -54,6 +54,7 @@ mod backup_executa_testes;
 mod catalog;
 mod containers_view;
 mod gitops_drift;
+mod app_gitops_rota;
 mod docker;
 mod files_rules;
 #[allow(dead_code)] // as rotas de grupos usam estas funções na próxima PR
@@ -341,6 +342,7 @@ async fn main() {
         .route("/api/apps/:nome/versions", get(app_versions_rota))
         .route("/api/apps/:nome/diff", get(app_diff_rota))
         .route("/api/apps/:nome/compose", get(app_compose_rota))
+        .route("/api/apps/:nome/gitops", get(app_gitops_rota))
         .route("/api/apps/:nome/options", get(app_options_rota))
         .route("/api/apps/:nome/diagnostico", get(app_diagnostico_rota))
         .route("/api/apps/:nome/address", get(app_address_rota))
@@ -1423,6 +1425,17 @@ async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension
     }
     let repo = clone_apps::caminho();
     match apps_compose::compose(&repo, &nome, &catalog::atual(&st.catalog), &st.cfg.domain) {
+        Ok(v) => Json(v).into_response(),
+        Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
+    }
+}
+
+/// GET /api/apps/{name}/gitops: visão GitOps, drift, commits e timeline. Ver app_gitops_rota.rs.
+async fn app_gitops_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
+    let docker = docker::connect().ok();
+    let catalog = catalog::atual(&st.catalog);
+    let lan_ip = std::env::var("LAN_IP").unwrap_or_default();
+    match app_gitops_rota::gitops(&nome, docker.as_ref(), &catalog, &lan_ip).await {
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
