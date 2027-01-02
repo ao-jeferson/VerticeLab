@@ -12,5 +12,7 @@
   "ListAllDockerContainers": [
     {"server_id": "s1", "name": "web", "image": "nginx", "state": "running", "status": "Up"},
     {"server_id": "s2", "name": "api", "image": "x", "state": "exited", "status": ""}
-  ]
+  ],
+  "RunSync": {"status": "ok", "synced": true},
+  "DeployStack": {"status": "ok", "deployed": true}
 }

@@ -50,6 +50,7 @@ jobs:
           git clone -q --bare "$d" "$d.git"
           echo "VERTICELAB_CI_APPS=$d.git" >> "$GITHUB_ENV"
           echo "VERTICELAB_CI_CLONE=$d" >> "$GITHUB_ENV"
+          echo "GIT_REPO_URL=file://$d.git" >> "$GITHUB_ENV"
       - name: Compose sem profile já inclui o backend Rust
         run: |
           # O perfil Rust é o padrão: um `up` sem --profile precisa listar verticelab-rust e o Python.
@@ -58,6 +59,8 @@ jobs:
           echo "$servicos" | grep -qx verticelab-rust
           echo "$servicos" | grep -qx verticelab-ui
       - name: Sobe Postgres, painel Python e backend Rust
+        env:
+          GIT_REPO_URL: ${{ env.GIT_REPO_URL }}
         run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-komodo.yml -f infra/ci-ntfy.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-komodo-core verticelab-ntfy-falso verticelab-mqtt-falso
       - name: Espera o Rust responder
         run: |
