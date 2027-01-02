@@ -206,11 +206,11 @@ mod testes {
 
     #[test]
     fn paridade_so_com_chave_cabecalho_e_leitura_pendente() {
-        // POST /api/servidores é pendente: serve de exemplo de candidata (GET /api/servidores foi liberado).
-        assert!(paridade_pedida(true, Some("rust"), "POST", "/api/servidores"));
-        assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/servidores"));
-        assert!(!paridade_pedida(true, None, "POST", "/api/servidores"));
-        assert!(!paridade_pedida(true, Some("python"), "POST", "/api/servidores"));
+        // POST /api/publish é pendente: serve de exemplo de candidata (GET /api/servidores foi liberado).
+        assert!(paridade_pedida(true, Some("rust"), "POST", "/api/publish"));
+        assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));
+        assert!(!paridade_pedida(true, None, "POST", "/api/publish"));
+        assert!(!paridade_pedida(true, Some("python"), "POST", "/api/publish"));
         // /api/app-backups/apps/{} foi liberada com paridade provada. [LeiturasFinal]
         assert!(liberada("GET", "/api/app-backups/apps/example"));
         assert!(!pendente("GET", "/api/app-backups/apps/example"));
