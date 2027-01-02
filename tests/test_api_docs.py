@@ -52,7 +52,7 @@ class ApiDocsTest(unittest.TestCase):
     def test_backend_marca_rota_liberada_e_pendente(self):
         liberada = self.esquema["paths"]["/api/containers"]["get"]
         self.assertEqual(liberada["x-verticelab-backend"], "liberadas")
-        pendente = self.esquema["paths"]["/api/history"]["get"]
+        pendente = self.esquema["paths"]["/api/app-backups/apps/{name}"]["get"]
         self.assertEqual(pendente["x-verticelab-backend"], "pendentes")
 
     def test_referencia_gerada_bate_com_os_arquivos(self):
