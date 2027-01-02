@@ -1,5 +1,6 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
+  import { locale } from '../../../lib/i18n.js';
   import { ChartPie } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import { system } from '../../../lib/live.js';
@@ -10,8 +11,8 @@
   let scan = null, error = '', timer;
 
   const size = (bytes) => bytes == null ? 'não foi possível somar'
-    : bytes >= 1e12 ? `${(bytes / 1e12).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} TB`
-    : bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+    : bytes >= 1e12 ? `${(bytes / 1e12).toLocaleString($locale, { maximumFractionDigits: 2 })} TB`
+    : bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString($locale, { maximumFractionDigits: 1 })} GB`
     : `${Math.round(bytes / 1e6)} MB`;
   const label = (name) => name === 'verticelab' ? 'VerticeLab' : name;
 
@@ -63,7 +64,7 @@
   <Collapsible id="disco-particoes" title="Partições" badge={countBadge(partitions.length)} forceOpen={partitions.some((p) => p.percent > 85)}>
   {#each partitions as p (p.mount)}
     <div class="item">
-      <span class="line"><span class="name">{p.mount}</span><span class="muted">{p.used_gb.toLocaleString('pt-BR')} de {p.total_gb.toLocaleString('pt-BR')} GB · {p.percent.toLocaleString('pt-BR')}%</span></span>
+      <span class="line"><span class="name">{p.mount}</span><span class="muted">{p.used_gb.toLocaleString($locale)} de {p.total_gb.toLocaleString($locale)} GB · {p.percent.toLocaleString($locale)}%</span></span>
       <span class="bar"><span class="fill" class:warn={p.percent > 85} style="width: {p.percent}%"></span></span>
     </div>
   {:else}
@@ -99,7 +100,7 @@
   <div class="row">
     <button class="vl-btn" disabled={!scan || scan.running} on:click={start}>{scan?.finished_at ? 'Somar de novo' : 'Somar por app'}</button>
     {#if scan?.running}<Loading inline text={`Somando ${Math.min(scan.done + 1, scan.total)} de ${scan.total} pastas…`} />
-    {:else if scan?.finished_at}<span class="muted">Soma de {new Date(scan.finished_at * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.</span>{/if}
+    {:else if scan?.finished_at}<span class="muted">Soma de {new Date(scan.finished_at * 1000).toLocaleString($locale, { dateStyle: 'short', timeStyle: 'short' })}.</span>{/if}
   </div>
 </div>
 

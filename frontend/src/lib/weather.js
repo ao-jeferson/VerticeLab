@@ -1,4 +1,5 @@
 // Códigos de tempo da OMM, que o Open-Meteo devolve, em texto e ícone (ver components/widgets/WeatherIcon.svelte).
+import { currentLocale } from './i18n.js';
 const CODES = [
   [[0], 'Céu limpo', 'clear'],
   [[1], 'Poucas nuvens', 'partly'],
@@ -26,7 +27,7 @@ export function describeWeather(code, isDay = true) {
 // date vem como AAAA-MM-DD, já no dia da cidade. Meio-dia evita cair no dia anterior pelo fuso.
 export function dayLabel(date, index) {
   if (index === 0) return 'Hoje';
-  return new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  return new Date(`${date}T12:00:00`).toLocaleDateString(currentLocale(), { weekday: 'short' }).replace('.', '');
 }
 
 export const degrees = (value) => (value == null ? '—' : `${Math.round(value) || 0}°`);

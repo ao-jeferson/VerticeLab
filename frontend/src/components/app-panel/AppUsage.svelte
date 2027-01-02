@@ -1,6 +1,7 @@
 <script>
   // Uso atual do app: CPU, memória e rede, somando os containers. Atualiza enquanto a aba está aberta.
   import { onDestroy } from 'svelte';
+  import { locale, t } from '../../lib/i18n.js';
   import { api } from '../../lib/api.js';
   import { formatBytes } from '../../lib/format.js';
   import { formatUptime } from '../../lib/host.js';
@@ -26,7 +27,7 @@
 </script>
 
 <div class="tiles" aria-busy={!data && !error}>
-  <div><span>CPU</span><strong>{total ? `${total.cpu_percent.toLocaleString('pt-BR')}%` : '—'}</strong><small>do servidor</small></div>
+  <div><span>CPU</span><strong>{total ? `${total.cpu_percent.toLocaleString($locale)}%` : '—'}</strong><small>{$t('hi.ofServer')}</small></div>
   <div><span>Memória</span><strong>{formatBytes(total?.memory_bytes)}</strong><small>em uso</small></div>
   <div><span>Rede</span><strong>↓ {formatBytes(total?.rx_bytes)}</strong><small>↑ {formatBytes(total?.tx_bytes)} desde o início</small></div>
   <div><span>No ar há</span><strong>{main?.started_at ? formatUptime((Date.now() - Date.parse(main.started_at)) / 1000) : '—'}</strong><small>{restarts ? `${restarts} reinício(s) automático(s)` : 'sem reinícios automáticos'}</small></div>

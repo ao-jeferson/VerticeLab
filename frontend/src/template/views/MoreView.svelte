@@ -20,7 +20,7 @@
   <div class="more-grid">
     <button type="button" class="more-card vl-glass" on:click={openAccount}>
       <UserCircle size={22} />
-      <span class="more-text"><strong>{$me.data?.username ?? '—'}</strong><small>{$me.data?.role === 'admin' ? 'Administrador' : 'Usuário'} · conta e sessão</small></span>
+      <span class="more-text"><strong>{$me.data?.username ?? '—'}</strong><small>{$me.data?.role === 'admin' ? $t('role.admin') : $t('role.user')} · {$t('rc.moreAccount')}</small></span>
       <ChevronRight size={16} />
     </button>
     {#each items as item (item.id)}

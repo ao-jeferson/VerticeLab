@@ -1,11 +1,12 @@
 <script>
+  import { t } from '../../lib/i18n.js';
   export let value;
-  const OPTIONS = [['24h', '24 horas'], ['7d', '7 dias']];
+  const OPTIONS = [['24h', 'hi.hours24'], ['7d', 'hi.days7']];
 </script>
 
-<div class="toggle" role="group" aria-label="Período">
-  {#each OPTIONS as [id, label]}
-    <button type="button" class:active={value === id} aria-pressed={value === id} on:click={() => (value = id)}>{label}</button>
+<div class="toggle" role="group" aria-label={$t('hi.period')}>
+  {#each OPTIONS as [id, labelKey]}
+    <button type="button" class:active={value === id} aria-pressed={value === id} on:click={() => (value = id)}>{$t(labelKey)}</button>
   {/each}
 </div>
 

@@ -10,18 +10,18 @@ export const OPTIONAL_TOOLS = [
   {
     id: 'vikunja',
     name: 'Vikunja',
-    summary: 'Listas e tarefas para você ou sua equipe, com projetos e prazos.',
-    login: 'sem integração',
-    loginNote: 'O Vikunja só aceita login externo por OpenID ou LDAP. O VerticeLab ainda não oferece nenhum dos dois, então a conta é do próprio Vikunja, criada na primeira abertura.',
-    source: 'Compose em apps/vikunja no verticelab-catalogo (imagem vikunja/vikunja, conferida no registro). Licença do projeto: conferir no repositório oficial.',
+    summaryKey: 'su.toolVikunjaSummary',
+    loginKey: 'su.toolNoIntegration',
+    loginNoteKey: 'su.toolVikunjaLogin',
+    sourceKey: 'su.toolVikunjaSource',
   },
   {
     id: 'opentodo',
     name: 'OpenTodo',
-    summary: 'Tarefas offline-first. Funciona sem internet e sincroniza quando volta.',
-    login: 'sem integração',
-    loginNote: 'O OpenTodo não tem login externo nem senha por variável. A primeira conta sai de um código no log, o cadastro fica fechado e as outras pessoas entram por convite.',
-    source: 'Compose em apps/opentodo no verticelab-catalogo (imagem ghcr.io/opentodoapp/opentodo). Projeto em github.com/pixari/OpenTodo, licença AGPL-3.0.',
+    summaryKey: 'su.toolOpenTodoSummary',
+    loginKey: 'su.toolNoIntegration',
+    loginNoteKey: 'su.toolOpenTodoLogin',
+    sourceKey: 'su.toolOpenTodoSource',
   },
 ];
 

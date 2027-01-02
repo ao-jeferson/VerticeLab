@@ -1,6 +1,7 @@
 <script>
   // Backup dos dados de um app: situação, agenda, pastas, cópias guardadas e restauração.
   import { onDestroy, onMount } from 'svelte';
+  import { t, locale } from '../../lib/i18n.js';
   import { DatabaseBackup } from 'lucide-svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { appBackups, containers } from '../../lib/live.js';
@@ -19,7 +20,7 @@
 
   $: job = data?.job?.app === data?.app ? data?.job : null;
   $: waiting = Boolean(job) || data?.queue?.includes(data.app);
-  $: state = data && backupState(data);
+  $: state = data && ($locale, backupState(data));
   $: recent = data?.restored && Date.now() - Date.parse(data.restored.at) < 24 * 3600 * 1000;
   $: others = data ? othersPaused(data) : [];
 
@@ -124,7 +125,7 @@
     <button class="vl-btn vl-btn-primary" type="button" disabled={busy || waiting} on:click={run}><DatabaseBackup size={14} /> Fazer backup agora</button>
     <label class="freq">Agenda
       <select class="vl-input" value={data.frequency} disabled={busy} on:change={(e) => schedule(e.currentTarget.value)}>
-        {#each FREQUENCIES as f (f.id)}<option value={f.id}>{f.label}</option>{/each}
+        {#each FREQUENCIES as f (f.id)}<option value={f.id}>{$t(f.labelKey)}</option>{/each}
       </select>
     </label>
   </div>

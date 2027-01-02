@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../../lib/i18n.js';
+  import { t, locale } from '../../../lib/i18n.js';
   // Backup de todos os apps: destino, horário, chave de recuperação e situação de cada um.
   import { DatabaseBackup, KeyRound } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -100,7 +100,7 @@
     <p>{scheduled ? `${scheduled} de ${view.apps.length} apps com agenda.` : $t('backup.noSchedule')} Cada app para por alguns instantes durante a cópia.</p>
     <div class="row">
       {#each FREQUENCIES as f (f.id)}
-        <button class="vl-btn vl-btn-sm" type="button" disabled={busy || !view.apps.length} on:click={() => scheduleAll(f.id)}>{f.id === 'off' ? $t('backup.offAll') : `${f.label}, em todos`}</button>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={busy || !view.apps.length} on:click={() => scheduleAll(f.id)}>{f.id === 'off' ? $t('backup.offAll') : $t('bk.freqAll').replace('{label}', $t(f.labelKey))}</button>
       {/each}
     </div>
     <Collapsible id="backup-apps" title="Apps na cópia" badge={countBadge(shownApps.length, view.apps.length)} forceOpen={searchForcesOpen(query)}>
@@ -108,10 +108,10 @@
     <p class="muted">{shownApps.length} de {view.apps.length} apps{query ? ' na busca' : ''}. A contagem é só de apps com dados para copiar, por isso difere da lista de containers.</p>
     <ul>
       {#each shownApps as a (a.app)}
-        {@const s = backupState(a)}
+        {@const s = ($locale, backupState(a))}
         <li><button type="button" on:click={() => open(a.app)}>
           <span class="who"><strong>{a.app}</strong><small>{s.detail}</small></span>
-          <small>{FREQUENCIES.find((f) => f.id === a.frequency)?.label}</small>
+          <small>{$t(FREQUENCIES.find((f) => f.id === a.frequency)?.labelKey ?? '')}</small>
           <span class="vl-badge vl-badge-{s.tone}">{s.label}</span>
         </button></li>
       {:else}

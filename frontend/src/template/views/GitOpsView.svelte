@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../lib/i18n.js';
+  import { t, locale } from '../../lib/i18n.js';
   import { GitPullRequest, FolderGit2, AlertTriangle, SlidersHorizontal, ExternalLink } from 'lucide-svelte';
   import { readable } from 'svelte/store';
   import { apps, appGitops, appBackups, containers, installedApps, isAdmin } from '../../lib/live.js';
@@ -39,7 +39,7 @@
   ];
   $: lastDeploy = d?.last_deploy ?? null;
   $: backupApp = ($appBackups.data?.apps ?? []).find((a) => a.app === selected) ?? null;
-  $: backup = backupApp ? backupState(backupApp) : null;
+  $: backup = backupApp ? ($locale, backupState(backupApp)) : null;
   // Containers do app agrupados por papel: app, banco, auxiliares e proxy.
   const ROLES = [
     ['app', $t('apps.role.app')],

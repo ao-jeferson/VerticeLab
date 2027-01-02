@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../lib/i18n.js';
+  import { t, locale } from '../../lib/i18n.js';
   import { Cpu, MemoryStick, Container, Clock, RefreshCw, Plus, Thermometer, ArrowRight, DatabaseBackup, HardDrive } from 'lucide-svelte';
   import { system, containers, routes, appBackups, installedApps, isAdmin } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
@@ -25,7 +25,7 @@
     { label: $t('home.uptime'), value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : $t('host.noData'), pct: null, icon: Clock, detail: 'uptime' },
   ];
 
-  $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
+  $: backup = $appBackups.data ? ($locale, backupSummary($appBackups.data.apps)) : null;
   $: apps = homeApps($installedApps.data ?? [], $prefs.hidden);
   $: hiddenApps = ($installedApps.data ?? []).filter((a) => isHidden(a, $prefs.hidden));
 </script>
@@ -34,7 +34,7 @@
   <div class="page-header">
     <div>
       <h1>Home</h1>
-      <p class="home-date">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <p class="home-date">{new Date().toLocaleDateString($locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <p>Quadros, widgets e apps do dia a dia · busca universal Ctrl+K</p>
     </div>
     <div class="header-actions">

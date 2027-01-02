@@ -1,6 +1,7 @@
 <script>
   // Ferramentas integradas opcionais: instalar ou remover depois, sem passar pelo assistente.
   import { api } from '../../../lib/api.js';
+  import { t } from '../../../lib/i18n.js';
   import { OPTIONAL_TOOLS, installOptionalTools } from '../../../lib/optional-tools.js';
   import Loading from '../../../components/Loading.svelte';
 
@@ -27,12 +28,12 @@
   async function install() {
     if (busy || !selected.length) return;
     busy = true;
-    message = 'Iniciando…';
+    message = $t('su.toolsStarting');
     try {
       const res = await installOptionalTools(selected, { onStep: (id, step) => (message = `${id}: ${step}…`) });
       message = res.stopped
-        ? `Parou em ${res.at}: ${res.stopped}.`
-        : `Instaladas: ${res.done.filter((d) => d.state === 'instalado').map((d) => d.id).join(', ') || 'nenhuma'}.`;
+        ? $t('su.toolsStopped').replace('{at}', res.at).replace('{error}', res.stopped)
+        : $t('su.toolsInstalled').replace('{apps}', res.done.filter((d) => d.state === 'instalado').map((d) => d.id).join(', ') || $t('su.toolsNone'));
       onInfo(message);
       await load();
       selected = [];
@@ -47,10 +48,10 @@
 </script>
 
 <section class="vl-glass optional-tools">
-  <h2>Mostrar no painel</h2>
-  <p class="muted">Apps de tarefas e notas que aparecem no painel, instalados pelo mesmo caminho da Loja. A senha e o login de cada um são os próprios do app: a integração com o login do VerticeLab ainda não existe.</p>
+  <h2>{$t('su.toolsTitle')}</h2>
+  <p class="muted">{$t('su.toolsHelp')}</p>
   {#if installed === null}
-    <Loading text="Lendo as ferramentas…" />
+    <Loading text={$t('su.toolsReading')} />
   {:else}
     <ul class="tool-list">
       {#each OPTIONAL_TOOLS as tool (tool.id)}
@@ -58,16 +59,16 @@
           <label>
             <input type="checkbox" value={tool.id} bind:group={selected} disabled={installed[tool.id] || busy} />
             <strong>{tool.name}</strong>
-            {#if installed[tool.id]}<span class="badge">instalado</span>{/if}
+            {#if installed[tool.id]}<span class="badge">{$t('su.installed')}</span>{/if}
           </label>
-          <p class="muted">{tool.summary}</p>
-          <p class="muted small">Login: {tool.login}. {tool.loginNote}</p>
-          <p class="muted small">Origem: {tool.source}</p>
+          <p class="muted">{$t(tool.summaryKey)}</p>
+          <p class="muted small">{$t('su.loginLabel').replace('{login}', $t(tool.loginKey)).replace('{note}', $t(tool.loginNoteKey))}</p>
+          <p class="muted small">{$t('su.sourceLabel').replace('{source}', $t(tool.sourceKey))}</p>
         </li>
       {/each}
     </ul>
     <button class="vl-btn vl-btn-primary" type="button" on:click={install} disabled={busy || !selected.length}>
-      {#if busy}<Loading inline text={message} />{:else}Instalar marcadas{/if}
+      {#if busy}<Loading inline text={message} />{:else}{$t('su.toolsInstallMarked')}{/if}
     </button>
   {/if}
 </section>

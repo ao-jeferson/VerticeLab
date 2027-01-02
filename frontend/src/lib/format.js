@@ -1,11 +1,12 @@
-// Tamanho em unidades de 1024, com vírgula decimal: 1572864 vira "1,5 MB".
+// Tamanho em unidades de 1024, no idioma da conta: 1572864 vira "1,5 MB" em pt-BR.
+import { currentLocale } from './i18n.js';
 export function formatBytes(bytes) {
   if (bytes == null) return '—';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;
   let value = bytes;
   while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
-  return `${value.toLocaleString('pt-BR', { maximumFractionDigits: i && value < 100 ? 1 : 0 })} ${units[i]}`;
+  return `${value.toLocaleString(currentLocale(), { maximumFractionDigits: i && value < 100 ? 1 : 0 })} ${units[i]}`;
 }
 
 // Tira cores e movimentos de cursor que alguns programas escrevem no log.

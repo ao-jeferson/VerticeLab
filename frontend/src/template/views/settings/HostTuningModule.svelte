@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { locale } from '../../../lib/i18n.js';
   import { Gauge } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
@@ -11,7 +12,7 @@
   let pending = null, busy = false, error = '', message = '';
 
   const size = (bytes) => bytes >= 1e9
-    ? `${(bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+    ? `${(bytes / 1e9).toLocaleString($locale, { maximumFractionDigits: 1 })} GB`
     : `${Math.round(bytes / 1e6)} MB`;
 
   async function load() {

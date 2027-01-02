@@ -1,6 +1,7 @@
 <script>
   // Envia um arquivo por vez. O que já existe na pasta espera a pessoa mandar substituir.
   import { onDestroy, onMount } from 'svelte';
+  import { t } from '../../lib/i18n.js';
   import { formatBytes } from '../../lib/format.js';
   import { joinPath, sendFile } from '../../lib/files.js';
   import Modal from '../Modal.svelte';
@@ -17,7 +18,7 @@
     file, name: file.name, overwrite: false, progress: 0, error: '',
     state: file.size > limit ? 'error' : existing.includes(file.name) ? 'exists' : 'waiting',
   }));
-  items.forEach((i) => { if (i.state === 'error') i.error = `Maior que ${formatBytes(limit)}.`; });
+  items.forEach((i) => { if (i.state === 'error') i.error = $t('fl.biggerThan').replace('{size}', formatBytes(limit)); });
 
   async function run() {
     if (current) return;
@@ -43,7 +44,7 @@
   }
 
   function cancel() {
-    items.forEach((i) => { if (i.state === 'waiting') { i.state = 'error'; i.error = 'Envio cancelado.'; } });
+    items.forEach((i) => { if (i.state === 'waiting') { i.state = 'error'; i.error = $t('fl.uploadCanceled'); } });
     current?.cancel();
   }
 
@@ -53,29 +54,29 @@
 
 <svelte:window on:beforeunload={(e) => { if (current) e.preventDefault(); }} />
 
-<Modal bind:this={modal} title="Enviar arquivos" canClose={() => !current} {onClose}>
+<Modal bind:this={modal} title={$t('fl.uploadTitle')} canClose={() => !current} {onClose}>
   <div class="box">
-    <p class="muted">Para {dir}</p>
+    <p class="muted">{$t('fl.uploadTo').replace('{dir}', dir)}</p>
     <ul>
       {#each items as item}
         <li>
           <div class="line"><span class="name">{item.name}</span><span class="muted">{formatBytes(item.file.size)}</span></div>
           {#if item.state === 'sending'}
-            <div class="vl-progress" role="progressbar" aria-label={`Envio de ${item.name}`} aria-valuenow={item.progress} aria-valuemin="0" aria-valuemax="100"><i style="width: {item.progress}%"></i></div>
-            <span class="muted">{item.progress < 100 ? `${item.progress}%` : 'Gravando no servidor…'}</span>
+            <div class="vl-progress" role="progressbar" aria-label={$t('fl.uploadOf').replace('{name}', item.name)} aria-valuenow={item.progress} aria-valuemin="0" aria-valuemax="100"><i style="width: {item.progress}%"></i></div>
+            <span class="muted">{item.progress < 100 ? `${item.progress}%` : $t('fl.writing')}</span>
           {:else if item.state === 'exists'}
-            <div class="line"><span class="warn">Já existe nesta pasta.</span><button type="button" class="vl-btn vl-btn-sm vl-btn-danger" on:click={() => replace(item)}>Substituir</button></div>
+            <div class="line"><span class="warn">{$t('fl.alreadyExists')}</span><button type="button" class="vl-btn vl-btn-sm vl-btn-danger" on:click={() => replace(item)}>{$t('fl.replace')}</button></div>
           {:else if item.state === 'error'}
             <span class="error" role="alert">{item.error}</span>
           {:else}
-            <span class="muted">{item.state === 'done' ? 'Enviado' : 'Na fila'}</span>
+            <span class="muted">{item.state === 'done' ? $t('fl.sent') : $t('fl.queued')}</span>
           {/if}
         </li>
       {/each}
     </ul>
     <div class="row">
-      {#if current}<button type="button" class="vl-btn" on:click={cancel}>Cancelar envio</button>
-      {:else}<button type="button" class="vl-btn vl-btn-primary" on:click={() => modal.close()}>Fechar</button>{/if}
+      {#if current}<button type="button" class="vl-btn" on:click={cancel}>{$t('fl.cancelUpload')}</button>
+      {:else}<button type="button" class="vl-btn vl-btn-primary" on:click={() => modal.close()}>{$t('fl.close')}</button>{/if}
     </div>
   </div>
 </Modal>

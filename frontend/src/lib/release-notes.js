@@ -2,6 +2,8 @@
 // Aceita títulos (#, ##, ###), listas (- e 1.), citação (>), código em bloco (```) e em linha (`),
 // negrito (**), itálico (*), links (http, https ou mailto), linha (---) e cores: {{ok|texto}}.
 // Cores: ok, warn, danger, info, muted. Nada de HTML cru, nem script, nem link com outro protocolo.
+import { currentLocale } from './i18n.js';
+
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const SAFE_URL = /^(https?:\/\/|mailto:)[^\s<>"]+$/i;
 const COLORS = 'ok|warn|danger|info|muted';
@@ -70,5 +72,5 @@ export function renderNotes(text) {
 export function dateText(value) {
   if (!value) return '';
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR');
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(currentLocale());
 }

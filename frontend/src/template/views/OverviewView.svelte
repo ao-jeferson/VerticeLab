@@ -2,6 +2,7 @@
   // Visão Geral operacional padrão. Todas as fontes são APIs reais do painel;
   // serviço ou leitura que não existe aparece vazio, nunca com dado de exemplo.
   import { onDestroy, onMount } from 'svelte';
+  import { locale } from '../../lib/i18n.js';
   import {
     AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock3, Database,
     Fan, Laptop, Plus, RefreshCw, RotateCcw, Server, ShieldCheck,
@@ -159,7 +160,7 @@
   ];
 
   $: backupApps = $appBackups.data?.apps ?? [];
-  $: backup = $appBackups.data ? backupSummary(backupApps) : null;
+  $: backup = $appBackups.data ? ($locale, backupSummary(backupApps)) : null;
   $: lastAppBackup = backupApps
     .filter((a) => a.last)
     .sort((a, b) => Date.parse(b.last.at) - Date.parse(a.last.at))[0] ?? null;
@@ -176,7 +177,7 @@
   }
 
   const number = (value, digits = 0) => Number.isFinite(value)
-    ? value.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    ? value.toLocaleString($locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
     : '—';
   const gb = (value) => Number.isFinite(value) ? `${number(value, value >= 100 ? 0 : 1)} GB` : '—';
   const rate = (bytes) => {
@@ -187,11 +188,11 @@
   const when = (value) => {
     if (!value) return '';
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('pt-BR', {
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString($locale, {
       day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
     });
   };
-  const clock = (date) => date ? date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+  const clock = (date) => date ? date.toLocaleTimeString($locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
 
   function openSettings(section) {
     settingsSection.set(section);

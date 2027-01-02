@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../../lib/i18n.js';
+  import { t, locale } from '../../../lib/i18n.js';
   import { onMount, onDestroy } from 'svelte';
   import { Server, PackageCheck, Power, RefreshCw, RotateCw, ScrollText, Download } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -182,7 +182,7 @@
     falhou_reverter: 'error',
   };
 
-  const when = (value) => new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const when = (value) => new Date(value).toLocaleString($locale, { dateStyle: 'short', timeStyle: 'short' });
 
   onMount(() => { load(false); loadPanel(); });
   onDestroy(() => { clearTimeout(timer); clearTimeout(panelTimer); });

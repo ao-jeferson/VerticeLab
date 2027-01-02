@@ -4,58 +4,58 @@ import { loadTheme, saveTheme } from '../lib/theme-state.js';
 import { initialRoute } from '../lib/pwa.js';
 
 export const ACCENT_COLORS = [
-  { id: 'rose', name: 'Romã', hex: '#E11D48' },
-  { id: 'teal', name: 'Turquesa', hex: '#0D9488' },
-  { id: 'amber', name: 'Âmbar', hex: '#D97706' },
-  { id: 'blue', name: 'Azul', hex: '#2563EB' },
-  { id: 'violet', name: 'Violeta', hex: '#7C3AED' },
+  { id: 'rose', nameKey: 'ap2.colorRose', hex: '#E11D48' },
+  { id: 'teal', nameKey: 'ap2.colorTeal', hex: '#0D9488' },
+  { id: 'amber', nameKey: 'ap2.colorAmber', hex: '#D97706' },
+  { id: 'blue', nameKey: 'ap2.colorBlue', hex: '#2563EB' },
+  { id: 'violet', nameKey: 'ap2.colorViolet', hex: '#7C3AED' },
 ];
 
 // Cores de fonte prontas. Qualquer outra pode ser escolhida; lib/contrast.js ajusta a que não der leitura.
 export const TEXT_COLORS = [
-  { id: 'auto', name: 'Automática', hex: '' },
-  { id: 'cream', name: 'Creme', hex: '#F5E6C8' },
-  { id: 'ice', name: 'Gelo', hex: '#DBEAFE' },
-  { id: 'mint', name: 'Menta', hex: '#D1FAE5' },
-  { id: 'graphite', name: 'Grafite', hex: '#1F2937' },
-  { id: 'navy', name: 'Marinho', hex: '#1E3A8A' },
+  { id: 'auto', nameKey: 'ap2.colorAuto', hex: '' },
+  { id: 'cream', nameKey: 'ap2.colorCream', hex: '#F5E6C8' },
+  { id: 'ice', nameKey: 'ap2.colorIce', hex: '#DBEAFE' },
+  { id: 'mint', nameKey: 'ap2.colorMint', hex: '#D1FAE5' },
+  { id: 'graphite', nameKey: 'ap2.colorGraphite', hex: '#1F2937' },
+  { id: 'navy', nameKey: 'ap2.colorNavy', hex: '#1E3A8A' },
 ];
 
 export const WALLPAPERS = [
   {
     id: 'green-coupe',
-    name: 'Porsche preto',
+    nameKey: 'ap2.wpPorsche',
     subtitle: 'Panamera Turbo',
     url: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1920&q=80',
   },
   {
     id: 'red-ferrari',
-    name: 'Ferrari vermelha',
-    subtitle: 'Carro esportivo',
+    nameKey: 'ap2.wpFerrari',
+    subtitleKey: 'ap2.wpSportsCar',
     url: 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1920&q=80',
   },
   {
     id: 'blue-rally',
-    name: 'Lamborghini branca',
-    subtitle: 'Carro esportivo',
+    nameKey: 'ap2.wpLambo',
+    subtitleKey: 'ap2.wpSportsCar',
     url: 'https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1920&q=80',
   },
   {
     id: 'sunset-wing',
-    name: 'Asa ao pôr do sol',
-    subtitle: 'Vista de voo',
+    nameKey: 'ap2.wpSunsetWing',
+    subtitleKey: 'ap2.wpFlight',
     url: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1920&q=80',
   },
   {
     id: 'mountain-road',
-    name: 'Vale nas montanhas',
-    subtitle: 'Natureza',
+    nameKey: 'ap2.wpMountain',
+    subtitleKey: 'ap2.wpNature',
     url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80',
   },
   {
     id: 'graphite',
-    name: 'Grafite simples',
-    subtitle: 'Cor sólida',
+    nameKey: 'ap2.wpGraphite',
+    subtitleKey: 'ap2.wpSolid',
     url: '',
   },
 ];

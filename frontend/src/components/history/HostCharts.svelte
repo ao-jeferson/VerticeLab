@@ -1,6 +1,7 @@
 <script>
   // Processador, memória, temperatura e rede do servidor no período escolhido.
   import { onDestroy } from 'svelte';
+  import { t } from '../../lib/i18n.js';
   import { api } from '../../lib/api.js';
   import { celsius, percent, periodic, rate, stats } from '../../lib/metrics.js';
   import { formatBytes } from '../../lib/format.js';
@@ -23,30 +24,30 @@
 {#if error}<p role="alert">{error}</p>{/if}
 {#if data}
   <div class="grid" class:stale={loaded !== period}>
-    <TimeChart title="Processador" {...frame} top={100} format={percent} series={[{ name: 'Processador', color, ...s.cpu }]}>
+    <TimeChart title={$t('hi.cpu')} {...frame} top={100} format={percent} series={[{ name: $t('hi.cpu'), color, ...s.cpu }]}>
       {#if s.cpu}<Stats items={stats(s.cpu, percent)} />{/if}
     </TimeChart>
-    <TimeChart title="Memória" {...frame} top={100} format={percent} series={[{ name: 'Memória', color, ...s.memory }]}>
+    <TimeChart title={$t('hi.memory')} {...frame} top={100} format={percent} series={[{ name: $t('hi.memory'), color, ...s.memory }]}>
       {#if s.memory}<Stats items={stats(s.memory, percent)} />{/if}
     </TimeChart>
-    <TimeChart title="Swap" {...frame} top={100} format={percent} series={[{ name: 'Swap', color, ...s.swap }]}
-      note={s.swap ? '' : 'Este servidor não tem swap configurada.'}>
+    <TimeChart title={$t('hi.swap')} {...frame} top={100} format={percent} series={[{ name: $t('hi.swap'), color, ...s.swap }]}
+      note={s.swap ? '' : $t('hi.noSwap')}>
       {#if s.swap}<Stats items={stats(s.swap, percent)} />{/if}
     </TimeChart>
-    <TimeChart title="Disco (leitura e escrita)" {...frame} base={1024} band={false} format={rate} series={[{ name: 'Disco', color, ...s.io }]}>
+    <TimeChart title={$t('hi.diskIo')} {...frame} base={1024} band={false} format={rate} series={[{ name: $t('hi.disk'), color, ...s.io }]}>
       {#if s.io}<Stats items={stats(s.io, rate)} />{/if}
     </TimeChart>
-    <TimeChart title="Temperatura do processador" {...frame} format={celsius} series={[{ name: 'Temperatura', color, ...s.temp }]}
-      note={s.temp ? '' : 'Este servidor não informa a temperatura do processador. É o normal em máquinas virtuais.'}>
+    <TimeChart title={$t('hi.cpuTemp')} {...frame} format={celsius} series={[{ name: $t('hi.temperature'), color, ...s.temp }]}
+      note={s.temp ? '' : $t('hi.noTemp')}>
       {#if s.temp}<Stats items={stats(s.temp, celsius)} />{/if}
     </TimeChart>
-    <TimeChart title="Rede" {...frame} base={1024} band={false} format={rate}
-      series={[{ name: 'Recebido', color, ...s.rx }, { name: 'Enviado', color: 'var(--vl-amber)', ...s.tx }]}>
-      {#if s.rx}<Stats items={[['Recebido', formatBytes(s.rx.total)], ['Enviado', formatBytes(s.tx.total)], ['Pico recebido', rate(s.rx.max)], ['Pico enviado', rate(s.tx.max)]]} />{/if}
+    <TimeChart title={$t('hi.network')} {...frame} base={1024} band={false} format={rate}
+      series={[{ name: $t('hi.received'), color, ...s.rx }, { name: $t('hi.sent'), color: 'var(--vl-amber)', ...s.tx }]}>
+      {#if s.rx}<Stats items={[[$t('hi.received'), formatBytes(s.rx.total)], [$t('hi.sent'), formatBytes(s.tx.total)], [$t('hi.peakReceived'), rate(s.rx.max)], [$t('hi.peakSent'), rate(s.tx.max)]]} />{/if}
     </TimeChart>
   </div>
 {:else if !error}
-  <Loading text="Lendo as métricas…" />
+  <Loading text={$t('hi.readingMetrics')} />
 {/if}
 
 <style>
