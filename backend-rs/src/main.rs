@@ -390,8 +390,6 @@ async fn main() {
         .route("/api/alerts/delete", post(alertas_api::exclui_alertas))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/auth/me", get(auth_me))
-        .route("/api/auth/language", post(auth_language))
-        .route("/api/auth/logout", post(auth_logout))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
@@ -538,34 +536,6 @@ async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
 struct LanguageRequest {
     language: String,
 }
-
-/// POST /api/auth/language: altera o idioma da conta.
-async fn auth_language(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    Json(req): Json<LanguageRequest>,
-) -> Response {
-    let user = match session_token(&headers)
-        .as_deref()
-        .and_then(|t| st.auth.user_from_token(t))
-    {
-        Some(u) => u,
-        None => return err(StatusCode::UNAUTHORIZED, "Não autenticado."),
-    };
-    match st.auth.set_language(&user.username, &req.language) {
-        Ok(()) => (StatusCode::OK, Json(json!({"language": req.language}))).into_response(),
-        Err(e) => err(StatusCode::BAD_REQUEST, e),
-    }
-}
-
-/// POST /api/auth/logout: encerra a sessão (noop no Rust, Python gerencia sessões).
-async fn auth_logout(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Some(t) = session_token(&headers).as_deref() {
-        let _ = st.auth.destroy_session(t);
-    }
-    (StatusCode::OK, Json(json!({"status": "logged_out"}))).into_response()
-}
-
 
 /// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).
 fn sso_session(st: &AppState, headers: &HeaderMap) -> Option<auth::SessionUser> {
