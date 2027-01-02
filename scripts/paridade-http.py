@@ -2085,8 +2085,8 @@ def main():
     # [Auth Promoção] Rotas de auth: language, logout (paridade provada); users CRUD (ainda em Python).
     # Logout destrói a sessão; teste em clientes separados para não afetar testes posteriores.
     python_logout, rust_logout = Cliente(args.python), Cliente(args.rust)
-    python_logout.cookies = copy.copy(python.cookies)
-    rust_logout.cookies = copy.copy(rust.cookies)
+    python_logout.cookies = copy.deepcopy(python.cookies)
+    rust_logout.cookies = copy.deepcopy(rust.cookies)
     igual, detalhe = confere_auth_promocao(python_logout, rust_logout, comum_py, comum_rs)
     print(f"{'ok  ' if igual else 'FALHA'} POST /api/auth/language, /api/auth/logout (language, logout, sem sessão)"
           + ("" if igual else f" — {detalhe}"))
