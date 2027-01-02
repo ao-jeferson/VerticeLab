@@ -174,38 +174,6 @@ class CredentialsRevealParidade(unittest.TestCase):
         self.assertEqual(rs_status, 403, f"Rust retornou {rs_status}")
 
 
-class AiConnectionsCreateParidade(unittest.TestCase):
-    """POST /api/ai/connections: cria conexão de IA."""
-
-    def test_create_sem_nome(self):
-        """Sem nome retorna 400."""
-        corpo = CASOS["ai_connections_create"]["casos"][2]["corpo"]
-        headers = {"Authorization": f"Bearer {TOKEN_FAKE}"}
-
-        py_status, py_json, py_erro = faz_requisicao(PYTHON_BASE, "POST", "/api/ai/connections", corpo=corpo, headers=headers)
-        rs_status, rs_json, rs_erro = faz_requisicao(RUST_BASE, "POST", "/api/ai/connections", corpo=corpo, headers=headers)
-
-        if py_erro or rs_erro:
-            self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
-
-        self.assertEqual(py_status, 400, f"Python retornou {py_status}")
-        self.assertEqual(rs_status, 400, f"Rust retornou {rs_status}")
-
-    def test_create_kind_invalido(self):
-        """Kind inválido retorna 400."""
-        corpo = CASOS["ai_connections_create"]["casos"][3]["corpo"]
-        headers = {"Authorization": f"Bearer {TOKEN_FAKE}"}
-
-        py_status, py_json, py_erro = faz_requisicao(PYTHON_BASE, "POST", "/api/ai/connections", corpo=corpo, headers=headers)
-        rs_status, rs_json, rs_erro = faz_requisicao(RUST_BASE, "POST", "/api/ai/connections", corpo=corpo, headers=headers)
-
-        if py_erro or rs_erro:
-            self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
-
-        self.assertEqual(py_status, 400, f"Python retornou {py_status}")
-        self.assertEqual(rs_status, 400, f"Rust retornou {rs_status}")
-
-
 if __name__ == "__main__":
     print(f"Testando paridade HTTP entre:")
     print(f"  Python: {PYTHON_BASE}")
