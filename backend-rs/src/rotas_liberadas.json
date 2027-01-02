@@ -640,13 +640,13 @@
     [
       "POST",
       "/api/alerts/delete"
-    ]
-  ],
-  "pendentes": [
+    ],
     [
       "POST",
       "/api/containers/{}/action"
-    ],
+    ]
+  ],
+  "pendentes": [
     [
       "DELETE",
       "/api/servidores/{}"

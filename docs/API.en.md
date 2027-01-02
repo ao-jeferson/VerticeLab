@@ -150,7 +150,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/containers` | Get Containers | Rust (parity proven) |
-| POST | `/api/containers/{name}/action` | Container Action | Python (Rust port pending parity) |
+| POST | `/api/containers/{name}/action` | Container Action | Rust (parity proven) |
 | PUT | `/api/containers/{name}/description` | Put Container Description | Python |
 | GET | `/api/containers/{name}/inspect` | Inspect Container | Rust (parity proven) |
 | GET | `/api/containers/{name}/logs` | Get Container Logs | Rust (parity proven) |
