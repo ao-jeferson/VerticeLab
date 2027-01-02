@@ -235,6 +235,10 @@
     ],
     [
       "GET",
+      "/api/host/conferencias"
+    ],
+    [
+      "GET",
       "/api/hosts"
     ],
     [
@@ -782,10 +786,6 @@
     [
       "POST",
       "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/host/conferencias"
     ],
     [
       "GET",
