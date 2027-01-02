@@ -182,18 +182,18 @@
   .icon-only { padding: 10px; }
   .sort-label { letter-spacing: 0; text-transform: none; font-weight: 500; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .card { background: #11161f; border: 1px solid #1e2635; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card { background: #11161f; border: 1px solid #1e2635; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .card-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 96px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; width: 100%; }
-  .mv-tile.big { width: 52px; height: 52px; border-radius: 14px; }
+  .mv-tile.big { width: 52px; height: 52px; border-radius: 10px; }
   .mv-domain { display: block; max-width: 100%; }
   .card-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
-  .install { min-height: 40px; background: #d93a42; color: #fff; border: 0; font: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 15px; border-radius: 20px; cursor: pointer; }
-  .install-label { background: #d93a42; color: #fff; font-size: 12.5px; font-weight: 700; padding: 8px 15px; border-radius: 20px; flex: none; }
-  .installed { font-size: 11.5px; font-weight: 700; color: #4ade80; background: rgba(53,199,89,.12); padding: 8px 11px; border-radius: 20px; flex: none; }
+  .install { min-height: 40px; background: #d93a42; color: #fff; border: 0; font: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 15px; border-radius: 10px; cursor: pointer; }
+  .install-label { background: #d93a42; color: #fff; font-size: 12.5px; font-weight: 700; padding: 8px 15px; border-radius: 10px; flex: none; }
+  .installed { font-size: 11.5px; font-weight: 700; color: #4ade80; background: rgba(53,199,89,.12); padding: 8px 11px; border-radius: 10px; flex: none; }
   .pin { width: 44px; height: 44px; margin-left: auto; border: 0; background: none; color: #8b96a9; display: grid; place-items: center; cursor: pointer; flex: none; }
   .pin[aria-pressed='true'] { color: #fbbf24; }
   .row-wrap { display: flex; align-items: stretch; border-bottom: 1px solid #1a212f; }
   .row-wrap:last-child { border-bottom: 0; }
   .main-row { flex: 1; min-width: 0; border-bottom: 0; }
-  .more { width: 100%; min-height: 48px; margin-top: 14px; border: 1px solid #283144; border-radius: 12px; background: #11161f; color: inherit; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .more { width: 100%; min-height: 48px; margin-top: 14px; border: 1px solid #283144; border-radius: 10px; background: #11161f; color: inherit; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 </style>

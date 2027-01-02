@@ -4,6 +4,7 @@
   import { apps, containers } from '../../lib/live.js';
   import Modal from '../Modal.svelte';
   import Loading from '../Loading.svelte';
+  import { t } from '../../lib/i18n.js';
   export let name;
 
   let open = false;
@@ -39,20 +40,20 @@
   }
 </script>
 
-<button class="vl-btn vl-btn-sm" type="button" on:click={show}>Recriar…</button>
+<button class="vl-btn vl-btn-sm" type="button" on:click={show}>{$t('ap.recreate.button')}</button>
 
 {#if open}
-  <Modal title={`Recriar ${name}`} wide onClose={() => (open = false)}>
-    <p class="hint">Confira o arquivo antes. Recriar sobe o app de novo com este docker-compose.yml, do Git. Para mudar o arquivo, edite a aba YAML na Loja e publique.</p>
+  <Modal title={$t('ap.recreate.title').replace('{name}', name)} wide onClose={() => (open = false)}>
+    <p class="hint">{$t('ap.recreate.hint')}</p>
     {#if loading}
-      <Loading text="Lendo o arquivo…" />
+      <Loading text={$t('ap.recreate.reading')} />
     {:else if yaml}
-      <textarea class="yaml" readonly aria-label="docker-compose.yml publicado" wrap="off" spellcheck="false">{yaml}</textarea>
+      <textarea class="yaml" readonly aria-label={$t('ap.recreate.yamlAria')} wrap="off" spellcheck="false">{yaml}</textarea>
     {/if}
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     {#if message}<p class="ok" role="status">{message}</p>{/if}
     <div class="actions">
-      <button class="vl-btn vl-btn-primary" type="button" disabled={busy || loading || !yaml || !!message} on:click={recreate}>{busy ? 'Recriando…' : 'Recriar com este arquivo'}</button>
+      <button class="vl-btn vl-btn-primary" type="button" disabled={busy || loading || !yaml || !!message} on:click={recreate}>{busy ? $t('ap.recreate.busy') : $t('ap.recreate.confirm')}</button>
     </div>
   </Modal>
 {/if}

@@ -3,6 +3,8 @@
 Os certificados vêm do acme.json que o Traefik guarda em infra/traefik/letsencrypt. Só leitura:
 a chave privada que está no arquivo nunca sai daqui, e a resposta traz só domínios e datas.
 """
+from __future__ import annotations
+
 
 import base64
 import datetime

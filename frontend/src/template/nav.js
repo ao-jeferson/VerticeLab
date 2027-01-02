@@ -3,58 +3,61 @@
 // tela real já existente. Apps, Loja, Arquivos e Operação ficam visíveis na
 // lateral do computador ([C13]: escondidos no menu do avatar, pareciam ter sumido).
 import {
-  Activity, Archive, Boxes, DatabaseBackup, FolderOpen, Globe2, HardDrive,
-  FolderGit2, History, LayoutDashboard, LayoutGrid, ListTree, MoreHorizontal, Palette,
-  Rocket, Server, Settings, ShoppingBag, SlidersHorizontal, CircleHelp, TerminalSquare,
+  Activity, Archive, Bell, Boxes, CalendarDays, Clock, Cpu, DatabaseBackup, FolderOpen, FolderTree,
+  Gamepad2, Globe2, HardDrive, FolderGit2, History, KeyRound, Layers, LayoutDashboard, LayoutGrid,
+  ListTree, MoreHorizontal, Network, Palette, Pin, Rocket, Server, Settings, ShieldCheck,
+  ShoppingBag, SlidersHorizontal, CircleHelp, SquareTerminal, TerminalSquare, Sparkles, Users, Wrench,
 } from 'lucide-svelte';
 import { visibleGroups, visibleItems } from '../lib/nav-rules.js';
 export { activeNavId } from '../lib/nav-rules.js';
 
 // route: tela do Screen.svelte. section: seção de Configurações. detail: detalhe do host.
 export const TOP_TABS = [
-  { id: 'visao-geral', label: 'Visão Geral', route: 'inicio' },
-  { id: 'hosts', label: 'Hosts', route: 'operacao' },
-  { id: 'apps', label: 'Apps', route: 'apps' },
-  { id: 'loja', label: 'Loja', route: 'loja', admin: true },
-  { id: 'conteineres', label: 'Contêineres', route: 'gitops' },
-  { id: 'armazenamento', label: 'Armazenamento', route: 'operacao', detail: 'storage' },
-  { id: 'backups', label: 'Backups', route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio' },
-  { id: 'deploys', label: 'Deploys', route: 'historico' },
-  { id: 'logs', label: 'Logs', route: 'historico' },
-  { id: 'configuracoes', label: 'Configurações', route: 'configuracoes', section: 'geral' },
+  { id: 'home', labelKey: 'nav.home', route: 'inicio-apps' },
+  { id: 'visao-geral', labelKey: 'nav.overview', route: 'inicio' },
+  { id: 'hosts', labelKey: 'nav.hosts', route: 'operacao' },
+  { id: 'apps', labelKey: 'nav.gitops', route: 'apps' },
+  { id: 'loja', labelKey: 'nav.store', route: 'loja', admin: true },
+  { id: 'conteineres', labelKey: 'nav.containers', route: 'gitops' },
+  { id: 'backups', labelKey: 'nav.backups', route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio' },
+  { id: 'deploys', labelKey: 'nav.deploys', route: 'historico' },
+  { id: 'logs', labelKey: 'nav.logs', route: 'historico' },
+  { id: 'configuracoes', labelKey: 'nav.settings', route: 'configuracoes', section: 'geral' },
 ];
 
 export const SIDEBAR_GROUPS = [
   {
-    title: 'Principal',
+    titleKey: 'nav.group.main',
     items: [
-      { id: 'visao-geral', label: 'Visão Geral', icon: LayoutDashboard, route: 'inicio' },
-      { id: 'hosts', label: 'Hosts', icon: Server, route: 'operacao', countKey: 'hosts' },
-      { id: 'apps', label: 'Apps', icon: LayoutGrid, route: 'apps' },
-      { id: 'loja', label: 'Loja', icon: ShoppingBag, route: 'loja', admin: true },
-      { id: 'arquivos', label: 'Arquivos', icon: FolderOpen, route: 'arquivos', admin: true },
-      { id: 'operacao', label: 'Operação', icon: Activity, route: 'operacao' },
-      { id: 'conteineres', label: 'Contêineres', icon: Boxes, route: 'gitops', countKey: 'containers' },
-      { id: 'armazenamento', label: 'Armazenamento', icon: HardDrive, route: 'operacao', detail: 'storage' },
-      { id: 'backups', label: 'Backups', icon: DatabaseBackup, route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio', alertKey: 'backup' },
-      { id: 'deploys', label: 'Deploys', icon: Rocket, route: 'historico' },
-      { id: 'logs', label: 'Logs', icon: ListTree, route: 'historico' },
+      { id: 'home', labelKey: 'nav.home', icon: LayoutGrid, route: 'inicio-apps' },
+      { id: 'visao-geral', labelKey: 'nav.overview', icon: LayoutDashboard, route: 'inicio' },
+      { id: 'hosts', labelKey: 'nav.hosts', icon: Server, route: 'operacao', countKey: 'hosts' },
+      { id: 'apps', labelKey: 'nav.gitops', icon: LayoutGrid, route: 'apps' },
+      { id: 'loja', labelKey: 'nav.store', icon: ShoppingBag, route: 'loja', admin: true },
+      { id: 'ia', labelKey: 'nav.ai', icon: Sparkles, route: 'configuracoes', section: 'ia', admin: true, fallback: 'inicio' },
+      { id: 'arquivos', labelKey: 'nav.files', icon: FolderOpen, route: 'arquivos', admin: true },
+      { id: 'operacao', labelKey: 'nav.ops', icon: Activity, route: 'operacao' },
+      { id: 'conteineres', labelKey: 'nav.containers', icon: Boxes, route: 'gitops', countKey: 'containers' },
+      { id: 'armazenamento', labelKey: 'nav.storage', icon: HardDrive, route: 'operacao', detail: 'storage' },
+      { id: 'backups', labelKey: 'nav.backups', icon: DatabaseBackup, route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio', alertKey: 'backup' },
+      { id: 'deploys', labelKey: 'nav.deploys', icon: Rocket, route: 'historico' },
+      { id: 'logs', labelKey: 'nav.logs', icon: ListTree, route: 'historico' },
     ],
   },
   {
-    title: 'Hosts e rede',
+    titleKey: 'nav.group.hostsNetwork',
     items: [
-      { id: 'hosts-ligados', label: 'Hosts ligados', icon: Server, route: 'configuracoes', section: 'hosts', admin: true, fallback: 'operacao', countKey: 'hosts' },
-      { id: 'terminal-ssh', label: 'Terminal SSH', icon: TerminalSquare, route: 'configuracoes', section: 'hosts', admin: true, fallback: 'operacao' },
-      { id: 'rede', label: 'Rede e domínio', icon: Globe2, route: 'configuracoes', section: 'rede', admin: true, fallback: 'operacao' },
+      { id: 'hosts-ligados', labelKey: 'nav.hostsLinked', icon: Server, route: 'configuracoes', section: 'hosts', admin: true, fallback: 'operacao', countKey: 'hosts' },
+      { id: 'terminal-ssh', labelKey: 'nav.terminalSsh', icon: TerminalSquare, route: 'configuracoes', section: 'hosts', admin: true, fallback: 'operacao' },
+      { id: 'rede', labelKey: 'nav.networkDomain', icon: Globe2, route: 'configuracoes', section: 'rede', admin: true, fallback: 'operacao' },
     ],
   },
   {
-    title: 'Sistema',
+    titleKey: 'nav.group.system',
     items: [
-      { id: 'sistema', label: 'Sistema', icon: SlidersHorizontal, route: 'configuracoes', section: 'servidor', admin: true, fallback: 'operacao' },
-      { id: 'configuracoes', label: 'Configurações', icon: Settings, route: 'configuracoes', section: 'geral' },
-      { id: 'ajuda', label: 'Ajuda', icon: CircleHelp, route: 'mais' },
+      { id: 'sistema', labelKey: 'nav.group.system', icon: SlidersHorizontal, route: 'configuracoes', section: 'servidor', admin: true, fallback: 'operacao' },
+      { id: 'configuracoes', labelKey: 'nav.settings', icon: Settings, route: 'configuracoes', section: 'geral' },
+      { id: 'ajuda', labelKey: 'nav.help', icon: CircleHelp, route: 'mais' },
     ],
   },
 ];
@@ -70,12 +73,12 @@ export const MORE_ITEMS = [
 
 // Menu do avatar: atalhos repetidos de propósito, além da lateral.
 export const ACCOUNT_ITEMS = [
-  { id: 'apps', label: 'Apps', icon: LayoutGrid },
-  { id: 'loja', label: 'Loja', icon: ShoppingBag, admin: true },
-  { id: 'operacao', label: 'Operação', icon: Activity },
-  { id: 'inicio-apps', label: 'Início e widgets', icon: Archive },
-  { id: 'mais', label: 'Mais', icon: MoreHorizontal },
-  { id: 'configuracoes', label: 'Conta e sessão', icon: Settings, section: 'geral' },
+  { id: 'apps', labelKey: 'nav.gitops', icon: LayoutGrid },
+  { id: 'loja', labelKey: 'nav.store', icon: ShoppingBag, admin: true },
+  { id: 'operacao', labelKey: 'nav.ops', icon: Activity },
+  { id: 'inicio-apps', labelKey: 'nav.homeWidgets', icon: Archive },
+  { id: 'mais', labelKey: 'nav.more', icon: MoreHorizontal },
+  { id: 'configuracoes', labelKey: 'nav.accountSession', icon: Settings, section: 'geral' },
 ];
 
 export const moreFor = (role) => MORE_ITEMS.filter((i) => !i.admin || role === 'admin');
@@ -97,3 +100,105 @@ export const navFor = (role) => SEARCH_SCREENS.filter((i) => !i.admin || role ==
 
 export const sidebarFor = (role) => visibleGroups(SIDEBAR_GROUPS, role);
 export const topTabsFor = (role) => visibleItems(TOP_TABS, role);
+
+// ---- Layout opcional "módulos" (Aparência > Layout do painel) ----
+// O atual continua o padrão. No modo opcional, o topo guarda so as opções
+// principais e a lateral troca com o módulo aberto: clicou Hosts no topo, a
+// lateral mostra as opções do host. Ícone (glyphicon) sempre a esquerda do
+// rótulo, mesmo tamanho; ícones reais dos apps continuam nos tiles.
+export const MODULE_TABS = [
+  { id: 'home', labelKey: 'nav.home', icon: LayoutGrid, route: 'inicio-apps' },
+  { id: 'visao-geral', labelKey: 'nav.overview', icon: LayoutDashboard, route: 'inicio' },
+  { id: 'hosts', labelKey: 'nav.hosts', icon: Server, route: 'operacao' },
+  { id: 'apps', labelKey: 'nav.gitops', icon: Boxes, route: 'apps' },
+  { id: 'loja', labelKey: 'nav.store', icon: ShoppingBag, route: 'loja', admin: true },
+  { id: 'arquivos', labelKey: 'nav.files', icon: FolderOpen, route: 'arquivos', admin: true },
+  { id: 'sistema', labelKey: 'nav.group.system', icon: SlidersHorizontal, route: 'configuracoes', section: 'geral' },
+];
+
+export const MODULE_SIDEBARS = {
+  home: [
+    { titleKey: 'nav.group.boards', items: [
+      { id: 'home', labelKey: 'nav.boardHome', icon: LayoutGrid, route: 'inicio-apps' },
+      { id: 'home-midia', labelKey: 'nav.boardMedia', icon: Archive, route: 'inicio-apps' },
+      { id: 'home-monitoramento', labelKey: 'nav.boardMonitoring', icon: Activity, route: 'inicio-apps' },
+      { id: 'home-jogos', labelKey: 'nav.boardGames', icon: Gamepad2, route: 'inicio-apps' },
+    ] },
+    { titleKey: 'nav.group.widgets', items: [
+      { id: 'home-widgets', labelKey: 'settings.item.homeWidgets', icon: Layers, route: 'configuracoes', section: 'widgets' },
+      { id: 'home-integracoes', labelKey: 'home.integrations', icon: Sparkles, route: 'inicio-apps' },
+      { id: 'home-fixados', labelKey: 'nav.pinned', icon: Pin, route: 'inicio-apps' },
+      { id: 'home-calendario', labelKey: 'nav.calendarRss', icon: CalendarDays, route: 'inicio-apps' },
+    ] },
+  ],
+  'visao-geral': [
+    { titleKey: 'nav.overview', items: [
+      { id: 'visao-geral', labelKey: 'nav.hostSummary', icon: LayoutDashboard, route: 'inicio' },
+      { id: 'operacao', labelKey: 'nav.ops', icon: Activity, route: 'operacao' },
+      { id: 'armazenamento', labelKey: 'nav.storage', icon: HardDrive, route: 'operacao', detail: 'storage' },
+      { id: 'backups', labelKey: 'nav.backups', icon: DatabaseBackup, route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio', alertKey: 'backup' },
+    ] },
+  ],
+  hosts: [
+    { titleKey: 'nav.hosts', items: [
+      { id: 'operacao', labelKey: 'nav.hostView', icon: Server, route: 'operacao', countKey: 'hosts' },
+      { id: 'hosts-ligados', labelKey: 'nav.hostsLinked', icon: Network, route: 'configuracoes', section: 'hosts', admin: true, fallback: 'operacao', countKey: 'hosts' },
+      { id: 'conteineres', labelKey: 'nav.containers', icon: Boxes, route: 'gitops', countKey: 'containers' },
+      { id: 'armazenamento', labelKey: 'nav.storage', icon: HardDrive, route: 'operacao', detail: 'storage' },
+      { id: 'backups', labelKey: 'nav.backups', icon: DatabaseBackup, route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio', alertKey: 'backup' },
+      { id: 'deploys', labelKey: 'nav.deploys', icon: Rocket, route: 'historico' },
+      { id: 'logs', labelKey: 'nav.logs', icon: ListTree, route: 'historico' },
+    ] },
+    { titleKey: 'nav.group.network', items: [
+      { id: 'terminal-ssh', labelKey: 'nav.terminalSsh', icon: TerminalSquare, route: 'configuracoes', section: 'hosts', admin: true, fallback: 'operacao' },
+      { id: 'rede', labelKey: 'nav.networkDomain', icon: Globe2, route: 'configuracoes', section: 'rede', admin: true, fallback: 'operacao' },
+    ] },
+  ],
+  apps: [
+    { titleKey: 'nav.group.apps', items: [
+      { id: 'apps', labelKey: 'nav.allApps', icon: LayoutGrid, route: 'apps' },
+      { id: 'apps-fixados', labelKey: 'nav.pinned', icon: Pin, route: 'apps' },
+      { id: 'apps-grupos', labelKey: 'nav.groups', icon: Layers, route: 'apps' },
+      { id: 'conteineres', labelKey: 'nav.versionsGit', icon: FolderGit2, route: 'gitops', countKey: 'containers' },
+      { id: 'apps-atualizar', labelKey: 'nav.updateApps', icon: Rocket, route: 'configuracoes', section: 'atualizar-apps', admin: true, fallback: 'apps' },
+    ] },
+  ],
+  loja: [
+    { titleKey: 'nav.group.store', items: [
+      { id: 'loja', labelKey: 'nav.catalog', icon: ShoppingBag, route: 'loja', admin: true },
+      { id: 'loja-stacks', labelKey: 'nav.readyStacks', icon: Layers, route: 'loja', admin: true },
+      { id: 'apps', labelKey: 'nav.installed', icon: Boxes, route: 'apps' },
+    ] },
+  ],
+  arquivos: [
+    { titleKey: 'nav.group.files', items: [
+      { id: 'arquivos', labelKey: 'nav.places', icon: FolderTree, route: 'arquivos', admin: true },
+      { id: 'arquivos-compartilhar', labelKey: 'nav.share', icon: Network, route: 'arquivos', admin: true },
+      { id: 'backups', labelKey: 'nav.backups', icon: DatabaseBackup, route: 'configuracoes', section: 'backup', admin: true, fallback: 'inicio', alertKey: 'backup' },
+    ] },
+  ],
+  sistema: [
+    { titleKey: 'nav.group.server', items: [
+      { id: 'sistema', labelKey: 'nav.server', icon: Server, route: 'configuracoes', section: 'servidor', admin: true, fallback: 'operacao' },
+      { id: 'ia', labelKey: 'nav.aiHades', icon: Cpu, route: 'configuracoes', section: 'ia', admin: true, fallback: 'inicio' },
+      { id: 'sistema-armazenamento', labelKey: 'nav.diskCleanup', icon: HardDrive, route: 'configuracoes', section: 'armazenamento', admin: true, fallback: 'operacao' },
+      { id: 'sistema-ferramentas', labelKey: 'nav.toolbox', icon: Wrench, route: 'configuracoes', section: 'ferramentas', admin: true, fallback: 'operacao' },
+    ] },
+    { titleKey: 'nav.group.access', items: [
+      { id: 'sistema-sso', labelKey: 'nav.sso', icon: ShieldCheck, route: 'configuracoes', section: 'sso', admin: true, fallback: 'inicio' },
+      { id: 'sistema-usuarios', labelKey: 'nav.users', icon: Users, route: 'configuracoes', section: 'usuarios', admin: true, fallback: 'inicio' },
+      { id: 'sistema-chaves', labelKey: 'nav.keysCredentials', icon: KeyRound, route: 'configuracoes', section: 'chaves', admin: true, fallback: 'inicio' },
+      { id: 'sistema-terminal', labelKey: 'nav.terminal', icon: SquareTerminal, route: 'configuracoes', section: 'hosts', admin: true, fallback: 'operacao' },
+    ] },
+    { titleKey: 'nav.group.panel', items: [
+      { id: 'configuracoes', labelKey: 'nav.settings', icon: Settings, route: 'configuracoes', section: 'geral' },
+      { id: 'sistema-aparencia', labelKey: 'nav.appearanceLayout', icon: Palette, route: 'configuracoes', section: 'aparencia' },
+      { id: 'sistema-notificacoes', labelKey: 'nav.notifications', icon: Bell, route: 'configuracoes', section: 'notificacoes' },
+      { id: 'ajuda', labelKey: 'nav.help', icon: CircleHelp, route: 'mais' },
+    ] },
+  ],
+};
+
+export const moduleTabsFor = (role) => visibleItems(MODULE_TABS, role);
+export const moduleSidebarFor = (moduleId, role) =>
+  visibleGroups(MODULE_SIDEBARS[moduleId] ?? MODULE_SIDEBARS.sistema, role);

@@ -43,7 +43,7 @@ const DEPLOY_DETAIL = /aplicou a versão|reaplicado a partir do Git|enviado ao G
 
 // Implantações recentes: atividade real de publicação/deploy e commits do GitOps.
 // Commit não prova sucesso do deploy, então ele sai como "Registrado", sem selo inventado.
-export function deploymentItems(activity = [], history = [], limit = 4) {
+export function deploymentItems(activity = [], history = [], limit = 4, labels = {}) {
   const fromActivity = (activity ?? [])
     .filter((a) => DEPLOY_ACTIONS.has((a.action || '').toLowerCase()) || DEPLOY_DETAIL.test(a.detail || ''))
     .map((a) => {
@@ -55,17 +55,17 @@ export function deploymentItems(activity = [], history = [], limit = 4) {
         detail: a.detail || '',
         time: a.time || '',
         state: failed ? 'failed' : 'success',
-        label: failed ? 'Falhou' : 'Sucesso',
+        label: failed ? (labels.failed ?? 'Falhou') : (labels.success ?? 'Sucesso'),
       };
     });
   const seen = new Set(fromActivity.map((d) => `${d.name}:${d.time}`));
   const fromGit = (history ?? []).map((h) => ({
     id: `git-${h.hash}`,
-    name: h.message || 'Mudança no Git',
-    detail: h.hash ? `Commit ${h.hash}` : 'Repositório de apps',
+    name: h.message || (labels.gitChange ?? 'Mudança no Git'),
+    detail: h.hash ? `Commit ${h.hash}` : (labels.appsRepo ?? 'Repositório de apps'),
     time: h.date || '',
     state: 'recorded',
-    label: 'Registrado',
+    label: labels.recorded ?? 'Registrado',
   })).filter((d) => !seen.has(`${d.name}:${d.time}`));
   return [...fromActivity, ...fromGit]
     .sort((a, b) => Date.parse(b.time || 0) - Date.parse(a.time || 0))

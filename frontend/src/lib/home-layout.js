@@ -4,6 +4,7 @@ import { writable, get } from 'svelte/store';
 import { api, apiPost } from './api.js';
 import { prefs, setAppOrder } from './prefs.js';
 import { EMPTY_LAYOUT } from './layout.js';
+import { t } from './i18n.js';
 
 export const homeLayout = writable(EMPTY_LAYOUT);
 export const layoutError = writable('');
@@ -21,7 +22,7 @@ export async function loadLayout() {
     const order = data.order ?? [];
     const groups = data.groups ?? [];
     // [C23] Grade customizável do Início; ausente em conta antiga = vazia.
-    const home = { items: data.home?.items ?? [] };
+    const home = { items: data.home?.items ?? [], boards: data.home?.boards, activeBoard: data.home?.activeBoard };
     const legacy = get(prefs).appOrder ?? [];
     if (!order.length && !groups.length && legacy.length) {
       homeLayout.set({ order: legacy, groups: [], home });
@@ -32,7 +33,7 @@ export async function loadLayout() {
     }
     layoutError.set('');
   } catch (e) {
-    layoutError.set(`Não foi possível ler o layout do Início: ${e.message}`);
+    layoutError.set(get(t)('hm.layout.readError').replace('{error}', e.message));
   }
 }
 
@@ -48,11 +49,16 @@ async function save() {
     await apiPost('/api/home-layout', get(homeLayout), 'PUT');
     layoutError.set('');
   } catch (e) {
-    layoutError.set(`Não foi possível salvar a ordem: ${e.message}`);
+    layoutError.set(get(t)('hm.layout.saveError').replace('{error}', e.message));
   }
 }
 
 // [C23] Salva só a grade do Início, mantendo ordem e grupos como estão.
-export function changeHomeItems(items) {
-  changeLayout({ ...get(homeLayout), home: { items } });
+export function changeHomeItems(items, boards, activeBoard) {
+  const cur = get(homeLayout);
+  changeLayout({ ...cur, home: { items, boards: boards ?? cur.home?.boards, activeBoard: activeBoard ?? cur.home?.activeBoard } });
+}
+export function changeHomeBoards(boards, activeBoard) {
+  const cur = get(homeLayout);
+  changeLayout({ ...cur, home: { items: cur.home?.items ?? [], boards, activeBoard } });
 }

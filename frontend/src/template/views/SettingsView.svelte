@@ -5,6 +5,7 @@
   import ConfigModule from './settings/ConfigModule.svelte';
   import SessionModule from './settings/SessionModule.svelte';
   import UsersModule from './settings/UsersModule.svelte';
+  import SsoModule from './settings/SsoModule.svelte';
   import ServicesModule from './settings/ServicesModule.svelte';
   import WidgetsModule from './settings/WidgetsModule.svelte';
   import NetworkDiagramModule from './settings/NetworkDiagramModule.svelte';
@@ -53,8 +54,8 @@
   $: grouped = (() => {
     const placed = new Set(SETTINGS_GROUPS.flatMap((g) => g.ids));
     const rest = sections.filter((s) => !placed.has(s.id));
-    const list = SETTINGS_GROUPS.map((g) => ({ title: g.title, sections: sections.filter((s) => g.ids.includes(s.id)) }));
-    if (rest.length) list.push({ title: 'Outros', sections: rest });
+    const list = SETTINGS_GROUPS.map((g) => ({ id: g.id, titleKey: g.titleKey, sections: sections.filter((s) => g.ids.includes(s.id)) }));
+    if (rest.length) list.push({ id: 'outros', titleKey: 'settings.group.outros', sections: rest });
     return list.filter((g) => g.sections.length);
   })();
   $: wanted = SETTINGS_ALIASES[$settingsSection] ?? $settingsSection;
@@ -79,12 +80,12 @@
 
   <div class="settings-layout">
     <nav class="sections vl-glass" aria-label={$t('settings.title')}>
-      {#each grouped as g (g.title)}
-        {@const navId = `settings-nav-${g.title}`}
+      {#each grouped as g (g.id)}
+        {@const navId = `settings-nav-${g.id}`}
         {@const navOpen = g.sections.some((s) => s.id === current) || sectionOpen($prefs.collapsedSections, navId, true)}
         <h3 class="group-title">
-          <button type="button" class="group-toggle" aria-expanded={navOpen} aria-label={`${navOpen ? $t('grid.collapse') : $t('grid.expand')}: ${g.title}`} on:click={() => toggleSection(navId, true)}>
-            <span class="group-chevron" class:open={navOpen}><ChevronRight size={13} /></span>{g.title}
+          <button type="button" class="group-toggle" aria-expanded={navOpen} aria-label={`${navOpen ? $t('grid.collapse') : $t('grid.expand')}: ${$t(g.titleKey)}`} on:click={() => toggleSection(navId, true)}>
+            <span class="group-chevron" class:open={navOpen}><ChevronRight size={13} /></span>{$t(g.titleKey)}
           </button>
         </h3>
         {#each g.sections as s (s.id)}
@@ -106,6 +107,8 @@
         <PwaModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'usuarios'}
         <UsersModule {users} {me} onChange={(list) => (users = list)} onError={(m) => (err = m)} />
+      {:else if current === 'sso'}
+        <SsoModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'servicos'}
         <ServicesModule />
       {:else if current === 'aparencia'}
@@ -120,7 +123,8 @@
         {#if me?.role === 'admin'}<AlertRulesModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />{/if}
       {:else if current === 'ferramentas'}
         <OptionalToolsModule onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
-        {#if me?.role === 'admin'}<AiModule />{/if}
+      {:else if current === 'ia'}
+        <AiModule />
       {:else if current === 'backup'}
         <BackupModule />
       {:else if current === 'atualizar-apps'}
@@ -136,7 +140,7 @@
       {:else if current === 'armazenamento'}
         <HostModule part="armazenamento" onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'perigo'}
-        <p class="danger-note" role="note">Ações que interrompem o servidor ou apagam a configuração. Cada uma pede senha ou confirmação escrita.</p>
+        <p class="danger-note" role="note">{$t('cfg.danger.note')}</p>
         <HostModule part="perigo" onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <ResetModule onError={(m) => (err = m)} />
       {:else if current === 'importar'}

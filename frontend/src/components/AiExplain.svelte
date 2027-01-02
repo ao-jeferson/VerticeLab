@@ -5,9 +5,11 @@
   import { onMount } from 'svelte';
   import { apiPost } from '../lib/api.js';
   import { aiStatus } from '../lib/ai.js';
+  import { t } from '../lib/i18n.js';
 
   export let text = '';
-  export let label = 'Explicar';
+  export let label = null;
+  $: labelText = label ?? $t('op.aiExplain');
 
   let enabled = false;
   let draft = null, removed = 0, limit = 8000;
@@ -43,21 +45,21 @@
 
 {#if enabled}
   {#if draft === null}
-    <button type="button" class="ghost" on:click={prepare} disabled={busy || !text}>{label}</button>
+    <button type="button" class="ghost" on:click={prepare} disabled={busy || !text}>{labelText}</button>
   {:else}
-    <div class="ai-explain" role="group" aria-label="Explicação da IA">
-      <p class="muted">Confira o texto antes de enviar. {removed ? `${removed} trecho(s) já foram removidos (senhas, tokens, endereços).` : 'Nada foi removido.'} Apague o que não deve sair.</p>
-      <textarea bind:value={draft} rows="6" aria-label="Texto a enviar para a IA"></textarea>
-      <p class="muted">{draft.length} de {limit} caracteres</p>
-      {#if tooLong}<p class="error" role="alert">O texto passou do limite. Apague um pouco.</p>{/if}
+    <div class="ai-explain" role="group" aria-label={$t('op.aiGroupAria')}>
+      <p class="muted">{$t('op.aiCheckBefore')} {removed ? $t('op.aiRemoved').replace('{count}', removed) : $t('op.aiNothingRemoved')} {$t('op.aiDeleteWhat')}</p>
+      <textarea bind:value={draft} rows="6" aria-label={$t('op.aiTextAria')}></textarea>
+      <p class="muted">{$t('op.aiChars').replace('{count}', draft.length).replace('{limit}', limit)}</p>
+      {#if tooLong}<p class="error" role="alert">{$t('op.aiTooLong')}</p>{/if}
       <div class="row">
-        <button type="button" on:click={send} disabled={busy || tooLong || !draft.trim()}>Enviar para a IA</button>
-        <button type="button" class="ghost" on:click={close} disabled={busy}>Cancelar</button>
+        <button type="button" on:click={send} disabled={busy || tooLong || !draft.trim()}>{$t('op.aiSend')}</button>
+        <button type="button" class="ghost" on:click={close} disabled={busy}>{$t('op.cancel')}</button>
       </div>
       {#if answer !== null}
-        <h4>Resposta da IA</h4>
+        <h4>{$t('op.aiAnswer')}</h4>
         <p class="answer">{answer}</p>
-        <details><summary>Texto que saiu do servidor</summary><pre>{sent}</pre></details>
+        <details><summary>{$t('op.aiSentText')}</summary><pre>{sent}</pre></details>
       {/if}
     </div>
   {/if}

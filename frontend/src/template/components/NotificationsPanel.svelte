@@ -2,6 +2,7 @@
   import { Bell, X } from 'lucide-svelte';
   import { markSeen, notifications, unread } from '../../lib/notifications.js';
   import NotificationList from './NotificationList.svelte';
+  import { t } from '../../lib/i18n.js';
 
   export let open = false;
   export let onClose = () => {};
@@ -36,23 +37,23 @@
 
 {#if open}
   <div class="notif-backdrop" role="presentation" on:click={onClose}></div>
-  <section class="notif-panel vl-overlay" aria-label="Notificações">
+  <section class="notif-panel vl-overlay" aria-label={$t('nav.notifications')}>
     <header class="notif-head">
-      <strong><Bell size={16} /> Notificações</strong>
-      <button class="vl-icon-btn" on:click={onClose} aria-label="Fechar notificações"><X size={16} /></button>
+      <strong><Bell size={16} /> {$t('nav.notifications')}</strong>
+      <button class="vl-icon-btn" on:click={onClose} aria-label={$t('notif.close')}><X size={16} /></button>
     </header>
     {#if $notifications.length === 0}
-      <p class="notif-empty">Nenhuma notificação. Tudo funcionando.</p>
+      <p class="notif-empty">{$t('notif.empty')}</p>
     {:else}
       {#if fresh.length}
-        <h3 class="notif-group">Novas <span>{fresh.length}</span></h3>
+        <h3 class="notif-group">{$t('notif.new')} <span>{fresh.length}</span></h3>
         <NotificationList items={fresh} onNavigate={onClose} />
       {:else}
-        <p class="notif-empty">Nenhuma notificação nova.</p>
+        <p class="notif-empty">{$t('notif.noneNew')}</p>
       {/if}
       {#if older.length}
         <details class="notif-older">
-          <summary>Anteriores ({older.length})</summary>
+          <summary>{$t('notif.older')} ({older.length})</summary>
           <NotificationList items={older} onNavigate={onClose} />
         </details>
       {/if}

@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../../lib/i18n.js';
+  import { t, locale } from '../../../lib/i18n.js';
   // Quando o painel avisa: limites, espera, horário de silêncio e apps silenciados.
   import { onMount } from 'svelte';
   import { BellOff, Save, SlidersHorizontal } from 'lucide-svelte';
@@ -12,8 +12,8 @@
   export let onError = () => {};
   export let onInfo = () => {};
 
-  const LIMITS = { disk: [$t('alert.above'), '% de uso'], memory: [$t('alert.above'), '% de uso'], temp: [$t('alert.above'), '°C'] };
-  const PERIODS = [[0, $t('alert.noLimit')], [1, $t('alert.h1')], [8, $t('alert.h8')], [24, $t('alert.d1')], [168, $t('alert.d7')]];
+  $: LIMITS = { disk: [$t('alert.above'), $t('cfg.alert.usagePct')], memory: [$t('alert.above'), $t('cfg.alert.usagePct')], temp: [$t('alert.above'), '°C'] };
+  $: PERIODS = [[0, $t('alert.noLimit')], [1, $t('alert.h1')], [8, $t('alert.h8')], [24, $t('alert.d1')], [168, $t('alert.d7')]];
   const here = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
   let cfg = null;
@@ -52,7 +52,7 @@
     const { muted } = await muteApp(name, on, period);
     cfg.muted = muted;
     app = '';
-  }, on ? `${name} silenciado.` : `${name} volta a avisar.`);
+  }, on ? $t('cfg.alert.mutedMsg').replace('{name}', name) : $t('cfg.alert.unmutedMsg').replace('{name}', name));
 </script>
 
 <div class="panel vl-glass">
@@ -63,9 +63,9 @@
     <form on:submit|preventDefault={save}>
       <fieldset disabled={!isAdmin || !!busy}>
         <div class="kinds">
-          {#each Object.entries(KIND_LABELS) as [kind, label] (kind)}
+          {#each Object.entries(KIND_LABELS) as [kind, labelKey] (kind)}
             <div class="kind">
-              <label class="vl-switch"><input type="checkbox" bind:checked={cfg.enabled[kind]} /> {label}</label>
+              <label class="vl-switch"><input type="checkbox" bind:checked={cfg.enabled[kind]} /> {$t(labelKey)}</label>
               {#if LIMITS[kind]}
                 <label class="limit" class:off={!cfg.enabled[kind]}>{LIMITS[kind][0]}
                   <input class="vl-input num" type="number" required min={cfg.ranges[kind][0]} max={cfg.ranges[kind][1]} bind:value={cfg.limits[kind]} /> {LIMITS[kind][1]}
@@ -76,11 +76,11 @@
         </div>
 
         <div class="grid">
-          <label class="field">Esperar antes de avisar (minutos)
+          <label class="field">{$t('cfg.alert.waitMinutes')}
             <input class="vl-input" type="number" required min="0" max="60" bind:value={cfg.wait_minutes} />
             <small>{$t('alert.graceHelp')}</small>
           </label>
-          <label class="field">Repetir o mesmo aviso só depois de (horas)
+          <label class="field">{$t('cfg.alert.repeatHours')}
             <input class="vl-input" type="number" required min="0" max="168" bind:value={cfg.repeat_hours} />
             <small>{$t('alert.repeatHelp')}</small>
           </label>
@@ -88,13 +88,13 @@
             <label class="vl-switch"><input type="checkbox" bind:checked={cfg.quiet.enabled} /> {$t('alert.quiet')}</label>
             <div class="times">
               <input class="vl-input" type="time" required aria-label={$t('alert.quietStart')} disabled={!cfg.quiet.enabled} bind:value={cfg.quiet.start} />
-              até
+              {$t('cfg.alert.until')}
               <input class="vl-input" type="time" required aria-label={$t('alert.quietEnd')} disabled={!cfg.quiet.enabled} bind:value={cfg.quiet.end} />
             </div>
-            <small>Nada é enviado nesse período. O que continuar com problema é avisado no fim. Fuso: {here}.</small>
+            <small>{$t('cfg.alert.quietNote').replace('{zone}', here)}</small>
           </div>
         </div>
-        {#if isAdmin}<button class="vl-btn vl-btn-primary vl-btn-sm save">{#if busy === 'save'}<Loading inline />{:else}<Save size={14} />{/if} Salvar regras</button>
+        {#if isAdmin}<button class="vl-btn vl-btn-primary vl-btn-sm save">{#if busy === 'save'}<Loading inline />{:else}<Save size={14} />{/if} {$t('cfg.alert.saveRules')}</button>
         {:else}<p class="muted">{$t('alert.adminOnly')}</p>{/if}
       </fieldset>
     </form>
@@ -102,7 +102,7 @@
     <h4><BellOff size={14} /> {$t('alert.muted')}</h4>
     {#each cfg.muted as m (m.app)}
       <div class="muted-app">
-        <span><strong>{m.app}</strong> <small>{m.until ? `até ${formatWhen(m.until)}` : 'sem prazo'}</small></span>
+        <span><strong>{m.app}</strong> <small>{m.until ? $t('cfg.alert.mutedUntil').replace('{when}', formatWhen(m.until, undefined, false, $locale)) : $t('cfg.alert.noDeadline')}</small></span>
         {#if isAdmin}<button type="button" class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => mute(m.app, false)}>{$t('alert.unmute')}</button>{/if}
       </div>
     {:else}
@@ -111,7 +111,7 @@
     {#if isAdmin}
       <form class="add" on:submit|preventDefault={() => mute(app, true, hours)}>
         <select class="vl-input" aria-label={$t('alert.appToMute')} required bind:value={app}>
-          <option value="">{choices.length ? $t('alert.chooseApp') : 'Carregando apps…'}</option>
+          <option value="">{choices.length ? $t('alert.chooseApp') : $t('cfg.alert.loadingApps')}</option>
           {#each choices as id}<option value={id}>{id}</option>{/each}
         </select>
         <select class="vl-input" aria-label={$t('alert.howLong')} bind:value={hours}>

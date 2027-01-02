@@ -14,6 +14,7 @@
 
   let data = null, error = '', loading = false, busy = '', outcome = '', actionError = '';
   $: tone = data ? DIAGNOSIS_STATES[data.state] ?? DIAGNOSIS_STATES.attention : null;
+  $: summary = data ? diagnosisSummary(data, $t) : '';
   $: facts = data?.facts ?? {};
   $: resources = facts.resources;
 
@@ -49,8 +50,8 @@
   <Loading text={$t('diag.checking')} />
 {:else}
   <div class="status">
-    <span class="vl-badge vl-badge-{tone.tone}">{tone.label}</span>
-    <p class="muted">{diagnosisSummary(data)}</p>
+    <span class="vl-badge vl-badge-{tone.tone}">{$t(tone.labelKey)}</span>
+    <p class="muted">{summary}</p>
     <button class="vl-btn vl-btn-sm" type="button" disabled={loading} on:click={load}>{loading ? $t('diag.checking') : $t('diag.recheck')}</button>
   </div>
   {#if outcome}<p class="outcome" role="status"><strong>{$t('diag.beforeAfter')}:</strong> {outcome}</p>{/if}

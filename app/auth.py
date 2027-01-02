@@ -5,6 +5,8 @@
   SESSIONS_FILE (modo 600, no volume de dados), para a sessão sobreviver a reinícios do container.
 - No primeiro start é criado o usuário padrão (jef). Ele precisa trocar a senha no primeiro login.
 """
+from __future__ import annotations
+
 
 import base64
 import contextlib
@@ -49,6 +51,36 @@ def hash_password(password: str) -> str:
     n, r, p = 2**14, 8, 1
     digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=n, r=r, p=p, dklen=64)
     return f"scrypt${n}${r}${p}${_b64(salt)}${_b64(digest)}"
+
+
+def _b64_raw(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii").rstrip("=")
+
+
+def authelia_scrypt_hash(password: str) -> str:
+    """Hash no formato do Authelia (go-crypt), igual ao do Rust: scrypt ln=14,r=8,p=1, chave de 32 bytes,
+    base64 sem preenchimento. A senha em texto nunca é guardada; só este hash vai para o auth.json."""
+    salt = secrets.token_bytes(16)
+    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=32)
+    return f"$scrypt$ln=14,r=8,p=1${_b64_raw(salt)}${_b64_raw(digest)}"
+
+
+def verify_authelia_hash(password: str, stored: str) -> bool:
+    """Confere uma senha contra o hash do Authelia (para teste e diagnóstico; o login usa verify_password)."""
+    try:
+        _, kind, params, salt_b64, digest_b64 = stored.split("$")
+        if kind != "scrypt":
+            return False
+        values = dict(item.split("=", 1) for item in params.split(","))
+        salt = base64.b64decode(salt_b64 + "=" * (-len(salt_b64) % 4))
+        expected = base64.b64decode(digest_b64 + "=" * (-len(digest_b64) % 4))
+        actual = hashlib.scrypt(
+            password.encode("utf-8"), salt=salt, n=2 ** int(values["ln"]),
+            r=int(values["r"]), p=int(values["p"]), dklen=len(expected),
+        )
+    except (ValueError, TypeError, KeyError):
+        return False
+    return hmac.compare_digest(actual, expected)
 
 
 def verify_password(password: str, stored: str) -> bool:
@@ -107,6 +139,18 @@ def check_credentials(username: str, password: str) -> Optional[dict]:
     user = get_user(username)
     if not user or not verify_password(password, user["password"]):
         return None
+    if not user.get("authelia_hash"):
+        # Conta antiga: a senha só é conhecida agora, então o hash do Authelia nasce neste login.
+        # Sem ele o plano do SSO viria sem este usuário. Falha de escrita não impede o login.
+        try:
+            with _lock:
+                store = _read_store()
+                current = store["users"].get(username)
+                if current is not None and not current.get("authelia_hash") and verify_password(password, current["password"]):
+                    current["authelia_hash"] = authelia_scrypt_hash(password)
+                    _write_store(store)
+        except OSError:
+            pass
     return {"username": username, "must_change_password": bool(user.get("must_change_password"))}
 
 
@@ -277,8 +321,7 @@ def change_password(username: str, current: str, new: str, keep_token: Optional[
         if new.lower() == username.lower():
             raise ValueError("A senha não pode ser igual ao usuário.")
         user["password"] = hash_password(new)
-        # O hash do Authelia some: o backend Rust grava de novo no próximo login, com a senha em texto.
-        user.pop("authelia_hash", None)
+        user["authelia_hash"] = authelia_scrypt_hash(new)
         user["must_change_password"] = False
         user["password_changed_at"] = int(time.time())
         _write_store(store)
@@ -322,6 +365,7 @@ def create_first_admin(username: str, password: str, language: str = "en") -> No
         store["users"] = {
             username: {
                 "password": hash_password(password),
+                "authelia_hash": authelia_scrypt_hash(password),
                 "role": "admin",
                 "must_change_password": False,
                 "created_at": int(time.time()),
@@ -352,7 +396,7 @@ def replace_first_admin(current_username: str, current: str, username: str, pass
         if not verify_password(current, user["password"]):
             raise ValueError("Senha atual incorreta.")
         store["users"] = {
-            username: {**user, "password": hash_password(password), "authelia_hash": None, "language": check_language(language) if language else user.get("language", LEGACY_LANGUAGE)}
+            username: {**user, "password": hash_password(password), "authelia_hash": authelia_scrypt_hash(password), "language": check_language(language) if language else user.get("language", LEGACY_LANGUAGE)}
         }
         _write_store(store)
         for key in [k for k, (u, _) in _sessions.items() if u == current_username]:
@@ -438,6 +482,20 @@ def is_main_admin(username: str) -> bool:
     return bool(admins) and username == min(admins, key=lambda name: users[name].get("created_at") or 0)
 
 
+def authelia_users() -> tuple[list[tuple[str, str, bool]], list[str]]:
+    """(prontos, faltando) para o plano do Authelia: prontos levam (nome, hash, é admin); faltando são
+    contas sem authelia_hash, que ganham o hash no próximo login com senha ou na troca de senha."""
+    with _lock:
+        users = _read_store()["users"]
+    ready, missing = [], []
+    for name, data in sorted(users.items()):
+        if data.get("authelia_hash"):
+            ready.append((name, data["authelia_hash"], user_role(data) == "admin"))
+        else:
+            missing.append(name)
+    return ready, missing
+
+
 def list_users() -> list[dict]:
     with _lock:
         users = _read_store()["users"]
@@ -466,6 +524,7 @@ def create_user(username: str, password: str, role: str, language: str = "en") -
             raise ValueError("Já existe um usuário com este nome.")
         store["users"][username] = {
             "password": hash_password(password),
+            "authelia_hash": authelia_scrypt_hash(password),
             "role": role,
             "must_change_password": False,
             "created_at": int(time.time()),
@@ -554,6 +613,7 @@ def confirm_recovery(username: str, code: str, new_password: str) -> None:
         if username not in store["users"]:
             raise ValueError("Código inválido ou expirado. Peça um novo.")
         store["users"][username]["password"] = hash_password(new_password)
+        store["users"][username]["authelia_hash"] = authelia_scrypt_hash(new_password)
         store["users"][username]["must_change_password"] = False
         _write_store(store)
         _recovery.pop(username, None)

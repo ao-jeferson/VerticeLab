@@ -3,6 +3,7 @@
   import { Droplets, MapPin, Umbrella, Wind } from 'lucide-svelte';
   import { api } from '../../lib/api.js';
   import { dayLabel, degrees, describeWeather } from '../../lib/weather.js';
+  import { t, locale } from '../../lib/i18n.js';
   import { widgetsDialog } from '../../template/store.js';
   import Loading from '../Loading.svelte';
   import WeatherIcon from './WeatherIcon.svelte';
@@ -29,47 +30,47 @@
   const timer = setInterval(load, EVERY);
   onDestroy(() => { turn++; clearInterval(timer); });
 
-  $: now = data && describeWeather(data.code, data.is_day);
-  $: at = data && new Date(data.at * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  $: now = data && describeWeather(data.code, data.is_day, $t);
+  $: at = data && new Date(data.at * 1000).toLocaleTimeString($locale, { hour: '2-digit', minute: '2-digit' });
 </script>
 
-<section class="widget vl-glass" aria-label={`Tempo em ${widget.place.name}`}>
+<section class="widget vl-glass" aria-label={$t('hm.wd.weatherIn').replace('{place}', widget.place.name)}>
   <header>
-    <button type="button" title="Trocar de cidade" on:click={() => widgetsDialog.set({ city: widget.id })}><MapPin size={14} /> <span>{widget.place.name}</span></button>
-    {#if data}<small>às {at}</small>{/if}
+    <button type="button" title={$t('hm.wd.changeCity')} on:click={() => widgetsDialog.set({ city: widget.id })}><MapPin size={14} /> <span>{widget.place.name}</span></button>
+    {#if data}<small>{$t('hm.w.weather.atTime').replace('{time}', at)}</small>{/if}
   </header>
   {#if data}
     <div class="now">
       <WeatherIcon icon={now.icon} size={38} />
       <strong>{degrees(data.temp)}</strong>
-      <div><b>{now.label}</b><small>Sensação de {degrees(data.feels_like)}</small></div>
+      <div><b>{now.label}</b><small>{$t('hm.w.weather.feels').replace('{temp}', degrees(data.feels_like))}</small></div>
     </div>
     <div class="extra">
-      <span><Droplets size={13} /> Umidade {Math.round(data.humidity)}%</span>
-      <span><Wind size={13} /> Vento {Math.round(data.wind_kmh)} km/h</span>
+      <span><Droplets size={13} /> {$t('hm.w.weather.humidity').replace('{percent}', Math.round(data.humidity).toLocaleString($locale))}</span>
+      <span><Wind size={13} /> {$t('hm.w.weather.wind').replace('{speed}', Math.round(data.wind_kmh).toLocaleString($locale))}</span>
     </div>
     <ol>
       {#each data.days as day, i (day.date)}
-        {@const sky = describeWeather(day.code)}
+        {@const sky = describeWeather(day.code, true, $t)}
         <li title={sky.label}>
-          <span class="day">{dayLabel(day.date, i)}</span>
+          <span class="day">{dayLabel(day.date, i, $t, $locale)}</span>
           <WeatherIcon icon={sky.icon} size={18} />
           <span class="range"><b>{degrees(day.max)}</b> {degrees(day.min)}</span>
-          <small aria-label={day.rain == null ? undefined : `${day.rain}% de chance de chuva`}><Umbrella size={11} /> {day.rain == null ? '—' : `${day.rain}%`}</small>
+          <small aria-label={day.rain == null ? undefined : $t('hm.w.weather.rainChance').replace('{percent}', Number(day.rain).toLocaleString($locale))}><Umbrella size={11} /> {day.rain == null ? '—' : `${Number(day.rain).toLocaleString($locale)}%`}</small>
         </li>
       {/each}
     </ol>
   {:else if error}
     <p role="alert">{error}</p>
-    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>Tentar de novo</button>
+    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>{$t('common.retry')}</button>
   {:else}
-    <Loading inline text="Lendo a previsão…" />
+    <Loading inline text={$t('hm.w.weather.loading')} />
   {/if}
-  <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Dados do tempo: Open-Meteo.com</a>
+  <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">{$t('hm.w.weather.source')}</a>
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; padding: 16px; border-radius: 10px; }
   .widget > .vl-btn { align-self: flex-start; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   header button { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

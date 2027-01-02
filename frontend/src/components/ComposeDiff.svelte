@@ -1,15 +1,16 @@
 <script>
   // Diferença entre dois docker-compose.yml. O sinal acompanha a cor, para não depender dela.
   import { diffLines } from '../lib/versions.js';
+  import { t } from '../lib/i18n.js';
   export let diff = '';
   $: lines = diffLines(diff);
 </script>
 
 {#if lines.length}
   <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
-  <pre tabindex="0" aria-label="Mudanças no docker-compose.yml">{#each lines as l}<span class={l.kind}>{l.text || ' '}</span>{/each}</pre>
+  <pre tabindex="0" aria-label={$t('st.diff.aria')}>{#each lines as l}<span class={l.kind}>{l.text || ' '}</span>{/each}</pre>
 {:else}
-  <p>Nenhuma diferença em relação à versão atual.</p>
+  <p>{$t('st.diff.none')}</p>
 {/if}
 
 <style>

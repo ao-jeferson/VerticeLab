@@ -565,8 +565,13 @@ mod testes {
         // Guarda: enquanto o PR de ligação não existir, nenhuma rota de auth pode aparecer aqui.
         let main = include_str!("main.rs");
         assert!(!main.contains("auth_r11::"));
-        // Só /api/auth/me está montado (liberado pelo harness). As demais rotas de auth seguem no Python.
+        // /api/auth/me + recover + password estão montados (R11, paridade HTTP provada). As demais rotas seguem no Python.
         let montadas: Vec<&str> = main.match_indices(".route(\"/api/auth/").map(|(i, _)| &main[i..i + 40]).collect();
-        assert!(montadas.iter().all(|m| m.starts_with(".route(\"/api/auth/me\"")), "rota de auth montada: {:?}", montadas);
+        assert!(montadas.iter().all(|m| {
+            m.starts_with(".route(\"/api/auth/me\"")
+                || m.starts_with(".route(\"/api/auth/recover/request\"")
+                || m.starts_with(".route(\"/api/auth/recover/confirm\"")
+                || m.starts_with(".route(\"/api/auth/password\"")
+        }), "rota de auth montada: {:?}", montadas);
     }
 }

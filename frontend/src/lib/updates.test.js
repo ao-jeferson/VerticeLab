@@ -16,8 +16,8 @@ test('versão principal leva junto os outros serviços', () => {
 });
 
 test('registro fora do ar não aparece como em dia', () => {
-  assert.equal(updateState({ available: false, ignored: false, services: [{ error: 'x' }] }).label, 'Não verificado');
-  assert.equal(updateState({ available: false, ignored: false, services: [web] }).label, 'Em dia');
+  assert.equal(updateState({ available: false, ignored: false, services: [{ error: 'x' }] }).labelKey, 'av.update.stateUnverified');
+  assert.equal(updateState({ available: false, ignored: false, services: [web] }).labelKey, 'av.update.stateUpToDate');
 });
 
 test('atualização desfeita diz o motivo', () => {

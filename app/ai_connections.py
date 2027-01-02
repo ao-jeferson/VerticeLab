@@ -5,6 +5,8 @@ Os dois arquivos ficam com permissão 600. A API nunca devolve a chave, só diz 
 O estado (ligado, indisponível, sem resposta, recusada) fica em memória. A checagem periódica
 refaz o teste de cada conexão; quando ela cai, a próxima tentativa espera mais a cada falha.
 """
+from __future__ import annotations
+
 
 import json
 import logging

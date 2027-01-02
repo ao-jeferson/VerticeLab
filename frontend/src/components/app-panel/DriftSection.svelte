@@ -3,6 +3,8 @@
   import { apiPost } from '../../lib/api.js';
   import { apps, containers } from '../../lib/live.js';
   import RemoveApp from '../RemoveApp.svelte';
+  import { statusLabel } from '../../lib/apps.js';
+  import { t } from '../../lib/i18n.js';
   export let app;
   export let drift;
   export let runtime = null;
@@ -12,14 +14,15 @@
   let error = '';
   let message = '';
 
-  $: reason = motivo(drift, runtime);
+  $: reason = motivo(drift, runtime, $t);
+  const FIELD_KEYS = { estado: 'ap.drift.fieldState', imagem: 'ap.overview.image' };
 
-  function motivo(d, r) {
+  function motivo(d, r, tr) {
     const items = d?.items ?? [];
-    if (r?.status === 'restarting') return 'O container está reiniciando em loop. Costuma ser erro ao subir (variável, porta ou volume) ou healthcheck que nunca passa.';
-    if (items.some((i) => i.field === 'estado')) return `O container está ${r?.status ?? 'parado'} e o Git manda rodar. Pode ter caído, sido parado à mão ou falhar no healthcheck.`;
-    if (items.some((i) => i.field === 'imagem')) return 'A imagem do container é diferente da que está no Git. Alguém pode ter atualizado à mão, ou o último deploy não terminou.';
-    return 'O container e o Git não batem. Confira os detalhes antes de escolher.';
+    if (r?.status === 'restarting') return tr('ap.drift.reasonRestarting');
+    if (items.some((i) => i.field === 'estado')) return tr('ap.drift.reasonState').replace('{status}', statusLabel(r?.status ?? 'exited', tr).toLowerCase());
+    if (items.some((i) => i.field === 'imagem')) return tr('ap.drift.reasonImage');
+    return tr('ap.drift.reasonGeneric');
   }
 
   async function run(key, fn) {
@@ -37,30 +40,30 @@
 
   const ajustar = () => run('ajustar', async () => (await apiPost(`/api/apps/${encodeURIComponent(app.id)}/redeploy`, { accept_data_loss: false })).message);
   const salvar = () => {
-    if (!confirm(`Salvar o estado atual de ${app.id} num branch feature/ com marca de atenção? O branch principal não muda.`)) return;
+    if (!confirm($t('ap.drift.saveConfirm').replace('{name}', app.id))) return;
     return run('salvar', async () => (await apiPost(`/api/apps/${encodeURIComponent(app.id)}/drift/save`, {})).message);
   };
   const rollback = () => {
-    if (!confirm(`Voltar ${app.id} para a versão anterior do histórico do Git?`)) return;
+    if (!confirm($t('ap.drift.rollbackConfirm').replace('{name}', app.id))) return;
     return run('rollback', async () => (await apiPost(`/api/apps/${encodeURIComponent(app.id)}/history/back`, { accept_data_loss: false })).message);
   };
 </script>
 
 <section class="drift vl-glass" aria-labelledby="drift-title">
-  <h3 id="drift-title">Atenção: drift</h3>
-  <p class="reason"><b>Motivo provável:</b> {reason}</p>
+  <h3 id="drift-title">{$t('ap.drift.title')}</h3>
+  <p class="reason"><b>{$t('ap.drift.likelyReason')}</b> {reason}</p>
   <ul class="details">
     {#each drift.items as it}
-      <li>{it.field}: Git <code>{it.git}</code>, container <code>{it.running}</code></li>
+      <li>{FIELD_KEYS[it.field] ? $t(FIELD_KEYS[it.field]) : it.field}: Git <code>{it.git}</code>, container <code>{it.running}</code></li>
     {/each}
   </ul>
   <div class="actions">
-    <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={ajustar}>{busy === 'ajustar' ? 'Ajustando…' : 'Ajustar à execução'}</button>
-    <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={salvar}>{busy === 'salvar' ? 'Salvando…' : 'Salvar no repositório com atenção'}</button>
-    <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={rollback}>{busy === 'rollback' ? 'Voltando…' : 'Rollback (versão anterior)'}</button>
-    <RemoveApp name={app.id} unsaved={warning?.folders} onRemoved={(r) => { message = r.message; apps.refresh(); containers.refresh(); }} verb="Excluir" />
+    <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={ajustar}>{busy === 'ajustar' ? $t('ap.drift.adjusting') : $t('ap.drift.adjust')}</button>
+    <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={salvar}>{busy === 'salvar' ? $t('ap.drift.saving') : $t('ap.drift.saveAttention')}</button>
+    <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={rollback}>{busy === 'rollback' ? $t('ap.drift.rollingBack') : $t('ap.drift.rollback')}</button>
+    <RemoveApp name={app.id} unsaved={warning?.folders} onRemoved={(r) => { message = r.message; apps.refresh(); containers.refresh(); }} verb={$t('ap.drift.deleteVerb')} />
   </div>
-  <p class="hint">Ajustar: reaplica o Git sem commit. Salvar: grava o estado num branch feature/ para revisão. Excluir: remove o app; os dados seguem a confirmação de sempre.</p>
+  <p class="hint">{$t('ap.drift.hint')}</p>
   {#if error}<p class="err" role="alert">{error}</p>{/if}
   {#if message}<p class="ok" role="status">{message}</p>{/if}
 </section>

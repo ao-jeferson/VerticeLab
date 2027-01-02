@@ -4,8 +4,10 @@
   import { ShieldCheck } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
+  import QRCode from 'qrcode';
 
-  // Segundo fator opcional, desligado por padrão. Ligar: chave manual + código + códigos de recuperação (uma vez).
+  // Segundo fator opcional, desligado por padrão. Ligar: QR code (gerado no navegador, nada sai do aparelho)
+  // ou chave manual recolhida + código + códigos de recuperação (uma vez).
   let enabled = null;
   let busy = false;
   let error = '';
@@ -15,6 +17,8 @@
   let code = '';
   let password = '';
   let recovery = [];
+  let qrSvg = '';
+  let qrError = false;
 
   onMount(async () => {
     try {
@@ -29,6 +33,11 @@
     try {
       const r = await apiPost('/api/auth/totp/setup', {});
       secret = r.secret; uri = r.uri; code = ''; step = 'setup';
+      // QR do endereço otpauth, gerado aqui mesmo: o segredo não vai para serviço nenhum.
+      qrSvg = ''; qrError = false;
+      try {
+        qrSvg = await QRCode.toString(uri, { type: 'svg', margin: 1, width: 208, errorCorrectionLevel: 'M' });
+      } catch { qrError = true; }
     } catch (e) { error = e.message; }
     busy = false;
   }
@@ -38,7 +47,7 @@
     try {
       const r = await apiPost('/api/auth/totp/enable', { code: code.trim() });
       recovery = r.recovery_codes || [];
-      enabled = true; code = ''; secret = ''; uri = '';
+      enabled = true; code = ''; secret = ''; uri = ''; qrSvg = ''; qrError = false;
       step = 'codes';
     } catch (e) { error = e.message; }
     busy = false;
@@ -60,7 +69,7 @@
   }
 
   function cancel() {
-    step = 'idle'; error = ''; code = ''; password = ''; secret = ''; uri = '';
+    step = 'idle'; error = ''; code = ''; password = ''; secret = ''; uri = ''; qrSvg = ''; qrError = false;
   }
 </script>
 
@@ -78,10 +87,15 @@
     {/if}
   {:else if step === 'setup'}
     <p class="muted">{$t('totp.setupText')}</p>
-    <p class="key-label">{$t('totp.keyLabel')}</p>
-    <code class="key" aria-label={$t('totp.keyLabel')}>{secret}</code>
+    {#if qrSvg}
+      <div class="qr" role="img" aria-label={$t('totp.qrAlt')}>{@html qrSvg}</div>
+    {:else if qrError}
+      <p class="msg error" role="alert">{$t('totp.qrError')}</p>
+    {/if}
     <details>
-      <summary class="muted">{$t('totp.uriLabel')}</summary>
+      <summary class="muted">{$t('totp.keyLabel')}</summary>
+      <code class="key">{secret}</code>
+      <p class="key-label">{$t('totp.uriLabel')}</p>
       <code class="uri">{uri}</code>
     </details>
     <form on:submit|preventDefault={confirmSetup}>
@@ -118,7 +132,12 @@
   h4 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; }
   p { margin: 0; }
   .muted { font-size: 13px; color: var(--vl-text-muted); }
-  .key-label { font-size: 13px; }
+  .key-label { font-size: 13px; margin-top: 8px; }
+  /* Fundo branco e margem de silêncio: é o que o leitor do app autenticador espera, também no tema escuro. */
+  .qr { width: min(208px, 100%); background: #fff; padding: 8px; border-radius: 10px; }
+  .qr :global(svg) { display: block; width: 100%; height: auto; }
+  details summary { cursor: pointer; font-size: 13px; }
+  details .key { display: block; margin-top: 6px; }
   .key, .uri { font-family: var(--vl-mono, monospace); font-size: 14px; overflow-wrap: anywhere; user-select: all; }
   .uri { font-size: 12px; display: block; margin-top: 6px; }
   form { display: flex; flex-direction: column; gap: 10px; width: min(360px, 100%); }

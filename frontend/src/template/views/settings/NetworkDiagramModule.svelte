@@ -51,6 +51,8 @@
   $: extentX = Math.max(width, ...Object.values(pos).map((p) => p.x + NODE_W + GAP_X));
   $: extentY = Math.max(height, ...layout.nodes.map((n) => pos[n.id].y + n.height + GAP_Y / 2));
 
+  const KIND_KEYS = { internet: 'cfg.net.kind.internet', modem: 'cfg.net.kind.modem', router: 'cfg.net.kind.router', switch: 'cfg.net.kind.switch', wifi: 'cfg.net.kind.wifi', server: 'cfg.net.kind.server', computer: 'cfg.net.kind.computer', vm: 'cfg.net.kind.vm', container: 'cfg.net.kind.container', devboard: 'cfg.net.kind.devboard', other: 'cfg.net.kind.other' };
+  const kindLabel = (kind) => (KIND_KEYS[kind] ? $t(KIND_KEYS[kind]) : kinds[kind] ?? kind);
   const short = (text, max = 24) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
   const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
   const ipText = (ip) => (showIps ? ip : '•••');
@@ -180,7 +182,7 @@
     const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'mapa-de-rede.svg';
+    a.download = 'network-map.svg';
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -233,7 +235,7 @@
     <label>{$t('net.name')} <input bind:value={draft.name} maxlength="40" placeholder={$t('net.exName')} /></label>
     <label>{$t('net.type')}
       <select bind:value={draft.kind}>
-        {#each Object.entries(kinds) as [value, label]}<option {value}>{label}</option>{/each}
+        {#each Object.entries(kinds) as [value]}<option {value}>{kindLabel(value)}</option>{/each}
       </select>
     </label>
     <label>{$t('net.ipOpt')} <input bind:value={draft.ip} placeholder="192.168.0.1" inputmode="decimal" /></label>
@@ -244,13 +246,13 @@
       </select>
     </label>
     <label>{$t('net.groupOpt')} <input bind:value={draft.group} maxlength="20" list="network-groups" placeholder={$t('net.exGroup')} /></label>
-    <label>Velocidade do cabo
+    <label>{$t('cfg.net.cableSpeed')}
       <select bind:value={draft.speed}>
         <option value="">{$t('net.notSet')}</option>
         {#each SPEEDS as s}<option value={s}>{s}</option>{/each}
       </select>
     </label>
-    <label>{$t('net.switchPort')} (opcional)
+    <label>{$t('net.switchPort')} {$t('cfg.net.optional')}
       <input type="number" min="1" max="96" bind:value={draft.port} placeholder={$t('net.exPort')} />
     </label>
     <label class="check"><input type="checkbox" bind:checked={draft.trunk} /> {$t('net.trunk')}</label>
@@ -264,14 +266,14 @@
       {#each devices as d (d.id)}
         <li>
           <span class="name">{d.name}</span>
-          <span class="kind">{kinds[d.kind] ?? d.kind}{d.group ? ` · ${d.group}` : ''}{d.ip ? ` · ${ipText(d.ip)}` : ''}</span>
+          <span class="kind">{kindLabel(d.kind)}{d.group ? ` · ${d.group}` : ''}{d.ip ? ` · ${ipText(d.ip)}` : ''}</span>
           <label class="pick">{$t('net.dependsOn')} {d.name}
             <select value={d.parent} on:change={(e) => patch(d.id, { parent: e.currentTarget.value })}>
               <option value="">{$t('net.nobody')}</option>
               {#each candidates(d.id) as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
             </select>
           </label>
-          <button type="button" class="vl-btn icon" aria-label="Remover {d.name}" on:click={() => remove(d.id)}><Trash2 size={14} /></button>
+          <button type="button" class="vl-btn icon" aria-label={$t('cfg.net.removeDevice').replace('{name}', d.name)} on:click={() => remove(d.id)}><Trash2 size={14} /></button>
         </li>
       {/each}
     </ul>
@@ -286,25 +288,25 @@
     </div>
 
     {#if view === 'inventario'}
-      {#if dupIps.size}<p class="warn" role="alert">IP repetido: {[...dupIps].join(', ')}. Dois aparelhos não podem usar o mesmo endereço.</p>{/if}
+      {#if dupIps.size}<p class="warn" role="alert">{$t('cfg.net.dupIp').replace('{ips}', [...dupIps].join(', '))}</p>{/if}
       <table class="inventory">
         <thead><tr><th>{$t('net.name')}</th><th>{$t('net.type')}</th><th>{$t('net.ip')}</th><th>{$t('net.group')}</th><th>{$t('net.dependsOn')}</th><th>{$t('net.cable')}</th><th>{$t('net.port')}</th></tr></thead>
         <tbody>
           {#each devices as d (d.id)}
             <tr class:dup={d.ip && dupIps.has(d.ip)}>
               <td>{d.name}</td>
-              <td>{kinds[d.kind] ?? d.kind}</td>
+              <td>{kindLabel(d.kind)}</td>
               <td>{d.ip ? ipText(d.ip) : '—'}</td>
               <td>{d.group || '—'}</td>
               <td>{d.parent ? nameOf[d.parent] ?? '—' : $t('net.nobody')}</td>
               <td>{d.speed || '—'}</td>
-              <td>{d.port ?? '—'}{d.trunk ? ' · tronco' : ''}</td>
+              <td>{d.port ?? '—'}{d.trunk ? $t('cfg.net.trunkShort') : ''}</td>
             </tr>
           {/each}
         </tbody>
       </table>
     {:else}
-    <div class="diagram" role="img" aria-label="Diagrama com {devices.length} dispositivo(s)">
+    <div class="diagram" role="img" aria-label={$t('cfg.net.diagramAria').replace('{count}', devices.length)}>
       <svg bind:this={svgEl} viewBox="0 0 {extentX} {extentY}" width={extentX} height={extentY}>
         {#each layout.edges as e (e.from + e.to)}
           {@const a = pos[e.from]}
@@ -319,7 +321,7 @@
               style="stroke: {colorOf(e.group)}; stroke-width: {widthOf(e.speed)}"
             />
             {#if e.port}
-              <text class="port" x={b.x + NODE_W / 2 + 6} y={b.y - 6}>porta {e.port}</text>
+              <text class="port" x={b.x + NODE_W / 2 + 6} y={b.y - 6}>{$t('cfg.net.portLabel').replace('{port}', e.port)}</text>
             {/if}
             {#if e.speed}
               <text class="speed" x={(a.x + b.x) / 2 + NODE_W / 2 + 6} y={(a.y + parentNode.height + b.y) / 2 - 4}>{e.speed}</text>
@@ -331,11 +333,11 @@
           <line class="link-preview" x1={pos[linkFrom].x + NODE_W / 2} y1={pos[linkFrom].y + (from?.height ?? NODE_H)} x2={linkPos.x} y2={linkPos.y} />
         {/if}
         {#each layout.nodes as n (n.id)}
-          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label="Ver {n.name}" data-id={n.id} on:pointerdown={(e) => startDrag(e, n)} on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
+          <g transform="translate({pos[n.id].x} {pos[n.id].y})" class="node kind-{n.kind}" class:selected={selected === n.id} role="button" tabindex="0" aria-label={$t('cfg.net.viewDevice').replace('{name}', n.name)} data-id={n.id} on:pointerdown={(e) => startDrag(e, n)} on:click={() => (selected = n.id)} on:keydown={(e) => e.key === 'Enter' && (selected = n.id)}>
             <rect width={NODE_W} height={n.height} rx="10" style="stroke: {colorOf(n.group)}" />
-            <circle class="handle" cx={NODE_W / 2} cy={n.height} r="6" role="button" tabindex="-1" aria-label="Ligar {n.name} a outro aparelho" on:pointerdown={(e) => startLink(e, n)} />
+            <circle class="handle" cx={NODE_W / 2} cy={n.height} r="6" role="button" tabindex="-1" aria-label={$t('cfg.net.linkDevice').replace('{name}', n.name)} on:pointerdown={(e) => startLink(e, n)} />
             <text x="12" y="26" class="title">{short(n.name)}</text>
-            <text x="12" y="46" class="sub">{kinds[n.kind] ?? n.kind}{n.ip ? ` · ${ipText(n.ip)}` : ''}</text>
+            <text x="12" y="46" class="sub">{kindLabel(n.kind)}{n.ip ? ` · ${ipText(n.ip)}` : ''}</text>
             {#if n.ports}
               {#each Array.from({ length: n.ports }, (_, k) => k + 1) as p (p)}
                 <g transform="translate({12 + ((p - 1) % 12) * PORT_STEP} {NODE_H + 2 + Math.floor((p - 1) / 12) * PORT_ROW_H})">
@@ -363,7 +365,7 @@
     </div>
 
     <div class="legend" aria-label={$t('net.legend')}>
-      {#each usedKinds as k (k)}<span class="kind-{k}"><i></i>{kinds[k] ?? k}</span>{/each}
+      {#each usedKinds as k (k)}<span class="kind-{k}"><i></i>{kindLabel(k)}</span>{/each}
       {#each groups as g (g)}<span><i style="border-color: {colorOf(g)}"></i>{g}</span>{/each}
       {#each SPEEDS.filter((s) => devices.some((d) => d.speed === s)) as s (s)}<span><b class="line" style="height: {widthOf(s)}px"></b>{s}</span>{/each}
     </div>
@@ -372,12 +374,12 @@
     {#if picked && view === 'mapa'}
       <dl class="detail" aria-live="polite">
         <div><dt>{$t('net.name')}</dt><dd>{picked.name}</dd></div>
-        <div><dt>{$t('net.type')}</dt><dd>{kinds[picked.kind] ?? picked.kind}</dd></div>
+        <div><dt>{$t('net.type')}</dt><dd>{kindLabel(picked.kind)}</dd></div>
         <div><dt>{$t('net.ip')}</dt><dd>{picked.ip ? ipText(picked.ip) : '—'}</dd></div>
         <div><dt>{$t('net.dependsOn')}</dt><dd>{picked.parent ? nameOf[picked.parent] ?? '—' : $t('net.nobody')}</dd></div>
         <div><dt>{$t('net.group')}</dt><dd>{picked.group || '—'}</dd></div>
         <div><dt>{$t('net.cable')}</dt><dd>{picked.speed || '—'}</dd></div>
-        <div><dt>{$t('net.switchPort')}</dt><dd>{picked.port ?? '—'}{picked.trunk ? ' · tronco' : ''}</dd></div>
+        <div><dt>{$t('net.switchPort')}</dt><dd>{picked.port ?? '—'}{picked.trunk ? $t('cfg.net.trunkShort') : ''}</dd></div>
         {#if picked.note}<div><dt>{$t('net.note')}</dt><dd>{picked.note}</dd></div>{/if}
       </dl>
     {/if}

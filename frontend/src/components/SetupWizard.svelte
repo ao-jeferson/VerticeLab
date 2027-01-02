@@ -27,7 +27,7 @@
     } catch (e) { fail(e); }
     finally { busy = false; }
   }
-  const STEPS = [$t('wiz.step.admin'), $t('wiz.step.access'), $t('wiz.step.repo'), $t('wiz.step.token'), $t('wiz.step.finish')];
+  $: STEPS = [$t('wiz.step.admin'), $t('wiz.step.access'), $t('wiz.step.repo'), $t('wiz.step.token'), $t('wiz.step.finish')];
 
   // Retoma na primeira etapa que falta, com o que já foi salvo (tokens não voltam da API).
   const saved = status?.saved || {};
@@ -70,7 +70,7 @@
 
   // Túnel da Cloudflare: ligado ao salvar o token, porque a tela dela só segue depois da conexão.
   let linking = false, tunnel = '', tunnelSince = 0, now = Date.now(), tunnelTimer;
-  $: view = tunnelView(tunnel, now - tunnelSince);
+  $: view = ($locale, tunnelView(tunnel, now - tunnelSince));
   $: watchTunnel(hasTunnelToken && !finishing && !finished && (linking || step === 1 || step === 4));
   onDestroy(() => clearInterval(tunnelTimer));
 
@@ -204,7 +204,7 @@
     URL.revokeObjectURL(link.href);
   }
 
-  const STATE_TEXT = { waiting: 'aguardando', starting: 'iniciando', failing: 'reiniciando', ready: 'pronto' };
+  $: STATE_TEXT = { waiting: $t('su.stateWaiting'), starting: $t('su.stateStarting'), failing: $t('su.stateFailing'), ready: $t('su.stateReady') };
 
   // Acompanha o estado dos serviços enquanto a conclusão roda no servidor.
   async function watchProgress() {
@@ -271,12 +271,12 @@
       if (optionalPick.length) {
         try {
           const res = await installOptionalTools(optionalPick);
-          if (res.stopped) notes = [...notes, `Ferramenta opcional ${res.at}: ${res.stopped}. Instale pela Configurações.`];
-        } catch (e) { notes = [...notes, `Ferramentas opcionais: ${e.message}`]; }
+          if (res.stopped) notes = [...notes, $t('su.optionalFailed').replace('{at}', res.at).replace('{error}', res.stopped)];
+        } catch (e) { notes = [...notes, $t('su.optionalError').replace('{error}', e.message)]; }
       }
       if (panelUrl) {
         if (panelOpen && !notes.length) { await enter(); return; }
-        if (!panelOpen) notes = [...notes, `${panelUrl} ainda não abre. ${exposure === 'tunnel' ? `${$t('wiz.tunnel.publish')} http://verticelab-traefik:80.` : $t('wiz.dnsHelp')} Até lá, entre pelo IP.`];
+        if (!panelOpen) notes = [...notes, $t('su.panelNotOpen').replace('{url}', panelUrl).replace('{help}', exposure === 'tunnel' ? `${$t('wiz.tunnel.publish')} http://verticelab-traefik:80.` : $t('wiz.dnsHelp'))];
       }
       // Sem nada a avisar, vai direto para o login.
       if (notes.length) finished = true;
@@ -336,7 +336,7 @@
         {:else if view.tone === 'wait'}<Loading text={view.text} />
         {:else}<p><span class="wiz-dot"></span>{view.text}</p>{/if}
         {#if view.tone === 'ok'}
-          <p class="muted">{$t('wiz.tunnel.back')} <strong>vertice.{domain.trim()}</strong>, <strong>komodo.{domain.trim()}</strong> {$t('wiz.tunnel.and')} <strong>kopia.{domain.trim()}</strong>{$t('wiz.tunnel.allWith')} <code>http://verticelab-traefik:80</code>. Eles abrem quando este assistente for concluído.</p>
+          <p class="muted">{$t('wiz.tunnel.back')} <strong>vertice.{domain.trim()}</strong>, <strong>komodo.{domain.trim()}</strong> {$t('wiz.tunnel.and')} <strong>kopia.{domain.trim()}</strong>{$t('wiz.tunnel.allWith')} <code>http://verticelab-traefik:80</code>. {$t('su.tunnelAllOpen')}</p>
         {:else}
           <p class="muted">{$t('wiz.tunnel.keepOpen')}</p>
         {/if}
@@ -364,8 +364,8 @@
       </fieldset>
       {#if exposure === 'tunnel'}
         <label class="field">{$t('wiz.tunnel.token')} <input class="vl-input" type="password" bind:value={tunnelToken} autocomplete="off" placeholder={$t('common.optional')} /></label>
-        {#if hasTunnelToken}<p class="muted">Já existe um token salvo{tunnel === 'connected' ? ', e o túnel está conectado' : ''}. Deixe em branco para manter.</p>{/if}
-        <p class="muted">{$t('wiz.tunnel.help')} adiante.</p>
+        {#if hasTunnelToken}<p class="muted">{tunnel === 'connected' ? $t('su.tokenSavedConnected') : $t('su.tokenSaved')}</p>{/if}
+        <p class="muted">{$t('wiz.tunnel.help')} {$t('su.tunnelHelpTail')}</p>
         <p class="muted">{$t('wiz.tunnel.noToken')}</p>
       {:else}
         <label class="field">{$t('wiz.acme.label')} <input class="vl-input" type="email" bind:value={acmeEmail} autocomplete="email" placeholder={$t('common.optional')} /></label>
@@ -384,7 +384,7 @@
       <label class="field">{$t('wiz.repo.branch')} <input class="vl-input" bind:value={branch} /></label>
       <label class="field">{$t('wiz.repo.email')} <input class="vl-input" type="email" bind:value={gitEmail} placeholder={$t('common.optional')} /></label>
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
-      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text={$t('wiz.saving')} />{:else}Salvar repositório{/if}</button>
+      <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" type="submit" disabled={busy}>{#if busy}<Loading inline text={$t('wiz.saving')} />{:else}{$t('su.saveRepo')}{/if}</button>
       <button class="vl-btn wiz-prev" type="button" on:click={() => goTo(1)} disabled={busy}>{$t('common.back')}</button>
     </form>
 
@@ -421,17 +421,17 @@
       {:else}
       <p class="muted">{$t('wiz.finish.save')}</p>
       <fieldset class="optional">
-        <legend>Ferramentas integradas (opcionais)</legend>
-        <p class="muted">Instaladas pela mesma Loja, sem login compartilhado: cada uma cria a própria conta.</p>
+        <legend>{$t('su.optionalTools')}</legend>
+        <p class="muted">{$t('su.optionalHelp')}</p>
         {#each OPTIONAL_TOOLS as tool (tool.id)}
-          <label class="radio"><input type="checkbox" value={tool.id} bind:group={optionalPick} disabled={busy} /> {tool.name}: {tool.summary}</label>
+          <label class="radio"><input type="checkbox" value={tool.id} bind:group={optionalPick} disabled={busy} /> {tool.name}: {$t(tool.summaryKey)}</label>
         {/each}
       </fieldset>
       <ul class="wiz-list">
-        <li>Domínio: {domain.trim().toLowerCase() || 'sem domínio, acesso pelo IP'}</li>
-        {#if hasTunnelToken}<li>{$t('wiz.tunnel.name')}: {tunnel === 'connected' ? 'conectado' : tunnel ? 'sem conexão com a Cloudflare agora' : 'verificando'}</li>
+        <li>{$t('su.domain').replace('{domain}', domain.trim().toLowerCase() || $t('su.noDomain'))}</li>
+        {#if hasTunnelToken}<li>{$t('wiz.tunnel.name')}: {tunnel === 'connected' ? $t('su.tunnelConnected') : tunnel ? $t('su.tunnelOffline') : $t('su.tunnelChecking')}</li>
         {:else if domain.trim() && exposure === 'tunnel'}<li>{$t('wiz.finish.noToken')}</li>{/if}
-        <li>{$t('wiz.step.repo')}: {repoUrl.trim() || 'salvo'} ({branch.trim() || 'main'})</li>
+        <li>{$t('wiz.step.repo')}: {repoUrl.trim() || $t('su.repoSaved')} ({branch.trim() || 'main'})</li>
         <li>{$t('wiz.token.github')}: {steps.github_token ? $t('wiz.token.stored') : $t('wiz.token.notSet')}</li>
       </ul>
       {/if}
@@ -439,7 +439,7 @@
         <div class="access">
           <h2>{$t('wiz.access.local')}</h2>
           {#each access.local as l}<p>{l.name}: <a href={l.url} target="_blank" rel="noreferrer">{l.url}</a></p>{/each}
-          {#if !access.local.length}<p class="muted">Use o endereço que está aberto agora: {location.origin}</p>{/if}
+          {#if !access.local.length}<p class="muted">{$t('su.useCurrentAddress').replace('{origin}', location.origin)}</p>{/if}
           <h2>{$t('wiz.access.public')}</h2>
           {#each access.public as l}<p>{l.name}: <a href={l.url} target="_blank" rel="noreferrer">{l.url}</a></p>{/each}
           {#if access.public_note}<p class="muted">{access.public_note}</p>{/if}
@@ -454,7 +454,7 @@
       {#each notes as note}<p class="wiz-warning" role="status">{note}</p>{/each}
       {#if err}<p class="wiz-error" role="alert">{err}</p>{/if}
       {#if finished}
-        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={enter}>{panelOpen ? `Abrir ${panelUrl.replace('https://', '')}` : $t('wiz.finish.byIp')}</button>
+        <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={enter}>{panelOpen ? $t('su.openPanel').replace('{host}', panelUrl.replace('https://', '')) : $t('wiz.finish.byIp')}</button>
       {:else}
         <button class="vl-btn vl-btn-primary vl-btn-lg wiz-submit" on:click={finish} disabled={busy}>{#if busy}<Loading inline text={$t('wiz.finish.configuring')} />{:else}{err ? $t('common.retry') : $t('wiz.finishSetup')}{/if}</button>
         {#if !busy}<button class="vl-btn wiz-prev" type="button" on:click={() => goTo(3)}>{$t('common.back')}</button>{/if}

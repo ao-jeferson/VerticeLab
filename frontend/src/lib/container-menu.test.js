@@ -18,3 +18,8 @@ test('[C20] container escondido oferece mostrar; sem endereço, só detalhes', (
   assert.equal(containerMenuItems({ hidden: true, canToggleHidden: true })[1].labelKey, 'grid.showContainer');
   assert.deepEqual(containerMenuItems().map((i) => i.id), ['details']);
 });
+
+test('pin no menu: fixar e desafixar', () => {
+  assert.equal(containerMenuItems({ canPin: true }).at(-1).labelKey, 'grid.pin');
+  assert.equal(containerMenuItems({ canPin: true, pinned: true }).at(-1).labelKey, 'grid.unpin');
+});
