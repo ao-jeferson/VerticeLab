@@ -6,10 +6,10 @@
   import { appBackups, containers } from '../../lib/live.js';
   import { backupState, formatSize, FREQUENCIES, isOtherVersion, othersPaused, reasonLabel } from '../../lib/backup.js';
   import { formatWhen } from '../../lib/versions.js';
-  import { t } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   import Progress from '../Progress.svelte';
   import PasswordDialog from '../PasswordDialog.svelte';
+  import { locale, t } from '../../lib/i18n.js';
   export let app;
 
   const base = `/api/app-backups/apps/${encodeURIComponent(app.id)}`;
@@ -20,13 +20,15 @@
 
   $: job = data?.job?.app === data?.app ? data?.job : null;
   $: waiting = Boolean(job) || data?.queue?.includes(data.app);
-  $: state = data && backupState(data);
+  $: state = data && backupState(data, $t, $locale);
+  $: when = (iso) => formatWhen(iso, undefined, false, $locale);
+  $: jobKind = job ? $t(job.kind === 'restore' ? 'ap.common.jobRestore' : job.kind === 'update' ? 'ap.common.jobUpdate' : 'ap.common.jobBackup') : '';
   $: recent = data?.restored && Date.now() - Date.parse(data.restored.at) < 24 * 3600 * 1000;
   $: others = data ? othersPaused(data) : [];
 
   async function load() {
     try { data = await api(base); error = ''; }
-    catch (e) { error = e.status === 404 ? 'Este app não tem containers neste servidor.' : 'Não foi possível ler o backup deste app.'; }
+    catch (e) { error = e.status === 404 ? $t('ap.backup.notFound') : $t('ap.backup.readError'); }
     follow();
   }
 
@@ -83,7 +85,7 @@
   const otherVersion = (s) => isOtherVersion(s.info, data);
   function ask(s) { restoring = s; withVersion = otherVersion(s); restoreError = ''; }
 
-  const place = (f) => f.kind === 'volume' ? (f.anonymous ? 'Volume sem nome' : `Volume ${f.source}`) : f.path;
+  const place = (f, tr) => f.kind === 'volume' ? (f.anonymous ? tr('ap.backup.unnamedVolume') : tr('ap.backup.volume').replace('{name}', f.source)) : f.path;
 
   onMount(async () => {
     await load();
@@ -94,7 +96,7 @@
 {#if error}
   <p class="error" role="alert">{error}</p>
 {:else if !data}
-  <Loading text="Lendo o backup…" />
+  <Loading text={$t('ap.backup.loading')} />
 {:else}
   <div class="status" bind:this={top}>
     <span class="vl-badge vl-badge-{state.tone}">{state.label}</span>
@@ -103,104 +105,104 @@
 
   {#each data.unsafe as u (u.service)}
     <div class="vl-alert vl-alert-red" role="alert">
-      <strong>Há dados fora do alcance do backup.</strong> {u.service} grava dentro do container, por exemplo em <code>{u.files[0]}</code>. Isso não é copiado e some quando o app é atualizado ou recriado.
+      <strong>{$t('ap.backup.unsafeTitle')}</strong> {$t('ap.backup.unsafeBefore').replace('{service}', u.service)} <code>{u.files[0]}</code>. {$t('ap.backup.unsafeAfter')}
     </div>
   {/each}
   {#if data.pinned?.length}
     <p class="muted" role="status">
-      <strong>A versão deste app está fixa.</strong> {data.pinned.join(', ')} usa uma imagem exata, como acontece depois de restaurar com a versão antiga ou de atualizar pelo painel. Reinstalar o app não troca a versão: para isso, use a aba Atualização.
+      <strong>{$t('ap.backup.pinnedTitle')}</strong> {$t('ap.backup.pinnedBody').replace('{names}', data.pinned.join(', '))}
     </p>
   {/if}
   {#if data.same_disk}
-    <div class="vl-alert vl-alert-amber">As cópias ficam em <code>{data.location}</code>, no mesmo disco do app. Servem para voltar atrás, mas não protegem se o disco falhar.</div>
+    <div class="vl-alert vl-alert-amber">{$t('ap.backup.sameDiskBefore')} <code>{data.location}</code>{$t('ap.backup.sameDiskAfter')}</div>
   {/if}
   {#if recent && !waiting}
     <div class="vl-alert vl-alert-{{ ok: 'green', warning: 'amber', failed: 'red' }[data.restored.state]}" role="status">
-      {#if data.restored.state === 'failed'}Restauração de {formatWhen(data.restored.at)} falhou: {data.restored.message}.
-      {:else}Dados de {formatWhen(data.restored.from)} restaurados em {formatWhen(data.restored.at)}.{data.restored.message ? ` Aviso: ${data.restored.message}.` : ''}{/if}
+      {#if data.restored.state === 'failed'}{$t('ap.backup.restoreFailed').replace('{when}', when(data.restored.at)).replace('{message}', data.restored.message)}
+      {:else}{$t('ap.backup.restored').replace('{from}', when(data.restored.from)).replace('{at}', when(data.restored.at))}{data.restored.message ? ` ${$t('ap.backup.restoredWarning').replace('{message}', data.restored.message)}` : ''}{/if}
     </div>
   {/if}
 
   <div class="row">
-    <button class="vl-btn vl-btn-primary" type="button" disabled={busy || waiting} on:click={run}><DatabaseBackup size={14} /> Fazer backup agora</button>
-    <label class="freq">Agenda
+    <button class="vl-btn vl-btn-primary" type="button" disabled={busy || waiting} on:click={run}><DatabaseBackup size={14} /> {$t('ap.backup.runNow')}</button>
+    <label class="freq">{$t('ap.backup.schedule')}
       <select class="vl-input" value={data.frequency} disabled={busy} on:change={(e) => schedule(e.currentTarget.value)}>
-        {#each FREQUENCIES as f (f.id)}<option value={f.id}>{$t(f.labelKey)}</option>{/each}
+        {#each FREQUENCIES as f (f.id)}<option value={f.id}>{$t(f.apLabelKey ?? f.labelKey)}</option>{/each}
       </select>
     </label>
   </div>
   {#if waiting}
-    <p class="muted" role="status">{job ? `${job.kind === 'restore' ? 'Restauração' : job.kind === 'update' ? 'Atualização' : 'Backup'}: ${job.phase}…` : 'Na fila, esperando outra operação…'}</p>
+    <p class="muted" role="status">{job ? $t('ap.common.jobLine').replace('{kind}', jobKind).replace('{phase}', job.phase) : $t('ap.common.queue')}</p>
     <!-- Com porcentagem quando a etapa informa (download da imagem); sem ela, a barra só mostra que está andando. -->
-    <Progress value={job?.percent ?? null} label="Andamento da operação" />
+    <Progress value={job?.percent ?? null} label={$t('ap.backup.progressLabel')} />
   {/if}
   {#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
-  <p class="muted">O app para por alguns instantes durante a cópia, para os dados saírem inteiros.{others.length ? ` Também param: ${others.join(', ')}, que usam as mesmas pastas.` : ''}</p>
+  <p class="muted">{$t('ap.backup.stopsNote')}{others.length ? ` ${$t('ap.backup.alsoStop').replace('{names}', others.join(', '))}` : ''}</p>
 
-  <h3>O que é copiado</h3>
+  <h3>{$t('ap.backup.whatCopied')}</h3>
   <ul>
     {#each data.folders as f (f.key)}
       <li>
         <label>
           <input type="checkbox" checked={f.included} disabled={busy || waiting || f.blocked} on:change={() => toggle(f)} />
           <span class="who">
-            <strong>{place(f)}</strong>
+            <strong>{place(f, $t)}</strong>
             <small>{f.uses.map((u) => u.dest).join(', ')}</small>
-            {#if f.shared_with.length}<small>Compartilhada com {f.shared_with.join(', ')}</small>{/if}
-            {#if f.blocked}<small>Guarda os próprios backups, por isso não entra.</small>{/if}
+            {#if f.shared_with.length}<small>{$t('ap.backup.sharedWith').replace('{names}', f.shared_with.join(', '))}</small>{/if}
+            {#if f.blocked}<small>{$t('ap.backup.blockedOwn')}</small>{/if}
           </span>
-          {#if f.key in sizes}<small class="size">{formatSize(sizes[f.key])}</small>{/if}
+          {#if f.key in sizes}<small class="size">{formatSize(sizes[f.key], $t, $locale)}</small>{/if}
         </label>
         {#if f.included && !f.blocked}
           <label class="media-choice">
             <input type="checkbox" checked={isMedia(f)} disabled={busy || waiting} on:change={() => toggleMedia(f)} />
-            <span>É mídia: guardada em repositório próprio</span>
+            <span>{$t('ap.backup.mediaChoice')}</span>
           </label>
         {/if}
       </li>
     {:else}
-      <li class="muted">Este app não usa pastas do servidor.</li>
+      <li class="muted">{$t('ap.backup.noFolders')}</li>
     {/each}
   </ul>
 
   {#if mediaOn}
-    <h3>Mídia no destino externo</h3>
+    <h3>{$t('ap.backup.mediaTitle')}</h3>
     <label>
       <input type="checkbox" checked={data.media.externo} disabled={busy || waiting} on:change={toggleExterno} />
-      <span>Levar a mídia ao destino externo</span>
+      <span>{$t('ap.backup.mediaExternal')}</span>
     </label>
     {#if !data.media.externo}
-      <p class="warning" role="status">A mídia deste app fica fora do destino externo. Uma cópia que já esteja lá fica como está{data.media.externo_em ? `, de ${formatWhen(data.media.externo_em)}` : ''}.</p>
+      <p class="warning" role="status">{$t('ap.backup.mediaOutside').replace('{when}', data.media.externo_em ? $t('ap.backup.mediaOutsideWhen').replace('{when}', when(data.media.externo_em)) : '')}</p>
     {:else if data.media.externo_em}
-      <p class="muted">Última cópia da mídia no destino externo: {formatWhen(data.media.externo_em)}.</p>
+      <p class="muted">{$t('ap.backup.mediaLast').replace('{when}', when(data.media.externo_em))}</p>
     {/if}
   {/if}
 
-  <h3>Cópias guardadas</h3>
+  <h3>{$t('ap.backup.copies')}</h3>
   {#if data.error}<p class="error" role="alert">{data.error}</p>{/if}
   <ul>
     {#each data.snapshots as s (s.id)}
       <li class="copy">
-        <span class="who"><strong>{formatWhen(s.at)}</strong><small>{reasonLabel(s)} · {formatSize(s.size)}{otherVersion(s) ? ' · outra versão do app' : ''}</small></span>
-        <button class="vl-btn vl-btn-sm" type="button" disabled={busy || waiting} aria-label={`Restaurar a cópia de ${formatWhen(s.at)}`} on:click={() => ask(s)}>Restaurar</button>
+        <span class="who"><strong>{when(s.at)}</strong><small>{reasonLabel(s, $t)} · {formatSize(s.size, $t, $locale)}{otherVersion(s) ? ` · ${$t('ap.backup.otherVersion')}` : ''}</small></span>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={busy || waiting} aria-label={$t('ap.backup.restoreAria').replace('{when}', when(s.at))} on:click={() => ask(s)}>{$t('ap.backup.restore')}</button>
       </li>
     {:else}
-      {#if !data.error}<li class="muted">Nenhuma cópia ainda.</li>{/if}
+      {#if !data.error}<li class="muted">{$t('ap.backup.noCopies')}</li>{/if}
     {/each}
   </ul>
 {/if}
 
 {#if restoring}
   <PasswordDialog
-    title={`Restaurar ${data.app}`}
-    text={`Os dados atuais serão trocados pelos de ${formatWhen(restoring.at)}. O que foi gravado depois disso sai do app, mas o painel guarda antes uma cópia do estado atual. O app fica parado até terminar${others.length ? `, junto com ${others.join(', ')}` : ''}.`}
-    button="Restaurar" {busy} error={restoreError} onConfirm={restore} onCancel={() => (restoring = null)}>
+    title={$t('ap.backup.restoreTitle').replace('{name}', data.app)}
+    text={$t('ap.backup.restoreText').replace('{when}', when(restoring.at)).replace('{others}', others.length ? $t('ap.backup.restoreOthers').replace('{names}', others.join(', ')) : '')}
+    button={$t('ap.backup.restore')} {busy} error={restoreError} onConfirm={restore} onCancel={() => (restoring = null)}>
     {#if otherVersion(restoring)}
-      <label class="check"><input type="checkbox" bind:checked={withVersion} disabled={busy} /> Voltar também para a versão do app daquela data</label>
+      <label class="check"><input type="checkbox" bind:checked={withVersion} disabled={busy} /> {$t('ap.backup.withVersion')}</label>
       {#if withVersion}
-        <p class="muted">O app fica na imagem daquela data. Para ir a uma versão mais nova, use depois a aba Atualização.</p>
+        <p class="muted">{$t('ap.backup.withVersionOn')}</p>
       {:else}
-        <p class="muted">A versão atual vai abrir dados de outra versão. Alguns apps não aceitam isso.</p>
+        <p class="muted">{$t('ap.backup.withVersionOff')}</p>
       {/if}
     {/if}
   </PasswordDialog>

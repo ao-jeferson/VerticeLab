@@ -3,42 +3,73 @@ import { get } from 'svelte/store';
 import { DICT, locale } from './i18n.js';
 import { formatWhen } from './versions.js';
 
-// Texto no idioma da conta (chaves cfg.backup.*); {nome} é substituído pelos valores.
-const tr = (key, values = {}) => Object.entries(values).reduce(
+// Texto no idioma da conta (chaves cfg.backup.*, lote Configurações); {nome} é substituído pelos valores.
+const trCfg = (key, values = {}) => Object.entries(values).reduce(
   (out, [name, value]) => out.replaceAll(`{${name}}`, String(value)),
   DICT[get(locale)]?.[key] ?? DICT['pt-BR'][key] ?? key,
 );
 
+// labelKey: Configurações (cfg.*); apLabelKey: detalhe do app (ap.*). Mesmo texto, chave de cada lote.
 export const FREQUENCIES = [
-  { id: 'off', labelKey: 'cfg.backup.freq.off' },
-  { id: 'daily', labelKey: 'cfg.backup.freq.daily' },
-  { id: 'weekly', labelKey: 'cfg.backup.freq.weekly' },
+  { id: 'off', labelKey: 'cfg.backup.freq.off', apLabelKey: 'ap.backup.freqOff' },
+  { id: 'daily', labelKey: 'cfg.backup.freq.daily', apLabelKey: 'ap.backup.freqDaily' },
+  { id: 'weekly', labelKey: 'cfg.backup.freq.weekly', apLabelKey: 'ap.backup.freqWeekly' },
 ];
 
-const REASON_KEYS = {
+const REASON_KEYS_CFG = {
   manual: 'cfg.backup.reason.manual',
   agendado: 'cfg.backup.reason.scheduled',
   'antes de restaurar': 'cfg.backup.reason.beforeRestore',
   'antes de atualizar': 'cfg.backup.reason.beforeUpdate',
 };
-export const reasonLabel = (snapshot) => tr(REASON_KEYS[snapshot.tags?.motivo] ?? 'cfg.backup.reason.fallback');
+const REASON_KEYS_AP = {
+  manual: 'ap.backup.reasonManual',
+  agendado: 'ap.backup.reasonScheduled',
+  'antes de restaurar': 'ap.backup.reasonBeforeRestore',
+  'antes de atualizar': 'ap.backup.reasonBeforeUpdate',
+};
+// Com o $t do detalhe usa as chaves ap.*; sem ele, o idioma da conta pelas chaves cfg.*.
+export const reasonLabel = (snapshot, tr) => (tr
+  ? tr(REASON_KEYS_AP[snapshot.tags?.motivo] ?? 'ap.backup.reasonDefault')
+  : trCfg(REASON_KEYS_CFG[snapshot.tags?.motivo] ?? 'cfg.backup.reason.fallback'));
 
-export function formatSize(bytes, loc, unknown) {
-  if (bytes == null) return unknown ?? tr('cfg.backup.sizeUnknown');
+// Aceita (bytes, $t, locale) do detalhe, (bytes, locale, textoDesconhecido) da Visão Geral
+// e (bytes) de Configurações, que segue o idioma da conta.
+export function formatSize(bytes, trOrLocale, localeOrUnknown) {
+  const tr = typeof trOrLocale === 'function' ? trOrLocale : null;
+  const loc = tr ? localeOrUnknown ?? get(locale) : trOrLocale ?? get(locale);
+  if (bytes == null) {
+    if (tr) return tr('ap.backup.sizeUnknown');
+    return localeOrUnknown ?? trCfg('cfg.backup.sizeUnknown');
+  }
   for (const [unit, value] of [['TB', 1e12], ['GB', 1e9], ['MB', 1e6]]) {
-    if (bytes >= value) return `${(bytes / value).toLocaleString(loc ?? get(locale), { maximumFractionDigits: 1 })} ${unit}`;
+    if (bytes >= value) return `${(bytes / value).toLocaleString(loc, { maximumFractionDigits: 1 })} ${unit}`;
   }
   return `${Math.max(bytes ? 1 : 0, Math.round(bytes / 1e3))} KB`;
 }
 
 // Situação do backup de um app em uma linha: { tone, label, detail }.
-export function backupState({ last, last_ok: lastOk }) {
-  const loc = get(locale);
-  if (!last) return { tone: 'amber', label: tr('cfg.backup.state.never'), detail: tr('cfg.backup.state.neverDetail') };
-  const kept = lastOk ? tr('cfg.backup.state.lastGood', { when: formatWhen(lastOk.at, undefined, false, loc) }) : tr('cfg.backup.state.noGood');
-  if (last.state === 'failed') return { tone: 'red', label: tr('cfg.backup.state.failed'), detail: `${formatWhen(last.at, undefined, false, loc)}: ${last.message}.${kept}` };
-  if (last.state === 'warning') return { tone: 'amber', label: tr('cfg.backup.state.warning'), detail: `${formatWhen(last.at, undefined, false, loc)}: ${last.message}.` };
-  return { tone: 'green', label: tr('cfg.backup.state.done'), detail: `${formatWhen(last.at, undefined, false, loc)}, ${formatSize(last.size)}` };
+// Com o $t do detalhe usa as chaves ap.*; sem ele, o idioma da conta pelas chaves cfg.*.
+export function backupState({ last, last_ok: lastOk }, tr, loc = get(locale)) {
+  const when = (iso) => formatWhen(iso, undefined, false, loc);
+  const text = tr
+    ? {
+      never: tr('ap.backup.stateNever'), neverDetail: tr('ap.backup.stateNeverDetail'),
+      lastGood: (w) => ` ${tr('ap.backup.lastGood').replace('{when}', w)}`,
+      noGood: ` ${tr('ap.backup.noGood')}`, failed: tr('ap.backup.stateFailed'),
+      warning: tr('ap.backup.stateWarning'), done: tr('ap.backup.stateDone'),
+    }
+    : {
+      never: trCfg('cfg.backup.state.never'), neverDetail: trCfg('cfg.backup.state.neverDetail'),
+      lastGood: (w) => trCfg('cfg.backup.state.lastGood', { when: w }),
+      noGood: trCfg('cfg.backup.state.noGood'), failed: trCfg('cfg.backup.state.failed'),
+      warning: trCfg('cfg.backup.state.warning'), done: trCfg('cfg.backup.state.done'),
+    };
+  if (!last) return { tone: 'amber', label: text.never, detail: text.neverDetail };
+  const kept = lastOk ? text.lastGood(when(lastOk.at)) : text.noGood;
+  if (last.state === 'failed') return { tone: 'red', label: text.failed, detail: `${when(last.at)}: ${last.message}.${kept}` };
+  if (last.state === 'warning') return { tone: 'amber', label: text.warning, detail: `${when(last.at)}: ${last.message}.` };
+  return { tone: 'green', label: text.done, detail: `${when(last.at)}, ${formatSize(last.size, tr ?? loc, tr ? loc : undefined)}` };
 }
 
 // Resumo de todos os apps, para o Início. labels opcional traduz os textos
@@ -50,14 +81,14 @@ export function backupSummary(apps = [], labels = {}) {
   const warned = apps.filter((a) => a.last?.state === 'warning');
   const newest = good.map((a) => a.last_ok.at).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
   const title = good.length
-    ? (labels.title ? fill(labels.title, { good: good.length, total: apps.length }) : tr('cfg.backup.summary.count', { good: good.length, total: apps.length }))
-    : (labels.noApps ?? tr('cfg.backup.summary.none'));
-  const text = failed.length ? (labels.failedIn ? fill(labels.failedIn, { apps: failed.map((a) => a.app).join(', ') }) : tr('cfg.backup.summary.failedIn', { apps: failed.map((a) => a.app).join(', ') }))
-    : warned.length ? (labels.warnedIn ? fill(labels.warnedIn, { apps: warned.map((a) => a.app).join(', ') }) : tr('cfg.backup.summary.warnedIn', { apps: warned.map((a) => a.app).join(', ') }))
-    : newest ? (labels.newest ? fill(labels.newest, { when: (labels.formatWhen ?? formatWhen)(newest) }) : tr('cfg.backup.summary.newest', { when: formatWhen(newest, undefined, false, get(locale)) }))
-    : (labels.noCopy ?? tr('cfg.backup.summary.noCopy'));
+    ? (labels.title ? fill(labels.title, { good: good.length, total: apps.length }) : trCfg('cfg.backup.summary.count', { good: good.length, total: apps.length }))
+    : (labels.noApps ?? trCfg('cfg.backup.summary.none'));
+  const text = failed.length ? (labels.failedIn ? fill(labels.failedIn, { apps: failed.map((a) => a.app).join(', ') }) : trCfg('cfg.backup.summary.failedIn', { apps: failed.map((a) => a.app).join(', ') }))
+    : warned.length ? (labels.warnedIn ? fill(labels.warnedIn, { apps: warned.map((a) => a.app).join(', ') }) : trCfg('cfg.backup.summary.warnedIn', { apps: warned.map((a) => a.app).join(', ') }))
+    : newest ? (labels.newest ? fill(labels.newest, { when: (labels.formatWhen ?? formatWhen)(newest) }) : trCfg('cfg.backup.summary.newest', { when: formatWhen(newest, undefined, false, get(locale)) }))
+    : (labels.noCopy ?? trCfg('cfg.backup.summary.noCopy'));
   const tone = failed.length ? 'red' : good.length && good.length === apps.length && !warned.length ? 'green' : 'amber';
-  return { title, text, tone, badge: { red: labels.badgeFailed ?? tr('cfg.backup.summary.badgeRed'), green: labels.badgeOk ?? tr('cfg.backup.summary.badgeGreen'), amber: labels.badgeIncomplete ?? tr('cfg.backup.summary.badgeAmber') }[tone] };
+  return { title, text, tone, badge: { red: labels.badgeFailed ?? trCfg('cfg.backup.summary.badgeRed'), green: labels.badgeOk ?? trCfg('cfg.backup.summary.badgeGreen'), amber: labels.badgeIncomplete ?? trCfg('cfg.backup.summary.badgeAmber') }[tone] };
 }
 
 // Outros apps que param junto, por gravarem nas mesmas pastas.
