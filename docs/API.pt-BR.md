@@ -280,7 +280,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Rust (paridade provada) |
 | GET | `/api/host/cleanup` | Host Cleanup Preview | Rust (paridade provada) |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Rust (paridade provada) |
-| GET | `/api/host/conferencias` | Host Checks | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/conferencias` | Host Checks | Rust (paridade provada) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
 | POST | `/api/host/disk-usage` | Host Disk Usage Start | Python |
 | GET | `/api/host/disk-usage/files` | Host Disk Usage Files | Python |
