@@ -1595,8 +1595,8 @@ def confere_containers_action(python, rust):
     diffs = []
 
     # Ação inválida: 400 nos dois
-    st_py, txt_py = python.pede("/api/containers/verticelab-ui/action?action=dançar", "POST")
-    st_rs, txt_rs = rust.pede("/api/containers/verticelab-ui/action?action=dançar", "POST", None, cab)
+    st_py, txt_py = python.pede("/api/containers/verticelab-ui/action?action=dan%C3%A7ar", "POST")
+    st_rs, txt_rs = rust.pede("/api/containers/verticelab-ui/action?action=dan%C3%A7ar", "POST", None, cab)
     if st_py != st_rs or st_py != 400:
         diffs.append(f"ação inválida: {st_py} no Python, {st_rs} no Rust (esperado 400)")
 
