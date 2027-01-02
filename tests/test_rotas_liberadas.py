@@ -20,6 +20,8 @@ LISTA = RAIZ / "backend-rs" / "src" / "rotas_liberadas.json"
 RUST = RAIZ / "backend-rs" / "src"
 
 # Alteram o servidor: só entram em liberadas com teste de paridade e decisão explícita.
+# POST /api/containers/{}/action saiu daqui: paridade provada no job Compose
+# do CI (harness confere_containers_action), promovida para liberadas.
 PROIBIDAS_SEM_PROVA = {("POST", "/api/publish")}
 
 METODOS = ("get", "post", "put", "patch", "delete")

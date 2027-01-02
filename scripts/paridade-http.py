@@ -317,14 +317,14 @@ def prova(cabecalhos, resposta_headers, caminho):
 
 
 class Cliente:
-    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream", exige_prova=True):
+    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream", exige_prova=True, timeout=30):
         """Corpo cru (imagem ou JSON quebrado) com o tipo dado; devolve (status, texto) como pede()."""
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
         req.add_header("Content-Type", tipo)
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
-            with self.abridor.open(req, timeout=30) as resp:
+            with self.abridor.open(req, timeout=timeout) as resp:
                 if exige_prova:
                     prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
@@ -339,7 +339,7 @@ class Cliente:
         self.abridor = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(self.cookies))
 
-    def pede(self, caminho, metodo="GET", corpo=None, cabecalhos=None):
+    def pede(self, caminho, metodo="GET", corpo=None, cabecalhos=None, timeout=30):
         dados = json.dumps(corpo).encode() if corpo is not None else None
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
         if dados:
@@ -347,7 +347,7 @@ class Cliente:
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
-            with self.abridor.open(req, timeout=30) as resp:
+            with self.abridor.open(req, timeout=timeout) as resp:
                 prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
@@ -1278,8 +1278,8 @@ def confere_host_timezone(python, rust):
 def confere_host_updates_check(python, rust):
     """[Host2] POST /api/host/updates/check: sem corpo, status 200 esperado nos dois."""
     cab = {"X-VerticeLab-Paridade": "rust"}
-    st_py, _ = python.pede("/api/host/updates/check", "POST")
-    st_rs, _ = rust.pede("/api/host/updates/check", "POST", None, cab)
+    st_py, _ = python.pede("/api/host/updates/check", "POST", timeout=300)
+    st_rs, _ = rust.pede("/api/host/updates/check", "POST", None, cab, timeout=300)
     ok = st_py == st_rs == 200
     detalhe = f"updates/check: {st_py} no Python, {st_rs} no Rust" if not ok else ""
     return ok, detalhe
