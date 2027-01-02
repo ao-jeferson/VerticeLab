@@ -162,7 +162,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Rust (paridade provada) |
 | PUT | `/api/credentials/{name}` | Credentials Save | Rust (paridade provada) |
-| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python (porte Rust aguardando paridade) |
+| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Rust (paridade provada) |
 
 ## WebDAV drive / disco WebDAV
 
