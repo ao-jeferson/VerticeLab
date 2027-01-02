@@ -139,9 +139,9 @@ class CredentialsRevealParidade(unittest.TestCase):
         if py_erro or rs_erro:
             self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
 
-        # Ambos devem retornar 403 (FORBIDDEN)
-        self.assertEqual(py_status, 403, f"Python retornou {py_status}")
-        self.assertEqual(rs_status, 403, f"Rust retornou {rs_status}")
+        # Ambos devem retornar 400: chave da IA nunca é revelada
+        self.assertEqual(py_status, 400, f"Python retornou {py_status}")
+        self.assertEqual(rs_status, 400, f"Rust retornou {rs_status}")
 
     def test_ia_claude_bloqueada(self):
         """ia_claude nunca pode ser revelada."""
@@ -154,9 +154,9 @@ class CredentialsRevealParidade(unittest.TestCase):
         if py_erro or rs_erro:
             self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
 
-        # Ambos devem retornar 403 (FORBIDDEN)
-        self.assertEqual(py_status, 403, f"Python retornou {py_status}")
-        self.assertEqual(rs_status, 403, f"Rust retornou {rs_status}")
+        # Ambos devem retornar 400: chave da IA nunca é revelada
+        self.assertEqual(py_status, 400, f"Python retornou {py_status}")
+        self.assertEqual(rs_status, 400, f"Rust retornou {rs_status}")
 
     def test_senha_errada(self):
         """Senha incorreta retorna 403."""

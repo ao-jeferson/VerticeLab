@@ -79,6 +79,10 @@
     ],
     [
       "POST",
+      "/api/credentials/{}/reveal"
+    ],
+    [
+      "POST",
       "/api/app-backups/apps/{}/restore"
     ],
     [
@@ -770,10 +774,6 @@
     [
       "DELETE",
       "/api/servidores/{}"
-    ],
-    [
-      "POST",
-      "/api/credentials/{}/reveal"
     ],
     [
       "POST",
