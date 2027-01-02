@@ -1115,6 +1115,61 @@
         "cookie": null
       },
       {
+        "nome": "language_idioma_invalido",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/language",
+          "sessao": "admin2",
+          "corpo": {
+            "language": "invalid"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 400,
+        "corpo": {
+          "detail": "Idioma não suportado."
+        },
+        "cookie": null
+      },
+      {
+        "nome": "language_ok",
+        "entrada": {
+          "metodo": "POST",
+          "caminho": "/api/auth/language",
+          "sessao": "admin2",
+          "corpo": {
+            "language": "pt-BR"
+          },
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "language": "pt-BR"
+        },
+        "cookie": null
+      },
+      {
+        "nome": "me_apos_mudar_language",
+        "entrada": {
+          "metodo": "GET",
+          "caminho": "/api/auth/me",
+          "sessao": "admin2",
+          "corpo": null,
+          "guarda_como": null,
+          "guarda_pendente": false
+        },
+        "status": 200,
+        "corpo": {
+          "username": "jef",
+          "must_change_password": false,
+          "role": "admin",
+          "language": "pt-BR"
+        },
+        "cookie": null
+      },
+      {
         "nome": "logout",
         "entrada": {
           "metodo": "POST",

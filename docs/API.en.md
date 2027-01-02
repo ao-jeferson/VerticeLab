@@ -106,10 +106,10 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| POST | `/api/auth/language` | Auth Language | Python (Rust port pending parity) |
+| POST | `/api/auth/language` | Auth Language | Rust (parity proven) |
 | POST | `/api/auth/login` | Auth Login | Python (Rust port pending parity) |
 | POST | `/api/auth/login/totp` | Auth Login Totp | Python (Rust port pending parity) |
-| POST | `/api/auth/logout` | Auth Logout | Python (Rust port pending parity) |
+| POST | `/api/auth/logout` | Auth Logout | Rust (parity proven) |
 | GET | `/api/auth/me` | Auth Me | Rust (parity proven) |
 | POST | `/api/auth/password` | Auth Password | Python (Rust port pending parity) |
 | POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python (Rust port pending parity) |

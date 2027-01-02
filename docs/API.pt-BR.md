@@ -106,10 +106,10 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| POST | `/api/auth/language` | Auth Language | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/language` | Auth Language | Rust (paridade provada) |
 | POST | `/api/auth/login` | Auth Login | Python (porte Rust aguardando paridade) |
 | POST | `/api/auth/login/totp` | Auth Login Totp | Python (porte Rust aguardando paridade) |
-| POST | `/api/auth/logout` | Auth Logout | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/logout` | Auth Logout | Rust (paridade provada) |
 | GET | `/api/auth/me` | Auth Me | Rust (paridade provada) |
 | POST | `/api/auth/password` | Auth Password | Python (porte Rust aguardando paridade) |
 | POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python (porte Rust aguardando paridade) |
