@@ -39,8 +39,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/alerts` | Get Alerts | Python (Rust port pending parity) |
-| POST | `/api/alerts/delete` | Delete Alerts | Python (Rust port pending parity) |
+| GET | `/api/alerts` | Get Alerts | Rust (parity proven) |
+| POST | `/api/alerts/delete` | Delete Alerts | Rust (parity proven) |
 | GET | `/api/alerts/history` | Get Alert History | Rust (parity proven) |
 | PUT | `/api/alerts/mute` | Mute Alerts | Rust (parity proven) |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (parity proven) |
@@ -51,7 +51,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/app-backups` | Overview | Python |
-| GET | `/api/app-backups/apps/{name}` | Detail | Rust (parity proven) |
+| GET | `/api/app-backups/apps/{name}` | Detail | Python (Rust port pending parity) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
 | POST | `/api/app-backups/apps/{name}/restore` | Restore | Rust (parity proven) |
 | POST | `/api/app-backups/apps/{name}/run` | Run | Rust (parity proven) |
