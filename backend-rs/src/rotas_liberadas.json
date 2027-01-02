@@ -730,22 +730,6 @@
     [
       "POST",
       "/api/servidores"
-    ],
-    [
-      "PUT",
-      "/api/app-backups/settings"
-    ],
-    [
-      "PUT",
-      "/api/host/hostname"
-    ],
-    [
-      "PUT",
-      "/api/host/timezone"
-    ],
-    [
-      "PUT",
-      "/api/host/updates/automatic"
     ]
   ],
   "soNoRust": [

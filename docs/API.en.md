@@ -60,7 +60,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
 | POST | `/api/app-backups/schedule` | Schedule | Python |
-| PUT | `/api/app-backups/settings` | Settings | Python (Rust port pending parity) |
+| PUT | `/api/app-backups/settings` | Settings | Rust (parity proven) |
 | GET | `/api/app-backups/status` | Status | Rust (parity proven) |
 
 ## app updates / atualizações de apps
@@ -286,7 +286,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/host/disk-usage/files` | Host Disk Usage Files | Python |
 | GET | `/api/host/docker` | Host Docker Usage | Python (Rust port pending parity) |
 | POST | `/api/host/docker/clean` | Host Docker Clean | Rust (parity proven) |
-| PUT | `/api/host/hostname` | Host Set Hostname | Python (Rust port pending parity) |
+| PUT | `/api/host/hostname` | Host Set Hostname | Rust (parity proven) |
 | GET | `/api/host/logs` | Host Logs | Python (Rust port pending parity) |
 | GET | `/api/host/logs-tamanho` | Host Logs Size | Rust (parity proven) |
 | GET | `/api/host/networks` | List Networks | Python (Rust port pending parity) |
@@ -299,7 +299,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/host/services` | Host Services | Rust (parity proven) |
 | POST | `/api/host/services/restart` | Host Restart Service | Rust (parity proven) |
 | GET | `/api/host/storage` | Host Storage View | Rust (parity proven) |
-| PUT | `/api/host/timezone` | Host Set Timezone | Python (Rust port pending parity) |
+| PUT | `/api/host/timezone` | Host Set Timezone | Rust (parity proven) |
 | GET | `/api/host/tuning` | Host Tuning | Rust (parity proven) |
 | POST | `/api/host/tuning/apply` | Host Tuning Apply | Rust (parity proven) |
 | POST | `/api/host/unify/apply` | Host Unify Apply | Rust (parity proven) |
@@ -308,7 +308,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/host/union/mount` | Host Union Mount | Rust (parity proven) |
 | POST | `/api/host/union/plan` | Host Union Plan | Rust (parity proven) |
 | POST | `/api/host/union/unmount` | Host Union Unmount | Rust (parity proven) |
-| PUT | `/api/host/updates/automatic` | Host Auto Updates | Python (Rust port pending parity) |
+| PUT | `/api/host/updates/automatic` | Host Auto Updates | Rust (parity proven) |
 | POST | `/api/host/updates/check` | Host Check Updates | Rust (parity proven) |
 | POST | `/api/host/updates/install` | Host Install Updates | Rust (parity proven) |
 | GET | `/api/host/volumes` | Host Volumes View | Rust (parity proven) |
