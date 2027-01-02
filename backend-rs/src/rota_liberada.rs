@@ -236,10 +236,14 @@ mod testes {
     }
 
     #[test]
-    fn publicar_e_acao_de_container_nunca_liberadas_sem_prova() {
+    fn publicar_nunca_liberada_sem_prova_e_acao_de_container_liberada_com_prova() {
         // Alteram o servidor: só entram na lista com teste de paridade e decisão explícita.
+        // POST /api/publish segue pendente, sem prova completa.
         assert!(!liberada("POST", "/api/publish"));
-        assert!(!liberada("POST", "/api/containers/web/action"));
+        // POST /api/containers/{}/action: paridade provada no job Compose do CI
+        // (harness confere_containers_action), promovida para liberadas.
+        assert!(liberada("POST", "/api/containers/web/action"));
+        assert!(!pendente("POST", "/api/containers/web/action"));
     }
 }
 

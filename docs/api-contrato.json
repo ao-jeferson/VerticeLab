@@ -6684,7 +6684,7 @@
     },
     "/api/containers/{name}/action": {
       "post": {
-        "description": "**English:** Creates or runs containers. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa contêineres. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs containers. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa contêineres. Backend hoje: Rust (paridade provada).",
         "operationId": "container_action_api_containers__name__action_post",
         "parameters": [
           {
@@ -6741,7 +6741,7 @@
         "tags": [
           "containers"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/containers/{name}/description": {
