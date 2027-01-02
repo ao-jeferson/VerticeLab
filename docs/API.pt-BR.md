@@ -29,7 +29,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/ai/connections` | Ai Connections List | Rust (paridade provada) |
+| GET | `/api/ai/connections` | Ai Connections List | Python (porte Rust aguardando paridade) |
 | POST | `/api/ai/connections` | Ai Connections Create | Rust (paridade provada) |
 | DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Rust (paridade provada) |
 | PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Rust (paridade provada) |
@@ -123,8 +123,8 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| POST | `/api/authelia/apply` | Authelia Apply | Python (porte Rust aguardando paridade) |
-| GET | `/api/authelia/plan` | Authelia Plan | Python (porte Rust aguardando paridade) |
+| POST | `/api/authelia/apply` | Authelia Apply | só Rust |
+| GET | `/api/authelia/plan` | Authelia Plan | só Rust |
 
 ## backups / cópias de segurança
 
@@ -167,8 +167,8 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
-| DELETE | `/api/credentials/{name}` | Credentials Delete | Rust (paridade provada) |
-| PUT | `/api/credentials/{name}` | Credentials Save | Rust (paridade provada) |
+| DELETE | `/api/credentials/{name}` | Credentials Delete | Python (porte Rust aguardando paridade) |
+| PUT | `/api/credentials/{name}` | Credentials Save | Python (porte Rust aguardando paridade) |
 | POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python (porte Rust aguardando paridade) |
 
 ## WebDAV drive / disco WebDAV
@@ -391,7 +391,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | PUT | `/api/notifications/channels/{channel}` | Notify Update | Rust (paridade provada) |
 | GET | `/api/notifications/push/key` | Notify Push Key | Rust (paridade provada) |
 | POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Rust (paridade provada) |
-| POST | `/api/notifications/test/{channel}` | Notify Test | Rust (paridade provada) |
+| POST | `/api/notifications/test/{channel}` | Notify Test | Python (porte Rust aguardando paridade) |
 
 ## OpenAPI schema / esquema OpenAPI
 
@@ -498,10 +498,10 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/wallpapers` | Wallpapers List | Rust (paridade provada) |
-| POST | `/api/wallpapers` | Wallpapers Upload | Rust (paridade provada) |
-| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Rust (paridade provada) |
-| GET | `/api/wallpapers/{key}` | Wallpapers File | Rust (paridade provada) |
+| GET | `/api/wallpapers` | Wallpapers List | Python (porte Rust aguardando paridade) |
+| POST | `/api/wallpapers` | Wallpapers Upload | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python (porte Rust aguardando paridade) |
+| GET | `/api/wallpapers/{key}` | Wallpapers File | Python (porte Rust aguardando paridade) |
 
 ## weather / clima
 
@@ -514,20 +514,20 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/widgets` | Widgets List | Rust (paridade provada) |
-| POST | `/api/widgets` | Widgets Create | Rust (paridade provada) |
-| PUT | `/api/widgets/order` | Widgets Order | Rust (paridade provada) |
+| POST | `/api/widgets` | Widgets Create | Python (porte Rust aguardando paridade) |
+| PUT | `/api/widgets/order` | Widgets Order | Python (porte Rust aguardando paridade) |
 | GET | `/api/widgets/places` | Widgets Places | Rust (paridade provada) |
-| DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Rust (paridade provada) |
+| DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Python (porte Rust aguardando paridade) |
 | GET | `/api/widgets/{widget_id}/calendar` | Widgets Calendar | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/feed` | Widgets Feed | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/github` | Widgets Github | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Rust (paridade provada) |
+| PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Python (porte Rust aguardando paridade) |
 | GET | `/api/widgets/{widget_id}/minecraft` | Widgets Minecraft | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Rust (paridade provada) |
+| PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Python (porte Rust aguardando paridade) |
+| PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Python (porte Rust aguardando paridade) |
 | GET | `/api/widgets/{widget_id}/rates` | Widgets Rates | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Rust (paridade provada) |
+| PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Python (porte Rust aguardando paridade) |
+| PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Python (porte Rust aguardando paridade) |
 | GET | `/api/widgets/{widget_id}/trello` | Widgets Trello | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/uptime-kuma` | Widgets Uptime Kuma | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/vikunja` | Widgets Vikunja | Rust (paridade provada) |
