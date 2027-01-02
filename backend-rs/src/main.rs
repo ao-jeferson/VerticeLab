@@ -604,25 +604,23 @@ async fn auth_login_totp(State(st): State<AppState>, headers: HeaderMap, Json(re
         return err(StatusCode::TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde 5 minutos.");
     }
 
-    let agora = std::time::SystemTime::now()
+    let agora_secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
-        .as_secs_f64();
+        .as_secs() as i64;
+    let agora_f64 = agora_secs as f64;
 
-    let usuario = st.auth.pendente_consome(&req.pending, agora, |_| {
-        // Validar o código TOTP
-        if let Some(user) = st.auth.user_from_token(&req.pending).or_else(|| {
-            let store = auth::Auth::new(
-                std::path::PathBuf::from(std::env::var("VERTICELAB_AUTH_FILE").unwrap_or_else(|_| "/var/lib/verticelab/auth.json".to_string())),
-                std::path::PathBuf::from(std::env::var("VERTICELAB_SESSIONS_FILE").unwrap_or_else(|_| "/var/lib/verticelab/sessions.json".to_string())),
-            );
-            None
-        }) {
-            // TODO: verify TOTP code
-            true
-        } else {
-            false
+    let usuario = st.auth.pendente_consome(&req.pending, agora_f64, |username| {
+        if let Some(true) = st.auth.totp_ativo(username) {
+            use crate::auth_r11::verifica;
+            let store = st.auth.read_store_json().unwrap_or_default();
+            if let Some(totp_data) = store.get(username).and_then(|u| u.get("totp")) {
+                if let (Some(secret), Some(ultimo)) = (totp_data.get("secret").and_then(|s| s.as_str()), totp_data.get("last_counter").and_then(|l| l.as_i64())) {
+                    return verifica(secret, &req.code, ultimo, agora_secs).is_some();
+                }
+            }
         }
+        false
     });
 
     match usuario {
@@ -662,12 +660,27 @@ async fn auth_totp_setup(State(st): State<AppState>, headers: HeaderMap) -> Resp
         return err(StatusCode::BAD_REQUEST, "O segundo fator já está ativo nesta conta.");
     }
 
-    // Generate TOTP secret (for now, return dummy)
-    let secret = "JBSWY3DPEHPK3PXP"; // TODO: generate random secret
+    use rand::{rngs::OsRng, RngCore};
+    use base64::{engine::general_purpose::STANDARD_NO_PAD, Engine};
+    let mut buf = [0u8; 10];
+    OsRng.fill_bytes(&mut buf);
+    let secret = STANDARD_NO_PAD.encode(&buf)
+        .chars().take(16)
+        .collect::<String>();
+
     let uri = format!(
         "otpauth://totp/VerticeLab%3A{}?secret={}&issuer=VerticeLab&algorithm=SHA1&digits=6&period=30",
         user.username, secret
     );
+
+    // Store as pending
+    let _ = st.auth.edita_store(|raiz| {
+        if let Some(users) = raiz.get_mut("users").and_then(|u| u.as_object_mut()) {
+            if let Some(user_obj) = users.get_mut(&user.username).and_then(|u| u.as_object_mut()) {
+                user_obj.insert("totp_pending".into(), serde_json::json!(secret.clone()));
+            }
+        }
+    });
 
     Json(json!({ "secret": secret, "uri": uri })).into_response()
 }
@@ -677,23 +690,84 @@ struct TotpCodeReq {
     code: String,
 }
 
-async fn auth_totp_enable(State(st): State<AppState>, headers: HeaderMap, Json(_req): Json<TotpCodeReq>) -> Response {
-    let Some(_user) = session_token(&headers)
+async fn auth_totp_enable(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<TotpCodeReq>) -> Response {
+    let Some(user) = session_token(&headers)
         .and_then(|t| st.auth.user_from_token(&t)) else {
         return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
     };
 
-    // TODO: verify code and activate TOTP
-    Json(json!({"status": "ok"})).into_response()
+    let agora = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+
+    use crate::auth_r11::{confirma_ativacao, gera_recuperacao};
+
+    let store = match st.auth.read_store_json() {
+        Ok(s) => s,
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Erro ao ler configuração."),
+    };
+
+    let pendente = store
+        .get(&user.username)
+        .and_then(|u| u.get("totp_pending"))
+        .and_then(|p| p.as_str())
+        .map(str::to_string);
+
+    let contador = match confirma_ativacao(pendente.as_deref(), &req.code, agora) {
+        Ok(c) => c,
+        Err(msg) => return err(StatusCode::BAD_REQUEST, msg),
+    };
+
+    let codigos = gera_recuperacao(8);
+    let hashes: Vec<String> = codigos.iter().map(|(_, h)| h.clone()).collect();
+
+    let _ = st.auth.edita_store(|raiz| {
+        if let Some(users) = raiz.get_mut("users").and_then(|u| u.as_object_mut()) {
+            if let Some(user_obj) = users.get_mut(&user.username).and_then(|u| u.as_object_mut()) {
+                user_obj.insert(
+                    "totp".into(),
+                    serde_json::json!({
+                        "secret": pendente.clone().unwrap_or_default(),
+                        "last_counter": contador,
+                        "recovery": hashes,
+                    }),
+                );
+                user_obj.remove("totp_pending");
+            }
+        }
+    });
+
+    let textos: Vec<String> = codigos.into_iter().map(|(t, _)| t).collect();
+    Json(json!({ "recovery_codes": textos })).into_response()
 }
 
-async fn auth_totp_disable(State(st): State<AppState>, headers: HeaderMap, Json(_req): Json<serde_json::Value>) -> Response {
-    let Some(_user) = session_token(&headers)
+async fn auth_totp_disable(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<serde_json::Value>) -> Response {
+    let Some(user) = session_token(&headers)
         .and_then(|t| st.auth.user_from_token(&t)) else {
         return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
     };
 
-    // TODO: verify password and disable TOTP
+    let password = req.get("password")
+        .and_then(|p| p.as_str())
+        .unwrap_or("");
+
+    let store = st.auth.read_store();
+    let user_record = store.users.get(&user.username);
+
+    if !user_record.is_some_and(|u| auth::verify_password(password, &u.password)) {
+        return err(StatusCode::BAD_REQUEST, "Senha atual incorreta.");
+    }
+
+    let _ = st.auth.edita_store(|raiz| {
+        if let Some(users) = raiz.get_mut("users").and_then(|u| u.as_object_mut()) {
+            if let Some(user_obj) = users.get_mut(&user.username).and_then(|u| u.as_object_mut()) {
+                user_obj.remove("totp");
+                user_obj.remove("totp_pending");
+            }
+        }
+    });
+
     Json(json!({"status": "ok"})).into_response()
 }
 

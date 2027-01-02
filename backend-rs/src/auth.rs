@@ -80,32 +80,32 @@ fn default_role() -> String {
 }
 
 #[derive(Serialize, Deserialize, Clone)]
-struct UserRecord {
-    password: String,
+pub struct UserRecord {
+    pub password: String,
     #[serde(default)]
-    must_change_password: bool,
+    pub must_change_password: bool,
     #[serde(default = "default_role")]
-    role: String,
+    pub role: String,
     #[serde(default)]
-    created_at: u64,
+    pub created_at: u64,
     #[serde(default)]
-    password_changed_at: Option<u64>,
+    pub password_changed_at: Option<u64>,
     /// Mesma senha no formato do Authelia (go-crypt scrypt). Gravada no login ou na troca de senha,
     /// quando o VerticeLab ainda tem a senha em texto. Sem ela, o Authelia não reconhece a conta.
     #[serde(default)]
-    authelia_hash: Option<String>,
+    pub authelia_hash: Option<String>,
     /// Idioma da conta (en, pt-BR, es). Sem ele, uma regravação pelo Rust apagaria o idioma escolhido.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    language: Option<String>,
+    pub language: Option<String>,
     /// Segundo fator (TOTP) gravado pelo Python. O Rust só lê se existe; guarda para não apagar numa regravação.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    totp: Option<serde_json::Value>,
+    pub totp: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
-struct Store {
+pub struct Store {
     #[serde(default)]
-    users: HashMap<String, UserRecord>,
+    pub users: HashMap<String, UserRecord>,
 }
 
 /// Usuário autenticado, anexado à requisição pelo middleware.
@@ -254,11 +254,17 @@ impl Auth {
         self.read_store().users.get(DEFAULT_USER).is_some_and(|u| u.must_change_password)
     }
 
-    fn read_store(&self) -> Store {
+    pub fn read_store(&self) -> Store {
         fs::read_to_string(&self.path)
             .ok()
             .and_then(|raw| serde_json::from_str(&raw).ok())
             .unwrap_or_default()
+    }
+
+    pub fn read_store_json(&self) -> Result<serde_json::Value, String> {
+        fs::read_to_string(&self.path)
+            .map_err(|e| e.to_string())
+            .and_then(|raw| serde_json::from_str(&raw).map_err(|e| e.to_string()))
     }
 
     fn write_store(&self, store: &Store) -> Result<(), String> {
@@ -329,7 +335,7 @@ impl Auth {
 
     /// Lê o auth.json como JSON puro, aplica a edição e regrava de forma atômica, sob trava entre processos.
     /// Não passa por UserRecord: nenhum campo desconhecido se perde.
-    fn edita_store(&self, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
+    pub fn edita_store(&self, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
         let _g = self.write_lock.lock().unwrap();
         edita_json(&self.path, serde_json::json!({ "users": {} }), edita)
     }

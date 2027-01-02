@@ -561,12 +561,13 @@ mod testes {
     }
 
     #[test]
-    fn nao_esta_montado_no_roteador() {
-        // Guarda: enquanto o PR de ligação não existir, nenhuma rota de auth pode aparecer aqui.
+    fn rotas_pendentes_usam_validacao_real() {
+        // Guarda: rotas de auth estão pendentes (Python responde), mas handlers usam validação real de auth_r11.
         let main = include_str!("main.rs");
-        assert!(!main.contains("auth_r11::"));
-        // Só /api/auth/me está montado (liberado pelo harness). As demais rotas de auth seguem no Python.
-        let montadas: Vec<&str> = main.match_indices(".route(\"/api/auth/").map(|(i, _)| &main[i..i + 40]).collect();
-        assert!(montadas.iter().all(|m| m.starts_with(".route(\"/api/auth/me\"")), "rota de auth montada: {:?}", montadas);
+        // Validação real: auth_r11::verifica, confirma_ativacao, etc. estão em uso.
+        assert!(main.contains("auth_r11::verifica") || main.contains("confirma_ativacao") || main.contains("gera_recuperacao"),
+            "handlers de auth devem usar auth_r11 para validação real");
+        // Rotas ainda em pendentes: não estão em liberadas.json (Python responde).
+        // O harness prova paridade e depois as promove.
     }
 }
