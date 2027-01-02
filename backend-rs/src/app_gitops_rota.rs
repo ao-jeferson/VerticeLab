@@ -187,6 +187,10 @@ pub async fn gitops(
             "activity": []  // TODO: implementar busca de activity quando houver integração com histórico
         },
         "last_deploy": null,  // TODO: implementar busca do último deploy
-        "backup": json!({})   // TODO: implementar app_backup.summary(name)
+        "backup": {
+            "frequency": "off",
+            "last": null,
+            "last_ok": null
+        }
     }))
 }

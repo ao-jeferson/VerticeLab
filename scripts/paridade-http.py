@@ -95,6 +95,9 @@ EXIGIDAS = [
     "/api/host/services",
     # [Metricas] Histórico de deploys (git log do clone): o CI monta o mesmo clone nos dois lados.
     "/api/history",
+    # [GitOps] Visão GitOps do app (admin): drift, commits, containers e timeline; paridade provada no CI.
+    "/api/apps/meuapp/gitops",
+    "/api/apps/naoexiste-paridade/gitops",
     # [Leituras3] Sugestões do catálogo: apps aleatórios com descrição, sem instalados.
     "/api/catalog/suggestions",
     "/api/catalog/suggestions?count=3",
