@@ -409,10 +409,10 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/servidores` | List Servers Route | Python (Rust port pending parity) |
+| GET | `/api/servidores` | List Servers Route | Rust (parity proven) |
 | POST | `/api/servidores` | Add Server Route | Python (Rust port pending parity) |
-| GET | `/api/servidores/containers` | Remote Containers Route | Python (Rust port pending parity) |
-| GET | `/api/servidores/resumo` | Servers Overview Route | Python (Rust port pending parity) |
+| GET | `/api/servidores/containers` | Remote Containers Route | Rust (parity proven) |
+| GET | `/api/servidores/resumo` | Servers Overview Route | Rust (parity proven) |
 | DELETE | `/api/servidores/{server_ref}` | Remove Server Route | Python (Rust port pending parity) |
 
 ## settings / settings

@@ -12160,7 +12160,7 @@
     },
     "/api/servidores": {
       "get": {
-        "description": "**English:** Reads servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidores. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads servidores. Backend today: Rust (parity proven).\n\n**Português:** Lê servidores. Backend hoje: Rust (paridade provada).",
         "operationId": "list_servers_route_api_servidores_get",
         "responses": {
           "200": {
@@ -12187,7 +12187,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "post": {
         "description": "**English:** Creates or runs servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidores. Backend hoje: Python (porte Rust aguardando paridade).",
@@ -12242,7 +12242,7 @@
     },
     "/api/servidores/containers": {
       "get": {
-        "description": "**English:** Reads containers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê contêineres. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads containers. Backend today: Rust (parity proven).\n\n**Português:** Lê contêineres. Backend hoje: Rust (paridade provada).",
         "operationId": "remote_containers_route_api_servidores_containers_get",
         "responses": {
           "200": {
@@ -12269,12 +12269,12 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/servidores/resumo": {
       "get": {
-        "description": "**English:** Reads resumo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê resumo. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads resumo. Backend today: Rust (parity proven).\n\n**Português:** Lê resumo. Backend hoje: Rust (paridade provada).",
         "operationId": "servers_overview_route_api_servidores_resumo_get",
         "responses": {
           "200": {
@@ -12301,7 +12301,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/servidores/{server_ref}": {
