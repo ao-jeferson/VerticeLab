@@ -1,0 +1,101 @@
+[
+  {
+    "nome": "local",
+    "imagem": "nginx:alpine",
+    "modo": "local",
+    "texto": "",
+    "esperado": {
+      "image": "nginx:alpine",
+      "state": "ok",
+      "detail": "já está no servidor"
+    }
+  },
+  {
+    "nome": "registro",
+    "imagem": "nginx:alpine",
+    "modo": "registro",
+    "texto": "",
+    "esperado": {
+      "image": "nginx:alpine",
+      "state": "ok",
+      "detail": ""
+    }
+  },
+  {
+    "nome": "nao encontrada",
+    "imagem": "x/y:1",
+    "modo": "erro_api",
+    "texto": "manifest unknown: manifest unknown",
+    "esperado": {
+      "image": "x/y:1",
+      "state": "missing",
+      "detail": "o registro não encontrou esta imagem, ou ela é privada"
+    }
+  },
+  {
+    "nome": "negada",
+    "imagem": "x/privada:1",
+    "modo": "erro_api",
+    "texto": "denied: requested access to the resource is denied",
+    "esperado": {
+      "image": "x/privada:1",
+      "state": "missing",
+      "detail": "o registro não encontrou esta imagem, ou ela é privada"
+    }
+  },
+  {
+    "nome": "nao autorizada",
+    "imagem": "x/y:1",
+    "modo": "erro_api",
+    "texto": "unauthorized: authentication required",
+    "esperado": {
+      "image": "x/y:1",
+      "state": "missing",
+      "detail": "o registro não encontrou esta imagem, ou ela é privada"
+    }
+  },
+  {
+    "nome": "nome invalido",
+    "imagem": "Nome Ruim",
+    "modo": "erro_api",
+    "texto": "invalid reference format",
+    "esperado": {
+      "image": "Nome Ruim",
+      "state": "missing",
+      "detail": "o registro não encontrou esta imagem, ou ela é privada"
+    }
+  },
+  {
+    "nome": "outro erro da API",
+    "imagem": "x/y:1",
+    "modo": "erro_api",
+    "texto": "too many requests",
+    "esperado": {
+      "image": "x/y:1",
+      "state": "unknown",
+      "detail": "too many requests"
+    }
+  },
+  {
+    "nome": "rede",
+    "imagem": "x/y:1",
+    "modo": "erro_rede",
+    "texto": "rede caiu",
+    "esperado": {
+      "image": "x/y:1",
+      "state": "unknown",
+      "detail": "ConnectionError"
+    }
+  },
+  {
+    "nome": "variavel",
+    "imagem": "nginx:${TAG}",
+    "modo": "registro",
+    "texto": "",
+    "esperado": {
+      "image": "nginx:${TAG}",
+      "state": "unknown",
+      "detail": "usa variável"
+    }
+  }
+]

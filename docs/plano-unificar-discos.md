@@ -1,26 +1,36 @@
-# Unificar discos espalhados (cartão #8)
+# Plano: unificar discos (backlog item 4)
 
-Decisão do Jeferson (29/12/2026): unificar os discos, com confirmação antes de mexer em cada passo. O backup também é ajustado para o novo layout.
+Status: **plano, sem execução.** Nada aqui move, formata ou apaga dados. A execução depende de novo ok do Jeferson.
 
-## O que já existe na main
-- `app/host_union.py`: conferência (`plan`), montagem e desmontagem com mergerfs (PRs 149, 173 e 338).
-- Confirmação: o plano tem um token, e a montagem só roda se o token bater com o plano atual. Se o plano mudar, pede conferência de novo.
-- Só administrador. A rota de montagem e a de desmontagem pedem a senha.
-- Nada é formatado nem apagado. Os arquivos continuam em cada disco.
-- Desfazer: `unmount` desmonta a união. Os volumes voltam a ficar como estavam.
+## Objetivo
+Juntar em uma pasta só os volumes de disco que hoje ficam espalhados, sem formatar nenhum disco.
 
-## Primeira entrega (esta, só leitura)
-- `GET /api/host/union/candidates`: lista os volumes do host e, para cada um, se pode entrar numa união e o motivo de recusa (fora de /srv e /mnt, sistema de arquivos não unido, somente leitura, já faz parte de uma união).
-- Não monta, não desmonta, não grava nada.
+## Proposta aprovada (relatada pelo coordenador em 2026-12-28; confirmar com o Jeferson antes de executar)
+- União dos discos de `/srv/dados` sem formatar, por ação fixa privilegiada.
+- Ação só para administrador, com senha de administrador exigida a cada execução.
+- Sem LVM, sem mergerfs, sem formatação.
 
-## Lacunas para a segunda entrega (execução)
-Antes de executar, faltam estas garantias pedidas no cartão e no combinado:
-1. Recusar volume que já está numa união existente. Hoje `plan` só confere se o volume aparece em `branches`; não confere se ele já é fonte de outra união. (`candidates` já mostra o motivo; falta o `plan` recusar.)
-2. Recusar explicitamente o disco do sistema. Hoje isso acontece por estar fora de /srv e /mnt, mas não há checagem própria pelo disco de `/`.
-3. Confirmação que nomeie os discos: a tela deve mostrar os nomes dos discos e volumes no passo de confirmação, não só o caminho de destino.
-4. Prova em job com discos de laço (loop devices): montar, conferir a união, desfazer, sem tocar em disco real.
-5. Ajuste do backup para o novo layout (o cálculo de disco já conta todos os discos de uma união; falta provar em teste).
+## O que o painel já lê (sem mudança)
+- `host_disks.physical_disks()`: discos físicos pelo `/sys`.
+- `host_disks.host_volumes()`: volumes montados pelo mountinfo do PID 1.
+- `host_disks.writable_volumes()`: volumes graváveis, com espaço usado e livre.
+- `host_disks.storage()`: totais.
 
-## Revisão
-- Conferir a lista de candidatos no servidor real, só leitura, e comparar com o que o Jeferson espera.
-- Só depois da segunda entrega: união real, com senha e confirmação, e sempre com backup verificado antes.
+Isso já basta para o **passo 1 (plano de leitura)**: listar os volumes graváveis de `/srv/dados` e o espaço livre de cada um.
+
+## Passos propostos (cada um depende de ok)
+1. **Plano (só leitura).** Tela que mostra: pastas de `/srv/dados`, o disco de cada uma, espaço usado e livre, e quanto caberia em cada destino. Não altera nada.
+2. **Checagem de pré-condição.** Confere que as pastas de origem não estão em uso por container e que o destino tem espaço para o total. Se falhar, para.
+3. **Ação fixa privilegiada (depende de novo ok).** Move os dados com `rsync` para o destino e só então troca o caminho. Antes de apagar a origem, confirma por soma de verificação. Sem formatação.
+4. **Reversão.** Se algo falhar, a origem fica intacta até a confirmação do passo 3.
+
+## Regras
+- Nunca formatar, nunca tocar em volumes de container nem em `/srv/backups`.
+- Cada execução pede a senha de administrador de novo.
+- Antes de qualquer execução real: backup do Kopia da pasta afetada e ok explícito do Jeferson.
+- Fora do escopo: LVM, mergerfs ou qualquer formatação.
+
+## O que falta
+- Confirmar com o Jeferson a lista exata de pastas e discos de `/srv/dados`.
+- Escrever o passo 1 (plano de leitura) como PR próprio.
+- Decidir o passo 3 só depois do plano aprovado.

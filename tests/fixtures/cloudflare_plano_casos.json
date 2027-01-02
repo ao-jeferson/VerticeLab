@@ -1,0 +1,548 @@
+{
+  "casos": [
+    {
+      "nome": "cria_rota_e_dns",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "hostname": "x.exemplo.com",
+              "service": "http://x:1",
+              "originRequest": {
+                "noTLSVerify": true
+              }
+            },
+            {
+              "hostname": "*.exemplo.com",
+              "service": "http://y"
+            },
+            {
+              "service": "http_status:404"
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": []
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Incluir ollama.exemplo.com no túnel deste servidor, com o serviço http://verticelab-traefik:80.",
+          "Criar o registro de DNS ollama.exemplo.com, do tipo CNAME, apontando para o túnel deste servidor."
+        ],
+        "replaces": [],
+        "code": "fed207e19ce48671"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "x.exemplo.com",
+            "service": "http://x:1",
+            "originRequest": {
+              "noTLSVerify": true
+            }
+          },
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "hostname": "*.exemplo.com",
+            "service": "http://y"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "tunel_vazio",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": []
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": []
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Incluir ollama.exemplo.com no túnel deste servidor, com o serviço http://verticelab-traefik:80.",
+          "Criar o registro de DNS ollama.exemplo.com, do tipo CNAME, apontando para o túnel deste servidor."
+        ],
+        "replaces": [],
+        "code": "fed207e19ce48671"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "tunel_sem_regra_final",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "hostname": "x.exemplo.com",
+              "service": "http://x:1",
+              "originRequest": {
+                "noTLSVerify": true
+              }
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": []
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Incluir ollama.exemplo.com no túnel deste servidor, com o serviço http://verticelab-traefik:80.",
+          "Criar o registro de DNS ollama.exemplo.com, do tipo CNAME, apontando para o túnel deste servidor."
+        ],
+        "replaces": [],
+        "code": "fed207e19ce48671"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "x.exemplo.com",
+            "service": "http://x:1",
+            "originRequest": {
+              "noTLSVerify": true
+            }
+          },
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "dns_de_outro_tunel",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "service": "http_status:404"
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": [
+          {
+            "id": "r1",
+            "type": "CNAME",
+            "content": "outro.cfargotunnel.com",
+            "proxied": true
+          }
+        ]
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Incluir ollama.exemplo.com no túnel deste servidor, com o serviço http://verticelab-traefik:80.",
+          "Trocar o registro de DNS ollama.exemplo.com, do tipo CNAME, apontando para o túnel deste servidor."
+        ],
+        "replaces": [
+          "No DNS, ollama.exemplo.com hoje aponta para outro túnel da Cloudflare (CNAME)."
+        ],
+        "code": "7e71bf746cfd64dc"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "dns_de_ip",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "service": "http_status:404"
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": [
+          {
+            "id": "r1",
+            "type": "A",
+            "content": "192.0.2.1",
+            "proxied": true
+          }
+        ]
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Incluir ollama.exemplo.com no túnel deste servidor, com o serviço http://verticelab-traefik:80.",
+          "Trocar o registro de DNS ollama.exemplo.com, do tipo CNAME, apontando para o túnel deste servidor."
+        ],
+        "replaces": [
+          "No DNS, ollama.exemplo.com hoje aponta para 192.0.2.1 (A)."
+        ],
+        "code": "15fc3c391d874aa7"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "dns_sem_proxy",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "service": "http_status:404"
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": [
+          {
+            "id": "r1",
+            "type": "CNAME",
+            "content": "tunel.cfargotunnel.com",
+            "proxied": false
+          }
+        ]
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Incluir ollama.exemplo.com no túnel deste servidor, com o serviço http://verticelab-traefik:80.",
+          "Trocar o registro de DNS ollama.exemplo.com, do tipo CNAME, apontando para o túnel deste servidor."
+        ],
+        "replaces": [
+          "No DNS, ollama.exemplo.com hoje aponta para tunel.cfargotunnel.com (CNAME)."
+        ],
+        "code": "f891565da9c79fb3"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "dns_ja_certo",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "hostname": "ollama.exemplo.com",
+              "service": "http://verticelab-traefik:80"
+            },
+            {
+              "service": "http_status:404"
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": [
+          {
+            "id": "r1",
+            "type": "CNAME",
+            "content": "tunel.cfargotunnel.com",
+            "proxied": true
+          }
+        ]
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [],
+        "replaces": [],
+        "code": "cd1eb4ce13febd9b"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "regra_com_servico_antigo",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "hostname": "ollama.exemplo.com",
+              "service": "http://antigo:1"
+            },
+            {
+              "service": "http_status:404"
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": [
+          {
+            "id": "r1",
+            "type": "CNAME",
+            "content": "tunel.cfargotunnel.com",
+            "proxied": true
+          }
+        ]
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Trocar o serviço de ollama.exemplo.com no túnel deste servidor para http://verticelab-traefik:80."
+        ],
+        "replaces": [
+          "No túnel, ollama.exemplo.com hoje leva a http://antigo:1."
+        ],
+        "code": "67fb0883ca04d09a"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "dois_registros",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "service": "http_status:404"
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": [
+          {
+            "id": "r1",
+            "type": "A",
+            "content": "192.0.2.1",
+            "proxied": true
+          },
+          {
+            "id": "r2",
+            "type": "AAAA",
+            "content": "::1",
+            "proxied": true
+          }
+        ]
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Incluir ollama.exemplo.com no túnel deste servidor, com o serviço http://verticelab-traefik:80.",
+          "Trocar o registro de DNS ollama.exemplo.com, do tipo CNAME, apontando para o túnel deste servidor."
+        ],
+        "replaces": [
+          "No DNS, ollama.exemplo.com hoje aponta para 192.0.2.1 (A).",
+          "No DNS, ollama.exemplo.com hoje aponta para ::1 (AAAA)."
+        ],
+        "code": "5b648f6b0ed4fba5"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "conteudo_com_acento",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "service": "http_status:404"
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": [
+          {
+            "id": "r1",
+            "type": "TXT",
+            "content": "café \"x\"\n",
+            "proxied": true
+          }
+        ]
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Incluir ollama.exemplo.com no túnel deste servidor, com o serviço http://verticelab-traefik:80.",
+          "Trocar o registro de DNS ollama.exemplo.com, do tipo CNAME, apontando para o túnel deste servidor."
+        ],
+        "replaces": [
+          "No DNS, ollama.exemplo.com hoje aponta para café \"x\"\n (TXT)."
+        ],
+        "code": "36f9514327fee06e"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "regra_curinga_antes",
+      "estado": {
+        "account": "conta",
+        "tunnel": "tunel",
+        "zone": "z",
+        "config": {
+          "ingress": [
+            {
+              "hostname": "*.exemplo.com",
+              "service": "http://y"
+            },
+            {
+              "service": "http_status:404"
+            }
+          ]
+        },
+        "target": "tunel.cfargotunnel.com",
+        "records": []
+      },
+      "host": "ollama.exemplo.com",
+      "plano": {
+        "host": "ollama.exemplo.com",
+        "steps": [
+          "Incluir ollama.exemplo.com no túnel deste servidor, com o serviço http://verticelab-traefik:80.",
+          "Criar o registro de DNS ollama.exemplo.com, do tipo CNAME, apontando para o túnel deste servidor."
+        ],
+        "replaces": [],
+        "code": "fed207e19ce48671"
+      },
+      "com_regra": {
+        "ingress": [
+          {
+            "hostname": "ollama.exemplo.com",
+            "service": "http://verticelab-traefik:80"
+          },
+          {
+            "hostname": "*.exemplo.com",
+            "service": "http://y"
+          },
+          {
+            "service": "http_status:404"
+          }
+        ]
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "token": "eyJhIjogImNvbnRhIiwgInQiOiAidHVuZWwiLCAicyI6ICJ4In0=",
+      "ok": [
+        "conta",
+        "tunel"
+      ]
+    },
+    {
+      "token": "nao-e-base64-valido!!",
+      "erro": "Este servidor não tem um túnel da Cloudflare configurado."
+    },
+    {
+      "token": "WzEsMl0=",
+      "erro": "Este servidor não tem um túnel da Cloudflare configurado."
+    }
+  ]
+}

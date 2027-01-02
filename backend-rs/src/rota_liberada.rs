@@ -32,11 +32,17 @@ fn lista() -> &'static Lista {
     LISTA.get_or_init(|| serde_json::from_str(ARQUIVO).expect("rotas_liberadas.json inválido"))
 }
 
-/// Compara caminho com padrão: `{}` e `:nome` casam qualquer segmento.
+/// Compara caminho com padrão: `{}` e `:nome` casam qualquer segmento. `{*}`, só no fim, casa um
+/// ou mais segmentos (o resto do caminho, como `{rest:path}` do FastAPI e `*rest` do axum).
 fn casa(padrao: &str, caminho: &str) -> bool {
-    let p: Vec<&str> = padrao.trim_end_matches('/').split('/').collect();
+    let mut p: Vec<&str> = padrao.trim_end_matches('/').split('/').collect();
     let c: Vec<&str> = caminho.trim_end_matches('/').split('/').collect();
-    p.len() == c.len()
+    let resto = p.last() == Some(&"{*}");
+    if resto {
+        p.pop();
+    }
+    let tamanho_ok = if resto { c.len() > p.len() } else { p.len() == c.len() };
+    tamanho_ok
         && p.iter().zip(c.iter()).all(|(ps, cs)| {
             ps == cs || ps.starts_with(":") || *ps == "{}"
         })
@@ -79,6 +85,20 @@ pub fn paridade_pedida(chave_ligada: bool, cabecalho: Option<&str>, metodo: &str
     chave_ligada && cabecalho == Some("rust") && pendente(metodo, caminho)
 }
 
+/// Rotas que leem o estado em memória do avaliador de alertas (ALERTS_NOW e o Tracker).
+/// Quem atende é quem avalia: com VERTICELAB_AVALIADOR_ALERTAS=rust o Rust, senão o Python.
+/// Ficam em `pendentes` no JSON; a troca do avaliador é que as tira do Python.
+const DO_AVALIADOR: [(&str, &str); 2] = [("GET", "/api/alerts"), ("POST", "/api/alerts/delete")];
+
+pub fn do_avaliador(metodo: &str, caminho: &str) -> bool {
+    DO_AVALIADOR.iter().any(|(m, p)| m.eq_ignore_ascii_case(metodo) && casa(p, caminho))
+}
+
+/// Verdadeiro se a rota vai ao Rust porque o Rust é quem avalia os alertas.
+pub fn pelo_avaliador(rust_avalia: bool, metodo: &str, caminho: &str) -> bool {
+    rust_avalia && do_avaliador(metodo, caminho)
+}
+
 /// Liberadas e só-Rust seguem para o Rust. As demais rotas seguem para o Python.
 pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Response {
     let caminho = req.uri().path().to_string();
@@ -92,10 +112,12 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
     let com_paridade = chave && cabecalho.as_deref() == Some("rust");
     // Pendente ganha de liberada com curinga: /api/catalog/suggestions não pode
     // cair em GET /api/catalog/{} liberado. Só o harness tira a pendente do Python.
-    if pendente(&metodo, &caminho) && !paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho) {
+    let do_laco = pelo_avaliador(crate::avaliador::rust_avalia(), &metodo, &caminho);
+    if pendente(&metodo, &caminho) && !do_laco && !paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho) {
         return crate::proxy::forward(&st.upstream, req).await;
     }
-    let do_rust = liberada(&metodo, &caminho)
+    let do_rust = do_laco
+        || liberada(&metodo, &caminho)
         || so_no_rust(&metodo, &caminho)
         || sonda(&metodo, &caminho)
         || paridade_pedida(chave, cabecalho.as_deref(), &metodo, &caminho);
@@ -104,23 +126,33 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
     }
     // Corpo JSON que não se lê: o Python responde (o parser de lá gera a mensagem do 422),
     // e nada é gravado aqui. Só para corpo JSON; upload binário segue para o Rust.
-    let json = req
+    // Início e widgets: o Rust dá a mesma resposta (corpo_json.rs), depois da sessão.
+    // O /dav não tem corpo JSON de API: PUT grava o arquivo como veio, seja qual for o tipo.
+    let tipo = req
         .headers()
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .is_some_and(|v| v.contains("json"));
-    let req = if json {
+        .map(str::to_string);
+    let req = if !caminho.starts_with("/dav/") && tipo.as_deref().is_some_and(|v| v.contains("json")) {
         let (partes, corpo) = req.into_parts();
         let bytes = match axum::body::to_bytes(corpo, LIMITE_CORPO_JSON).await {
             Ok(b) => b,
             Err(_) => return axum::response::IntoResponse::into_response((axum::http::StatusCode::PAYLOAD_TOO_LARGE, "Corpo grande demais.")),
         };
-        let req = Request::from_parts(partes, axum::body::Body::from(bytes.clone()));
-        if !bytes.is_empty() && serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
-            return crate::proxy::forward(&st.upstream, req).await;
-        }
-        if bytes.is_empty() {
-            return crate::proxy::forward(&st.upstream, req).await;
+        let mut req = Request::from_parts(partes, axum::body::Body::from(bytes.clone()));
+        if bytes.is_empty() || serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
+            match crate::corpo_json::familia(&metodo, &caminho) {
+                Some(crate::corpo_json::Familia::SemCorpo) => {}
+                Some(crate::corpo_json::Familia::ComCorpo) if crate::corpo_json::tipo_json(tipo.as_deref().unwrap_or("")) => {
+                    match crate::corpo_json::recusa(&bytes) {
+                        crate::corpo_json::Decisao::Responde(status, corpo) => {
+                            req.extensions_mut().insert(CorpoRecusado(status, corpo));
+                        }
+                        crate::corpo_json::Decisao::Repassa => return crate::proxy::forward(&st.upstream, req).await,
+                    }
+                }
+                _ => return crate::proxy::forward(&st.upstream, req).await,
+            }
         }
         req
     } else {
@@ -134,6 +166,18 @@ pub async fn filtra(State(st): State<AppState>, req: Request, next: Next) -> Res
             .insert(RESPONDEU_HEADER, axum::http::HeaderValue::from_static("rust"));
     }
     resposta
+}
+
+/// Resposta do FastAPI para o corpo JSON ilegível, guardada até a sessão ser conferida.
+#[derive(Clone)]
+struct CorpoRecusado(axum::http::StatusCode, serde_json::Value);
+
+/// Por dentro da sessão, como no Python: sem login é 401, sem permissão 403, e só depois o 422.
+pub async fn responde_corpo_recusado(mut req: Request, next: Next) -> Response {
+    match req.extensions_mut().remove::<CorpoRecusado>() {
+        Some(CorpoRecusado(status, corpo)) => axum::response::IntoResponse::into_response((status, axum::Json(corpo))),
+        None => next.run(req).await,
+    }
 }
 
 /// Limite de um corpo JSON lido para decidir a rota (1 MiB).
@@ -152,6 +196,15 @@ mod testes {
     }
 
     #[test]
+    fn resto_do_caminho_casa_um_ou_mais_segmentos() {
+        assert!(casa("/dav/{}/{*}", "/dav/fotos/a"));
+        assert!(casa("/dav/{}/{*}", "/dav/fotos/a/b/c.jpg"));
+        assert!(!casa("/dav/{}/{*}", "/dav/fotos"));
+        assert!(!casa("/dav/{}/{*}", "/dav/fotos/"));
+        assert!(!casa("/dav/{}/{*}", "/api/fotos/a"));
+    }
+
+    #[test]
     fn paridade_so_com_chave_cabecalho_e_leitura_pendente() {
         // /api/history segue pendente na [R3]: serve de exemplo de candidata.
         assert!(paridade_pedida(true, Some("rust"), "GET", "/api/history"));
@@ -162,10 +215,24 @@ mod testes {
         assert!(pendente("GET", "/api/catalog/suggestions"));
         assert!(liberada("GET", "/api/catalog/suggestions"));
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
-        assert!(paridade_pedida(true, Some("rust"), "POST", "/api/widgets"));
-        assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/widgets"));
+        assert!(paridade_pedida(true, Some("rust"), "POST", "/api/publish"));
+        assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));
         // Rota que o Rust nem declara não entra.
         assert!(!paridade_pedida(true, Some("rust"), "GET", "/api/users"));
+    }
+
+    #[test]
+    fn alertas_de_agora_sao_de_quem_avalia() {
+        // Com o Python avaliando, GET /api/alerts e o excluir seguem no Python (pendentes, fora de liberadas).
+        for (m, c) in [("GET", "/api/alerts"), ("POST", "/api/alerts/delete")] {
+            assert!(pendente(m, c), "{m} {c}");
+            assert!(!liberada(m, c), "{m} {c}");
+            assert!(!pelo_avaliador(false, m, c));
+            assert!(pelo_avaliador(true, m, c));
+        }
+        // Só essas duas: histórico e ajustes têm a própria liberação.
+        assert!(!do_avaliador("GET", "/api/alerts/history"));
+        assert!(!do_avaliador("PUT", "/api/alerts/delete"));
     }
 
     #[test]
@@ -173,5 +240,49 @@ mod testes {
         // Alteram o servidor: só entram na lista com teste de paridade e decisão explícita.
         assert!(!liberada("POST", "/api/publish"));
         assert!(!liberada("POST", "/api/containers/web/action"));
+    }
+}
+
+#[cfg(test)]
+mod dav_portao {
+    use super::*;
+
+    const CAMINHOS: [&str; 2] = ["/dav/fotos", "/dav/fotos/ano/foto.jpg"];
+
+    #[test]
+    fn leitura_do_dav_liberadas_com_paridade_provada() {
+        // GET, HEAD, OPTIONS e PROPFIND: liberados com paridade provada no CI.
+        for metodo in ["GET", "HEAD", "OPTIONS", "PROPFIND"] {
+            for caminho in CAMINHOS {
+                assert!(liberada(metodo, caminho), "{metodo} {caminho} deveria estar em liberadas");
+                assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
+                assert!(!so_no_rust(metodo, caminho));
+            }
+        }
+    }
+
+    #[test]
+    fn escritas_do_dav_liberadas_em_qualquer_nivel() {
+        // PUT, DELETE e MKCOL: liberados com paridade provada no CI, em qualquer nível (/dav/{}/{*}).
+        // Em /dav/{} o Rust responde 405 como o FastAPI, sem gravar nada.
+        for metodo in ["PUT", "DELETE", "MKCOL"] {
+            for caminho in ["/dav/fotos", "/dav/fotos/foto.jpg", "/dav/fotos/ano/mes/foto.jpg"] {
+                assert!(liberada(metodo, caminho), "{metodo} {caminho} deveria estar em liberadas");
+                assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
+                assert!(!so_no_rust(metodo, caminho));
+            }
+        }
+    }
+
+    #[test]
+    fn mover_copiar_bloquear_e_alterar_propriedades_nunca_vao_ao_rust() {
+        for metodo in ["MOVE", "COPY", "LOCK", "UNLOCK", "PROPPATCH"] {
+            for caminho in CAMINHOS {
+                assert!(!liberada(metodo, caminho), "{metodo} {caminho} liberada indevidamente");
+                assert!(!so_no_rust(metodo, caminho));
+                assert!(!pendente(metodo, caminho), "{metodo} {caminho} não deveria estar em pendentes");
+                assert!(!paridade_pedida(true, Some("rust"), metodo, caminho));
+            }
+        }
     }
 }

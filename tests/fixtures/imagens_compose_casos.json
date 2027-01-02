@@ -1,0 +1,25 @@
+[
+  {
+    "entrada": "services:\n  a:\n    image: nginx:alpine\n  b:\n    image: redis\n  c:\n    image: nginx:alpine\n",
+    "esperado": [
+      "nginx:alpine",
+      "redis"
+    ]
+  },
+  {
+    "entrada": "services:\n  a:\n    build: .\n  b:\n    image: \"\"\n  c:\n    image: postgres:16\n",
+    "esperado": [
+      "postgres:16"
+    ]
+  },
+  {
+    "entrada": "services:\n  a:\n    image: x:1\n  b: {}\n",
+    "esperado": [
+      "x:1"
+    ]
+  },
+  {
+    "entrada": "services: {}\n",
+    "esperado": []
+  }
+]

@@ -1,0 +1,178 @@
+{
+  "casos": [
+    {
+      "nome": "sucesso",
+      "update": {
+        "success": true,
+        "target": {
+          "id": "s1"
+        },
+        "logs": []
+      },
+      "interrompido_por_limpeza": false,
+      "motivo": "o Komodo não informou o motivo"
+    },
+    {
+      "nome": "sem_alvo",
+      "update": {
+        "success": false,
+        "target": {},
+        "logs": [
+          {
+            "success": false,
+            "stderr": "lease x does not exist"
+          }
+        ]
+      },
+      "interrompido_por_limpeza": false,
+      "motivo": "deploy: lease x does not exist"
+    },
+    {
+      "nome": "limpeza_de_imagem",
+      "update": {
+        "success": false,
+        "target": {
+          "id": "s1"
+        },
+        "logs": [
+          {
+            "success": true,
+            "stderr": ""
+          },
+          {
+            "success": false,
+            "stderr": "failed to get lease: lease abc does not exist"
+          }
+        ]
+      },
+      "interrompido_por_limpeza": true,
+      "motivo": "deploy: failed to get lease: lease abc does not exist"
+    },
+    {
+      "nome": "outra_falha",
+      "update": {
+        "success": false,
+        "target": {
+          "id": "s1"
+        },
+        "logs": [
+          {
+            "success": false,
+            "stderr": "boom"
+          }
+        ]
+      },
+      "interrompido_por_limpeza": false,
+      "motivo": "deploy: boom"
+    },
+    {
+      "nome": "quebra_de_linha_na_mensagem",
+      "update": {
+        "success": false,
+        "target": {
+          "id": "s1"
+        },
+        "logs": [
+          {
+            "success": false,
+            "stderr": "lease\nx does not exist"
+          }
+        ]
+      },
+      "interrompido_por_limpeza": true,
+      "motivo": "deploy: lease\nx does not exist"
+    },
+    {
+      "nome": "motivo_sem_logs",
+      "update": {
+        "success": false,
+        "target": {
+          "id": "s1"
+        },
+        "logs": []
+      },
+      "interrompido_por_limpeza": false,
+      "motivo": "o Komodo não informou o motivo"
+    },
+    {
+      "nome": "motivo_com_ansi_e_tags",
+      "update": {
+        "success": false,
+        "target": {
+          "id": "s1"
+        },
+        "logs": [
+          {
+            "success": true,
+            "stage": "Pull",
+            "stdout": "ok"
+          },
+          {
+            "success": false,
+            "stage": "Deploy",
+            "stderr": "\u001b[31mErro\u001b[0m <b>fim</b>",
+            "stdout": ""
+          }
+        ]
+      },
+      "interrompido_por_limpeza": false,
+      "motivo": "Deploy: Erro fim"
+    },
+    {
+      "nome": "motivo_so_na_saida",
+      "update": {
+        "success": false,
+        "target": {
+          "id": "s1"
+        },
+        "logs": [
+          {
+            "success": false,
+            "stage": "Build",
+            "stderr": "",
+            "stdout": "  saída  "
+          }
+        ]
+      },
+      "interrompido_por_limpeza": false,
+      "motivo": "Build: saída"
+    },
+    {
+      "nome": "motivo_vazio",
+      "update": {
+        "success": false,
+        "target": {
+          "id": "s1"
+        },
+        "logs": [
+          {
+            "success": false,
+            "stage": "Build",
+            "stderr": "",
+            "stdout": ""
+          }
+        ]
+      },
+      "interrompido_por_limpeza": false,
+      "motivo": "falha em Build"
+    },
+    {
+      "nome": "motivo_longo",
+      "update": {
+        "success": false,
+        "target": {
+          "id": "s1"
+        },
+        "logs": [
+          {
+            "success": false,
+            "stage": "Deploy",
+            "stderr": "ççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççFIM"
+          }
+        ]
+      },
+      "interrompido_por_limpeza": false,
+      "motivo": "Deploy: çççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççFIM"
+    }
+  ]
+}

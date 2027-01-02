@@ -62,21 +62,7 @@ def app_containers(client, name: str) -> list:
 
 
 # Papéis dos containers de um app, na ordem em que a tela os mostra.
-ROLE_ORDER = ("app", "banco", "auxiliar", "proxy")
-DB_HINTS = ("postgres", "mysql", "mariadb", "redis", "valkey", "mongo", "mssql", "cockroach", "clickhouse", "influxdb")
-PROXY_HINTS = ("traefik", "caddy", "nginx-proxy", "haproxy")
-
-
-def container_role(name: str, app_name: str, service: str, image: str) -> str:
-    """Papel de um container dentro do app: o principal, um banco, um proxy ou um auxiliar."""
-    if name == app_name or (service and service == app_name):
-        return "app"
-    ref = f"{service} {image.rsplit('/', 1)[-1]}".lower()
-    if any(hint in ref for hint in DB_HINTS):
-        return "banco"
-    if any(hint in ref for hint in PROXY_HINTS):
-        return "proxy"
-    return "auxiliar"
+from recursos_app import DB_HINTS, PROXY_HINTS, ROLE_ORDER, container_role  # noqa: F401 (reexport)
 
 
 def _start_order(containers: list, name: str) -> list:

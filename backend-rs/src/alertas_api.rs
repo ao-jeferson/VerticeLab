@@ -1,6 +1,7 @@
-//! Leituras de alertas e notificações no Rust: GET /api/notifications/channels e GET /api/alerts/settings.
-//! Porta de app/main.py (notify_channels, get_alert_settings) e app/notify.public_view / alerts.Settings.
-//! Sem segredo na resposta: token, senha e chaves push saem só como "tem ou não tem".
+//! Alertas e notificações no Rust: canais, ajustes, silêncio, histórico, teste de canal, push (chave e inscrição)
+//! e os alertas de agora (GET /api/alerts, POST /api/alerts/delete).
+//! Porta de app/main.py e app/notify.py / alerts.Settings.
+//! Sem segredo na resposta nem no log: token, senha e chaves push saem só como "tem ou não tem".
 
 use crate::{alertas, alertas_config, alertas_estado, auth::SessionUser, err, AppState};
 use axum::{
@@ -23,6 +24,22 @@ fn le_opcional(arquivo: &std::path::Path) -> Result<Option<String>, String> {
         Ok(t) => Ok(Some(t)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Uma escrita por vez no notifications.json, como o _lock do notify.py.
+static TRAVA_CANAIS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+pub fn trava_canais() -> std::sync::MutexGuard<'static, ()> {
+    TRAVA_CANAIS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Linha no histórico de atividades, como _log_activity: a ação já aconteceu, então falha aqui só vai ao log.
+fn registra_atividade(acao: &str, detalhe: &str) {
+    let gravou = alertas_estado::Store::open(&dados().join("history.db"))
+        .and_then(|s| s.add_activity(acao, detalhe, agora() as i64));
+    if let Err(e) = gravou {
+        eprintln!("[historico] não gravou {acao}: {e}");
     }
 }
 
@@ -291,7 +308,141 @@ pub async fn silencio(
     if let Err(m) = grava(&arquivo, &atual) {
         return err(StatusCode::INTERNAL_SERVER_ERROR, m);
     }
+    // Como ALERTS_NOW no Python: silenciar tira o app da lista de agora sem esperar a próxima leitura.
+    if corpo.muted {
+        if let Some(estado) = crate::alertas_laco::estado() {
+            crate::alertas_laco::trava(estado).agora.retain(|a| a["app"].as_str() != Some(corpo.app.as_str()));
+        }
+    }
     Json(ajustes_visao(&atual, agora_ts)).into_response()
+}
+
+/// GET /api/alerts: condições da última leitura sem as excluídas, igual a get_alerts.
+/// Só responde pelo Rust com o laço do Rust ligado (VERTICELAB_AVALIADOR_ALERTAS=rust); senão o dono é o Python.
+pub async fn alertas_agora(State(_st): State<AppState>) -> Response {
+    let Some(estado) = crate::alertas_laco::estado() else {
+        return err(StatusCode::SERVICE_UNAVAILABLE, "Os alertas estão sendo avaliados pelo Python.");
+    };
+    let estado = crate::alertas_laco::trava(estado);
+    let lista: Vec<Value> = estado
+        .agora
+        .iter()
+        .filter(|a| !estado.tracker.hidden(a["key"].as_str().unwrap_or_default()))
+        .cloned()
+        .collect();
+    Json(json!({"alerts": lista})).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct ExcluirBody {
+    #[serde(default)]
+    pub keys: Vec<String>,
+    #[serde(default)]
+    pub ids: Vec<i64>,
+    #[serde(default)]
+    pub all: bool,
+}
+
+/// POST /api/alerts/delete, igual a delete_alerts: pela chave, pela linha do histórico ou todos.
+/// Um problema que acabar e voltar gera um alerta novo.
+pub async fn exclui_alertas(
+    State(_st): State<AppState>,
+    Extension(user): Extension<SessionUser>,
+    Json(corpo): Json<ExcluirBody>,
+) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
+    }
+    if corpo.keys.len() > 500 || corpo.ids.len() > 5000 {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "keys até 500 e ids até 5000");
+    }
+    if !(corpo.all || !corpo.keys.is_empty() || !corpo.ids.is_empty()) {
+        return err(StatusCode::BAD_REQUEST, "Escolha ao menos um alerta.");
+    }
+    let Some(estado) = crate::alertas_laco::estado() else {
+        return err(StatusCode::SERVICE_UNAVAILABLE, "Os alertas estão sendo avaliados pelo Python.");
+    };
+    let gravou = crate::alertas_laco::trava(estado).tracker.delete(&corpo.keys, &corpo.ids, corpo.all);
+    if gravou.is_err() {
+        return err(StatusCode::SERVICE_UNAVAILABLE, "O histórico não pôde ser gravado agora. Confira o espaço em disco.");
+    }
+    let o_que = if corpo.all { "todos os alertas excluídos" } else { "alertas excluídos" };
+    registra_atividade("alertas", &format!("{o_que} por {}", user.username));
+    Json(json!({"ok": true})).into_response()
+}
+
+fn le_canais(arquivo: &std::path::Path) -> Result<Value, String> {
+    let texto = le_opcional(arquivo)?;
+    alertas_config::canais(texto.as_deref())
+}
+
+/// GET /api/notifications/push/key, igual a notify.ensure_vapid: gera o par VAPID na primeira vez.
+/// Só a chave pública sai; a privada fica no notifications.json (600).
+pub async fn chave_push(State(_st): State<AppState>, Extension(_user): Extension<SessionUser>) -> Response {
+    let arquivo = dados().join("notifications.json");
+    let _trava = trava_canais();
+    let mut cfg = match le_canais(&arquivo) {
+        Ok(c) => c,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    if cfg["push"]["vapid_private"].as_str().unwrap_or_default().is_empty() {
+        let (pem, publica) = match crate::webpush::gera_vapid() {
+            Ok(par) => par,
+            Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+        };
+        cfg["push"]["vapid_private"] = json!(pem);
+        cfg["push"]["vapid_public"] = json!(publica);
+        if let Err(m) = grava_canais(&arquivo, &cfg) {
+            return err(StatusCode::INTERNAL_SERVER_ERROR, m);
+        }
+    }
+    Json(json!({"public_key": cfg["push"]["vapid_public"]})).into_response()
+}
+
+/// Verdade como no Python: null, falso, zero, texto, lista e objeto vazios são falsos.
+fn verdadeiro(v: Option<&Value>) -> bool {
+    match v {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(Value::Number(n)) => n.as_f64().is_some_and(|f| f != 0.0),
+        Some(Value::String(t)) => !t.is_empty(),
+        Some(Value::Array(a)) => !a.is_empty(),
+        Some(Value::Object(o)) => !o.is_empty(),
+    }
+}
+
+/// POST /api/notifications/push/subscribe, igual a notify.add_push_subscription: a mesma endpoint troca a antiga.
+pub async fn inscreve_push(
+    State(_st): State<AppState>,
+    Extension(_user): Extension<SessionUser>,
+    Json(corpo): Json<Value>,
+) -> Response {
+    let Some(inscricao) = corpo.as_object() else {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "O corpo precisa ser um objeto.");
+    };
+    if !verdadeiro(inscricao.get("endpoint")) {
+        return err(StatusCode::BAD_REQUEST, "Inscrição de push inválida.");
+    }
+    let arquivo = dados().join("notifications.json");
+    let _trava = trava_canais();
+    let mut cfg = match le_canais(&arquivo) {
+        Ok(c) => c,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let endpoint = &inscricao["endpoint"];
+    let mut lista: Vec<Value> = cfg["push"]["subscriptions"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|s| s.get("endpoint") != Some(endpoint))
+        .collect();
+    lista.push(corpo.clone());
+    cfg["push"]["subscriptions"] = Value::Array(lista);
+    if let Err(m) = grava_canais(&arquivo, &cfg) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, m);
+    }
+    Json(json!({"status": "ok"})).into_response()
 }
 
 /// Confere ntfy como notify._check_ntfy: servidor http(s) sem caminho e tópico de até 64 caracteres.
@@ -403,6 +554,7 @@ pub async fn atualiza_canal(
         return err(StatusCode::FORBIDDEN, "Só administradores alteram isto.");
     }
     let arquivo = dados().join("notifications.json");
+    let _trava = trava_canais();
     let texto = match le_opcional(&arquivo) {
         Ok(t) => t,
         Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
@@ -421,7 +573,7 @@ pub async fn atualiza_canal(
 }
 
 /// POST /api/notifications/test/{canal}: envio de teste, ignora "enabled", como notify.send_test.
-/// Só o ntfy é portado nesta fatia; os outros canais respondem 404 aqui e seguem no Python.
+/// Os quatro canais (ntfy, Telegram, MQTT, push) são do Rust.
 pub async fn testa_canal(
     State(st): State<AppState>,
     Extension(user): Extension<SessionUser>,
@@ -433,10 +585,46 @@ pub async fn testa_canal(
     if !alertas_config::CANAIS.contains(&canal.as_str()) {
         return err(StatusCode::BAD_REQUEST, "Falha no teste: Canal desconhecido.");
     }
-    if canal != "ntfy" && canal != "telegram" && canal != "mqtt" {
-        return err(StatusCode::NOT_FOUND, "Canal ainda não portado para o Rust.");
+    let arquivo = dados().join("notifications.json");
+    let cfg = match le_canais(&arquivo) {
+        Ok(c) => c,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let texto_teste = "Teste de notificação do VerticeLab.";
+    let resultado = match canal.as_str() {
+        "ntfy" => crate::notify::send_ntfy(&st.http, &cfg["ntfy"], texto_teste).await,
+        "mqtt" => crate::notify::send_mqtt(&cfg["mqtt"], texto_teste).await,
+        "push" => {
+            // Como _send_push: inscrição cancelada (404/410) sai da lista; outro HTTP não reprova o teste.
+            let agora_s = agora() as u64;
+            match crate::alertas_envio::envia_push(&st.http, &cfg["push"], texto_teste, agora_s).await {
+                Ok(r) if !r.mortas.is_empty() => {
+                    let _trava = trava_canais();
+                    crate::alertas_laco::apaga_inscricoes(&arquivo, &r.mortas)
+                }
+                Ok(_) => Ok(()),
+                Err(m) => Err(m),
+            }
+        }
+        _ => {
+            let base = std::env::var("VERTICELAB_TELEGRAM_API").unwrap_or_else(|_| "https://api.telegram.org".into());
+            crate::alertas_envio::envia_telegram(&st.http, &base, &cfg["telegram"], texto_teste).await
+        }
+    };
+    match resultado {
+        Ok(()) => {
+            registra_atividade("notificações", &format!("teste enviado pelo canal {canal}"));
+            Json(json!({"status": "ok"})).into_response()
+        }
+        Err(m) => err(StatusCode::BAD_REQUEST, format!("Falha no teste: {m}")),
     }
-    let texto = match le_opcional(&dados().join("notifications.json")) {
+}
+
+/// GET /api/notifications/push/key: chave VAPID pública para Web Push, igual a app/main.py notify_push_key.
+/// Gera o par VAPID na primeira execução. Requer sessão.
+pub async fn push_key() -> Response {
+    let arquivo = dados().join("notifications.json");
+    let texto = match le_opcional(&arquivo) {
         Ok(t) => t,
         Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
     };
@@ -444,19 +632,86 @@ pub async fn testa_canal(
         Ok(c) => c,
         Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
     };
-    let texto_teste = "Teste de notificação do VerticeLab.";
-    let resultado = if canal == "ntfy" {
-        crate::notify::send_ntfy(&st.http, &cfg["ntfy"], texto_teste).await
-    } else if canal == "mqtt" {
-        crate::notify::send_mqtt(&cfg["mqtt"], texto_teste).await
-    } else {
-        let base = std::env::var("VERTICELAB_TELEGRAM_API").unwrap_or_else(|_| "https://api.telegram.org".into());
-        crate::alertas_envio::envia_telegram(&st.http, &base, &cfg["telegram"], texto_teste).await
-    };
-    match resultado {
-        Ok(()) => Json(json!({"status": "ok"})).into_response(),
-        Err(m) => err(StatusCode::BAD_REQUEST, format!("Falha no teste: {m}")),
+    let mut public_key = cfg["push"]["vapid_public"].as_str().unwrap_or("").to_string();
+    if public_key.is_empty() {
+        match gera_vapid(&arquivo, &cfg) {
+            Ok(chave) => public_key = chave,
+            Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+        }
     }
+    Json(json!({"public_key": public_key})).into_response()
+}
+
+/// Gera o par de chaves VAPID na primeira vez, igual a app/notify.py ensure_vapid.
+fn gera_vapid(arquivo: &std::path::Path, cfg: &Value) -> Result<String, String> {
+    use sec1::EncodeEcPrivateKey;
+    use p256::SecretKey;
+    use p256::elliptic_curve::sec1::ToEncodedPoint;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
+    use base64::Engine;
+
+    let secret = SecretKey::random(&mut rand::rngs::OsRng);
+    let pem = secret.to_sec1_pem(sec1::LineEnding::LF)
+        .map_err(|e| format!("Erro ao gerar PEM: {e}"))?
+        .to_string();
+    let raw = secret.public_key().to_encoded_point(false).as_bytes().to_vec();
+    let public_key = B64.encode(&raw);
+
+    let mut cfg = cfg.clone();
+    cfg["push"]["vapid_private"] = json!(pem);
+    cfg["push"]["vapid_public"] = json!(&public_key);
+    grava_canais(arquivo, &cfg)?;
+    Ok(public_key)
+}
+
+#[derive(Deserialize)]
+pub struct PushSubscribeBody {
+    pub endpoint: String,
+    #[serde(default)]
+    pub expirationTime: Option<i64>,
+    pub keys: Option<serde_json::Map<String, Value>>,
+}
+
+/// POST /api/notifications/push/subscribe: registra subscription de Web Push, igual a app/main.py notify_push_subscribe.
+/// Requer sessão.
+pub async fn push_subscribe(
+    Json(sub): Json<PushSubscribeBody>,
+) -> Response {
+    if sub.endpoint.is_empty() {
+        return err(StatusCode::BAD_REQUEST, "Inscrição de push inválida.");
+    }
+    let arquivo = dados().join("notifications.json");
+    let texto = match le_opcional(&arquivo) {
+        Ok(t) => t,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let mut cfg = match alertas_config::canais(texto.as_deref()) {
+        Ok(c) => c,
+        Err(m) => return err(StatusCode::INTERNAL_SERVER_ERROR, m),
+    };
+    let mut nova_sub = serde_json::Map::new();
+    nova_sub.insert("endpoint".into(), json!(&sub.endpoint));
+    if let Some(exp) = sub.expirationTime {
+        nova_sub.insert("expirationTime".into(), json!(exp));
+    }
+    if let Some(keys) = sub.keys {
+        nova_sub.insert("keys".into(), Value::Object(keys));
+    }
+
+    if let Some(subs) = cfg["push"]["subscriptions"].as_array_mut() {
+        let mut lista: Vec<Value> = subs
+            .iter()
+            .filter(|s| s["endpoint"].as_str() != Some(&sub.endpoint))
+            .cloned()
+            .collect();
+        lista.push(Value::Object(nova_sub));
+        cfg["push"]["subscriptions"] = Value::Array(lista);
+    }
+
+    if let Err(m) = grava_canais(&arquivo, &cfg) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, m);
+    }
+    Json(json!({"status": "ok"})).into_response()
 }
 
 #[cfg(test)]

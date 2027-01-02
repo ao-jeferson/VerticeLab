@@ -1,0 +1,143 @@
+{
+  "portas": [
+    {
+      "entrada": "services:\n  a:\n    ports:\n      - \"8080:80\"\n      - \"127.0.0.1:9000:9000/udp\"\n",
+      "esperado": [
+        8080,
+        9000
+      ]
+    },
+    {
+      "entrada": "services:\n  a:\n    ports:\n      - published: 7000\n        target: 7000\n      - 6000\n",
+      "esperado": [
+        7000
+      ]
+    },
+    {
+      "entrada": "services:\n  a:\n    ports:\n      - \"80\"\n      - \"x:y\"\n",
+      "esperado": []
+    },
+    {
+      "entrada": "services:\n  a:\n    image: x\n",
+      "esperado": []
+    },
+    {
+      "entrada": "sem services: 1\n",
+      "esperado": []
+    },
+    {
+      "entrada": "services: {}\n",
+      "esperado": []
+    }
+  ],
+  "em_uso": [
+    {
+      "nome": "sem escuta",
+      "app": "meuapp",
+      "pastas": {
+        "meuapp": "services:\n  a:\n    ports:\n      - \"8100:80\"\n",
+        "outro": "services:\n  a:\n    ports:\n      - \"9001:9001\"\n      - \"8200:80\"\n"
+      },
+      "escutando": [],
+      "esperado": {
+        "usadas": [
+          80,
+          443,
+          8000,
+          8200,
+          9001,
+          9120,
+          51515
+        ],
+        "proprias": [
+          8100
+        ]
+      }
+    },
+    {
+      "nome": "com escuta e a porta própria",
+      "app": "meuapp",
+      "pastas": {
+        "meuapp": "services:\n  a:\n    ports:\n      - \"8100:80\"\n",
+        "outro": "services:\n  a:\n    ports:\n      - \"9001:9001\"\n      - \"8200:80\"\n"
+      },
+      "escutando": [
+        8100,
+        5555
+      ],
+      "esperado": {
+        "usadas": [
+          80,
+          443,
+          5555,
+          8000,
+          8200,
+          9001,
+          9120,
+          51515
+        ],
+        "proprias": [
+          8100
+        ]
+      }
+    }
+  ],
+  "app": [
+    {
+      "nome": "opcao de porta",
+      "porta": 9000,
+      "host_port": 7777,
+      "usadas": [],
+      "proprias": [],
+      "extra": [],
+      "esperado": 7777
+    },
+    {
+      "nome": "porta propria mantida",
+      "porta": 9000,
+      "host_port": null,
+      "usadas": [
+        8100
+      ],
+      "proprias": [
+        8100
+      ],
+      "extra": [],
+      "esperado": 8100
+    },
+    {
+      "nome": "porta propria em extra cai",
+      "porta": 9000,
+      "host_port": null,
+      "usadas": [],
+      "proprias": [
+        8100
+      ],
+      "extra": [
+        8100
+      ],
+      "esperado": 9000
+    },
+    {
+      "nome": "porta interna baixa usa 8080",
+      "porta": 80,
+      "host_port": null,
+      "usadas": [],
+      "proprias": [],
+      "extra": [],
+      "esperado": 8080
+    },
+    {
+      "nome": "pula as ocupadas",
+      "porta": 9000,
+      "host_port": null,
+      "usadas": [
+        9000,
+        9001
+      ],
+      "proprias": [],
+      "extra": [],
+      "esperado": 9002
+    }
+  ]
+}

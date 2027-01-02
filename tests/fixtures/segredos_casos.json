@@ -1,0 +1,96 @@
+[
+  {
+    "nome": "sem segredo",
+    "opcoes": {
+      "env": [
+        {
+          "name": "MODO",
+          "value": "prod",
+          "secret": false
+        }
+      ]
+    },
+    "segredos": []
+  },
+  {
+    "nome": "segredo com valor",
+    "opcoes": {
+      "env": [
+        {
+          "name": "SENHA",
+          "value": "x-123",
+          "secret": true
+        }
+      ]
+    },
+    "segredos": [
+      [
+        "SENHA",
+        "x-123"
+      ]
+    ]
+  },
+  {
+    "nome": "segredo em branco nao entra",
+    "opcoes": {
+      "env": [
+        {
+          "name": "SENHA",
+          "value": "",
+          "secret": true
+        }
+      ]
+    },
+    "segredos": []
+  },
+  {
+    "nome": "nome repetido: ultimo valor, primeira posicao",
+    "opcoes": {
+      "env": [
+        {
+          "name": "A",
+          "value": "1",
+          "secret": true
+        },
+        {
+          "name": "B",
+          "value": "2",
+          "secret": true
+        },
+        {
+          "name": "A",
+          "value": "3",
+          "secret": true
+        }
+      ]
+    },
+    "segredos": [
+      [
+        "A",
+        "3"
+      ],
+      [
+        "B",
+        "2"
+      ]
+    ]
+  },
+  {
+    "nome": "espacos no nome",
+    "opcoes": {
+      "env": [
+        {
+          "name": " TOKEN ",
+          "value": "t",
+          "secret": true
+        }
+      ]
+    },
+    "segredos": [
+      [
+        "TOKEN",
+        "t"
+      ]
+    ]
+  }
+]

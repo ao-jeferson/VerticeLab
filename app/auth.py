@@ -208,7 +208,11 @@ def arquivo_travado(caminho: Path):
 
 
 def _save_sessions() -> None:
-    """Grava as sessões de forma atômica, com permissão 600. Chamar sob _lock."""
+    """Grava as sessões de forma atômica, com permissão 600. Chamar sob _lock.
+
+    Mescla com o arquivo antes de gravar: sessão nova de outro processo entra na memória; sessão que este
+    processo já conhecia e não está mais no arquivo sai da memória (foi encerrada por outro processo).
+    """
     try:
         with arquivo_travado(SESSIONS_FILE):
             disco = _load_sessions()
@@ -265,7 +269,12 @@ def user_from_token(token: Optional[str]) -> Optional[dict]:
     with _lock:
         item = _sessions.get(_key(token))
         if not item:
-            return None
+            # Sessão criada por outro processo (o Rust, em extinção do Python): lê o arquivo uma vez.
+            item = _load_sessions().get(_key(token))
+            if not item:
+                return None
+            _sessions[_key(token)] = item
+            _known_sessions.add(_key(token))
         username, expires = item
         if time.time() >= expires:
             _sessions.pop(_key(token), None)
@@ -445,6 +454,7 @@ def clear_failures(ip: str) -> None:
 
 # Carrega as sessões salvas ao importar o módulo (sobrevive a reinícios do container).
 _sessions.update(_load_sessions())
+_known_sessions.update(_sessions)
 
 
 SUPPORTED_LANGUAGES = {"en": "English", "pt-BR": "Português (Brasil)", "es": "Español"}

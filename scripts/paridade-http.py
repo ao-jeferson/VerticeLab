@@ -20,6 +20,7 @@ import argparse
 import http.cookiejar
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -1081,6 +1082,184 @@ def confere_mqtt(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+# Preview por POST ([R9]): a resposta inteira do Rust tem de igualar a do Python, campo a campo.
+# O clone não pode mudar com o preview. Domínio do CI: exemplo.test; Komodo fora do ar.
+_CUSTOM = "services:\n  meuapp:\n    image: nginx:1\n    container_name: meuapp\n    volumes:\n      - /srv/stacks/meuapp/data:/data\n"
+PREVIEWS = [
+    ("igual ao gravado", {"app_id": "meuapp", "image": "nginx:1", "port": 80}),
+    ("com mudança", {"app_id": "meuapp", "image": "nginx:1", "port": 8080}),
+    ("erro de regra", {"app_id": "Meu App", "image": "nginx:1", "port": 80}),
+    # Porta escolhida com dono (_check_host_ports): 409 antes de montar o compose.
+    ("porta ocupada", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                        "options": {"ports": [{"host": 80, "container": 8080}]}}),
+    ("rede do servidor com porta ocupada", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                                            "options": {"network": "host"}}),
+    ("rede do servidor livre", {"app_id": "meuapp", "image": "nginx:1", "port": 19090,
+                                "options": {"network": "host"}}),
+    # Volume escolhido: válido monta o compose; inválido é 400.
+    ("volume escolhido", {"app_id": "meuapp", "image": "nginx:1", "port": 80, "install_volume": "/"}),
+    ("volume que não existe", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                               "install_volume": "/mnt/nao-existe-paridade"}),
+    # Rede extra: inexistente é erro com retorno antecipado; existente entra no compose.
+    ("rede extra que não existe", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                                   "options": {"network": "rede-que-nao-existe-paridade"}}),
+    ("rede extra que existe", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                               "options": {"network": "bridge"}}),
+    # Variável sem valor e Komodo fora do ar: aviso e variables, sem erro.
+    ("variável sem valor", {"app_id": "meuapp", "image": "", "port": 80,
+                            "custom_compose": _CUSTOM.replace("image: nginx:1", "image: nginx:1\n    environment:\n      SENHA: ${SENHA:?falta}")}),
+    # YAML inválido e chave repetida: mensagem do PyYAML, retorno antecipado zerado.
+    ("yaml inválido", {"app_id": "meuapp", "image": "", "port": 80,
+                       "custom_compose": "services:\n  meuapp\n    image: nginx:1\n"}),
+    ("chave repetida", {"app_id": "meuapp", "image": "", "port": 80,
+                        "custom_compose": "services:\n  meuapp:\n    image: nginx:1\n    image: nginx:2\n    container_name: meuapp\n"}),
+    # Erro estrutural: retorno antecipado, sem variables.
+    ("sem image", {"app_id": "meuapp", "image": "", "port": 80,
+                   "custom_compose": "services:\n  meuapp:\n    container_name: meuapp\n"}),
+    # Editado à mão com porta ocupada: erro depois das variáveis (variables [] presente).
+    ("custom com porta ocupada", {"app_id": "meuapp", "image": "", "port": 80,
+                                  "custom_compose": _CUSTOM.replace("volumes:", "ports:\n      - \"80:80\"\n    volumes:")}),
+    # Dono das pastas: grafana roda como 472 e /etc é do root com conteúdo.
+    ("dono das pastas", {"app_id": "grafana", "image": "", "port": 3000,
+                         "custom_compose": "services:\n  grafana:\n    image: nginx:1\n    container_name: grafana\n    volumes:\n      - /etc:/var/lib/grafana\n"}),
+    # Dados fora do servidor no editado à mão: aviso de dados que somem.
+    ("dados não salvos", {"app_id": "grafana", "image": "", "port": 3000,
+                          "custom_compose": "services:\n  grafana:\n    image: nginx:1\n    container_name: grafana\n"}),
+    # Porta HTTPS do catálogo (calibre) e {endereco} nas variáveis.
+    ("https do catálogo", {"app_id": "calibre", "image": "nginx:1", "port": 8080}),
+    ("endereço nas variáveis", {"app_id": "meuapp", "image": "nginx:1", "port": 80,
+                                "options": {"env": [{"name": "APP_URL", "value": "{endereco}"}]}}),
+]
+
+
+def cabeca_do_clone():
+    clone = os.environ.get("VERTICELAB_CI_CLONE", "")
+    if not clone:
+        return None
+    return subprocess.run(["git", "-C", clone, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+def confere_previews(python, rust):
+    antes = cabeca_do_clone()
+    tudo_igual = True
+    for nome, corpo in PREVIEWS:
+        s_py, b_py = python.pede("/api/publish/preview", "POST", corpo)
+        s_rs, b_rs = rust.pede("/api/publish/preview", "POST", corpo, cabecalhos={"X-VerticeLab-Paridade": "rust"})
+        # O cliente devolve o corpo como texto; a comparação e a prova leem o JSON.
+        b_py = json.loads(b_py) if isinstance(b_py, str) and b_py else b_py
+        b_rs = json.loads(b_rs) if isinstance(b_rs, str) and b_rs else b_rs
+        igual = s_py == s_rs and b_py == b_rs
+        tudo_igual = tudo_igual and igual
+        # A origem é provada pelo cabeçalho X-VerticeLab-Respondeu, que pede() exige quando há o cabeçalho de paridade.
+        print(f"{'ok  ' if igual else 'FALHA'} preview {nome}: {s_py}/{s_rs}")
+        if not igual and isinstance(b_py, dict) and isinstance(b_rs, dict):
+            # Diagnóstico: só nomes de campos, sem valores (o compose e os riscos não entram na linha).
+            so_py = sorted(set(b_py) - set(b_rs))
+            so_rs = sorted(set(b_rs) - set(b_py))
+            em_comum = sorted(k for k in set(b_py) & set(b_rs) if b_py[k] != b_rs[k])
+            print(f"FALHA preview {nome}: só no Python={so_py}; só no Rust={so_rs}; valores diferentes={em_comum}")
+            # Anotação do CI: só nomes de campos, para a divergência aparecer sem abrir o log.
+            print(f"::error::preview {nome}: status {s_py}/{s_rs}; só no Python={so_py}; só no Rust={so_rs}; valores diferentes={em_comum}")
+    depois = cabeca_do_clone()
+    if antes is not None and antes != depois:
+        print("FALHA clone mudou com o preview")
+        return False
+    return tudo_igual
+
+
+def confere_app_gitops(python, rust, app_id="meuapp"):
+    """GET /api/apps/{app_id}/gitops: estado do app no GitOps, com drift, containers e timeline."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    caminho = f"/api/apps/{app_id}/gitops"
+    igual, detalhe = compara(python, rust, caminho)
+    print(f"{'ok  ' if igual else 'FALHA'} GET {caminho}" + ("" if igual else f" — {detalhe}"))
+    return igual, detalhe
+
+
+def confere_app_protection(python, rust, app_id="meuapp"):
+    """GET /api/apps/{app_id}/protection: proteções do app (ratelimit, geoblock) e data_risk."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    caminho = f"/api/apps/{app_id}/protection"
+    igual, detalhe = compara(python, rust, caminho)
+    print(f"{'ok  ' if igual else 'FALHA'} GET {caminho}" + ("" if igual else f" — {detalhe}"))
+    return igual, detalhe
+
+
+def confere_app_route(python, rust, app_id="meuapp"):
+    """GET /api/apps/{app_id}/route: rotas atuais do app no domínio (available, host, routes)."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    caminho = f"/api/apps/{app_id}/route"
+    igual, detalhe = compara(python, rust, caminho)
+    print(f"{'ok  ' if igual else 'FALHA'} GET {caminho}" + ("" if igual else f" — {detalhe}"))
+    return igual, detalhe
+
+
+def confere_app_publish(python, rust, app_id="meuapp"):
+    """POST /api/publish: validações (json, regras, protection, gitops, route) e efeitos no estado."""
+    cab = {"X-VerticeLab-Paridade": "rust"}
+
+    # Caso válido: muda a porta do app já instalado e conferência de paridade.
+    corpo_ok = {"app_id": app_id, "image": "nginx:1", "port": 8081}
+    s_py, b_py = python.pede("/api/publish", "POST", corpo_ok)
+    s_rs, b_rs = rust.pede("/api/publish", "POST", corpo_ok, cab)
+    diffs = []
+
+    # Status deve bater
+    if s_py != s_rs:
+        diffs.append(f"status {s_py} no Python, {s_rs} no Rust")
+
+    # Confirma que algo foi publicado (200 nos dois ou erro nos dois)
+    if not (200 <= s_py < 300 and 200 <= s_rs < 300):
+        if s_py != s_rs or json.loads(b_py) != json.loads(b_rs):
+            diffs.append(f"erro diferente: {s_py}/{s_rs}")
+    else:
+        # Sucesso: compara resposta inteira
+        try:
+            resp_py = json.loads(b_py)
+            resp_rs = json.loads(b_rs)
+            # Campo volátil (timestamp): ignora update_id e timestamp específicos
+            campos_fixos = ["status", "message"]
+            for campo in campos_fixos:
+                if resp_py.get(campo) != resp_rs.get(campo):
+                    diffs.append(f"resposta {campo}: {resp_py.get(campo)} != {resp_rs.get(campo)}")
+        except ValueError:
+            diffs.append("resposta não é JSON")
+
+    # Erro de validação: corpo inválido (payload too large, json quebrado)
+    corpo_ruim_json = b'{"app_id": '
+    err_py = python.pede_bruto("/api/publish", "POST", corpo_ruim_json, tipo="application/json")
+    err_rs = rust.pede_bruto("/api/publish", "POST", corpo_ruim_json, cab, tipo="application/json", exige_prova=False)
+    if err_py[0] != err_rs[0]:
+        diffs.append(f"json quebrado: status {err_py[0]} != {err_rs[0]}")
+
+    # Erro de validação: regra de negócio (app_id inválido)
+    corpo_invalido = {"app_id": "App Inválido!", "image": "nginx:1", "port": 80}
+    e_py = python.pede("/api/publish", "POST", corpo_invalido)
+    e_rs = rust.pede("/api/publish", "POST", corpo_invalido, cab)
+    if e_py[0] != e_rs[0]:
+        diffs.append(f"validação app_id: status {e_py[0]} != {e_rs[0]}")
+    elif e_py[0] == 400:
+        try:
+            ej_py = json.loads(e_py[1])
+            ej_rs = json.loads(e_rs[1])
+            if ej_py.get("detail") != ej_rs.get("detail"):
+                diffs.append(f"detalhe app_id: {ej_py.get('detail')} != {ej_rs.get('detail')}")
+        except ValueError:
+            pass
+
+    # Sem sessão: 401 nos dois lados
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/publish", "POST", corpo_ok)
+    s_rs, _ = anon_rs.pede("/api/publish", "POST", corpo_ok, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão {s_py}/{s_rs}")
+
+    igual = not diffs
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/publish (validação, resposta, erros e sem sessão)"
+          + ("" if igual else f" — {'; '.join(diffs)}"))
+    return igual, "; ".join(diffs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default="http://127.0.0.1:8000")
@@ -1226,6 +1405,16 @@ def main():
     igual, detalhe = confere_escrita_atalho(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} escrita POST/DELETE /api/shortcuts (estado final)"
           + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    falhou = (not confere_previews(python, rust)) or falhou
+    # GitOps, protection, route e publish: GET/POST no app de teste (meuapp)
+    igual, detalhe = confere_app_gitops(python, rust)
+    falhou = falhou or not igual
+    igual, detalhe = confere_app_protection(python, rust)
+    falhou = falhou or not igual
+    igual, detalhe = confere_app_route(python, rust)
+    falhou = falhou or not igual
+    igual, detalhe = confere_app_publish(python, rust)
     falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)

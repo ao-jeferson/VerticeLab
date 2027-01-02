@@ -1,0 +1,481 @@
+[
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n",
+    "esperado": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "O serviço meuapp precisa de container_name: meuapp."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  outro:\n    image: x\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "Um dos serviços precisa se chamar meuapp: é por esse nome que o painel controla o app."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    container_name: meuapp\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "O serviço meuapp não tem image. O painel instala só imagens prontas."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n  outro:\n    image: x\n    container_name: meuapp\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "O serviço meuapp está vazio ou com o recuo errado."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services: {}\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "Falta a seção services, com pelo menos um serviço."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "sem_servicos: 1\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": null,
+          "message": "Falta a seção services, com pelo menos um serviço."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp: 3\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "O serviço meuapp está vazio ou com o recuo errado."
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    volumes:\n      - ./dados:/var/lib/app\n      - /srv/x:/dados:ro\n",
+    "esperado": {
+      "errors": [],
+      "warnings": [
+        {
+          "line": null,
+          "message": "meuapp: /var/lib/app não usa uma pasta do servidor em /srv/stacks/meuapp, e fica fora do backup."
+        }
+      ]
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    volumes:\n      - /srv/x:/dados\n      - /srv/y:/y\n",
+    "esperado": {
+      "errors": [],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n    volumes:\n      - dados:/dados\nvolumes:\n  dados: {}\n",
+    "esperado": {
+      "errors": [],
+      "warnings": [
+        {
+          "line": null,
+          "message": "meuapp: /dados não usa uma pasta do servidor em /srv/stacks/meuapp, e fica fora do backup."
+        }
+      ]
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services: [",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "YAML inválido: expected the node content, but found '<stream end>'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n\tmeuapp:\n    image: x\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "YAML inválido: use espaços no recuo, não tabulação"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp\n    image: x\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 3,
+          "message": "YAML inválido: há um “:” fora do lugar, ou falta recuo nesta linha"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n   container_name: meuapp\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 4,
+          "message": "YAML inválido: o recuo não combina com as linhas acima"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: \"x\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 4,
+          "message": "YAML inválido: uma aspa ou um bloco não fecha"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x: y\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 3,
+          "message": "YAML inválido: há um “:” fora do lugar, ou falta recuo nesta linha"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n - meuapp\n  image: x\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 3,
+          "message": "YAML inválido: há um “:” fora do lugar, ou falta recuo nesta linha"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services: {meuapp: {image: x, container_name: meuapp}\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "YAML inválido: expected ',' or '}', but got '<stream end>'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: *ref\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 3,
+          "message": "YAML inválido: found undefined alias 'ref'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: !!foo bar\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 3,
+          "message": "YAML inválido: could not determine a constructor for the tag 'tag:yaml.org,2002:foo'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: !minhatag bar\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 3,
+          "message": "YAML inválido: could not determine a constructor for the tag '!minhatag'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": ":\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "YAML inválido: expected <block end>, but found ':'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: [1, 2\nb: 3\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "YAML inválido: expected ',' or ']', but got ':'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: [1,,2]\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "YAML inválido: expected the node content, but found ','"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: 1\n- b\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "YAML inválido: o recuo do item “-” não combina com as linhas acima"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "- a\nb: 1\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "YAML inválido: expected <block end>, but found '?'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: b\nc\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 3,
+          "message": "YAML inválido: falta “:” depois do nome"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: @foo\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "YAML inválido: found character '@' that cannot start any token"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: \"\\q\"\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "YAML inválido: found unknown escape character 'q'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: *\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "YAML inválido: expected alphabetic or numeric character, but found '\\n'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "%YAML 9.9\n---\na: 1\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "YAML inválido: found incompatible YAML document (version 1.* is required)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: 1\n---\nb: 2\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "YAML inválido: but found another document"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    image: y\n    container_name: meuapp\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 4,
+          "message": "YAML inválido: a chave image aparece duas vezes"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: 1\na: 2\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 2,
+          "message": "YAML inválido: a chave a aparece duas vezes"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "a: {b: 1, b: 2}\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 1,
+          "message": "YAML inválido: a chave b aparece duas vezes"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n  meuapp:\n    image: y\n",
+    "esperado": {
+      "errors": [
+        {
+          "line": 4,
+          "message": "YAML inválido: a chave meuapp aparece duas vezes"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "app": "meuapp",
+    "entrada": "services:\n  meuapp:\n    image: x\n    container_name: meuapp\n  outro:\n    image: y\n    container_name: outro\n",
+    "esperado": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+]

@@ -1,0 +1,94 @@
+{
+  "casos": [
+    {
+      "titulo": "cadastro novo",
+      "nome": "Servidor B",
+      "endereco": "https://192.168.1.20:8120",
+      "servidores": [],
+      "resultado": {
+        "id": "novo-id",
+        "gravado": [
+          {
+            "name": "Servidor B",
+            "config": {
+              "address": "https://192.168.1.20:8120",
+              "enabled": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "titulo": "endereço com barra final",
+      "nome": "Servidor C",
+      "endereco": "https://192.168.1.21:8120/",
+      "servidores": [],
+      "resultado": {
+        "id": "novo-id",
+        "gravado": [
+          {
+            "name": "Servidor C",
+            "config": {
+              "address": "https://192.168.1.21:8120",
+              "enabled": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "titulo": "nome já existe",
+      "nome": "Servidor B",
+      "endereco": "https://192.168.1.22:8120",
+      "servidores": [
+        {
+          "name": "Servidor B",
+          "info": {
+            "address": "https://x:8120"
+          }
+        }
+      ],
+      "resultado": {
+        "erro_400": "já existe um servidor chamado Servidor B",
+        "gravado": []
+      }
+    },
+    {
+      "titulo": "endereço já cadastrado",
+      "nome": "Servidor D",
+      "endereco": "https://192.168.1.20:8120",
+      "servidores": [
+        {
+          "name": "Outro",
+          "info": {
+            "address": "https://192.168.1.20:8120"
+          }
+        }
+      ],
+      "resultado": {
+        "erro_400": "o endereço https://192.168.1.20:8120 já está cadastrado como Outro",
+        "gravado": []
+      }
+    },
+    {
+      "titulo": "nome inválido",
+      "nome": "-ruim",
+      "endereco": "https://192.168.1.23:8120",
+      "servidores": [],
+      "resultado": {
+        "erro_400": "o nome aceita letras, números, espaço, ponto, traço e sublinhado, até 40 caracteres",
+        "gravado": []
+      }
+    },
+    {
+      "titulo": "endereço sem http",
+      "nome": "Servidor E",
+      "endereco": "192.168.1.24:8120",
+      "servidores": [],
+      "resultado": {
+        "erro_400": "o endereço precisa começar com http:// ou https:// e ter o IP ou domínio e a porta do periphery, por exemplo https://192.168.1.20:8120",
+        "gravado": []
+      }
+    }
+  ]
+}

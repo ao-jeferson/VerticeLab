@@ -28,8 +28,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rede externa do Traefik (o compose a declara como externa)
         run: docker network create proxy || true
+      - name: Repositório de apps de teste (Git local, só para a paridade)
+        run: |
+          set -eu
+          d="${{ runner.temp }}/ci-apps"
+          rm -rf "$d" "$d.git"
+          mkdir -p "$d/App/meuapp"
+          cd "$d"
+          git init -q -b main
+          git config user.name ci && git config user.email ci@example.invalid
+          printf '%s\n' 'services:' '  meuapp:' '    image: nginx:alpine' '    labels:' '      - traefik.enable=true' > App/meuapp/docker-compose.yml
+          git add -A && git commit -q -m "apps de teste"
+          git clone -q --bare "$d" "$d.git"
+          echo "VERTICELAB_CI_APPS=$d.git" >> "$GITHUB_ENV"
+          echo "VERTICELAB_CI_CLONE=$d" >> "$GITHUB_ENV"
       - name: Sobe Postgres, painel Python e backend Rust
-        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-ntfy-falso verticelab-mqtt-falso
+        env:
+          # Domínio preenchido: o compose passa DOMAIN ao Python e ao Rust, que têm de responder o mesmo.
+          DOMAIN: exemplo.test
+        run: docker compose -f infra/docker-compose.yml -f infra/ci-paridade.yml -f infra/ci-ntfy.yml -f infra/ci-komodo.yml --profile rust up -d --build verticelab-postgres verticelab-ui verticelab-rust verticelab-ntfy-falso verticelab-mqtt-falso verticelab-komodo-falso
       - name: Espera o Rust responder
         run: |
           for i in $(seq 1 90); do

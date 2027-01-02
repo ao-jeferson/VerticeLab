@@ -1,0 +1,140 @@
+[
+  {
+    "nome": "tunel com dominio",
+    "requisicao": {
+      "app_id": "meuapp",
+      "image": "nginx:1",
+      "port": 80,
+      "subdomain": "app",
+      "auth_mode": "auth",
+      "rate_limit": true
+    },
+    "dominio": "exemplo.com",
+    "direto": false,
+    "pastas": [
+      [
+        "/var/lib/app",
+        "/srv/stacks/meuapp/app"
+      ]
+    ],
+    "porta_host": null,
+    "esperado": "networks:\n  proxy:\n    external: true\n\nservices:\n  meuapp:\n    image: nginx:1\n    container_name: meuapp\n    restart: unless-stopped\n    networks:\n      - proxy\n    volumes:\n      - /srv/stacks/meuapp/app:/var/lib/app\n    labels:\n      - \"traefik.enable=true\"\n      - \"traefik.http.routers.meuapp.rule=Host(`app.exemplo.com`)\"\n      - \"traefik.http.routers.meuapp.entrypoints=web\"\n      - \"traefik.http.services.meuapp.loadbalancer.server.port=80\"\n      - \"traefik.http.routers.meuapp.middlewares=authelia@docker,meuapp-ratelimit@docker\"\n      - \"traefik.http.middlewares.meuapp-ratelimit.ratelimit.average=100\"\n      - \"traefik.http.middlewares.meuapp-ratelimit.ratelimit.burst=50\"\n      - \"traefik.http.middlewares.meuapp-ratelimit.ratelimit.sourceCriterion.requestHeaderName=Cf-Connecting-Ip\"\n"
+  },
+  {
+    "nome": "direto com dominio e postgres",
+    "requisicao": {
+      "app_id": "meuapp",
+      "image": "nginx:1",
+      "port": 80,
+      "auth_mode": "public",
+      "with_postgres": true
+    },
+    "dominio": "exemplo.com",
+    "direto": true,
+    "pastas": [
+      [
+        "/var/lib/app",
+        "/srv/stacks/meuapp/app"
+      ]
+    ],
+    "porta_host": null,
+    "esperado": "networks:\n  proxy:\n    external: true\n  internal:\n    driver: bridge\n\nservices:\n  meuapp:\n    image: nginx:1\n    container_name: meuapp\n    restart: unless-stopped\n    networks:\n      - proxy\n      - internal\n    depends_on:\n      meuapp-db:\n        condition: service_healthy\n    volumes:\n      - /srv/stacks/meuapp/app:/var/lib/app\n    labels:\n      - \"traefik.enable=true\"\n      - \"traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\"\n      - \"traefik.http.routers.meuapp.entrypoints=websecure\"\n      - \"traefik.http.routers.meuapp.tls=true\"\n      - \"traefik.http.routers.meuapp.tls.certresolver=le\"\n      - \"traefik.http.services.meuapp.loadbalancer.server.port=80\"\n\n  meuapp-db:\n    image: postgres:16-alpine\n    container_name: meuapp-db\n    restart: unless-stopped\n    networks:\n      - internal\n    environment:\n      POSTGRES_DB: meuapp\n      POSTGRES_USER: meuapp\n      POSTGRES_PASSWORD: ${MEUAPP_DB_PASSWORD:?defina MEUAPP_DB_PASSWORD no Komodo}\n    volumes:\n      - /srv/stacks/meuapp/db:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U meuapp -d meuapp\"]\n      interval: 5s\n      timeout: 3s\n      retries: 12\n"
+  },
+  {
+    "nome": "sem dominio, porta do host",
+    "requisicao": {
+      "app_id": "meuapp",
+      "image": "nginx:1",
+      "port": 80,
+      "auth_mode": "public"
+    },
+    "dominio": "",
+    "direto": false,
+    "pastas": [
+      [
+        "/var/lib/app",
+        "/srv/stacks/meuapp/app"
+      ]
+    ],
+    "porta_host": 8080,
+    "esperado": "networks:\n  proxy:\n    external: true\n\nservices:\n  meuapp:\n    image: nginx:1\n    container_name: meuapp\n    restart: unless-stopped\n    networks:\n      - proxy\n    volumes:\n      - /srv/stacks/meuapp/app:/var/lib/app\n    ports:\n      - \"8080:80\"\n"
+  },
+  {
+    "nome": "rede do servidor",
+    "requisicao": {
+      "app_id": "meuapp",
+      "image": "nginx:1",
+      "port": 80,
+      "options": {
+        "network": "host",
+        "memory_mb": 256,
+        "restart": "no"
+      }
+    },
+    "dominio": "exemplo.com",
+    "direto": false,
+    "pastas": [
+      [
+        "/var/lib/app",
+        "/srv/stacks/meuapp/app"
+      ]
+    ],
+    "porta_host": null,
+    "esperado": "services:\n  meuapp:\n    image: nginx:1\n    container_name: meuapp\n    restart: \"no\"\n    network_mode: host\n    volumes:\n      - /srv/stacks/meuapp/app:/var/lib/app\n    mem_limit: 256m\n"
+  },
+  {
+    "nome": "opcoes avancadas",
+    "requisicao": {
+      "app_id": "meuapp",
+      "image": "x:2",
+      "port": 80,
+      "auth_mode": "auth",
+      "options": {
+        "env": [
+          {
+            "name": "MODO",
+            "value": "a$b",
+            "secret": false
+          },
+          {
+            "name": "SENHA",
+            "value": "",
+            "secret": true
+          }
+        ],
+        "ports": [
+          {
+            "host": 9000,
+            "container": 9000,
+            "protocol": "udp",
+            "ip": ""
+          }
+        ],
+        "host_folders": [
+          {
+            "host": "/srv/x",
+            "container": "/x",
+            "read_only": true
+          }
+        ],
+        "cpu": "low",
+        "command": "a 'b c'",
+        "capabilities": [
+          "NET_ADMIN"
+        ],
+        "network": "minha_rede",
+        "restart": "on-failure"
+      }
+    },
+    "dominio": "exemplo.com",
+    "direto": false,
+    "pastas": [
+      [
+        "/var/lib/app",
+        "/srv/stacks/meuapp/app"
+      ]
+    ],
+    "porta_host": null,
+    "esperado": "networks:\n  proxy:\n    external: true\n  minha_rede:\n    external: true\n\nservices:\n  meuapp:\n    image: x:2\n    container_name: meuapp\n    restart: on-failure\n    networks:\n      - proxy\n      - minha_rede\n    environment:\n      MODO: \"a$$b\"\n      SENHA: \"${SENHA:?defina SENHA no Komodo}\"\n    volumes:\n      - /srv/stacks/meuapp/app:/var/lib/app\n      - \"/srv/x:/x:ro\"\n    command: [\"a\", \"b c\"]\n    cpu_shares: 256\n    cap_add:\n      - NET_ADMIN\n    labels:\n      - \"traefik.enable=true\"\n      - \"traefik.http.routers.meuapp.rule=Host(`meuapp.exemplo.com`)\"\n      - \"traefik.http.routers.meuapp.entrypoints=web\"\n      - \"traefik.http.services.meuapp.loadbalancer.server.port=80\"\n      - \"traefik.http.routers.meuapp.middlewares=authelia@docker\"\n    ports:\n      - \"9000:9000/udp\"\n"
+  }
+]

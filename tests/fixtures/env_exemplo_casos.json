@@ -1,0 +1,69 @@
+[
+  {
+    "nome": "sem variaveis",
+    "opcoes": {
+      "env": []
+    },
+    "texto": ""
+  },
+  {
+    "nome": "variaveis comuns",
+    "opcoes": {
+      "env": [
+        {
+          "name": "MODO",
+          "value": "prod",
+          "secret": false
+        },
+        {
+          "name": "PORTA",
+          "value": "8080",
+          "secret": false
+        }
+      ]
+    },
+    "texto": "MODO=prod\nPORTA=8080\n"
+  },
+  {
+    "nome": "senha fica em branco",
+    "opcoes": {
+      "env": [
+        {
+          "name": "SENHA",
+          "value": "segredo-123",
+          "secret": true
+        },
+        {
+          "name": "USUARIO",
+          "value": "admin",
+          "secret": false
+        }
+      ]
+    },
+    "texto": "SENHA=\nUSUARIO=admin\n"
+  },
+  {
+    "nome": "nome com espacos e valor com sinal",
+    "opcoes": {
+      "env": [
+        {
+          "name": "  CHAVE  ",
+          "value": "a=b$c",
+          "secret": false
+        }
+      ]
+    },
+    "texto": "CHAVE=a=b$c\n"
+  },
+  {
+    "nome": "valor omitido vira vazio",
+    "opcoes": {
+      "env": [
+        {
+          "name": "VAZIO"
+        }
+      ]
+    },
+    "texto": "VAZIO=\n"
+  }
+]

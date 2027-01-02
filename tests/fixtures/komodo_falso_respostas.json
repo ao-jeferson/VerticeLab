@@ -1,0 +1,15 @@
+{
+  "ListServers": [
+    {"id": "s1", "name": "Casa", "info": {"address": "https://verticelab-komodo-periphery:8120", "state": "Ok"}},
+    {"id": "s2", "name": "Remoto", "info": {"address": "https://10.0.0.5:8120", "state": "NotOk"}}
+  ],
+  "ListStacks": [
+    {"name": "zeta", "info": {"server_id": "s1"}},
+    {"name": "Alfa", "info": {"server_id": "s1"}}
+  ],
+  "GetSystemStats": {"cpu_perc": 12.5, "mem_used_gb": 3.25, "mem_total_gb": 15.6, "disks": [{"total_gb": 100, "used_gb": 40.5}]},
+  "ListAllDockerContainers": [
+    {"server_id": "s1", "name": "web", "image": "nginx", "state": "running", "status": "Up"},
+    {"server_id": "s2", "name": "api", "image": "x", "state": "exited", "status": ""}
+  ]
+}

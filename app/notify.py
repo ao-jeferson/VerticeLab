@@ -222,15 +222,19 @@ def _send_mqtt(cfg: dict, text: str) -> None:
 
 
 def _send_push(cfg: dict, text: str) -> None:
+    from py_vapid import Vapid02
     from pywebpush import webpush, WebPushException
 
     if not cfg["vapid_private"]:
         raise ValueError("Push sem chaves VAPID.")
+    # A chave guardada é PEM; o pywebpush, recebendo string, tenta lê-la como
+    # DER em base64 e quebra. Entrega o objeto já lido do PEM.
+    vapid = Vapid02.from_pem(cfg["vapid_private"].encode("utf-8"))
     payload = json.dumps({"title": "VerticeLab", "body": text})
     dead = []
     for sub in cfg["subscriptions"]:
         try:
-            webpush(subscription_info=sub, data=payload, vapid_private_key=cfg["vapid_private"], vapid_claims=dict(VAPID_CLAIMS))
+            webpush(subscription_info=sub, data=payload, vapid_private_key=vapid, vapid_claims=dict(VAPID_CLAIMS))
         except WebPushException as exc:
             # 404/410: o navegador cancelou a inscrição.
             if getattr(exc, "response", None) is not None and exc.response.status_code in (404, 410):

@@ -94,6 +94,12 @@ struct UserRecord {
     /// quando o VerticeLab ainda tem a senha em texto. Sem ela, o Authelia não reconhece a conta.
     #[serde(default)]
     authelia_hash: Option<String>,
+    /// Idioma da conta (en, pt-BR, es). Sem ele, uma regravação pelo Rust apagaria o idioma escolhido.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    language: Option<String>,
+    /// Segundo fator (TOTP) gravado pelo Python. O Rust só lê se existe; guarda para não apagar numa regravação.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    totp: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -243,6 +249,11 @@ impl Auth {
         }
     }
 
+    /// [setup] Primeiro uso: o usuário padrão ainda deve trocar a senha. Só leitura; igual a is_first_run do Python.
+    pub fn primeiro_uso(&self) -> bool {
+        self.read_store().users.get(DEFAULT_USER).is_some_and(|u| u.must_change_password)
+    }
+
     fn read_store(&self) -> Store {
         fs::read_to_string(&self.path)
             .ok()
@@ -285,6 +296,8 @@ impl Auth {
                 created_at: now_secs(),
                 password_changed_at: None,
                 authelia_hash: None,
+                language: None,
+                totp: None,
             },
         );
         self.write_store(&Store { users })
@@ -364,6 +377,19 @@ impl Auth {
             is_admin: rec.role == "admin",
             token: token.to_string(),
         })
+    }
+
+    /// Papel e idioma da conta, com os mesmos padrões de app/auth.py (papel admin, idioma pt-BR de conta antiga).
+    pub fn perfil(&self, username: &str) -> Option<(String, String)> {
+        let store = self.read_store();
+        let rec = store.users.get(username)?;
+        Some((rec.role.clone(), rec.language.clone().unwrap_or_else(|| "pt-BR".to_string())))
+    }
+
+    /// Segundo fator ativo na conta (como totp_enabled no Python).
+    pub fn totp_ativo(&self, username: &str) -> Option<bool> {
+        let store = self.read_store();
+        Some(store.users.get(username)?.totp.is_some())
     }
 
     pub fn authelia_users(&self) -> Vec<(String, String, bool)> {

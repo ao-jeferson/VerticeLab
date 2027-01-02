@@ -3,7 +3,7 @@
 
 use regex::Regex;
 use serde_json::{json, Map, Value};
-use std::{collections::{HashMap, HashSet}, fs, path::Path, sync::OnceLock};
+use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::{Arc, OnceLock, RwLock}};
 
 const REPO: &str = "ao-jeferson/verticelab-catalogo";
 const FILES_URL: &str = "https://cdn.jsdelivr.net/gh/ao-jeferson/verticelab-catalogo@main";
@@ -34,6 +34,7 @@ const CATEGORY_RULES: &[(&str, &[&str])] = &[
 
 /// Os mesmos padrões de app/catalog.py (ID_RE, IMAGE_RE, ICON_RE, ENV_RE) e de app/app_data.py (PATH_RE).
 struct Patterns {
+    user: Regex,
     id: Regex,
     image: Regex,
     icon: Regex,
@@ -44,6 +45,7 @@ struct Patterns {
 fn patterns() -> &'static Patterns {
     static P: OnceLock<Patterns> = OnceLock::new();
     P.get_or_init(|| Patterns {
+        user: Regex::new(r"^\d+(:\d+)?$").unwrap(),
         id: Regex::new(r"^[a-z0-9][a-z0-9._-]{0,80}$").unwrap(),
         image: Regex::new(r"^[a-z0-9][a-z0-9.:/_-]*:[A-Za-z0-9_][\w.-]{0,127}(@sha256:[0-9a-f]{64})?$").unwrap(),
         icon: Regex::new(r"^apps/[a-z0-9._-]+/icon\.(svg|png|webp)$").unwrap(),
@@ -248,12 +250,20 @@ fn parse_app(raw: &Map<String, Value>) -> Option<Map<String, Value>> {
     if let Some(p) = campo(raw, "port").as_i64().filter(|p| (1..=65535).contains(p)) {
         app.insert("port".into(), json!(p));
     }
+    if let Some(u) = campo(raw, "user").as_str().filter(|u| patterns().user.is_match(u)) {
+        app.insert("user".into(), json!(u));
+    }
     if let Some(p) = campo(raw, "https_port").as_i64().filter(|p| (1..=65535).contains(p)) {
         app.insert("https_port".into(), json!(p));
     }
     if let Some(vols) = campo(raw, "volumes").as_array() {
         let textos: Vec<String> = vols.iter().map(py_str).collect();
         app.insert("volumes".into(), json!(limpar_pastas(&textos)?));
+    }
+    // Usuário que a imagem roda (user do catálogo): a prévia confere o dono das pastas com ele.
+    let usuario = py_str(campo(raw, "user"));
+    if Regex::new(r"^\d+(:\d+)?$").unwrap().is_match(&usuario) {
+        app.insert("user".into(), json!(usuario));
     }
     if campo(raw, "compose").as_str() == Some(format!("apps/{}/docker-compose.yml", py_str(campo(raw, "id"))).as_str()) {
         app.insert(
@@ -370,6 +380,19 @@ impl Catalog {
         Self { apps: parse(&file), ids_icone: ids_icone(&file) }
     }
 
+    /// Lê a cópia guardada e, se ela não servir, a do painel (catalog.load do Python).
+    /// Cópia ilegível, formato errado ou sem apps não conta.
+    pub fn load_com_copia(guardada: &Path, do_painel: &Path) -> Self {
+        for arquivo in [guardada, do_painel] {
+            if let Ok(bytes) = fs::read(arquivo) {
+                if let Ok((apps, ids)) = ler_conferido(&bytes) {
+                    return Self { apps, ids_icone: ids };
+                }
+            }
+        }
+        Self { apps: Vec::new(), ids_icone: HashSet::new() }
+    }
+
     /// Imagem sem versão -> id, dos apps conferidos (by_image em app/app_icons.py).
     pub fn imagens_curadas(&self) -> HashMap<String, String> {
         let mut mapa = HashMap::new();
@@ -399,7 +422,11 @@ impl Catalog {
             .collect()
     }
 
-    /// Detalhe de um app (formatos, variantes, descrição curada e o que mais o Python devolve).
+    /// Entrada normalizada do catálogo (como CATALOG.get no Python), ou Null se o app não existe.
+    pub fn entrada(&self, id: &str) -> Value {
+        self.apps.iter().find(|a| id_de(a) == id).map(|a| Value::Object(a.clone())).unwrap_or(Value::Null)
+    }
+
     pub fn detail(&self, id: &str, installed: bool) -> Option<Value> {
         let app = self.apps.iter().find(|a| id_de(a) == id)?;
         let mut out = item(app);
@@ -482,6 +509,113 @@ impl Catalog {
     }
 }
 
+/// Limite do arquivo baixado (MAX_BYTES de app/catalog.py).
+pub const MAX_BYTES: usize = 20_000_000;
+
+/// Caminho da cópia guardada: VERTICELAB_DATA_DIR ou /var/lib/verticelab, como SAVED.
+pub fn caminho_guardado() -> PathBuf {
+    let dir = std::env::var("VERTICELAB_DATA_DIR").unwrap_or_else(|_| "/var/lib/verticelab".into());
+    PathBuf::from(dir).join("catalogo.json")
+}
+
+/// _read() + parse() + icon_ids() do Python num só passo: erro se o formato não for schema 1,
+/// se apps não for lista, ou se nenhum app passar. Devolve (apps, ids de ícone).
+fn ler_conferido(bytes: &[u8]) -> Result<(Vec<Map<String, Value>>, HashSet<String>), String> {
+    let file: Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    let ok = file.as_object().is_some_and(|o| o.get("schema").and_then(Value::as_f64) == Some(1.0) && o.get("apps").is_some_and(Value::is_array));
+    if !ok {
+        return Err("formato de catálogo desconhecido".into());
+    }
+    let apps = parse(&file);
+    if apps.is_empty() {
+        return Err("catálogo vazio".into());
+    }
+    Ok((apps, ids_icone(&file)))
+}
+
+/// accept() do Python: confere o catálogo baixado e só guarda se não perdeu metade dos apps.
+/// Guarda por arquivo temporário e troca de nome, para não deixar cópia pela metade.
+pub fn aceitar(bytes: &[u8], atuais: usize, guardado: &Path) -> Result<Catalog, String> {
+    let (apps, ids) = ler_conferido(bytes)?;
+    if (apps.len() as f64) < atuais as f64 / 2.0 {
+        return Err(format!("o catálogo novo tem só {} apps, contra {atuais}", apps.len()));
+    }
+    if let Some(dir) = guardado.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let parcial = guardado.with_extension("tmp");
+    fs::write(&parcial, bytes).map_err(|e| e.to_string())?;
+    fs::rename(&parcial, guardado).map_err(|e| e.to_string())?;
+    Ok(Catalog { apps, ids_icone: ids })
+}
+
+/// fetch() do Python: GET com If-None-Match. None quando o servidor responde 304 (sem mudança).
+pub async fn buscar(client: &reqwest::Client, url: &str, etag: &str) -> Result<Option<(Vec<u8>, String)>, String> {
+    let mut pedido = client.get(url);
+    if !etag.is_empty() {
+        pedido = pedido.header(reqwest::header::IF_NONE_MATCH, etag);
+    }
+    let resposta = pedido.send().await.map_err(|e| e.to_string())?;
+    if resposta.status() == reqwest::StatusCode::NOT_MODIFIED {
+        return Ok(None);
+    }
+    let resposta = resposta.error_for_status().map_err(|e| e.to_string())?;
+    let novo_etag = resposta.headers().get(reqwest::header::ETAG).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let corpo = resposta.bytes().await.map_err(|e| e.to_string())?;
+    if corpo.len() > MAX_BYTES {
+        return Err("catálogo grande demais".into());
+    }
+    Ok(Some((corpo.to_vec(), novo_etag)))
+}
+
+/// Catálogo em uso, trocável quando a busca periódica traz uma cópia nova (como CATALOG = ... no Python).
+pub type CatalogoVivo = Arc<RwLock<Arc<Catalog>>>;
+
+/// Foto do catálogo em uso. Quem lê guarda a foto; a troca não mexe nela.
+pub fn atual(vivo: &CatalogoVivo) -> Arc<Catalog> {
+    vivo.read().map(|c| c.clone()).unwrap_or_else(|e| e.into_inner().clone())
+}
+
+/// Um ciclo da busca: aceita o conteúdo baixado (accept do Python) e troca o catálogo em uso.
+/// Erro: o catálogo anterior continua, como no Python.
+pub fn aplicar(vivo: &CatalogoVivo, bytes: &[u8], guardado: &Path) -> Result<(), String> {
+    let novo = aceitar(bytes, atual(vivo).apps.len(), guardado)?;
+    let mut escrita = vivo.write().unwrap_or_else(|e| e.into_inner());
+    *escrita = Arc::new(novo);
+    Ok(())
+}
+
+/// Laço de fundo do Python (start_catalog_watcher): busca com ETag a cada hora, sem parar com erro.
+pub async fn vigiar(vivo: CatalogoVivo, url: &'static str) {
+    let cliente = reqwest::Client::builder().timeout(std::time::Duration::from_secs(30)).build();
+    let Ok(cliente) = cliente else { return };
+    let guardado = caminho_guardado();
+    let mut etag = String::new();
+    let mut ultimo_problema = String::new();
+    loop {
+        match buscar(&cliente, url, &etag).await {
+            Ok(Some((bytes, novo))) => match aplicar(&vivo, &bytes, &guardado) {
+                Ok(()) => {
+                    etag = novo;
+                    ultimo_problema.clear();
+                }
+                Err(e) => registra(&mut ultimo_problema, &e),
+            },
+            Ok(None) => ultimo_problema.clear(),
+            Err(e) => registra(&mut ultimo_problema, &e),
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+    }
+}
+
+/// O aviso sai uma vez por problema, igual ao Python.
+fn registra(ultimo: &mut String, erro: &str) {
+    if ultimo != erro {
+        *ultimo = erro.to_string();
+        eprintln!("[catálogo] não foi possível atualizar: {erro}");
+    }
+}
+
 #[cfg(test)]
 mod paridade_python {
     use super::*;
@@ -550,5 +684,250 @@ mod paridade_python {
             }
         }
         assert!(falhas.is_empty(), "detalhes diferentes do Python:\n{}", falhas.join("\n"));
+    }
+}
+
+/// Porte de tests/test_catalog.py (só a parte de leitura do arquivo). Download, cache e
+/// recusa de catálogo que encolheu ainda não têm equivalente no Rust: ficam pendentes.
+#[cfg(test)]
+mod porte_test_catalog {
+    use super::*;
+    use serde_json::json;
+    use std::path::Path;
+
+    fn arquivo(apps: Vec<Value>, schema: i64) -> Value {
+        json!({ "schema": schema, "apps": apps })
+    }
+
+    fn app_pronto(extra: Value) -> Value {
+        let mut base = json!({"id": "x", "image": "a/x:1", "port": 80});
+        for (k, v) in extra.as_object().unwrap() {
+            base[k] = v.clone();
+        }
+        let id = base["id"].as_str().unwrap().to_string();
+        if base.get("compose").is_none() {
+            base["compose"] = json!(format!("apps/{id}/docker-compose.yml"));
+        }
+        base
+    }
+
+    fn um(extra: Value) -> Option<Value> {
+        parse(&arquivo(vec![app_pronto(extra)], 1)).into_iter().find(|a| a["id"] == "x").map(Value::Object)
+    }
+
+    #[test]
+    fn socket_do_docker_vem_nos_defaults_so_quando_marcado() {
+        assert_eq!(defaults(&json!({"docker_socket": true}))["docker_socket"], json!(true));
+        assert!(defaults(&json!({"docker_socket": false})).get("docker_socket").is_none());
+        assert!(defaults(&json!({})).get("docker_socket").is_none());
+    }
+
+    #[test]
+    fn copia_que_vem_com_o_painel() {
+        let raw: Value = serde_json::from_str(&std::fs::read_to_string("../app/data/catalogo.json").unwrap()).unwrap();
+        let apps = parse(&raw);
+        let total = raw["apps"].as_array().unwrap().iter().filter(|a| a.get("compose").is_some()).count();
+        assert_eq!(apps.len(), total);
+        assert!(apps.iter().filter(|a| a.contains_key("image")).count() > 600);
+        let vik = apps.iter().find(|a| a["id"] == "vikunja").expect("vikunja");
+        assert_eq!(vik["user"], json!("1000:0"));
+        let ntfy = apps.iter().find(|a| a["id"] == "ntfy").expect("ntfy");
+        assert_eq!(ntfy["defaults"], json!({"command": "serve"}));
+    }
+
+    #[test]
+    fn formato_desconhecido_vira_vazio() {
+        assert!(parse(&json!([])).is_empty());
+        assert!(parse(&arquivo(vec![app_pronto(json!({}))], 2)).is_empty());
+        assert!(parse(&arquivo(vec![], 1)).is_empty());
+    }
+
+    #[test]
+    fn dado_perigoso_nao_entra() {
+        let apps = parse(&arquivo(
+            vec![json!({"id": "x", "image": "a/x:1", "port": 80, "compose": "apps/x/docker-compose.yml", "volumes": ["/proc/x"]}), app_pronto(json!({"id": "ok"}))],
+            1,
+        ));
+        let ids: Vec<&str> = apps.iter().map(|a| a["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, vec!["ok"]);
+        assert!(um(json!({"user": "0; rm -rf /"})).unwrap().get("user").is_none());
+        assert_eq!(um(json!({"user": "1000:0"})).unwrap()["user"], json!("1000:0"));
+        let defs = um(json!({"defaults": {"env": [{"name": "A B"}, {"name": "OK"}]}})).unwrap();
+        assert_eq!(defs["defaults"], json!({"env": [{"name": "OK"}]}));
+        let ids2 = parse(&arquivo(vec![json!({"id": "../x", "image": "a/x:1", "port": 80, "compose": "apps/x/docker-compose.yml"}), app_pronto(json!({"id": "ok"}))], 1));
+        assert_eq!(ids2.len(), 1);
+    }
+
+    #[test]
+    fn app_sem_imagem_porta_ou_compose_fica_fora_da_loja() {
+        for ruim in [json!({"image": ""}), json!({"image": "a/x:1\n    privileged: true"}), json!({"port": "80\n"}), json!({"port": null}), json!({"compose": null})] {
+            let apps = parse(&arquivo(vec![app_pronto(ruim.clone()), app_pronto(json!({"id": "ok"}))], 1));
+            let ids: Vec<&str> = apps.iter().map(|a| a["id"].as_str().unwrap()).collect();
+            assert_eq!(ids, vec!["ok"], "{ruim}");
+        }
+    }
+
+    #[test]
+    fn icone_do_repositorio_ou_do_selfhst() {
+        let do_repo = um(json!({"icon": "apps/x/icon.png"})).unwrap();
+        assert_eq!(do_repo["icon"], json!(format!("{FILES_URL}/apps/x/icon.png")));
+        let externo = um(json!({"icon": "https://outro.exemplo/x.svg"})).unwrap();
+        assert_eq!(externo["icon"], json!(format!("{SELFHST_ICONS}svg/x.svg")));
+    }
+
+    #[test]
+    fn catalogo_do_painel_carrega_pelo_caminho_real() {
+        assert!(!Catalog::load(Path::new("../app/data/catalogo.json")).apps.is_empty());
+    }
+}
+
+/// Porte de tests/test_catalog.py (cache e recusa). O download real (buscar) fica sem teste
+/// local: depende da rede e do GitHub; a paridade do 304 segue pendente no harness.
+#[cfg(test)]
+mod porte_test_catalog_cache {
+    use super::*;
+    use serde_json::json;
+
+    fn conteudo(ids: &[&str]) -> Vec<u8> {
+        let apps: Vec<Value> = ids
+            .iter()
+            .map(|id| json!({"id": id, "image": "a/x:1", "port": 80, "compose": format!("apps/{id}/docker-compose.yml")}))
+            .collect();
+        serde_json::to_vec(&json!({"schema": 1, "apps": apps})).unwrap()
+    }
+
+    fn pasta(nome: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("vl-cat-{nome}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn guarda_e_usa_o_catalogo_baixado() {
+        let dir = pasta("guarda");
+        let guardado = dir.join("novo/catalogo.json");
+        aceitar(&conteudo(&["novo"]), 0, &guardado).unwrap();
+        let carregado = Catalog::load_com_copia(&guardado, Path::new("/nao-existe"));
+        assert_eq!(carregado.apps[0]["id"], "novo");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn copia_guardada_com_defeito_usa_a_do_painel() {
+        let dir = pasta("defeito");
+        let guardado = dir.join("catalogo.json");
+        fs::write(&guardado, b"{").unwrap();
+        let painel = Path::new("../app/data/catalogo.json");
+        let cat = Catalog::load_com_copia(&guardado, painel);
+        assert!(cat.apps.iter().any(|a| a["id"] == "jellyfin"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn catalogo_que_encolheu_demais_e_recusado() {
+        let dir = pasta("encolheu");
+        let guardado = dir.join("catalogo.json");
+        assert!(aceitar(&conteudo(&["a"]), 3, &guardado).is_err());
+        assert!(!guardado.exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn formato_e_catalogo_vazio_sao_recusados() {
+        assert!(ler_conferido(b"[]").is_err());
+        assert!(ler_conferido(br#"{"schema": 2, "apps": []}"#).is_err());
+        assert!(ler_conferido(br#"{"schema": 1, "apps": []}"#).is_err());
+    }
+}
+
+#[cfg(test)]
+mod porte_test_catalog_startup {
+    use super::*;
+
+    #[test]
+    fn startup_prefere_a_copia_guardada_valida() {
+        let dir = std::env::temp_dir().join(format!("vl-startup-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let guardado = dir.join("catalogo.json");
+        fs::write(&guardado, br#"{"schema":1,"apps":[{"id":"so-guardado","image":"a/x:1","port":80,"compose":"apps/so-guardado/docker-compose.yml"}]}"#).unwrap();
+        let cat = Catalog::load_com_copia(&guardado, Path::new("../app/data/catalogo.json"));
+        assert_eq!(cat.apps.len(), 1);
+        assert_eq!(cat.apps[0]["id"], "so-guardado");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod porte_test_catalog_vivo {
+    use super::*;
+
+    fn bytes(ids: &[&str]) -> Vec<u8> {
+        let apps: Vec<Value> = ids
+            .iter()
+            .map(|id| serde_json::json!({"id": id, "image": "a/x:1", "port": 80, "compose": format!("apps/{id}/docker-compose.yml")}))
+            .collect();
+        serde_json::to_vec(&serde_json::json!({"schema": 1, "apps": apps})).unwrap()
+    }
+
+    #[test]
+    fn aplicar_troca_o_catalogo_em_uso_e_recusa_o_que_encolheu() {
+        let dir = std::env::temp_dir().join(format!("vl-vivo-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let guardado = dir.join("catalogo.json");
+        let vivo: CatalogoVivo = Arc::new(RwLock::new(Arc::new(Catalog { apps: Vec::new(), ids_icone: HashSet::new() })));
+        let foto_antiga = atual(&vivo);
+        aplicar(&vivo, &bytes(&["a", "b"]), &guardado).unwrap();
+        assert_eq!(atual(&vivo).apps.len(), 2);
+        assert_eq!(foto_antiga.apps.len(), 0, "quem guardou a foto antiga não muda");
+        // Depois de 2 apps, cair para 1 é menos da metade de 2? Não: 1 < 1 é falso, então aceita.
+        assert!(aplicar(&vivo, &bytes(&["a"]), &guardado).is_ok());
+        // De 1 para 0 apps não passa: formato vazio já é recusado antes.
+        assert!(aplicar(&vivo, &bytes(&[]), &guardado).is_err());
+        assert_eq!(atual(&vivo).apps.len(), 1);
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+/// Porte de test_so_baixa_quando_muda: um servidor local responde 200 com ETag, depois 304
+/// para If-None-Match igual, e 404 gera erro. Sem rede externa.
+#[cfg(test)]
+mod porte_test_catalog_busca {
+    use super::*;
+    use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::TcpListener};
+
+    async fn servidor(respostas: Vec<&'static str>) -> (String, tokio::task::JoinHandle<Vec<String>>) {
+        let ouvinte = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/catalogo.json", ouvinte.local_addr().unwrap());
+        let handle = tokio::spawn(async move {
+            let mut vistos = Vec::new();
+            for resposta in respostas {
+                let (mut conexao, _) = ouvinte.accept().await.unwrap();
+                let mut buf = vec![0u8; 4096];
+                let n = conexao.read(&mut buf).await.unwrap();
+                vistos.push(String::from_utf8_lossy(&buf[..n]).to_string());
+                conexao.write_all(resposta.as_bytes()).await.unwrap();
+            }
+            vistos
+        });
+        (url, handle)
+    }
+
+    #[tokio::test]
+    async fn so_baixa_quando_muda() {
+        let corpo = r#"{"schema":1,"apps":[]}"#;
+        let ok = format!("HTTP/1.1 200 OK\r\nETag: \"novo\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{corpo}", corpo.len());
+        let nao_mudou = "HTTP/1.1 304 Not Modified\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        let nao_achou = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        let (url, handle) = servidor(vec![Box::leak(ok.into_boxed_str()), nao_mudou, nao_achou]).await;
+        let cliente = reqwest::Client::new();
+        let primeiro = buscar(&cliente, &url, "").await.unwrap().unwrap();
+        assert_eq!(primeiro.1, "\"novo\"");
+        assert!(buscar(&cliente, &url, "\"novo\"").await.unwrap().is_none());
+        assert!(buscar(&cliente, &url, "\"novo\"").await.is_err());
+        let vistos = handle.await.unwrap();
+        assert!(vistos[1].to_lowercase().contains("if-none-match: \"novo\""), "{}", vistos[1]);
     }
 }

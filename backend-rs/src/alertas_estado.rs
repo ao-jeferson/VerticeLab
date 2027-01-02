@@ -123,13 +123,46 @@ pub fn compoe(
     Ok((conds, nao_lidos, salvou))
 }
 
+/// Tabela de atividade de app/history.py (_SCHEMA "activity").
+const SCHEMA_ATIVIDADE: &str = "CREATE TABLE IF NOT EXISTS activity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts INTEGER NOT NULL,
+    action TEXT NOT NULL,
+    detail TEXT NOT NULL
+);";
+
+/// Limites de app/history.py: atividade 90 dias e 5000 linhas.
+pub const ATIVIDADE_DIAS: i64 = 90;
+pub const ATIVIDADE_MAX: i64 = 5000;
+
 pub struct Store {
     conn: Connection,
 }
 
 impl Store {
+    /// Abre o banco. Arquivo ilegível (quick_check falhou ou o SQLite não abre) vira
+    /// history.corrompido e o banco recomeça, como em history.History.__init__.
     pub fn open(path: &Path) -> rusqlite::Result<Store> {
+        match Store::abre(path) {
+            Ok(store) => Ok(store),
+            Err(_) => {
+                let _ = std::fs::rename(path, path.with_extension("corrompido"));
+                for extra in ["-wal", "-shm"] {
+                    let mut nome = path.as_os_str().to_owned();
+                    nome.push(extra);
+                    let _ = std::fs::remove_file(nome);
+                }
+                Store::abre(path)
+            }
+        }
+    }
+
+    fn abre(path: &Path) -> rusqlite::Result<Store> {
         let conn = Connection::open(path)?;
+        let ok: String = conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
+        if ok != "ok" {
+            return Err(rusqlite::Error::InvalidQuery);
+        }
         Store::prepare(conn)
     }
 
@@ -142,7 +175,60 @@ impl Store {
         conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;")?;
         conn.execute_batch(SCHEMA_ALERTAS)?;
         conn.execute_batch(SCHEMA_SMART)?;
+        conn.execute_batch(SCHEMA_ATIVIDADE)?;
         Ok(Store { conn })
+    }
+
+    /// Grava uma linha de atividade (history.add_activity). now em segundos Unix.
+    pub fn add_activity(&self, action: &str, detail: &str, now: i64) -> rusqlite::Result<()> {
+        self.conn.execute("INSERT INTO activity (ts, action, detail) VALUES (?1, ?2, ?3)", params![now, action, detail])?;
+        Ok(())
+    }
+
+    /// Atividade do mais novo para o mais antigo (history.activity). before é o id já recebido;
+    /// limit 0 traz todos; search é texto literal em action + detail, sem diferenciar maiúsculas.
+    pub fn activity(&self, limit: i64, before: Option<i64>, search: &str, action: &str, hide: &[String]) -> rusqlite::Result<Vec<Value>> {
+        let mut onde: Vec<String> = vec!["1".into()];
+        let mut args: Vec<rusqlite::types::Value> = Vec::new();
+        if let Some(b) = before.filter(|b| *b != 0) {
+            onde.push("id < ?".into());
+            args.push(b.into());
+        }
+        if !search.is_empty() {
+            onde.push("instr(lower(action || ' ' || detail), lower(?)) > 0".into());
+            args.push(search.to_string().into());
+        }
+        if !action.is_empty() {
+            onde.push("action = ?".into());
+            args.push(action.to_string().into());
+        }
+        if !hide.is_empty() {
+            let marcas = vec!["?"; hide.len()].join(",");
+            onde.push(format!("action NOT IN ({marcas})"));
+            args.extend(hide.iter().map(|h| rusqlite::types::Value::from(h.clone())));
+        }
+        args.push(if limit == 0 { -1 } else { limit }.into());
+        let sql = format!("SELECT id, ts, action, detail FROM activity WHERE {} ORDER BY id DESC LIMIT ?", onde.join(" AND "));
+        let mut q = self.conn.prepare(&sql)?;
+        let linhas = q.query_map(rusqlite::params_from_iter(args.iter()), |r| {
+            let ts: i64 = r.get(1)?;
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "time": crate::rotas_host::iso(ts),
+                "action": r.get::<_, String>(2)?,
+                "detail": r.get::<_, String>(3)?,
+            }))
+        })?;
+        linhas.collect()
+    }
+
+    /// Limpeza por idade e quantidade (parte de history.prune sobre a atividade).
+    pub fn prune_activity(&self, now: i64) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "DELETE FROM activity WHERE ts < ?1 OR id <= (SELECT max(id) FROM activity) - ?2",
+            params![now - ATIVIDADE_DIAS * 86400, ATIVIDADE_MAX],
+        )?;
+        Ok(())
     }
 
     /// Última leitura do SMART de um disco, como a gravou o Python (None se nunca leu).
@@ -426,6 +512,30 @@ impl Tracker {
             }
         }
     }
+
+    /// Exclui alertas pela chave (os de agora) ou pela linha do histórico, igual a Tracker.delete.
+    /// O item fica escondido mesmo se a gravação falhar; o erro sobe para a rota responder 503.
+    pub fn delete(&mut self, keys: &[String], ids: &[i64], everything: bool) -> rusqlite::Result<()> {
+        let mut linhas: std::collections::BTreeSet<i64> = ids.iter().copied().collect();
+        for (key, item) in self.open.iter_mut() {
+            if everything || keys.contains(key) || item.id.is_some_and(|id| linhas.contains(&id)) {
+                item.hidden = true;
+                if let Some(id) = item.id {
+                    linhas.insert(id);
+                }
+            }
+        }
+        let lista: Vec<i64> = linhas.into_iter().collect();
+        self.store.hide_alerts(if everything { None } else { Some(&lista) })
+    }
+
+    pub fn hidden(&self, key: &str) -> bool {
+        self.open.get(key).is_some_and(|i| i.hidden)
+    }
+
+    pub fn since(&self, key: &str) -> Option<f64> {
+        self.open.get(key).map(|i| i.since)
+    }
 }
 
 #[cfg(test)]
@@ -452,6 +562,37 @@ mod tests {
 
     fn fixture() -> Value {
         serde_json::from_str(include_str!("../../tests/fixtures/laco_alertas_casos.json")).unwrap()
+    }
+
+    #[test]
+    fn excluir_alertas_como_o_python() {
+        // tests/gerar_alertas_excluir.py: envios, GET /api/alerts e histórico depois de cada exclusão.
+        let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/alertas_excluir_casos.json")).unwrap();
+        let t0 = f["t0"].as_f64().unwrap();
+        let mut tracker = Tracker::new(Store::open_memory().unwrap(), t0);
+        for (i, rodada) in f["rodadas"].as_array().unwrap().iter().enumerate() {
+            let now = t0 + 60.0 * i as f64;
+            let conds: Vec<Cond> = rodada["condicoes"].as_array().unwrap().iter().map(Cond::from_value).collect();
+            let send = tracker.step(&conds, &f["settings"], now, &[]);
+            if !send.is_empty() {
+                tracker.mark_sent(&send, now);
+            }
+            let chaves: Vec<&str> = send.iter().map(|c| c.key.as_str()).collect();
+            let esperado: Vec<&str> = rodada["envios"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
+            assert_eq!(chaves, esperado, "envios da rodada {i}");
+            if let Some(ex) = rodada["exclusao"].as_object() {
+                let keys: Vec<String> = ex["keys"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
+                let ids: Vec<i64> = ex["ids"].as_array().unwrap().iter().map(|v| v.as_i64().unwrap()).collect();
+                tracker.delete(&keys, &ids, ex["all"].as_bool().unwrap()).unwrap();
+            }
+            let agora: Vec<Value> = crate::alertas_laco::visao_agora(&tracker, &conds, now)
+                .into_iter()
+                .filter(|a| !tracker.hidden(a["key"].as_str().unwrap()))
+                .collect();
+            assert_eq!(Value::Array(agora), rodada["alertas"], "GET /api/alerts da rodada {i}");
+            let historico = tracker.store().alerts_history(100, None).unwrap();
+            assert_eq!(Value::Array(historico), rodada["historico"], "histórico da rodada {i}");
+        }
     }
 
     #[test]
@@ -542,5 +683,80 @@ mod comparacao_tests {
 
     fn alertas_backup_de(entrada: &Value) -> Vec<Value> {
         crate::alertas_backup::alertas(entrada["backup_estado"].as_str())
+    }
+}
+
+#[cfg(test)]
+mod porte_test_history_atividade {
+    use super::*;
+
+    fn banco() -> Store {
+        Store::open_memory().unwrap()
+    }
+
+    #[test]
+    fn continua_depois_de_reabrir() {
+        let dir = std::env::temp_dir().join(format!("vl-atv-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("history.db");
+        let _ = std::fs::remove_file(&path);
+        {
+            let s = Store::open(&path).unwrap();
+            s.add_activity("app", "wiki reiniciado", 1_700_000_000).unwrap();
+        }
+        let s = Store::open(&path).unwrap();
+        let itens = s.activity(30, None, "", "", &[]).unwrap();
+        assert_eq!(itens[0]["detail"], "wiki reiniciado");
+        assert_eq!(itens[0]["time"], "2023-11-14T22:13:20Z");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn paginas_nao_repetem() {
+        let s = banco();
+        for i in 0..5 {
+            s.add_activity("app", &i.to_string(), 1_700_000_000 + i).unwrap();
+        }
+        let primeira = s.activity(2, None, "", "", &[]).unwrap();
+        let ultimo = primeira.last().unwrap()["id"].as_i64().unwrap();
+        let segunda = s.activity(2, Some(ultimo), "", "", &[]).unwrap();
+        let detalhes: Vec<&str> = primeira.iter().chain(segunda.iter()).map(|a| a["detail"].as_str().unwrap()).collect();
+        assert_eq!(detalhes, vec!["4", "3", "2", "1"]);
+    }
+
+    #[test]
+    fn busca_filtra_e_trata_curinga_como_texto() {
+        let s = banco();
+        s.add_activity("app", "wiki 100% pronto", 1_700_000_000).unwrap();
+        s.add_activity("app", "blog pronto", 1_700_000_000).unwrap();
+        assert_eq!(s.activity(30, None, "WIKI", "", &[]).unwrap().len(), 1);
+        assert_eq!(s.activity(30, None, "%", "", &[]).unwrap().len(), 1);
+        assert!(s.activity(30, None, "", "", &["app".to_string()]).unwrap().is_empty());
+    }
+
+    #[test]
+    fn limpeza_por_idade_e_quantidade() {
+        let s = banco();
+        let agora = 1_800_000_000i64;
+        s.add_activity("app", "antigo", agora - 91 * 86400).unwrap();
+        for i in 0..(ATIVIDADE_MAX + 10) {
+            s.add_activity("app", &i.to_string(), agora).unwrap();
+        }
+        s.prune_activity(agora).unwrap();
+        let itens = s.activity(0, None, "", "", &[]).unwrap();
+        assert_eq!(itens.len() as i64, ATIVIDADE_MAX);
+        assert!(itens.iter().all(|a| a["detail"] != "antigo"));
+    }
+
+    #[test]
+    fn arquivo_corrompido_nao_impede_de_abrir() {
+        let dir = std::env::temp_dir().join(format!("vl-corr-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("history.db");
+        std::fs::write(&path, b"lixo".repeat(5000)).unwrap();
+        let s = Store::open(&path).unwrap();
+        assert!(s.activity(30, None, "", "", &[]).unwrap().is_empty());
+        assert!(dir.join("history.corrompido").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

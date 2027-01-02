@@ -1,0 +1,115 @@
+[
+  {
+    "nome": "lista",
+    "compose": "services:\n  meuapp:\n    image: x\n    volumes:\n      - /srv/stacks/meuapp/app:/var/lib/app\n      - /srv/stacks/meuapp/data:/data:ro\n      - /var/lib/solto\n",
+    "servico": "meuapp",
+    "pastas": [
+      "/var/lib/app",
+      "/data",
+      "/data/sub",
+      "/var/lib/novo"
+    ],
+    "app": "meuapp",
+    "montadas": [
+      [
+        "/var/lib/app",
+        "/srv/stacks/meuapp/app"
+      ],
+      [
+        "/data",
+        "/srv/stacks/meuapp/data"
+      ]
+    ],
+    "faltam": [
+      "/var/lib/novo"
+    ],
+    "comandos": [
+      "sudo docker stop meuapp",
+      "sudo mkdir -p /srv/stacks/meuapp/novo",
+      "sudo docker cp -a meuapp:/var/lib/novo/. /srv/stacks/meuapp/novo/"
+    ]
+  },
+  {
+    "nome": "dict",
+    "compose": "services:\n  meuapp:\n    image: x\n    volumes:\n      - type: bind\n        source: /srv/a\n        target: /dados/\n      - source: /srv/b\n        target: /var/lib/b\n",
+    "servico": "meuapp",
+    "pastas": [
+      "/dados",
+      "/var/lib/b",
+      "/x"
+    ],
+    "app": "meuapp",
+    "montadas": [
+      [
+        "/dados",
+        "/srv/a"
+      ],
+      [
+        "/var/lib/b",
+        "/srv/b"
+      ]
+    ],
+    "faltam": [
+      "/x"
+    ],
+    "comandos": [
+      "sudo docker stop meuapp",
+      "sudo mkdir -p /srv/stacks/meuapp/x",
+      "sudo docker cp -a meuapp:/x/. /srv/stacks/meuapp/x/"
+    ]
+  },
+  {
+    "nome": "vazio",
+    "compose": "services:\n  meuapp:\n    image: x\n",
+    "servico": "meuapp",
+    "pastas": [
+      "/data"
+    ],
+    "app": "meuapp",
+    "montadas": [],
+    "faltam": [
+      "/data"
+    ],
+    "comandos": [
+      "sudo docker stop meuapp",
+      "sudo mkdir -p /srv/stacks/meuapp/data",
+      "sudo docker cp -a meuapp:/data/. /srv/stacks/meuapp/data/"
+    ]
+  },
+  {
+    "nome": "outro servico",
+    "compose": "services:\n  outro:\n    image: x\n    volumes:\n      - /srv/o:/o\n",
+    "servico": "meuapp",
+    "pastas": [
+      "/o"
+    ],
+    "app": "meuapp",
+    "montadas": [],
+    "faltam": [
+      "/o"
+    ],
+    "comandos": [
+      "sudo docker stop meuapp",
+      "sudo mkdir -p /srv/stacks/meuapp/o",
+      "sudo docker cp -a meuapp:/o/. /srv/stacks/meuapp/o/"
+    ]
+  },
+  {
+    "nome": "yaml invalido",
+    "compose": "services: [\n",
+    "servico": "meuapp",
+    "pastas": [
+      "/data"
+    ],
+    "app": "meuapp",
+    "montadas": [],
+    "faltam": [
+      "/data"
+    ],
+    "comandos": [
+      "sudo docker stop meuapp",
+      "sudo mkdir -p /srv/stacks/meuapp/data",
+      "sudo docker cp -a meuapp:/data/. /srv/stacks/meuapp/data/"
+    ]
+  }
+]

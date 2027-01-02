@@ -1,0 +1,398 @@
+{
+  "url": [
+    {
+      "nome": "rede do servidor",
+      "compose": "services:\n  meuapp:\n    image: x\n    network_mode: host\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "10.0.0.5",
+      "https_port": null,
+      "port": 80,
+      "esperado": "http://10.0.0.5:80"
+    },
+    {
+      "nome": "rede do servidor",
+      "compose": "services:\n  meuapp:\n    image: x\n    network_mode: host\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "10.0.0.5",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "http://10.0.0.5:80"
+    },
+    {
+      "nome": "rede do servidor",
+      "compose": "services:\n  meuapp:\n    image: x\n    network_mode: host\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "",
+      "https_port": null,
+      "port": 80,
+      "esperado": "http://IP-DO-SERVIDOR:80"
+    },
+    {
+      "nome": "rede do servidor",
+      "compose": "services:\n  meuapp:\n    image: x\n    network_mode: host\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "http://IP-DO-SERVIDOR:80"
+    },
+    {
+      "nome": "rede do servidor",
+      "compose": "services:\n  meuapp:\n    image: x\n    network_mode: host\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "10.0.0.5",
+      "https_port": null,
+      "port": 80,
+      "esperado": "http://10.0.0.5:80"
+    },
+    {
+      "nome": "rede do servidor",
+      "compose": "services:\n  meuapp:\n    image: x\n    network_mode: host\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "10.0.0.5",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "http://10.0.0.5:80"
+    },
+    {
+      "nome": "rede do servidor",
+      "compose": "services:\n  meuapp:\n    image: x\n    network_mode: host\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "",
+      "https_port": null,
+      "port": 80,
+      "esperado": "http://IP-DO-SERVIDOR:80"
+    },
+    {
+      "nome": "rede do servidor",
+      "compose": "services:\n  meuapp:\n    image: x\n    network_mode: host\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "http://IP-DO-SERVIDOR:80"
+    },
+    {
+      "nome": "com porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8100:80\"\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "10.0.0.5",
+      "https_port": null,
+      "port": 80,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "com porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8100:80\"\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "10.0.0.5",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "com porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8100:80\"\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "",
+      "https_port": null,
+      "port": 80,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "com porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8100:80\"\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "com porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8100:80\"\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "10.0.0.5",
+      "https_port": null,
+      "port": 80,
+      "esperado": "http://10.0.0.5:8100"
+    },
+    {
+      "nome": "com porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8100:80\"\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "10.0.0.5",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "http://10.0.0.5:8100"
+    },
+    {
+      "nome": "com porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8100:80\"\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "",
+      "https_port": null,
+      "port": 80,
+      "esperado": "http://IP-DO-SERVIDOR:8100"
+    },
+    {
+      "nome": "com porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8100:80\"\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "http://IP-DO-SERVIDOR:8100"
+    },
+    {
+      "nome": "sem porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "10.0.0.5",
+      "https_port": null,
+      "port": 80,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "sem porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "10.0.0.5",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "sem porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "",
+      "https_port": null,
+      "port": 80,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "sem porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "",
+      "https_port": 443,
+      "port": 80,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "sem porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "10.0.0.5",
+      "https_port": null,
+      "port": 80,
+      "esperado": ""
+    },
+    {
+      "nome": "sem porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "10.0.0.5",
+      "https_port": 443,
+      "port": 80,
+      "esperado": ""
+    },
+    {
+      "nome": "sem porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "",
+      "https_port": null,
+      "port": 80,
+      "esperado": ""
+    },
+    {
+      "nome": "sem porta publicada",
+      "compose": "services:\n  meuapp:\n    image: x\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "",
+      "https_port": 443,
+      "port": 80,
+      "esperado": ""
+    },
+    {
+      "nome": "https da porta interna",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8443:443\"\n    labels:\n      - traefik.http.services.meuapp.loadbalancer.server.port=443\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "10.0.0.5",
+      "https_port": null,
+      "port": 443,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "https da porta interna",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8443:443\"\n    labels:\n      - traefik.http.services.meuapp.loadbalancer.server.port=443\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "10.0.0.5",
+      "https_port": 443,
+      "port": 443,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "https da porta interna",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8443:443\"\n    labels:\n      - traefik.http.services.meuapp.loadbalancer.server.port=443\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "",
+      "https_port": null,
+      "port": 443,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "https da porta interna",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8443:443\"\n    labels:\n      - traefik.http.services.meuapp.loadbalancer.server.port=443\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "exemplo.com",
+      "lan": "",
+      "https_port": 443,
+      "port": 443,
+      "esperado": "https://app.exemplo.com"
+    },
+    {
+      "nome": "https da porta interna",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8443:443\"\n    labels:\n      - traefik.http.services.meuapp.loadbalancer.server.port=443\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "10.0.0.5",
+      "https_port": null,
+      "port": 443,
+      "esperado": "http://10.0.0.5:8443"
+    },
+    {
+      "nome": "https da porta interna",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8443:443\"\n    labels:\n      - traefik.http.services.meuapp.loadbalancer.server.port=443\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "10.0.0.5",
+      "https_port": 443,
+      "port": 443,
+      "esperado": "https://10.0.0.5:8443"
+    },
+    {
+      "nome": "https da porta interna",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8443:443\"\n    labels:\n      - traefik.http.services.meuapp.loadbalancer.server.port=443\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "",
+      "https_port": null,
+      "port": 443,
+      "esperado": "http://IP-DO-SERVIDOR:8443"
+    },
+    {
+      "nome": "https da porta interna",
+      "compose": "services:\n  meuapp:\n    image: x\n    ports:\n      - \"8443:443\"\n    labels:\n      - traefik.http.services.meuapp.loadbalancer.server.port=443\n",
+      "app": "meuapp",
+      "sub": "app",
+      "dominio": "",
+      "lan": "",
+      "https_port": 443,
+      "port": 443,
+      "esperado": "https://IP-DO-SERVIDOR:8443"
+    }
+  ],
+  "preenche": [
+    {
+      "lan": "10.0.0.5",
+      "texto": "services:\n  meuapp:\n    environment:\n      URL: {endereco}\n      HOST: {host}\n      SENHA: ${SENHA}\n",
+      "esperado": "services:\n  meuapp:\n    environment:\n      URL: https://app.exemplo.com\n      HOST: app.exemplo.com\n      SENHA: ${SENHA}\n"
+    },
+    {
+      "lan": "",
+      "texto": "services:\n  meuapp:\n    environment:\n      URL: {endereco}\n      HOST: {host}\n      SENHA: ${SENHA}\n",
+      "esperado": "services:\n  meuapp:\n    environment:\n      URL: https://app.exemplo.com\n      HOST: app.exemplo.com\n      SENHA: ${SENHA}\n"
+    }
+  ],
+  "repara": [
+    {
+      "entrada": "a: 1\n",
+      "esperado": [
+        "a: 1\n",
+        0
+      ]
+    },
+    {
+      "entrada": "services:\n  x:\n    command:\n      -\n        \"abc\"\n",
+      "esperado": [
+        "services:\n  x:\n    command:\n      - \"abc\"\n",
+        1
+      ]
+    },
+    {
+      "entrada": "x: \"aberta\n  fecha\"\n",
+      "esperado": [
+        "x: \"abertafecha\"\n",
+        1
+      ]
+    },
+    {
+      "entrada": "x: \"a\"\r\ny: 'b'\n",
+      "esperado": [
+        "x: \"a\"\ny: 'b'\n",
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3146 @@
+{
+ "_nota": "Gerado por scripts/gera-fixture-host-escritas.py com as rotas reais do Python. Não editar à mão.",
+ "senha": "senha-certa-de-teste",
+ "ator": "admin",
+ "scripts": {
+  "HOSTNAME": "\nset -e\nold=$(hostnamectl --static)\nhostnamectl set-hostname \"$1\"\n# Sem o nome novo no /etc/hosts, o sudo demora e avisa que não resolve o host.\ntmp=$(mktemp)\nawk -v o=\"$old\" -v n=\"$1\" '\n  $1 == \"127.0.1.1\" { found = 1; for (i = 2; i <= NF; i++) { if ($i == o) $i = n; else if (index($i, o \".\") == 1) $i = n substr($i, length(o) + 1) } }\n  { print }\n  END { if (!found) print \"127.0.1.1\\t\" n }\n' /etc/hosts > \"$tmp\"\ncat \"$tmp\" > /etc/hosts\nrm -f \"$tmp\"\n",
+  "CHECK": "apt-get -o DPkg::Lock::Timeout=60 update && touch /var/lib/apt/lists",
+  "UNIT": "\ncase \"$(systemctl show verticelab-update -p SubState --value)\" in\n  running|start*) echo \"Já existe uma atualização em andamento.\" >&2; exit 75;;\nesac\nsystemctl stop verticelab-update.service 2>/dev/null\nsystemctl reset-failed verticelab-update.service 2>/dev/null\nexec systemd-run --unit=verticelab-update --description=\"VerticeLab: atualizações\" --remain-after-exit \\\n  --setenv=DEBIAN_FRONTEND=noninteractive --setenv=NEEDRESTART_SUSPEND=1 sh -c \"$1\"\n",
+  "INSTALL_COMMAND": "apt-get -o DPkg::Lock::Timeout=300 update && touch /var/lib/apt/lists && exec apt-get -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade --with-new-pkgs",
+  "AUTO_ON_COMMAND": "\nset -e\nif ! command -v unattended-upgrade >/dev/null; then\n  apt-get -o DPkg::Lock::Timeout=300 update && touch /var/lib/apt/lists\n  apt-get -y -o DPkg::Lock::Timeout=300 install unattended-upgrades\nfi\nprintf 'APT::Periodic::Enable \"1\";\\nAPT::Periodic::Update-Package-Lists \"1\";\\nAPT::Periodic::Unattended-Upgrade \"1\";\\n' > /etc/apt/apt.conf.d/zz-verticelab-auto-upgrades\nsystemctl enable --now apt-daily.timer apt-daily-upgrade.timer\necho \"Atualizações automáticas ligadas.\"\n",
+  "AUTO_OFF": "printf 'APT::Periodic::Unattended-Upgrade \"0\";\\n' > /etc/apt/apt.conf.d/zz-verticelab-auto-upgrades",
+  "TIMEZONE": "\nif [ ! -f \"/usr/share/zoneinfo/$1\" ]; then\n  echo \"Este fuso não existe no servidor. Exemplo: America/Sao_Paulo.\" >&2; exit 64\nfi\nexec timedatectl set-timezone \"$1\"\n",
+  "POWER": "\ncase \"$(systemctl show verticelab-update -p SubState --value)\" in\n  running|start*) echo \"Há uma atualização em andamento. Espere terminar.\" >&2; exit 75;;\nesac\nexec systemd-run --on-active=5 --timer-property=AccuracySec=1s systemctl \"$1\"\n",
+  "SERVICES": "\nLC_ALL=C systemctl list-units --type=service --state=running,failed --plain --no-legend --no-pager\nLC_ALL=C systemctl list-units --type=timer --state=failed --plain --no-legend --no-pager\nexit 0\n",
+  "RESTART": "exec systemctl restart -- \"$1\"",
+  "RUN_journal": "\nbefore=$(du -sb /var/log/journal 2>/dev/null | cut -f1)\njournalctl --vacuum-time=14d >/dev/null || exit 1\nafter=$(du -sb /var/log/journal 2>/dev/null | cut -f1)\necho \"freed=$(( ${before:-0} - ${after:-0} ))\"\n",
+  "RUN_apt": "\ncase \"$(systemctl show verticelab-update -p SubState --value)\" in\n  running|start*) echo \"Há uma atualização em andamento. Espere terminar.\" >&2; exit 75;;\nesac\nbefore=$(find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -printf '%s\\n' 2>/dev/null | awk '{ s += $1 } END { print s + 0 }')\napt-get -o DPkg::Lock::Timeout=60 clean || exit 1\nafter=$(find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -printf '%s\\n' 2>/dev/null | awk '{ s += $1 } END { print s + 0 }')\necho \"freed=$(( ${before:-0} - ${after:-0} ))\"\n",
+  "RUN_tmp": "\nbefore=$(find /tmp /var/tmp -xdev -type f -mtime +10 -atime +10 -not -path '*/systemd-private-*' -printf '%s\\n' 2>/dev/null | awk '{ s += $1 } END { print s + 0 }')\nfind /tmp /var/tmp -xdev -type f -mtime +10 -atime +10 -not -path '*/systemd-private-*' -delete 2>/dev/null\nafter=$(find /tmp /var/tmp -xdev -type f -mtime +10 -atime +10 -not -path '*/systemd-private-*' -printf '%s\\n' 2>/dev/null | awk '{ s += $1 } END { print s + 0 }')\necho \"freed=$(( ${before:-0} - ${after:-0} ))\"\nexit 0\n",
+  "TUNING": "\necho \"journal=$(du -sb /var/log/journal 2>/dev/null | cut -f1)\"\necho \"apt_cache=$(du -sb /var/cache/apt/archives 2>/dev/null | cut -f1)\"\necho \"autoremove=$(LC_ALL=C apt-get -s autoremove 2>/dev/null | grep -c '^Remv ')\"\necho \"tmp_old=$(find /tmp /var/tmp -xdev -mindepth 1 -mtime +10 2>/dev/null | wc -l)\"\necho \"stacks=$(ls -1 /srv/stacks 2>/dev/null | tr '\n' ' ')\"\necho \"failed=$(LC_ALL=C systemctl list-units --type=service --state=failed --plain --no-legend --no-pager 2>/dev/null | wc -l)\"\nexit 0\n",
+  "TUNING_journal": "\ncase \"$(systemctl show verticelab-update -p SubState --value)\" in\n  running|start*) echo \"Há uma atualização em andamento. Espere terminar.\" >&2; exit 75;;\nesac\nexec journalctl --vacuum-time=14d",
+  "TUNING_apt-cache": "\ncase \"$(systemctl show verticelab-update -p SubState --value)\" in\n  running|start*) echo \"Há uma atualização em andamento. Espere terminar.\" >&2; exit 75;;\nesac\nexec apt-get -o DPkg::Lock::Timeout=300 clean",
+  "TUNING_autoremove": "\ncase \"$(systemctl show verticelab-update -p SubState --value)\" in\n  running|start*) echo \"Há uma atualização em andamento. Espere terminar.\" >&2; exit 75;;\nesac\nexec env DEBIAN_FRONTEND=noninteractive apt-get -y -o DPkg::Lock::Timeout=300 autoremove",
+  "ORPHAN_DELETE": "\ncase \"$1\" in ''|.|..|*/*) echo \"Nome de pasta inválido.\" >&2; exit 64;; esac\nexec rm -rf --one-file-system -- \"/srv/stacks/$1\"\n",
+  "DEVICE": "stat -c \"%d\t%n\" /srv/stacks \"$@\" 2>/dev/null; exit 0",
+  "MOVE": "\ncase \"$1\" in /srv/*|/var/*|/home/*|/mnt/*|/media/*|/opt/*) ;; *) echo \"Caminho fora da lista.\" >&2; exit 64;; esac\n[ -e \"$2\" ] && { echo \"Já existe $2 no destino.\" >&2; exit 64; }\nexec mv -- \"$1\" \"$2\"\n",
+  "UNION_LIST": "\nif command -v mergerfs >/dev/null 2>&1; then echo \"mergerfs=1\"; else echo \"mergerfs=0\"; fi\ngrep -F \"fsname=verticelab-union\" /etc/fstab 2>/dev/null || true\n",
+  "UNION_MOUNT": "\nset -e\ntarget=\"$1\"; shift\ncase \"$target\" in /srv/*|/mnt/*) ;; *) echo \"Destino fora de /srv e /mnt.\" >&2; exit 64;; esac\nif ! command -v mergerfs >/dev/null 2>&1; then\n  echo \"O mergerfs não está instalado no servidor. Instale pelo apt e tente de novo.\" >&2; exit 64\nfi\nif mountpoint -q \"$target\"; then echo \"O destino já está montado.\" >&2; exit 64; fi\nif grep -qF \" $target fuse.mergerfs \" /etc/fstab; then echo \"Já existe uma união neste destino.\" >&2; exit 64; fi\nsrc=$(IFS=:; echo \"$*\")\nmkdir -p \"$target\"\nmount -t fuse.mergerfs -o defaults,allow_other,category.create=mfs,moveonenospc=true,fsname=verticelab-union \"$src\" \"$target\"\nprintf '%s %s fuse.mergerfs defaults,allow_other,category.create=mfs,moveonenospc=true,fsname=verticelab-union 0 0\\n' \"$src\" \"$target\" >> /etc/fstab\necho \"União montada em $target.\"\n",
+  "UNION_UNMOUNT": "\nset -e\ntarget=\"$1\"\ncase \"$target\" in /srv/*|/mnt/*) ;; *) echo \"Destino fora de /srv e /mnt.\" >&2; exit 64;; esac\nif ! grep -qF \" $target fuse.mergerfs \" /etc/fstab || ! grep -qF \"fsname=verticelab-union\" /etc/fstab; then\n  echo \"Este destino não é uma união do VerticeLab.\" >&2; exit 64\nfi\nif mountpoint -q \"$target\"; then umount \"$target\"; fi\nsed -i \"\\|^[^#]* $target fuse.mergerfs .*fsname=verticelab-union|d\" /etc/fstab\necho \"União desmontada. Os arquivos de cada disco ficaram como estavam.\"\n"
+ },
+ "volumes": [
+  {
+   "mount": "/",
+   "source": "/dev/sda1",
+   "fs": "ext4",
+   "disks": [
+    "sda"
+   ],
+   "read_only": false
+  },
+  {
+   "mount": "/srv/disco1",
+   "source": "/dev/sdb1",
+   "fs": "ext4",
+   "disks": [
+    "sdb"
+   ],
+   "read_only": false
+  },
+  {
+   "mount": "/srv/disco2",
+   "source": "/dev/sdc1",
+   "fs": "xfs",
+   "disks": [
+    "sdc"
+   ],
+   "read_only": false
+  },
+  {
+   "mount": "/srv/disco3",
+   "source": "/dev/sdc2",
+   "fs": "ext4",
+   "disks": [
+    "sdc"
+   ],
+   "read_only": false
+  },
+  {
+   "mount": "/mnt/ntfs",
+   "source": "/dev/sdd1",
+   "fs": "ntfs3",
+   "disks": [
+    "sdd"
+   ],
+   "read_only": true
+  },
+  {
+   "mount": "/srv/sistema",
+   "source": "/dev/sda2",
+   "fs": "ext4",
+   "disks": [
+    "sda"
+   ],
+   "read_only": false
+  },
+  {
+   "mount": "/dados",
+   "source": "/dev/sde1",
+   "fs": "ext4",
+   "disks": [
+    "sde"
+   ],
+   "read_only": false
+  }
+ ],
+ "smart": [
+  {
+   "name": "sdb",
+   "state": "ok",
+   "healthy": true,
+   "reallocated": 3,
+   "pending": 0,
+   "uncorrectable": null,
+   "temp_c": 38
+  },
+  {
+   "name": "sdc",
+   "state": "ok",
+   "healthy": false,
+   "reallocated": 0,
+   "pending": 0,
+   "uncorrectable": 0,
+   "temp_c": 41
+  },
+  {
+   "name": "sdd",
+   "state": "standby",
+   "healthy": null
+  }
+ ],
+ "usos": {
+  "/srv/disco1": [
+   1000000000000,
+   250000000000
+  ],
+  "/srv/disco2": [
+   2000000000000,
+   1500000000000
+  ]
+ },
+ "linha_auditoria": "{\"at\": \"2027-01-01T16:03:23Z\", \"actor\": \"ação \\\"com\\\" aspas\", \"action\": \"linha\\nnova ☃\", \"status\": \"aceito\"}",
+ "casos": [
+  {
+   "nome": "nome ok",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Nome do servidor alterado para casa-nova."
+    },
+    "chamadas": [
+     {
+      "script": "HOSTNAME",
+      "args": [
+       "casa-nova"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "nome do servidor: casa-nova",
+      "pedido"
+     ],
+     [
+      "admin",
+      "nome do servidor: casa-nova",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "hostname": "  Casa-Nova "
+   }
+  },
+  {
+   "nome": "nome inválido",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Use de 1 a 63 letras minúsculas, números ou traço, sem começar nem terminar com traço."
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "hostname": "-ruim"
+   }
+  },
+  {
+   "nome": "nome longo",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Use de 1 a 63 letras minúsculas, números ou traço, sem começar nem terminar com traço."
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "hostname": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "nome": "nome sem campo",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "missing",
+       "loc": [
+        "body",
+        "hostname"
+       ],
+       "msg": "Field required",
+       "input": {}
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {}
+  },
+  {
+   "nome": "nome sem corpo",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "missing",
+       "loc": [
+        "body"
+       ],
+       "msg": "Field required",
+       "input": null
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   }
+  },
+  {
+   "nome": "nome número",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "string_type",
+       "loc": [
+        "body",
+        "hostname"
+       ],
+       "msg": "Input should be a valid string",
+       "input": 5
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "hostname": 5
+   }
+  },
+  {
+   "nome": "nome host falhou",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [
+    {
+     "code": 1,
+     "stdout": "",
+     "stderr": "aviso\nhostnamectl: falhou\n"
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 502,
+    "corpo": {
+     "detail": "hostnamectl: falhou"
+    },
+    "chamadas": [
+     {
+      "script": "HOSTNAME",
+      "args": [
+       "casa"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "nome do servidor: casa",
+      "pedido"
+     ],
+     [
+      "admin",
+      "nome do servidor: casa",
+      "falhou: hostnamectl: falhou"
+     ]
+    ]
+   },
+   "corpo": {
+    "hostname": "casa"
+   }
+  },
+  {
+   "nome": "nome host sem stderr",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [
+    {
+     "code": 3,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 502,
+    "corpo": {
+     "detail": "O comando terminou com código 3."
+    },
+    "chamadas": [
+     {
+      "script": "HOSTNAME",
+      "args": [
+       "casa"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "nome do servidor: casa",
+      "pedido"
+     ],
+     [
+      "admin",
+      "nome do servidor: casa",
+      "falhou: O comando terminou com código 3."
+     ]
+    ]
+   },
+   "corpo": {
+    "hostname": "casa"
+   }
+  },
+  {
+   "nome": "nome host prazo",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [
+    "timeout"
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 502,
+    "corpo": {
+     "detail": "O servidor não respondeu a tempo."
+    },
+    "chamadas": [
+     {
+      "script": "HOSTNAME",
+      "args": [
+       "casa"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "nome do servidor: casa",
+      "pedido"
+     ],
+     [
+      "admin",
+      "nome do servidor: casa",
+      "falhou: O servidor não respondeu a tempo."
+     ]
+    ]
+   },
+   "corpo": {
+    "hostname": "casa"
+   }
+  },
+  {
+   "nome": "nome sem docker",
+   "metodo": "PUT",
+   "caminho": "/api/host/hostname",
+   "host": [
+    "docker"
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 502,
+    "corpo": {
+     "detail": "Não foi possível acessar o servidor pelo Docker. Veja os logs do verticelab-ui."
+    },
+    "chamadas": [
+     {
+      "script": "HOSTNAME",
+      "args": [
+       "casa"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "nome do servidor: casa",
+      "pedido"
+     ],
+     [
+      "admin",
+      "nome do servidor: casa",
+      "falhou: Não foi possível acessar o servidor pelo Docker. Veja os logs do verticelab-ui."
+     ]
+    ]
+   },
+   "corpo": {
+    "hostname": "casa"
+   }
+  },
+  {
+   "nome": "fuso ok",
+   "metodo": "PUT",
+   "caminho": "/api/host/timezone",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Fuso horário alterado para America/Sao_Paulo."
+    },
+    "chamadas": [
+     {
+      "script": "TIMEZONE",
+      "args": [
+       "America/Sao_Paulo"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "fuso horário: America/Sao_Paulo",
+      "pedido"
+     ],
+     [
+      "admin",
+      "fuso horário: America/Sao_Paulo",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "timezone": " America/Sao_Paulo "
+   }
+  },
+  {
+   "nome": "fuso inválido",
+   "metodo": "PUT",
+   "caminho": "/api/host/timezone",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Fuso horário inválido. Exemplo: America/Sao_Paulo."
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "timezone": "../etc/passwd"
+   }
+  },
+  {
+   "nome": "fuso não existe",
+   "metodo": "PUT",
+   "caminho": "/api/host/timezone",
+   "host": [
+    {
+     "code": 64,
+     "stdout": "",
+     "stderr": "Este fuso não existe no servidor. Exemplo: America/Sao_Paulo.\n"
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Este fuso não existe no servidor. Exemplo: America/Sao_Paulo."
+    },
+    "chamadas": [
+     {
+      "script": "TIMEZONE",
+      "args": [
+       "Marte/Base"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "fuso horário: Marte/Base",
+      "pedido"
+     ],
+     [
+      "admin",
+      "fuso horário: Marte/Base",
+      "falhou: Este fuso não existe no servidor. Exemplo: America/Sao_Paulo."
+     ]
+    ]
+   },
+   "corpo": {
+    "timezone": "Marte/Base"
+   }
+  },
+  {
+   "nome": "buscar atualizações",
+   "metodo": "POST",
+   "caminho": "/api/host/updates/check",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Lista de atualizações renovada."
+    },
+    "chamadas": [
+     {
+      "script": "CHECK",
+      "args": [],
+      "timeout": 180
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "buscar atualizações",
+      "pedido"
+     ],
+     [
+      "admin",
+      "buscar atualizações",
+      "aceito"
+     ]
+    ]
+   }
+  },
+  {
+   "nome": "instalar sem senha",
+   "metodo": "POST",
+   "caminho": "/api/host/updates/install",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "missing",
+       "loc": [
+        "body",
+        "password"
+       ],
+       "msg": "Field required",
+       "input": {}
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {}
+  },
+  {
+   "nome": "instalar senha errada",
+   "metodo": "POST",
+   "caminho": "/api/host/updates/install",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 403,
+    "corpo": {
+     "detail": "Senha incorreta."
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "errada"
+   }
+  },
+  {
+   "nome": "instalar ok",
+   "metodo": "POST",
+   "caminho": "/api/host/updates/install",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Atualização iniciada."
+    },
+    "chamadas": [
+     {
+      "script": "UNIT",
+      "args": [
+       "apt-get -o DPkg::Lock::Timeout=300 update && touch /var/lib/apt/lists && exec apt-get -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade --with-new-pkgs"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "instalar atualizações",
+      "pedido"
+     ],
+     [
+      "admin",
+      "instalar atualizações",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste"
+   }
+  },
+  {
+   "nome": "instalar ocupado",
+   "metodo": "POST",
+   "caminho": "/api/host/updates/install",
+   "host": [
+    {
+     "code": 75,
+     "stdout": "",
+     "stderr": "Já existe uma atualização em andamento.\n"
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 409,
+    "corpo": {
+     "detail": "Já existe uma atualização em andamento."
+    },
+    "chamadas": [
+     {
+      "script": "UNIT",
+      "args": [
+       "apt-get -o DPkg::Lock::Timeout=300 update && touch /var/lib/apt/lists && exec apt-get -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade --with-new-pkgs"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "instalar atualizações",
+      "pedido"
+     ],
+     [
+      "admin",
+      "instalar atualizações",
+      "falhou: Já existe uma atualização em andamento."
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste"
+   }
+  },
+  {
+   "nome": "auto ligar",
+   "metodo": "PUT",
+   "caminho": "/api/host/updates/automatic",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Ligando as atualizações automáticas."
+    },
+    "chamadas": [
+     {
+      "script": "UNIT",
+      "args": [
+       "\nset -e\nif ! command -v unattended-upgrade >/dev/null; then\n  apt-get -o DPkg::Lock::Timeout=300 update && touch /var/lib/apt/lists\n  apt-get -y -o DPkg::Lock::Timeout=300 install unattended-upgrades\nfi\nprintf 'APT::Periodic::Enable \"1\";\\nAPT::Periodic::Update-Package-Lists \"1\";\\nAPT::Periodic::Unattended-Upgrade \"1\";\\n' > /etc/apt/apt.conf.d/zz-verticelab-auto-upgrades\nsystemctl enable --now apt-daily.timer apt-daily-upgrade.timer\necho \"Atualizações automáticas ligadas.\"\n"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "ligar atualizações automáticas",
+      "pedido"
+     ],
+     [
+      "admin",
+      "ligar atualizações automáticas",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "enabled": true
+   }
+  },
+  {
+   "nome": "auto desligar texto",
+   "metodo": "PUT",
+   "caminho": "/api/host/updates/automatic",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Atualizações automáticas desligadas."
+    },
+    "chamadas": [
+     {
+      "script": "AUTO_OFF",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "desligar atualizações automáticas",
+      "pedido"
+     ],
+     [
+      "admin",
+      "desligar atualizações automáticas",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "enabled": "off"
+   }
+  },
+  {
+   "nome": "auto sem enabled",
+   "metodo": "PUT",
+   "caminho": "/api/host/updates/automatic",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "missing",
+       "loc": [
+        "body",
+        "enabled"
+       ],
+       "msg": "Field required",
+       "input": {
+        "password": "senha-certa-de-teste"
+       }
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste"
+   }
+  },
+  {
+   "nome": "auto enabled ruim",
+   "metodo": "PUT",
+   "caminho": "/api/host/updates/automatic",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "bool_parsing",
+       "loc": [
+        "body",
+        "enabled"
+       ],
+       "msg": "Input should be a valid boolean, unable to interpret input",
+       "input": "talvez"
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "enabled": "talvez"
+   }
+  },
+  {
+   "nome": "energia reiniciar",
+   "metodo": "POST",
+   "caminho": "/api/host/power",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "O servidor vai reiniciar em alguns segundos."
+    },
+    "chamadas": [
+     {
+      "script": "POWER",
+      "args": [
+       "reboot"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "reiniciar o servidor",
+      "pedido"
+     ],
+     [
+      "admin",
+      "reiniciar o servidor",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "action": "restart"
+   }
+  },
+  {
+   "nome": "energia desligar",
+   "metodo": "POST",
+   "caminho": "/api/host/power",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "O servidor vai desligar em alguns segundos."
+    },
+    "chamadas": [
+     {
+      "script": "POWER",
+      "args": [
+       "poweroff"
+      ],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "desligar o servidor",
+      "pedido"
+     ],
+     [
+      "admin",
+      "desligar o servidor",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "action": "shutdown"
+   }
+  },
+  {
+   "nome": "energia inválida",
+   "metodo": "POST",
+   "caminho": "/api/host/power",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Ação inválida."
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "action": "dançar"
+   }
+  },
+  {
+   "nome": "energia senha errada",
+   "metodo": "POST",
+   "caminho": "/api/host/power",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 403,
+    "corpo": {
+     "detail": "Senha incorreta."
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "x",
+    "action": "dançar"
+   }
+  },
+  {
+   "nome": "reiniciar serviço ok",
+   "metodo": "POST",
+   "caminho": "/api/host/services/restart",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "cron.service loaded active running Regular background program processing daemon\ndocker.service loaded active running Docker Application Container Engine\nfalho.service loaded failed failed Serviço que caiu\napt-daily.timer loaded failed failed Daily apt download activities\n",
+     "stderr": ""
+    },
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "cron.service reiniciado."
+    },
+    "chamadas": [
+     {
+      "script": "SERVICES",
+      "args": [],
+      "timeout": 30
+     },
+     {
+      "script": "RESTART",
+      "args": [
+       "cron.service"
+      ],
+      "timeout": 120
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "reiniciar o serviço cron.service",
+      "pedido"
+     ],
+     [
+      "admin",
+      "reiniciar o serviço cron.service",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "service": "cron.service"
+   }
+  },
+  {
+   "nome": "reiniciar serviço protegido",
+   "metodo": "POST",
+   "caminho": "/api/host/services/restart",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "cron.service loaded active running Regular background program processing daemon\ndocker.service loaded active running Docker Application Container Engine\nfalho.service loaded failed failed Serviço que caiu\napt-daily.timer loaded failed failed Daily apt download activities\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Este serviço não pode ser reiniciado pelo painel."
+    },
+    "chamadas": [
+     {
+      "script": "SERVICES",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "service": "docker.service"
+   }
+  },
+  {
+   "nome": "reiniciar timer",
+   "metodo": "POST",
+   "caminho": "/api/host/services/restart",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "cron.service loaded active running Regular background program processing daemon\ndocker.service loaded active running Docker Application Container Engine\nfalho.service loaded failed failed Serviço que caiu\napt-daily.timer loaded failed failed Daily apt download activities\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Este serviço não pode ser reiniciado pelo painel."
+    },
+    "chamadas": [
+     {
+      "script": "SERVICES",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "service": "apt-daily.timer"
+   }
+  },
+  {
+   "nome": "reiniciar lista falhou",
+   "metodo": "POST",
+   "caminho": "/api/host/services/restart",
+   "host": [
+    {
+     "code": 1,
+     "stdout": "",
+     "stderr": "sem systemd"
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 502,
+    "corpo": {
+     "detail": "sem systemd"
+    },
+    "chamadas": [
+     {
+      "script": "SERVICES",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "service": "cron.service"
+   }
+  },
+  {
+   "nome": "docker limpar sem nome",
+   "metodo": "POST",
+   "caminho": "/api/host/docker/clean",
+   "host": [],
+   "docker": {
+    "imagens": 1500000,
+    "build": 250000000
+   },
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Limpeza concluída: 252 MB liberados."
+    },
+    "chamadas": [],
+    "podas": [
+     {
+      "tipo": "imagens",
+      "dangling": true
+     },
+     {
+      "tipo": "build",
+      "all": true
+     }
+    ],
+    "auditoria": [
+     [
+      "admin",
+      "limpar cache e imagens sem nome do Docker",
+      "pedido"
+     ],
+     [
+      "admin",
+      "limpar cache e imagens sem nome do Docker",
+      "aceito: 252 MB liberados"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste"
+   }
+  },
+  {
+   "nome": "docker limpar sem uso",
+   "metodo": "POST",
+   "caminho": "/api/host/docker/clean",
+   "host": [],
+   "docker": {
+    "imagens": 999,
+    "build": 0
+   },
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Limpeza concluída: 999 B liberados."
+    },
+    "chamadas": [],
+    "podas": [
+     {
+      "tipo": "imagens",
+      "dangling": false
+     },
+     {
+      "tipo": "build",
+      "all": true
+     }
+    ],
+    "auditoria": [
+     [
+      "admin",
+      "limpar cache e imagens sem uso do Docker",
+      "pedido"
+     ],
+     [
+      "admin",
+      "limpar cache e imagens sem uso do Docker",
+      "aceito: 999 B liberados"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "unused_images": true
+   }
+  },
+  {
+   "nome": "docker limpar falhou",
+   "metodo": "POST",
+   "caminho": "/api/host/docker/clean",
+   "host": [],
+   "docker": {
+    "erro_poda": true
+   },
+   "esperado": {
+    "status": 502,
+    "corpo": {
+     "detail": "A limpeza do Docker falhou ou ficou pela metade. Veja os logs do verticelab-ui."
+    },
+    "chamadas": [],
+    "podas": [
+     {
+      "tipo": "imagens",
+      "dangling": true
+     }
+    ],
+    "auditoria": [
+     [
+      "admin",
+      "limpar cache e imagens sem nome do Docker",
+      "pedido"
+     ],
+     [
+      "admin",
+      "limpar cache e imagens sem nome do Docker",
+      "falhou: A limpeza do Docker falhou ou ficou pela metade. Veja os logs do verticelab-ui."
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste"
+   }
+  },
+  {
+   "nome": "limpeza journal",
+   "metodo": "POST",
+   "caminho": "/api/host/cleanup/run",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "freed=123456789\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Limpeza concluída: 123 MB liberados."
+    },
+    "chamadas": [
+     {
+      "script": "RUN_journal",
+      "args": [],
+      "timeout": 300
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "limpeza: logs antigos do sistema",
+      "pedido"
+     ],
+     [
+      "admin",
+      "limpeza: logs antigos do sistema",
+      "aceito: 123 MB liberados"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "item": "journal"
+   }
+  },
+  {
+   "nome": "limpeza apt negativo",
+   "metodo": "POST",
+   "caminho": "/api/host/cleanup/run",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "freed=-5\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Limpeza concluída: 0 B liberados."
+    },
+    "chamadas": [
+     {
+      "script": "RUN_apt",
+      "args": [],
+      "timeout": 300
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "limpeza: cache de pacotes do apt",
+      "pedido"
+     ],
+     [
+      "admin",
+      "limpeza: cache de pacotes do apt",
+      "aceito: 0 B liberados"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "item": "apt"
+   }
+  },
+  {
+   "nome": "limpeza tmp sem saída",
+   "metodo": "POST",
+   "caminho": "/api/host/cleanup/run",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Limpeza concluída: 0 B liberados."
+    },
+    "chamadas": [
+     {
+      "script": "RUN_tmp",
+      "args": [],
+      "timeout": 300
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "limpeza: arquivos temporários antigos",
+      "pedido"
+     ],
+     [
+      "admin",
+      "limpeza: arquivos temporários antigos",
+      "aceito: 0 B liberados"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "item": "tmp"
+   }
+  },
+  {
+   "nome": "limpeza docker",
+   "metodo": "POST",
+   "caminho": "/api/host/cleanup/run",
+   "host": [],
+   "docker": {
+    "imagens": 0,
+    "build": 42
+   },
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Limpeza concluída: 42 B liberados."
+    },
+    "chamadas": [],
+    "podas": [
+     {
+      "tipo": "imagens",
+      "dangling": true
+     },
+     {
+      "tipo": "build",
+      "all": true
+     }
+    ],
+    "auditoria": [
+     [
+      "admin",
+      "limpar cache e imagens sem nome do Docker",
+      "pedido"
+     ],
+     [
+      "admin",
+      "limpar cache e imagens sem nome do Docker",
+      "aceito: 42 B liberados"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "item": "docker"
+   }
+  },
+  {
+   "nome": "limpeza desconhecida",
+   "metodo": "POST",
+   "caminho": "/api/host/cleanup/run",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Limpeza desconhecida."
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "item": "tudo"
+   }
+  },
+  {
+   "nome": "limpeza apt ocupada",
+   "metodo": "POST",
+   "caminho": "/api/host/cleanup/run",
+   "host": [
+    {
+     "code": 75,
+     "stdout": "",
+     "stderr": "Há uma atualização em andamento. Espere terminar.\n"
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 409,
+    "corpo": {
+     "detail": "Há uma atualização em andamento. Espere terminar."
+    },
+    "chamadas": [
+     {
+      "script": "RUN_apt",
+      "args": [],
+      "timeout": 300
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "limpeza: cache de pacotes do apt",
+      "pedido"
+     ],
+     [
+      "admin",
+      "limpeza: cache de pacotes do apt",
+      "falhou: Há uma atualização em andamento. Espere terminar."
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "item": "apt"
+   }
+  },
+  {
+   "nome": "ajuste journal",
+   "metodo": "POST",
+   "caminho": "/api/host/tuning/apply",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Ajuste aplicado. Confira o registro do servidor."
+    },
+    "chamadas": [
+     {
+      "script": "TUNING_journal",
+      "args": [],
+      "timeout": 120
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "ajuste do host: limpar logs do sistema com mais de 14 dias",
+      "pedido"
+     ],
+     [
+      "admin",
+      "ajuste do host: limpar logs do sistema com mais de 14 dias",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "id": "journal"
+   }
+  },
+  {
+   "nome": "ajuste autoremove",
+   "metodo": "POST",
+   "caminho": "/api/host/tuning/apply",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Ajuste aplicado. Confira o registro do servidor."
+    },
+    "chamadas": [
+     {
+      "script": "TUNING_autoremove",
+      "args": [],
+      "timeout": 900
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "ajuste do host: remover pacotes órfãos",
+      "pedido"
+     ],
+     [
+      "admin",
+      "ajuste do host: remover pacotes órfãos",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "id": "autoremove"
+   }
+  },
+  {
+   "nome": "ajuste desconhecido",
+   "metodo": "POST",
+   "caminho": "/api/host/tuning/apply",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Esta sugestão não pode ser aplicada pelo painel."
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "id": "tmp"
+   }
+  },
+  {
+   "nome": "órfã apagar",
+   "metodo": "POST",
+   "caminho": "/api/host/orphans/delete",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "journal=10\napt_cache=20\nautoremove=0\ntmp_old=0\nstacks=velho nextcloud komodo\nfailed=0\n",
+     "stderr": ""
+    },
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {
+    "containers": [
+     {
+      "Names": [
+       "/nextcloud"
+      ],
+      "Labels": {
+       "com.docker.compose.project": "nextcloud"
+      },
+      "State": "running",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/nextcloud"
+       }
+      ]
+     },
+     {
+      "Names": [
+       "/jellyfin"
+      ],
+      "Labels": {},
+      "State": "exited",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/jellyfin/config"
+       }
+      ]
+     }
+    ]
+   },
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Pasta velho apagada."
+    },
+    "chamadas": [
+     {
+      "script": "TUNING",
+      "args": [],
+      "timeout": 120
+     },
+     {
+      "script": "ORPHAN_DELETE",
+      "args": [
+       "velho"
+      ],
+      "timeout": 600
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "apagar pasta órfã velho de /srv/stacks",
+      "pedido"
+     ],
+     [
+      "admin",
+      "apagar pasta órfã velho de /srv/stacks",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "name": "velho"
+   }
+  },
+  {
+   "nome": "órfã em uso",
+   "metodo": "POST",
+   "caminho": "/api/host/orphans/delete",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "journal=10\napt_cache=20\nautoremove=0\ntmp_old=0\nstacks=velho nextcloud komodo\nfailed=0\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {
+    "containers": [
+     {
+      "Names": [
+       "/nextcloud"
+      ],
+      "Labels": {
+       "com.docker.compose.project": "nextcloud"
+      },
+      "State": "running",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/nextcloud"
+       }
+      ]
+     },
+     {
+      "Names": [
+       "/jellyfin"
+      ],
+      "Labels": {},
+      "State": "exited",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/jellyfin/config"
+       }
+      ]
+     }
+    ]
+   },
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Esta pasta não está na lista de órfãs. Atualize as sugestões e tente de novo."
+    },
+    "chamadas": [
+     {
+      "script": "TUNING",
+      "args": [],
+      "timeout": 120
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "name": "nextcloud"
+   }
+  },
+  {
+   "nome": "órfã reservada",
+   "metodo": "POST",
+   "caminho": "/api/host/orphans/delete",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "journal=10\napt_cache=20\nautoremove=0\ntmp_old=0\nstacks=velho nextcloud komodo\nfailed=0\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {
+    "containers": [
+     {
+      "Names": [
+       "/nextcloud"
+      ],
+      "Labels": {
+       "com.docker.compose.project": "nextcloud"
+      },
+      "State": "running",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/nextcloud"
+       }
+      ]
+     },
+     {
+      "Names": [
+       "/jellyfin"
+      ],
+      "Labels": {},
+      "State": "exited",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/jellyfin/config"
+       }
+      ]
+     }
+    ]
+   },
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Esta pasta não está na lista de órfãs. Atualize as sugestões e tente de novo."
+    },
+    "chamadas": [
+     {
+      "script": "TUNING",
+      "args": [],
+      "timeout": 120
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "name": "komodo"
+   }
+  },
+  {
+   "nome": "órfã sem docker",
+   "metodo": "POST",
+   "caminho": "/api/host/orphans/delete",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "journal=10\napt_cache=20\nautoremove=0\ntmp_old=0\nstacks=velho nextcloud komodo\nfailed=0\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {
+    "erro": true
+   },
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Esta pasta não está na lista de órfãs. Atualize as sugestões e tente de novo."
+    },
+    "chamadas": [
+     {
+      "script": "TUNING",
+      "args": [],
+      "timeout": 120
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "name": "velho"
+   }
+  },
+  {
+   "nome": "unificar ok",
+   "metodo": "POST",
+   "caminho": "/api/host/unify/apply",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "2049\t/srv/stacks\n2050\t/mnt/velho/jellyfin/config\n2050\t/mnt/velho/nextcloud\n",
+     "stderr": ""
+    },
+    {
+     "code": 0,
+     "stdout": "",
+     "stderr": ""
+    }
+   ],
+   "docker": {
+    "containers": [
+     {
+      "Names": [
+       "/nextcloud"
+      ],
+      "Labels": {
+       "com.docker.compose.project": "nextcloud"
+      },
+      "State": "running",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/nextcloud"
+       }
+      ]
+     },
+     {
+      "Names": [
+       "/jellyfin"
+      ],
+      "Labels": {},
+      "State": "exited",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/jellyfin/config"
+       }
+      ]
+     }
+    ]
+   },
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "Pasta /mnt/velho/jellyfin/config movida para /srv/stacks."
+    },
+    "chamadas": [
+     {
+      "script": "DEVICE",
+      "args": [
+       "/mnt/velho/jellyfin/config",
+       "/mnt/velho/nextcloud"
+      ],
+      "timeout": 120
+     },
+     {
+      "script": "MOVE",
+      "args": [
+       "/mnt/velho/jellyfin/config",
+       "/srv/stacks/config"
+      ],
+      "timeout": 3600
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "mover /mnt/velho/jellyfin/config para /srv/stacks/config",
+      "pedido"
+     ],
+     [
+      "admin",
+      "mover /mnt/velho/jellyfin/config para /srv/stacks/config",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "path": "/mnt/velho/jellyfin/config"
+   }
+  },
+  {
+   "nome": "unificar ocupada",
+   "metodo": "POST",
+   "caminho": "/api/host/unify/apply",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "2049\t/srv/stacks\n2050\t/mnt/velho/jellyfin/config\n2050\t/mnt/velho/nextcloud\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {
+    "containers": [
+     {
+      "Names": [
+       "/nextcloud"
+      ],
+      "Labels": {
+       "com.docker.compose.project": "nextcloud"
+      },
+      "State": "running",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/nextcloud"
+       }
+      ]
+     },
+     {
+      "Names": [
+       "/jellyfin"
+      ],
+      "Labels": {},
+      "State": "exited",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/jellyfin/config"
+       }
+      ]
+     }
+    ]
+   },
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Um container está rodando com esta pasta. Pare o app antes de mover."
+    },
+    "chamadas": [
+     {
+      "script": "DEVICE",
+      "args": [
+       "/mnt/velho/jellyfin/config",
+       "/mnt/velho/nextcloud"
+      ],
+      "timeout": 120
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "path": "/mnt/velho/nextcloud"
+   }
+  },
+  {
+   "nome": "unificar fora",
+   "metodo": "POST",
+   "caminho": "/api/host/unify/apply",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "2049\t/srv/stacks\n2050\t/mnt/velho/jellyfin/config\n2050\t/mnt/velho/nextcloud\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {
+    "containers": [
+     {
+      "Names": [
+       "/nextcloud"
+      ],
+      "Labels": {
+       "com.docker.compose.project": "nextcloud"
+      },
+      "State": "running",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/nextcloud"
+       }
+      ]
+     },
+     {
+      "Names": [
+       "/jellyfin"
+      ],
+      "Labels": {},
+      "State": "exited",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/jellyfin/config"
+       }
+      ]
+     }
+    ]
+   },
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Esta pasta não está na pré-visualização. Atualize e tente de novo."
+    },
+    "chamadas": [
+     {
+      "script": "DEVICE",
+      "args": [
+       "/mnt/velho/jellyfin/config",
+       "/mnt/velho/nextcloud"
+      ],
+      "timeout": 120
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "path": "/srv/outra"
+   }
+  },
+  {
+   "nome": "unificar sem stacks",
+   "metodo": "POST",
+   "caminho": "/api/host/unify/apply",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "2050\t/mnt/velho/nextcloud\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {
+    "containers": [
+     {
+      "Names": [
+       "/nextcloud"
+      ],
+      "Labels": {
+       "com.docker.compose.project": "nextcloud"
+      },
+      "State": "running",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/nextcloud"
+       }
+      ]
+     },
+     {
+      "Names": [
+       "/jellyfin"
+      ],
+      "Labels": {},
+      "State": "exited",
+      "Mounts": [
+       {
+        "Type": "bind",
+        "Source": "/mnt/velho/jellyfin/config"
+       }
+      ]
+     }
+    ]
+   },
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Esta pasta não está na pré-visualização. Atualize e tente de novo."
+    },
+    "chamadas": [
+     {
+      "script": "DEVICE",
+      "args": [
+       "/mnt/velho/jellyfin/config",
+       "/mnt/velho/nextcloud"
+      ],
+      "timeout": 120
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "path": "/mnt/velho/nextcloud"
+   }
+  },
+  {
+   "nome": "unificar sem docker",
+   "metodo": "POST",
+   "caminho": "/api/host/unify/apply",
+   "host": [],
+   "docker": {
+    "erro": true
+   },
+   "esperado": {
+    "status": 500,
+    "corpo": "Internal Server Error",
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "path": "/mnt/velho/nextcloud"
+   }
+  },
+  {
+   "nome": "união plano bom",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "mergerfs=1\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "target": "/srv/tudo",
+     "branches": [
+      {
+       "mount": "/srv/disco1",
+       "fs": "ext4",
+       "disks": [
+        "sdb"
+       ],
+       "total_gb": 1000.0,
+       "used_gb": 250.0,
+       "percent": 25.0,
+       "smart": [
+        {
+         "name": "sdb",
+         "state": "ok",
+         "healthy": true,
+         "reallocated": 3,
+         "pending": 0,
+         "uncorrectable": null,
+         "temp_c": 38
+        }
+       ]
+      },
+      {
+       "mount": "/srv/disco2",
+       "fs": "xfs",
+       "disks": [
+        "sdc"
+       ],
+       "total_gb": 2000.0,
+       "used_gb": 1500.0,
+       "percent": 75.0,
+       "smart": [
+        {
+         "name": "sdc",
+         "state": "ok",
+         "healthy": false,
+         "reallocated": 0,
+         "pending": 0,
+         "uncorrectable": 0,
+         "temp_c": 41
+        }
+       ]
+      }
+     ],
+     "warnings": [
+      "Nada é formatado nem apagado. Os arquivos continuam em cada disco.",
+      "sdb (/srv/disco1) tem sinais de falha: reallocated 3. Um disco que falha leva os arquivos dele junto.",
+      "sdc (/srv/disco2) tem sinais de falha: SMART reprovado. Um disco que falha leva os arquivos dele junto.",
+      "Sem redundância: se um disco falhar, só os arquivos que estavam nele se perdem. Tenha backup no Kopia antes.",
+      "Arquivos novos vão para o volume com mais espaço livre."
+     ],
+     "errors": [],
+     "can_apply": true,
+     "token": "d5a9a2e83af1a364",
+     "command": "mount -t fuse.mergerfs -o defaults,allow_other,category.create=mfs,moveonenospc=true,fsname=verticelab-union '/srv/disco1:/srv/disco2' /srv/tudo"
+    },
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "branches": [
+     "/srv/disco1",
+     "/srv/disco2"
+    ],
+    "target": "/srv/tudo"
+   }
+  },
+  {
+   "nome": "união plano erros",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "mergerfs=1\n/srv/a:/srv/b /srv/uniao fuse.mergerfs defaults,fsname=verticelab-union 0 0\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "target": "/srv/disco2/sub",
+     "branches": [
+      {
+       "mount": "/srv/disco2",
+       "fs": "xfs",
+       "disks": [
+        "sdc"
+       ],
+       "total_gb": 2000.0,
+       "used_gb": 1500.0,
+       "percent": 75.0,
+       "smart": [
+        {
+         "name": "sdc",
+         "state": "ok",
+         "healthy": false,
+         "reallocated": 0,
+         "pending": 0,
+         "uncorrectable": 0,
+         "temp_c": 41
+        }
+       ]
+      },
+      {
+       "mount": "/srv/disco3",
+       "fs": "ext4",
+       "disks": [
+        "sdc"
+       ],
+       "total_gb": null,
+       "used_gb": null,
+       "percent": null,
+       "smart": [
+        {
+         "name": "sdc",
+         "state": "ok",
+         "healthy": false,
+         "reallocated": 0,
+         "pending": 0,
+         "uncorrectable": 0,
+         "temp_c": 41
+        }
+       ]
+      },
+      {
+       "mount": "/mnt/ntfs",
+       "fs": "ntfs3",
+       "disks": [
+        "sdd"
+       ],
+       "total_gb": null,
+       "used_gb": null,
+       "percent": null,
+       "smart": [
+        {
+         "name": "sdd",
+         "state": "standby",
+         "healthy": null,
+         "reallocated": null,
+         "pending": null,
+         "uncorrectable": null,
+         "temp_c": null
+        }
+       ]
+      },
+      {
+       "mount": "/srv/sistema",
+       "fs": "ext4",
+       "disks": [
+        "sda"
+       ],
+       "total_gb": null,
+       "used_gb": null,
+       "percent": null,
+       "smart": []
+      },
+      {
+       "mount": "/dados",
+       "fs": "ext4",
+       "disks": [
+        "sde"
+       ],
+       "total_gb": null,
+       "used_gb": null,
+       "percent": null,
+       "smart": []
+      }
+     ],
+     "warnings": [
+      "sdc (/srv/disco2) tem sinais de falha: SMART reprovado. Um disco que falha leva os arquivos dele junto.",
+      "sdc (/srv/disco3) tem sinais de falha: SMART reprovado. Um disco que falha leva os arquivos dele junto."
+     ],
+     "errors": [
+      "/srv/disco2 e o destino se sobrepõem.",
+      "/srv/disco3 e /srv/disco2 estão no mesmo disco (sdc).",
+      "/mnt/ntfs usa ntfs3, que o utilitário não une.",
+      "/mnt/ntfs está somente leitura.",
+      "/srv/sistema está no disco do sistema. Esse disco nunca entra numa união.",
+      "/dados precisa estar em /srv ou /mnt.",
+      "/srv/nada não é um volume montado no servidor.",
+      "/srv/a não é um volume montado no servidor."
+     ],
+     "can_apply": false,
+     "token": "69e76969f59a0a7e",
+     "command": "mount -t fuse.mergerfs -o defaults,allow_other,category.create=mfs,moveonenospc=true,fsname=verticelab-union '/srv/disco2:/srv/disco3:/mnt/ntfs:/srv/sistema:/dados:/srv/nada:/srv/a' /srv/disco2/sub"
+    },
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "branches": [
+     "/srv/disco2",
+     "/srv/disco3",
+     "/mnt/ntfs",
+     "/srv/sistema",
+     "/dados",
+     "/srv/nada",
+     "/srv/a"
+    ],
+    "target": "/srv/disco2/sub"
+   }
+  },
+  {
+   "nome": "união plano um volume",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "mergerfs=0\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "target": "/srv/disco1",
+     "branches": [
+      {
+       "mount": "/srv/disco1",
+       "fs": "ext4",
+       "disks": [
+        "sdb"
+       ],
+       "total_gb": 1000.0,
+       "used_gb": 250.0,
+       "percent": 25.0,
+       "smart": [
+        {
+         "name": "sdb",
+         "state": "ok",
+         "healthy": true,
+         "reallocated": 3,
+         "pending": 0,
+         "uncorrectable": null,
+         "temp_c": 38
+        }
+       ]
+      }
+     ],
+     "warnings": [
+      "sdb (/srv/disco1) tem sinais de falha: reallocated 3. Um disco que falha leva os arquivos dele junto."
+     ],
+     "errors": [
+      "Escolha pelo menos dois volumes para unir.",
+      "/srv/disco1 e o destino se sobrepõem.",
+      "O destino já é um ponto de montagem.",
+      "O destino não pode ser um dos volumes."
+     ],
+     "can_apply": false,
+     "token": "536f1125d67285b0",
+     "command": "mount -t fuse.mergerfs -o defaults,allow_other,category.create=mfs,moveonenospc=true,fsname=verticelab-union '/srv/disco1' /srv/disco1"
+    },
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "branches": [
+     "/srv/disco1"
+    ],
+    "target": "/srv/disco1"
+   }
+  },
+  {
+   "nome": "união plano destino ruim",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Destino inválido. Use um caminho como /srv/dados, só com letras, números, ponto, traço e barra."
+    },
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "branches": [],
+    "target": "/srv/../etc"
+   }
+  },
+  {
+   "nome": "união plano destino fora",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Destino inválido. Use um caminho como /srv/dados, só com letras, números, ponto, traço e barra."
+    },
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "branches": [],
+    "target": "/etc/x"
+   }
+  },
+  {
+   "nome": "união plano sem lista",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "missing",
+       "loc": [
+        "body",
+        "branches"
+       ],
+       "msg": "Field required",
+       "input": {
+        "target": "/srv/x"
+       }
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "target": "/srv/x"
+   }
+  },
+  {
+   "nome": "união plano lista ruim",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "list_type",
+       "loc": [
+        "body",
+        "branches"
+       ],
+       "msg": "Input should be a valid list",
+       "input": "/srv/a"
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "branches": "/srv/a",
+    "target": "/srv/x"
+   }
+  },
+  {
+   "nome": "união plano item ruim",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "string_type",
+       "loc": [
+        "body",
+        "branches",
+        1
+       ],
+       "msg": "Input should be a valid string",
+       "input": 3
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "branches": [
+     "/srv/a",
+     3
+    ],
+    "target": "/srv/x"
+   }
+  },
+  {
+   "nome": "união plano host falhou",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [
+    {
+     "code": 1,
+     "stdout": "",
+     "stderr": "erro"
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 500,
+    "corpo": "Internal Server Error",
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "branches": [
+     "/srv/disco1",
+     "/srv/disco2"
+    ],
+    "target": "/srv/tudo"
+   }
+  },
+  {
+   "nome": "união plano acento",
+   "metodo": "POST",
+   "caminho": "/api/host/union/plan",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "mergerfs=1\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "target": "/srv/tudo",
+     "branches": [
+      {
+       "mount": "/srv/disco1",
+       "fs": "ext4",
+       "disks": [
+        "sdb"
+       ],
+       "total_gb": 1000.0,
+       "used_gb": 250.0,
+       "percent": 25.0,
+       "smart": [
+        {
+         "name": "sdb",
+         "state": "ok",
+         "healthy": true,
+         "reallocated": 3,
+         "pending": 0,
+         "uncorrectable": null,
+         "temp_c": 38
+        }
+       ]
+      }
+     ],
+     "warnings": [
+      "sdb (/srv/disco1) tem sinais de falha: reallocated 3. Um disco que falha leva os arquivos dele junto."
+     ],
+     "errors": [
+      "/srv/ção☃𝄞 não é um volume montado no servidor."
+     ],
+     "can_apply": false,
+     "token": "29d2b58a28535ae2",
+     "command": "mount -t fuse.mergerfs -o defaults,allow_other,category.create=mfs,moveonenospc=true,fsname=verticelab-union '/srv/disco1:/srv/ção☃𝄞' /srv/tudo"
+    },
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "branches": [
+     "/srv/disco1",
+     "/srv/ção☃𝄞"
+    ],
+    "target": "/srv/tudo"
+   }
+  },
+  {
+   "nome": "união montar ok",
+   "metodo": "POST",
+   "caminho": "/api/host/union/mount",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "mergerfs=1\n",
+     "stderr": ""
+    },
+    {
+     "code": 0,
+     "stdout": "União montada em /srv/tudo.\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "União criada em /srv/tudo."
+    },
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     },
+     {
+      "script": "UNION_MOUNT",
+      "args": [
+       "/srv/tudo",
+       "/srv/disco1",
+       "/srv/disco2"
+      ],
+      "timeout": 60
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "unir volumes",
+      "pedido"
+     ],
+     [
+      "admin",
+      "unir volumes",
+      "aceito: /srv/tudo com /srv/disco1, /srv/disco2"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "branches": [
+     "/srv/disco1",
+     "/srv/disco2"
+    ],
+    "target": "/srv/tudo",
+    "token": "d5a9a2e83af1a364"
+   }
+  },
+  {
+   "nome": "união montar token velho",
+   "metodo": "POST",
+   "caminho": "/api/host/union/mount",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "mergerfs=1\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 409,
+    "corpo": {
+     "detail": "O plano mudou desde a conferência. Confira de novo."
+    },
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "branches": [
+     "/srv/disco1",
+     "/srv/disco2"
+    ],
+    "target": "/srv/tudo",
+    "token": "velho"
+   }
+  },
+  {
+   "nome": "união montar com erro",
+   "metodo": "POST",
+   "caminho": "/api/host/union/mount",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "mergerfs=1\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Escolha pelo menos dois volumes para unir."
+    },
+    "chamadas": [
+     {
+      "script": "UNION_LIST",
+      "args": [],
+      "timeout": 30
+     }
+    ],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "branches": [
+     "/srv/disco1"
+    ],
+    "target": "/srv/tudo",
+    "token": "x"
+   }
+  },
+  {
+   "nome": "união montar sem token",
+   "metodo": "POST",
+   "caminho": "/api/host/union/mount",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "missing",
+       "loc": [
+        "body",
+        "token"
+       ],
+       "msg": "Field required",
+       "input": {
+        "password": "senha-certa-de-teste",
+        "branches": [
+         "/srv/disco1"
+        ],
+        "target": "/srv/tudo"
+       }
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "branches": [
+     "/srv/disco1"
+    ],
+    "target": "/srv/tudo"
+   }
+  },
+  {
+   "nome": "união montar vazio",
+   "metodo": "POST",
+   "caminho": "/api/host/union/mount",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 422,
+    "corpo": {
+     "detail": [
+      {
+       "type": "missing",
+       "loc": [
+        "body",
+        "password"
+       ],
+       "msg": "Field required",
+       "input": {}
+      },
+      {
+       "type": "missing",
+       "loc": [
+        "body",
+        "branches"
+       ],
+       "msg": "Field required",
+       "input": {}
+      },
+      {
+       "type": "missing",
+       "loc": [
+        "body",
+        "target"
+       ],
+       "msg": "Field required",
+       "input": {}
+      },
+      {
+       "type": "missing",
+       "loc": [
+        "body",
+        "token"
+       ],
+       "msg": "Field required",
+       "input": {}
+      }
+     ]
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {}
+  },
+  {
+   "nome": "união desfazer ok",
+   "metodo": "POST",
+   "caminho": "/api/host/union/unmount",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "União desmontada. Os arquivos de cada disco ficaram como estavam.\n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "União desfeita em /srv/uniao."
+    },
+    "chamadas": [
+     {
+      "script": "UNION_UNMOUNT",
+      "args": [
+       "/srv/uniao"
+      ],
+      "timeout": 60
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "desfazer união",
+      "pedido"
+     ],
+     [
+      "admin",
+      "desfazer união",
+      "aceito: /srv/uniao"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "target": "/srv/uniao"
+   }
+  },
+  {
+   "nome": "união desfazer saída vazia",
+   "metodo": "POST",
+   "caminho": "/api/host/union/unmount",
+   "host": [
+    {
+     "code": 0,
+     "stdout": "  \n",
+     "stderr": ""
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 200,
+    "corpo": {
+     "status": "ok",
+     "message": "União desfeita em /srv/uniao."
+    },
+    "chamadas": [
+     {
+      "script": "UNION_UNMOUNT",
+      "args": [
+       "/srv/uniao"
+      ],
+      "timeout": 60
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "desfazer união",
+      "pedido"
+     ],
+     [
+      "admin",
+      "desfazer união",
+      "aceito"
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "target": "/srv/uniao"
+   }
+  },
+  {
+   "nome": "união desfazer não é",
+   "metodo": "POST",
+   "caminho": "/api/host/union/unmount",
+   "host": [
+    {
+     "code": 64,
+     "stdout": "",
+     "stderr": "Este destino não é uma união do VerticeLab.\n"
+    }
+   ],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Este destino não é uma união do VerticeLab."
+    },
+    "chamadas": [
+     {
+      "script": "UNION_UNMOUNT",
+      "args": [
+       "/srv/outra"
+      ],
+      "timeout": 60
+     }
+    ],
+    "podas": [],
+    "auditoria": [
+     [
+      "admin",
+      "desfazer união",
+      "pedido"
+     ],
+     [
+      "admin",
+      "desfazer união",
+      "falhou: Este destino não é uma união do VerticeLab."
+     ]
+    ]
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "target": "/srv/outra"
+   }
+  },
+  {
+   "nome": "união desfazer destino ruim",
+   "metodo": "POST",
+   "caminho": "/api/host/union/unmount",
+   "host": [],
+   "docker": {},
+   "esperado": {
+    "status": 400,
+    "corpo": {
+     "detail": "Destino inválido. Use um caminho como /srv/dados, só com letras, números, ponto, traço e barra."
+    },
+    "chamadas": [],
+    "podas": [],
+    "auditoria": []
+   },
+   "corpo": {
+    "password": "senha-certa-de-teste",
+    "target": "/home/x"
+   }
+  }
+ ]
+}

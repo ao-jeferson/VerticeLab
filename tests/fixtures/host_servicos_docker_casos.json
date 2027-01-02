@@ -1,0 +1,111 @@
+{
+  "services": {
+    "saida": "docker.service loaded active running Docker Application Container Engine\nnginx.service loaded failed failed Web Server Nginx\nverticelab-ui.service loaded active running VerticeLab painel\nbkp.timer loaded failed failed Backup timer\nssh.service loaded active running OpenBSD Secure Shell server\nx.service loaded active running\nruim linha curta\n",
+    "resultado": [
+      {
+        "name": "bkp.timer",
+        "state": "failed",
+        "description": "Backup timer",
+        "restartable": false
+      },
+      {
+        "name": "nginx.service",
+        "state": "failed",
+        "description": "Web Server Nginx",
+        "restartable": true
+      },
+      {
+        "name": "docker.service",
+        "state": "active",
+        "description": "Docker Application Container Engine",
+        "restartable": false
+      },
+      {
+        "name": "ssh.service",
+        "state": "active",
+        "description": "OpenBSD Secure Shell server",
+        "restartable": true
+      },
+      {
+        "name": "verticelab-ui.service",
+        "state": "active",
+        "description": "VerticeLab painel",
+        "restartable": true
+      },
+      {
+        "name": "x.service",
+        "state": "active",
+        "description": "",
+        "restartable": true
+      }
+    ]
+  },
+  "docker": {
+    "usage": {
+      "LayersSize": 9876543,
+      "Images": [
+        {
+          "RepoTags": [
+            "app:1"
+          ],
+          "Size": 2000000,
+          "SharedSize": 500000,
+          "Containers": 0
+        },
+        {
+          "RepoTags": [
+            "<none>:<none>"
+          ],
+          "Size": 300000,
+          "SharedSize": -1,
+          "Containers": 0
+        },
+        {
+          "RepoTags": [
+            "usada:2"
+          ],
+          "Size": 4000000,
+          "SharedSize": 100000,
+          "Containers": 1
+        },
+        {
+          "RepoTags": null,
+          "Size": 50000,
+          "SharedSize": 0,
+          "Containers": 0
+        }
+      ],
+      "BuildCache": [
+        {
+          "Size": 700000,
+          "InUse": false,
+          "Shared": false
+        },
+        {
+          "Size": 900000,
+          "InUse": true,
+          "Shared": false
+        },
+        {
+          "Size": 100000,
+          "InUse": false,
+          "Shared": true
+        }
+      ]
+    },
+    "resultado": {
+      "total": 9876543,
+      "leftovers": {
+        "count": 2,
+        "size": 350000
+      },
+      "unused": [
+        {
+          "name": "app:1",
+          "size": 1500000
+        }
+      ],
+      "cache": 700000
+    }
+  }
+}

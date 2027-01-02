@@ -1,0 +1,1225 @@
+{
+  "casos": [
+    {
+      "titulo": "ausente",
+      "facts": {
+        "name": "meuapp",
+        "exists": false
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "missing",
+            "title": "Container não existe",
+            "evidence": "O Docker não tem nenhum container com este nome.",
+            "action": "Reaplicar o app pela aba Geral: recria o container a partir do Git. Se ele nunca foi publicado, instale de novo pela Loja.",
+            "level": "problem",
+            "severity": "critical",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "geral",
+                "label": "Recriar pela aba Geral",
+                "risk": "destructive",
+                "confirm": true
+              },
+              {
+                "kind": "navigate",
+                "target": "loja",
+                "label": "Instalar pela Loja",
+                "risk": "safe",
+                "confirm": false
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": false,
+          "status": null,
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": null,
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "parado com código",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "exited",
+        "exit_code": 2
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "stopped",
+            "title": "App parado",
+            "evidence": "O container está parado e saiu com código 2.",
+            "action": "Iniciar pela aba Geral. Se parar de novo, o motivo está nos logs.",
+            "level": "problem",
+            "severity": "high",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "start",
+                "label": "Iniciar o app",
+                "risk": "medium",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "exited",
+          "health": null,
+          "exit_code": 2,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": null,
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "morto sem código",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "dead",
+        "exit_code": null
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "stopped",
+            "title": "App parado",
+            "evidence": "O container está com falha.",
+            "action": "Iniciar pela aba Geral. Se parar de novo, o motivo está nos logs.",
+            "level": "problem",
+            "severity": "high",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "start",
+                "label": "Iniciar o app",
+                "risk": "medium",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "dead",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": null,
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "criado",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "created"
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "never_started",
+            "title": "Criado, mas nunca iniciado",
+            "evidence": "O container foi criado e não chegou a rodar.",
+            "action": "Iniciar pela aba Geral. Se não subir, veja os logs.",
+            "level": "problem",
+            "severity": "high",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "start",
+                "label": "Iniciar o app",
+                "risk": "medium",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "created",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": null,
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "pausado",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "paused"
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "paused",
+            "title": "Pausado",
+            "evidence": "O container está pausado, então não responde.",
+            "action": "Retomar pela aba Geral.",
+            "level": "problem",
+            "severity": "medium",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "api",
+                "action": "unpause",
+                "label": "Retomar o app",
+                "risk": "medium",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "paused",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": null,
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "loop de reinicio",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "restart_count": 4
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "restart_loop",
+            "title": "Reiniciando sem parar",
+            "evidence": "O Docker já reiniciou o container 4 vez(es). O processo cai logo depois de subir.",
+            "action": "Ver os logs: quase sempre é variável faltando, dado com formato errado ou porta em uso. Reiniciar só não resolve.",
+            "level": "problem",
+            "severity": "critical",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "navigate",
+                "target": "yaml",
+                "label": "Conferir o YAML",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "restart",
+                "label": "Reiniciar mesmo assim",
+                "risk": "destructive",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": 4,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": null,
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "reiniciando",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "restarting",
+        "restart_count": 0
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "restart_loop",
+            "title": "Reiniciando sem parar",
+            "evidence": "O Docker já reiniciou o container 0 vez(es). O processo cai logo depois de subir.",
+            "action": "Ver os logs: quase sempre é variável faltando, dado com formato errado ou porta em uso. Reiniciar só não resolve.",
+            "level": "problem",
+            "severity": "critical",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "navigate",
+                "target": "yaml",
+                "label": "Conferir o YAML",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "restart",
+                "label": "Reiniciar mesmo assim",
+                "risk": "destructive",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "restarting",
+          "health": null,
+          "exit_code": null,
+          "restart_count": 0,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": null,
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "tarefa que terminou",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "exited",
+        "finished": true,
+        "exit_code": 0
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "ok",
+        "causes": [],
+        "facts": {
+          "exists": true,
+          "status": "exited",
+          "health": null,
+          "exit_code": 0,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": null,
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "OOM",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "oom_killed": true
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "oom",
+            "title": "Encerrado por falta de memória",
+            "evidence": "O Docker marca o container como morto por falta de memória (OOMKilled).",
+            "action": "Liberar memória no servidor ou ajustar o limite do app no YAML, depois iniciar de novo.",
+            "level": "problem",
+            "severity": "critical",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "navigate",
+                "target": "yaml",
+                "label": "Ajustar memória no YAML",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "start",
+                "label": "Iniciar de novo",
+                "risk": "medium",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": true,
+          "mounts": null,
+          "networks": null,
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "saúde falhando e porta fechada",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "health": "unhealthy",
+        "port_open": false,
+        "networks": [
+          "proxy"
+        ]
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "unhealthy",
+            "title": "Teste de saúde falhando",
+            "evidence": "O container está rodando, mas o teste de saúde da imagem falha.",
+            "action": "Ver os logs. Se o app abre no navegador, o teste da imagem pode estar errado: reiniciar pode devolver o estado sem resolver a causa.",
+            "level": "problem",
+            "severity": "high",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "restart",
+                "label": "Reiniciar o app",
+                "risk": "destructive",
+                "confirm": true
+              }
+            ]
+          },
+          {
+            "id": "port_closed",
+            "title": "Porta não responde",
+            "evidence": "O container roda, mas a porta do app recusa conexão. Nada escuta nela.",
+            "action": "Reiniciar o app. Se continuar, o processo travou ou escuta em outra porta: confira os logs.",
+            "level": "problem",
+            "severity": "high",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "restart",
+                "label": "Reiniciar o app",
+                "risk": "destructive",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": "unhealthy",
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "sem rede",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": []
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "no_network",
+            "title": "Sem rede",
+            "evidence": "O container roda, mas não está ligado a nenhuma rede do Docker.",
+            "action": "Recriar o app pela aba Geral: a rede é refeita a partir do Git.",
+            "level": "problem",
+            "severity": "high",
+            "source": "docker",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "geral",
+                "label": "Recriar pela aba Geral",
+                "risk": "destructive",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [],
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "vizinho parado",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": [
+          "proxy"
+        ],
+        "dependencies": [
+          {
+            "service": "db",
+            "status": "exited"
+          },
+          {
+            "service": "cache",
+            "status": "running"
+          }
+        ]
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "dependency_down",
+            "title": "Container do mesmo app parado",
+            "evidence": "No mesmo projeto Compose: db (exited). O app pode depender dele (banco, fila, cache).",
+            "action": "Iniciar os containers do app. Se o vizinho cair de novo, o log dele diz o motivo.",
+            "level": "problem",
+            "severity": "high",
+            "source": "compose",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "start",
+                "label": "Iniciar os containers do app",
+                "risk": "medium",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": null,
+          "dependencies": [
+            {
+              "service": "db",
+              "status": "exited"
+            },
+            {
+              "service": "cache",
+              "status": "running"
+            }
+          ],
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "rota ausente",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": [
+          "proxy"
+        ],
+        "expects_route": true,
+        "route": null
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "route_missing",
+            "title": "Rota do Traefik ausente",
+            "evidence": "O app tem endereço com domínio, mas o Traefik não tem rota para ele.",
+            "action": "Reaplicar o app pela aba Geral: a rota é recriada a partir do Git.",
+            "level": "problem",
+            "severity": "high",
+            "source": "traefik",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "geral",
+                "label": "Recriar pela aba Geral",
+                "risk": "destructive",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "rota 502",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": [
+          "proxy"
+        ],
+        "expects_route": true,
+        "route": {
+          "ok": false,
+          "code": 502
+        }
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "route_unreachable",
+            "title": "Endereço com domínio não responde",
+            "evidence": "A rota existe, mas o Traefik devolve 502. O Traefik não consegue falar com o app.",
+            "action": "Reiniciar o app e conferir a porta interna. Se o app só abre em HTTPS, a rota precisa falar HTTPS com ele.",
+            "level": "problem",
+            "severity": "high",
+            "source": "traefik",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "navigate",
+                "target": "acesso",
+                "label": "Conferir o acesso",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "api",
+                "action": "restart",
+                "label": "Reiniciar o app",
+                "risk": "destructive",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "rota 404",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": [
+          "proxy"
+        ],
+        "expects_route": true,
+        "route": {
+          "ok": false,
+          "code": 404
+        }
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "route_404",
+            "title": "Rota sem resposta do app",
+            "evidence": "O Traefik acha a rota, mas responde 404.",
+            "action": "Reaplicar o app pela aba Geral para refazer a rota a partir do Git.",
+            "level": "problem",
+            "severity": "medium",
+            "source": "traefik",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "geral",
+                "label": "Recriar pela aba Geral",
+                "risk": "destructive",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "rota 500",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": [
+          "proxy"
+        ],
+        "expects_route": true,
+        "route": {
+          "ok": false,
+          "code": 500
+        }
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "route_error",
+            "title": "Endereço com domínio devolve erro",
+            "evidence": "Resposta 500.",
+            "action": "Ver os logs do app. Se o erro veio de um proxy na frente, confira o acesso pela aba Acesso.",
+            "level": "problem",
+            "severity": "medium",
+            "source": "traefik",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "navigate",
+                "target": "acesso",
+                "label": "Conferir o acesso",
+                "risk": "safe",
+                "confirm": false
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "pressão de memória e CPU",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": [
+          "proxy"
+        ],
+        "resources": {
+          "memory_percent": 95.0,
+          "cpu_percent": 91.5
+        }
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "attention",
+        "causes": [
+          {
+            "id": "memory_pressure",
+            "title": "Memória perto do limite",
+            "evidence": "O container usa 95.0% do limite de memória dele.",
+            "action": "Ver os gráficos e, se for constante, subir o limite no YAML ou reduzir o uso do app.",
+            "level": "attention",
+            "severity": "medium",
+            "source": "stats",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "graficos",
+                "label": "Ver gráficos",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "navigate",
+                "target": "yaml",
+                "label": "Ajustar memória no YAML",
+                "risk": "safe",
+                "confirm": false
+              }
+            ]
+          },
+          {
+            "id": "cpu_pressure",
+            "title": "CPU muito alta",
+            "evidence": "Numa leitura, o container usou 91.5% da CPU do servidor.",
+            "action": "Ver os gráficos: pico passageiro é normal; constante pede limite ou investigação no log.",
+            "level": "attention",
+            "severity": "medium",
+            "source": "stats",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "graficos",
+                "label": "Ver gráficos",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": {
+            "memory_percent": 95.0,
+            "cpu_percent": 91.5
+          },
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "atualização disponível",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": [
+          "proxy"
+        ],
+        "update_available": true
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "attention",
+        "causes": [
+          {
+            "id": "update",
+            "title": "Versão nova disponível",
+            "evidence": "A imagem em uso tem versão mais nova no registro.",
+            "action": "Atualizar pela aba Atualização: faz backup antes e volta sozinho se o app não abrir.",
+            "level": "info",
+            "severity": "info",
+            "source": "registry",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "atualizar",
+                "label": "Atualizar o app",
+                "risk": "safe",
+                "confirm": false
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    },
+    {
+      "titulo": "problema do log com passos",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": [
+          "proxy"
+        ],
+        "last_error": "boom",
+        "log_problems": [
+          {
+            "id": "permissao",
+            "titulo": "Sem permissão",
+            "explicacao": "A pasta é do root.",
+            "passos": [
+              {
+                "onde": "recriar",
+                "texto": "Clique em Recriar."
+              },
+              {
+                "onde": "yaml",
+                "texto": "Confira o :ro."
+              }
+            ]
+          }
+        ]
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "problem",
+        "causes": [
+          {
+            "id": "log_permissao",
+            "title": "Sem permissão",
+            "evidence": "A pasta é do root. Último erro no log: boom",
+            "action": "Clique em Recriar. Confira o :ro.",
+            "level": "problem",
+            "severity": "high",
+            "source": "log",
+            "actions": [
+              {
+                "kind": "navigate",
+                "target": "logs",
+                "label": "Ver logs",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "navigate",
+                "target": "yaml",
+                "label": "Corrigir no YAML",
+                "risk": "safe",
+                "confirm": false
+              },
+              {
+                "kind": "navigate",
+                "target": "geral",
+                "label": "Recriar pela aba Geral",
+                "risk": "destructive",
+                "confirm": true
+              }
+            ]
+          }
+        ],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": null,
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": "boom"
+        }
+      }
+    },
+    {
+      "titulo": "tudo certo",
+      "facts": {
+        "name": "meuapp",
+        "exists": true,
+        "status": "running",
+        "networks": [
+          "proxy"
+        ],
+        "health": "healthy",
+        "port_open": true
+      },
+      "resultado": {
+        "app": "meuapp",
+        "state": "ok",
+        "causes": [],
+        "facts": {
+          "exists": true,
+          "status": "running",
+          "health": "healthy",
+          "exit_code": null,
+          "restart_count": null,
+          "image": null,
+          "image_version": null,
+          "oom_killed": null,
+          "mounts": null,
+          "networks": [
+            "proxy"
+          ],
+          "ports": null,
+          "resources": null,
+          "dependencies": null,
+          "last_error": null
+        }
+      }
+    }
+  ]
+}

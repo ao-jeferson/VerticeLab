@@ -1,0 +1,25 @@
+{
+  "casos": [
+    {
+      "titulo": "nomes válidos do host",
+      "saida": "app-ok\nMaiusc\n.oculto\nx_y.z\n\n-ruim\nmeuapp\n",
+      "resultado": [
+        "app-ok",
+        "x_y.z",
+        "meuapp"
+      ]
+    },
+    {
+      "titulo": "vazio",
+      "saida": "",
+      "resultado": []
+    },
+    {
+      "titulo": "nome longo demais",
+      "saida": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nok\n",
+      "resultado": [
+        "ok"
+      ]
+    }
+  ]
+}

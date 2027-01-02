@@ -10,7 +10,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/.well-known/verticelab` | Address Check | Python |
+| GET | `/.well-known/verticelab` | Address Check | Python (porte Rust aguardando paridade) |
 
 ## activity history / histórico de atividades
 
@@ -29,18 +29,18 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/ai/connections` | Ai Connections List | Python (porte Rust aguardando paridade) |
-| POST | `/api/ai/connections` | Ai Connections Create | Python |
-| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python |
-| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python |
-| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Python |
+| GET | `/api/ai/connections` | Ai Connections List | Rust (paridade provada) |
+| POST | `/api/ai/connections` | Ai Connections Create | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/ai/connections/{conn_id}` | Ai Connections Delete | Python (porte Rust aguardando paridade) |
+| PUT | `/api/ai/connections/{conn_id}` | Ai Connections Update | Python (porte Rust aguardando paridade) |
+| POST | `/api/ai/connections/{conn_id}/check` | Ai Connections Check | Python (porte Rust aguardando paridade) |
 
 ## alerts / alertas
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/alerts` | Get Alerts | Python |
-| POST | `/api/alerts/delete` | Delete Alerts | Python |
+| GET | `/api/alerts` | Get Alerts | Python (porte Rust aguardando paridade) |
+| POST | `/api/alerts/delete` | Delete Alerts | Python (porte Rust aguardando paridade) |
 | GET | `/api/alerts/history` | Get Alert History | Rust (paridade provada) |
 | PUT | `/api/alerts/mute` | Mute Alerts | Rust (paridade provada) |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (paridade provada) |
@@ -51,17 +51,17 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/app-backups` | Overview | Python |
-| GET | `/api/app-backups/apps/{name}` | Detail | Python |
+| GET | `/api/app-backups/apps/{name}` | Detail | Python (porte Rust aguardando paridade) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
-| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python |
-| POST | `/api/app-backups/apps/{name}/run` | Run | Python |
-| GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Python |
+| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python (porte Rust aguardando paridade) |
+| POST | `/api/app-backups/apps/{name}/run` | Run | Python (porte Rust aguardando paridade) |
+| GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Python (porte Rust aguardando paridade) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
 | POST | `/api/app-backups/schedule` | Schedule | Python |
-| PUT | `/api/app-backups/settings` | Settings | Python |
-| GET | `/api/app-backups/status` | Status | Python |
+| PUT | `/api/app-backups/settings` | Settings | Python (porte Rust aguardando paridade) |
+| GET | `/api/app-backups/status` | Status | Python (porte Rust aguardando paridade) |
 
 ## app updates / atualizações de apps
 
@@ -79,27 +79,27 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/apps` | List Apps | Python |
+| GET | `/api/apps` | List Apps | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{app_id}/geoblock` | Toggle Geoblock | Python |
-| GET | `/api/apps/{app_id}/protection` | App Protection State | Python |
+| GET | `/api/apps/{app_id}/protection` | App Protection State | Rust (paridade provada) |
 | POST | `/api/apps/{app_id}/protection` | Set App Protection | Python |
 | POST | `/api/apps/{app_id}/ratelimit` | Toggle Ratelimit | Python |
-| GET | `/api/apps/{app_id}/route` | App Route State | Python |
+| GET | `/api/apps/{app_id}/route` | App Route State | Rust (paridade provada) |
 | POST | `/api/apps/{app_id}/route` | Set App Route | Python |
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
-| GET | `/api/apps/{name}/address` | App Public Address | Python |
-| GET | `/api/apps/{name}/compose` | App Compose Text | Python |
-| GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Python |
-| GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python |
-| GET | `/api/apps/{name}/diff` | App Diff | Python |
+| GET | `/api/apps/{name}/address` | App Public Address | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/compose` | App Compose Text | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/diff` | App Diff | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
-| GET | `/api/apps/{name}/gitops` | App Gitops | Python |
+| GET | `/api/apps/{name}/gitops` | App Gitops | Rust (paridade provada) |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
-| GET | `/api/apps/{name}/options` | App Install Options | Python |
+| GET | `/api/apps/{name}/options` | App Install Options | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
-| GET | `/api/apps/{name}/usage` | App Usage | Python |
-| GET | `/api/apps/{name}/versions` | App Versions | Python |
+| GET | `/api/apps/{name}/usage` | App Usage | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/versions` | App Versions | Python (porte Rust aguardando paridade) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 
 ## authentication / autenticação
@@ -110,7 +110,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/auth/login` | Auth Login | Python |
 | POST | `/api/auth/login/totp` | Auth Login Totp | Python |
 | POST | `/api/auth/logout` | Auth Logout | Python |
-| GET | `/api/auth/me` | Auth Me | Python |
+| GET | `/api/auth/me` | Auth Me | Python (porte Rust aguardando paridade) |
 | POST | `/api/auth/password` | Auth Password | Python |
 | POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python |
 | POST | `/api/auth/recover/request` | Auth Recover Request | Python |
@@ -130,7 +130,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/backups` | List Backups | Python |
+| GET | `/api/backups` | List Backups | Python (porte Rust aguardando paridade) |
 | POST | `/api/backups` | Create Backup | Python |
 | POST | `/api/backups/restore` | Restore Backup | Python |
 
@@ -146,7 +146,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/cloudflare` | Status | Python |
+| GET | `/api/cloudflare` | Status | Python (porte Rust aguardando paridade) |
 | GET | `/api/cloudflare/address` | Plan | Python |
 | POST | `/api/cloudflare/address` | Create | Python |
 | POST | `/api/cloudflare/address/auto` | Create Auto | Python |
@@ -167,25 +167,25 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
-| DELETE | `/api/credentials/{name}` | Credentials Delete | Python (porte Rust aguardando paridade) |
-| PUT | `/api/credentials/{name}` | Credentials Save | Python (porte Rust aguardando paridade) |
-| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python |
+| DELETE | `/api/credentials/{name}` | Credentials Delete | Rust (paridade provada) |
+| PUT | `/api/credentials/{name}` | Credentials Save | Rust (paridade provada) |
+| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python (porte Rust aguardando paridade) |
 
 ## WebDAV drive / disco WebDAV
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/dav/{name}` | Dav | Python |
-| HEAD | `/dav/{name}` | Dav | Python |
-| OPTIONS | `/dav/{name}` | Dav | Python |
-| PROPFIND | `/dav/{name}` | Dav | Python |
-| DELETE | `/dav/{name}/{rest}` | Dav | Python |
-| GET | `/dav/{name}/{rest}` | Dav | Python |
-| HEAD | `/dav/{name}/{rest}` | Dav | Python |
-| MKCOL | `/dav/{name}/{rest}` | Dav | Python |
-| OPTIONS | `/dav/{name}/{rest}` | Dav | Python |
-| PROPFIND | `/dav/{name}/{rest}` | Dav | Python |
-| PUT | `/dav/{name}/{rest}` | Dav | Python |
+| GET | `/dav/{name}` | Dav | Rust (paridade provada) |
+| HEAD | `/dav/{name}` | Dav | Rust (paridade provada) |
+| OPTIONS | `/dav/{name}` | Dav | Rust (paridade provada) |
+| PROPFIND | `/dav/{name}` | Dav | Rust (paridade provada) |
+| DELETE | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
+| GET | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
+| HEAD | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
+| MKCOL | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
+| OPTIONS | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
+| PROPFIND | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
+| PUT | `/dav/{name}/{rest}` | Dav | Rust (paridade provada) |
 
 ## deployments / implantações
 
@@ -219,16 +219,16 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/env` | Env List | Rust (paridade provada) |
 | GET | `/api/env/history` | Env History | Rust (paridade provada) |
 | GET | `/api/env/history/compare` | Env History Compare | Rust (paridade provada) |
-| POST | `/api/env/history/{direction}` | Env History Move | Python |
+| POST | `/api/env/history/{direction}` | Env History Move | Python (porte Rust aguardando paridade) |
 | POST | `/api/env/recreate` | Env Recreate | Python |
-| PUT | `/api/env/{key}` | Env Update | Python |
+| PUT | `/api/env/{key}` | Env Update | Python (porte Rust aguardando paridade) |
 
 ## files / arquivos
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/files` | Files List | Python |
-| GET | `/api/files/content` | Files Read | Python |
+| GET | `/api/files` | Files List | Python (porte Rust aguardando paridade) |
+| GET | `/api/files/content` | Files Read | Python (porte Rust aguardando paridade) |
 | PUT | `/api/files/content` | Files Write | Python |
 | POST | `/api/files/copy` | Files Copy | Python |
 | POST | `/api/files/create` | Files Create | Python |
@@ -236,10 +236,10 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/files/delete-many` | Files Delete Many | Python |
 | GET | `/api/files/details` | Files Details | Python |
 | GET | `/api/files/docker-mounts` | Files Docker Mounts | Python |
-| GET | `/api/files/download` | Files Download | Python |
-| GET | `/api/files/duplicates` | Files Duplicates | Python |
+| GET | `/api/files/download` | Files Download | Python (porte Rust aguardando paridade) |
+| GET | `/api/files/duplicates` | Files Duplicates | Python (porte Rust aguardando paridade) |
 | GET | `/api/files/hash` | Files Hash | Python |
-| GET | `/api/files/image` | Files Image | Python |
+| GET | `/api/files/image` | Files Image | Python (porte Rust aguardando paridade) |
 | POST | `/api/files/rename` | Files Rename | Python |
 | GET | `/api/files/roots` | Files Roots | Python |
 | PUT | `/api/files/roots` | Files Set Roots | Python |
@@ -247,7 +247,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/files/shares` | Files Share Create | Python |
 | POST | `/api/files/shares/delete` | Files Share Delete | Python |
 | POST | `/api/files/shares/toggle` | Files Share Toggle | Python |
-| GET | `/api/files/size` | Files Size | Python |
+| GET | `/api/files/size` | Files Size | Python (porte Rust aguardando paridade) |
 | GET | `/api/files/units` | Files Units | Python |
 | PUT | `/api/files/upload` | Files Upload | Python |
 
@@ -292,41 +292,41 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/host/admin` | Host Admin State | Python |
-| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Python |
-| GET | `/api/host/certificados-portas` | Host Certs Ports | Python |
-| GET | `/api/host/cleanup` | Host Cleanup Preview | Python |
-| POST | `/api/host/cleanup/run` | Host Cleanup Run | Python |
-| GET | `/api/host/conferencias` | Host Checks | Python |
+| GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/certificados-portas` | Host Certs Ports | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/cleanup` | Host Cleanup Preview | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/cleanup/run` | Host Cleanup Run | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/conferencias` | Host Checks | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
 | POST | `/api/host/disk-usage` | Host Disk Usage Start | Python |
 | GET | `/api/host/disk-usage/files` | Host Disk Usage Files | Python |
-| GET | `/api/host/docker` | Host Docker Usage | Python |
-| POST | `/api/host/docker/clean` | Host Docker Clean | Python |
-| PUT | `/api/host/hostname` | Host Set Hostname | Python |
-| GET | `/api/host/logs` | Host Logs | Python |
-| GET | `/api/host/logs-tamanho` | Host Logs Size | Python |
-| GET | `/api/host/networks` | List Networks | Python |
-| POST | `/api/host/orphans/delete` | Host Orphan Delete | Python |
+| GET | `/api/host/docker` | Host Docker Usage | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/docker/clean` | Host Docker Clean | Python (porte Rust aguardando paridade) |
+| PUT | `/api/host/hostname` | Host Set Hostname | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/logs` | Host Logs | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/logs-tamanho` | Host Logs Size | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/networks` | List Networks | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/orphans/delete` | Host Orphan Delete | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/panel-update` | Panel Update State | Python |
 | POST | `/api/host/panel-update/check` | Panel Update Check | Python |
 | POST | `/api/host/panel-update/install` | Panel Update Install | Python |
-| POST | `/api/host/power` | Host Power | Python |
+| POST | `/api/host/power` | Host Power | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/release-notes` | Release Notes View | Rust (paridade provada) |
-| GET | `/api/host/services` | Host Services | Python |
-| POST | `/api/host/services/restart` | Host Restart Service | Python |
-| GET | `/api/host/storage` | Host Storage View | Python |
-| PUT | `/api/host/timezone` | Host Set Timezone | Python |
-| GET | `/api/host/tuning` | Host Tuning | Python |
-| POST | `/api/host/tuning/apply` | Host Tuning Apply | Python |
-| POST | `/api/host/unify/apply` | Host Unify Apply | Python |
+| GET | `/api/host/services` | Host Services | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/services/restart` | Host Restart Service | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/storage` | Host Storage View | Python (porte Rust aguardando paridade) |
+| PUT | `/api/host/timezone` | Host Set Timezone | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/tuning` | Host Tuning | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/tuning/apply` | Host Tuning Apply | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/unify/apply` | Host Unify Apply | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/union` | Host Union State | Python |
 | GET | `/api/host/union/candidates` | Host Union Candidates | Python |
-| POST | `/api/host/union/mount` | Host Union Mount | Python |
-| POST | `/api/host/union/plan` | Host Union Plan | Python |
-| POST | `/api/host/union/unmount` | Host Union Unmount | Python |
-| PUT | `/api/host/updates/automatic` | Host Auto Updates | Python |
-| POST | `/api/host/updates/check` | Host Check Updates | Python |
-| POST | `/api/host/updates/install` | Host Install Updates | Python |
+| POST | `/api/host/union/mount` | Host Union Mount | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/union/plan` | Host Union Plan | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/union/unmount` | Host Union Unmount | Python (porte Rust aguardando paridade) |
+| PUT | `/api/host/updates/automatic` | Host Auto Updates | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/updates/check` | Host Check Updates | Python (porte Rust aguardando paridade) |
+| POST | `/api/host/updates/install` | Host Install Updates | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/volumes` | Host Volumes View | Rust (paridade provada) |
 
 ## hosts and host license / hosts e licença de hosts
@@ -346,9 +346,9 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | POST | `/api/import/apply` | Import Apply | Python |
-| DELETE | `/api/import/key` | Import Key Remove | Python |
-| GET | `/api/import/key` | Import Key Status | Python |
-| PUT | `/api/import/key` | Import Key Save | Python |
+| DELETE | `/api/import/key` | Import Key Remove | Python (porte Rust aguardando paridade) |
+| GET | `/api/import/key` | Import Key Status | Python (porte Rust aguardando paridade) |
+| PUT | `/api/import/key` | Import Key Save | Python (porte Rust aguardando paridade) |
 | POST | `/api/import/preview` | Import Preview | Python |
 | POST | `/api/import/ssh/apply` | Import Ssh Apply | Python |
 | POST | `/api/import/ssh/preview` | Import Ssh Preview | Python |
@@ -357,9 +357,9 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/komodo/stacks` | Get Komodo Stacks | Python |
+| GET | `/api/komodo/stacks` | Get Komodo Stacks | Python (porte Rust aguardando paridade) |
 | POST | `/api/komodo/stacks/{name}/deploy` | Deploy Komodo Stack | Python |
-| GET | `/api/komodo/status` | Get Komodo Status | Python |
+| GET | `/api/komodo/status` | Get Komodo Status | Python (porte Rust aguardando paridade) |
 
 ## legado / legado
 
@@ -389,9 +389,9 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/notifications/channels` | Notify Channels | Rust (paridade provada) |
 | PUT | `/api/notifications/channels/{channel}` | Notify Update | Rust (paridade provada) |
-| GET | `/api/notifications/push/key` | Notify Push Key | Python |
-| POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python |
-| POST | `/api/notifications/test/{channel}` | Notify Test | Python (porte Rust aguardando paridade) |
+| GET | `/api/notifications/push/key` | Notify Push Key | Python (porte Rust aguardando paridade) |
+| POST | `/api/notifications/push/subscribe` | Notify Push Subscribe | Python (porte Rust aguardando paridade) |
+| POST | `/api/notifications/test/{channel}` | Notify Test | Rust (paridade provada) |
 
 ## OpenAPI schema / esquema OpenAPI
 
@@ -413,7 +413,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | POST | `/api/publish` | Publish App | Python (porte Rust aguardando paridade) |
-| POST | `/api/publish/preview` | Preview Publish | Python |
+| POST | `/api/publish/preview` | Preview Publish | Rust (paridade provada) |
 
 ## routes / rotas
 
@@ -425,11 +425,11 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/servidores` | List Servers Route | Python |
-| POST | `/api/servidores` | Add Server Route | Python |
-| GET | `/api/servidores/containers` | Remote Containers Route | Python |
-| GET | `/api/servidores/resumo` | Servers Overview Route | Python |
-| DELETE | `/api/servidores/{server_ref}` | Remove Server Route | Python |
+| GET | `/api/servidores` | List Servers Route | Python (porte Rust aguardando paridade) |
+| POST | `/api/servidores` | Add Server Route | Python (porte Rust aguardando paridade) |
+| GET | `/api/servidores/containers` | Remote Containers Route | Python (porte Rust aguardando paridade) |
+| GET | `/api/servidores/resumo` | Servers Overview Route | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/servidores/{server_ref}` | Remove Server Route | Python (porte Rust aguardando paridade) |
 
 ## settings / settings
 
@@ -441,16 +441,16 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/setup/access` | Setup Access | Python |
+| GET | `/api/setup/access` | Setup Access | Python (porte Rust aguardando paridade) |
 | POST | `/api/setup/account` | Setup Create Account | Python |
 | POST | `/api/setup/complete` | Setup Complete | Python |
-| POST | `/api/setup/config` | Setup Save Config | Python |
-| POST | `/api/setup/domain` | Setup Save Domain | Python |
+| POST | `/api/setup/config` | Setup Save Config | Python (porte Rust aguardando paridade) |
+| POST | `/api/setup/domain` | Setup Save Domain | Python (porte Rust aguardando paridade) |
 | GET | `/api/setup/progress` | Setup Progress | Python |
-| GET | `/api/setup/public-address` | Setup Public Address | Python |
+| GET | `/api/setup/public-address` | Setup Public Address | Python (porte Rust aguardando paridade) |
 | POST | `/api/setup/reset` | Setup Reset | Python |
-| GET | `/api/setup/status` | Setup Status | Python |
-| GET | `/api/setup/tunnel` | Setup Tunnel | Python |
+| GET | `/api/setup/status` | Setup Status | Python (porte Rust aguardando paridade) |
+| GET | `/api/setup/tunnel` | Setup Tunnel | Python (porte Rust aguardando paridade) |
 | POST | `/api/setup/tunnel` | Setup Start Tunnel | Python |
 
 ## shortcuts / atalhos
@@ -498,10 +498,10 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/wallpapers` | Wallpapers List | Python (porte Rust aguardando paridade) |
-| POST | `/api/wallpapers` | Wallpapers Upload | Python (porte Rust aguardando paridade) |
-| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Python (porte Rust aguardando paridade) |
-| GET | `/api/wallpapers/{key}` | Wallpapers File | Python (porte Rust aguardando paridade) |
+| GET | `/api/wallpapers` | Wallpapers List | Rust (paridade provada) |
+| POST | `/api/wallpapers` | Wallpapers Upload | Rust (paridade provada) |
+| DELETE | `/api/wallpapers/{key}` | Wallpapers Delete | Rust (paridade provada) |
+| GET | `/api/wallpapers/{key}` | Wallpapers File | Rust (paridade provada) |
 
 ## weather / clima
 
@@ -514,20 +514,20 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/widgets` | Widgets List | Rust (paridade provada) |
-| POST | `/api/widgets` | Widgets Create | Python (porte Rust aguardando paridade) |
-| PUT | `/api/widgets/order` | Widgets Order | Python (porte Rust aguardando paridade) |
+| POST | `/api/widgets` | Widgets Create | Rust (paridade provada) |
+| PUT | `/api/widgets/order` | Widgets Order | Rust (paridade provada) |
 | GET | `/api/widgets/places` | Widgets Places | Rust (paridade provada) |
-| DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/widgets/{widget_id}` | Widgets Delete | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/calendar` | Widgets Calendar | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/feed` | Widgets Feed | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/github` | Widgets Github | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Python (porte Rust aguardando paridade) |
+| PUT | `/api/widgets/{widget_id}/height` | Widgets Height | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/minecraft` | Widgets Minecraft | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Python (porte Rust aguardando paridade) |
-| PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Python (porte Rust aguardando paridade) |
+| PUT | `/api/widgets/{widget_id}/note` | Widgets Note | Rust (paridade provada) |
+| PUT | `/api/widgets/{widget_id}/place` | Widgets Place | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/rates` | Widgets Rates | Rust (paridade provada) |
-| PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Python (porte Rust aguardando paridade) |
-| PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Python (porte Rust aguardando paridade) |
+| PUT | `/api/widgets/{widget_id}/span` | Widgets Span | Rust (paridade provada) |
+| PUT | `/api/widgets/{widget_id}/tasks` | Widgets Tasks | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/trello` | Widgets Trello | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/uptime-kuma` | Widgets Uptime Kuma | Rust (paridade provada) |
 | GET | `/api/widgets/{widget_id}/vikunja` | Widgets Vikunja | Rust (paridade provada) |

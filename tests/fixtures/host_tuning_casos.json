@@ -1,0 +1,95 @@
+{
+  "casos": [
+    {
+      "nome": "várias sugestões e órfã",
+      "saida": "journal=250000000\napt_cache=120000000\nautoremove=3\ntmp_old=2\nstacks=blog banco antiga \nfailed=1\n",
+      "containers": [
+        {
+          "Names": [
+            "/web"
+          ],
+          "Labels": {
+            "com.docker.compose.project": "blog"
+          }
+        },
+        {
+          "Names": [
+            "/db-1"
+          ],
+          "Labels": {
+            "com.docker.compose.project": "banco"
+          }
+        }
+      ],
+      "erro": false,
+      "itens": [
+        {
+          "id": "journal",
+          "title": "Logs do sistema antigos",
+          "detail": "Logs do journald com mais de 14 dias.",
+          "size": 250000000,
+          "apply": true
+        },
+        {
+          "id": "apt-cache",
+          "title": "Cache do apt",
+          "detail": "Pacotes baixados que já foram instalados.",
+          "size": 120000000,
+          "apply": true
+        },
+        {
+          "id": "autoremove",
+          "title": "Pacotes órfãos",
+          "detail": "3 pacote(s) que nada mais usa.",
+          "size": null,
+          "apply": true
+        },
+        {
+          "id": null,
+          "title": "Arquivos temporários antigos",
+          "detail": "2 item(ns) em /tmp e /var/tmp com mais de 10 dias. Confira antes de apagar; o painel não apaga por ora.",
+          "size": null,
+          "apply": false
+        },
+        {
+          "id": null,
+          "orphan": "antiga",
+          "title": "Pasta órfã: antiga",
+          "detail": "Em /srv/stacks, sem app instalado. Apagar é definitivo.",
+          "size": null,
+          "apply": false
+        },
+        {
+          "id": null,
+          "title": "Serviços com falha",
+          "detail": "1 serviço(s) parado(s) por erro. Veja em Serviços e logs.",
+          "size": null,
+          "apply": false
+        }
+      ]
+    },
+    {
+      "nome": "tudo abaixo do limite",
+      "saida": "journal=100\napt_cache=0\nautoremove=0\ntmp_old=0\nstacks=blog\nfailed=0\n",
+      "containers": [
+        {
+          "Names": [
+            "/web"
+          ],
+          "Labels": {
+            "com.docker.compose.project": "blog"
+          }
+        }
+      ],
+      "erro": false,
+      "itens": []
+    },
+    {
+      "nome": "Docker indisponível: pasta não vira órfã",
+      "saida": "journal=\napt_cache=\nautoremove=0\ntmp_old=0\nstacks=antiga\nfailed=0\n",
+      "containers": [],
+      "erro": true,
+      "itens": []
+    }
+  ]
+}

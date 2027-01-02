@@ -276,6 +276,10 @@ services:
       # [R7] Leitura do infra/.env (GET /api/env), decisão do dono em 2026-12-31:
       # o Rust lê o infra somente leitura; segredo nunca sai na resposta nem em log.
       VERTICELAB_HOST_INFRA: ${VERTICELAB_HOST_INFRA}
+      # Prévia de publicação ([R9]): variáveis do Stack no Komodo, como o Python consulta.
+      # A credencial é a gravada no infra/.env (montado somente leitura acima).
+      KOMODO_API_URL: ${KOMODO_API_URL:-http://verticelab-komodo-core:9120}
+      KOMODO_SYNC_NAME: ${KOMODO_SYNC_NAME:-}
       # Terminal de hosts da tailnet: estado lido da LocalAPI do Tailscale do host.
       VERTICELAB_TAILSCALE_SOCKET: /var/run/tailscale/tailscaled.sock
       # Login único (SSO): aplicar o plano do Authelia ligado por padrão; o

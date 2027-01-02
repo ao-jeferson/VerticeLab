@@ -1,0 +1,40 @@
+[
+  {
+    "nome": "sem compose gravado",
+    "compose": null,
+    "app": "meuapp",
+    "pastas": [
+      "/data"
+    ],
+    "aviso": null
+  },
+  {
+    "nome": "dados todos salvos",
+    "compose": "services:\n  meuapp:\n    image: x\n    volumes:\n      - /srv/stacks/meuapp/data:/data\n",
+    "app": "meuapp",
+    "pastas": [
+      "/data",
+      "/data/sub"
+    ],
+    "aviso": null
+  },
+  {
+    "nome": "dados fora do servidor",
+    "compose": "services:\n  meuapp:\n    image: x\n    volumes:\n      - /srv/stacks/meuapp/app:/var/lib/app\n",
+    "app": "meuapp",
+    "pastas": [
+      "/var/lib/app",
+      "/data"
+    ],
+    "aviso": {
+      "folders": [
+        "/data"
+      ],
+      "commands": [
+        "sudo docker stop meuapp",
+        "sudo mkdir -p /srv/stacks/meuapp/data",
+        "sudo docker cp -a meuapp:/data/. /srv/stacks/meuapp/data/"
+      ]
+    }
+  }
+]

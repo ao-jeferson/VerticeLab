@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 import access
 import admin_sync
 import api_docs
+import git_log
 import alerts
 import app_address
 import app_backup
@@ -172,7 +173,24 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 TRAEFIK_API_URL = os.getenv("TRAEFIK_API_URL") or "http://verticelab-traefik:8080"
 REPO_DIR = Path("/tmp/verticelab-gitops")
 # Muda a cada início do processo: o assistente usa para saber que o painel já reiniciou.
-BOOT_ID = uuid.uuid4().hex
+# Fica também no volume de dados, para o Rust ler o mesmo valor (boot-id). Quem sobe grava um valor novo.
+BOOT_ID_FILE = Path(os.getenv("VERTICELAB_BOOT_ID_FILE") or Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "boot-id")
+
+
+def _grava_boot_id() -> str:
+    valor = uuid.uuid4().hex
+    try:
+        BOOT_ID_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = BOOT_ID_FILE.with_name(BOOT_ID_FILE.name + ".tmp")
+        tmp.write_text(valor, encoding="utf-8")
+        os.replace(tmp, BOOT_ID_FILE)
+    except (OSError, ValueError) as exc:
+        # Sem volume gravável o Rust não vê este valor: o endereço público pode dar "outro servidor".
+        print(f"[setup] boot-id não gravado: {type(exc).__name__}", flush=True)
+    return valor
+
+
+BOOT_ID = _grava_boot_id()
 
 
 def _load_platform_config() -> None:
@@ -363,7 +381,8 @@ def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
     )
     if res.returncode != 0:
         # A URL do remoto leva o token: nunca vai para a tela.
-        raise HTTPException(status_code=500, detail=f"Erro Git: {re.sub(r'//[^@/\s]+@', '//', res.stderr.strip())}")
+        limpo = re.sub(r'//[^@/\s]+@', '//', res.stderr.strip())
+        raise HTTPException(status_code=500, detail=f"Erro Git: {limpo}")
     return res.stdout.strip()
 
 
@@ -1567,12 +1586,7 @@ def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
         ["log", f"-n{limit}", "--pretty=format:%h|%cI|%an|%s", "--", f"{APPS_DIR}/{app_name}"],
         cwd=REPO_DIR,
     )
-    commits = []
-    for line in out.splitlines():
-        parts = line.split("|", 3)
-        if len(parts) == 4:
-            commits.append({"hash": parts[0], "date": parts[1], "author": parts[2], "message": parts[3]})
-    return commits
+    return git_log.parse_commits(out)
 
 
 # ---------- Notificações: canais e alertas periódicos ----------
@@ -2424,9 +2438,12 @@ def app_diagnosis(name: str, request: Request):
 
 
 @app.get("/api/apps/{name}/diff")
-def app_diff(name: str, commit: str = Query(..., min_length=7, max_length=40), to_apply: bool = False):
+def app_diff(name: str, commit: str = Query(...), to_apply: bool = False):
     """O que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora."""
-    if not CONTAINER_NAME_RE.match(name) or not HASH_RE.match(commit):
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Parâmetros inválidos")
+    commit_len = len(commit)
+    if commit_len < 7 or commit_len > 40 or not HASH_RE.match(commit):
         raise HTTPException(status_code=400, detail="Parâmetros inválidos")
     if not (REPO_DIR / ".git").exists():
         raise HTTPException(status_code=409, detail="Repositório GitOps ainda não sincronizado")
@@ -3221,7 +3238,8 @@ def publish_app(req: PublishRequest, request: Request):
     webhook = os.getenv("WEBHOOK_URL", "").strip()
     if webhook:
         try:
-            httpx.post(webhook, json={"content": f"🚀 VerticeLab: App `{req.app_id}` publicada{f" em {url}" if url else ""}"}, timeout=2.0)
+            local = f" em {url}" if url else ""
+            httpx.post(webhook, json={"content": f"🚀 VerticeLab: App `{req.app_id}` publicada{local}"}, timeout=2.0)
         except Exception:
             pass
 
@@ -3361,6 +3379,8 @@ def _app_repo_ready(name: str) -> None:
 @app.get("/api/apps/{name}/versions")
 def app_versions(name: str, request: Request):
     _require_session(request)
+    if not PUBLISH_ID_RE.fullmatch(name):
+        raise HTTPException(status_code=400, detail="Nome de app inválido.")
     _app_repo_ready(name)
     versions = _app_versions(name)
     if not versions:

@@ -1,0 +1,216 @@
+[
+  {
+    "nome": "vazio",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "env": "",
+    "pastas": "",
+    "portas": "",
+    "extra": ""
+  },
+  {
+    "nome": "ambiente comum, com $ e aspas",
+    "opcoes": {
+      "env": [
+        {
+          "name": " MODO ",
+          "value": "a\"b$c",
+          "secret": false
+        },
+        {
+          "name": "V",
+          "value": "",
+          "secret": false
+        }
+      ],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "env": "    environment:\n      MODO: \"a\\\"b$$c\"\n      V: \"\"\n",
+    "pastas": "",
+    "portas": "",
+    "extra": ""
+  },
+  {
+    "nome": "ambiente com segredo",
+    "opcoes": {
+      "env": [
+        {
+          "name": "SENHA",
+          "value": "nao-aparece",
+          "secret": true
+        }
+      ],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "env": "    environment:\n      SENHA: \"${SENHA:?defina SENHA no Komodo}\"\n",
+    "pastas": "",
+    "portas": "",
+    "extra": ""
+  },
+  {
+    "nome": "pastas e socket",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [
+        {
+          "host": "/srv/a/",
+          "container": "/dados",
+          "read_only": true
+        },
+        {
+          "host": "/srv/b",
+          "container": "/b/",
+          "read_only": false
+        }
+      ],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": true
+    },
+    "env": "",
+    "pastas": "      - \"/srv/a:/dados:ro\"\n      - \"/srv/b:/b\"\n      - \"/var/run/docker.sock:/var/run/docker.sock\"\n",
+    "portas": "",
+    "extra": ""
+  },
+  {
+    "nome": "portas com ip e udp",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [
+        {
+          "host": 9000,
+          "container": 9000,
+          "protocol": "udp",
+          "ip": "10.0.0.2"
+        },
+        {
+          "host": 80,
+          "container": 8080,
+          "protocol": "tcp",
+          "ip": ""
+        }
+      ],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "normal",
+      "command": "",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "env": "",
+    "pastas": "",
+    "portas": "      - \"10.0.0.2:9000:9000/udp\"\n      - \"80:8080\"\n",
+    "extra": ""
+  },
+  {
+    "nome": "avancado",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": 512,
+      "cpu": "high",
+      "command": "nginx -g 'daemon off;' --x=a\\ b",
+      "devices": [
+        {
+          "host": "/dev/fuse",
+          "container": ""
+        },
+        {
+          "host": "/dev/dri",
+          "container": "/dev/dri2"
+        }
+      ],
+      "capabilities": [
+        "NET_ADMIN",
+        "SYS_TIME"
+      ],
+      "privileged": true,
+      "docker_socket": false
+    },
+    "env": "",
+    "pastas": "",
+    "portas": "",
+    "extra": "    command: [\"nginx\", \"-g\", \"daemon off;\", \"--x=a b\"]\n    mem_limit: 512m\n    cpu_shares: 2048\n    privileged: true\n    cap_add:\n      - NET_ADMIN\n      - SYS_TIME\n    devices:\n      - \"/dev/fuse:/dev/fuse\"\n      - \"/dev/dri:/dev/dri2\"\n"
+  },
+  {
+    "nome": "cpu baixa e padrao",
+    "opcoes": {
+      "env": [],
+      "login_mode": "own",
+      "host_port": null,
+      "ports": [],
+      "host_folders": [],
+      "network": "proxy",
+      "restart": "unless-stopped",
+      "memory_mb": null,
+      "cpu": "low",
+      "command": "   ",
+      "devices": [],
+      "capabilities": [],
+      "privileged": false,
+      "docker_socket": false
+    },
+    "env": "",
+    "pastas": "",
+    "portas": "",
+    "extra": "    cpu_shares: 256\n"
+  }
+]

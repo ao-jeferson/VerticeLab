@@ -1,0 +1,30 @@
+[
+  {
+    "app": "meuapp",
+    "direto": false,
+    "router": "      - \"traefik.http.routers.meuapp.entrypoints=web\"",
+    "limite": "\n      - \"traefik.http.middlewares.meuapp-ratelimit.ratelimit.average=100\"\n      - \"traefik.http.middlewares.meuapp-ratelimit.ratelimit.burst=50\"\n      - \"traefik.http.middlewares.meuapp-ratelimit.ratelimit.sourceCriterion.requestHeaderName=Cf-Connecting-Ip\"",
+    "sem_limite": ""
+  },
+  {
+    "app": "meuapp",
+    "direto": true,
+    "router": "      - \"traefik.http.routers.meuapp.entrypoints=websecure\"\n      - \"traefik.http.routers.meuapp.tls=true\"\n      - \"traefik.http.routers.meuapp.tls.certresolver=le\"",
+    "limite": "\n      - \"traefik.http.middlewares.meuapp-ratelimit.ratelimit.average=100\"\n      - \"traefik.http.middlewares.meuapp-ratelimit.ratelimit.burst=50\"",
+    "sem_limite": ""
+  },
+  {
+    "app": "calibre-web",
+    "direto": false,
+    "router": "      - \"traefik.http.routers.calibre-web.entrypoints=web\"",
+    "limite": "\n      - \"traefik.http.middlewares.calibre-web-ratelimit.ratelimit.average=100\"\n      - \"traefik.http.middlewares.calibre-web-ratelimit.ratelimit.burst=50\"\n      - \"traefik.http.middlewares.calibre-web-ratelimit.ratelimit.sourceCriterion.requestHeaderName=Cf-Connecting-Ip\"",
+    "sem_limite": ""
+  },
+  {
+    "app": "calibre-web",
+    "direto": true,
+    "router": "      - \"traefik.http.routers.calibre-web.entrypoints=websecure\"\n      - \"traefik.http.routers.calibre-web.tls=true\"\n      - \"traefik.http.routers.calibre-web.tls.certresolver=le\"",
+    "limite": "\n      - \"traefik.http.middlewares.calibre-web-ratelimit.ratelimit.average=100\"\n      - \"traefik.http.middlewares.calibre-web-ratelimit.ratelimit.burst=50\"",
+    "sem_limite": ""
+  }
+]

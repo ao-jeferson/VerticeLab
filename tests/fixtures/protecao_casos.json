@@ -1,0 +1,487 @@
+[
+  {
+    "titulo": "países: texto com espaços e repetidos",
+    "operacao": "countries",
+    "entrada": {
+      "texto": " br, pt ,BR"
+    },
+    "saida": [
+      "BR",
+      "PT"
+    ]
+  },
+  {
+    "titulo": "países: código inválido",
+    "operacao": "countries",
+    "entrada": {
+      "texto": "BRA, PT"
+    },
+    "saida": {
+      "erro": true
+    }
+  },
+  {
+    "titulo": "países: vazio",
+    "operacao": "countries",
+    "entrada": {
+      "texto": " , "
+    },
+    "saida": {
+      "erro": true
+    }
+  },
+  {
+    "titulo": "taxa direta",
+    "operacao": "taxa",
+    "entrada": {
+      "direct": true
+    },
+    "saida": {
+      "ratelimit.average": "100",
+      "ratelimit.burst": "50"
+    }
+  },
+  {
+    "titulo": "taxa pelo túnel",
+    "operacao": "taxa",
+    "entrada": {
+      "direct": false
+    },
+    "saida": {
+      "ratelimit.average": "100",
+      "ratelimit.burst": "50",
+      "ratelimit.sourceCriterion.requestHeaderName": "Cf-Connecting-Ip"
+    }
+  },
+  {
+    "titulo": "geo pelo túnel",
+    "operacao": "geo",
+    "entrada": {
+      "codes": [
+        "BR",
+        "PT"
+      ],
+      "direct": false
+    },
+    "saida": {
+      "plugin.geoblock.api": "https://get.geojs.io/v1/ip/country/{ip}",
+      "plugin.geoblock.apiTimeoutMs": "2000",
+      "plugin.geoblock.cacheSize": "1024",
+      "plugin.geoblock.forceMonthlyUpdate": "true",
+      "plugin.geoblock.countries": "BR,PT",
+      "plugin.geoblock.allowLocalRequests": "true",
+      "plugin.geoblock.silentStartUp": "true",
+      "plugin.geoblock.ipGeolocationHttpHeaderField": "CF-IPCountry"
+    }
+  },
+  {
+    "titulo": "geo direto",
+    "operacao": "geo",
+    "entrada": {
+      "codes": [
+        "BR"
+      ],
+      "direct": true
+    },
+    "saida": {
+      "plugin.geoblock.api": "https://get.geojs.io/v1/ip/country/{ip}",
+      "plugin.geoblock.apiTimeoutMs": "2000",
+      "plugin.geoblock.cacheSize": "1024",
+      "plugin.geoblock.forceMonthlyUpdate": "true",
+      "plugin.geoblock.countries": "BR",
+      "plugin.geoblock.allowLocalRequests": "true",
+      "plugin.geoblock.silentStartUp": "true"
+    }
+  },
+  {
+    "titulo": "ligar ratelimit sem middleware",
+    "operacao": "set_middleware",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true",
+        "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+        "traefik.http.routers.meuapp.entrypoints=websecure",
+        "traefik.http.routers.meuapp.tls=true",
+        "traefik.http.services.meuapp.loadbalancer.server.port=8080"
+      ],
+      "sufixo": "ratelimit",
+      "config": [
+        [
+          "ratelimit.average",
+          "100"
+        ],
+        [
+          "ratelimit.burst",
+          "50"
+        ]
+      ]
+    },
+    "saida": [
+      "traefik.enable=true",
+      "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+      "traefik.http.routers.meuapp.entrypoints=websecure",
+      "traefik.http.routers.meuapp.tls=true",
+      "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+      "traefik.http.middlewares.meuapp-ratelimit.ratelimit.average=100",
+      "traefik.http.middlewares.meuapp-ratelimit.ratelimit.burst=50",
+      "traefik.http.routers.meuapp.middlewares=meuapp-ratelimit@docker"
+    ]
+  },
+  {
+    "titulo": "ligar geoblock junto de ratelimit",
+    "operacao": "set_middleware",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true",
+        "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+        "traefik.http.routers.meuapp.entrypoints=websecure",
+        "traefik.http.routers.meuapp.tls=true",
+        "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+        "traefik.http.middlewares.meuapp-ratelimit.ratelimit.average=100",
+        "traefik.http.middlewares.meuapp-ratelimit.ratelimit.burst=50",
+        "traefik.http.routers.meuapp.middlewares=meuapp-ratelimit@docker"
+      ],
+      "sufixo": "geoblock",
+      "config": [
+        [
+          "plugin.geoblock.api",
+          "https://get.geojs.io/v1/ip/country/{ip}"
+        ],
+        [
+          "plugin.geoblock.apiTimeoutMs",
+          "2000"
+        ],
+        [
+          "plugin.geoblock.cacheSize",
+          "1024"
+        ],
+        [
+          "plugin.geoblock.forceMonthlyUpdate",
+          "true"
+        ],
+        [
+          "plugin.geoblock.countries",
+          "BR"
+        ],
+        [
+          "plugin.geoblock.allowLocalRequests",
+          "true"
+        ],
+        [
+          "plugin.geoblock.silentStartUp",
+          "true"
+        ]
+      ]
+    },
+    "saida": [
+      "traefik.enable=true",
+      "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+      "traefik.http.routers.meuapp.entrypoints=websecure",
+      "traefik.http.routers.meuapp.tls=true",
+      "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+      "traefik.http.middlewares.meuapp-ratelimit.ratelimit.average=100",
+      "traefik.http.middlewares.meuapp-ratelimit.ratelimit.burst=50",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.api=https://get.geojs.io/v1/ip/country/{ip}",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.apiTimeoutMs=2000",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.cacheSize=1024",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.forceMonthlyUpdate=true",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.countries=BR",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.allowLocalRequests=true",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.silentStartUp=true",
+      "traefik.http.routers.meuapp.middlewares=meuapp-ratelimit@docker,meuapp-geoblock@docker"
+    ]
+  },
+  {
+    "titulo": "desligar ratelimit mantém geoblock",
+    "operacao": "set_middleware",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true",
+        "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+        "traefik.http.routers.meuapp.entrypoints=websecure",
+        "traefik.http.routers.meuapp.tls=true",
+        "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+        "traefik.http.middlewares.meuapp-ratelimit.ratelimit.average=100",
+        "traefik.http.middlewares.meuapp-ratelimit.ratelimit.burst=50",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.api=https://get.geojs.io/v1/ip/country/{ip}",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.apiTimeoutMs=2000",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.cacheSize=1024",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.forceMonthlyUpdate=true",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.countries=BR",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.allowLocalRequests=true",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.silentStartUp=true",
+        "traefik.http.routers.meuapp.middlewares=meuapp-ratelimit@docker,meuapp-geoblock@docker"
+      ],
+      "sufixo": "ratelimit",
+      "config": null
+    },
+    "saida": [
+      "traefik.enable=true",
+      "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+      "traefik.http.routers.meuapp.entrypoints=websecure",
+      "traefik.http.routers.meuapp.tls=true",
+      "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.api=https://get.geojs.io/v1/ip/country/{ip}",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.apiTimeoutMs=2000",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.cacheSize=1024",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.forceMonthlyUpdate=true",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.countries=BR",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.allowLocalRequests=true",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.silentStartUp=true",
+      "traefik.http.routers.meuapp.middlewares=meuapp-geoblock@docker"
+    ]
+  },
+  {
+    "titulo": "desligar o último middleware remove a cadeia",
+    "operacao": "set_middleware",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true",
+        "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+        "traefik.http.routers.meuapp.entrypoints=websecure",
+        "traefik.http.routers.meuapp.tls=true",
+        "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+        "traefik.http.middlewares.meuapp-ratelimit.ratelimit.average=100",
+        "traefik.http.middlewares.meuapp-ratelimit.ratelimit.burst=50",
+        "traefik.http.routers.meuapp.middlewares=meuapp-ratelimit@docker"
+      ],
+      "sufixo": "ratelimit",
+      "config": null
+    },
+    "saida": [
+      "traefik.enable=true",
+      "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+      "traefik.http.routers.meuapp.entrypoints=websecure",
+      "traefik.http.routers.meuapp.tls=true",
+      "traefik.http.services.meuapp.loadbalancer.server.port=8080"
+    ]
+  },
+  {
+    "titulo": "chain com nome sem @docker é aceito e normalizado",
+    "operacao": "set_middleware",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true",
+        "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+        "traefik.http.routers.meuapp.entrypoints=websecure",
+        "traefik.http.routers.meuapp.tls=true",
+        "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+        "traefik.http.routers.meuapp.middlewares=x,meuapp-ratelimit"
+      ],
+      "sufixo": "geoblock",
+      "config": [
+        [
+          "plugin.geoblock.api",
+          "https://get.geojs.io/v1/ip/country/{ip}"
+        ],
+        [
+          "plugin.geoblock.apiTimeoutMs",
+          "2000"
+        ],
+        [
+          "plugin.geoblock.cacheSize",
+          "1024"
+        ],
+        [
+          "plugin.geoblock.forceMonthlyUpdate",
+          "true"
+        ],
+        [
+          "plugin.geoblock.countries",
+          "PT"
+        ],
+        [
+          "plugin.geoblock.allowLocalRequests",
+          "true"
+        ],
+        [
+          "plugin.geoblock.silentStartUp",
+          "true"
+        ],
+        [
+          "plugin.geoblock.ipGeolocationHttpHeaderField",
+          "CF-IPCountry"
+        ]
+      ]
+    },
+    "saida": [
+      "traefik.enable=true",
+      "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+      "traefik.http.routers.meuapp.entrypoints=websecure",
+      "traefik.http.routers.meuapp.tls=true",
+      "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.api=https://get.geojs.io/v1/ip/country/{ip}",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.apiTimeoutMs=2000",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.cacheSize=1024",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.forceMonthlyUpdate=true",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.countries=PT",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.allowLocalRequests=true",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.silentStartUp=true",
+      "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.ipGeolocationHttpHeaderField=CF-IPCountry",
+      "traefik.http.routers.meuapp.middlewares=x,meuapp-ratelimit,meuapp-geoblock@docker"
+    ]
+  },
+  {
+    "titulo": "leitura: sem rota do app",
+    "operacao": "read",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true"
+      ]
+    },
+    "saida": {
+      "available": true,
+      "ratelimit": false,
+      "geoblock": false,
+      "countries": "",
+      "direct": false
+    }
+  },
+  {
+    "titulo": "leitura: rota sem websecure não é direta",
+    "operacao": "read",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true",
+        "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+        "traefik.http.routers.meuapp.entrypoints=web"
+      ]
+    },
+    "saida": {
+      "available": true,
+      "ratelimit": false,
+      "geoblock": false,
+      "countries": "",
+      "direct": false
+    }
+  },
+  {
+    "titulo": "leitura: direta",
+    "operacao": "read",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true",
+        "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+        "traefik.http.routers.meuapp.entrypoints=websecure",
+        "traefik.http.routers.meuapp.tls=true",
+        "traefik.http.services.meuapp.loadbalancer.server.port=8080"
+      ]
+    },
+    "saida": {
+      "available": true,
+      "ratelimit": false,
+      "geoblock": false,
+      "countries": "",
+      "direct": true
+    }
+  },
+  {
+    "titulo": "leitura: com ratelimit e geoblock",
+    "operacao": "read",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true",
+        "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+        "traefik.http.routers.meuapp.entrypoints=websecure",
+        "traefik.http.routers.meuapp.tls=true",
+        "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+        "traefik.http.middlewares.meuapp-ratelimit.ratelimit.average=100",
+        "traefik.http.middlewares.meuapp-ratelimit.ratelimit.burst=50",
+        "traefik.http.middlewares.meuapp-ratelimit.ratelimit.sourceCriterion.requestHeaderName=Cf-Connecting-Ip",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.api=https://get.geojs.io/v1/ip/country/{ip}",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.apiTimeoutMs=2000",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.cacheSize=1024",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.forceMonthlyUpdate=true",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.countries=BR,PT",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.allowLocalRequests=true",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.silentStartUp=true",
+        "traefik.http.middlewares.meuapp-geoblock.plugin.geoblock.ipGeolocationHttpHeaderField=CF-IPCountry",
+        "traefik.http.routers.meuapp.middlewares=meuapp-ratelimit@docker,meuapp-geoblock@docker"
+      ]
+    },
+    "saida": {
+      "available": true,
+      "ratelimit": true,
+      "geoblock": true,
+      "countries": "BR,PT",
+      "direct": true
+    }
+  },
+  {
+    "titulo": "leitura: geoblock de outro app não conta",
+    "operacao": "read",
+    "entrada": {
+      "labels": [
+        "traefik.enable=true",
+        "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+        "traefik.http.routers.meuapp.entrypoints=websecure",
+        "traefik.http.routers.meuapp.tls=true",
+        "traefik.http.services.meuapp.loadbalancer.server.port=8080",
+        "traefik.http.routers.meuapp.middlewares=outro-geoblock@docker"
+      ]
+    },
+    "saida": {
+      "available": true,
+      "ratelimit": false,
+      "geoblock": false,
+      "countries": "",
+      "direct": true
+    }
+  },
+  {
+    "titulo": "compose: serviço com a rota",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services:\n  web:\n    image: nginx\n    labels:\n      - traefik.enable=true\n      - traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)\n      - traefik.http.routers.meuapp.entrypoints=websecure\n"
+    },
+    "saida": [
+      "traefik.enable=true",
+      "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+      "traefik.http.routers.meuapp.entrypoints=websecure"
+    ]
+  },
+  {
+    "titulo": "compose: sem rota do app",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services:\n  web:\n    labels:\n      - traefik.enable=true\n"
+    },
+    "saida": null
+  },
+  {
+    "titulo": "compose: labels fora de lista não contam",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services:\n  web:\n    labels:\n      traefik.http.routers.meuapp.rule: x\n"
+    },
+    "saida": null
+  },
+  {
+    "titulo": "compose: YAML inválido",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services: ["
+    },
+    "saida": null
+  },
+  {
+    "titulo": "compose: sem services",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "version: '3'\n"
+    },
+    "saida": null
+  },
+  {
+    "titulo": "compose: dois serviços, a rota é do segundo",
+    "operacao": "routed",
+    "entrada": {
+      "compose": "services:\n  web:\n    image: nginx\n    labels:\n      - traefik.enable=true\n      - traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)\n      - traefik.http.routers.meuapp.entrypoints=websecure\n  db:\n    image: postgres\n    labels:\n      - other=1\n"
+    },
+    "saida": [
+      "traefik.enable=true",
+      "traefik.http.routers.meuapp.rule=Host(`meu.exemplo.com`)",
+      "traefik.http.routers.meuapp.entrypoints=websecure"
+    ]
+  }
+]

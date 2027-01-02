@@ -377,6 +377,7 @@ class MediaPerAppTest(unittest.TestCase):
                 mock.patch.object(app_backup, "mirror_space", return_value=(10 * app_backup.GIB, 1)) as space, \
                 mock.patch.object(app_backup, "_repository"), \
                 mock.patch.object(app_backup.kopia, "Repository", return_value=ok), \
+                mock.patch.object(app_backup, "_update_app"), \
                 mock.patch.object(app_backup, "_log"):
             warning = app_backup._mirror()
         self.assertEqual(warning, "")
