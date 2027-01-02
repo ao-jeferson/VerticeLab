@@ -54,14 +54,6 @@
       "/api/auth/me"
     ],
     [
-      "POST",
-      "/api/auth/language"
-    ],
-    [
-      "POST",
-      "/api/auth/logout"
-    ],
-    [
       "GET",
       "/api/ai/connections"
     ],
@@ -753,11 +745,19 @@
     ],
     [
       "POST",
+      "/api/auth/language"
+    ],
+    [
+      "POST",
       "/api/auth/login"
     ],
     [
       "POST",
       "/api/auth/login/totp"
+    ],
+    [
+      "POST",
+      "/api/auth/logout"
     ],
     [
       "POST",
