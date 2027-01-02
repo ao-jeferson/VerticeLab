@@ -708,10 +708,6 @@
     [
       "GET",
       "/api/servidores/resumo"
-    ],
-    [
-      "POST",
-      "/api/auth/language"
     ]
   ],
   "pendentes": [
@@ -730,6 +726,10 @@
     [
       "GET",
       "/api/users"
+    ],
+    [
+      "POST",
+      "/api/auth/language"
     ],
     [
       "POST",
