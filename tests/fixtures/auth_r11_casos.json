@@ -83,7 +83,7 @@
   ],
   "senha": {
     "senha": "senha-de-teste-r11",
-    "hash_python": "scrypt$16384$8$1$V2tnuZLzXDehWdPPIpGyhA==$6TsFMFY23Pak6knza3Tgjrft3CdQ8D7Rjc7ePdfO2v+iOlHgLnAGfxMyZUWUOR2t5BRLDJLzeR34aZtNffzbwQ==",
+    "hash_python": "$2b$12$7RhlDbfThuOnJlBr15gFQOCC3Go9ETMDPE6UwoZf6U1.W0LEV9xFu",
     "errada": "senha-errada-r11"
   },
   "sessao": {
@@ -452,8 +452,8 @@
         "cccc3333-dddd4444"
       ],
       "hashes": [
-        "scrypt$16384$8$1$4dWIQ78da+hi7IpmeCxK9Q==$lzYlYHobYS9xYLKniTK6CyKzy1+dC4pxpjZhplNmCNT8GHoOVO7gjzyo/NDoLaknYeuRgDvup2lUP5pVGfktRg==",
-        "scrypt$16384$8$1$D2NbQ0/VHSrre9Rq/FRCzw==$2iR0GHYoTfP5DNumNY7sNpqjdx5DAW4rrc7iyMP7t9iPunmKGAyR2SHCFoueo4FlksuRMAAsKYtK0VL1vJzqUw=="
+        "$2b$12$sEQYkENvHjCrM0Ug5aiFFuEDWx3SztBqVBXBaMdpZIbxnb21c4qR6",
+        "$2b$12$MNVrWC.R3uc7AVgAmd6cduVLwX8xpev4BUrb59CG0abBX2ORI72Ba"
       ],
       "passos": [
         {
