@@ -5,6 +5,7 @@ e fecha a sua conexão: são poucas gravações e o assistente não é caminho q
 Reset apaga as linhas da tabela setup_config; o app volta ao assistente.
 """
 
+from __future__ import annotations
 import os
 
 import psycopg

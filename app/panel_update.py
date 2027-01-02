@@ -9,6 +9,7 @@ Os arquivos de estado ficam no volume de dados do painel (verticelab-data).
 from __future__ import annotations
 
 
+from __future__ import annotations
 import datetime
 import json
 import os

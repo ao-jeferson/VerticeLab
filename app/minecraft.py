@@ -5,6 +5,7 @@ O servidor abre a conexão com o endereço salvo no widget e guarda a resposta p
 from __future__ import annotations
 
 
+from __future__ import annotations
 import asyncio
 import json
 import time

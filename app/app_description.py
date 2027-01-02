@@ -4,6 +4,7 @@ Ordem: manual (cadastrada no painel) vence, depois catálogo, depois rótulos
 OCI/compose da imagem/container. Sem fonte, texto vazio e fonte vazia: a tela
 mostra estado honesto e oferece cadastrar.
 """
+from __future__ import annotations
 import json
 import os
 import re

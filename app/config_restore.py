@@ -7,6 +7,7 @@ O backup guarda só o arquivo de usuários (auth.json). Restaurar troca esse arq
 - o arquivo atual vai para um .antes-da-restauracao antes de ser trocado.
 """
 
+from __future__ import annotations
 import json
 import re
 import shutil

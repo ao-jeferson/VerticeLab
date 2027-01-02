@@ -5,6 +5,7 @@ Aqui cada comando monta apenas as pastas do app e a do repositório, e o contain
 terminar. O repositório é um diretório próprio, com configuração separada da do servidor.
 """
 
+from __future__ import annotations
 import hashlib
 import json
 import re

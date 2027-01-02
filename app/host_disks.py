@@ -6,6 +6,7 @@ Ocupação e SMART exigem alcançar o host: rodam em container auxiliar (ver hos
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import os
 import re

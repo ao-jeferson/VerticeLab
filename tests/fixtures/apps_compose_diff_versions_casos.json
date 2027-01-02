@@ -1,67 +1,67 @@
 {
-  "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
-  "commit1": "2662c95113f0c2eea974d7e5be66ff2c0170bfc8",
-  "commit2": "1c526a0930b81cdde85f3dbf71279061fc1303f5",
-  "commit3": "158aa8a9525bc10be1c77c51895ef40d709ea4ce",
+  "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
+  "commit1": "be6f0b44dfe07f92fecb86edd34e032167f3ddd3",
+  "commit2": "624ab04b005c1d4a6f1bb60c4c4b51d06952c2c6",
+  "commit3": "80375cb49dec12e5517757fc07e284508934e394",
   "casos": [
     {
       "tipo": "compose",
       "nome": "myapp",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "compose",
       "nome": "otherw",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "compose",
       "nome": "nonexistent",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 404
     },
     {
       "tipo": "diff",
       "nome": "myapp",
-      "commit": "2662c95113f0c2eea974d7e5be66ff2c0170bfc8",
+      "commit": "be6f0b44dfe07f92fecb86edd34e032167f3ddd3",
       "to_apply": false,
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "diff",
       "nome": "myapp",
-      "commit": "1c526a0930b81cdde85f3dbf71279061fc1303f5",
+      "commit": "624ab04b005c1d4a6f1bb60c4c4b51d06952c2c6",
       "to_apply": false,
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "diff",
       "nome": "myapp",
-      "commit": "2662c95113f0c2eea974d7e5be66ff2c0170bfc8",
+      "commit": "be6f0b44dfe07f92fecb86edd34e032167f3ddd3",
       "to_apply": true,
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "versions",
       "nome": "myapp",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "versions",
       "nome": "otherw",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 200
     },
     {
       "tipo": "versions",
       "nome": "nonexistent",
-      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-recover/tests/fixtures/.repo",
+      "repo": "/Users/jao/workspace/HomeLab/VerticeLab-auth-totp/tests/fixtures/.repo",
       "esperado_status": 404
     }
   ]

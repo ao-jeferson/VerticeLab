@@ -1,5 +1,5 @@
 //! Autenticação compatível com app/auth.py: mesmo arquivo auth.json e mesmo
-//! formato de hash (scrypt$n$r$p$salt$hash em base64 padrão), para os dois
+//! formato de hash (scrypt$n$r$p$salt$hash em base64 padrão, ou bcrypt $2a$...), para os dois
 //! backends compartilharem usuários.
 
 use base64::{engine::general_purpose::{STANDARD as B64, STANDARD_NO_PAD as B64_RAW, URL_SAFE_NO_PAD}, Engine};
@@ -83,32 +83,32 @@ fn default_role() -> String {
 }
 
 #[derive(Serialize, Deserialize, Clone)]
-struct UserRecord {
-    password: String,
+pub struct UserRecord {
+    pub password: String,
     #[serde(default)]
-    must_change_password: bool,
+    pub must_change_password: bool,
     #[serde(default = "default_role")]
-    role: String,
+    pub role: String,
     #[serde(default)]
-    created_at: u64,
+    pub created_at: u64,
     #[serde(default)]
-    password_changed_at: Option<u64>,
+    pub password_changed_at: Option<u64>,
     /// Mesma senha no formato do Authelia (go-crypt scrypt). Gravada no login ou na troca de senha,
     /// quando o VerticeLab ainda tem a senha em texto. Sem ela, o Authelia não reconhece a conta.
     #[serde(default)]
-    authelia_hash: Option<String>,
+    pub authelia_hash: Option<String>,
     /// Idioma da conta (en, pt-BR, es). Sem ele, uma regravação pelo Rust apagaria o idioma escolhido.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    language: Option<String>,
+    pub language: Option<String>,
     /// Segundo fator (TOTP) gravado pelo Python. O Rust só lê se existe; guarda para não apagar numa regravação.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    totp: Option<serde_json::Value>,
+    pub totp: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
-struct Store {
+pub struct Store {
     #[serde(default)]
-    users: HashMap<String, UserRecord>,
+    pub users: HashMap<String, UserRecord>,
 }
 
 /// Usuário autenticado, anexado à requisição pelo middleware.
@@ -184,6 +184,9 @@ pub fn hash_password(password: &str) -> String {
 }
 
 pub fn verify_password(password: &str, stored: &str) -> bool {
+    if stored.starts_with("$2") {
+        return bcrypt::verify(password, stored).unwrap_or(false);
+    }
     let parts: Vec<&str> = stored.split('$').collect();
     if parts.len() != 6 || parts[0] != "scrypt" {
         return false;
@@ -267,11 +270,17 @@ impl Auth {
         self.read_store().users.get(DEFAULT_USER).is_some_and(|u| u.must_change_password)
     }
 
-    fn read_store(&self) -> Store {
+    pub fn read_store(&self) -> Store {
         fs::read_to_string(&self.path)
             .ok()
             .and_then(|raw| serde_json::from_str(&raw).ok())
             .unwrap_or_default()
+    }
+
+    pub fn read_store_json(&self) -> Result<serde_json::Value, String> {
+        fs::read_to_string(&self.path)
+            .map_err(|e| e.to_string())
+            .and_then(|raw| serde_json::from_str(&raw).map_err(|e| e.to_string()))
     }
 
     fn write_store(&self, store: &Store) -> Result<(), String> {
@@ -342,7 +351,7 @@ impl Auth {
 
     /// Lê o auth.json como JSON puro, aplica a edição e regrava de forma atômica, sob trava entre processos.
     /// Não passa por UserRecord: nenhum campo desconhecido se perde.
-    fn edita_store(&self, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
+    pub fn edita_store(&self, edita: impl FnOnce(&mut serde_json::Value)) -> Result<(), String> {
         let _g = self.write_lock.lock().unwrap();
         edita_json(&self.path, serde_json::json!({ "users": {} }), edita)
     }
@@ -539,6 +548,44 @@ impl Auth {
         // For now, this is a no-op since sessions are managed by Python.
         // When Rust takes full control of auth, this would remove the session from sessions.json.
         Ok(())
+    }
+
+    /// Cria uma sessão válida, escrevendo no arquivo compartilhado com o Python.
+    pub fn create_session(&self, username: &str) -> String {
+        let token = {
+            let mut buf = vec![0u8; 32];
+            OsRng.fill_bytes(&mut buf);
+            URL_SAFE_NO_PAD.encode(&buf)
+        };
+        let chave = session_key(&token);
+        let expira = epoch_now() + SESSION_TTL.as_secs_f64();
+        let username_clone = username.to_string();
+        let _g = self.write_lock.lock().unwrap();
+        edita_com_reserva(&self.sessions_path, &Mutex::new(serde_json::json!({})), |raiz| {
+            if let Some(mapa) = raiz.as_object_mut() {
+                mapa.insert(chave.clone(), serde_json::json!([&username_clone, expira]));
+            }
+        });
+        token
+    }
+
+    /// Cria um token pendente para segundo fator (login em dois passos).
+    pub fn create_pending(&self, username: &str) -> String {
+        let token = {
+            let mut buf = vec![0u8; 32];
+            OsRng.fill_bytes(&mut buf);
+            URL_SAFE_NO_PAD.encode(&buf)
+        };
+        let chave = session_key(&token);
+        let expira = epoch_now() + 300.0; // 5 minutos
+        let username_clone = username.to_string();
+        let _g = self.write_lock.lock().unwrap();
+        edita_com_reserva(&self.pendente, &self.pendente_mem, |raiz| {
+            if let Some(mapa) = raiz.as_object_mut() {
+                mapa.insert(chave.clone(), serde_json::json!({"user": &username_clone, "expires": expira, "attempts": 0}));
+            }
+        });
+        token
     }
 
     /// Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela (mesma regra de _bloqueia no Python).

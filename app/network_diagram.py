@@ -8,6 +8,7 @@ ninguém fica no topo.
 from __future__ import annotations
 
 
+from __future__ import annotations
 import ipaddress
 import json
 import re

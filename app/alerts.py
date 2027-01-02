@@ -6,6 +6,7 @@ O main.py lê as condições do momento e entrega a lista aqui. Uma condição �
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import os
 import sqlite3

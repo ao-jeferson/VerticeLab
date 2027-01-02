@@ -6,6 +6,7 @@ a chave privada que está no arquivo nunca sai daqui, e a resposta traz só dom�
 from __future__ import annotations
 
 
+from __future__ import annotations
 import base64
 import datetime
 import json

@@ -4,6 +4,7 @@ Ficam no volume de dados (verticelab-data), fora da imagem do painel, e por isso
 continuam depois de uma atualização. Cada usuário só vê e remove as próprias.
 """
 
+from __future__ import annotations
 import json
 import os
 import re

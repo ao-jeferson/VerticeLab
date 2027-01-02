@@ -7,6 +7,7 @@ Nenhuma função daqui escreve o valor em log. Quem devolve valores é só o `re
 depois de o administrador digitar a própria senha.
 """
 
+from __future__ import annotations
 import json
 import re
 import time

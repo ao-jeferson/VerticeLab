@@ -1,6 +1,7 @@
 """Partes de uma referência de imagem, como ghcr.io/dono/app:1.2@sha256:…"""
 
 
+from __future__ import annotations
 def parse(ref: str) -> dict:
     """Partes de uma referência. name é o que vem antes da tag, como está escrito no compose."""
     name, _, digest = ref.partition("@")

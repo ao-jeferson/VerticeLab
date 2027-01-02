@@ -1,5 +1,6 @@
 """Rotas de atualização dos apps. As regras ficam em app_update.py."""
 
+from __future__ import annotations
 from typing import Callable, Optional
 
 import docker

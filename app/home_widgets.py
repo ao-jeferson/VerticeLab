@@ -6,6 +6,7 @@ continuam depois de uma atualização. Ninguém lê a lista de outra pessoa, nem
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import os
 import re

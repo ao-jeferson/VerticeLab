@@ -6,6 +6,7 @@ vários containers do mesmo app aparece uma vez só.
 from __future__ import annotations
 
 
+from __future__ import annotations
 import hashlib
 import re
 

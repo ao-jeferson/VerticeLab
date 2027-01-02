@@ -9,6 +9,7 @@ se o painel cair no meio, ele confere o app ao voltar e desfaz a troca se precis
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import os
 import threading

@@ -1,5 +1,6 @@
 """Limpa o que um app removido deixa no servidor: pastas, por um container auxiliar de vida curta, e volumes."""
 
+from __future__ import annotations
 import re
 from pathlib import PurePosixPath
 

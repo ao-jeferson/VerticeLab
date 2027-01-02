@@ -18,6 +18,7 @@ Apps, Komodo, Kopia, Traefik e o Postgres não são recriados aqui. Uso (dentro 
 from __future__ import annotations
 
 
+from __future__ import annotations
 import datetime
 import json
 import os

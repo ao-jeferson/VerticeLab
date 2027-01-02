@@ -11,6 +11,7 @@ cliente oficial 1.19.5 (npm komodo_client).
 from __future__ import annotations
 
 
+from __future__ import annotations
 import re
 import threading
 import time

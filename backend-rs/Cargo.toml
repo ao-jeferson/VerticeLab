@@ -14,6 +14,7 @@ indexmap = { version = "2", features = ["serde"] }
 bollard = "0.18"
 futures-util = "0.3"
 scrypt = "0.11"
+bcrypt = "0.16"
 base64 = "0.22"
 rand = "0.8"
 subtle = "2"

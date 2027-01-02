@@ -6,6 +6,7 @@ que o Docker expõe somente leitura e mostra o hardware do host.
 from __future__ import annotations
 
 
+from __future__ import annotations
 import os
 import re
 import socket

@@ -8,6 +8,7 @@ Nada aqui formata disco, apaga arquivo ou toca em volume de app.
 from __future__ import annotations
 
 
+from __future__ import annotations
 import hashlib
 import json
 import re

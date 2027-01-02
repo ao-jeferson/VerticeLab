@@ -8,6 +8,7 @@ refaz o teste de cada conexão; quando ela cai, a próxima tentativa espera mais
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import logging
 import os

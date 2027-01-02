@@ -7,6 +7,7 @@ simbólico em qualquer ponto é recusado, mesmo que apareça durante a operaçã
 from __future__ import annotations
 
 
+from __future__ import annotations
 import errno
 import hashlib
 import json

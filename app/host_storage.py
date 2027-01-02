@@ -6,6 +6,7 @@ pré-visualização mostra, com senha, e nunca enquanto um container roda com es
 from __future__ import annotations
 
 
+from __future__ import annotations
 import re
 
 import docker

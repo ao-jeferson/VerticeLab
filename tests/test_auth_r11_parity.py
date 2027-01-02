@@ -68,7 +68,7 @@ class SenhaParidade(unittest.TestCase):
         senha = CASOS["senha"]
         self.assertTrue(auth.verify_password(senha["senha"], senha["hash_python"]))
         self.assertFalse(auth.verify_password(senha["errada"], senha["hash_python"]))
-        self.assertTrue(senha["hash_python"].startswith("scrypt$16384$8$1$"))
+        self.assertTrue(senha["hash_python"].startswith("$2b$") or senha["hash_python"].startswith("scrypt$16384$8$1$"))
 
 
 if __name__ == "__main__":

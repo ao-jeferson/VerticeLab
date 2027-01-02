@@ -6,6 +6,7 @@ parado e continua funcionando se o banco do assistente estiver fora do ar.
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import os
 import sqlite3

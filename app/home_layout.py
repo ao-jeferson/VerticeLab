@@ -7,6 +7,7 @@ aparelho. Ninguém lê o layout de outra pessoa.
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import os
 import re

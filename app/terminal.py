@@ -4,6 +4,7 @@ Do navegador chegam mensagens JSON: {"type": "input", "data": "ls\\r"} e
 {"type": "resize", "cols": 80, "rows": 24}. De volta vai o texto do terminal.
 """
 
+from __future__ import annotations
 import asyncio
 import codecs
 import json

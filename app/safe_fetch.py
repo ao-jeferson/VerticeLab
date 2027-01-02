@@ -9,6 +9,7 @@ Quem chama pode passar `allow_hosts` com nomes que o painel tenha autorizado exp
 from __future__ import annotations
 
 
+from __future__ import annotations
 import ipaddress
 import socket
 from urllib.parse import urljoin, urlsplit

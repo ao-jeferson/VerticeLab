@@ -8,6 +8,7 @@ controla o que roda no host.
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import socket
 import threading

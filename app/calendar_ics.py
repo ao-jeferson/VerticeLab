@@ -6,6 +6,7 @@ O servidor guarda a leitura por 15 minutos; o navegador não fala com o site do 
 from __future__ import annotations
 
 
+from __future__ import annotations
 import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError

@@ -7,6 +7,7 @@ sobre o texto do caminho e só funcionam porque nenhum link é seguido.
 from __future__ import annotations
 
 
+from __future__ import annotations
 import fnmatch
 import io
 import json

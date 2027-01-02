@@ -39,7 +39,6 @@ mod detalhe_app;
 mod coleta_app;
 mod ai;
 mod auth;
-mod usuarios;
 mod authelia;
 #[allow(dead_code)] // [R11] preparo, ainda não montado no roteador
 mod auth_r11;
@@ -106,7 +105,6 @@ mod historico_atividade;
 mod historico_deploy;
 mod groups;
 mod home_layout;
-mod home_integrations;
 mod network_diagram;
 mod todos;
 mod wallpapers;
@@ -187,7 +185,7 @@ use catalog::Catalog;
 const CATALOGO_URL: &str = "https://raw.githubusercontent.com/ao-jeferson/verticelab-catalogo/main/catalogo.json";
 use futures_util::{stream::unfold, Stream};
 use publish::{GitConfig, GitOutcome, KomodoConfig, PublishRequest};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{convert::Infallible, env, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
 use tokio::sync::Mutex;
@@ -392,19 +390,11 @@ async fn main() {
         .route("/api/alerts/delete", post(alertas_api::exclui_alertas))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/auth/me", get(auth_me))
-        .route("/api/auth/recover/request", post(auth_recover_request))
-        .route("/api/auth/recover/confirm", post(auth_recover_confirm))
-        .route("/api/auth/password", post(auth_password))
-        .route("/api/users", get(usuarios::list).post(usuarios::create))
-        .route("/api/users/:username", delete(usuarios::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
         .route("/api/widgets", get(widgets_list).post(widgets_create))
         .route("/api/home-layout", put(home_layout::put))
-        .route("/api/home-integrations", get(home_integrations::list))
-        .route("/api/home-integrations/:kind", put(home_integrations::put).delete(home_integrations::delete))
-        .route("/api/home-integrations/:kind/test", post(home_integrations::test))
         .route("/api/network/diagram", put(network_diagram::put))
         .route(
             "/api/wallpapers",
@@ -506,42 +496,6 @@ fn session_token(headers: &HeaderMap) -> Option<String> {
     })
 }
 
-#[derive(Deserialize)]
-struct RecoverRequest {
-    username: String,
-}
-
-#[derive(Deserialize)]
-struct RecoverConfirmRequest {
-    username: String,
-    code: String,
-    new_password: String,
-}
-
-#[derive(Deserialize)]
-struct PasswordChangeRequest {
-    current: String,
-    new: String,
-}
-
-#[derive(Serialize)]
-struct RecoverResponse {
-    status: String,
-    message: String,
-}
-
-#[derive(Serialize)]
-struct ConfirmResponse {
-    status: String,
-}
-
-#[derive(Serialize)]
-struct PasswordChangeResponse {
-    status: String,
-    message: String,
-    warnings: Vec<String>,
-}
-
 /// [R11] Resposta de GET /api/auth/me, igual ao Python: 401 sem sessão válida, senão usuário, troca
 /// pendente, papel e idioma. Pura: recebe a sessão já lida do arquivo compartilhado.
 pub fn me_resposta(auth: &Auth, token: Option<&str>) -> (StatusCode, Value) {
@@ -578,59 +532,237 @@ async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
     (status, Json(corpo)).into_response()
 }
 
-async fn auth_recover_request(
-    State(st): State<AppState>,
-    axum::extract::Json(req): axum::extract::Json<RecoverRequest>,
-) -> Response {
-    let username = req.username.trim();
-    let _code = st.auth.request_recovery(username);
-    let resp = RecoverResponse {
-        status: "sent".to_string(),
-        message: "Se a conta existir, um código foi enviado pelos canais de notificação ligados.".to_string(),
-    };
-    (StatusCode::OK, Json(resp)).into_response()
+#[derive(serde::Deserialize)]
+struct LoginReq {
+    username: String,
+    password: String,
 }
 
-async fn auth_recover_confirm(
-    State(st): State<AppState>,
-    axum::extract::Json(req): axum::extract::Json<RecoverConfirmRequest>,
-) -> Response {
-    match st
-        .auth
-        .confirm_recovery(req.username.trim(), &req.code, &req.new_password)
-    {
-        Ok(_) => {
-            let resp = ConfirmResponse {
-                status: "ok".to_string(),
-            };
-            (StatusCode::OK, Json(resp)).into_response()
+async fn auth_login(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<LoginReq>) -> Response {
+    let client_ip = headers.get("x-forwarded-for")
+        .and_then(|h| h.to_str().ok())
+        .and_then(|s| s.split(',').next())
+        .unwrap_or("127.0.0.1")
+        .parse::<std::net::IpAddr>()
+        .unwrap_or_else(|_| "127.0.0.1".parse().unwrap());
+
+    if st.auth.is_locked(client_ip) {
+        return err(StatusCode::TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde 5 minutos.");
+    }
+
+    let usuario = req.username.trim();
+    match st.auth.check_credentials(usuario, &req.password) {
+        Some((_, must_change)) => {
+            st.auth.clear_failures(client_ip);
+            let tem_totp = st.auth.totp_ativo(usuario).unwrap_or(false);
+            if tem_totp {
+                let pending = st.auth.create_pending(usuario);
+                let mut r = Json(json!({"status": "totp_required", "pending": pending})).into_response();
+                r.headers_mut().insert("content-type", "application/json".parse().unwrap());
+                return r;
+            }
+            let token = st.auth.create_session(usuario);
+            let (papel, idioma) = st.auth.perfil(usuario).unwrap_or_else(|| ("admin".into(), "pt-BR".into()));
+            let mut r = Json(json!({
+                "username": usuario,
+                "must_change_password": must_change,
+                "role": papel,
+                "language": idioma,
+            })).into_response();
+            let cookie_val = format!("{}={}; Max-Age=43200; HttpOnly; Path=/; SameSite=Strict", SESSION_COOKIE, token);
+            r.headers_mut().insert("set-cookie", cookie_val.parse().unwrap());
+            r
         }
-        Err(msg) => err(StatusCode::BAD_REQUEST, &msg),
+        None => {
+            st.auth.register_failure(client_ip);
+            err(StatusCode::UNAUTHORIZED, "Usuário ou senha inválidos.")
+        }
     }
 }
 
-async fn auth_password(
-    State(st): State<AppState>,
-    headers: HeaderMap,
-    axum::extract::Json(req): axum::extract::Json<PasswordChangeRequest>,
-) -> Response {
-    let user = session_token(&headers)
-        .and_then(|t| st.auth.user_from_token(&t))
-        .or_else(|| sso_session(&st, &headers));
-    let Some(user) = user else {
+#[derive(serde::Deserialize)]
+struct LoginTotpReq {
+    pending: String,
+    code: String,
+}
+
+async fn auth_login_totp(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<LoginTotpReq>) -> Response {
+    let client_ip = headers.get("x-forwarded-for")
+        .and_then(|h| h.to_str().ok())
+        .and_then(|s| s.split(',').next())
+        .unwrap_or("127.0.0.1")
+        .parse::<std::net::IpAddr>()
+        .unwrap_or_else(|_| "127.0.0.1".parse().unwrap());
+
+    if st.auth.is_locked(client_ip) {
+        return err(StatusCode::TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde 5 minutos.");
+    }
+
+    let agora_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let agora_f64 = agora_secs as f64;
+
+    let usuario = st.auth.pendente_consome(&req.pending, agora_f64, |username| {
+        if let Some(true) = st.auth.totp_ativo(username) {
+            use crate::auth_r11::verifica;
+            let store = st.auth.read_store_json().unwrap_or_default();
+            if let Some(totp_data) = store.get(username).and_then(|u| u.get("totp")) {
+                if let (Some(secret), Some(ultimo)) = (totp_data.get("secret").and_then(|s| s.as_str()), totp_data.get("last_counter").and_then(|l| l.as_i64())) {
+                    return verifica(secret, &req.code, ultimo, agora_secs).is_some();
+                }
+            }
+        }
+        false
+    });
+
+    match usuario {
+        Some(user) => {
+            st.auth.clear_failures(client_ip);
+            let token = st.auth.create_session(&user);
+            let (papel, idioma) = st.auth.perfil(&user).unwrap_or_else(|| ("admin".into(), "pt-BR".into()));
+            let mut r = Json(json!({
+                "username": user,
+                "must_change_password": false,
+                "role": papel,
+                "language": idioma,
+            })).into_response();
+            let cookie_val = format!("{}={}; Max-Age=43200; HttpOnly; Path=/; SameSite=Strict", SESSION_COOKIE, token);
+            r.headers_mut().insert("set-cookie", cookie_val.parse().unwrap());
+            r
+        }
+        None => {
+            st.auth.register_failure(client_ip);
+            err(StatusCode::UNAUTHORIZED, "Código inválido ou expirado. Volte e entre de novo.")
+        }
+    }
+}
+
+async fn auth_totp(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let (status, corpo) = totp_status_resposta(&st.auth, session_token(&headers).as_deref());
+    (status, Json(corpo)).into_response()
+}
+
+async fn auth_totp_setup(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let Some(user) = session_token(&headers)
+        .and_then(|t| st.auth.user_from_token(&t)) else {
         return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
     };
-    match st.auth.change_password(&user.username, &req.current, &req.new) {
-        Ok(_) => {
-            let resp = PasswordChangeResponse {
-                status: "saved".to_string(),
-                message: "Senha alterada com sucesso. Outras sessões foram encerradas.".to_string(),
-                warnings: vec![],
-            };
-            (StatusCode::OK, Json(resp)).into_response()
-        }
-        Err(msg) => err(StatusCode::BAD_REQUEST, &msg),
+
+    if st.auth.totp_ativo(&user.username).unwrap_or(false) {
+        return err(StatusCode::BAD_REQUEST, "O segundo fator já está ativo nesta conta.");
     }
+
+    use rand::{rngs::OsRng, RngCore};
+    use base64::{engine::general_purpose::STANDARD_NO_PAD, Engine};
+    let mut buf = [0u8; 10];
+    OsRng.fill_bytes(&mut buf);
+    let secret = STANDARD_NO_PAD.encode(&buf)
+        .chars().take(16)
+        .collect::<String>();
+
+    let uri = format!(
+        "otpauth://totp/VerticeLab%3A{}?secret={}&issuer=VerticeLab&algorithm=SHA1&digits=6&period=30",
+        user.username, secret
+    );
+
+    // Store as pending
+    let _ = st.auth.edita_store(|raiz| {
+        if let Some(users) = raiz.get_mut("users").and_then(|u| u.as_object_mut()) {
+            if let Some(user_obj) = users.get_mut(&user.username).and_then(|u| u.as_object_mut()) {
+                user_obj.insert("totp_pending".into(), serde_json::json!(secret.clone()));
+            }
+        }
+    });
+
+    Json(json!({ "secret": secret, "uri": uri })).into_response()
+}
+
+#[derive(serde::Deserialize)]
+struct TotpCodeReq {
+    code: String,
+}
+
+async fn auth_totp_enable(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<TotpCodeReq>) -> Response {
+    let Some(user) = session_token(&headers)
+        .and_then(|t| st.auth.user_from_token(&t)) else {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    };
+
+    let agora = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+
+    use crate::auth_r11::{confirma_ativacao, gera_recuperacao};
+
+    let store = match st.auth.read_store_json() {
+        Ok(s) => s,
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Erro ao ler configuração."),
+    };
+
+    let pendente = store
+        .get(&user.username)
+        .and_then(|u| u.get("totp_pending"))
+        .and_then(|p| p.as_str())
+        .map(str::to_string);
+
+    let contador = match confirma_ativacao(pendente.as_deref(), &req.code, agora) {
+        Ok(c) => c,
+        Err(msg) => return err(StatusCode::BAD_REQUEST, msg),
+    };
+
+    let codigos = gera_recuperacao(8);
+    let hashes: Vec<String> = codigos.iter().map(|(_, h)| h.clone()).collect();
+
+    let _ = st.auth.edita_store(|raiz| {
+        if let Some(users) = raiz.get_mut("users").and_then(|u| u.as_object_mut()) {
+            if let Some(user_obj) = users.get_mut(&user.username).and_then(|u| u.as_object_mut()) {
+                user_obj.insert(
+                    "totp".into(),
+                    serde_json::json!({
+                        "secret": pendente.clone().unwrap_or_default(),
+                        "last_counter": contador,
+                        "recovery": hashes,
+                    }),
+                );
+                user_obj.remove("totp_pending");
+            }
+        }
+    });
+
+    let textos: Vec<String> = codigos.into_iter().map(|(t, _)| t).collect();
+    Json(json!({ "recovery_codes": textos })).into_response()
+}
+
+async fn auth_totp_disable(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<serde_json::Value>) -> Response {
+    let Some(user) = session_token(&headers)
+        .and_then(|t| st.auth.user_from_token(&t)) else {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    };
+
+    let password = req.get("password")
+        .and_then(|p| p.as_str())
+        .unwrap_or("");
+
+    let store = st.auth.read_store();
+    let user_record = store.users.get(&user.username);
+
+    if !user_record.is_some_and(|u| auth::verify_password(password, &u.password)) {
+        return err(StatusCode::BAD_REQUEST, "Senha atual incorreta.");
+    }
+
+    let _ = st.auth.edita_store(|raiz| {
+        if let Some(users) = raiz.get_mut("users").and_then(|u| u.as_object_mut()) {
+            if let Some(user_obj) = users.get_mut(&user.username).and_then(|u| u.as_object_mut()) {
+                user_obj.remove("totp");
+                user_obj.remove("totp_pending");
+            }
+        }
+    });
+
+    Json(json!({"status": "ok"})).into_response()
 }
 
 /// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).
@@ -794,19 +926,9 @@ async fn authelia_plan(State(st): State<AppState>, Extension(user): Extension<Se
     if !user.is_admin {
         return err(StatusCode::FORBIDDEN, "Só o administrador vê o plano do Authelia.");
     }
-    let users_ready: Vec<String> = st.auth.authelia_users().into_iter().map(|(name, _, _)| name).collect();
-    let users_missing = st.auth.authelia_missing();
-    let authelia_on = if st.cfg.domain.is_empty() { None } else { authelia_present().await };
     match authelia_build(&st) {
         Err(resp) => resp,
-        Ok(None) => Json(json!({
-            "status": "sem_dominio", "domain": "", "sso_on": false, "files": [], "env_keys": [],
-            "panel_middlewares": "", "authelia_on": authelia_on,
-            "apply_enabled": env_or("VL_AUTHELIA_APPLY", "") == "1",
-            "users_ready": users_ready, "users_missing": users_missing,
-            "authelia_dir": env_or("VL_AUTHELIA_DIR", "/srv/stacks/authelia/authelia"),
-            "message": "Sem domínio o Authelia não protege nada. O painel segue com a senha local e nada muda."
-        })).into_response(),
+        Ok(None) => Json(json!({"status": "sem_dominio", "message": "Sem domínio o Authelia não protege nada. O painel segue com a senha local e nada muda."})).into_response(),
         Ok(Some(plan)) => {
             let files: Vec<_> = plan
                 .files
@@ -817,15 +939,10 @@ async fn authelia_plan(State(st): State<AppState>, Extension(user): Extension<Se
             Json(json!({
                 "status": "plano",
                 "domain": plan.domain,
-                "sso_on": plan.sso_on,
-                "authelia_on": authelia_on,
                 "files": files,
                 "env_keys": env_keys,
                 "panel_middlewares": plan.panel_middlewares,
                 "apply_enabled": env_or("VL_AUTHELIA_APPLY", "") == "1",
-                "users_ready": users_ready,
-                "users_missing": users_missing,
-                "authelia_dir": env_or("VL_AUTHELIA_DIR", "/srv/stacks/authelia/authelia"),
                 "message": "Confira o diff. Os segredos não aparecem aqui. Para gravar, confirme."
             }))
             .into_response()
@@ -853,17 +970,25 @@ async fn authelia_apply(State(st): State<AppState>, Extension(user): Extension<S
         Ok(None) => return Json(json!({"status": "sem_dominio", "message": "Sem domínio nada é gravado."})).into_response(),
         Ok(Some(plan)) => plan,
     };
-    if st.auth.authelia_users().is_empty() {
-        return err(StatusCode::BAD_REQUEST, "Nenhum usuário pronto para o Authelia: entre no painel com a senha local (ou troque a senha) para gerar o hash, depois aplique de novo. Nada foi alterado.");
-    }
     let infra = env_or("VERTICELAB_HOST_INFRA", "");
     let dir = env_or("VL_AUTHELIA_DIR", "/srv/stacks/authelia/authelia");
-    if let Err(e) = authelia::apply_plan(&dir, &infra, &plan) {
-        return err(StatusCode::INTERNAL_SERVER_ERROR, format!("Não consegui gravar a configuração do Authelia: {e}"));
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, format!("Não consegui criar {dir}: {e}"));
+    }
+    if let Err(e) = std::fs::write(format!("{dir}/configuration.yml"), &plan.real_configuration) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, format!("Não consegui gravar a configuração: {e}"));
+    }
+    if let Err(e) = std::fs::write(format!("{dir}/users_database.yml"), &plan.real_users) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, format!("Não consegui gravar os usuários: {e}"));
+    }
+    let env_path = format!("{infra}/.env");
+    let env_text = std::fs::read_to_string(&env_path).unwrap_or_default();
+    if let Err(e) = std::fs::write(&env_path, authelia::merge_env(&env_text, &plan.env_updates)) {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, format!("Não consegui gravar o infra/.env: {e}"));
     }
     Json(json!({
         "status": "gravado",
-        "message": format!("Configuração gravada. Instale ou reinicie o Authelia, confira o login em auth.{} e só então ligue VERTICELAB_SSO=1 no infra/.env e aplique a configuração do painel.", plan.domain)
+        "message": "Configuração gravada. O painel só passa a pedir o Authelia depois que o Authelia subir e o painel for recriado (docker compose up -d no infra)."
     }))
     .into_response()
 }

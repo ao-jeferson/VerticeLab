@@ -10,6 +10,7 @@ disco: se o painel cair no meio, ele religa os apps e desfaz a restauração ao 
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import os
 import secrets

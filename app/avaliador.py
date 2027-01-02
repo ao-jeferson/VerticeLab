@@ -9,6 +9,7 @@ prova que, para cada valor, um lado só avalia.
 from __future__ import annotations
 
 
+from __future__ import annotations
 import os
 
 VARIAVEL = "VERTICELAB_AVALIADOR_ALERTAS"

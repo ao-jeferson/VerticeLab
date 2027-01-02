@@ -7,6 +7,7 @@ valores são validados aqui e passados como argumento ($1).
 from __future__ import annotations
 
 
+from __future__ import annotations
 import json
 import os
 import re
