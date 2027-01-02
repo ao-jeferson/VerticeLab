@@ -8,6 +8,7 @@
   import { widgetsDialog } from '../store.js';
   import { WIDGET_KINDS as KINDS } from '../../lib/widget-kinds.js';
   import StatusWidget from '../../components/widgets/StatusWidget.svelte';
+  import { t } from '../../lib/i18n.js';
 
   // Uma leitura que falha zera data: sem isto, a nota sumiria enquanto a pessoa digita.
   let list = null;
@@ -72,7 +73,7 @@
     try {
       await apiPost(path, body, method);
     } catch (e) {
-      saveError = `Não foi possível salvar: ${e.message}`;
+      saveError = $t('widgets.saveError').replace('{error}', e.message);
     }
     widgets.refresh();
   }
@@ -142,7 +143,7 @@
       await apiPost('/api/widgets/order', { ids }, 'PUT');
       saveError = '';
     } catch (e) {
-      saveError = `Não foi possível salvar a ordem: ${e.message}`;
+      saveError = $t('widgets.saveOrderError').replace('{error}', e.message);
     }
     widgets.refresh();
   }
@@ -156,27 +157,27 @@
 {#if shown?.length}
   <div class="head">
     <h2>Widgets</h2>
-    {#if arranging}<button type="button" class="done" on:click={stopArranging}>Pronto</button>{/if}
-    <button type="button" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> Adicionar</button>
+    {#if arranging}<button type="button" class="done" on:click={stopArranging}>{$t('common.done')}</button>{/if}
+    <button type="button" on:click={() => widgetsDialog.set({})}><SlidersHorizontal size={14} /> {$t('common.add')}</button>
   </div>
   {#if saveError}<p role="alert">{saveError}</p>{/if}
   <div class="widgets">
     {#each shown as widget (widget.id)}
       <div class="cell" class:full={widget.span === 2} class:arranging class:dragging={dragId === widget.id}
         class:sized={heightOf(widget) > 0} style={heightOf(widget) > 0 ? `height: ${heightOf(widget)}px` : undefined}
-        draggable={arranging} role={arranging ? 'listitem' : undefined} aria-label={arranging ? 'Widget, arraste para trocar de lugar' : undefined}
+        draggable={arranging} role={arranging ? 'listitem' : undefined} aria-label={arranging ? $t('widgets.dragAria') : undefined}
         on:pointerdown={(e) => startHold(e, widget.id)} on:pointerup={cancelHold} on:pointerleave={cancelHold}
         on:pointermove={(e) => e.buttons === 0 && cancelHold()} on:contextmenu={(e) => openMenu(e, widget.id)}
         on:dragstart={() => (dragId = widget.id)} on:dragend={() => (dragId = null)}
         on:dragover|preventDefault on:drop|preventDefault={() => drop(widget.id)}>
         <svelte:component this={KINDS[widget.kind] ?? StatusWidget} {widget} />
         {#if arranging}
-          <span class="resize" role="separator" aria-orientation="horizontal" aria-label="Alterar a altura do widget"
+          <span class="resize" role="separator" aria-orientation="horizontal" aria-label={$t('home.resizeHeight')}
             on:pointerdown={(e) => startResize(e, widget)}></span>
           <button type="button" class="trash" class:confirm={pendingRemove === widget.id}
-            aria-label={pendingRemove === widget.id ? 'Toque de novo para remover do Início' : 'Remover do Início'}
+            aria-label={pendingRemove === widget.id ? $t('widgets.removeConfirmAria') : $t('widgets.removeHome')}
             on:click={() => remove(widget)}>
-            {#if pendingRemove === widget.id}Remover{:else}<Trash2 size={15} />{/if}
+            {#if pendingRemove === widget.id}{$t('widgets.remove')}{:else}<Trash2 size={15} />{/if}
           </button>
         {/if}
       </div>
@@ -186,17 +187,17 @@
   {@const target = list.find((w) => w.id === menu.id)}
   {#if target}
     <div class="widget-menu vl-overlay" role="menu" style="left: {Math.min(menu.x, window.innerWidth - 220)}px; top: {Math.min(menu.y, window.innerHeight - 180)}px">
-      <button type="button" role="menuitem" on:click={() => toggleWidth(target)}><Maximize2 size={14} /> {(target.span ?? 1) === 2 ? 'Voltar a uma coluna' : 'Ocupar a linha inteira'}</button>
-      {#if target.height}<button type="button" role="menuitem" on:click={() => resetHeight(target)}><Maximize2 size={14} /> Altura automática</button>{/if}
-      {#if list[0]?.id !== target.id}<button type="button" role="menuitem" on:click={() => moveToTop(target)}><ArrowUpToLine size={14} /> Mover para o topo</button>{/if}
-      <button type="button" role="menuitem" class="danger" on:click={() => remove(target)}><Trash2 size={14} /> {pendingRemove === target.id ? 'Confirmar remoção' : 'Remover do Início'}</button>
+      <button type="button" role="menuitem" on:click={() => toggleWidth(target)}><Maximize2 size={14} /> {(target.span ?? 1) === 2 ? $t('widgets.oneColumn') : $t('widgets.fullRow')}</button>
+      {#if target.height}<button type="button" role="menuitem" on:click={() => resetHeight(target)}><Maximize2 size={14} /> {$t('widgets.autoHeight')}</button>{/if}
+      {#if list[0]?.id !== target.id}<button type="button" role="menuitem" on:click={() => moveToTop(target)}><ArrowUpToLine size={14} /> {$t('widgets.moveTop')}</button>{/if}
+      <button type="button" role="menuitem" class="danger" on:click={() => remove(target)}><Trash2 size={14} /> {pendingRemove === target.id ? $t('widgets.confirmRemoval') : $t('widgets.removeHome')}</button>
     </div>
   {/if}
 {/if}
 {:else if list}
-  <button type="button" class="empty" on:click={() => widgetsDialog.set({})}><Plus size={15} /> Adicionar previsão do tempo ou bloco de notas</button>
+  <button type="button" class="empty" on:click={() => widgetsDialog.set({})}><Plus size={15} /> {$t('widgets.addWeatherNotes')}</button>
 {:else if $widgets.error}
-  <p>Widgets indisponíveis: {$widgets.error}</p>
+  <p>{$t('home.widgetsUnavailable')}: {$widgets.error}</p>
 {/if}
 
 <style>

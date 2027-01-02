@@ -52,34 +52,34 @@
     const items = [];
     const canOpen = app.url && app.state !== 'stopped';
     if (canOpen) items.push({ ...base, id: `open:${app.key}`, group: 'App', label: app.name, hint: app.host, run: () => openContainerApp(app, () => openAppPanel(app)) });
-    items.push({ ...base, id: `panel:${app.key}`, group: canOpen ? 'Detalhes' : 'App', label: canOpen ? `Detalhes de ${app.name}` : app.name, hint: STATES[app.state].label, icon: canOpen ? SlidersHorizontal : null, run: () => openAppPanel(app) });
+    items.push({ ...base, id: `panel:${app.key}`, group: canOpen ? $t('search.groupDetails') : 'App', label: canOpen ? $t('search.detailsOf').replace('{name}', app.name) : app.name, hint: $t(STATES[app.state].labelKey), icon: canOpen ? SlidersHorizontal : null, run: () => openAppPanel(app) });
     if (!isAdmin || !app.containers.length) return items;
-    items.push({ id: `logs:${app.key}`, group: 'Ação', label: `Logs de ${app.name}`, icon: ScrollText, run: () => openAppPanel(app, 'logs') });
+    items.push({ id: `logs:${app.key}`, group: $t('search.groupAction'), label: $t('search.logsOf').replace('{name}', app.name), icon: ScrollText, run: () => openAppPanel(app, 'logs') });
     if (!app.platform) {
       const icons = { start: Play, restart: RotateCw, stop: Square };
       for (const action of app.state === 'stopped' ? ['start'] : ['restart', 'stop']) {
-        items.push({ id: `${action}:${app.key}`, group: 'Ação', label: `${ACTION_LABELS[action][0]} ${app.name}`, icon: icons[action], run: () => openAppPanel(app, 'geral', action) });
+        items.push({ id: `${action}:${app.key}`, group: $t('search.groupAction'), label: `${$t(ACTION_LABELS[action][0])} ${app.name}`, icon: icons[action], run: () => openAppPanel(app, 'geral', action) });
       }
-      if (app.state !== 'stopped') items.push({ id: `term:${app.key}`, group: 'Ação', label: `Terminal de ${app.name}`, icon: SquareTerminal, run: () => openAppPanel(app, 'terminal') });
+      if (app.state !== 'stopped') items.push({ id: `term:${app.key}`, group: $t('search.groupAction'), label: $t('search.terminalOf').replace('{name}', app.name), icon: SquareTerminal, run: () => openAppPanel(app, 'terminal') });
     }
     return items;
   }
 
-  $: screens = navFor($me.data?.role).map((n) => ({ id: `nav:${n.id}`, group: 'Tela', label: $t(n.labelKey), icon: n.icon, start: true, run: go(n.id) }));
+  $: screens = navFor($me.data?.role).map((n) => ({ id: `nav:${n.id}`, group: $t('search.groupScreen'), label: $t(n.labelKey), icon: n.icon, start: true, run: go(n.id) }));
   $: settings = SETTINGS_SECTIONS.filter((s) => isAdmin || !s.admin).flatMap((s) => {
     const name = $t(`settings.section.${s.id}`);
     return [
-      { id: `set:${s.id}`, group: 'Ajuste', label: name, hint: $t('settings.title'), icon: s.icon, run: goSettings(s.id) },
-      ...s.items.map((i) => ({ id: `set:${s.id}:${i.title}`, group: 'Ajuste', label: i.title, hint: name, words: i.words, icon: s.icon, run: goSettings(s.id, i.title) })),
+      { id: `set:${s.id}`, group: $t('search.groupSetting'), label: name, hint: $t('settings.title'), icon: s.icon, run: goSettings(s.id) },
+      ...s.items.map((i) => ({ id: `set:${s.id}:${i.titleKey}`, group: $t('search.groupSetting'), label: $t(i.titleKey), hint: name, words: i.words, icon: s.icon, run: goSettings(s.id, $t(i.titleKey)) })),
     ];
   });
   $: actions = [
-    ...(isAdmin ? [{ id: 'act:shortcut', group: 'Ação', label: 'Criar atalho externo', words: 'link novo adicionar', icon: Link2, start: true, run: () => shortcutForm.set(true) }] : []),
-    { id: 'act:home-boards', group: 'Ação', label: 'Home: quadros e integrações', words: 'board quadro casa midia jogos jellyfin sonarr integracao widget', icon: LayoutGrid, start: true, run: () => activeRoute.set('inicio-apps') },
-    { id: 'act:widgets', group: 'Ação', label: 'Organizar widgets do Início', words: 'tempo clima previsão notas anotação adicionar', icon: LayoutGrid, start: true, run: () => widgetsDialog.set({}) },
-    { id: 'act:theme', group: 'Ação', label: 'Alternar tema claro e escuro', icon: SunMoon, start: true, run: () => themeState.update((s) => ({ ...s, mode: s.mode === 'dark' ? 'light' : 'dark' })) },
-    { id: 'act:sensors', group: 'Ação', label: 'Ver sensores de temperatura', icon: Thermometer, run: () => hostDetail.set('sensors') },
-    { id: 'act:storage', group: 'Ação', label: 'Ver discos e SMART', words: 'armazenamento', icon: HardDrive, run: () => hostDetail.set('storage') },
+    ...(isAdmin ? [{ id: 'act:shortcut', group: $t('search.groupAction'), label: $t('search.createShortcut'), words: 'link novo adicionar', icon: Link2, start: true, run: () => shortcutForm.set(true) }] : []),
+    { id: 'act:home-boards', group: $t('search.groupAction'), label: $t('search.homeBoards'), words: 'board quadro casa midia jogos jellyfin sonarr integracao widget', icon: LayoutGrid, start: true, run: () => activeRoute.set('inicio-apps') },
+    { id: 'act:widgets', group: $t('search.groupAction'), label: $t('search.organizeWidgets'), words: 'tempo clima previsão notas anotação adicionar', icon: LayoutGrid, start: true, run: () => widgetsDialog.set({}) },
+    { id: 'act:theme', group: $t('search.groupAction'), label: $t('search.toggleTheme'), icon: SunMoon, start: true, run: () => themeState.update((s) => ({ ...s, mode: s.mode === 'dark' ? 'light' : 'dark' })) },
+    { id: 'act:sensors', group: $t('search.groupAction'), label: $t('search.seeSensors'), icon: Thermometer, run: () => hostDetail.set('sensors') },
+    { id: 'act:storage', group: $t('search.groupAction'), label: $t('search.seeDisks'), words: 'armazenamento', icon: HardDrive, run: () => hostDetail.set('storage') },
   ];
   $: local = [...($installedApps.data ?? []).flatMap(appItems), ...screens, ...settings, ...actions];
   $: found = search(local, query);
@@ -97,7 +97,7 @@
       const data = await api(catalogQuery({ q, category: '', page: 1 })).catch(() => null);
       if (mine !== turn) return;
       store = (data?.apps ?? []).slice(0, 5).map((a) => ({
-        id: `store:${a.id}`, group: 'Loja', label: `Instalar ${a.name}`, hint: a.description, slug: a.id,
+        id: `store:${a.id}`, group: $t('nav.store'), label: $t('search.install').replace('{name}', a.name), hint: a.description, slug: a.id,
         run: () => { storeApp.set(a); activeRoute.set('loja'); },
       }));
     }, 250);
@@ -127,14 +127,14 @@
 </script>
 
 <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
-<dialog bind:this={el} aria-label="Busca" on:close={onClose} on:click={(e) => e.target === el && el.close()}>
+<dialog bind:this={el} aria-label={$t('search.aria')} on:close={onClose} on:click={(e) => e.target === el && el.close()}>
   <div class="field">
     <Search size={17} />
     <!-- svelte-ignore a11y-autofocus -->
-    <input autofocus type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-activedescendant={results.length ? `search-${picked}` : undefined} aria-label="Buscar" placeholder="Buscar apps, ações e ajustes" autocomplete="off" autocapitalize="none" spellcheck="false" bind:value={query} on:input={onInput} on:keydown={onKey} />
+    <input autofocus type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-activedescendant={results.length ? `search-${picked}` : undefined} aria-label={$t('mobile.search')} placeholder={$t('top.search')} autocomplete="off" autocapitalize="none" spellcheck="false" bind:value={query} on:input={onInput} on:keydown={onKey} />
     <button type="button" on:click={() => el.close()}>Esc</button>
   </div>
-  <ul id="search-results" role="listbox" aria-label="Resultados">
+  <ul id="search-results" role="listbox" aria-label={$t('search.results')}>
     {#each results as item, i (item.id)}
       <!-- svelte-ignore a11y-click-events-have-key-events -->
       <li id="search-{i}" role="option" aria-selected={i === picked} on:mousemove={() => (picked = i)} on:click={() => choose(item)}>
@@ -144,7 +144,7 @@
       </li>
     {/each}
   </ul>
-  {#if !results.length}<p role="status">Nada encontrado para “{query.trim()}”.</p>{/if}
+  {#if !results.length}<p role="status">{$t('search.nothing')} “{query.trim()}”.</p>{/if}
 </dialog>
 
 <style>
