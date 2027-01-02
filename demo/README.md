@@ -69,8 +69,9 @@ docker compose -f infra/demo/compose.yml down -v   # reset completo
 ```
 
 Sem `--build`, o compose baixa as imagens `prod` do GHCR. Para testar
-uma versão específica, fixe `PANEL_IMAGE` e `DEMO_IMAGE` com a tag
-`sha-<commit>`.
+uma versão específica do painel, fixe `PANEL_IMAGE` com a tag
+`sha-<commit>`; a imagem da demo segue `IMAGE_REF` (é o que o agente do
+Orfeu injeta no deploy e no rollback do gateway).
 
 ## Rota pública (Cloudflare)
 

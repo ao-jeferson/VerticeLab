@@ -24,8 +24,24 @@ volumes:
   fakesys-hwmon:
   fakesys-thermal:
 
-x-demo-image: &demo-image ${DEMO_IMAGE:-ghcr.io/ao-jeferson/verticelab-demo:prod}
-x-panel-image: &panel-image ${PANEL_IMAGE:-ghcr.io/ao-jeferson/verticelab-panel:prod}
+# IMAGE_REF é o que o agente do Orfeu injeta (deploy e rollback do gateway).
+# IMAGE_REF is what the Orfeu agent injects (gateway deploy and rollback).
+x-demo: &demo
+  image: ${IMAGE_REF:-ghcr.io/ao-jeferson/verticelab-demo:prod}
+  build:
+    context: ../..
+    dockerfile: demo/Dockerfile
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+x-panel: &panel
+  image: ${PANEL_IMAGE:-ghcr.io/ao-jeferson/verticelab-panel:prod}
+  build:
+    context: ../..
+    dockerfile: app/Dockerfile
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
 x-limits: &limits
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
@@ -35,7 +51,7 @@ services:
   # Grava contas, histórico fictício e marca de instalação; acerta donos.
   # Writes accounts, fictional history and the installed mark; fixes owners.
   seed-db:
-    image: *demo-image
+    <<: *demo
     user: "0:0"
     entrypoint: ["/bin/sh", "-c"]
     command: >
@@ -55,7 +71,6 @@ services:
     networks: [demo-internal]
     mem_limit: 128m
     cpus: 0.5
-    <<: *limits
 
   demo-postgres:
     image: postgres:16-alpine
@@ -81,7 +96,7 @@ services:
   # Host fictício: API do Docker falsa + /proc e /sys simulados.
   # Fictional host: fake Docker API + simulated /proc and /sys.
   demo-host:
-    image: *demo-image
+    <<: *demo
     command: ["host"]
     restart: unless-stopped
     environment:
@@ -103,12 +118,11 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
-    <<: *limits
 
   # Painel de verdade, conta pública somente leitura, sem privilégio real.
   # The real panel, public read-only account, no real privilege.
   panel:
-    image: *panel-image
+    <<: *panel
     container_name: verticelab-ui
     restart: unless-stopped
     user: "10001:10001"
@@ -158,12 +172,11 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
-    <<: *limits
 
   # Widgets da conta pública, pela API, depois que o painel responde.
   # Public account widgets, through the API, once the panel answers.
   seed-api:
-    image: *demo-image
+    <<: *demo
     command: ["seed-api"]
     environment:
       DEMO_PANEL: panel:8000
@@ -173,12 +186,11 @@ services:
         condition: service_healthy
     mem_limit: 128m
     cpus: 0.5
-    <<: *limits
 
   # Única porta pública: limite por IP + bloqueios da conta compartilhada.
   # The only public door: per-IP limit + shared-account blocks.
   gateway:
-    image: *demo-image
+    <<: *demo
     command: ["gateway"]
     restart: unless-stopped
     environment:
@@ -202,4 +214,3 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
-    <<: *limits
