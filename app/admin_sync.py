@@ -20,7 +20,6 @@ import threading
 from pathlib import Path
 
 import bcrypt
-import docker
 import httpx
 
 KOMODO_API_URL = os.getenv("KOMODO_API_URL", "http://verticelab-komodo-core:9120").rstrip("/")
@@ -211,6 +210,7 @@ def check_kopia_recreate(container) -> None:
     Sem a senha do repositório guardada ao lado do repository.config, ele a pede no terminal
     ao iniciar e cai em sequência.
     """
+    import docker
     config = "/app/config/repository.config"
     try:
         result = container.exec_run(["sh", "-c", f"test -e {config} && ! test -e {config}.kopia-password"])
@@ -255,6 +255,7 @@ def sync_admin_password(username: str, password: str, previous: str = "") -> lis
 
     O que ainda não foi instalado não gera aviso: o login seguinte à instalação sincroniza.
     """
+    import docker
     try:
         client = docker.from_env()
     except Exception as exc:
