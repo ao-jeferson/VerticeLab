@@ -388,6 +388,10 @@ async fn main() {
         .route("/api/alerts/delete", post(alertas_api::exclui_alertas))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/auth/me", get(auth_me))
+        .route("/api/auth/language", post(auth_language))
+        .route("/api/auth/logout", post(auth_logout))
+        .route("/api/users", get(users_list).post(users_create))
+        .route("/api/users/:username", delete(users_delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
@@ -528,6 +532,95 @@ pub fn totp_status_resposta(auth: &Auth, token: Option<&str>) -> (StatusCode, Va
 async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
     let (status, corpo) = me_resposta(&st.auth, session_token(&headers).as_deref());
     (status, Json(corpo)).into_response()
+}
+
+/// POST /api/auth/language: muda o idioma da conta autenticada (auth_r11).
+#[derive(Deserialize)]
+struct LanguageRequest {
+    language: String,
+}
+
+async fn auth_language(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<LanguageRequest>) -> Response {
+    let user = match session_token(&headers).and_then(|t| st.auth.user_from_token(&t)) {
+        Some(u) => u,
+        None => return err(StatusCode::UNAUTHORIZED, "Não autenticado."),
+    };
+    match st.auth.set_language(&user.username, &req.language) {
+        Ok(()) => (StatusCode::OK, Json(json!({"language": req.language}))).into_response(),
+        Err(e) => err(StatusCode::BAD_REQUEST, &e),
+    }
+}
+
+/// POST /api/auth/logout: encerra a sessão (auth_r11).
+async fn auth_logout(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if let Some(token) = session_token(&headers) {
+        let _ = st.auth.destroy_session(&token);
+    }
+    // Retorna o mesmo que o Python
+    (StatusCode::OK, Json(json!({"status": "logged_out"}))).into_response()
+}
+
+/// GET /api/users: lista todos os usuários com informações (auth_r11).
+async fn users_list(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if session_token(&headers).and_then(|t| st.auth.user_from_token(&t)).is_none() {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    }
+    let users = st.auth.list_users();
+    (StatusCode::OK, Json(json!({"users": users, "languages": {"en": "English", "pt-BR": "Português (Brasil)", "es": "Español"}}))).into_response()
+}
+
+/// POST /api/users: cria um novo usuário (auth_r11).
+#[derive(Deserialize)]
+struct UserCreateRequest {
+    username: String,
+    password: String,
+    role: String,
+    language: String,
+}
+
+async fn users_create(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<UserCreateRequest>) -> Response {
+    let user = match session_token(&headers).and_then(|t| st.auth.user_from_token(&t)) {
+        Some(u) => u,
+        None => return err(StatusCode::UNAUTHORIZED, "Não autenticado."),
+    };
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores criam usuários.");
+    }
+    // Use default language "en" if none provided (same as Python: req.language or authn.DEFAULT_LANGUAGE)
+    let language = if req.language.is_empty() { "en" } else { &req.language };
+    match st.auth.create_user(&req.username.trim(), &req.password, &req.role, language) {
+        Ok(()) => {
+            // Return just the users list array, not wrapped
+            let users = st.auth.list_users();
+            (StatusCode::OK, Json(users)).into_response()
+        }
+        Err(e) => err(StatusCode::BAD_REQUEST, &e),
+    }
+}
+
+/// DELETE /api/users/{username}: remove um usuário (auth_r11).
+async fn users_delete(State(st): State<AppState>, headers: HeaderMap, Path(username): Path<String>) -> Response {
+    let user = match session_token(&headers).and_then(|t| st.auth.user_from_token(&t)) {
+        Some(u) => u,
+        None => return err(StatusCode::UNAUTHORIZED, "Não autenticado."),
+    };
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores removem usuários.");
+    }
+    match st.auth.delete_user(&username, &user.username) {
+        Ok(()) => {
+            // Return just the users list array, not wrapped
+            let users = st.auth.list_users();
+            (StatusCode::OK, Json(users)).into_response()
+        }
+        Err(e) => {
+            if e.contains("nao_encontrado") {
+                err(StatusCode::NOT_FOUND, "Usuário não encontrado.")
+            } else {
+                err(StatusCode::BAD_REQUEST, &e)
+            }
+        }
+    }
 }
 
 /// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).
