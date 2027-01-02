@@ -178,7 +178,7 @@ class WebDAVEscritaRustIntegration(unittest.TestCase):
         # Primeiro cria um arquivo
         put_path = f"/dav/{self.share_name}/deletar.txt"
         auth = self._auth_header()
-        put_status, _, _ = self._http_request("PUT", put_path, auth=auth, data=b"será deletado")
+        put_status, _, _ = self._http_request("PUT", put_path, auth=auth, data="será deletado".encode())
         self.assertIn(put_status, [201, 200], f"PUT falhou com {put_status}")
 
         # Depois deleta
