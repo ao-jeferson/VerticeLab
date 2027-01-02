@@ -6,10 +6,9 @@
 use crate::version_notes;
 use serde_json::{json, Map, Value};
 
-pub const USUARIO_PAINEL: &str = "VerticeLab";
-
 /// `version`: {sha, subject, author, body}. `compose` é o texto da versão; `compose_antiga` da anterior, se houver.
-pub fn detalhe(version: &Value, compose: &str, compose_antiga: Option<&str>) -> Value {
+/// `git_user_name` é lido de GIT_USER_NAME env var; usado para determinar se a versão é "Painel" ou "Git".
+pub fn detalhe(version: &Value, compose: &str, compose_antiga: Option<&str>, git_user_name: &str) -> Value {
     let notas = version_notes::le(version["body"].as_str().unwrap_or(""));
     let autor = version["author"].as_str().unwrap_or("");
     let assunto = version["subject"].as_str().unwrap_or("");
@@ -30,7 +29,7 @@ pub fn detalhe(version: &Value, compose: &str, compose_antiga: Option<&str>) -> 
         "Loja".to_string()
     } else if assunto.contains(" atualiza ") {
         "Atualização".to_string()
-    } else if autor == USUARIO_PAINEL {
+    } else if autor == git_user_name {
         "Painel".to_string()
     } else {
         "Git".to_string()
@@ -85,7 +84,8 @@ mod tests {
         let f: Value = serde_json::from_str(include_str!("../../tests/fixtures/versao_detalhe_casos.json")).unwrap();
         for caso in f["casos"].as_array().unwrap() {
             let antiga = caso["compose_antiga"].as_str();
-            let resultado = detalhe(&caso["version"], caso["compose"].as_str().unwrap(), antiga);
+            let git_user = caso["git_user_name"].as_str().unwrap_or("VerticeLab");
+            let resultado = detalhe(&caso["version"], caso["compose"].as_str().unwrap(), antiga, git_user);
             assert_eq!(resultado, caso["resultado"], "caso: {}", caso["nome"]);
         }
     }

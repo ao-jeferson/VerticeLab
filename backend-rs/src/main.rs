@@ -1372,7 +1372,8 @@ async fn deploy_history_rota() -> Response {
 async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
     let repo = clone_apps::caminho();
     let docker = docker::connect().ok();
-    match apps_versoes::versoes(&repo, &nome, &catalog::atual(&st.catalog), docker.as_ref()).await {
+    let git_user_name = std::env::var("GIT_USER_NAME").unwrap_or_else(|_| "VerticeLab".to_string());
+    match apps_versoes::versoes(&repo, &nome, &catalog::atual(&st.catalog), docker.as_ref(), &git_user_name).await {
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }

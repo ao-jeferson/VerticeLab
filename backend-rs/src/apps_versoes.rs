@@ -64,14 +64,14 @@ pub(crate) fn risco_da_versao(repo: &Path, nome: &str, sha: &str, volumes: &[Str
 }
 
 /// Detalhe da versão (_version_detail): quem, de onde, imagens e o que mudou desde a anterior.
-fn detalhe_da_versao(repo: &Path, nome: &str, versao: &Versao, anterior: Option<&Versao>) -> Result<Value, String> {
+fn detalhe_da_versao(repo: &Path, nome: &str, versao: &Versao, anterior: Option<&Versao>, git_user_name: &str) -> Result<Value, String> {
     let texto = compose_em(repo, &versao.sha, nome)?;
     let antiga = match anterior {
         Some(a) => Some(compose_em(repo, &a.sha, nome)?),
         None => None,
     };
     let registro = json!({"sha": versao.sha, "subject": versao.subject, "author": versao.author, "body": versao.body});
-    Ok(versao_detalhe::detalhe(&registro, &texto, antiga.as_deref()))
+    Ok(versao_detalhe::detalhe(&registro, &texto, antiga.as_deref(), git_user_name))
 }
 
 /// Imagens em uso do app, uma por serviço, na ordem dos contêineres como no dict do Python (_running_refs).
@@ -108,7 +108,7 @@ pub(crate) async fn contenier_existe(docker: Option<&Docker>, nome: &str) -> boo
 }
 
 /// Resposta de /api/apps/{nome}/versions. Erro: (status HTTP, mensagem).
-pub async fn versoes(repo: &Path, nome: &str, catalogo: &Catalog, docker: Option<&Docker>) -> Result<Value, (u16, String)> {
+pub async fn versoes(repo: &Path, nome: &str, catalogo: &Catalog, docker: Option<&Docker>, git_user_name: &str) -> Result<Value, (u16, String)> {
     if !publish_id_valido(nome) {
         return Err((400, "Nome de app inválido.".into()));
     }
@@ -133,7 +133,7 @@ pub async fn versoes(repo: &Path, nome: &str, catalogo: &Catalog, docker: Option
     for (i, versao) in lista.iter().enumerate() {
         let risco = risco_da_versao(repo, nome, &versao.sha, &volumes, em_uso).map_err(|e| (502, e))?;
         let anterior = lista.get(i + 1);
-        let detalhe = detalhe_da_versao(repo, nome, versao, anterior).map_err(|e| (502, e))?;
+        let detalhe = detalhe_da_versao(repo, nome, versao, anterior, git_user_name).map_err(|e| (502, e))?;
         let mut item = serde_json::Map::new();
         item.insert("sha".into(), json!(versao.sha));
         item.insert("at".into(), json!(versao.at));
