@@ -4,6 +4,8 @@ desde o [C23], a grade customizável do Início (apps, widgets e pastas/grupos).
 Fica no volume de dados (verticelab-data), junto com os widgets, então acompanha a conta em qualquer
 aparelho. Ninguém lê o layout de outra pessoa.
 """
+from __future__ import annotations
+
 
 import json
 import os

@@ -11,6 +11,8 @@ Regras de segurança:
 - WebDAV exige autenticação básica por compartilhamento, é revogável na hora
   (desligar/apagar corta o acesso) e respeita somente-leitura.
 """
+from __future__ import annotations
+
 
 import base64
 import hashlib

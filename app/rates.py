@@ -2,6 +2,8 @@
 
 É um dado público e sem chave. O servidor consulta e guarda por 6 horas, porque a PTAX sai uma vez por dia útil.
 """
+from __future__ import annotations
+
 
 import time
 from datetime import date, timedelta

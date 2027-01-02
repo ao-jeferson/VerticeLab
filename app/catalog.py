@@ -3,6 +3,8 @@
 Aquele repositório lê o selfh.st todo dia e monta os composes, as imagens e os ícones. Aqui o catálogo só é
 baixado, conferido e guardado. `data/catalogo.json` é a cópia que vem com o painel, para a primeira vez e sem internet.
 """
+from __future__ import annotations
+
 import json
 import os
 import re

@@ -724,30 +724,6 @@
     [
       "DELETE",
       "/api/servidores/{}"
-    ],
-    [
-      "POST",
-      "/api/auth/recover/request"
-    ],
-    [
-      "POST",
-      "/api/auth/recover/confirm"
-    ],
-    [
-      "POST",
-      "/api/auth/password"
-    ],
-    [
-      "GET",
-      "/api/users"
-    ],
-    [
-      "POST",
-      "/api/users"
-    ],
-    [
-      "DELETE",
-      "/api/users/{}"
     ]
   ],
   "pendentes": [
@@ -777,6 +753,18 @@
     ],
     [
       "POST",
+      "/api/auth/password"
+    ],
+    [
+      "POST",
+      "/api/auth/recover/confirm"
+    ],
+    [
+      "POST",
+      "/api/auth/recover/request"
+    ],
+    [
+      "POST",
       "/api/auth/totp/disable"
     ],
     [
@@ -786,6 +774,18 @@
     [
       "POST",
       "/api/auth/totp/setup"
+    ],
+    [
+      "DELETE",
+      "/api/users/{}"
+    ],
+    [
+      "GET",
+      "/api/users"
+    ],
+    [
+      "POST",
+      "/api/users"
     ],
     [
       "POST",

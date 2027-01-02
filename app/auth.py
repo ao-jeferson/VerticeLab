@@ -5,6 +5,8 @@
   SESSIONS_FILE (modo 600, no volume de dados), para a sessão sobreviver a reinícios do container.
 - No primeiro start é criado o usuário padrão (jef). Ele precisa trocar a senha no primeiro login.
 """
+from __future__ import annotations
+
 
 import base64
 import contextlib
