@@ -1,0 +1,4 @@
+# Arquivo falso só para o CI de paridade (R11). Permite que infra_apply.infra_dir() não lance erro.
+# O conteúdo real do compose não é usado no teste de conferências.
+version: '3.8'
+services: {}
