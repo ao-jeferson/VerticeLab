@@ -544,12 +544,6 @@
     [
       "PROPFIND",
       "/dav/{}/{*}"
-    ]
-  ],
-  "pendentes": [
-    [
-      "DELETE",
-      "/api/servidores/{}"
     ],
     [
       "GET",
@@ -560,24 +554,8 @@
       "/api/alerts"
     ],
     [
-      "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/compose"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/diff"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/versions"
-    ],
-    [
-      "GET",
-      "/api/auth/me"
+      "POST",
+      "/api/alerts/delete"
     ],
     [
       "GET",
@@ -625,6 +603,36 @@
     ],
     [
       "GET",
+      "/api/setup/tunnel"
+    ]
+  ],
+  "pendentes": [
+    [
+      "DELETE",
+      "/api/servidores/{}"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/compose"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diff"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/versions"
+    ],
+    [
+      "GET",
+      "/api/auth/me"
+    ],
+    [
+      "GET",
       "/api/servidores"
     ],
     [
@@ -634,14 +642,6 @@
     [
       "GET",
       "/api/servidores/resumo"
-    ],
-    [
-      "GET",
-      "/api/setup/tunnel"
-    ],
-    [
-      "POST",
-      "/api/alerts/delete"
     ],
     [
       "POST",
