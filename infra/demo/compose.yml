@@ -27,7 +27,7 @@ volumes:
 # IMAGE_REF é o que o agente do Orfeu injeta (deploy e rollback do gateway).
 # IMAGE_REF is what the Orfeu agent injects (gateway deploy and rollback).
 x-demo: &demo
-  image: ${IMAGE_REF:-ghcr.io/ao-jeferson/verticelab-demo:prod}
+  image: ${IMAGE_REF:-ghcr.io/verticelab/verticelab-demo:prod}
   build:
     context: ../..
     dockerfile: demo/Dockerfile
@@ -35,7 +35,7 @@ x-demo: &demo
   security_opt: [no-new-privileges:true]
   pids_limit: 256
 x-panel: &panel
-  image: ${PANEL_IMAGE:-ghcr.io/ao-jeferson/verticelab-panel:prod}
+  image: ${PANEL_IMAGE:-ghcr.io/verticelab/verticelab-panel:prod}
   build:
     context: ../..
     dockerfile: app/Dockerfile
