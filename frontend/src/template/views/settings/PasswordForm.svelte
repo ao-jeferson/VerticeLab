@@ -1,6 +1,7 @@
 <script>
   import { tick } from 'svelte';
   import { KeyRound } from 'lucide-svelte';
+  import { t } from '../../../lib/i18n.js';
   import { apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   export let me;
@@ -25,7 +26,7 @@
 
   async function save() {
     error = '';
-    if (next !== confirm) { error = 'As senhas não conferem.'; return; }
+    if (next !== confirm) { error = $t('password.mismatch'); return; }
     busy = true;
     try {
       done = await apiPost('/api/auth/password', { current, new: next });
@@ -40,18 +41,18 @@
   <form on:submit|preventDefault={save}>
     <!-- O gerenciador de senhas precisa saber de quem é a senha. -->
     <input type="text" autocomplete="username" value={me.username} readonly hidden />
-    <label>Senha atual <input class="vl-input" type="password" autocomplete="current-password" bind:this={first} bind:value={current} disabled={busy} required /></label>
-    <label>Nova senha <input class="vl-input" type="password" autocomplete="new-password" bind:value={next} disabled={busy} required /></label>
-    <label>Confirmar nova senha <input class="vl-input" type="password" autocomplete="new-password" bind:value={confirm} disabled={busy} required /></label>
-    <p class="muted">Suas outras sessões serão encerradas.{me.role === 'admin' ? ' Se esta for a conta principal, a senha também muda no Komodo e no Kopia.' : ''}</p>
+    <label>{$t('password.current')} <input class="vl-input" type="password" autocomplete="current-password" bind:this={first} bind:value={current} disabled={busy} required /></label>
+    <label>{$t('password.new')} <input class="vl-input" type="password" autocomplete="new-password" bind:value={next} disabled={busy} required /></label>
+    <label>{$t('password.confirm')} <input class="vl-input" type="password" autocomplete="new-password" bind:value={confirm} disabled={busy} required /></label>
+    <p class="muted">{$t('password.note')}{me.role === 'admin' ? $t('password.admin') : ''}</p>
     {#if error}<p class="msg error" role="alert">{error}</p>{/if}
     <div class="actions">
-      <button class="vl-btn vl-btn-primary" disabled={busy}>{#if busy}<Loading inline text="Salvando…" />{:else}Salvar nova senha{/if}</button>
-      <button type="button" class="vl-btn" disabled={busy} on:click={close}>Cancelar</button>
+      <button class="vl-btn vl-btn-primary" disabled={busy}>{#if busy}<Loading inline text={$t('password.saving')} />{:else}{$t('password.save')}{/if}</button>
+      <button type="button" class="vl-btn" disabled={busy} on:click={close}>{$t('password.cancel')}</button>
     </div>
   </form>
 {:else}
-  <button type="button" class="vl-btn" on:click={start}><KeyRound size={14} /> Trocar senha</button>
+  <button type="button" class="vl-btn" on:click={start}><KeyRound size={14} /> {$t('password.change')}</button>
 {/if}
 
 <style>

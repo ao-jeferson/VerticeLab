@@ -18,3 +18,11 @@ test('idioma padrão é pt-BR (regressão: não volta para inglês)', () => {
   assert.ok(DICT.en['mobile.topUsage']);
   assert.ok(DICT.es['mobile.topUsage']);
 });
+
+test("grupos de Configurações e senha traduzidos (regressão: menu em espanhol sem português)", () => {
+  assert.equal(DICT.es["settings.group.aparencia"], "Apariencia");
+  assert.equal(DICT.es["settings.group.hosts-rede"], "Hosts y red");
+  assert.equal(DICT.es["settings.group.seguranca"], "Seguridad");
+  assert.equal(DICT.es["password.change"], "Cambiar contraseña");
+  assert.ok(DICT["pt-BR"]["totp.qrAlt"] && DICT.en["totp.qrAlt"] && DICT.es["totp.qrAlt"]);
+});
