@@ -7,7 +7,7 @@
   import { publishTone } from '../../lib/store-install.js';
   import { appGitops, routes } from '../../lib/live.js';
   import Loading from '../Loading.svelte';
-  export let app;
+    export let app;
 
   const path = `/api/apps/${encodeURIComponent(app.id)}/protection`;
   let saved = null;
@@ -23,7 +23,7 @@
     try {
       saved = await api(path);
       form = { ratelimit: saved.ratelimit, geoblock: saved.geoblock, countries: saved.countries || 'BR', accept_data_loss: false };
-    } catch (e) { error = e.status === 404 ? 'Este app não está no repositório Git, então o painel não altera a rota dele.' : e.message; }
+    } catch (e) { error = e.status === 404 ? $t('ap.access.notInGit') : e.message; }
   }
   onMount(load);
 
@@ -33,7 +33,7 @@
       const r = await apiPost(path, form);
       const deploy = r.update_id ? await waitDeploy(r.update_id, () => alive) : null;
       const done = deploy && deployResult(r, deploy, app.name, $t);
-      msg = !deploy ? r.message : deploy.state === 'ok' ? 'Proteção aplicada.' : done.message;
+      msg = !deploy ? r.message : deploy.state === 'ok' ? $t('ap.access.applied') : done.message;
       tone = deploy ? publishTone(done) : r.status === 'committed' ? 'warn' : 'ok';
       await Promise.all([load(), routes.refresh(), appGitops(app.id).refresh()]);
     } catch (e) { msg = e.message; tone = 'error'; }
@@ -44,36 +44,34 @@
 {#if error}
   <p class="muted">{error}</p>
 {:else if !form}
-  <Loading text="Lendo a rota do app…" />
+  <Loading text={$t('ap.access.loading')} />
 {:else if !saved.available}
-  <p class="muted">A proteção vale para apps publicados com domínio, e este não tem uma rota que o painel saiba alterar.</p>
+  <p class="muted">{$t('ap.access.unavailable')}</p>
 {:else}
   <form on:submit|preventDefault={save}>
     <label class="opt">
       <input type="checkbox" bind:checked={form.ratelimit} disabled={busy} />
-      <span><strong>Limitar pedidos por visitante</strong><small>Até 100 por segundo, com folga de 50. Acima disso, o visitante recebe um erro por instantes.</small></span>
+      <span><strong>{$t('ap.access.rateTitle')}</strong><small>{$t('ap.access.rateHint')}</small></span>
     </label>
     <label class="opt">
       <input type="checkbox" bind:checked={form.geoblock} disabled={busy} />
-      <span><strong>Aceitar só alguns países</strong><small>Quem acessa pela rede local continua entrando.</small></span>
+      <span><strong>{$t('ap.access.geoTitle')}</strong><small>{$t('ap.access.geoHint')}</small></span>
     </label>
     {#if form.geoblock}
-      <label class="field">Países aceitos
+      <label class="field">{$t('ap.access.countries')}
         <input class="vl-input" bind:value={form.countries} disabled={busy} required placeholder="BR, PT" autocapitalize="characters" autocomplete="off" spellcheck="false" />
-        <small>Códigos de 2 letras, separados por vírgula. {saved.direct
-          ? 'O IP de cada visitante é consultado no serviço externo GeoJS. Se ele não responder, o acesso é recusado.'
-          : 'O país vem da Cloudflare. Se ela não o informar, o IP é consultado no serviço externo GeoJS.'}</small>
+        <small>{$t(saved.direct ? 'ap.access.countriesDirect' : 'ap.access.countriesCloudflare')}</small>
       </label>
     {/if}
-    <p class="muted">Salvar cria um commit e reinstala o app, que fica fora do ar por alguns segundos.</p>
+    <p class="muted">{$t('ap.common.saveReinstallNote')}</p>
     {#if saved.data_risk?.lost.length}
       <div class="risk" role="alert">
-        <p>Os dados em <code>{saved.data_risk.lost.join(', ')}</code> estão só dentro do container e serão apagados. O passo a passo para copiar está em Apps.</p>
-        <label class="opt"><input type="checkbox" bind:checked={form.accept_data_loss} disabled={busy} /> Já copiei os dados, ou não preciso deles</label>
+        <p>{$t('ap.common.dataRiskBefore')} <code>{saved.data_risk.lost.join(', ')}</code> {$t('ap.access.dataRiskAfter')}</p>
+        <label class="opt"><input type="checkbox" bind:checked={form.accept_data_loss} disabled={busy} /> {$t('ap.common.acceptDataLoss')}</label>
       </div>
     {/if}
     {#if msg}<p class="msg {tone}" role={tone === 'error' ? 'alert' : 'status'}>{msg}</p>{/if}
-    <button class="vl-btn vl-btn-primary" disabled={busy || (!!saved.data_risk && !form.accept_data_loss)}>{#if busy}<Loading inline text="Aplicando…" />{:else}Salvar{/if}</button>
+    <button class="vl-btn vl-btn-primary" disabled={busy || (!!saved.data_risk && !form.accept_data_loss)}>{#if busy}<Loading inline text={$t('ap.common.applying')} />{:else}{$t('ap.common.save')}{/if}</button>
   </form>
 {/if}
 

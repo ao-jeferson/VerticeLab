@@ -9,6 +9,7 @@
   import Loading from '../Loading.svelte';
   import AiExplain from '../AiExplain.svelte';
   import LogCopyButtons from './LogCopyButtons.svelte';
+  import { t } from '../../lib/i18n.js';
   export let app;
   // Container a mostrar de início (atalho da Operação); sem ele, o principal do app.
   export let container = '';
@@ -66,11 +67,7 @@
   $: q = query.trim().toLowerCase();
   $: visible = lines && linesAfterClear(lines, cleared);
   $: shown = visible && (q ? visible.filter((l) => l.toLowerCase().includes(q)) : visible);
-  $: emptyText = q
-    ? 'Nenhuma linha com este texto nas últimas 500.'
-    : cleared
-      ? 'Log limpo da tela. As linhas novas aparecem aqui; o log do container não foi apagado.'
-      : 'Este container ainda não escreveu nada no log.';
+  $: emptyText = $t(q ? 'ap.logs.emptyFilter' : cleared ? 'ap.logs.emptyCleared' : 'ap.logs.emptyNone');
 
   function onKey(e) {
     if (modal && e.key === 'Escape') modal = false;
@@ -85,26 +82,26 @@
 <div class="logs">
   <div class="tools">
     {#if app.containers.length > 1}
-      <select class="vl-select" aria-label="Container" bind:value={name}>
+      <select class="vl-select" aria-label={$t('ap.common.container')} bind:value={name}>
         {#each app.containers as c}<option value={c.name}>{c.name}</option>{/each}
       </select>
     {/if}
-    <input class="vl-input" type="search" placeholder="Filtrar linhas" aria-label="Filtrar linhas" bind:value={query} />
-    <button type="button" class="vl-btn vl-btn-sm" aria-pressed={live} on:click={toggleLive}><span class="vl-dot {live ? 'vl-dot-green' : 'vl-dot-amber'}"></span> {live ? 'Ao vivo' : 'Pausado'}</button>
-    <button type="button" class="vl-btn vl-btn-sm" on:click={clearShown} disabled={!lines?.length}><Eraser size={14} /> Limpar</button>
-    {#if cleared}<button type="button" class="vl-btn vl-btn-sm" on:click={reloadFull}><RotateCcw size={14} /> Recarregar completo</button>{/if}
-    <button type="button" class="vl-btn vl-btn-sm" on:click={() => { modal = true; wide = false; }}><Maximize2 size={14} /> Abrir em janela</button>
+    <input class="vl-input" type="search" placeholder={$t('ap.logs.filter')} aria-label={$t('ap.logs.filter')} bind:value={query} />
+    <button type="button" class="vl-btn vl-btn-sm" aria-pressed={live} on:click={toggleLive}><span class="vl-dot {live ? 'vl-dot-green' : 'vl-dot-amber'}"></span> {live ? $t('ap.logs.live') : $t('ap.logs.paused')}</button>
+    <button type="button" class="vl-btn vl-btn-sm" on:click={clearShown} disabled={!lines?.length}><Eraser size={14} /> {$t('ap.logs.clear')}</button>
+    {#if cleared}<button type="button" class="vl-btn vl-btn-sm" on:click={reloadFull}><RotateCcw size={14} /> {$t('ap.logs.reloadFull')}</button>{/if}
+    <button type="button" class="vl-btn vl-btn-sm" on:click={() => { modal = true; wide = false; }}><Maximize2 size={14} /> {$t('ap.logs.openWindow')}</button>
   </div>
   <LogCopyButtons {name} {query} visibleText={shown ? shown.join('\n') : ''} />
-  {#if error}<p role="alert">Não foi possível ler o log: {error}</p>{/if}
-  {#if shown && shown.length}<AiExplain text={`Trecho de log de ${name}:\n${shown.slice(-120).join('\n')}`} label="Explicar este log" />{/if}
+  {#if error}<p role="alert">{$t('ap.logs.readError').replace('{error}', error)}</p>{/if}
+  {#if shown && shown.length}<AiExplain text={`${$t('ap.logs.explainText').replace('{name}', name)}\n${shown.slice(-120).join('\n')}`} label={$t('ap.logs.explain')} />{/if}
   {#if modal}
-    <div class="inline-note">O log está aberto em janela.</div>
+    <div class="inline-note">{$t('ap.logs.inWindow')}</div>
   {:else if shown}
     <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
-    <pre bind:this={box} tabindex="0" aria-label={`Log de ${name}`}>{shown.join('\n') || emptyText}</pre>
+    <pre bind:this={box} tabindex="0" aria-label={$t('ap.logs.logOf').replace('{name}', name)}>{shown.join('\n') || emptyText}</pre>
   {:else if !error}
-    <Loading text="Lendo o log…" />
+    <Loading text={$t('ap.logs.reading')} />
   {/if}
 </div>
 
@@ -112,31 +109,31 @@
   <div class="backdrop" on:click|self={() => (modal = false)} role="presentation">
     <div class="dialog" class:wide role="dialog" aria-modal="true" aria-labelledby="log-dialog-title">
       <header>
-        <h3 id="log-dialog-title">Log de {name}</h3>
+        <h3 id="log-dialog-title">{$t('ap.logs.logOf').replace('{name}', name)}</h3>
         <div class="head-actions">
           <button type="button" class="vl-btn vl-btn-sm" aria-pressed={wide} on:click={() => (wide = !wide)}>
-            {#if wide}<Minimize2 size={14} /> Recolher{:else}<Maximize2 size={14} /> Expandir{/if}
+            {#if wide}<Minimize2 size={14} /> {$t('ap.logs.collapse')}{:else}<Maximize2 size={14} /> {$t('ap.logs.expand')}{/if}
           </button>
-          <button type="button" class="vl-icon-btn" aria-label="Fechar" on:click={() => (modal = false)}><X size={18} /></button>
+          <button type="button" class="vl-icon-btn" aria-label={$t('ap.panel.close')} on:click={() => (modal = false)}><X size={18} /></button>
         </div>
       </header>
       <div class="tools">
         {#if app.containers.length > 1}
-          <select class="vl-select" aria-label="Container" bind:value={name}>
+          <select class="vl-select" aria-label={$t('ap.common.container')} bind:value={name}>
             {#each app.containers as c}<option value={c.name}>{c.name}</option>{/each}
           </select>
         {/if}
-        <input class="vl-input" type="search" placeholder="Filtrar linhas" aria-label="Filtrar linhas" bind:value={query} />
-        <button type="button" class="vl-btn vl-btn-sm" aria-pressed={live} on:click={toggleLive}><span class="vl-dot {live ? 'vl-dot-green' : 'vl-dot-amber'}"></span> {live ? 'Ao vivo' : 'Pausado'}</button>
-        <button type="button" class="vl-btn vl-btn-sm" on:click={clearShown} disabled={!lines?.length}><Eraser size={14} /> Limpar</button>
-        {#if cleared}<button type="button" class="vl-btn vl-btn-sm" on:click={reloadFull}><RotateCcw size={14} /> Recarregar completo</button>{/if}
+        <input class="vl-input" type="search" placeholder={$t('ap.logs.filter')} aria-label={$t('ap.logs.filter')} bind:value={query} />
+        <button type="button" class="vl-btn vl-btn-sm" aria-pressed={live} on:click={toggleLive}><span class="vl-dot {live ? 'vl-dot-green' : 'vl-dot-amber'}"></span> {live ? $t('ap.logs.live') : $t('ap.logs.paused')}</button>
+        <button type="button" class="vl-btn vl-btn-sm" on:click={clearShown} disabled={!lines?.length}><Eraser size={14} /> {$t('ap.logs.clear')}</button>
+        {#if cleared}<button type="button" class="vl-btn vl-btn-sm" on:click={reloadFull}><RotateCcw size={14} /> {$t('ap.logs.reloadFull')}</button>{/if}
       </div>
       <LogCopyButtons {name} {query} visibleText={shown ? shown.join('\n') : ''} />
-      {#if error}<p role="alert">Não foi possível ler o log: {error}</p>{/if}
+      {#if error}<p role="alert">{$t('ap.logs.readError').replace('{error}', error)}</p>{/if}
       {#if shown}
-        <pre bind:this={box} tabindex="0" aria-label={`Log de ${name}`}>{shown.join('\n') || emptyText}</pre>
+        <pre bind:this={box} tabindex="0" aria-label={$t('ap.logs.logOf').replace('{name}', name)}>{shown.join('\n') || emptyText}</pre>
       {:else if !error}
-        <Loading text="Lendo o log…" />
+        <Loading text={$t('ap.logs.reading')} />
       {/if}
     </div>
   </div>

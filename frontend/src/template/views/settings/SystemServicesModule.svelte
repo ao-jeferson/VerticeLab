@@ -1,5 +1,6 @@
 <script>
   import { ListTree, ScrollText } from 'lucide-svelte';
+  import { t } from '../../../lib/i18n.js';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
@@ -19,7 +20,7 @@
     reading = true; logError = '';
     const query = new URLSearchParams({ service: unit, errors: errorsOnly });
     try { lines = (await api(`/api/host/logs?${query}`)).lines; }
-    catch { lines = null; logError = 'Não foi possível ler os logs do servidor.'; }
+    catch { lines = null; logError = $t('cfg.sys.logReadError'); }
     finally { reading = false; }
   }
 
@@ -45,15 +46,15 @@
 
 <div class="panel vl-glass">
   <div class="panel-head">
-    <h3><ListTree size={16} /> Serviços e logs do sistema</h3>
-    <button class="vl-btn vl-btn-sm" aria-expanded={open} on:click={toggle}>{open ? 'Fechar' : 'Abrir'}</button>
+    <h3><ListTree size={16} /> {$t('cfg.sys.title')}</h3>
+    <button class="vl-btn vl-btn-sm" aria-expanded={open} on:click={toggle}>{$t(open ? 'cfg.sys.close' : 'cfg.sys.open')}</button>
   </div>
   {#if open}
     {#if failed}
-      <p class="msg-error" role="alert">Não foi possível ler os serviços do servidor.</p>
-      <div><button class="vl-btn" on:click={load}>Tentar de novo</button></div>
+      <p class="msg-error" role="alert">{$t('cfg.sys.readError')}</p>
+      <div><button class="vl-btn" on:click={load}>{$t('common.retry')}</button></div>
     {:else if !services}
-      <Loading inline text="Lendo os serviços…" />
+      <Loading inline text={$t('cfg.sys.reading')} />
     {:else}
       {#if message}<p class="msg-ok" role="status">{message}</p>{/if}
       <ul>
@@ -61,34 +62,34 @@
           <li>
             <span class="service"><strong>{s.name.replace(/\.service$/, '')}</strong><span class="muted">{s.description}</span></span>
             <span class="row">
-              {#if s.state === 'failed'}<span class="vl-badge vl-badge-red">falhou</span>{/if}
-              <button class="vl-btn vl-btn-sm" on:click={() => showLogs(s.name)}>Logs</button>
-              <button class="vl-btn vl-btn-sm" disabled={!s.restartable} title={s.restartable ? undefined : 'Este item não pode ser reiniciado pelo painel. Para serviços de base, reiniciar derrubaria o painel, a rede ou o acesso ao servidor.'}
-                on:click={() => { asking = s.name; error = ''; message = ''; }}>Reiniciar</button>
+              {#if s.state === 'failed'}<span class="vl-badge vl-badge-red">{$t('cfg.sys.failed')}</span>{/if}
+              <button class="vl-btn vl-btn-sm" on:click={() => showLogs(s.name)}>{$t('cfg.sys.logs')}</button>
+              <button class="vl-btn vl-btn-sm" disabled={!s.restartable} title={s.restartable ? undefined : $t('cfg.sys.noRestart')}
+                on:click={() => { asking = s.name; error = ''; message = ''; }}>{$t('cfg.sys.restart')}</button>
             </span>
           </li>
         {/each}
       </ul>
 
       <div class="row">
-        <select class="vl-input grow" bind:value={unit} aria-label="Origem dos logs">
-          <option value="">Todo o sistema</option>
+        <select class="vl-input grow" bind:value={unit} aria-label={$t('cfg.sys.logSource')}>
+          <option value="">{$t('cfg.sys.wholeSystem')}</option>
           {#each services as s (s.name)}<option value={s.name}>{s.name}</option>{/each}
         </select>
-        <label class="check"><input type="checkbox" bind:checked={errorsOnly} /> Só erros</label>
-        <button class="vl-btn" disabled={reading} on:click={readLogs}>{#if reading}<Loading inline />{:else}<ScrollText size={14} />{/if} Ler logs</button>
+        <label class="check"><input type="checkbox" bind:checked={errorsOnly} /> {$t('cfg.sys.errorsOnly')}</label>
+        <button class="vl-btn" disabled={reading} on:click={readLogs}>{#if reading}<Loading inline />{:else}<ScrollText size={14} />{/if} {$t('cfg.sys.readLogs')}</button>
       </div>
       {#if logError}<p class="msg-error" role="alert">{logError}</p>{/if}
       {#if lines}
-        {#if lines.length}<pre>{lines.join('\n')}</pre>{:else}<p class="muted">Nenhuma linha encontrada.</p>{/if}
+        {#if lines.length}<pre>{lines.join('\n')}</pre>{:else}<p class="muted">{$t('cfg.sys.noLines')}</p>{/if}
       {/if}
     {/if}
   {/if}
 </div>
 
 {#if asking}
-  <PasswordDialog title={`Reiniciar ${asking.replace(/\.service$/, '')}`} text="O serviço para por alguns instantes. O que depende dele também pode parar."
-    button="Reiniciar serviço" {busy} {error} onConfirm={restart} onCancel={() => (asking = '')} />
+  <PasswordDialog title={$t('cfg.sys.restartName').replace('{name}', asking.replace(/\.service$/, ''))} text={$t('cfg.sys.restartText')}
+    button={$t('cfg.sys.restartService')} {busy} {error} onConfirm={restart} onCancel={() => (asking = '')} />
 {/if}
 
 <style>

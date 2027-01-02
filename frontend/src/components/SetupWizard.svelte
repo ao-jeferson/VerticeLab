@@ -424,7 +424,7 @@
         <legend>Ferramentas integradas (opcionais)</legend>
         <p class="muted">Instaladas pela mesma Loja, sem login compartilhado: cada uma cria a própria conta.</p>
         {#each OPTIONAL_TOOLS as tool (tool.id)}
-          <label class="radio"><input type="checkbox" value={tool.id} bind:group={optionalPick} disabled={busy} /> {tool.name}: {tool.summary}</label>
+          <label class="radio"><input type="checkbox" value={tool.id} bind:group={optionalPick} disabled={busy} /> {tool.name}: {$t(tool.summaryKey)}</label>
         {/each}
       </fieldset>
       <ul class="wiz-list">

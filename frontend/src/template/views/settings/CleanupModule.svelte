@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../../lib/i18n.js';
+  import { t, locale } from '../../../lib/i18n.js';
   import { onMount } from 'svelte';
   import { Trash2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -15,7 +15,7 @@
   let target = null, asking = false, busy = false, error = '', message = '';
 
   const size = (bytes) => bytes >= 1e9
-    ? `${(bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+    ? `${(bytes / 1e9).toLocaleString($locale, { maximumFractionDigits: 1 })} GB`
     : `${Math.round(bytes / 1e6)} MB`;
 
   async function load() {
@@ -57,7 +57,7 @@
             <span class="hint">{item.detail}</span>
             {#if item.error}<span class="msg-error">{item.error}</span>{/if}
             {#if item.sample.length}
-              <details><summary>Ver os maiores ({item.count} no total)</summary>
+              <details><summary>{$t('cfg.cleanup.seeLargest').replace('{count}', item.count)}</summary>
                 <ul class="sample">{#each item.sample as s (s.path)}<li><span>{s.path}</span><span class="muted">{size(s.size)}</span></li>{/each}</ul>
               </details>
             {/if}
@@ -76,7 +76,7 @@
 {#if asking && target}
   <PasswordDialog
     title={`${$t('common.clean')}: ${target.title.toLowerCase()}`}
-    text={`Apaga ${size(target.bytes)} (${target.count} itens). ${target.detail}`}
+    text={$t('cfg.cleanup.deleteText').replace('{size}', size(target.bytes)).replace('{count}', target.count).replace('{detail}', target.detail)}
     button={$t('clean.now')} {busy} {error} onConfirm={run} onCancel={() => (asking = false)} />
 {/if}
 

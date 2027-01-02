@@ -15,12 +15,12 @@
   $: if ($widgets.data) list = $widgets.data.widgets;
   $: full = list.length >= ($widgets.data?.max_items ?? Infinity);
 
-  const KIND_LABELS = { weather: 'Tempo', notes: 'Bloco de notas', tasks: 'Tarefas', pomodoro: 'Pomodoro', alerts: 'Alertas recentes', rates: 'Cotações', clock: 'Relógio', countdown: 'Contagem regressiva', vikunja: 'Tarefas do Vikunja', status: 'Container ou serviço' };
+  const KIND_KEYS = { weather: 'cfg.widgets.kind.weather', notes: 'cfg.widgets.kind.notes', tasks: 'cfg.widgets.kind.tasks', pomodoro: 'cfg.widgets.kind.pomodoro', alerts: 'cfg.widgets.kind.alerts', rates: 'cfg.widgets.kind.rates', clock: 'cfg.widgets.kind.clock', countdown: 'cfg.widgets.kind.countdown', vikunja: 'cfg.widgets.kind.vikunja', status: 'cfg.widgets.kind.status' };
   const label = (w) => {
-    if (w.kind === 'weather') return `Tempo em ${w.place?.name ?? ''}`.trim();
+    if (w.kind === 'weather' && w.place?.name) return $t('cfg.widgets.weatherAt').replace('{place}', w.place.name);
     const title = (w.title || '').trim();
     if (title && title.toLowerCase() !== 'vertice') return title;
-    return KIND_LABELS[w.kind] || title || w.kind;
+    return KIND_KEYS[w.kind] ? $t(KIND_KEYS[w.kind]) : title || w.kind;
   };
   const icon = (w) => (w.kind === 'weather' ? CloudSun : w.kind === 'notes' ? StickyNote : Container);
 
@@ -52,23 +52,23 @@
   <div class="head">
     <div>
       <h2 id="widgets-title">{$t('widgets.title')}</h2>
-      <p>{$t('widgets.help')} Ordem e remoção salvam na hora, sem botão Salvar. Este é o único lugar de organizar os widgets.</p>
+      <p>{$t('widgets.help')} {$t('cfg.widgets.helpExtra')}</p>
     </div>
     <button type="button" class="vl-btn vl-btn-primary" disabled={busy || full} on:click={() => widgetsDialog.set({})}>
-      <Plus size={15} /> Adicionar
+      <Plus size={15} /> {$t('common.add')}
     </button>
   </div>
 
-  {#if full}<p class="hint">Você chegou ao limite de {list.length} widgets. Remova um para adicionar outro.</p>{/if}
+  {#if full}<p class="hint">{$t('cfg.widgets.limit').replace('{count}', list.length)}</p>{/if}
 
   <ul>
     {#each list as w, i (w.id)}
       <li>
         <svelte:component this={icon(w)} size={16} />
         <span>{label(w)}</span>
-        <button type="button" class="vl-icon-btn" aria-label={`Subir ${label(w)}`} disabled={busy || i === 0} on:click={() => move(i, -1)}><ArrowUp size={16} /></button>
-        <button type="button" class="vl-icon-btn" aria-label={`Descer ${label(w)}`} disabled={busy || i === list.length - 1} on:click={() => move(i, 1)}><ArrowDown size={16} /></button>
-        <button type="button" class="vl-icon-btn" aria-label={`Remover ${label(w)}`} disabled={busy} on:click={() => remove(w)}><Trash2 size={16} /></button>
+        <button type="button" class="vl-icon-btn" aria-label={$t('cfg.widgets.moveUp').replace('{name}', label(w))} disabled={busy || i === 0} on:click={() => move(i, -1)}><ArrowUp size={16} /></button>
+        <button type="button" class="vl-icon-btn" aria-label={$t('cfg.widgets.moveDown').replace('{name}', label(w))} disabled={busy || i === list.length - 1} on:click={() => move(i, 1)}><ArrowDown size={16} /></button>
+        <button type="button" class="vl-icon-btn" aria-label={$t('cfg.widgets.remove').replace('{name}', label(w))} disabled={busy} on:click={() => remove(w)}><Trash2 size={16} /></button>
       </li>
     {:else}
       <li class="empty">{$t('widgets.none')}</li>

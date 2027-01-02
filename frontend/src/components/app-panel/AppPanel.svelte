@@ -48,7 +48,7 @@
 </script>
 
 <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
-<dialog bind:this={el} aria-label={app ? `App ${app.name}` : 'App'} on:close={onClose} on:click={(e) => e.target === el && el.close()}>
+<dialog bind:this={el} aria-label={app ? $t('ap.panel.aria').replace('{name}', app.name) : 'App'} on:close={onClose} on:click={(e) => e.target === el && el.close()}>
   <div class="box">
     <header>
       {#if app}
@@ -58,20 +58,20 @@
           <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {$t(state.labelKey)}</span>
         </div>
       {/if}
-      <button type="button" class="close" aria-label="Fechar" on:click={() => el.close()}><X size={16} /></button>
+      <button type="button" class="close" aria-label={$t('ap.panel.close')} on:click={() => el.close()}><X size={16} /></button>
     </header>
 
     {#if app}
       <div class="actions">
-        {#if app.url && app.state !== 'stopped'}<a class="vl-btn vl-btn-primary" href={app.url} target="_blank" rel="noreferrer" on:click|preventDefault={() => openContainerApp(app, () => {}, true)}><ExternalLink size={14} /> Abrir</a>{/if}
+        {#if app.url && app.state !== 'stopped'}<a class="vl-btn vl-btn-primary" href={app.url} target="_blank" rel="noreferrer" on:click|preventDefault={() => openContainerApp(app, () => {}, true)}><ExternalLink size={14} /> {$t('ap.panel.open')}</a>{/if}
         {#if isAdmin && app.containers.length && !app.platform && !gone}<AppActions {app} first={action} />{/if}
       </div>
-      {#if gone}<p class="note" role="status">Este app não está mais na lista do Docker. Ele pode ter sido removido ou estar sendo recriado.</p>{/if}
+      {#if gone}<p class="note" role="status">{$t('ap.panel.gone')}</p>{/if}
 
       {#if tabs.length > 1}
-        <div class="tabs" role="tablist" tabindex="-1" aria-label="Seções do app" on:keydown={moveTab}>
-          {#each tabs as t (t.id)}
-            <button type="button" role="tab" id="app-tab-{t.id}" aria-selected={t === current} aria-controls="app-tab-body" tabindex={t === current ? 0 : -1} class:active={t === current} on:click={() => (tab = t.id)}>{t.label}</button>
+        <div class="tabs" role="tablist" tabindex="-1" aria-label={$t('ap.panel.sections')} on:keydown={moveTab}>
+          {#each tabs as item (item.id)}
+            <button type="button" role="tab" id="app-tab-{item.id}" aria-selected={item === current} aria-controls="app-tab-body" tabindex={item === current ? 0 : -1} class:active={item === current} on:click={() => (tab = item.id)}>{$t(item.labelKey)}</button>
           {/each}
         </div>
       {/if}
@@ -79,9 +79,9 @@
         <svelte:component this={current.component} {app} {isAdmin} onTab={(id) => { if (id === 'loja') { el.close(); activeRoute.set('loja'); } else if (tabs.some((x) => x.id === id)) tab = id; }} {...(current.id === 'logs' ? { container: action } : {})} />
       </div>
     {:else if $installedApps.loading}
-      <Loading text="Carregando o app…" />
+      <Loading text={$t('ap.panel.loading')} />
     {:else}
-      <p class="note">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : 'App não encontrado.'}</p>
+      <p class="note">{$installedApps.error ? $t('ap.panel.dockerUnavailable').replace('{error}', $installedApps.error) : $t('ap.panel.notFound')}</p>
     {/if}
   </div>
 </dialog>

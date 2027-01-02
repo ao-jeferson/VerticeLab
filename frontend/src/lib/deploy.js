@@ -25,12 +25,13 @@ export async function waitDeploy(id, keepGoing = () => true, { fetcher = api, in
 }
 
 // Resultado mostrado na tela depois da espera, a partir da resposta da publicação.
-export function deployResult(published, deploy, name, tr = pt) {
-  if (deploy.state === 'ok') return { ...published, message: tr('av.deploy.installed').replace('{name}', name) };
+export function deployResult(published, deploy, name, tr) {
+  if (deploy.state === 'ok') return { ...published, message: tr ? tr('ap.deploy.installed').replace('{name}', name) : `${name} instalado.` };
   if (deploy.state === 'failed') {
-    return { ...published, failed: true, message: tr('av.deploy.failed').replace('{name}', name).replace('{error}', deploy.error) };
+    const message = tr ? tr('ap.deploy.failed').replace('{name}', name).replace('{error}', deploy.error ?? '') : `${name} foi para o Git, mas a instalação falhou. ${deploy.error}`;
+    return { ...published, failed: true, message };
   }
-  const message = tr('av.deploy.unconfirmed').replace('{name}', name);
+  const message = tr ? tr('ap.deploy.unconfirmed').replace('{name}', name) : `${name} foi para o Git, mas ainda não há confirmação da instalação. Veja o andamento no Komodo.`;
   return { ...published, komodo_warnings: [message], message };
 }
 
