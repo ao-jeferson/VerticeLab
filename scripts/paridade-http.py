@@ -143,6 +143,10 @@ OBSERVADAS = [
     "/api/alerts/history?limit=5",
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
+    # [Leituras3] Sugestões do catálogo: apps aleatórios com descrição, sem instalados.
+    "/api/catalog/suggestions",
+    "/api/catalog/suggestions?count=3",
+    "/api/catalog/suggestions?count=24",
     "/api/history",
     # [Host2] As 15 escritas da família host (hostname, timezone, updates,
     # power, limpeza, etc.) não entram aqui: OBSERVADAS compara com GET e
@@ -161,6 +165,13 @@ WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
 
 # [R10] Detalhe do app de teste, ocioso: a rota segue em pendentes, então só observa a paridade.
 OBSERVADAS += ["/api/app-backups/apps/vl-teste"]
+# [Leituras3] Rotas restantes: acesso, redes, download e wellknown (sem servico real, só fixtures).
+OBSERVADAS += [
+    "/.well-known/verticelab",
+    "/api/app-backups/apps/vl-teste/sizes",
+    "/api/files/download?path=/srv/stacks/paridade-teste/app/.env",
+    "/api/host/networks",
+]
 # [R7] Leitura de Chaves e credenciais (só GET): administrador, sem valor na resposta.
 R7_ROTAS = [
     "/api/credentials",
