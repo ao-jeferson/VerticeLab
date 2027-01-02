@@ -27,8 +27,8 @@
   export let onInfo = () => {};
 
   const ZONES = ['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? []).filter((z) => z !== 'UTC')];
-  // Ações que interrompem o servidor: pedem a senha antes de executar.
-  const CONFIRM = {
+  // Ações que param o servidor: pedem a senha antes de executar.
+  $: CONFIRM = {
     install: { title: $t('host.installUpdates'), text: $t('host.dockerNote'), button: $t('host.installNow') },
     autoOn: { title: $t('host.autoOn'), text: $t('host.autoOnHelp'), button: $t('common.on') },
     autoOff: { title: $t('host.autoOff'), text: $t('host.autoOffHelp'), button: $t('common.off') },
@@ -97,7 +97,7 @@
       asking = '';
       atualizandoPainel = true;
       painelInicio = Date.now();
-      progressoPainel = 'Iniciando a atualização';
+      progressoPainel = $t('cfg.host.updatingStart');
       loadPanel();
       return;
     }
@@ -128,10 +128,10 @@
   }
 
   function mensagemFalha(a) {
-    if (a.estado === 'revertida') return `A atualização para ${a.versao_nova} não deu certo. O painel voltou à versão ${a.versao_anterior}. ${a.erro}`;
-    if (a.estado === 'falhou_reverter') return `A atualização falhou e o painel não voltou sozinho. A cópia está em ${a.copia}. ${a.erro}`;
-    if (a.estado === 'interrompida') return `A última atualização parou no meio. ${a.erro}`;
-    return `Não atualizou para ${a.versao_nova}. ${a.erro}`;
+    if (a.estado === 'revertida') return $t('cfg.host.updateReverted').replace('{new}', a.versao_nova).replace('{old}', a.versao_anterior).replace('{error}', a.erro);
+    if (a.estado === 'falhou_reverter') return $t('cfg.host.updateRollbackFailed').replace('{copy}', a.copia).replace('{error}', a.erro);
+    if (a.estado === 'interrompida') return $t('cfg.host.updateInterrupted').replace('{error}', a.erro);
+    return $t('cfg.host.updateFailed').replace('{new}', a.versao_nova).replace('{error}', a.erro);
   }
 
   async function loadPanel() {
@@ -149,10 +149,10 @@
       if (!atualizandoPainel) { atualizandoPainel = true; painelInicio = Date.now(); }
       if (Date.now() - painelInicio > PAINEL_ESPERA_MAX) {
         atualizandoPainel = false;
-        onError('A atualização está demorando mais que o normal. Recarregue a página e veja o registro abaixo.');
+        onError($t('cfg.host.updateSlow'));
         return;
       }
-      progressoPainel = a ? `Atualizando para ${a.versao_nova}: ${a.passo || 'começando'}` : 'Aguardando o painel voltar';
+      progressoPainel = a ? $t('cfg.host.updatingTo').replace('{version}', a.versao_nova).replace('{step}', a.passo || $t('cfg.host.startingStep')) : $t('cfg.host.waitingPanel');
       panelTimer = setTimeout(loadPanel, 3000);
       return;
     }
@@ -196,11 +196,11 @@
 {:else if failure}
   <div class="panel vl-glass">
     <p class="msg-error" role="alert">{failure}</p>
-    <div class="row"><button class="vl-btn" on:click={() => { loading = true; load(); }}>Tentar de novo</button></div>
+    <div class="row"><button class="vl-btn" on:click={() => { loading = true; load(); }}>{$t('common.retry')}</button></div>
   </div>
 {:else}
 {#if part === 'servidor'}
-  <SettingsBlock collapseId="settings-host-server" title={$t('host.server')} hint="Nome e fuso horário do servidor, como aparecem no painel e nas notificações.">
+  <SettingsBlock collapseId="settings-host-server" title={$t('host.server')} hint={$t('cfg.host.serverHint')}>
     <svelte:fragment slot="icon"><Server size={16} /></svelte:fragment>
     <p class="muted">{host.os} · kernel {host.kernel}</p>
     <form on:submit|preventDefault={saveIdentity}>
@@ -215,13 +215,13 @@
       </div>
       <div class="row">
         <button class="vl-btn vl-btn-primary" disabled={!!busy || !hostname.trim() || !timezone.trim() || (hostname.trim() === host.hostname && timezone.trim() === host.timezone)}>
-          {#if busy === 'identity'}<Loading inline />{/if} Salvar nome e fuso
+          {#if busy === 'identity'}<Loading inline />{/if} {$t('cfg.host.saveNameZone')}
         </button>
       </div>
     </form>
   </SettingsBlock>
 
-  <SettingsBlock collapseId="settings-host-update" defaultOpen={false} title={$t('host.updateHost')} hint="Pacotes do sistema operacional. Nada é instalado sem você confirmar.">
+  <SettingsBlock collapseId="settings-host-update" defaultOpen={false} title={$t('host.updateHost')} hint={$t('cfg.host.osHint')}>
     <svelte:fragment slot="icon"><PackageCheck size={16} /></svelte:fragment>
     {#if !updates.supported}
       <p class="muted">{$t('host.aptOnly')}</p>
@@ -229,7 +229,7 @@
       {#if updating}
         <Loading inline text={$t('host.updating')} />
       {:else if updates.packages.length}
-        <p>{updates.packages.length} {updates.packages.length === 1 ? 'pacote pode ser atualizado' : 'pacotes podem ser atualizados'}.</p>
+        <p>{updates.packages.length} {$t(updates.packages.length === 1 ? 'cfg.host.pkgOne' : 'cfg.host.pkgMany')}.</p>
         <details><summary>{$t('host.seePackages')}</summary><p class="muted packages">{updates.packages.join(', ')}</p></details>
       {:else}
         <p>{$t('host.noPending')}</p>
@@ -242,16 +242,16 @@
           <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>{$t('host.rebootNow')}</button>
         </div>
       {/if}
-      {#if updates.checked_at}<p class="muted">Lista de {when(updates.checked_at * 1000)}.</p>{/if}
+      {#if updates.checked_at}<p class="muted">{$t('cfg.host.listFrom').replace('{when}', when(updates.checked_at * 1000))}</p>{/if}
       {#if updates.log.length}<details open={updates.state === 'failed'}><summary>{$t('host.log')}</summary><pre>{updates.log.join('\n')}</pre></details>{/if}
       <div class="row">
         <button class="vl-btn" disabled={!!busy || updating} on:click={() => act('check', '/api/host/updates/check', {})}>
-          {#if busy === 'check'}<Loading inline />{:else}<RefreshCw size={14} />{/if} Buscar atualizações
+          {#if busy === 'check'}<Loading inline />{:else}<RefreshCw size={14} />{/if} {$t('cfg.host.checkUpdates')}
         </button>
         <button class="vl-btn vl-btn-primary" disabled={!!busy || updating || !updates.packages.length} on:click={() => ask('install')}>{$t('host.installUpdates')}</button>
       </div>
       <div class="row auto">
-        <span>{$t('host.autoLabel')} <strong>{updates.automatic ? 'ligadas' : 'desligadas'}</strong></span>
+        <span>{$t('host.autoLabel')} <strong>{$t(updates.automatic ? 'cfg.host.autoOnState' : 'cfg.host.autoOffState')}</strong></span>
         <button class="vl-btn vl-btn-sm" disabled={!!busy || updating} on:click={() => ask(updates.automatic ? 'autoOff' : 'autoOn')}>{updates.automatic ? $t('common.off') : $t('common.on')}</button>
       </div>
     {/if}
@@ -271,7 +271,7 @@
   {#if part === 'armazenamento'}<UnionModule onDone={() => load(true)} />{/if}
 
 {#if part === 'perigo'}
-  <SettingsBlock collapseId="settings-host-power" title={$t('host.power')} hint="Reinicia ou desliga o servidor. Pede a senha antes.">
+  <SettingsBlock collapseId="settings-host-power" title={$t('host.power')} hint={$t('cfg.host.powerHint')}>
     <svelte:fragment slot="icon"><Power size={16} /></svelte:fragment>
     <div class="row">
       <button class="vl-btn vl-btn-danger" disabled={!!busy || updating} on:click={() => ask('restart')}>{$t('host.restartServer')}</button>
@@ -281,23 +281,23 @@
 {/if}
 
   {#if part === 'servidor' && panel}
-    <SettingsBlock collapseId="settings-host-verticelab" title={$t('host.updateVerticelabShort')} hint="Versão em uso e a mais nova. A troca volta sozinha se der errado.">
+    <SettingsBlock collapseId="settings-host-verticelab" title={$t('host.updateVerticelabShort')} hint={$t('cfg.host.panelHint')}>
       <svelte:fragment slot="icon"><Download size={16} /></svelte:fragment>
-      <p>{$t('host.inUse')} <strong>{panel.versao}</strong>{#if panel.ultima} · última: <strong>{panel.ultima.tag}</strong>{/if}</p>
+      <p>{$t('host.inUse')} <strong>{panel.versao}</strong>{#if panel.ultima} · {$t('cfg.host.latest')} <strong>{panel.ultima.tag}</strong>{/if}</p>
       {#if !panel.clone_git}
         <p class="msg-warn">{$t('host.noGit')}</p>
       {:else}
         {#if panel.atualizacao?.estado === 'executando'}
-          <Loading inline text={`Atualizando para ${panel.atualizacao.versao_nova}: ${panel.atualizacao.passo || 'começando'}`} />
+          <Loading inline text={$t('cfg.host.updatingTo').replace('{version}', panel.atualizacao.versao_nova).replace('{step}', panel.atualizacao.passo || $t('cfg.host.startingStep'))} />
         {:else if panel.atualizacao?.estado && PANEL_STATES[panel.atualizacao.estado]}
           <p class="msg-{PANEL_STATES[panel.atualizacao.estado]}" role={PANEL_STATES[panel.atualizacao.estado] === 'error' ? 'alert' : undefined}>
-            {#if panel.atualizacao.estado === 'concluida'}Atualizado para {panel.atualizacao.versao_nova} em {when(panel.atualizacao.terminada_em)}.
-            {:else if panel.atualizacao.estado === 'revertida'}A atualização para {panel.atualizacao.versao_nova} não deu certo. O painel voltou à versão {panel.atualizacao.versao_anterior}. {panel.atualizacao.erro}
-            {:else if panel.atualizacao.estado === 'interrompida'}A última atualização parou no meio. {panel.atualizacao.erro}
-            {:else if panel.atualizacao.estado === 'falhou_reverter'}A atualização falhou e o painel não voltou sozinho. A cópia está em {panel.atualizacao.copia}. {panel.atualizacao.erro}
-            {:else}Não atualizou para {panel.atualizacao.versao_nova}. {panel.atualizacao.erro}{/if}
+            {#if panel.atualizacao.estado === 'concluida'}{$t('cfg.host.updatedToAt').replace('{version}', panel.atualizacao.versao_nova).replace('{when}', when(panel.atualizacao.terminada_em))}
+            {:else if panel.atualizacao.estado === 'revertida'}{$t('cfg.host.updateReverted').replace('{new}', panel.atualizacao.versao_nova).replace('{old}', panel.atualizacao.versao_anterior).replace('{error}', panel.atualizacao.erro)}
+            {:else if panel.atualizacao.estado === 'interrompida'}{$t('cfg.host.updateInterrupted').replace('{error}', panel.atualizacao.erro)}
+            {:else if panel.atualizacao.estado === 'falhou_reverter'}{$t('cfg.host.updateRollbackFailed').replace('{copy}', panel.atualizacao.copia).replace('{error}', panel.atualizacao.erro)}
+            {:else}{$t('cfg.host.updateFailed').replace('{new}', panel.atualizacao.versao_nova).replace('{error}', panel.atualizacao.erro)}{/if}
           </p>
-          {#if panel.atualizacao.apps_sumiram?.length}<p class="msg-warn">Estes containers não estavam rodando depois da troca: {panel.atualizacao.apps_sumiram.join(', ')}.</p>{/if}
+          {#if panel.atualizacao.apps_sumiram?.length}<p class="msg-warn">{$t('cfg.host.appsGone').replace('{apps}', panel.atualizacao.apps_sumiram.join(', '))}</p>{/if}
         {/if}
         {#if panel.disponivel && panel.atualizacao?.estado !== 'executando'}
           <p>{$t('host.newVersion')} <strong>{panel.ultima.nome}</strong>. {#if panel.ultima.link}<a href={panel.ultima.link} target="_blank" rel="noopener">{$t('host.seeChanges')}</a>{/if}</p>
@@ -306,21 +306,21 @@
           <p class="muted">{$t('host.upToDate')}</p>
         {/if}
         {#if panel.erro}<p class="msg-warn">{panel.erro}</p>{/if}
-        {#if panel.verificada_em}<p class="muted">Verificado em {when(panel.verificada_em)}.</p>{/if}
+        {#if panel.verificada_em}<p class="muted">{$t('cfg.host.checkedAt').replace('{when}', when(panel.verificada_em))}</p>{/if}
         {#if panel.atualizacao?.salvo}
           <details class="salvo" open>
-            <summary>Alterações salvas antes da atualização</summary>
-            <p>Salvei na branch <strong>{panel.atualizacao.salvo.branch}</strong>, commit {panel.atualizacao.salvo.commit}. A cópia do diff fica em <code>{panel.atualizacao.salvo.copia}</code>. Nada foi apagado.</p>
+            <summary>{$t('cfg.host.savedChanges')}</summary>
+            <p>{$t('cfg.host.savedChangesText').replace('{branch}', panel.atualizacao.salvo.branch).replace('{commit}', panel.atualizacao.salvo.commit).replace('{copy}', panel.atualizacao.salvo.copia)}</p>
             <ul>{#each panel.atualizacao.salvo.arquivos as arquivo}<li><code>{arquivo}</code></li>{/each}</ul>
           </details>
         {/if}
         {#if panel.atualizacao?.passos?.length}<details><summary>{$t('host.log')}</summary><pre>{panel.atualizacao.passos.join('\n')}</pre></details>{/if}
         <div class="row">
           <button class="vl-btn" disabled={!!busy || panelBusy || panel.atualizacao?.estado === 'executando'} on:click={checkPanel}>
-            {#if panelBusy}<Loading inline />{:else}<RefreshCw size={14} />{/if} Verificar agora
+            {#if panelBusy}<Loading inline />{:else}<RefreshCw size={14} />{/if} {$t('cfg.host.checkNow')}
           </button>
           {#if panel.disponivel && panel.atualizacao?.estado !== 'executando'}
-            <button class="vl-btn vl-btn-primary" disabled={!!busy} on:click={() => ask('panelInstall')}>Atualizar para {panel.ultima.tag}</button>
+            <button class="vl-btn vl-btn-primary" disabled={!!busy} on:click={() => ask('panelInstall')}>{$t('cfg.host.updateTo').replace('{version}', panel.ultima.tag)}</button>
           {/if}
         </div>
       {/if}
@@ -343,9 +343,9 @@
     <div class="troca-painel" role="alertdialog" aria-modal="true" aria-busy="true" aria-live="polite" aria-labelledby="troca-painel-titulo">
       <div class="troca-caixa vl-glass">
         <Loading />
-        <h3 id="troca-painel-titulo">Atualizando o VerticeLab</h3>
+        <h3 id="troca-painel-titulo">{$t('cfg.host.updatingPanel')}</h3>
         <p>{progressoPainel}</p>
-        <p class="muted">Não feche esta página. Quando terminar, o painel pede o login de novo.</p>
+        <p class="muted">{$t('cfg.host.dontClose')}</p>
       </div>
     </div>
   {/if}

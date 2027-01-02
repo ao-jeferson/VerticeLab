@@ -1,6 +1,6 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
-  import { locale } from '../../../lib/i18n.js';
+  import { locale, t } from '../../../lib/i18n.js';
   import { ChartPie } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import { system } from '../../../lib/live.js';
@@ -10,7 +10,7 @@
 
   let scan = null, error = '', timer;
 
-  const size = (bytes) => bytes == null ? 'não foi possível somar'
+  const size = (bytes) => bytes == null ? $t('cfg.disk.cantSum')
     : bytes >= 1e12 ? `${(bytes / 1e12).toLocaleString($locale, { maximumFractionDigits: 2 })} TB`
     : bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString($locale, { maximumFractionDigits: 1 })} GB`
     : `${Math.round(bytes / 1e6)} MB`;
@@ -23,7 +23,7 @@
 
   async function load() {
     try { scan = await api('/api/host/disk-usage'); error = ''; }
-    catch { error = 'Não foi possível ler o uso por app.'; }
+    catch { error = $t('cfg.disk.readError'); }
     follow();
   }
 
@@ -33,7 +33,7 @@
     follow();
   }
 
-  // Maiores arquivos de cada pasta, por caminho: { loading } | { files } | { error }.
+  // Arquivos maiores de cada pasta, por caminho: { loading } | { files } | { error }.
   let top = {};
 
   async function toggleTop(path) {
@@ -59,48 +59,48 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><ChartPie size={16} /> O que ocupa o disco</h3></div>
+  <div class="panel-head"><h3><ChartPie size={16} /> {$t('cfg.disk.title')}</h3></div>
 
-  <Collapsible id="disco-particoes" title="Partições" badge={countBadge(partitions.length)} forceOpen={partitions.some((p) => p.percent > 85)}>
+  <Collapsible id="disco-particoes" title={$t('cfg.disk.partitions')} badge={countBadge(partitions.length)} forceOpen={partitions.some((p) => p.percent > 85)}>
   {#each partitions as p (p.mount)}
     <div class="item">
-      <span class="line"><span class="name">{p.mount}</span><span class="muted">{p.used_gb.toLocaleString($locale)} de {p.total_gb.toLocaleString($locale)} GB · {p.percent.toLocaleString($locale)}%</span></span>
+      <span class="line"><span class="name">{p.mount}</span><span class="muted">{p.used_gb.toLocaleString($locale)} {$t('cfg.disk.of')} {p.total_gb.toLocaleString($locale)} GB · {p.percent.toLocaleString($locale)}%</span></span>
       <span class="bar"><span class="fill" class:warn={p.percent > 85} style="width: {p.percent}%"></span></span>
     </div>
   {:else}
-    <p class="muted">{#if $system.loading || $system.data?.disks_loading}<Loading inline text="Lendo as partições…" />{:else}Nenhuma partição encontrada.{/if}</p>
+    <p class="muted">{#if $system.loading || $system.data?.disks_loading}<Loading inline text={$t('cfg.disk.readingPartitions')} />{:else}{$t('cfg.disk.noPartitions')}{/if}</p>
   {/each}
   </Collapsible>
 
-  <Collapsible id="disco-apps" title="Dados de cada app" badge={countBadge(scan?.apps?.length ?? 0)}>
+  <Collapsible id="disco-apps" title={$t('cfg.disk.appData')} badge={countBadge(scan?.apps?.length ?? 0)}>
   {#each scan?.apps ?? [] as a (a.apps.join())}
     <details class="item">
       <summary>
-        <span class="line"><span class="name">{a.apps.map(label).join(', ')}{a.apps.length > 1 ? ' (compartilhado)' : ''}</span><span class="muted">{size(a.size)}</span></span>
+        <span class="line"><span class="name">{a.apps.map(label).join(', ')}{a.apps.length > 1 ? $t('cfg.disk.shared') : ''}</span><span class="muted">{size(a.size)}</span></span>
         <span class="bar"><span class="fill" style="width: {(100 * a.size) / largest}%"></span></span>
       </summary>
       <ul>{#each a.folders as f (f.path)}
         <li class="folder">
           <span class="line"><span class="name">{f.path}</span><span class="muted">{size(f.size)}</span></span>
-          <span class="row"><button class="vl-btn" disabled={top[f.path]?.loading} on:click|preventDefault={() => toggleTop(f.path)}>{top[f.path] ? 'Ocultar arquivos' : 'Maiores arquivos'}</button>
-            {#if top[f.path]?.loading}<Loading inline text="Listando…" />{/if}</span>
+          <span class="row"><button class="vl-btn" disabled={top[f.path]?.loading} on:click|preventDefault={() => toggleTop(f.path)}>{$t(top[f.path] ? 'cfg.disk.hideFiles' : 'cfg.disk.largestFiles')}</button>
+            {#if top[f.path]?.loading}<Loading inline text={$t('cfg.disk.listing')} />{/if}</span>
           {#if top[f.path]?.error}<p class="msg-error" role="alert">{top[f.path].error}</p>{/if}
           {#if top[f.path]?.files}
-            <ul class="top">{#each top[f.path].files as file (file.path)}<li><span class="name">{file.path}</span><span class="muted">{size(file.size)}</span></li>{:else}<li class="muted">Nenhum arquivo nesta pasta.</li>{/each}</ul>
+            <ul class="top">{#each top[f.path].files as file (file.path)}<li><span class="name">{file.path}</span><span class="muted">{size(file.size)}</span></li>{:else}<li class="muted">{$t('cfg.disk.noFiles')}</li>{/each}</ul>
           {/if}
         </li>
       {/each}</ul>
     </details>
   {:else}
-    {#if scan?.finished_at && !scan.running}<p class="muted">Nenhum app guarda dados em pastas ou volumes.</p>{/if}
+    {#if scan?.finished_at && !scan.running}<p class="muted">{$t('cfg.disk.noAppData')}</p>{/if}
   {/each}
   </Collapsible>
-  <p class="muted">Soma as pastas e os volumes que cada app usa. As imagens aparecem em Espaço do Docker. Em servidores com muitos arquivos, a soma pode demorar.</p>
+  <p class="muted">{$t('cfg.disk.help')}</p>
   {#if error || scan?.error}<p class="msg-error" role="alert">{error || scan.error}</p>{/if}
   <div class="row">
-    <button class="vl-btn" disabled={!scan || scan.running} on:click={start}>{scan?.finished_at ? 'Somar de novo' : 'Somar por app'}</button>
-    {#if scan?.running}<Loading inline text={`Somando ${Math.min(scan.done + 1, scan.total)} de ${scan.total} pastas…`} />
-    {:else if scan?.finished_at}<span class="muted">Soma de {new Date(scan.finished_at * 1000).toLocaleString($locale, { dateStyle: 'short', timeStyle: 'short' })}.</span>{/if}
+    <button class="vl-btn" disabled={!scan || scan.running} on:click={start}>{$t(scan?.finished_at ? 'cfg.disk.sumAgain' : 'cfg.disk.sumByApp')}</button>
+    {#if scan?.running}<Loading inline text={$t('cfg.disk.summing').replace('{done}', Math.min(scan.done + 1, scan.total)).replace('{total}', scan.total)} />
+    {:else if scan?.finished_at}<span class="muted">{$t('cfg.disk.sumFrom').replace('{when}', new Date(scan.finished_at * 1000).toLocaleString($locale, { dateStyle: 'short', timeStyle: 'short' }))}</span>{/if}
   </div>
 </div>
 

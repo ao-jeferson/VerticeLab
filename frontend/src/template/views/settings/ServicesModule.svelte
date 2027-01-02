@@ -1,6 +1,5 @@
 <script>
   import { t } from '../../../lib/i18n.js';
-  import { statusLabel } from '../../../lib/apps.js';
   import { Eye, EyeOff, Container, Search } from 'lucide-svelte';
   import { containers, routes } from '../../../lib/live.js';
   import { prefs, toggleHidden, setGroup } from '../../../lib/prefs.js';
@@ -21,11 +20,11 @@
   // Grupo: cria a rede Docker e conecta os containers do grupo a ela.
   async function createGroup(group, items) {
     msg = ''; msgError = false;
-    const containers = items.filter((i) => i.kind === 'Container').map((i) => i.name);
+    const containers = items.filter((i) => i.kindKey === 'cfg.services.kind.container').map((i) => i.name);
     try {
       const r = await apiPost('/api/groups', { name: group, containers });
-      const failed = r.failed.length ? ` Falharam: ${r.failed.map((f) => f.container).join(', ')}.` : '';
-      msg = `${$t('services.groupField')} ${r.name} criado na rede ${r.network} com ${r.connected.length} container(s).${failed}`;
+      const failed = r.failed.length ? $t('cfg.services.failedList').replace('{apps}', r.failed.map((f) => f.container).join(', ')) : '';
+      msg = `${$t('cfg.services.groupCreated').replace('{group}', $t('services.groupField')).replace('{name}', r.name).replace('{network}', r.network).replace('{count}', r.connected.length)}${failed}`;
       await loadGroups();
     } catch (e) { msg = e.message; msgError = true; }
   }
@@ -40,19 +39,22 @@
   $: items = (() => {
     const byName = new Map();
     for (const c of platform.others) {
-      byName.set(c.name, { key: `c:${c.name}`, name: c.name, kind: 'Container', status: c.status, sub: c.project, route: '' });
+      byName.set(c.name, { key: `c:${c.name}`, name: c.name, kindKey: 'cfg.services.kind.container', status: c.status, sub: c.project, route: '' });
     }
     for (const r of $routes.data?.routes ?? []) {
       const found = byName.get(r.name);
-      if (found) { found.kind = 'Container e endereço'; found.route = r.host; }
-      else byName.set(r.name, { key: `s:${r.name}`, name: r.name, kind: 'Endereço publicado', status: r.ok ? 'online' : 'indisponível', sub: r.host, route: r.host });
+      if (found) { found.kindKey = 'cfg.services.kind.both'; found.route = r.host; }
+      else byName.set(r.name, { key: `s:${r.name}`, name: r.name, kindKey: 'cfg.services.kind.address', status: r.ok ? 'online' : 'unavailable', sub: r.host, route: r.host });
     }
     const q = query.trim().toLowerCase();
-    return [...byName.values()].filter((i) => !q || `${i.name} ${i.kind} ${i.sub ?? ''} ${i.route}`.toLowerCase().includes(q));
+    return [...byName.values()].filter((i) => !q || `${i.name} ${$t(i.kindKey)} ${i.sub ?? ''} ${i.route}`.toLowerCase().includes(q));
   })();
   $: groups = [...new Set(Object.values($prefs.groups))].sort();
   $: grouped = groups.map((g) => ({ group: g, items: items.filter((i) => $prefs.groups[i.key] === g) }));
   $: ungrouped = items.filter((i) => !$prefs.groups[i.key]);
+
+  const STATUS_KEYS = { online: 'cfg.services.status.online', unavailable: 'cfg.services.status.unavailable', running: 'cfg.services.status.running', exited: 'cfg.services.status.exited', created: 'cfg.services.status.created', paused: 'cfg.services.status.paused', restarting: 'cfg.services.status.restarting', removing: 'cfg.services.status.removing', dead: 'cfg.services.status.dead' };
+  const statusText = (status) => (STATUS_KEYS[status] ? $t(STATUS_KEYS[status]) : status);
 
   function applyGroup(item) {
     const g = (groupDraft[item.key] || '').trim();
@@ -63,9 +65,9 @@
 
 <div class="panel vl-glass wide">
   <div class="panel-head"><h3><Container size={16} /> {$t('services.title')}</h3></div>
-  <p class="muted">{$t('services.help')} Cada app aparece uma vez só, mesmo tendo container e endereço publicado. Ocultar e agrupar salvam na hora, sem botão Salvar.</p>
-  <label class="search"><Search size={15} /><input class="vl-input" type="search" placeholder="Buscar app ou serviço" bind:value={query} aria-label="Buscar app ou serviço" /></label>
-  <p class="muted">{items.length} {items.length === 1 ? 'item' : 'itens'}{query ? ' na busca' : ''}.</p>
+  <p class="muted">{$t('services.help')} {$t('cfg.services.helpExtra')}</p>
+  <label class="search"><Search size={15} /><input class="vl-input" type="search" placeholder={$t('cfg.services.search')} bind:value={query} aria-label={$t('cfg.services.search')} /></label>
+  <p class="muted">{$t(items.length === 1 ? 'cfg.services.itemsOne' : 'cfg.services.itemsMany').replace('{count}', items.length).replace('{search}', query ? $t('cfg.backup.inSearch') : '')}</p>
 
   <div class="item-table">
     {#if platform.stack}
@@ -73,7 +75,7 @@
       <div class="item-row stack-row" class:hidden-item={$prefs.hidden.includes(platform.stack.key)}>
         <PlatformStack stack={platform.stack}>
           <button class="vl-btn vl-btn-sm" on:click={() => toggleHidden(platform.stack.key)}>
-            {#if $prefs.hidden.includes(platform.stack.key)}<Eye size={14} /> Mostrar{:else}<EyeOff size={14} /> Ocultar{/if}
+            {#if $prefs.hidden.includes(platform.stack.key)}<Eye size={14} /> {$t('cfg.services.show')}{:else}<EyeOff size={14} /> {$t('cfg.services.hide')}{/if}
           </button>
         </PlatformStack>
       </div>
@@ -83,20 +85,20 @@
         <div class="group-head">
           <h4 class="group-title">{block.group}</h4>
           {#if block.group !== $t('grid.noGroup')}
-            <button class="vl-btn vl-btn-sm" on:click={() => createGroup(block.group, block.items)}>Criar grupo {block.group}</button>
+            <button class="vl-btn vl-btn-sm" on:click={() => createGroup(block.group, block.items)}>{$t('cfg.services.createGroup').replace('{group}', block.group)}</button>
           {/if}
         </div>
         {#each block.items as item}
           <div class="item-row" class:hidden-item={$prefs.hidden.includes(item.key)}>
             <div class="item-main">
               <strong>{item.name}</strong>
-              <span class="muted">{item.kind} · {statusLabel(item.status)}{item.sub ? ` · ${item.sub}` : ''}</span>
+              <span class="muted">{$t(item.kindKey)} · {statusText(item.status)}{item.sub ? ` · ${item.sub}` : ''}</span>
             </div>
             <div class="item-actions">
               <input class="vl-input small" placeholder={$t('services.groupField')} bind:value={groupDraft[item.key]} on:keydown={(e) => e.key === 'Enter' && applyGroup(item)} />
               <button class="vl-btn vl-btn-sm" on:click={() => applyGroup(item)}>{$t('services.group')}</button>
               <button class="vl-btn vl-btn-sm" on:click={() => toggleHidden(item.key)}>
-                {#if $prefs.hidden.includes(item.key)}<Eye size={14} /> Mostrar{:else}<EyeOff size={14} /> Ocultar{/if}
+                {#if $prefs.hidden.includes(item.key)}<Eye size={14} /> {$t('cfg.services.show')}{:else}<EyeOff size={14} /> {$t('cfg.services.hide')}{/if}
               </button>
             </div>
           </div>
@@ -111,7 +113,7 @@
     <div class="group-list">
       <h4>{$t('services.groups')}</h4>
       {#each savedGroups as st}
-        <div class="group-row"><strong>{st.name}</strong> <span class="muted">rede {st.network} · {st.containers.length} container(s)</span></div>
+        <div class="group-row"><strong>{st.name}</strong> <span class="muted">{$t('cfg.services.networkLine').replace('{network}', st.network).replace('{count}', st.containers.length)}</span></div>
       {/each}
     </div>
   {/if}

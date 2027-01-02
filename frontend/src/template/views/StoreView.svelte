@@ -1,6 +1,6 @@
 <script>
   const STACK_TONES = ['accent', 'green', 'blue', 'amber'];
-  import { t } from '../../lib/i18n.js';
+  import { t, locale } from '../../lib/i18n.js';
   import { copyText } from '../../lib/clipboard.js';
   import { onDestroy, onMount, tick } from 'svelte';
   import { ArrowLeft, Copy, ExternalLink, Search, ShoppingBag } from 'lucide-svelte';
@@ -50,7 +50,7 @@
       listError = '';
       restorePlace();
     } catch (e) {
-      if (id === request) listError = `${$t('store.catalog')} indisponível agora: ${e.message}`;
+      if (id === request) listError = $t('st.catalogUnavailable').replace('{error}', e.message);
     } finally {
       if (id === request) loading = false;
     }
@@ -101,14 +101,14 @@
     const say = (text) => (stackMessage = { ...stackMessage, [stack.id]: text });
     say($t('store.starting'));
     const res = await installStack(stack.apps, {
-      fetch: api, post: apiPost, wait: waitDeploy, domain: list?.domain ?? '',
+      fetch: api, post: apiPost, wait: waitDeploy, domain: list?.domain ?? '', tr: $t,
       onStep: (id, step) => say(`${id}: ${step}…`),
     });
     const names = res.done.filter((d) => d.state === 'instalado').map((d) => d.id);
     const kept = res.done.filter((d) => d.state === 'já instalado').map((d) => d.id);
     say(res.stopped
-      ? `Parou em ${res.at}: ${res.stopped}. Instalados agora: ${names.join(', ') || 'nenhum'}.`
-      : `Stack pronta. Instalados agora: ${names.join(', ') || 'nenhum'}${kept.length ? `; já estavam: ${kept.join(', ')}` : ''}.`);
+      ? $t('st.stackStopped').replace('{at}', res.at).replace('{reason}', res.stopped).replace('{names}', names.join(', ') || $t('st.stackNone'))
+      : $t('st.stackReady').replace('{names}', names.join(', ') || $t('st.stackNone')).replace('{kept}', kept.length ? $t('st.stackKept').replace('{names}', kept.join(', ')) : ''));
     stackBusy = '';
   }
   let volumes = []; // volumes do servidor para instalar e guardar dados; '/' é o sistema
@@ -170,8 +170,8 @@
   // As confirmações não mudam o compose: ficam fora da comparação com a revisão.
   // Opção do volume; se o valor atual sumiu da lista (volume desmontado), ele continua para não trocar sem aviso.
   const volumeOptions = (list, current) => {
-    const base = [{ mount: '/', label: 'Sistema (/)' }, ...list.filter((v) => v.mount !== '/').map((v) => ({ mount: v.mount, label: `${v.mount} (${v.fs}${v.read_only ? ', só leitura' : ''})` }))];
-    return current && !base.some((v) => v.mount === current) ? [...base, { mount: current, label: `${current} (indisponível)` }] : base;
+    const base = [{ mount: '/', label: $t('st.volumeSystem') }, ...list.filter((v) => v.mount !== '/').map((v) => ({ mount: v.mount, label: `${v.mount} (${v.fs}${v.read_only ? $t('st.readOnlySuffix') : ''})` }))];
+    return current && !base.some((v) => v.mount === current) ? [...base, { mount: current, label: `${current}${$t('st.unavailableSuffix')}` }] : base;
   };
   $: payloadKey = app && form ? JSON.stringify(installPayload(app, { ...form, accept_data_loss: false, accept_risks: false, accept_image: false }, edited ? yaml : null, list?.domain ?? '')) : '';
   $: ready = !!compose && payloadKey === previewed && !check?.errors.length;
@@ -183,7 +183,7 @@
   $: if (byIp && form && form.auth_mode !== 'public') form.auth_mode = 'public';
   // Com domínio, o container no ar não basta: o endereço pode levar a outro servidor.
   $: checksAddress = installed && !byIp && !!result?.url?.startsWith('https://');
-  $: host = form ? `${routeName(form.subdomain, list?.domain ?? '') || app.id}.${list?.domain ?? 'seu domínio'}` : '';
+  $: host = form ? `${routeName(form.subdomain, list?.domain ?? '') || app.id}.${list?.domain ?? $t('st.yourDomain')}` : '';
 
   function open(item) {
     if (!app && root) anchor = savePlace(item.id);
@@ -198,7 +198,7 @@
     // Publicado antes: abre com as escolhas que estão no Git, para não perder nenhuma ao publicar de novo.
     api(`/api/apps/${encodeURIComponent(item.id)}/options`)
       .then((r) => { if (app === item && r.current) { form = installFromPublished(item, r.current); published = true; } })
-      .catch((e) => { if (app === item) error = `Não foi possível ler a instalação atual deste app. ${e.message}`; })
+      .catch((e) => { if (app === item) error = $t('st.readInstallFail').replace('{error}', e.message); })
       .finally(() => { if (app === item) reading = false; });
   }
   // Escolhido no Início ou na busca, também com a Loja já aberta.
@@ -230,7 +230,7 @@
     const item = app, manual = edited;
     if (!manual) {
       const missing = missingRequired(item, form, published);
-      if (missing.length) { error = `Preencha ${missing.join(', ')}. O app não inicia sem isso.`; return; }
+      if (missing.length) { error = $t('st.fillRequired').replace('{fields}', missing.join(', ')); return; }
     }
     const key = payloadKey;
     busy = 'preview'; error = ''; result = null; copied = false;
@@ -296,7 +296,7 @@
         busy = 'install';
         const deploy = await waitDeploy(r.update_id, () => app === item);
         if (app !== item) return;
-        const done = deployResult(r, deploy, app.name);
+        const done = deployResult(r, deploy, app.name, $t);
         // Na falha o formulário continua aberto, para corrigir e publicar de novo.
         if (done.failed) error = done.message;
         else { result = done; installed = deploy.state === 'ok'; }
@@ -332,16 +332,16 @@
           <p class="st-muted">{app.category} · {app.id}</p>
         </div>
       </div>
-      <p class="st-desc">{#if detail?.description}{detail.description}{:else if detail?.summary}<span lang="en">{detail.summary}</span>{:else if detail}Sem descrição no catálogo.{:else}<Loading inline text={$t('store.loadingDetails')} />{/if}</p>
+      <p class="st-desc">{#if detail?.description}{detail.description}{:else if detail?.summary}<span lang="en">{detail.summary}</span>{:else if detail}{$t('st.noDescription')}{:else}<Loading inline text={$t('store.loadingDetails')} />{/if}</p>
       {#if detail}
         <dl class="st-facts">
           <div><dt>{$t('store.image')}</dt><dd><code>{app.image}</code></dd></div>
           {#if detail.version}<div><dt>{$t('store.currentVersion')}</dt><dd>{detail.version}</dd></div>{/if}
           <div><dt>{$t('store.innerPort')}</dt><dd>{app.port}</dd></div>
-          <div><dt>{$t('store.dataIn')}</dt><dd>{!detail.volumes_known ? 'não informado pela imagem' : app.volumes?.length ? app.volumes.join(', ') : 'não guarda dados'}</dd></div>
+          <div><dt>{$t('store.dataIn')}</dt><dd>{!detail.volumes_known ? $t('st.volumesUnknown') : app.volumes?.length ? app.volumes.join(', ') : $t('st.noDataStored')}</dd></div>
         </dl>
         <div class="st-links">
-          <a href="https://selfh.st/apps/" target="_blank" rel="noopener">Procurar no selfh.st <ExternalLink size={13} /></a>
+          <a href="https://selfh.st/apps/" target="_blank" rel="noopener">{$t('store.searchSelfhst')} <ExternalLink size={13} /></a>
           {#if imageUrl(app.image)}<a href={imageUrl(app.image)} target="_blank" rel="noopener">{$t('store.imagePage')} <ExternalLink size={13} /></a>{/if}
           {#if detail.compose_url}<a href={detail.compose_url} target="_blank" rel="noopener">{$t('store.composeCatalog')} <ExternalLink size={13} /></a>{/if}
         </div>
@@ -353,11 +353,11 @@
       {/if}
       {#if app.defaults?.note && detail?.origin !== 'automatico'}<p class="st-muted">{app.defaults.note}</p>{/if}
       {#if detail?.needs?.length}
-        <p class="st-note"><strong>Este app precisa de {detail.needs.join(' e ')} para funcionar.</strong> {detail.needs.includes($t('store.postgres')) ? 'O formulário pode incluir um banco Postgres. ' : ''}Informe nas variáveis o endereço e a senha, com os nomes que a documentação do app pede.</p>
+        <p class="st-note"><strong>{$t('st.needsApp').replace('{needs}', detail.needs.join($t('st.and')))}</strong> {detail.needs.includes($t('store.postgres')) ? $t('st.needsPostgres') : ''}{$t('st.needsVars')}</p>
       {/if}
       {#if app.installed}
-        <div class="st-actions"><button class="vl-btn vl-btn-sm" type="button" on:click={installCopy}>{$t('store.install')} uma cópia ({copyId})</button></div>
-        <p class="st-note">Parece já estar instalado. Publicar de novo substitui o docker-compose.yml dele no Git, e as escolhas abaixo já vêm dele. Outros ajustes feitos à mão no arquivo e o geoblock são perdidos.{#if !published && !reading} Para desinstalar pelo painel, o app precisa ter sido publicado por ele.{/if}</p>
+        <div class="st-actions"><button class="vl-btn vl-btn-sm" type="button" on:click={installCopy}>{$t('st.installCopy').replace('{id}', copyId)}</button></div>
+        <p class="st-note">{$t('st.alreadyInstalled')}{#if !published && !reading}{$t('st.uninstallNeedsPublish')}{/if}</p>
       {/if}
     </div>
 
@@ -369,7 +369,7 @@
     <!-- svelte-ignore a11y-interactive-supports-focus -->
     <div class="vl-tabs" role="tablist" aria-label={$t('store.installConfig')} on:keydown={moveTab}>
       <button type="button" role="tab" id="st-tab-form" aria-controls="st-form" aria-selected={tab === 'form'} on:click={() => (tab = 'form')}>{$t('store.form')}</button>
-      <button type="button" role="tab" id="st-tab-yaml" aria-controls="st-yaml" aria-selected={tab === 'yaml'} disabled={reading} on:click={openYaml}>YAML{edited ? ' (editado)' : ''}</button>
+      <button type="button" role="tab" id="st-tab-yaml" aria-controls="st-yaml" aria-selected={tab === 'yaml'} disabled={reading} on:click={openYaml}>YAML{edited ? $t('st.yamlEditedSuffix') : ''}</button>
     </div>
 
     <div id="st-form" role="tabpanel" hidden={tab !== 'form'} aria-labelledby="st-tab-form">
@@ -383,9 +383,9 @@
           <label>{$t('store.dockerImage')}<input class="vl-input" bind:value={form.image} required /></label>
           <label>{$t('store.innerPort')}<input class="vl-input" type="number" min="1" max="65535" bind:value={form.port} required /></label>
           {#if servers.length > 1}
-          <label>Servidor
+          <label>{$t('st.server')}
             <select class="vl-select" bind:value={form.server}>
-              {#each servers as s (s.id)}<option value={s.local ? '' : s.name}>{s.name}{s.local ? ' (este host)' : ''}</option>{/each}
+              {#each servers as s (s.id)}<option value={s.local ? '' : s.name}>{s.name}{s.local ? $t('st.thisHostSuffix') : ''}</option>{/each}
             </select>
           </label>
           {/if}
@@ -395,34 +395,34 @@
           {#if !byIp}
           <fieldset class="st-name">
             <legend>{$t('store.address')}</legend>
-            <label>${$t('store.name')}<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? 'seu domínio'}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
-            <small class="st-muted">Vazio usa a rota padrão. Só o nome: o domínio {list?.domain ?? 'do servidor'} já é colocado sozinho.</small>
+            <label>{$t('store.name')}<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? $t('st.yourDomain')}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
+            <small class="st-muted">{$t('st.nameHint').replace('{domain}', list?.domain ?? $t('st.serverDomain'))}</small>
           </fieldset>
-          <label>Acesso
+          <label>{$t('st.access')}
             <select class="vl-select" bind:value={form.auth_mode}>
               <option value="auth">{$t('store.withLogin')}</option>
               <option value="public">{$t('store.publicNoLogin')}</option>
             </select>
           </label>
           {#if supportsLogin(app.id)}
-          <label>Login do app
+          <label>{$t('st.appLogin')}
             <select class="vl-select" bind:value={form.options.login_mode}>
-              <option value="panel">Usar o login do VerticeLab</option>
-              <option value="own">Login próprio do app (não integrado)</option>
+              <option value="panel">{$t('st.loginPanel')}</option>
+              <option value="own">{$t('st.loginOwn')}</option>
             </select>
           </label>
           {#if form.options.login_mode === 'panel'}
-          <label>Senha do VerticeLab
+          <label>{$t('st.panelPassword')}
             <input class="vl-input" type="password" autocomplete="new-password" bind:value={form.login_password} />
           </label>
-          <small class="st-muted">A sua senha de administrador. Ela vai ao Komodo como segredo, nunca ao Git nem ao arquivo de configuração.</small>
+          <small class="st-muted">{$t('st.panelPasswordHint')}</small>
           {/if}
           {/if}
           {/if}
         </div>
         <p class="st-muted">
           {#if byIp}
-            Sem domínio, o app abre pelo IP do servidor em uma porta livre ou na que você escolher, sem tela de login na frente. O endereço aparece ao publicar.
+            {$t('st.byIpHelp')}
           {:else}
           {$t('store.addressLabel')} <code>{host}</code>.
 {form.auth_mode === 'auth' && noAuthelia ? $t('store.autheliaOff') : form.auth_mode === 'auth' ? $t('store.loginFirst') : $t('store.addressReachesApp')}
@@ -434,39 +434,39 @@
         {#if app.defaults?.note}<p class="st-muted">{app.defaults.note}</p>{/if}
         <AiInstall ai={app.ai} bind:form={form.ai} published={published} />
         {#if form.with_postgres}
-          <p class="st-muted">A senha do banco é a variável <code>{databaseVariable(app.id)}</code>, abaixo, já criada pelo painel em uma instalação nova. Ela vale quando o banco é criado: trocar depois aqui não troca no banco. O app só usa o banco se for configurado para isso, com o servidor <code>{app.id}-db</code> e banco e usuário <code>{app.id}</code>. Veja na documentação dele quais variáveis usar.</p>
+          <p class="st-muted">{$t('st.dbPasswordHelpBefore')}<code>{databaseVariable(app.id)}</code>{$t('st.dbPasswordHelpMiddle')}<code>{app.id}-db</code>{$t('st.dbPasswordHelpAfter')}<code>{app.id}</code>{$t('st.dbPasswordHelpEnd')}</p>
         {/if}
         <div class="st-fields">
-          <label>Volume de instalação
+          <label>{$t('st.installVolume')}
             <select class="vl-select" bind:value={form.install_volume} on:change={() => (form.data_volume = form.install_volume)}>
               {#each volumeOptions(volumes, form.install_volume) as v (v.mount)}<option value={v.mount}>{v.label}</option>{/each}
             </select>
           </label>
-          <label>Volume dos dados
+          <label>{$t('st.dataVolume')}
             <select class="vl-select" bind:value={form.data_volume}>
               {#each volumeOptions(volumes, form.data_volume) as v (v.mount)}<option value={v.mount}>{v.label}</option>{/each}
             </select>
           </label>
         </div>
-        <label>Pastas de dados no container (uma por linha)
+        <label>{$t('st.dataFolders')}
           <textarea class="vl-input st-code" rows="2" bind:value={form.volumes}></textarea>
         </label>
-        <p class="st-muted">Só o que está nestas pastas continua no servidor quando o app é atualizado. Elas ficam em <code>{storageRoot(form.data_volume)}/{app.id}</code>.</p>
+        <p class="st-muted">{$t('st.dataFoldersHelpBefore')}<code>{storageRoot(form.data_volume)}/{app.id}</code>.</p>
         {#if form.data_volume && form.data_volume !== '/'}
-          <p class="st-msg st-warn" role="note">Dados fora do sistema (/) ainda não entram no backup do Kopia, que cobre só /srv/stacks. Pastas que já existem no app não se mudam de volume ao republicar; só as novas.</p>
+          <p class="st-msg st-warn" role="note">{$t('st.dataOutsideWarn')}</p>
         {/if}
-        <InstallRows title={$t('store.variables')} hint="Configurações que o app recebe, como fuso horário. Marque {$t('store.password')} para o valor ficar só no Komodo, fora do Git; em branco, vale a que já está lá." add="Incluir variável" blank={{ name: '', value: '', secret: false }} bind:rows={form.options.env} let:i>
+        <InstallRows title={$t('store.variables')} hint={$t('st.variablesHint').replace('{password}', $t('store.password'))} add={$t('st.addVariable')} blank={{ name: '', value: '', secret: false }} bind:rows={form.options.env} let:i>
           <input class="vl-input st-code" placeholder={$t('store.nameCaps')} aria-label={$t('store.varName')} autocapitalize="none" spellcheck="false" bind:value={form.options.env[i].name} />
           {#if form.options.env[i].secret}
             <input class="vl-input st-code" type="password" placeholder={$t('store.password')} aria-label={$t('store.varValue')} autocomplete="new-password" bind:value={form.options.env[i].value} />
           {:else}
-            <input class="vl-input st-code" placeholder="valor" aria-label={$t('store.varValue')} autocapitalize="none" spellcheck="false" bind:value={form.options.env[i].value} />
+            <input class="vl-input st-code" placeholder={$t('store.valueLower')} aria-label={$t('store.varValue')} autocapitalize="none" spellcheck="false" bind:value={form.options.env[i].value} />
           {/if}
           <label><input type="checkbox" bind:checked={form.options.env[i].secret} /> {$t('store.password')}</label>
         </InstallRows>
         <InstallAdvanced bind:options={form.options} port={form.port} hasDomain={!byIp} needsSocket={!!app.defaults?.docker_socket} />
         <div>
-          <button class="vl-btn" class:vl-btn-primary={!edited} type="submit">{#if busy === 'preview'}<Loading inline text={$t('store.generating')} />{:else}Revisar instalação{/if}</button>
+          <button class="vl-btn" class:vl-btn-primary={!edited} type="submit">{#if busy === 'preview'}<Loading inline text={$t('store.generating')} />{:else}{$t('st.reviewInstall')}{/if}</button>
         </div>
       </fieldset>
       {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
@@ -477,7 +477,7 @@
       <div class="st-panel vl-glass" id="st-yaml" role="tabpanel" aria-labelledby="st-tab-yaml">
         <!-- Minimizado por padrão: abre sozinho só com erro ou edição, ou quando a pessoa abre. -->
         <details class="st-yaml-box" open={yamlOpen} on:toggle={(e) => (yamlOpen = e.currentTarget.open)}>
-          <summary>docker-compose.yml{check?.errors.length ? ' (com erros)' : ''}</summary>
+          <summary>docker-compose.yml{check?.errors.length ? $t('st.composeErrorsSuffix') : ''}</summary>
           <div class="st-row">
             <p class="st-muted">{$t('store.yamlWarn')}</p>
             <div class="st-actions">
@@ -493,7 +493,7 @@
             <h2>{$t('store.varsRequested')}</h2>
             <p class="st-muted">{$t('store.valuesKomodo')}</p>
             {#each check.variables as v (v.name)}
-              <label>{v.name}{v.required ? '' : ' (opcional, fica vazia)'}
+              <label>{v.name}{v.required ? '' : $t('st.varOptionalSuffix')}
                 <span class="st-var">
                   {#if looksSecret(v.name)}
                     <input class="vl-input st-code" type="password" autocomplete="new-password" required={v.required} bind:value={answers[v.name]} />
@@ -504,7 +504,7 @@
                 </span>
               </label>
             {/each}
-            <div><button class="vl-btn vl-btn-primary" type="submit" disabled={!!busy || !Object.values(answers).some(Boolean)}>{#if busy === 'preview'}<Loading inline text={$t('store.validating')} />{:else}Usar estes valores{/if}</button></div>
+            <div><button class="vl-btn vl-btn-primary" type="submit" disabled={!!busy || !Object.values(answers).some(Boolean)}>{#if busy === 'preview'}<Loading inline text={$t('store.validating')} />{:else}{$t('st.useValues')}{/if}</button></div>
           </form>
         {/if}
         {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
@@ -535,12 +535,12 @@
           {/if}
           <p class="st-muted">{$t('store.publishHelp')}</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks) || (missingImages.length > 0 && !form.accept_image)} on:click={publish}>{#if busy === 'publish'}<Loading inline text={$t('store.publishing')} />{:else if busy === 'install'}<Loading inline text={$t('store.installing')} />{:else}Publicar {app.name}{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy || (!!dataWarning && !form.accept_data_loss) || (risks.length > 0 && !form.accept_risks) || (missingImages.length > 0 && !form.accept_image)} on:click={publish}>{#if busy === 'publish'}<Loading inline text={$t('store.publishing')} />{:else if busy === 'install'}<Loading inline text={$t('store.installing')} />{:else}{$t('st.publishApp').replace('{name}', app.name)}{/if}</button>
           </div>
         {:else}
           <p class="st-muted">{check?.errors.length && payloadKey === previewed ? $t('store.fixFile') : $t('store.fileChanged')}</p>
           <div>
-            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={preview}>{#if busy === 'preview'}<Loading inline text={$t('store.validating')} />{:else}Validar YAML{/if}</button>
+            <button class="vl-btn vl-btn-primary" type="button" disabled={!!busy} on:click={preview}>{#if busy === 'preview'}<Loading inline text={$t('store.validating')} />{:else}{$t('st.validateYaml')}{/if}</button>
           </div>
         {/if}
       </div>
@@ -556,7 +556,7 @@
       <input class="vl-input" type="search" placeholder={$t('store.searchPlaceholder')} aria-label={$t('store.searchLabel')} bind:value={q} on:input={onSearch} />
     </label>
 
-    <label class="st-sort">Ordenar por
+    <label class="st-sort">{$t('st.sortBy')}
       <select class="vl-select" bind:value={sort} on:change={() => { anchor = null; load(1); }}>
         <option value="">{$t('store.highlights')}</option>
         <option value="az">{$t('store.sortAz')}</option>
@@ -566,17 +566,17 @@
     <PageSize list="loja" bind:value={size} onChange={() => { anchor = null; load(1); }} />
 
     <div class="st-chips" role="group" aria-label={$t('store.favorites')}>
-      <button type="button" class:active={onlyFavorites} aria-pressed={onlyFavorites} on:click={toggleOnlyFavorites}>★ {$t('store.favorites')} ({favoriteIds.length})</button>
+      <button type="button" class:active={onlyFavorites} aria-pressed={onlyFavorites} on:click={toggleOnlyFavorites}>★ {$t('store.favorites')} ({favoriteIds.length.toLocaleString($locale)})</button>
     </div>
     {#if favoriteError}<div class="st-msg st-err" role="alert">{favoriteError}</div>{/if}
 
     {#if categories.length}
       <details class="st-filters">
-      <summary>Filtrar por categoria · {category || 'Todas'}</summary>
+      <summary>{$t('st.filterCategory').replace('{category}', category || $t('st.allCategories'))}</summary>
       <div class="st-chips" role="group" aria-label={$t('store.categories')}>
-        <button type="button" class:active={category === ''} aria-pressed={category === ''} on:click={() => pick('')}>Todas ({list.counts['']})</button>
+        <button type="button" class:active={category === ''} aria-pressed={category === ''} on:click={() => pick('')}>{$t('st.allCategories')} ({list.counts[''].toLocaleString($locale)})</button>
         {#each categories as [name, count]}
-          <button type="button" class:active={category === name} aria-pressed={category === name} on:click={() => pick(name)}>{name} ({count})</button>
+          <button type="button" class:active={category === name} aria-pressed={category === name} on:click={() => pick(name)}>{name} ({count.toLocaleString($locale)})</button>
         {/each}
       </div>
       </details>
@@ -586,7 +586,7 @@
     {#if listError}
       <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>{$t('common.retry')}</button></div>
     {/if}
-    {#if loading && !list}<Loading text=${$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text=${$t('store.loadingCatalog')} />{:else}{list ? `${list.total} apps` : ''}{/if}</p>{/if}
+    {#if loading && !list}<Loading text=${$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text=${$t('store.loadingCatalog')} />{:else}{list ? $t('st.appsCount').replace('{count}', list.total.toLocaleString($locale)) : ''}{/if}</p>{/if}
 
     <Collapsible id="loja-catalogo" title={$t('store.catalog')} badge={list ? countBadge(shownApps.length, list.total) : ''} forceOpen={searchForcesOpen(q) || !!category || onlyFavorites}>
     {#if shownApps.length}
@@ -608,7 +608,7 @@
       {#if !onlyFavorites && list}
       <nav class="st-pager" aria-label={$t('store.pages')}>
         <button class="vl-btn vl-btn-sm" type="button" disabled={page <= 1 || loading} on:click={() => load(page - 1)}>{$t('common.previous')}</button>
-        <span class="st-muted">Página {list.page} de {list.total_pages}</span>
+        <span class="st-muted">{$t('st.pageOf').replace('{page}', list.page.toLocaleString($locale)).replace('{total}', list.total_pages.toLocaleString($locale))}</span>
         <button class="vl-btn vl-btn-sm" type="button" disabled={page >= list.total_pages || loading} on:click={() => load(page + 1)}>{$t('common.next')}</button>
       </nav>
       {/if}
@@ -627,11 +627,11 @@
               <div class="st-stack-icons" aria-hidden="true">
                 {#each stack.apps as slug (slug)}<span class="st-stack-icon"><SelfhIcon {slug} size={28} alt="" /></span>{/each}
               </div>
-              <h3>{stack.name}</h3>
-              <p class="st-muted">{stack.summary}</p>
+              <h3>{$t(stack.nameKey)}</h3>
+              <p class="st-muted">{$t(stack.summaryKey)}</p>
               <p><strong>{$t('store.appsLabel')}</strong> {stack.apps.join(', ')}</p>
               <p class="st-muted"><strong>{$t('store.originLabel')}</strong>
-                {#each stack.sources as src, i}{#if i}, {/if}<a href={src.url} target="_blank" rel="noopener">{src.label}</a>{/each}
+                {#each stack.sources as src, i}{#if i}, {/if}<a href={src.url} target="_blank" rel="noopener">{src.labelKey ? $t(src.labelKey) : src.label}</a>{/each}
               </p>
               <div class="st-actions">
                 <button class="vl-btn vl-btn-primary vl-btn-sm" type="button" disabled={!!stackBusy} on:click={() => runStack(stack)}>{stackBusy === stack.id ? $t('store.installing') : $t('store.installStack')}</button>

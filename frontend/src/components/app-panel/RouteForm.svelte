@@ -27,11 +27,11 @@
       state = await api(path);
       items = (state.routes?.length ? state.routes : [{ subdomain: state.subdomain, primary: true }])
         .map((r) => ({ subdomain: r.subdomain, primary: !!r.primary, port: r.port ?? '', https: !!r.https }));
-    } catch (e) { error = e.status === 404 ? 'Este app não está no repositório Git, então o painel não altera o endereço dele.' : e.message; }
+    } catch (e) { error = e.status === 404 ? $t('ap.route.notInGit') : e.message; }
   }
   onMount(load);
 
-  $: problems = items.map((r) => subdomainProblem(r.subdomain));
+  $: problems = items.map((r) => subdomainProblem(r.subdomain, $t));
   $: duplicated = new Set(items.map((r) => normalizeSubdomain(r.subdomain))).size !== items.length;
   $: unchanged = JSON.stringify(items.map((r) => [normalizeSubdomain(r.subdomain), r.primary, r.port || null, r.https]))
     === JSON.stringify((state?.routes || []).map((r) => [r.subdomain, !!r.primary, r.port ?? null, !!r.https]));
@@ -52,8 +52,8 @@
         port: r.port === '' ? null : Number(r.port), https: r.https }));
       const r = await apiPost(path, { routes: payload, accept_data_loss: acceptDataLoss });
       const deploy = r.update_id ? await waitDeploy(r.update_id, () => alive) : null;
-      const done = deploy && deployResult(r, deploy, app.name);
-      msg = !deploy ? r.message : deploy.state === 'ok' ? 'Endereços atualizados.' : done.message;
+      const done = deploy && deployResult(r, deploy, app.name, $t);
+      msg = !deploy ? r.message : deploy.state === 'ok' ? $t('ap.route.updated') : done.message;
       tone = deploy ? publishTone(done) : r.status === 'committed' ? 'warn' : 'ok';
       await Promise.all([load(), routes.refresh(), apps.refresh(), appGitops(app.id).refresh()]);
     } catch (e) { msg = e.message; tone = 'error'; }
@@ -64,7 +64,7 @@
 {#if error}
   <p class="muted">{error}</p>
 {:else if !state}
-  <Loading text="Lendo o endereço do app…" />
+  <Loading text={$t('ap.route.loading')} />
 {:else if state.available}
   <form on:submit|preventDefault={save}>
     <h3>{$t('routes.title')}</h3>
@@ -85,18 +85,18 @@
         {#if items.length > 1}<button type="button" class="vl-btn vl-btn-sm" disabled={busy} on:click={() => remove(i)}>{$t('routes.remove')}</button>{/if}
       </div>
     {/each}
-    {#if duplicated}<small class="bad">O mesmo endereço aparece duas vezes.</small>{/if}
+    {#if duplicated}<small class="bad">{$t('ap.route.duplicated')}</small>{/if}
     <button type="button" class="vl-btn vl-btn-sm add" disabled={busy} on:click={add}>{$t('routes.add')}</button>
-    <small>Depois de salvar, cada endereço novo precisa chegar a este servidor (DNS ou túnel).</small>
+    <small>{$t('ap.route.dnsHint')}</small>
     {#if state.data_risk?.lost.length}
       <div class="risk" role="alert">
-        <p>Os dados em <code>{state.data_risk.lost.join(', ')}</code> estão só dentro do container e serão apagados.</p>
-        <label class="opt"><input type="checkbox" bind:checked={acceptDataLoss} disabled={busy} /> Já copiei os dados, ou não preciso deles</label>
+        <p>{$t('ap.common.dataRiskBefore')} <code>{state.data_risk.lost.join(', ')}</code> {$t('ap.route.dataRiskAfter')}</p>
+        <label class="opt"><input type="checkbox" bind:checked={acceptDataLoss} disabled={busy} /> {$t('ap.common.acceptDataLoss')}</label>
       </div>
     {/if}
-    <p class="muted">Salvar cria um commit e reinstala o app, que fica fora do ar por alguns segundos.</p>
+    <p class="muted">{$t('ap.common.saveReinstallNote')}</p>
     {#if msg}<p class="msg {tone}" role={tone === 'error' ? 'alert' : 'status'}>{msg}</p>{/if}
-    <button class="vl-btn vl-btn-primary" disabled={blocked}>{#if busy}<Loading inline text="Aplicando…" />{:else}{$t('routes.save')}{/if}</button>
+    <button class="vl-btn vl-btn-primary" disabled={blocked}>{#if busy}<Loading inline text={$t('ap.common.applying')} />{:else}{$t('routes.save')}{/if}</button>
   </form>
 {/if}
 

@@ -176,8 +176,8 @@
                 {#if host.tailnet_address}· {host.tailnet_address}{/if}
                 · {host.apps} {$t('hosts.apps')}{host.app_names?.length ? `: ${host.app_names.join(', ')}` : ''}
                 · {host.containers ? `${host.containers.running}/${host.containers.total} ${$t('hosts.containers')}` : $t('hosts.noReading')}
-                {#if host.cpu_perc != null}· CPU {host.cpu_perc.toFixed(0)}%{/if}
-                {#if host.mem_used_gb != null && host.mem_total_gb != null}· RAM {host.mem_used_gb.toFixed(1)}/{host.mem_total_gb.toFixed(1)} GB{/if}
+                {#if host.cpu_perc != null}· CPU {host.cpu_perc.toLocaleString($locale, { maximumFractionDigits: 0 })}%{/if}
+                {#if host.mem_used_gb != null && host.mem_total_gb != null}· RAM {host.mem_used_gb.toLocaleString($locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/{host.mem_total_gb.toLocaleString($locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB{/if}
               </small>
               <small class="muted">
                 {$t('hosts.agent')}: {$t(agentHealthKey(host))}

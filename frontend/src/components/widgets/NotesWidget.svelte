@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte';
   import { StickyNote } from 'lucide-svelte';
   import { openNote } from '../../lib/notes.js';
+  import { t } from '../../lib/i18n.js';
   export let widget;
 
   const MAX_TITLE = 60; // os dois limites são os de app/home_widgets.py
@@ -9,8 +10,8 @@
   const note = openNote(widget);
   $: note.sync(widget);
 
-  const LABELS = { saved: 'Salvo', dirty: 'Salvando…', saving: 'Salvando…', error: 'Não salvo', conflict: 'Não salvo' };
-  $: label = $note.status === 'saved' && !$note.text ? '' : LABELS[$note.status];
+  $: label = $note.status === 'saved' && !$note.text ? ''
+    : $t({ saved: 'hm.w.notes.saved', dirty: 'hm.w.notes.saving', saving: 'hm.w.notes.saving', error: 'hm.w.notes.notSaved', conflict: 'hm.w.notes.notSaved' }[$note.status]);
 
   // Sair da tela ou fechar a aba não espera a pausa da digitação.
   const flush = () => { if ($note.status === 'dirty') note.flush(); };
@@ -20,26 +21,26 @@
 
 <svelte:document on:visibilitychange={onVisibility} />
 
-<section class="widget vl-glass" aria-label={$note.title || 'Bloco de notas'}>
+<section class="widget vl-glass" aria-label={$note.title || $t('hm.wd.kind.notes')}>
   <header>
     <StickyNote size={15} />
-    <input aria-label="Título da nota" placeholder="Bloco de notas" maxlength={MAX_TITLE} value={$note.title} on:input={(e) => note.edit({ title: e.target.value })} on:blur={flush} />
-    <small class:bad={label === 'Não salvo'} role="status">{label}</small>
+    <input aria-label={$t('hm.w.notes.titleAria')} placeholder={$t('hm.wd.kind.notes')} maxlength={MAX_TITLE} value={$note.title} on:input={(e) => note.edit({ title: e.target.value })} on:blur={flush} />
+    <small class:bad={$note.status === 'error' || $note.status === 'conflict'} role="status">{label}</small>
   </header>
-  <textarea class="vl-input" aria-label="Texto da nota" placeholder="Escreva aqui. Salva sozinho." maxlength={MAX_TEXT} value={$note.text} on:input={(e) => note.edit({ text: e.target.value })} on:blur={flush}></textarea>
+  <textarea class="vl-input" aria-label={$t('hm.w.notes.textAria')} placeholder={$t('hm.w.notes.textPlaceholder')} maxlength={MAX_TEXT} value={$note.text} on:input={(e) => note.edit({ text: e.target.value })} on:blur={flush}></textarea>
   {#if $note.status === 'conflict'}
     <div class="problem" role="alert">
-      <p>Esta nota mudou em outro aparelho. A versão de lá:</p>
-      <blockquote>{$note.theirs.text || '(vazia)'}</blockquote>
+      <p>{$t('hm.w.notes.conflict')}</p>
+      <blockquote>{$note.theirs.text || $t('hm.w.notes.empty')}</blockquote>
       <div>
-        <button type="button" class="vl-btn vl-btn-sm" on:click={note.keepMine}>Manter a minha</button>
-        <button type="button" class="vl-btn vl-btn-sm" on:click={note.useTheirs}>Usar a de lá</button>
+        <button type="button" class="vl-btn vl-btn-sm" on:click={note.keepMine}>{$t('hm.w.notes.keepMine')}</button>
+        <button type="button" class="vl-btn vl-btn-sm" on:click={note.useTheirs}>{$t('hm.w.notes.useTheirs')}</button>
       </div>
     </div>
   {:else if $note.status === 'error'}
     <div class="problem" role="alert">
       <p>{$note.error}</p>
-      <button type="button" class="vl-btn vl-btn-sm" on:click={note.flush}>Tentar de novo</button>
+      <button type="button" class="vl-btn vl-btn-sm" on:click={note.flush}>{$t('common.retry')}</button>
     </div>
   {/if}
 </section>

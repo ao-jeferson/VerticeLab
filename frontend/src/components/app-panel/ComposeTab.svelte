@@ -5,6 +5,7 @@
   import { api, apiPost } from '../../lib/api.js';
   import { containers } from '../../lib/live.js';
   import Loading from '../Loading.svelte';
+  import { t } from '../../lib/i18n.js';
   export let app;
 
   let original = '', text = '', port = 80, error = '';
@@ -54,23 +55,23 @@
     busy = 'apply'; message = ''; failed = false;
     try {
       const r = await apiPost(`/api/publish`, payload());
-      message = r.message || `${app.id} publicado.`;
+      message = r.message || $t('ap.common.published').replace('{name}', app.id);
       original = text; checked = null; checkedText = ''; repaired = false;
       containers.refresh();
     } catch (e) { message = e.message; failed = true; }
     busy = '';
   }
 
-  const where = (item) => (item.line ? `Linha ${item.line}: ` : '');
+  const where = (item, tr) => (item.line ? tr('ap.common.line').replace('{line}', item.line) : '');
 </script>
 
 {#if loading}
-  <Loading inline text="Lendo o YAML do app…" />
+  <Loading inline text={$t('ap.compose.loading')} />
 {:else if error}
   <p class="failed" role="alert">{error}</p>
 {:else}
   <label class="field">
-    <span>docker-compose.yml de {app.id}</span>
+    <span>{$t('ap.compose.label').replace('{name}', app.id)}</span>
     <textarea
       spellcheck="false"
       bind:value={text}
@@ -80,50 +81,48 @@
       aria-describedby="compose-hint"
     ></textarea>
   </label>
-  <p id="compose-hint" class="hint">
-    Confira antes de aplicar. Aplicar grava o arquivo no Git e manda o app ao Komodo. Se o YAML não tiver o que o painel precisa (rota, rede, pastas de dados), o app pode sair do ar ou perder dados.
-  </p>
+  <p id="compose-hint" class="hint">{$t('ap.compose.hint')}</p>
 
   {#if repaired}
-    <p class="warn" role="status">Juntei linhas quebradas no YAML colado. Confira o texto acima antes de aplicar.</p>
+    <p class="warn" role="status">{$t('ap.compose.repaired')}</p>
   {/if}
   {#if checked}
     {#if checked.errors.length}
       <ul class="issues errors" role="alert">
-        {#each checked.errors as item}<li>{where(item)}{item.message}</li>{/each}
+        {#each checked.errors as item}<li>{where(item, $t)}{item.message}</li>{/each}
       </ul>
     {/if}
     {#if checked.warnings.length}
       <ul class="issues warnings">
-        {#each checked.warnings as item}<li>{where(item)}{item.message}</li>{/each}
+        {#each checked.warnings as item}<li>{where(item, $t)}{item.message}</li>{/each}
       </ul>
     {/if}
     {#if !checked.errors.length && !checked.warnings.length}
-      <p class="ok" role="status">Conferido. Sem erros nem avisos.</p>
+      <p class="ok" role="status">{$t('ap.compose.checkedOk')}</p>
     {/if}
     {#if checked.data_warning?.message}<p class="warn">{checked.data_warning.message}</p>{/if}
     {#if checked.changes?.length}
-      <div class="changes" aria-label="O que muda em relação à versão gravada">
-        <p>O que muda em relação à versão gravada no Git:</p>
+      <div class="changes" aria-label={$t('ap.compose.changesAria')}>
+        <p>{$t('ap.compose.changesTitle')}</p>
         <ul>{#each checked.changes as item}<li>{item}</li>{/each}</ul>
       </div>
     {:else if !checked.errors.length}
-      <p class="hint">Sem diferença em relação à versão gravada no Git (ou app novo).</p>
+      <p class="hint">{$t('ap.compose.noChanges')}</p>
     {/if}
   {/if}
 
   <div class="actions">
     <button type="button" class="vl-btn" disabled={!!busy || !dirty && !checked} on:click={check}>
-      {#if busy === 'check'}<Loading inline text="Conferindo…" />{:else}Conferir{/if}
+      {#if busy === 'check'}<Loading inline text={$t('ap.common.checking')} />{:else}{$t('ap.common.check')}{/if}
     </button>
     <button type="button" class="vl-btn primary" disabled={!canApply || (!dirty && !checked)} on:click={apply}>
-      {#if busy === 'apply'}<Loading inline text="Aplicando…" />{:else}Aplicar{/if}
+      {#if busy === 'apply'}<Loading inline text={$t('ap.common.applying')} />{:else}{$t('ap.common.apply')}{/if}
     </button>
     <button type="button" class="vl-btn" disabled={!!busy || !dirty} on:click={() => { text = original; checked = null; checkedText = ''; }}>
-      Desfazer edição
+      {$t('ap.compose.undo')}
     </button>
   </div>
-  {#if dirty && !fresh}<p class="hint">Confira o YAML antes de aplicar.</p>{/if}
+  {#if dirty && !fresh}<p class="hint">{$t('ap.compose.checkFirst')}</p>{/if}
   {#if message}<p class:failed role={failed ? 'alert' : 'status'}>{message}</p>{/if}
 {/if}
 

@@ -4,6 +4,7 @@ import { writable, get } from 'svelte/store';
 import { api, apiPost } from './api.js';
 import { prefs, setAppOrder } from './prefs.js';
 import { EMPTY_LAYOUT } from './layout.js';
+import { t } from './i18n.js';
 
 export const homeLayout = writable(EMPTY_LAYOUT);
 export const layoutError = writable('');
@@ -32,7 +33,7 @@ export async function loadLayout() {
     }
     layoutError.set('');
   } catch (e) {
-    layoutError.set(`Não foi possível ler o layout do Início: ${e.message}`);
+    layoutError.set(get(t)('hm.layout.readError').replace('{error}', e.message));
   }
 }
 
@@ -48,7 +49,7 @@ async function save() {
     await apiPost('/api/home-layout', get(homeLayout), 'PUT');
     layoutError.set('');
   } catch (e) {
-    layoutError.set(`Não foi possível salvar a ordem: ${e.message}`);
+    layoutError.set(get(t)('hm.layout.saveError').replace('{error}', e.message));
   }
 }
 

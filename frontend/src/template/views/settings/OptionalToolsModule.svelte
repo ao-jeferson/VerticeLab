@@ -28,12 +28,12 @@
   async function install() {
     if (busy || !selected.length) return;
     busy = true;
-    message = $t('su.toolsStarting');
+    message = $t('cfg.tools.starting');
     try {
       const res = await installOptionalTools(selected, { onStep: (id, step) => (message = `${id}: ${step}…`) });
       message = res.stopped
-        ? $t('su.toolsStopped').replace('{at}', res.at).replace('{error}', res.stopped)
-        : $t('su.toolsInstalled').replace('{apps}', res.done.filter((d) => d.state === 'instalado').map((d) => d.id).join(', ') || $t('su.toolsNone'));
+        ? $t('cfg.tools.stoppedAt').replace('{at}', res.at).replace('{reason}', res.stopped)
+        : $t('cfg.tools.installedList').replace('{apps}', res.done.filter((d) => d.state === 'instalado').map((d) => d.id).join(', ') || $t('cfg.tools.noneInstalled'));
       onInfo(message);
       await load();
       selected = [];
@@ -48,10 +48,10 @@
 </script>
 
 <section class="vl-glass optional-tools">
-  <h2>{$t('su.toolsTitle')}</h2>
-  <p class="muted">{$t('su.toolsHelp')}</p>
+  <h2>{$t('cfg.tools.title')}</h2>
+  <p class="muted">{$t('cfg.tools.help')}</p>
   {#if installed === null}
-    <Loading text={$t('su.toolsReading')} />
+    <Loading text={$t('cfg.tools.reading')} />
   {:else}
     <ul class="tool-list">
       {#each OPTIONAL_TOOLS as tool (tool.id)}
@@ -59,16 +59,16 @@
           <label>
             <input type="checkbox" value={tool.id} bind:group={selected} disabled={installed[tool.id] || busy} />
             <strong>{tool.name}</strong>
-            {#if installed[tool.id]}<span class="badge">{$t('su.installed')}</span>{/if}
+            {#if installed[tool.id]}<span class="badge">{$t('cfg.tools.installed')}</span>{/if}
           </label>
           <p class="muted">{$t(tool.summaryKey)}</p>
-          <p class="muted small">{$t('su.loginLabel').replace('{login}', $t(tool.loginKey)).replace('{note}', $t(tool.loginNoteKey))}</p>
-          <p class="muted small">{$t('su.sourceLabel').replace('{source}', $t(tool.sourceKey))}</p>
+          <p class="muted small">{$t('cfg.tools.loginLine').replace('{login}', $t(tool.loginKey)).replace('{note}', $t(tool.loginNoteKey))}</p>
+          <p class="muted small">{$t('cfg.tools.origin').replace('{source}', $t(tool.sourceKey))}</p>
         </li>
       {/each}
     </ul>
     <button class="vl-btn vl-btn-primary" type="button" on:click={install} disabled={busy || !selected.length}>
-      {#if busy}<Loading inline text={message} />{:else}{$t('su.toolsInstallMarked')}{/if}
+      {#if busy}<Loading inline text={message} />{:else}{$t('cfg.tools.installSelected')}{/if}
     </button>
   {/if}
 </section>

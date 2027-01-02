@@ -1,6 +1,8 @@
 // Apps do painel: junta os containers do Docker e as rotas do Traefik. Um app com vários containers é um item só.
 import { PLATFORM_PROJECT } from './stacks.js';
 import { classifyContainers } from './accessories.js';
+import { DICT } from './i18n.js';
+const pt = (key) => DICT['pt-BR'][key] ?? key;
 
 const IP = /^(\d{1,3}\.){3}\d{1,3}$/;
 
@@ -20,12 +22,14 @@ export function iconSlug(image = '') {
   return image.split('@')[0].split('/').pop().split(':')[0].toLowerCase() || 'docker';
 }
 
-// Estado do Docker em português, para textos e etiquetas.
-const STATUS = {
-  running: 'Rodando', exited: 'Parado', created: 'Criado, não iniciado', paused: 'Pausado',
-  restarting: 'Reiniciando', removing: 'Sendo removido', dead: 'Com falha',
+// Estado do Docker traduzido, para textos e etiquetas. Aceita o tradutor $t
+// (lote Apps/Loja/Início) ou um objeto de rótulos prontos (lote Visão/Operação);
+// sem nada, português (testes e telas fora dos lotes).
+const STATUS = ['running', 'exited', 'created', 'paused', 'restarting', 'removing', 'dead'];
+export const statusLabel = (status, trOrLabels = pt) => {
+  if (!STATUS.includes(status)) return status;
+  return typeof trOrLabels === 'function' ? trOrLabels(`av.status.${status}`) : (trOrLabels[status] ?? pt(`av.status.${status}`));
 };
-export const statusLabel = (status) => STATUS[status] ?? status;
 
 // A imagem publicada pelo painel leva o digest, que não ajuda quem lê.
 export const shortImage = (image = '') => image.split('@')[0];

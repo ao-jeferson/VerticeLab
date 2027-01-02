@@ -1,10 +1,11 @@
 <script>
   // Uma imagem por endereço https, com legenda opcional. O navegador carrega a imagem direto do site, sem script.
   export let widget;
+  import { t } from '../../lib/i18n.js';
 </script>
 
 <section class="widget vl-glass">
-  <img src={widget.url} alt={widget.title || 'Imagem do Início'} loading="lazy" referrerpolicy="no-referrer" />
+  <img src={widget.url} alt={widget.title || $t('hm.w.image.alt')} loading="lazy" referrerpolicy="no-referrer" />
   {#if widget.title}<small>{widget.title}</small>{/if}
 </section>
 

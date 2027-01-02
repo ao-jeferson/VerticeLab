@@ -2,6 +2,7 @@
   // Cartões de uma lista do Trello. O servidor busca e guarda por 5 minutos; a chave não chega ao navegador.
   import { onDestroy } from 'svelte';
   import { api } from '../../lib/api.js';
+  import { t, locale } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let widget;
 
@@ -32,17 +33,17 @@
   {:else if !data}
     <Loading />
   {:else if !data.cards.length}
-    <p class="muted">Nenhum cartão nesta lista.</p>
+    <p class="muted">{$t('hm.w.trello.none')}</p>
   {:else}
     <ul>
       {#each data.cards as card}
         <li class:done={card.done}>
           {#if card.url}<a href={card.url} target="_blank" rel="noreferrer">{card.name}</a>{:else}{card.name}{/if}
-          {#if card.due}<small>{new Date(card.due).toLocaleDateString('pt-BR')}</small>{/if}
+          {#if card.due}<small>{new Date(card.due).toLocaleDateString($locale)}</small>{/if}
         </li>
       {/each}
     </ul>
-    {#if data.total > data.cards.length}<small class="muted">Mostrando {data.cards.length} de {data.total}.</small>{/if}
+    {#if data.total > data.cards.length}<small class="muted">{$t('hm.w.trello.showing').replace('{shown}', data.cards.length.toLocaleString($locale)).replace('{total}', Number(data.total).toLocaleString($locale))}</small>{/if}
   {/if}
 </section>
 

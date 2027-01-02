@@ -2,6 +2,7 @@
   // Próximos eventos de um calendário .ics. O servidor lê o arquivo e guarda por 15 minutos.
   import { onDestroy } from 'svelte';
   import { api } from '../../lib/api.js';
+  import { t, locale } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let widget;
 
@@ -24,29 +25,29 @@
   const timer = setInterval(load, EVERY);
   onDestroy(() => { turn++; clearInterval(timer); });
 
-  const when = (event) => {
+  $: when = (event) => {
     const at = new Date(event.at * 1000);
     return event.all_day
-      ? at.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' })
-      : at.toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      ? at.toLocaleDateString($locale, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' })
+      : at.toLocaleString($locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   };
 </script>
 
-<section class="widget vl-glass" aria-label={`Calendário ${widget.title}`}>
+<section class="widget vl-glass" aria-label={$t('hm.w.calendar.aria').replace('{title}', widget.title)}>
   <header><strong>{data?.title || widget.title}</strong></header>
   {#if data}
     <ol>
       {#each data.events as event}
         <li><span class="name">{event.title}</span><small>{when(event)}</small></li>
       {:else}
-        <li class="muted">Nenhum evento próximo.</li>
+        <li class="muted">{$t('hm.w.calendar.none')}</li>
       {/each}
     </ol>
   {:else if error}
     <p role="alert">{error}</p>
-    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>Tentar de novo</button>
+    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>{$t('common.retry')}</button>
   {:else}
-    <Loading inline text="Lendo o calendário…" />
+    <Loading inline text={$t('hm.w.calendar.loading')} />
   {/if}
 </section>
 

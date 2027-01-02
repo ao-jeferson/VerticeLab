@@ -2,6 +2,7 @@
   // Últimas notícias de um feed RSS, Atom ou JSON Feed. O servidor busca e guarda por 15 minutos.
   import { onDestroy } from 'svelte';
   import { api } from '../../lib/api.js';
+  import { t, locale } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let widget;
 
@@ -24,7 +25,7 @@
   const timer = setInterval(load, EVERY);
   onDestroy(() => { turn++; clearInterval(timer); });
 
-  const when = (at) => (at ? new Date(at * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
+  $: when = (at) => (at ? new Date(at * 1000).toLocaleDateString($locale, { day: '2-digit', month: '2-digit' }) : '');
 </script>
 
 <section class="widget vl-glass" aria-label={`Feed ${widget.title}`}>
@@ -37,14 +38,14 @@
           {#if item.at}<small>{when(item.at)}</small>{/if}
         </li>
       {:else}
-        <li class="muted">Nenhuma notícia no feed.</li>
+        <li class="muted">{$t('hm.w.feed.none')}</li>
       {/each}
     </ol>
   {:else if error}
     <p role="alert">{error}</p>
-    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>Tentar de novo</button>
+    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>{$t('common.retry')}</button>
   {:else}
-    <Loading inline text="Lendo o feed…" />
+    <Loading inline text={$t('hm.w.feed.loading')} />
   {/if}
 </section>
 

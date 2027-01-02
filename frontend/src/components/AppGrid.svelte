@@ -271,7 +271,7 @@
                 on:dragover|preventDefault on:drop|stopPropagation|preventDefault={() => dropOnCard(s, app.key)}>
                 <AppCard {app} {compact} variant={variantForMode(view)} size={layout.size}
                   showDomain={layout.showDomain} showState={layout.showState} showDescription={layout.showDescription} />
-                <button type="button" class="hide-app" aria-label={`Remover ${app.name} do Início`} title="Remover do Início (o app continua instalado)" on:click={() => toggleHidden(app.key)}><Trash2 size={14} /></button>
+                <button type="button" class="hide-app" aria-label={$t('av.apps.removeFromHome').replace('{name}', app.name)} title={$t('av.apps.removeFromHomeTitle')} on:click={() => toggleHidden(app.key)}><Trash2 size={14} /></button>
                 <div class="move">
                   <select class="vl-input" aria-label={`Grupo de ${app.name}`} value={groupOf($homeLayout, app.key) ?? ''}
                     on:change={(e) => changeLayout(placeApp($homeLayout, app.key, e.currentTarget.value || null, null))}>
@@ -310,7 +310,7 @@
 {#if appMenu}
   <div class="app-menu vl-overlay" role="menu" style="left: {Math.min(appMenu.x, window.innerWidth - 220)}px; top: {Math.min(appMenu.y, window.innerHeight - 140)}px">
     <button type="button" role="menuitem" on:click={() => { openAppPanel(appMenu.app); appMenu = null; }}>Ver no painel do app</button>
-    <button type="button" role="menuitem" class="danger" on:click={() => hideFromHome(appMenu.app)}><Trash2 size={14} /> Remover do Início</button>
+    <button type="button" role="menuitem" class="danger" on:click={() => hideFromHome(appMenu.app)}><Trash2 size={14} /> {$t('widgets.removeHome')}</button>
   </div>
 {/if}
 <svelte:window on:keydown={(e) => e.key === 'Escape' && (appMenu = null)} on:click={(e) => { if (appMenu && !e.target.closest('.app-menu')) appMenu = null; }} />

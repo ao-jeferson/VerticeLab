@@ -140,7 +140,7 @@
       {:else if current === 'armazenamento'}
         <HostModule part="armazenamento" onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
       {:else if current === 'perigo'}
-        <p class="danger-note" role="note">Ações que interrompem o servidor ou apagam a configuração. Cada uma pede senha ou confirmação escrita.</p>
+        <p class="danger-note" role="note">{$t('cfg.danger.note')}</p>
         <HostModule part="perigo" onError={(m) => (err = m)} onInfo={(m) => (info = m)} />
         <ResetModule onError={(m) => (err = m)} />
       {:else if current === 'importar'}

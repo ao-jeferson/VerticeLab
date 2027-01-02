@@ -34,14 +34,14 @@
   $: commits = d?.timeline?.commits ?? [];
   $: activity = d?.timeline?.activity ?? [];
   $: timeline = [
-    ...activity.map((a) => ({ title: a.action, tag: '', meta: a.detail, time: formatWhen(a.time), ok: true })),
-    ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: formatWhen(c.date), ok: true })),
+    ...activity.map((a) => ({ title: a.action, tag: '', meta: a.detail, time: formatWhen(a.time, undefined, false, $locale), ok: true })),
+    ...commits.map((c) => ({ title: `Commit ${c.hash}`, tag: '', meta: `${c.message} · ${c.author}`, time: formatWhen(c.date, undefined, false, $locale), ok: true })),
   ];
   $: lastDeploy = d?.last_deploy ?? null;
   $: backupApp = ($appBackups.data?.apps ?? []).find((a) => a.app === selected) ?? null;
-  $: backup = backupApp ? ($locale, backupState(backupApp)) : null;
+  $: backup = backupApp ? backupState(backupApp, $t, $locale) : null;
   // Containers do app agrupados por papel: app, banco, auxiliares e proxy.
-  const ROLES = [
+  $: ROLES = [
     ['app', $t('apps.role.app')],
     ['banco', $t('apps.role.db')],
     ['auxiliar', $t('apps.role.aux')],
@@ -59,7 +59,7 @@
   let tab = 'visao', lastSelected = null;
   $: if (selected !== lastSelected) { lastSelected = selected; tab = 'visao'; }
   $: canRemove = !isPlatform && $apps.data?.apps?.find((a) => a.name === selected)?.source === 'git';
-  $: tabs = [['visao', 'Visão geral'], ['versoes', 'Versões'], ['recursos', 'Recursos e histórico'], ...(canRemove ? [['perigo', 'Zona de perigo']] : [])];
+  $: tabs = [['visao', $t('av.git.tabOverview')], ['versoes', $t('av.git.tabVersions')], ['recursos', $t('av.git.tabResources')], ...(canRemove ? [['perigo', $t('av.git.tabDanger')]] : [])];
   async function onRemoved(r) {
     removedMsg = r.message;
     removedTone = r.status === 'ok' ? 'ok' : 'warn';
@@ -71,13 +71,13 @@
 <section class="page">
   {#if removedMsg}<p class="removed {removedTone}" role="status">{removedMsg}</p>{/if}
   {#if !$apps.data}
-    {#if $apps.error}<p class="muted">Não foi possível listar os apps: {$apps.error}</p>{:else}<Loading text={$t('apps.loading')} />{/if}
+    {#if $apps.error}<p class="muted">{$t('av.git.listError').replace('{error}', $apps.error)}</p>{:else}<Loading text={$t('apps.loading')} />{/if}
   {:else if !selected}
-    <div class="page-header"><div><h1>Apps</h1><p>{choices.others.length ? `${choices.others.length} apps · escolha um para ver os detalhes` : 'Lista de apps indisponível'}</p></div></div>
+    <div class="page-header"><div><h1>Apps</h1><p>{choices.others.length ? $t('av.git.countChoose').replace('{count}', choices.others.length) : $t('av.git.listUnavailable')}</p></div></div>
     {#if !choices.others.length && $installedApps.data?.length}
-      <p class="muted" role="status">A lista de apps não pôde ser lida agora, mas o Início mostra {$installedApps.data.length} apps. Atualize a página ou veja os containers em Operação.</p>
+      <p class="muted" role="status">{$t('av.git.listUnread').replace('{count}', $installedApps.data.length)}</p>
     {/if}
-    <input class="vl-input apps-search" type="search" placeholder="Buscar app…" aria-label="Buscar app" bind:value={query} />
+    <input class="vl-input apps-search" type="search" placeholder={$t('av.git.searchPlaceholder')} aria-label={$t('av.git.searchLabel')} bind:value={query} />
     <Collapsible id="gitops-apps" title="Apps" badge={countBadge(choices.others.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())).length, choices.others.length)} forceOpen={searchForcesOpen(query)}>
     <div class="apps-list">
       {#each choices.others.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) as a}
@@ -87,17 +87,17 @@
           <span class="app-row-body">
             <strong>{a.name}</strong>
             {#if rt?.host}<span class="app-row-host">{rt.host}</span>{/if}
-            <span>{a.source === 'docker' ? 'sem repositório' : 'com repositório'}</span>
+            <span>{$t(a.source === 'docker' ? 'av.git.noRepo' : 'av.git.withRepo')}</span>
           </span>
           {#if rt}<span class="app-row-state"><span class="vl-dot vl-dot-{STATES[rt.state]?.tone ?? 'red'}"></span>{STATES[rt.state] ? $t(STATES[rt.state].labelKey) : rt.state}</span>{/if}
         </button>
       {:else}
-        <p class="muted">Nenhum app encontrado.</p>
+        <p class="muted">{$t('av.git.noneFound')}</p>
       {/each}
       {#if choices.platform && 'verticelab'.includes(query.trim().toLowerCase())}
         <button type="button" class="app-row vl-glass" on:click={() => (chosen = PLATFORM_PROJECT)}>
           <span class="app-row-icon"><FolderGit2 size={20} /></span>
-          <span class="app-row-body"><strong>VerticeLab</strong><span>plataforma</span></span>
+          <span class="app-row-body"><strong>VerticeLab</strong><span>{$t('av.git.platform')}</span></span>
           {#if platform}<span class="app-row-state"><span class="vl-dot {platform.ok ? 'vl-dot-green' : 'vl-dot-red'}"></span>{platform.ok ? $t('status.running') : $t('apps.incomplete')}</span>{/if}
         </button>
       {/if}
@@ -113,19 +113,19 @@
             {#if isPlatform}
               {#if platform}<span class="vl-badge" class:vl-badge-green={platform.ok} class:vl-badge-red={!platform.ok}>{platform.ok ? $t('status.running') : $t('apps.incomplete')}</span>{/if}
             {:else if runtime}
-              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(runtime.status)}</span>
+              <span class="vl-badge {runtime.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(runtime.status, $t)}</span>
             {:else}
               <span class="vl-badge">{$t('apps.notRunning')}</span>
             {/if}
           </div>
-          <p>{isPlatform ? $t('apps.platformSub') : ''}{d?.git?.app_path ?? ''}{d?.git?.branch ? ` · branch ${d.git.branch}` : ''}</p>
+          <p>{isPlatform ? $t('apps.platformSub') : ''}{d?.git?.app_path ?? ''}{d?.git?.branch ? ` · ${$t('av.git.branch').replace('{name}', d.git.branch)}` : ''}</p>
         </div>
       </div>
-      <div class="hero-actions"><button type="button" class="vl-btn todos-apps" on:click={() => (chosen = null)}>← Todos os apps</button>
+      <div class="hero-actions"><button type="button" class="vl-btn todos-apps" on:click={() => (chosen = null)}>{$t('av.git.allApps')}</button>
         {#if panelApp}<button type="button" class="vl-btn" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={14} /> {$t('apps.control')}</button>{/if}
         <select class="vl-input" aria-label={$t('apps.role.app')} value={selected} on:change={(e) => (chosen = e.currentTarget.value)}>
           {#each choices.others as a}
-            <option value={a.name}>{a.name}{a.source === 'docker' ? ' (sem repositório)' : ''}</option>
+            <option value={a.name}>{a.name}{a.source === 'docker' ? $t('av.git.noRepoParen') : ''}</option>
           {/each}
           {#if choices.platform}<option value={PLATFORM_PROJECT}>VerticeLab</option>{/if}
         </select>
@@ -137,7 +137,7 @@
         {#if platform}<PlatformStack stack={platform} />{:else}<Loading text={$t('apps.loadingContainers')} />{/if}
       </div>
     {:else}
-    <nav class="detail-tabs" aria-label="Seções do app">
+    <nav class="detail-tabs" aria-label={$t('av.git.sections')}>
       {#each tabs as [id, label]}
         <button type="button" class="detail-tab" class:active={tab === id} class:danger={id === 'perigo'} aria-pressed={tab === id} on:click={() => (tab = id)}>{label}</button>
       {/each}
@@ -145,28 +145,28 @@
     {#if tab === 'visao'}
     <div class="meta-grid">
       <div class="meta-card vl-glass">
-        <div class="meta-label">Estado</div>
-        <div class="meta-value">{runtime ? statusLabel(runtime.status) : 'Parado'}</div>
-        <div class="meta-sub">{runtime ? `container ${runtime.name}` : 'sem container'}</div>
-        {#if panelApp}<button type="button" class="vl-btn vl-btn-sm meta-action" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={13} /> Iniciar, parar ou reiniciar</button>{/if}
+        <div class="meta-label">{$t('av.git.state')}</div>
+        <div class="meta-value">{runtime ? statusLabel(runtime.status, $t) : $t('av.status.exited')}</div>
+        <div class="meta-sub">{runtime ? $t('av.git.containerName').replace('{name}', runtime.name) : $t('av.git.noContainer')}</div>
+        {#if panelApp}<button type="button" class="vl-btn vl-btn-sm meta-action" on:click={() => openAppPanel(panelApp)}><SlidersHorizontal size={13} /> {$t('av.git.startStopRestart')}</button>{/if}
       </div>
       {#if runtime?.url}
         <div class="meta-card vl-glass">
-          <div class="meta-label">Endereço</div>
+          <div class="meta-label">{$t('av.git.address')}</div>
           <div class="meta-value addr">{runtime.url.replace(/^https?:\/\//, '').replace(/\./g, '.\u200B')}</div>
-          <div class="meta-sub">{runtime.networks?.join(', ') || 'sem rede'}</div>
-          <a class="vl-btn vl-btn-sm meta-action" href={runtime.url} target="_blank" rel="noopener" on:click|preventDefault={() => openContainerApp({ url: runtime.url, name: selected }, () => openAppPanel(runtime), true)}><ExternalLink size={13} /> Abrir endereço</a>
+          <div class="meta-sub">{runtime.networks?.join(', ') || $t('av.git.noNetwork')}</div>
+          <a class="vl-btn vl-btn-sm meta-action" href={runtime.url} target="_blank" rel="noopener" on:click|preventDefault={() => openContainerApp({ url: runtime.url, name: selected }, () => openAppPanel(runtime), true)}><ExternalLink size={13} /> {$t('av.git.openAddress')}</a>
         </div>
       {/if}
       <div class="meta-card vl-glass">
-        <div class="meta-label">Último backup</div>
-        <div class="meta-value">{backup ? backup.label : 'Sem dados'}</div>
-        <div class="meta-sub">{backup ? backup.detail : 'Backup ainda não lido'}</div>
+        <div class="meta-label">{$t('av.git.lastBackup')}</div>
+        <div class="meta-value">{backup ? backup.label : $t('av.git.noData')}</div>
+        <div class="meta-sub">{backup ? backup.detail : $t('av.git.backupUnread')}</div>
       </div>
       {#if lastDeploy}
         <div class="meta-card vl-glass">
           <div class="meta-label">{$t('apps.lastDeploy')}</div>
-          <div class="meta-value">{formatWhen(lastDeploy.time)}</div>
+          <div class="meta-value">{formatWhen(lastDeploy.time, undefined, false, $locale)}</div>
           <div class="meta-sub">{lastDeploy.detail ?? ''}</div>
         </div>
       {/if}
@@ -174,19 +174,19 @@
         <div class="meta-card vl-glass">
           <div class="meta-label">{$t('apps.image')}</div>
           <div class="meta-value">{runtime.image}</div>
-          <div class="meta-sub">{runtime.name ? `container ${runtime.name}` : ''}</div>
+          <div class="meta-sub">{runtime.name ? $t('av.git.containerName').replace('{name}', runtime.name) : ''}</div>
         </div>
       {/if}
       {#if d?.git?.last_commit || d?.git?.branch}
           <div class="meta-card vl-glass">
             <div class="meta-label">{$t('apps.commit')}</div>
             <div class="meta-value">{d?.git?.last_commit?.hash ?? '—'}{#if d?.git?.branch} <span class="branch-tag">{d.git.branch}</span>{/if}</div>
-            <div class="meta-sub">{[d?.git?.last_commit?.message, d?.git?.synced ? 'sincronizado' : d?.git?.branch ? 'repositório não sincronizado' : ''].filter(Boolean).join(' · ')}</div>
+            <div class="meta-sub">{[d?.git?.last_commit?.message, d?.git?.synced ? $t('av.git.synced') : d?.git?.branch ? $t('av.git.repoNotSynced') : ''].filter(Boolean).join(' · ')}</div>
           </div>
         {/if}
         {#if drift && drift.state !== 'ok' && drift.state !== 'drift'}
           <div class="meta-card vl-glass">
-            <div class="meta-label">Drift</div>
+            <div class="meta-label">{$t('av.git.drift')}</div>
             <div class="meta-value">{drift.state === 'deploying' ? $t('apps.updating') : drift.state}</div>
             <div class="meta-sub">{drift.reason ?? ''}</div>
           </div>
@@ -194,7 +194,7 @@
     </div>
     <!-- No celular, o controle do app fica no botão Controlar do topo; aqui só o endereço, para o drift subir. -->
     <div class="row-actions">
-      {#if runtime?.url}<a class="vl-btn vl-btn-sm" href={runtime.url} target="_blank" rel="noopener" on:click|preventDefault={() => openContainerApp({ url: runtime.url, name: selected }, () => openAppPanel(runtime), true)}><ExternalLink size={13} /> Abrir endereço</a>{/if}
+      {#if runtime?.url}<a class="vl-btn vl-btn-sm" href={runtime.url} target="_blank" rel="noopener" on:click|preventDefault={() => openContainerApp({ url: runtime.url, name: selected }, () => openAppPanel(runtime), true)}><ExternalLink size={13} /> {$t('av.git.openAddress')}</a>{/if}
     </div>
 
     {#if drift?.state === 'drift'}
@@ -205,24 +205,24 @@
             <div class="drift-title">{$t('apps.driftDetected')} {selected}</div>
             <div class="drift-sub">
               {#each drift.items as it}
-                {it.field}: Git <b>{statusLabel(it.git)}</b> {$t('apps.notRunningMark')} <b>{statusLabel(it.running)}</b>.{' '}
+                {it.field}: Git <b>{statusLabel(it.git, $t)}</b> {$t('apps.notRunningMark')} <b>{statusLabel(it.running, $t)}</b>.{' '}
               {/each}
               {#if $isAdmin}{$t('apps.driftHelp')}{/if}
             </div>
           </div>
         </div>
-        <button type="button" class="vl-btn vl-btn-sm drift-action" on:click={() => (tab = 'versoes')}>Comparar →</button>
+        <button type="button" class="vl-btn vl-btn-sm drift-action" on:click={() => (tab = 'versoes')}>{$t('av.git.compareArrow')}</button>
       </div>
     {/if}
 
     {#if d?.git?.error}
-      <p class="muted">Erro ao ler o Git: {d.git.error}</p>
+      <p class="muted">{$t('av.git.gitError').replace('{error}', d.git.error)}</p>
     {/if}
 
     <div class="split-grid">
       <div class="panel vl-glass">
         <Collapsible id="gitops-timeline-resumo" title={$t('apps.timeline')} badge={countBadge(Math.min(5, timeline.length), timeline.length)}>
-          <button slot="actions" type="button" class="link-btn" on:click={() => (tab = 'versoes')}>Ver histórico completo →</button>
+          <button slot="actions" type="button" class="link-btn" on:click={() => (tab = 'versoes')}>{$t('av.git.fullHistory')}</button>
         <div class="timeline">
           {#each timeline.slice(0, 5) as item}
             <div class="tl-item">
@@ -246,11 +246,11 @@
             {#each group.items as c}
               <div class="res-item">
                 <div><div class="res-name">{c.name}</div><div class="res-desc">{c.image}</div></div>
-                <span class="vl-badge {c.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(c.status)}</span>
+                <span class="vl-badge {c.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(c.status, $t)}</span>
               </div>
             {/each}
           {:else}
-            <p class="muted">Nenhum container encontrado para {selected}.</p>
+            <p class="muted">{$t('av.git.noContainers').replace('{name}', selected)}</p>
           {/each}
         </div>
         </Collapsible>
@@ -296,11 +296,11 @@
                   <div class="res-name">{c.name}</div>
                   <div class="res-desc">{c.image}</div>
                 </div>
-                <span class="vl-badge {c.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(c.status)}</span>
+                <span class="vl-badge {c.status === 'running' ? 'vl-badge-green' : ''}">{statusLabel(c.status, $t)}</span>
               </div>
             {/each}
           {:else}
-            <p class="muted">Nenhum container encontrado para {selected}.</p>
+            <p class="muted">{$t('av.git.noContainers').replace('{name}', selected)}</p>
           {/each}
         </div>
         </Collapsible>
@@ -308,7 +308,7 @@
     </div>
     {/if}
     {#if tab === 'perigo' && canRemove}
-      <p class="muted">Remover o app tira os containers e o app do Komodo e do repositório Git. Só apaga os dados se você marcar a opção e digitar o nome.</p>
+      <p class="muted">{$t('av.git.dangerHelp')}</p>
       {#key selected}<RemoveApp name={selected} unsaved={d?.data_warning?.folders} {onRemoved} />{/key}
     {/if}
     {/if}
