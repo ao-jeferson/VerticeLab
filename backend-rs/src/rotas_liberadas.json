@@ -366,6 +366,18 @@
       "/api/widgets/{}/weather"
     ],
     [
+      "GET",
+      "/api/apps/{}/compose"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diff"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/versions"
+    ],
+    [
       "MKCOL",
       "/dav/{}"
     ],
@@ -638,18 +650,6 @@
     [
       "GET",
       "/api/alerts"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/compose"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/diff"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/versions"
     ],
     [
       "GET",
