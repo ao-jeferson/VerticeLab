@@ -4,6 +4,7 @@
   import { KeyRound, Save, RotateCw, Undo2, Redo2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
+  import { matchesText } from '../../../lib/search.js';
 
   export let onError = () => {};
   export let onInfo = () => {};
@@ -19,7 +20,7 @@
   // busy: chave em gravação, ou true nas outras ações.
   let busy = false, loading = true;
   let query = '';
-  $: shown = items.filter((i) => !query.trim() || i.key.toLowerCase().includes(query.trim().toLowerCase()));
+  $: shown = items.filter((i) => matchesText(i.key, query));
 
   async function load() {
     try {
@@ -116,7 +117,7 @@
         <div class="env-list">
           {#each group as item (item.key)}
             <div class="env-row">
-              <label class="env-name" for={`env-${item.key}`}>{item.key}</label>
+              <label class="env-name" for={`env-${item.key}`}>{item.key}{#if item.secret}<span class="secret-state">{item.has_value ? $t('secret.configured') : $t('secret.notConfigured')}</span>{/if}</label>
               {#if item.secret}
                 <input id={`env-${item.key}`} class="vl-input" type="password" autocomplete="new-password"
                   placeholder={item.has_value ? $t('cfg.env.savedKeep') : $t('cred.noValue')} bind:value={drafts[item.key]} />
@@ -211,7 +212,8 @@
   .env-row { display: grid; grid-template-columns: minmax(110px, 220px) minmax(0, 1fr); gap: 8px; align-items: center; }
   .search .vl-input { width: 100%; }
   .save-row { margin-top: 12px; }
-  .env-name { font-family: var(--vl-mono, monospace); font-size: 13px; }
+  .env-name { font-family: var(--vl-mono, monospace); font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+  .secret-state { font-family: inherit; font-size: 12px; color: var(--vl-text-dim); }
   .apply { border-top: 1px solid var(--vl-border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
   .apply h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; }
   .history { border-top: 1px solid var(--vl-border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }

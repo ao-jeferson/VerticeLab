@@ -8,13 +8,37 @@ async function failure(path, r) {
   e.code = body?.code;
   return e;
 }
-export async function api(path) {
-  const r = await fetch(path, { credentials: 'same-origin' });
-  if (!r.ok) throw await failure(path, r);
-  return r.json();
+// timeoutMs/signal são opcionais: leitura longa (disco, limpeza) pode ser
+// cancelada pela tela ou desistir sozinha, sem prender a navegação.
+function withTimeout(options = {}) {
+  const { timeoutMs, signal, ...rest } = options;
+  if (!timeoutMs && !signal) return rest;
+  const controller = new AbortController();
+  const timer = timeoutMs ? setTimeout(() => controller.abort(new Error('timeout')), timeoutMs) : null;
+  const onAbort = () => controller.abort(signal.reason);
+  if (signal?.aborted) controller.abort(signal.reason);
+  else signal?.addEventListener('abort', onAbort, { once: true });
+  return {
+    ...rest,
+    signal: controller.signal,
+    // Limpeza dos ouvintes quando a resposta chega (chamado em api/apiPost).
+    done: () => { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); },
+  };
+}
+
+export async function api(path, options = {}) {
+  const { done, ...fetchOptions } = withTimeout(options);
+  try {
+    const r = await fetch(path, { credentials: 'same-origin', ...fetchOptions });
+    if (!r.ok) throw await failure(path, r);
+    return r.json();
+  } finally { done?.(); }
 }
 export async function apiPost(path, body, method = 'POST', options = {}) {
-  const r = await fetch(path, { method, credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), ...options });
-  if (!r.ok) throw await failure(path, r);
-  return r.json();
+  const { done, ...fetchOptions } = withTimeout(options);
+  try {
+    const r = await fetch(path, { method, credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), ...fetchOptions });
+    if (!r.ok) throw await failure(path, r);
+    return r.json();
+  } finally { done?.(); }
 }

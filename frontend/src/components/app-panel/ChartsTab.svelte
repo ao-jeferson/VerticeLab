@@ -9,6 +9,7 @@
   import TimeChart from '../history/TimeChart.svelte';
   import Loading from '../Loading.svelte';
   import { locale, t } from '../../lib/i18n.js';
+  import { friendlyError, hasChartData } from '../../lib/app-detail.js';
   export let app;
 
   let period = '24h';
@@ -27,8 +28,20 @@
 
 <div class="charts">
   <div><RangeToggle bind:value={period} /></div>
-  {#if error}<p role="alert">{$t('ap.charts.readError').replace('{error}', errorDetail || error)}</p>{/if}
-  {#if data}
+  {#if error}
+    {@const failure = friendlyError(errorDetail || error, $t, 'ap.charts.failed')}
+    <div class="honest" role="alert">
+      <strong>{failure.message}</strong>
+      <p>{failure.next}</p>
+      {#if failure.detail}<small>{$t('ap.err.detail').replace('{detail}', failure.detail)}</small>{/if}
+    </div>
+  {/if}
+  {#if data && !hasChartData(s)}
+    <div class="honest" role="status">
+      <strong>{$t('ap.charts.emptyTitle')}</strong>
+      <p>{$t('ap.charts.emptyHint')}</p>
+    </div>
+  {:else if data}
     <div class="list" class:stale={loaded !== period}>
       <TimeChart title={$t('ap.charts.cpuTitle')} {...frame} format={fmtPercent} series={[{ name: $t('ap.charts.cpu'), color, ...s.cpu }]}>
         {#if s.cpu}<Stats items={stats(s.cpu, fmtPercent, statLabels)} />{/if}
@@ -50,5 +63,8 @@
 <style>
   .charts, .list { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .stale { opacity: 0.55; }
-  p { margin: 0; font-size: 13px; color: var(--vl-red); }
+  .honest { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px dashed var(--vl-border-strong); border-radius: 10px; }
+  .honest strong { font-size: 14px; }
+  .honest p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }
+  .honest small { font-size: 12px; color: var(--vl-text-muted); }
 </style>

@@ -15,12 +15,22 @@
   let mq = { enabled: false, host: '', port: 1883, topic: 'verticelab/alerts', username: '', password: '' };
   let pushSupported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
 
+  // Foto do que está salvo: Salvar só acende com mudança (segredo digitado conta).
+  let saved = { ntfy: '', telegram: '', mqtt: '' };
+  const snapshot = () => { saved = { ntfy: JSON.stringify(nt), telegram: JSON.stringify(tg), mqtt: JSON.stringify(mq) }; };
+  $: dirty = {
+    ntfy: !!cfg && JSON.stringify(nt) !== saved.ntfy,
+    telegram: !!cfg && JSON.stringify(tg) !== saved.telegram,
+    mqtt: !!cfg && JSON.stringify(mq) !== saved.mqtt,
+  };
+
   async function load() {
     try {
       cfg = await api('/api/notifications/channels');
       nt = { ...nt, enabled: cfg.ntfy.enabled, server: cfg.ntfy.server, topic: cfg.ntfy.topic, priority: cfg.ntfy.priority ?? 4, click_url: cfg.ntfy.click_url ?? '' };
       tg = { ...tg, enabled: cfg.telegram.enabled, chat_id: cfg.telegram.chat_id, message_thread_id: cfg.telegram.message_thread_id ?? '', silent: !!cfg.telegram.silent };
       mq = { ...mq, enabled: cfg.mqtt.enabled, host: cfg.mqtt.host, port: cfg.mqtt.port, topic: cfg.mqtt.topic, username: cfg.mqtt.username };
+      snapshot();
     } catch (e) { onError(e.message); }
     finally { loading = false; }
   }
@@ -29,6 +39,11 @@
     busy = `save:${channel}`;
     try {
       cfg = await apiPost(`/api/notifications/channels/${channel}`, body, 'PUT');
+      // Segredo enviado não fica na tela: limpa o campo e volta ao estado salvo.
+      if (channel === 'ntfy') nt = { ...nt, token: '' };
+      if (channel === 'telegram') tg = { ...tg, bot_token: '' };
+      if (channel === 'mqtt') mq = { ...mq, password: '' };
+      snapshot();
       onInfo($t('cfg.notif.channelSaved').replace('{name}', NAMES[channel]));
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
@@ -80,8 +95,8 @@
       <label class="field">{$t('notif.topic')}
         <input class="vl-input" bind:value={nt.topic} placeholder={$t('notif.ntfyHint')} autocomplete="off" />
       </label>
-      <label class="field">{$t('cfg.notif.accessToken')}
-        <input class="vl-input" type="password" bind:value={nt.token} placeholder={cfg?.ntfy.has_token ? $t('notif.savedKeep') : $t('cfg.notif.tokenProtected')} autocomplete="off" />
+      <label class="field"><span>{$t('cfg.notif.accessToken')} <span class="secret-state">{cfg?.ntfy.has_token ? $t('secret.configured') : $t('secret.notConfigured')}</span></span>
+        <input class="vl-input" type="password" bind:value={nt.token} placeholder={cfg?.ntfy.has_token ? $t('secret.replaceHint') : $t('cfg.notif.tokenProtected')} autocomplete="off" />
       </label>
       <div class="pair">
         <label class="field">{$t('notif.priority')}
@@ -99,7 +114,7 @@
       </div>
       <p class="muted">{$t('notif.ntfyWarn')}</p>
       <div class="actions">
-        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('ntfy', nt)}>{#if busy === 'save:ntfy'}<Loading inline />{:else}<Save size={14} />{/if} {$t('common.save')}</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy || !dirty.ntfy} on:click={() => save('ntfy', nt)}>{#if busy === 'save:ntfy'}<Loading inline />{:else}<Save size={14} />{/if} {$t('common.save')}</button>
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('ntfy')}>{#if busy === 'ntfy'}<Loading inline text={$t('common.sending')} />{:else}<Send size={14} /> {$t('cfg.notif.test')}{/if}</button>
       </div>
     </section>
@@ -107,8 +122,8 @@
     <section class="channel">
       <h4>Telegram</h4>
       <label class="check"><input type="checkbox" bind:checked={tg.enabled} /> {$t('notif.on')}</label>
-      <label class="field">{$t('cfg.notif.botToken')}
-        <input class="vl-input" type="password" bind:value={tg.bot_token} placeholder={cfg?.telegram.has_token ? $t('notif.savedKeep') : $t('notif.botfather')} autocomplete="off" />
+      <label class="field"><span>{$t('cfg.notif.botToken')} <span class="secret-state">{cfg?.telegram.has_token ? $t('secret.configured') : $t('secret.notConfigured')}</span></span>
+        <input class="vl-input" type="password" bind:value={tg.bot_token} placeholder={cfg?.telegram.has_token ? $t('secret.replaceHint') : $t('notif.botfather')} autocomplete="off" />
       </label>
       <label class="field">Chat ID
         <input class="vl-input" bind:value={tg.chat_id} placeholder={$t('notif.exChat')} />
@@ -118,7 +133,7 @@
       </label>
       <label class="check"><input type="checkbox" bind:checked={tg.silent} /> {$t('notif.silent')}</label>
       <div class="actions">
-        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('telegram', tg)}>{#if busy === 'save:telegram'}<Loading inline />{:else}<Save size={14} />{/if} {$t('common.save')}</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy || !dirty.telegram} on:click={() => save('telegram', tg)}>{#if busy === 'save:telegram'}<Loading inline />{:else}<Save size={14} />{/if} {$t('common.save')}</button>
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('telegram')}>{#if busy === 'telegram'}<Loading inline text={$t('common.sending')} />{:else}<Send size={14} /> {$t('cfg.notif.test')}{/if}</button>
       </div>
     </section>
@@ -134,11 +149,11 @@
         <label class="field">{$t('notif.topic')} <input class="vl-input" bind:value={mq.topic} /></label>
       </div>
       <label class="field">{$t('notif.user')} <input class="vl-input" bind:value={mq.username} autocomplete="off" /></label>
-      <label class="field">{$t('cfg.notif.password')}
-        <input class="vl-input" type="password" bind:value={mq.password} placeholder={cfg?.mqtt.has_password ? $t('notif.savedKeepF') : $t('common.optional')} autocomplete="new-password" />
+      <label class="field"><span>{$t('cfg.notif.password')} <span class="secret-state">{cfg?.mqtt.has_password ? $t('secret.configured') : $t('secret.notConfigured')}</span></span>
+        <input class="vl-input" type="password" bind:value={mq.password} placeholder={cfg?.mqtt.has_password ? $t('secret.replaceHint') : $t('common.optional')} autocomplete="new-password" />
       </label>
       <div class="actions">
-        <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save('mqtt', mq)}>{#if busy === 'save:mqtt'}<Loading inline />{:else}<Save size={14} />{/if} {$t('common.save')}</button>
+        <button class="vl-btn vl-btn-sm" disabled={!!busy || !dirty.mqtt} on:click={() => save('mqtt', mq)}>{#if busy === 'save:mqtt'}<Loading inline />{:else}<Save size={14} />{/if} {$t('common.save')}</button>
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => test('mqtt')}>{#if busy === 'mqtt'}<Loading inline text={$t('common.sending')} />{:else}<Send size={14} /> {$t('cfg.notif.test')}{/if}</button>
       </div>
     </section>
@@ -171,6 +186,7 @@
   .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
   .pair { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .secret-state { color: var(--vl-text-dim); font-size: 12px; }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .channels { grid-template-columns: minmax(0, 1fr); }
 </style>

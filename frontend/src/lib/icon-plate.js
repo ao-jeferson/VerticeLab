@@ -22,3 +22,11 @@ export function iconPlate(data, backgrounds) {
     .sort((a, b) => b.visible - a.visible);
   return best.visible - current >= MIN_GAIN ? best.hex : '';
 }
+
+/** Sem ícone: inicial do nome (ou do slug) sobre cor estável derivada do slug. Nunca tile preto. */
+export function fallbackInitial(name, slug) {
+  const letter = (String(name || slug || '?').trim().match(/\p{L}|\p{N}/u)?.[0] || '?').toUpperCase();
+  let hash = 0;
+  for (const ch of String(slug || name || '')) hash = (hash * 31 + ch.codePointAt(0)) % 360;
+  return { letter, hue: hash };
+}

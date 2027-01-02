@@ -18,6 +18,7 @@
   import Loading from '../../components/Loading.svelte';
   import Collapsible from '../../components/Collapsible.svelte';
   import { countBadge, searchForcesOpen } from '../../lib/collapse.js';
+  import { matchesText } from '../../lib/search.js';
 
   let chosen = $gitopsApp;
   let query = '';
@@ -84,9 +85,9 @@
       <p class="muted" role="status">{$t('av.git.listUnread').replace('{count}', $installedApps.data.length)}</p>
     {/if}
     <input class="vl-input apps-search" type="search" placeholder={$t('av.git.searchPlaceholder')} aria-label={$t('av.git.searchLabel')} bind:value={query} />
-    <Collapsible id="gitops-apps" title="Apps" badge={countBadge(choices.others.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())).length, choices.others.length)} forceOpen={searchForcesOpen(query)}>
+    <Collapsible id="gitops-apps" title="Apps" badge={countBadge(choices.others.filter((a) => matchesText(a.name, query)).length, choices.others.length)} forceOpen={searchForcesOpen(query)}>
     <div class="apps-list">
-      {#each choices.others.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase())) as a}
+      {#each choices.others.filter((a) => matchesText(a.name, query)) as a}
         {@const rt = runtimeOf(a.name)}
         <button type="button" class="app-row vl-glass" on:click={() => (chosen = a.name)}>
           <span class="app-row-icon">{#if rt?.icon}<SelfhIcon slug={rt.icon} alt="" size={22} />{:else}<FolderGit2 size={20} />{/if}</span>

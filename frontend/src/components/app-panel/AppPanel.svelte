@@ -1,7 +1,7 @@
 <script>
   // Painel lateral de um app, aberto por openAppPanel (template/store.js). As abas ficam em tabs.js.
   // <dialog> nativo, como o Modal: Esc fecha, e o foco fica preso e volta para quem abriu.
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { ExternalLink, X } from 'lucide-svelte';
   import { installedApps, me } from '../../lib/live.js';
   import { STATES } from '../../lib/apps.js';
@@ -35,6 +35,9 @@
   $: isAdmin = $me.data?.role === 'admin';
   $: tabs = app ? tabsFor(app, isAdmin) : [];
   $: current = tabs.find((t) => t.id === tab) ?? tabs[0];
+  let tabsEl;
+  // Sem scrollbar visível, a aba ativa precisa entrar na vista sozinha.
+  $: if (tabsEl && current) tick().then(() => tabsEl.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   $: state = app && STATES[app.state];
 
   function moveTab(e) {
@@ -69,7 +72,7 @@
       {#if gone}<p class="note" role="status">{$t('ap.panel.gone')}</p>{/if}
 
       {#if tabs.length > 1}
-        <div class="tabs" role="tablist" tabindex="-1" aria-label={$t('ap.panel.sections')} on:keydown={moveTab}>
+        <div class="tabs" bind:this={tabsEl} role="tablist" tabindex="-1" aria-label={$t('ap.panel.sections')} on:keydown={moveTab}>
           {#each tabs as item (item.id)}
             <button type="button" role="tab" id="app-tab-{item.id}" aria-selected={item === current} aria-controls="app-tab-body" tabindex={item === current ? 0 : -1} class:active={item === current} on:click={() => (tab = item.id)}>{$t(item.labelKey)}</button>
           {/each}
@@ -107,7 +110,8 @@
   .close:hover { background: var(--vl-surface-hover); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .actions a { text-decoration: none; }
-  .tabs { display: flex; flex: none; gap: 4px; padding: 4px; border: 1px solid var(--vl-border); border-radius: 10px; overflow-x: auto; }
+  .tabs { display: flex; flex: none; gap: 4px; padding: 4px; border: 1px solid var(--vl-border); border-radius: 10px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
   .tabs button { flex: 1; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--vl-text-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
   .tabs button:hover { color: var(--vl-text); }
   .tabs button.active { background: var(--vl-accent-soft); color: var(--vl-accent-text); font-weight: 600; }

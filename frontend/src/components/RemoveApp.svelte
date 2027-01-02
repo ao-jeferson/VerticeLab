@@ -13,6 +13,8 @@
   export let verb = 'remove'; // código: remove | uninstall (Loja) | delete; o texto sai do i18n
   export let busyElsewhere = false; // instalação em curso na mesma tela
 
+  // Verbo fora da lista (ex.: texto já traduzido) cai no padrão: chave crua nunca aparece.
+  $: code = ['remove', 'uninstall', 'delete'].includes(verb) ? verb : 'remove';
   let open = false, wipe = false, typed = '', busy = false, error = '';
   $: ready = !wipe || typed === name;
 
@@ -32,12 +34,12 @@
 {#if $me.data?.role === 'admin'}
   <section class="remove vl-glass" aria-labelledby="remove-title">
     <div class="head">
-      <h3 id="remove-title"><Trash2 size={16} /> {$t(`av.remove.title.${verb}`)}</h3>
-      {#if !open}<button class="vl-btn vl-btn-sm vl-btn-danger" type="button" on:click={() => (open = true)}>{$t(`av.remove.verb.${verb}`)}…</button>{/if}
+      <h3 id="remove-title"><Trash2 size={16} /> {$t(`av.remove.title.${code}`)}</h3>
+      {#if !open}<button class="vl-btn vl-btn-sm vl-btn-danger" type="button" on:click={() => (open = true)}>{$t(`av.remove.verb.${code}`)}…</button>{/if}
     </div>
     {#if open}
       <form on:submit|preventDefault={remove}>
-        <p>{$t(`av.remove.question.${verb}`).split('{name}')[0]}<strong>{name}</strong>{$t(`av.remove.question.${verb}`).split('{name}')[1]}</p>
+        <p>{$t(`av.remove.question.${code}`).split('{name}')[0]}<strong>{name}</strong>{$t(`av.remove.question.${code}`).split('{name}')[1]}</p>
         <label class="check"><input type="checkbox" bind:checked={wipe} disabled={busy} /> {$t('av.remove.wipe').replace('{name}', name)}</label>
         {#if wipe}
           <label class="field"><span>{$t('av.remove.typeName').split('{name}')[0]}<strong>{name}</strong>{$t('av.remove.typeName').split('{name}')[1]}</span>
@@ -50,7 +52,7 @@
         {/if}
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         <div class="actions">
-          <button class="vl-btn vl-btn-sm vl-btn-danger" type="submit" disabled={busy || busyElsewhere || !ready}>{#if busy}<Loading inline text={$t(`av.remove.doing.${verb}`)} />{:else}{$t(wipe ? `av.remove.withData.${verb}` : `av.remove.title.${verb}`)}{/if}</button>
+          <button class="vl-btn vl-btn-sm vl-btn-danger" type="submit" disabled={busy || busyElsewhere || !ready}>{#if busy}<Loading inline text={$t(`av.remove.doing.${code}`)} />{:else}{$t(wipe ? `av.remove.withData.${code}` : `av.remove.title.${code}`)}{/if}</button>
           <button class="vl-btn vl-btn-sm" type="button" disabled={busy} on:click={cancel}>{$t('av.versions.cancel')}</button>
         </div>
       </form>

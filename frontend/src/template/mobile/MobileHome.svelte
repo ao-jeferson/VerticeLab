@@ -56,7 +56,7 @@
 <div class="mv-title-row">
   <div>
     <h1>{$t('nav.overview')}</h1>
-    <div class="mv-sub">{$t('mobile.updatedNow')}{containerCount != null ? ` · ${containerCount} ${$t('mobile.containers')}` : ''} · {apps.length} {$t('mobile.appsWord')}</div>
+    <div class="mv-sub">{$t('mobile.updatedNow')}{containerCount != null ? ` · ${containerCount} ${$t(containerCount === 1 ? 'mobile.containerOne' : 'mobile.containers')}` : ''} · {apps.length} {$t(apps.length === 1 ? 'mobile.appsWordOne' : 'mobile.appsWord')}</div>
   </div>
   <span class="mv-pill" class:amber={alerts.length || $system.error}>
     ● {$system.error ? $t('mobile.unavailable') : alerts.length ? $t('mobile.attention') : $t('mobile.operational')}

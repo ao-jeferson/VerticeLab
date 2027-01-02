@@ -1,5 +1,5 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { api } from '../../lib/api.js';
   import { t, LANGUAGES } from '../../lib/i18n.js';
   import ConfigModule from './settings/ConfigModule.svelte';
@@ -67,6 +67,14 @@
     err = '';
     info = '';
     settingsSection.set(id);
+  }
+
+  // Trocar de seção começa do topo, mesmo se a anterior estava carregando ou rolada.
+  let shownSection = '';
+  $: if (current && current !== shownSection) {
+    const first = !shownSection;
+    shownSection = current;
+    if (!first) tick().then(() => window.scrollTo({ top: 0 }));
   }
 
   onMount(load);
