@@ -18,7 +18,7 @@ import sys
 import requests
 from pathlib import Path
 
-BASE_URL = "http://localhost:8001"
+BASE_URL = "http://localhost:8100"
 TEST_DATA_DIR = "/tmp/vl-test-auth-http"
 
 
