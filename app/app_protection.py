@@ -1,5 +1,4 @@
 """Limite de pedidos e bloqueio por país de um app publicado com domínio: labels do Traefik no compose dele."""
-from __future__ import annotations
 import re
 from typing import Optional
 

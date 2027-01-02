@@ -7,7 +7,6 @@ O Rust confere a mesma regra (backend-rs/src/avaliador.rs) e o fixture tests/fix
 prova que, para cada valor, um lado só avalia.
 """
 
-from __future__ import annotations
 import os
 
 VARIAVEL = "VERTICELAB_AVALIADOR_ALERTAS"

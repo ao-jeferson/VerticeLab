@@ -9,7 +9,6 @@ Tudo pode ser repetido: o que já existe é aproveitado. Nomes e campos da API c
 cliente oficial 1.19.5 (npm komodo_client).
 """
 
-from __future__ import annotations
 import re
 import threading
 import time

@@ -3,7 +3,6 @@
 Só lista. Nada aqui apaga: a remoção, quando existir, pede confirmação à parte.
 """
 
-from __future__ import annotations
 import docker
 
 import host_helper

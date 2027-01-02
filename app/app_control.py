@@ -1,6 +1,5 @@
 """Leitura e controle dos containers de um app, pela API do Docker."""
 
-from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 

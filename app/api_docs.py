@@ -11,7 +11,6 @@ atrás da sessão de administrador. Os endereços públicos padrão do FastAPI
 (/docs, /redoc, /openapi.json) ficam desligados.
 """
 
-from __future__ import annotations
 import json
 import re
 from pathlib import Path

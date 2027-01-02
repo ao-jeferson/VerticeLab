@@ -4,7 +4,6 @@ Só lê, exceto unify_apply: move uma pasta de outro disco para /srv/stacks. Mov
 pré-visualização mostra, com senha, e nunca enquanto um container roda com essa pasta montada.
 """
 
-from __future__ import annotations
 import re
 
 import docker

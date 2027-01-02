@@ -5,7 +5,6 @@ Cada parte do caminho é aberta a partir da pasta anterior com O_NOFOLLOW: um li
 simbólico em qualquer ponto é recusado, mesmo que apareça durante a operação.
 """
 
-from __future__ import annotations
 import errno
 import hashlib
 import json

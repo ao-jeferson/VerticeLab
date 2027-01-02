@@ -4,7 +4,6 @@ A lista de discos vem do /sys e a de volumes do mountinfo do PID 1, que o painel
 Ocupação e SMART exigem alcançar o host: rodam em container auxiliar (ver host_helper).
 """
 
-from __future__ import annotations
 import json
 import os
 import re

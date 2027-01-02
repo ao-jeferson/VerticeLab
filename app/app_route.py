@@ -1,5 +1,4 @@
 """Endereço de um app no domínio: o nome (Host) que o Traefik atende, nas labels do compose dele."""
-from __future__ import annotations
 import re
 from typing import Optional
 

@@ -1,5 +1,4 @@
 """Opções de instalação de um app: viram linhas do docker-compose.yml e podem ser lidas de volta dele."""
-from __future__ import annotations
 import json
 import re
 import shlex

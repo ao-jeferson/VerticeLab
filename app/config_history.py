@@ -4,7 +4,6 @@ Cada versão é um arquivo completo e nunca é editado depois de gravado. Ao alt
 estando numa versão antiga, as versões posteriores são descartadas (como um commit novo sobre um antigo).
 Os arquivos contêm segredos, por isso ficam em DATA_DIR com permissão 600.
 """
-from __future__ import annotations
 import json
 import os
 import time

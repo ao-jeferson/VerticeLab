@@ -6,7 +6,6 @@
 - No primeiro start é criado o usuário padrão (jef). Ele precisa trocar a senha no primeiro login.
 """
 
-from __future__ import annotations
 import base64
 import contextlib
 import hashlib

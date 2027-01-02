@@ -16,7 +16,6 @@ Apps, Komodo, Kopia, Traefik e o Postgres não são recriados aqui. Uso (dentro 
     python -I panel_updater.py vX.Y.Z
 """
 
-from __future__ import annotations
 import datetime
 import json
 import os

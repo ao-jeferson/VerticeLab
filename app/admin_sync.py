@@ -11,7 +11,6 @@ corrige o que estiver diferente, então uma falha se resolve no login seguinte.
 A senha nunca é gravada em texto. Falhas viram avisos devolvidos a quem chamou.
 """
 
-from __future__ import annotations
 import os
 import secrets
 import subprocess

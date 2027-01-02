@@ -1,6 +1,5 @@
 """Rotas de backup dos apps. As regras ficam em app_backup.py."""
 
-from __future__ import annotations
 from typing import Callable, Optional
 
 import docker

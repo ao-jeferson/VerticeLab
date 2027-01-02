@@ -1,6 +1,5 @@
 """Versão do VerticeLab. Atualize VERSION a cada release (docs/RELEASE.md)."""
 
-from __future__ import annotations
 import os
 
 VERSION = "4.17.0"

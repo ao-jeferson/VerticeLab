@@ -7,7 +7,6 @@ Usa a fila do app_backup: uma operação por vez no servidor. O que está em and
 se o painel cair no meio, ele confere o app ao voltar e desfaz a troca se preciso.
 """
 
-from __future__ import annotations
 import json
 import os
 import threading

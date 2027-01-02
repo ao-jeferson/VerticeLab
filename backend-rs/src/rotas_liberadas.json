@@ -115,10 +115,6 @@
     ],
     [
       "GET",
-      "/api/apps/{}/gitops"
-    ],
-    [
-      "GET",
       "/api/apps/{}/options"
     ],
     [
@@ -734,6 +730,10 @@
     [
       "DELETE",
       "/api/users/{}"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/gitops"
     ],
     [
       "GET",
