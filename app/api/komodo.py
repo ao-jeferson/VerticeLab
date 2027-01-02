@@ -8,10 +8,12 @@ import re
 from fastapi import APIRouter, HTTPException
 
 import komodo_setup
-from api.deps import _cached_async, _invalidate
-from komodo_cliente import _komodo_call, _komodo_configured
+from api.deps import _cached_async, _invalidate, _log_activity
+from komodo_cliente import _komodo_call, _komodo_configured, KOMODO_API_URL
 
 router = APIRouter()
+
+CONTAINER_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,126}$")
 
 # Deploy interrompido pela limpeza de imagens do Komodo -> id da segunda e última tentativa.
 DEPLOY_RETRIES: dict[str, str] = {}
