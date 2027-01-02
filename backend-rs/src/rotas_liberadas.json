@@ -620,6 +620,14 @@
     [
       "PUT",
       "/api/host/updates/automatic"
+    ],
+    [
+      "GET",
+      "/api/alerts"
+    ],
+    [
+      "POST",
+      "/api/alerts/delete"
     ]
   ],
   "pendentes": [
@@ -630,14 +638,6 @@
     [
       "GET",
       "/.well-known/verticelab"
-    ],
-    [
-      "GET",
-      "/api/alerts"
-    ],
-    [
-      "POST",
-      "/api/alerts/delete"
     ],
     [
       "GET",
