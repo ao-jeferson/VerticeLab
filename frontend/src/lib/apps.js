@@ -25,7 +25,10 @@ const STATUS = {
   running: 'Rodando', exited: 'Parado', created: 'Criado, não iniciado', paused: 'Pausado',
   restarting: 'Reiniciando', removing: 'Sendo removido', dead: 'Com falha',
 };
-export const statusLabel = (status, tr) => (tr && STATUS[status] ? tr(`ap.status.${status}`) : STATUS[status] ?? status);
+// Segundo argumento: funcao de traducao ($t, lote detalhe) ou mapa de rotulos ja traduzidos (lote visao/operacao).
+export const statusLabel = (status, trOrLabels) => (typeof trOrLabels === 'function'
+  ? (STATUS[status] ? trOrLabels(`ap.status.${status}`) : status)
+  : trOrLabels?.[status] ?? STATUS[status] ?? status);
 
 // A imagem publicada pelo painel leva o digest, que não ajuda quem lê.
 export const shortImage = (image = '') => image.split('@')[0];

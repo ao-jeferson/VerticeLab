@@ -23,6 +23,7 @@
   import Loading from '../../components/Loading.svelte';
   import Collapsible from '../../components/Collapsible.svelte';
   import { countBadge } from '../../lib/collapse.js';
+  import { t, locale } from '../../lib/i18n.js';
 
   let period = '24h';
   let metricsData = null;
@@ -40,7 +41,7 @@
       metricsData = await api(`/api/metrics?period=${period}`);
       metricsError = '';
     } catch (e) {
-      metricsError = e.message || 'Métricas indisponíveis.';
+      metricsError = e.message || $t('ov.metricsUnavailable');
     } finally {
       metricsLoading = false;
     }
@@ -89,7 +90,10 @@
   $: stopped = Math.max(0, containerList.length - running - failed);
   $: groupedAlerts = groupAlerts($alertStore.data?.alerts ?? []);
   $: resolvedCount = resolvedLastWeek(alertHistory);
-  $: deploys = deploymentItems($activity.data?.activity ?? [], $history.data?.history ?? []);
+  $: deploys = deploymentItems($activity.data?.activity ?? [], $history.data?.history ?? [], 4, {
+    failed: $t('ov.deployFailed'), success: $t('ov.deploySuccess'), recorded: $t('ov.deployRecorded'),
+    gitChange: $t('ov.deployGitChange'), appsRepo: $t('ov.deployAppsRepo'),
+  });
   $: series = metricsData?.series ?? {};
   $: cpuPoints = series.cpu?.points ?? [];
   $: memoryPoints = series.memory?.points ?? [];
@@ -104,14 +108,14 @@
   $: remoteServers = servers.filter((server) => !server.local);
   $: hostCount = 1 + remoteServers.length;
   $: smartReads = ($smart.data?.disks ?? []).filter((d) => d.state === 'ok');
-  $: smartLabel = !$smart.data?.available ? 'Sem leitura'
+  $: smartLabel = !$smart.data?.available ? $t('ov.noReading')
     : smartReads.length && smartReads.every((d) => d.healthy === true) ? 'OK'
-    : smartReads.length ? 'Atenção' : 'Sem leitura';
+    : smartReads.length ? $t('ov.attention') : $t('ov.noReading');
   $: primaryDisk = (s?.disks ?? []).find((d) => d.percent != null) ?? s?.disks?.[0] ?? null;
   $: localHost = s ? {
     id: 'local',
     name: s.hostname || 'Host',
-    subtitle: [s.cpu_model, s.cpu_cores ? `${s.cpu_cores} núcleos` : ''].filter(Boolean).join(' · '),
+    subtitle: [s.cpu_model, s.cpu_cores ? $t('ov.cores').replace('{count}', s.cpu_cores) : ''].filter(Boolean).join(' · '),
     online: !$system.error,
     local: true,
     address: $network.data?.lan_ip || $network.data?.tailscale_ip || '',
@@ -136,8 +140,8 @@
       id: server.id,
       name: server.name,
       subtitle: server.online
-        ? `Agente Periphery${server.agent?.version ? ` ${server.agent.version}` : ''}`
-        : 'Agente Periphery sem resposta',
+        ? `${$t('ov.peripheryAgent')}${server.agent?.version ? ` ${server.agent.version}` : ''}`
+        : $t('ov.peripheryNoResponse'),
       online: server.online,
       local: false,
       address: hostFromAddress(server.address),
@@ -151,7 +155,7 @@
       diskLabel: '',
       temp: null,
       fan: null,
-      smart: 'Sem leitura',
+      smart: $t('ov.noReading'),
       load: null,
       containers: server.containers ? { ...server.containers, failed: 0 } : null,
       apps: server.apps,
@@ -159,7 +163,12 @@
   ];
 
   $: backupApps = $appBackups.data?.apps ?? [];
-  $: backup = $appBackups.data ? backupSummary(backupApps) : null;
+  $: backup = $appBackups.data ? backupSummary(backupApps, {
+    title: $t('ov.backupTitle'), noApps: $t('ov.backupNoApps'), failedIn: $t('ov.backupFailedIn'),
+    warnedIn: $t('ov.backupWarnedIn'), newest: $t('ov.backupNewest'), noCopy: $t('ov.backupNoCopy'),
+    badgeFailed: $t('ov.backupBadgeFailed'), badgeOk: $t('ov.backupBadgeOk'), badgeIncomplete: $t('ov.backupBadgeIncomplete'),
+    formatWhen: (iso) => new Date(iso).toLocaleString($locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+  }) : null;
   $: lastAppBackup = backupApps
     .filter((a) => a.last)
     .sort((a, b) => Date.parse(b.last.at) - Date.parse(a.last.at))[0] ?? null;
@@ -175,23 +184,23 @@
     try { return new URL(address).hostname; } catch { return address; }
   }
 
-  const number = (value, digits = 0) => Number.isFinite(value)
-    ? value.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  $: number = (value, digits = 0) => Number.isFinite(value)
+    ? value.toLocaleString($locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
     : '—';
-  const gb = (value) => Number.isFinite(value) ? `${number(value, value >= 100 ? 0 : 1)} GB` : '—';
-  const rate = (bytes) => {
+  $: gb = (value) => Number.isFinite(value) ? `${number(value, value >= 100 ? 0 : 1)} GB` : '—';
+  $: rate = (bytes) => {
     if (!Number.isFinite(bytes)) return '—';
     const mbps = (bytes * 8) / 1e6;
     return mbps >= 1 ? `${number(mbps, mbps >= 100 ? 0 : 1)} Mb/s` : `${Math.round((bytes * 8) / 1e3)} kb/s`;
   };
-  const when = (value) => {
+  $: when = (value) => {
     if (!value) return '';
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('pt-BR', {
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString($locale, {
       day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
     });
   };
-  const clock = (date) => date ? date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+  $: clock = (date) => date ? date.toLocaleTimeString($locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
 
   function openSettings(section) {
     settingsSection.set(section);
@@ -228,24 +237,24 @@
     <div class="main-column">
       <header class="page-head">
         <div>
-          <h1>Visão Geral</h1>
+          <h1>{$t('nav.overview')}</h1>
           <p>
-            Visão operacional {hostCount === 1 ? 'do seu host' : `dos seus ${hostCount} hosts`}
-            {#if updatedAt} · Atualizado às {clock(updatedAt)}{/if}
+            {hostCount === 1 ? $t('ov.subtitleOne') : $t('ov.subtitleMany').replace('{count}', hostCount)}
+            {#if updatedAt} · {$t('ov.updatedAt').replace('{time}', clock(updatedAt))}{/if}
           </p>
         </div>
         <div class="head-actions">
-          <div class="period" role="group" aria-label="Período dos gráficos">
+          <div class="period" role="group" aria-label={$t('ov.periodAria')}>
             {#each [['24h', '24h'], ['7d', '7d'], ['30d', '30d']] as [id, label]}
               <button type="button" class:active={period === id} aria-pressed={period === id} on:click={() => setPeriod(id)}>{label}</button>
             {/each}
           </div>
           <button type="button" class="head-btn" on:click={refreshAll}>
-            <RefreshCw size={14} /> Última atualização {clock(updatedAt)}
+            <RefreshCw size={14} /> {$t('ov.lastUpdate').replace('{time}', clock(updatedAt))}
           </button>
           {#if $isAdmin}
             <button type="button" class="head-btn" on:click={() => openSettings('administracao')}>
-              <Plus size={15} /> Adicionar host
+              <Plus size={15} /> {$t('ov.addHost')}
             </button>
           {/if}
         </div>
@@ -258,18 +267,18 @@
               <span class="host-icon">{#if host.local}<Laptop size={24} />{:else}<Database size={24} />{/if}</span>
               <div class="host-title">
                 <h2>{host.name}</h2>
-                <p>{host.subtitle || 'Sem descrição do host'}</p>
+                <p>{host.subtitle || $t('ov.noHostDescription')}</p>
               </div>
               <span class="state-badge" class:ok={host.online && !groupedAlerts.length} class:attention={host.online && groupedAlerts.length} class:down={!host.online}>
                 <span class="vl-dot {host.online ? (groupedAlerts.length ? 'vl-dot-amber' : 'vl-dot-green') : 'vl-dot-red'}"></span>
-                {host.online ? (groupedAlerts.length ? 'Atenção' : 'Operacional') : 'Fora do ar'}
+                {host.online ? (groupedAlerts.length ? $t('ov.attention') : $t('ov.operational')) : $t('ov.offline')}
               </span>
             </div>
 
             <div class="host-meta">
               {#if host.address}<span>⌁ {host.address}</span>{/if}
-              {#if host.uptime}<span><Clock3 size={13} /> Uptime {formatUptime(host.uptime)}</span>{/if}
-              {#if !host.address && !host.uptime}<span>Sem endereço ou uptime informados</span>{/if}
+              {#if host.uptime}<span><Clock3 size={13} /> {$t('ov.uptime').replace('{value}', formatUptime(host.uptime))}</span>{/if}
+              {#if !host.address && !host.uptime}<span>{$t('ov.noAddressUptime')}</span>{/if}
             </div>
 
             <div class="metrics">
@@ -277,65 +286,65 @@
                 <span>CPU</span>
                 <strong>{host.cpu == null ? '—' : `${number(host.cpu)}%`}</strong>
                 {#if host.local && cpuPoints.length > 1}
-                  <svg class="spark cpu" viewBox="0 0 260 54" preserveAspectRatio="none" role="img" aria-label="Histórico de CPU">
+                  <svg class="spark cpu" viewBox="0 0 260 54" preserveAspectRatio="none" role="img" aria-label={$t('ov.cpuHistory')}>
                     <path class="spark-area" d={areaPath(cpuPoints, 260, 54, 100)} />
                     <path class="spark-line" d={sparkline(cpuPoints, 260, 54, 100)} />
                   </svg>
                 {:else}
-                  <div class="metric-empty">Sem histórico</div>
+                  <div class="metric-empty">{$t('ov.noHistory')}</div>
                 {/if}
-                <small>{host.cpuDetail || 'Sem modelo informado'}</small>
+                <small>{host.cpuDetail || $t('ov.noModel')}</small>
               </div>
 
               <div class="metric">
                 <span>RAM</span>
                 <strong>{percentOf(host.memUsed, host.memTotal) == null ? '—' : `${number(percentOf(host.memUsed, host.memTotal))}%`}</strong>
                 <div class="bar"><i style="width: {percentOf(host.memUsed, host.memTotal) ?? 0}%"></i></div>
-                <small>{gb(host.memUsed)} de {gb(host.memTotal)}</small>
+                <small>{gb(host.memUsed)} {$t('ov.of')} {gb(host.memTotal)}</small>
                 {#if host.local && memoryPoints.length > 1}
-                  <svg class="spark memory" viewBox="0 0 260 34" preserveAspectRatio="none" role="img" aria-label="Histórico de memória">
+                  <svg class="spark memory" viewBox="0 0 260 34" preserveAspectRatio="none" role="img" aria-label={$t('ov.memoryHistory')}>
                     <path class="spark-line" d={sparkline(memoryPoints, 260, 34, 100)} />
                   </svg>
                 {/if}
               </div>
 
               <div class="metric">
-                <span>Disco</span>
+                <span>{$t('ov.disk')}</span>
                 <strong class:danger={(percentOf(host.diskUsed, host.diskTotal) ?? 0) >= 75}>
                   {percentOf(host.diskUsed, host.diskTotal) == null ? '—' : `${number(percentOf(host.diskUsed, host.diskTotal))}%`}
                 </strong>
                 <div class="bar" class:danger={(percentOf(host.diskUsed, host.diskTotal) ?? 0) >= 75}>
                   <i style="width: {percentOf(host.diskUsed, host.diskTotal) ?? 0}%"></i>
                 </div>
-                <small>{gb(host.diskUsed)} de {gb(host.diskTotal)}{host.diskLabel ? ` · ${host.diskLabel}` : ''}</small>
+                <small>{gb(host.diskUsed)} {$t('ov.of')} {gb(host.diskTotal)}{host.diskLabel ? ` · ${host.diskLabel}` : ''}</small>
               </div>
             </div>
 
             <div class="hardware">
               <button type="button" disabled={!host.local} on:click={() => hostDetail.set('sensors')}>
                 <Thermometer size={17} />
-                <span>Temperatura</span>
-                <strong class:danger={host.temp >= 85}>{host.temp == null ? 'Sem sensor' : `${number(host.temp)} °C`}</strong>
+                <span>{$t('ov.temperature')}</span>
+                <strong class:danger={host.temp >= 85}>{host.temp == null ? $t('ov.noSensor') : `${number(host.temp)} °C`}</strong>
               </button>
               <div>
                 <Fan size={17} />
-                <span>Ventoinha</span>
-                <strong>{host.fan == null ? 'Sem sensor' : `${number(host.fan)} rpm`}</strong>
+                <span>{$t('ov.fan')}</span>
+                <strong>{host.fan == null ? $t('ov.noSensor') : `${number(host.fan)} rpm`}</strong>
               </div>
               <button type="button" disabled={!host.local} on:click={() => hostDetail.set('storage')}>
                 <ShieldCheck size={17} />
                 <span>SMART</span>
-                <strong class:ok={host.smart === 'OK'} class:danger={host.smart === 'Atenção'}>{host.smart}</strong>
+                <strong class:ok={host.smart === 'OK'} class:danger={host.smart === $t('ov.attention')}>{host.smart}</strong>
               </button>
               <div class="load-box">
                 {#if host.local && cpuPoints.length > 1}
-                  <svg class="spark load" viewBox="0 0 260 54" preserveAspectRatio="none" role="img" aria-label="Carga de CPU no período">
+                  <svg class="spark load" viewBox="0 0 260 54" preserveAspectRatio="none" role="img" aria-label={$t('ov.loadChartAria')}>
                     <path class="spark-line" d={sparkline(cpuPoints, 260, 54, 100)} />
                   </svg>
                 {:else}
-                  <span class="load-empty">Sem gráfico</span>
+                  <span class="load-empty">{$t('ov.noChart')}</span>
                 {/if}
-                <small>Carga (CPU){host.load == null ? '' : ` · ${number(host.load, 2)}`}</small>
+                <small>{$t('ov.cpuLoad')}{host.load == null ? '' : ` · ${number(host.load, 2)}`}</small>
               </div>
             </div>
 
@@ -344,31 +353,31 @@
                 {#if host.containers}
                   Containers {host.containers.running}/{host.containers.total}
                 {:else}
-                  Containers sem leitura
+                  {$t('ov.containersNoReading')}
                 {/if}
                 {#if host.apps != null} · Apps {host.apps}{/if}
-                <small class="host-capacity">VMs — · CTs — · vCPU — <span>sem fonte no painel</span></small>
+                <small class="host-capacity">VMs — · CTs — · vCPU — <span>{$t('ov.noSource')}</span></small>
               </span>
               <button type="button" on:click={() => activeRoute.set(host.local ? 'operacao' : 'gitops')}>
-                Ver host <ArrowRight size={14} />
+                {$t('ov.seeHost')} <ArrowRight size={14} />
               </button>
             </footer>
           </article>
         {:else}
           <article class="host-card panel empty-host">
-            {#if $system.loading}<Loading text="Carregando host…" />
-            {:else}<p>Sem dados do host. {$system.error || ''}</p>{/if}
+            {#if $system.loading}<Loading text={$t('ov.loadingHost')} />
+            {:else}<p>{$t('ov.noHostData')} {$system.error || ''}</p>{/if}
           </article>
         {/each}
 
         {#if hostCards.length === 1 && serversLoaded}
           <article class="host-card panel empty-host">
             <Server size={28} />
-            <h2>Nenhum outro host cadastrado</h2>
-            <p>Quando um servidor do Komodo existir, ele aparece aqui com as leituras reais dele.</p>
+            <h2>{$t('ov.noOtherHost')}</h2>
+            <p>{$t('ov.noOtherHostHint')}</p>
             {#if $isAdmin}
               <button type="button" class="outline-btn" on:click={() => openSettings('administracao')}>
-                <Plus size={15} /> Adicionar host
+                <Plus size={15} /> {$t('ov.addHost')}
               </button>
             {/if}
           </article>
@@ -377,16 +386,16 @@
 
       <div class="bottom-grid">
         <article class="panel network-panel">
-          <Collapsible id="visao-rede" title="Atividade da rede" badge={`Tráfego agregado · ${hostCount} ${hostCount === 1 ? 'host' : 'hosts'}`}>
+          <Collapsible id="visao-rede" title={$t('ov.networkActivity')} badge={`${$t('ov.aggregatedTraffic')} · ${hostCount} ${hostCount === 1 ? 'host' : 'hosts'}`}>
             <button slot="actions" type="button" class="text-link" on:click={() => $isAdmin ? openSettings('rede') : activeRoute.set('operacao')}>
-              Ver detalhes <ArrowRight size={14} />
+              {$t('alert.seeDetails')} <ArrowRight size={14} />
             </button>
           <div class="network-legend">
             <span><i class="rx"></i> Download {rate(currentRate?.rx)}</span>
             <span><i class="tx"></i> Upload {rate(currentRate?.tx)}</span>
           </div>
           {#if chartRx.length > 1 || chartTx.length > 1}
-            <svg class="network-chart" viewBox="0 0 720 190" preserveAspectRatio="none" role="img" aria-label="Gráfico de tráfego de rede">
+            <svg class="network-chart" viewBox="0 0 720 190" preserveAspectRatio="none" role="img" aria-label={$t('ov.networkChartAria')}>
               {#each [0.25, 0.5, 0.75] as y}
                 <line x1="0" x2="720" y1={190 * y} y2={190 * y} />
               {/each}
@@ -395,46 +404,46 @@
               <path class="net-line tx" d={sparkline(chartTx, 720, 190, maxRate)} />
             </svg>
             <div class="chart-axis">
-              <span>{period === '24h' ? '24 h atrás' : period === '7d' ? '7 dias atrás' : '30 dias atrás'}</span>
-              <span>Pico {rate(maxRate)}</span>
-              <span>Agora</span>
+              <span>{period === '24h' ? $t('ov.ago24h') : period === '7d' ? $t('ov.ago7d') : $t('ov.ago30d')}</span>
+              <span>{$t('ov.peak').replace('{rate}', rate(maxRate))}</span>
+              <span>{$t('ov.now')}</span>
             </div>
           {:else}
             <div class="empty-block">
-              {metricsLoading ? 'Lendo as amostras de rede…' : metricsError || 'Ainda sem amostras de rede neste período.'}
+              {metricsLoading ? $t('ov.readingNetwork') : metricsError || $t('ov.noNetworkSamples')}
             </div>
           {/if}
           </Collapsible>
         </article>
 
         <article class="panel containers-panel">
-          <Collapsible id="visao-containers" title="Contêineres por host" badge={`${running} em execução · ${stopped} parados${failed ? ` · ${failed} com falha` : ''}`} forceOpen={failed > 0}>
+          <Collapsible id="visao-containers" title={$t('ov.containersByHost')} badge={`${$t('ov.containersBadge').replace('{running}', running).replace('{stopped}', stopped)}${failed ? $t('ov.containersBadgeFailed').replace('{failed}', failed) : ''}`} forceOpen={failed > 0}>
           <div class="container-bars">
             {#each hostCards as host (host.id)}
               <div class="container-row">
                 <span class="container-host">{host.name}</span>
                 {#if host.containers}
-                  <div class="container-track" aria-label={`${host.containers.running} de ${host.containers.total} em execução`}>
+                  <div class="container-track" aria-label={$t('ov.runningOfAria').replace('{running}', host.containers.running).replace('{total}', host.containers.total)}>
                     <i class="running" style="width: {host.containers.total ? (100 * host.containers.running) / host.containers.total : 0}%"></i>
                     <i class="failed" style="width: {host.containers.total ? (100 * (host.containers.failed || 0)) / host.containers.total : 0}%"></i>
                   </div>
                   <strong>{host.containers.running} / {host.containers.total}</strong>
                 {:else}
-                  <span class="no-reading">Sem leitura</span>
+                  <span class="no-reading">{$t('ov.noReading')}</span>
                   <strong>—</strong>
                 {/if}
               </div>
             {:else}
-              <p class="empty-text">Nenhum host com leitura de containers.</p>
+              <p class="empty-text">{$t('ov.noHostContainers')}</p>
             {/each}
           </div>
           <div class="container-legend">
-            <span><i class="running"></i> Em execução</span>
-            <span><i class="stopped"></i> Parado</span>
-            <span><i class="failed"></i> Com falha</span>
+            <span><i class="running"></i> {$t('ov.running')}</span>
+            <span><i class="stopped"></i> {$t('ov.stopped')}</span>
+            <span><i class="failed"></i> {$t('ov.withFailure')}</span>
           </div>
           <button type="button" class="outline-btn wide" on:click={() => activeRoute.set('gitops')}>
-            Ver contêineres e apps <ChevronRight size={15} />
+            {$t('ov.seeContainersApps')} <ChevronRight size={15} />
           </button>
           </Collapsible>
         </article>
@@ -443,27 +452,27 @@
 
     <aside class="side-column">
       <article class="panel side-panel">
-        <Collapsible id="visao-alertas" title="Alertas" badge={countBadge(groupedAlerts.length)} forceOpen={groupedAlerts.length > 0}>
-          <button slot="actions" type="button" class="text-link" on:click={() => activeRoute.set('operacao')}>Ver todos <ArrowRight size={14} /></button>
+        <Collapsible id="visao-alertas" title={$t('ov.alerts')} badge={countBadge(groupedAlerts.length)} forceOpen={groupedAlerts.length > 0}>
+          <button slot="actions" type="button" class="text-link" on:click={() => activeRoute.set('operacao')}>{$t('ov.seeAll')} <ArrowRight size={14} /></button>
         <div class="side-list">
           {#each groupedAlerts.slice(0, 4) as a (a.subject)}
             <div class="alert-item">
               <AlertTriangle size={17} />
               <div>
                 <strong>{a.text}{#if a.count > 1} <span>×{a.count}</span>{/if}</strong>
-                <p>{[a.app, when(a.latest || a.since)].filter(Boolean).join(' · ') || 'Alerta ativo'}</p>
+                <p>{[a.app, when(a.latest || a.since)].filter(Boolean).join(' · ') || $t('ov.activeAlert')}</p>
                 <div class="item-actions">
-                  <button type="button" on:click={() => openAlert(a, 'logs')}>Ver log</button>
-                  <button type="button" class="danger-outline" on:click={() => openAlert(a)}>Ver detalhes</button>
+                  <button type="button" on:click={() => openAlert(a, 'logs')}>{$t('ov.seeLog')}</button>
+                  <button type="button" class="danger-outline" on:click={() => openAlert(a)}>{$t('alert.seeDetails')}</button>
                 </div>
               </div>
             </div>
           {:else}
-            <p class="empty-text">Nenhum alerta ativo.</p>
+            <p class="empty-text">{$t('ov.noActiveAlerts')}</p>
           {/each}
         </div>
         <button type="button" class="resolved-row" on:click={() => activeRoute.set('historico')}>
-          <span>Alertas resolvidos (7 dias)</span>
+          <span>{$t('ov.resolvedAlerts')}</span>
           <strong>{resolvedCount}</strong>
           <ChevronRight size={15} />
         </button>
@@ -471,8 +480,8 @@
       </article>
 
       <article class="panel side-panel">
-        <Collapsible id="visao-implantacoes" title="Implantações recentes" defaultOpen={false}>
-          <button slot="actions" type="button" class="text-link" on:click={() => activeRoute.set('historico')}>Ver histórico <ArrowRight size={14} /></button>
+        <Collapsible id="visao-implantacoes" title={$t('ov.recentDeploys')} defaultOpen={false}>
+          <button slot="actions" type="button" class="text-link" on:click={() => activeRoute.set('historico')}>{$t('ov.seeHistory')} <ArrowRight size={14} /></button>
         <div class="side-list">
           {#each deploys as deploy (deploy.id)}
             <div class="deploy-item">
@@ -491,21 +500,21 @@
               </div>
             </div>
           {:else}
-            <p class="empty-text">Nenhuma implantação registrada ainda.</p>
+            <p class="empty-text">{$t('ov.noDeploys')}</p>
           {/each}
         </div>
         <button type="button" class="outline-btn wide" on:click={() => activeRoute.set($isAdmin ? 'loja' : 'gitops')}>
-          Novo deploy
+          {$t('ov.newDeploy')}
         </button>
         </Collapsible>
       </article>
 
       <article class="panel side-panel backup-panel">
         <header class="panel-head">
-          <h2>Backup e restauração</h2>
+          <h2>{$t('ov.backupRestore')}</h2>
           {#if $isAdmin}
             <button type="button" class="text-link" on:click={() => openSettings('backup')}>
-              Gerenciar backups <ArrowRight size={14} />
+              {$t('ov.manageBackups')} <ArrowRight size={14} />
             </button>
           {/if}
         </header>
@@ -513,27 +522,27 @@
         {#if backup}
           <div class="backup-grid">
             <div>
-              <span><ShieldCheck size={14} /> Último backup</span>
+              <span><ShieldCheck size={14} /> {$t('ov.lastBackup')}</span>
               <strong class:danger={lastAppBackup?.last?.state === 'failed'}>
-                {lastAppBackup ? when(lastAppBackup.last.at) : configBackups[0]?.created || 'Nenhum'}
+                {lastAppBackup ? when(lastAppBackup.last.at) : configBackups[0]?.created || $t('ov.none')}
               </strong>
-              <small>{lastAppBackup ? `${lastAppBackup.app} · ${lastAppBackup.last.state === 'failed' ? 'falhou' : formatSize(lastAppBackup.last.size)}` : backup.text}</small>
+              <small>{lastAppBackup ? `${lastAppBackup.app} · ${lastAppBackup.last.state === 'failed' ? $t('ov.backupFailed') : formatSize(lastAppBackup.last.size, $locale, $t('ov.sizeUnknown'))}` : backup.text}</small>
             </div>
             <div>
-              <span><Clock3 size={14} /> Próximo backup</span>
-              <strong>{nextSlot ? when(nextSlot) : 'Sem agenda'}</strong>
-              <small>{scheduledApps ? `${scheduledApps} de ${backupApps.length} apps agendados` : 'Nenhum app com agenda'}</small>
+              <span><Clock3 size={14} /> {$t('ov.nextBackup')}</span>
+              <strong>{nextSlot ? when(nextSlot) : $t('ov.noSchedule')}</strong>
+              <small>{scheduledApps ? $t('ov.scheduledApps').replace('{scheduled}', scheduledApps).replace('{total}', backupApps.length) : $t('ov.noScheduledApps')}</small>
             </div>
             <div>
-              <span><CheckCircle2 size={14} /> Última restauração</span>
-              <strong>{lastRestore ? when(lastRestore.time) : 'Sem registro'}</strong>
-              <small>{lastRestore?.detail || 'Nenhuma restauração registrada'}</small>
+              <span><CheckCircle2 size={14} /> {$t('ov.lastRestore')}</span>
+              <strong>{lastRestore ? when(lastRestore.time) : $t('ov.noRecord')}</strong>
+              <small>{lastRestore?.detail || $t('ov.noRestoreRecord')}</small>
             </div>
           </div>
 
           <div class="backup-progress">
             <div>
-              <span>{backupJob ? `Execução — ${backupJob.app}` : backup.title}</span>
+              <span>{backupJob ? $t('ov.backupRunning').replace('{app}', backupJob.app) : backup.title}</span>
               <strong class:danger={backup.tone === 'red'} class:ok={backup.tone === 'green'}>{backup.badge}</strong>
             </div>
             <div class="bar" class:danger={backup.tone === 'red'}>
@@ -541,22 +550,22 @@
             </div>
             <p>
               {backup.text}
-              {#if backupQueue.length} · {backupQueue.length} na fila{/if}
-              {#if configBackups.length} · {configBackups.length} backup(s) da configuração{/if}
+              {#if backupQueue.length} · {$t('ov.inQueue').replace('{count}', backupQueue.length)}{/if}
+              {#if configBackups.length} · {$t('ov.configBackups').replace('{count}', configBackups.length)}{/if}
             </p>
           </div>
         {:else}
-          <p class="empty-text">{$appBackups.loading ? 'Lendo os backups…' : 'Situação dos backups indisponível.'}</p>
+          <p class="empty-text">{$appBackups.loading ? $t('ov.readingBackups') : $t('ov.backupsUnavailable')}</p>
         {/if}
 
         <div class="backup-actions">
           {#if $isAdmin}
             <button type="button" class="danger-outline" on:click={() => openSettings('backup')}>
-              <RotateCcw size={14} /> Restaurar backup
+              <RotateCcw size={14} /> {$t('ov.restoreBackup')}
             </button>
-            <button type="button" class="outline-btn" on:click={() => openSettings('backup')}>Ver política</button>
+            <button type="button" class="outline-btn" on:click={() => openSettings('backup')}>{$t('ov.seePolicy')}</button>
           {/if}
-          <span>{backupApps.length ? `${backupApps.filter((a) => a.last_ok).length} de ${backupApps.length} apps com cópia boa` : 'Sem apps com backup'}</span>
+          <span>{backupApps.length ? $t('ov.appsGoodCopy').replace('{good}', backupApps.filter((a) => a.last_ok).length).replace('{total}', backupApps.length) : $t('ov.noBackupApps')}</span>
         </div>
       </article>
     </aside>
