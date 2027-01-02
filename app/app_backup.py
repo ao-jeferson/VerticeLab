@@ -23,6 +23,7 @@ import docker
 
 import app_folders
 import host_disks
+from auth import arquivo_travado
 import host_helper
 import image_ref
 import kopia
@@ -82,7 +83,8 @@ def _save(state: dict) -> None:
 
 
 def _update(change: Callable[[dict], None]) -> dict:
-    with _state_lock:
+    # A trava de arquivo vale entre processos: o Rust grava o mesmo arquivo com a mesma trava.
+    with _state_lock, arquivo_travado(STATE_FILE):
         state = _load()
         change(state)
         _save(state)
@@ -497,28 +499,34 @@ _deploying: Callable[[str], bool] = lambda app: False
 
 def status() -> dict:
     with _wake:
-        return {"job": dict(_job, run=None) if _job else None, "queue": [j["app"] for j in _queue]}
+        job = dict(_job, run=None) if _job else None
+        queue = [j["app"] for j in _queue]
+        if not _job and not _queue:
+            state = _load()
+            job = state.get("job")
+            queue = [j["app"] for j in state.get("queue", [])] if state.get("queue") else []
+        return {"job": job, "queue": queue}
 
 
 def _publica_job() -> None:
-    """Grava no arquivo de estado o que roda agora, para o Rust ler o que pausa. Some quando a operação termina.
+    """Grava no arquivo de estado o que roda agora e a fila, no mesmo formato de status(). Some quando termina.
 
-    Processos separados não veem a memória um do outro: por isso vai no arquivo, com escrita atômica.
+    Processos separados não veem a memória um do outro: por isso vai no arquivo, com escrita atômica. O Rust
+    lê daqui o que pausa e responde status() igual ao Python.
     """
     with _wake:
-        job = _job
-    dados = None if job is None else {
-        "app": job["app"], "kind": job["kind"], "phase": job["phase"], "pauses": list(job.get("pauses", [])),
-    }
+        dados = None if _job is None else {k: (list(v) if k == "pauses" else v) for k, v in _job.items() if k != "run"}
+        fila = [{"app": j["app"], "kind": j["kind"], "since": j["since"]} for j in _queue]
     try:
-        _update(lambda s: s.update(job=dados))
+        _update(lambda s: s.update(job=dados, queue=fila))
     except OSError as exc:
         print(f"[backup] não gravou o andamento: {exc}", flush=True)
 
 
 def _limpa_job_interrompido() -> None:
-    """Um painel que reiniciou não tem operação rodando: o que ficou no arquivo foi interrompido."""
-    _update(lambda s: s.update(job=None))
+    """Um painel que reiniciou não tem operação rodando: o que ficou no arquivo foi interrompido.
+    A fila gravada passa a ser a da memória (pode já ter a atualização retomada na subida)."""
+    _publica_job()
 
 
 def is_busy(app: str) -> bool:
@@ -533,21 +541,31 @@ def enqueue(app: str, kind: str, run: Callable[[], None]) -> None:
             raise BackupError(f"Já há uma operação de backup em andamento ou na fila para {app}.")
         _queue.append({"app": app, "kind": kind, "phase": "na fila", "run": run, "since": time.time()})
         _wake.notify()
+    _publica_job()
 
 
 def phase(text: str) -> None:
     with _wake:
-        if _job:
-            _job["phase"] = text
-            _job["percent"] = None  # Cada etapa começa sem porcentagem até informar uma.
-    _publica_job()
+        if not _job:
+            return
+        antes = _job.get("phase")
+        _job["phase"] = text
+        _job["percent"] = None  # Cada etapa começa sem porcentagem até informar uma.
+        mudou = _job["phase"] != antes
+    if mudou:
+        _publica_job()
 
 
 def progress(percent: int | None) -> None:
     """Porcentagem da etapa atual, de 0 a 100. None quando a etapa não informa."""
     with _wake:
-        if _job:
-            _job["percent"] = None if percent is None else max(0, min(100, int(percent)))
+        if not _job:
+            return
+        antes = _job.get("percent")
+        _job["percent"] = None if percent is None else max(0, min(100, int(percent)))
+        mudou = _job["percent"] != antes
+    if mudou:
+        _publica_job()
 
 
 def _worker() -> None:

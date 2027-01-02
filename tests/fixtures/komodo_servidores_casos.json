@@ -1,0 +1,105 @@
+{
+  "servers": [
+    {
+      "id": "s1",
+      "name": "Casa",
+      "info": {
+        "address": "https://verticelab-komodo-periphery:8120/",
+        "state": "Ok"
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Remoto",
+      "info": {
+        "address": "https://10.0.0.5:8120",
+        "state": "NotOk"
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Outro",
+      "info": {
+        "address": "https://outro:8120",
+        "state": "Ok"
+      }
+    }
+  ],
+  "stacks": [
+    {
+      "name": "zeta",
+      "info": {
+        "server_id": "s1"
+      }
+    },
+    {
+      "name": "Alfa",
+      "info": {
+        "server_id": "s1"
+      }
+    },
+    {
+      "name": "solto",
+      "info": {
+        "server_id": ""
+      }
+    },
+    {
+      "name": "beta",
+      "info": {
+        "server_id": "s3"
+      }
+    }
+  ],
+  "stats": {
+    "s1": {
+      "cpu": 1.5,
+      "mem": 40
+    },
+    "s3": {
+      "cpu": 3,
+      "mem": null
+    }
+  },
+  "periphery": "https://verticelab-komodo-periphery:8120",
+  "saida": [
+    {
+      "id": "s1",
+      "name": "Casa",
+      "address": "https://verticelab-komodo-periphery:8120",
+      "state": "Ok",
+      "local": true,
+      "apps": [
+        "Alfa",
+        "zeta"
+      ],
+      "stats": {
+        "cpu": 1.5,
+        "mem": 40
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Remoto",
+      "address": "https://10.0.0.5:8120",
+      "state": "NotOk",
+      "local": false,
+      "apps": [],
+      "stats": null
+    },
+    {
+      "id": "s3",
+      "name": "Outro",
+      "address": "https://outro:8120",
+      "state": "Ok",
+      "local": false,
+      "apps": [
+        "beta"
+      ],
+      "stats": {
+        "cpu": 3,
+        "mem": null
+      }
+    }
+  ]
+}

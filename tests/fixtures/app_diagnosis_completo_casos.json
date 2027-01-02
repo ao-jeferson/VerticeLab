@@ -1,0 +1,237 @@
+{
+  "respostas": {
+    "/containers/json?all=1": [
+      {
+        "Id": "meuapp"
+      },
+      {
+        "Id": "meu-db-1"
+      }
+    ],
+    "/containers/meuapp/json": {
+      "Name": "/meuapp",
+      "State": {
+        "Status": "running",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-31T10:00:00Z",
+        "Health": {
+          "Status": "healthy"
+        }
+      },
+      "RestartCount": 0,
+      "Config": {
+        "Image": "app:1",
+        "Labels": {
+          "com.docker.compose.project": "meu",
+          "org.opencontainers.image.version": "1.2.3",
+          "traefik.http.routers.meuapp.rule": "Host(`meuapp.exemplo.com`)"
+        },
+        "ExposedPorts": {
+          "8080/tcp": {}
+        }
+      },
+      "HostConfig": {
+        "RestartPolicy": {
+          "Name": "no"
+        },
+        "Memory": 0,
+        "NanoCpus": 0
+      },
+      "NetworkSettings": {
+        "Networks": {
+          "proxy": {
+            "IPAddress": ""
+          }
+        }
+      },
+      "Mounts": []
+    },
+    "/containers/meu-db-1/json": {
+      "Name": "/meu-db-1",
+      "State": {
+        "Status": "exited",
+        "ExitCode": 1
+      },
+      "RestartCount": 0,
+      "Config": {
+        "Labels": {
+          "com.docker.compose.project": "meu",
+          "com.docker.compose.service": "db"
+        }
+      },
+      "NetworkSettings": {
+        "Networks": {}
+      }
+    },
+    "/containers/meuapp/stats?stream=false": {
+      "cpu_stats": {
+        "cpu_usage": {
+          "total_usage": 2000
+        },
+        "system_cpu_usage": 10000
+      },
+      "precpu_stats": {
+        "cpu_usage": {
+          "total_usage": 1000
+        },
+        "system_cpu_usage": 5000
+      },
+      "memory_stats": {
+        "usage": 600,
+        "stats": {
+          "inactive_file": 100
+        },
+        "limit": 2000
+      }
+    },
+    "/containers/meuapp/logs?stdout=1&stderr=1&tail=300": "\u001b[31mERROR\u001b[0m falhou ao ler\nok\nfatal: sem permissão\n"
+  },
+  "rotas": [
+    {
+      "name": "meuapp",
+      "ok": false,
+      "http_code": 502
+    }
+  ],
+  "estado": {
+    "apps": {
+      "meuapp": {
+        "services": [
+          {
+            "service": "web",
+            "image": "app",
+            "major": null,
+            "minor": {
+              "tag": "1.1",
+              "digest": "sha256:a"
+            }
+          }
+        ],
+        "ignored": [],
+        "failed": [],
+        "auto": false
+      }
+    }
+  },
+  "apps": [
+    "meuapp"
+  ],
+  "atualizacao": true,
+  "resultado": {
+    "app": "meuapp",
+    "state": "problem",
+    "causes": [
+      {
+        "id": "dependency_down",
+        "title": "Container do mesmo app parado",
+        "evidence": "No mesmo projeto Compose: db (exited). O app pode depender dele (banco, fila, cache).",
+        "action": "Iniciar os containers do app. Se o vizinho cair de novo, o log dele diz o motivo.",
+        "level": "problem",
+        "severity": "high",
+        "source": "compose",
+        "actions": [
+          {
+            "kind": "navigate",
+            "target": "logs",
+            "label": "Ver logs",
+            "risk": "safe",
+            "confirm": false
+          },
+          {
+            "kind": "api",
+            "action": "start",
+            "label": "Iniciar os containers do app",
+            "risk": "medium",
+            "confirm": true
+          }
+        ]
+      },
+      {
+        "id": "route_unreachable",
+        "title": "Endereço com domínio não responde",
+        "evidence": "A rota existe, mas o Traefik devolve 502. O Traefik não consegue falar com o app.",
+        "action": "Reiniciar o app e conferir a porta interna. Se o app só abre em HTTPS, a rota precisa falar HTTPS com ele.",
+        "level": "problem",
+        "severity": "high",
+        "source": "traefik",
+        "actions": [
+          {
+            "kind": "navigate",
+            "target": "logs",
+            "label": "Ver logs",
+            "risk": "safe",
+            "confirm": false
+          },
+          {
+            "kind": "navigate",
+            "target": "acesso",
+            "label": "Conferir o acesso",
+            "risk": "safe",
+            "confirm": false
+          },
+          {
+            "kind": "api",
+            "action": "restart",
+            "label": "Reiniciar o app",
+            "risk": "destructive",
+            "confirm": true
+          }
+        ]
+      },
+      {
+        "id": "update",
+        "title": "Versão nova disponível",
+        "evidence": "A imagem em uso tem versão mais nova no registro.",
+        "action": "Atualizar pela aba Atualização: faz backup antes e volta sozinho se o app não abrir.",
+        "level": "info",
+        "severity": "info",
+        "source": "registry",
+        "actions": [
+          {
+            "kind": "navigate",
+            "target": "atualizar",
+            "label": "Atualizar o app",
+            "risk": "safe",
+            "confirm": false
+          }
+        ]
+      }
+    ],
+    "facts": {
+      "exists": true,
+      "status": "running",
+      "health": "healthy",
+      "exit_code": 0,
+      "restart_count": 0,
+      "image": "app:1",
+      "image_version": "1.2.3",
+      "oom_killed": false,
+      "mounts": [],
+      "networks": [
+        {
+          "name": "proxy",
+          "ip": null
+        }
+      ],
+      "ports": [
+        "8080/tcp"
+      ],
+      "resources": {
+        "cpu_percent": 20.0,
+        "memory_bytes": 500,
+        "memory_limit_bytes": 2000,
+        "memory_percent": 25.0,
+        "cpu_limit": null
+      },
+      "dependencies": [
+        {
+          "name": "meu-db-1",
+          "service": "db",
+          "status": "exited"
+        }
+      ],
+      "last_error": "fatal: sem permissão"
+    }
+  }
+}

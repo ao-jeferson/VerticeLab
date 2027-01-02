@@ -1,0 +1,71 @@
+{
+  "casos": [
+    {
+      "nome": "pastas de apps, plataforma e órfãs",
+      "containers": [
+        {
+          "Names": [
+            "/web"
+          ],
+          "Labels": {
+            "com.docker.compose.project": "blog"
+          }
+        },
+        {
+          "Names": [
+            "/db-1"
+          ],
+          "Labels": {
+            "com.docker.compose.project": "banco"
+          }
+        },
+        {
+          "Names": [
+            "/kopia"
+          ],
+          "Labels": {}
+        }
+      ],
+      "pastas": [
+        "banco",
+        "blog",
+        "kopia",
+        "antiga",
+        "Maiuscula",
+        "-travessao",
+        "komodo",
+        "velha-2",
+        "web"
+      ],
+      "erro": false,
+      "saida": [
+        "antiga",
+        "velha-2"
+      ]
+    },
+    {
+      "nome": "Docker indisponível: nada é órfão",
+      "containers": [],
+      "pastas": [
+        "antiga",
+        "velha"
+      ],
+      "erro": true,
+      "saida": []
+    },
+    {
+      "nome": "sem pastas",
+      "containers": [
+        {
+          "Names": [
+            "/x"
+          ],
+          "Labels": {}
+        }
+      ],
+      "pastas": [],
+      "erro": false,
+      "saida": []
+    }
+  ]
+}

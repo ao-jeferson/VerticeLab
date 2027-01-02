@@ -1,0 +1,2127 @@
+{
+ "python": "3.12.14",
+ "casos": [
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b226974656d73223a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       10
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "0a",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "090d0a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       4
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b22612220317d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       5
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ':' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a2031202262223a20327d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       8
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20312c7d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       8
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b312c5d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       3
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b3120325d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       3
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2761273a20317d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2c7d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b2c5d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a207472757d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       6
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a206e756c",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       6
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a206e756c7d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       6
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a2066616c737d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       6
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "6e756c6f",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       0
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7472756578",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       4
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "6e756c6c2078",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       5
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a2022616263",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       6
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Unterminated string starting at"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a202261625c",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       6
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Unterminated string starting at"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c78227d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       7
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Invalid \\escape"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c753132227d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       8
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Invalid \\uXXXX escape"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c7531324734227d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       8
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Invalid \\uXXXX escape"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c7530303431",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       8
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Invalid \\uXXXX escape"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c753030343122",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       14
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c75643830305c7531324734227d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       14
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Invalid \\uXXXX escape"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c75643830305c75444330227d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       14
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Invalid \\uXXXX escape"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c75643830305c7564633030222078",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       21
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c756438303078227d2079",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       17
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20227461620968657265227d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       10
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Invalid control character at"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20226c696e68610a6e6f7661227d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       12
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Invalid control character at"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20221f227d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       7
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Invalid control character at"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20227f227d2078",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       11
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20317d2078",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       9
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b7d207b7d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       3
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20317d7d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       8
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b5d205d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       3
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b22c3a1223a2022c3a7222c202262223a207d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       16
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "22f09f9880222078",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       4
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b22656d6f6a69f09f9880223a20312c2c207d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       13
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b22c3a7c3a36f222c20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       8
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "2d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       0
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "2d78",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       0
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "3031",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "312e",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "312e6535",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "3165",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "31652b",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "31652b78",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "3145352078",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       4
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "2e35",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       0
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "2b31",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       0
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "30783130",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Extra data"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b312e35655d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       4
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a202d7d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       6
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b2d302e30652d302c20312e322e335d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       13
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b316535655d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       4
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "2d496e66696e6974",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       0
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b2d496e66696e69747920785d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       11
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b496e66696e69745d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b4e614e20785d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       5
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b4e615d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a204e614e7d",
+   "status": 500,
+   "resposta": "Internal Server Error"
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20496e66696e6974797d",
+   "status": 500,
+   "resposta": "Internal Server Error"
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "2d496e66696e697479",
+   "status": 500,
+   "resposta": "Internal Server Error"
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a20225c7564383030227d",
+   "status": 500,
+   "resposta": "Internal Server Error"
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a2031653430307d",
+   "status": 500,
+   "resposta": "Internal Server Error"
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b227370616e223a20227822",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       12
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting ',' delimiter"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       100
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b78",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       190
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       300
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a205b312c207b2262223a205b747275652c2066616c73652c206e756c6c2c2022785c6e5c225c2f5c625c665c725c745c5c225d7d5d2c202263223a207d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       65
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a2022ff227d",
+   "status": 400,
+   "resposta": {
+    "detail": "There was an error parsing the body"
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "c3",
+   "status": 400,
+   "resposta": {
+    "detail": "There was an error parsing the body"
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a2022c328227d",
+   "status": 400,
+   "resposta": {
+    "detail": "There was an error parsing the body"
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a2022eda080227d",
+   "status": 500,
+   "resposta": "Internal Server Error"
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2261223a2022eda080ff227d",
+   "status": 400,
+   "resposta": {
+    "detail": "There was an error parsing the body"
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "007b",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b00",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b000000",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "efbbbf7b7d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "missing",
+      "loc": [
+       "body",
+       "span"
+      ],
+      "msg": "Field required",
+      "input": {}
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "efbbbf7b",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "fffe7b00",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "00",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       0
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b007d",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       1
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting property name enclosed in double quotes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "missing",
+      "loc": [
+       "body"
+      ],
+      "msg": "Field required",
+      "input": null
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b227370616e223a203180",
+   "status": 400,
+   "resposta": {
+    "detail": "There was an error parsing the body"
+   }
+  },
+  {
+   "caminho": "/todos",
+   "metodo": "POST",
+   "tipo": "application/json",
+   "corpo_hex": "",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "missing",
+      "loc": [
+       "body"
+      ],
+      "msg": "Field required",
+      "input": null
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/todos",
+   "metodo": "POST",
+   "tipo": "application/json",
+   "corpo_hex": "7b2278223a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       6
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/layout",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "missing",
+      "loc": [
+       "body"
+      ],
+      "msg": "Field required",
+      "input": null
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/layout",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b2278223a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       6
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json",
+   "corpo_hex": "7b227370616e223a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       9
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/json; charset=utf-8",
+   "corpo_hex": "7b227370616e223a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       9
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "Application/JSON",
+   "corpo_hex": "7b227370616e223a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       9
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/vnd.api+json",
+   "corpo_hex": "7b227370616e223a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "json_invalid",
+      "loc": [
+       "body",
+       9
+      ],
+      "msg": "JSON decode error",
+      "input": {},
+      "ctx": {
+       "error": "Expecting value"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "text/json",
+   "corpo_hex": "7b227370616e223a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from",
+      "input": "{\"span\": "
+     }
+    ]
+   }
+  },
+  {
+   "caminho": "/span",
+   "metodo": "PUT",
+   "tipo": "application/x-json",
+   "corpo_hex": "7b227370616e223a20",
+   "status": 422,
+   "resposta": {
+    "detail": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from",
+      "input": "{\"span\": "
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+[
+  {
+    "caminho": "/srv/backups",
+    "esperado": [
+      "d:/srv/backups"
+    ]
+  },
+  {
+    "caminho": "/srv/backups/kopia",
+    "esperado": [
+      "d:/srv/backups"
+    ]
+  },
+  {
+    "caminho": "/srv/dados/app",
+    "esperado": [
+      "d:/srv/dados"
+    ]
+  },
+  {
+    "caminho": "/mnt/uniao/x",
+    "esperado": [
+      "d:/srv/backups",
+      "d:/srv/dados"
+    ]
+  },
+  {
+    "caminho": "/etc/nginx",
+    "esperado": [
+      "d:/"
+    ]
+  },
+  {
+    "caminho": "/",
+    "esperado": [
+      "d:/"
+    ]
+  }
+]

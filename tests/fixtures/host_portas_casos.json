@@ -1,0 +1,171 @@
+{
+  "proc_net": {
+    "tcp": [
+      "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
+      "   0: 00000000:0016 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1001 1 0000000000000000 100 0 0 10 0",
+      "   1: 0100007F:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 2002 1 0000000000000000 100 0 0 10 0",
+      "   2: 00000000:01BB 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 3003 1 0000000000000000 100 0 0 10 0",
+      "   3: 0100007F:1F90 0100007F:9999 01 00000000:00000000 00:00000000 00000000     0        0 4004 1 0000000000000000 100 0 0 10 0"
+    ],
+    "tcp6": [
+      "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
+      "   0: 00000000000000000000000001000000:0050 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6006 1 0000000000000000 100 0 0 10 0"
+    ],
+    "udp": [
+      "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
+      "   0: 00000000:1435 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 5005 2 0000000000000000 0"
+    ],
+    "udp6": []
+  },
+  "publicadas": [
+    {
+      "porta": 80,
+      "protocolo": "tcp",
+      "container": "proxy",
+      "porta_interna": 8080
+    }
+  ],
+  "processos": {
+    "1001": {
+      "processo": "sshd",
+      "pid": 812,
+      "container_id": ""
+    },
+    "3003": {
+      "processo": "nginx",
+      "pid": 2210,
+      "container_id": "abc"
+    },
+    "5005": {
+      "processo": "avahi-daemon",
+      "pid": 640,
+      "container_id": ""
+    }
+  },
+  "containers_por_id": {
+    "abc": "proxy"
+  },
+  "sockets": [
+    {
+      "porta": 22,
+      "protocolo": "tcp",
+      "endereco": "0.0.0.0",
+      "inode": "1001"
+    },
+    {
+      "porta": 80,
+      "protocolo": "tcp",
+      "endereco": "::1",
+      "inode": "6006"
+    },
+    {
+      "porta": 443,
+      "protocolo": "tcp",
+      "endereco": "0.0.0.0",
+      "inode": "3003"
+    },
+    {
+      "porta": 5173,
+      "protocolo": "udp",
+      "endereco": "0.0.0.0",
+      "inode": "5005"
+    },
+    {
+      "porta": 8080,
+      "protocolo": "tcp",
+      "endereco": "127.0.0.1",
+      "inode": "2002"
+    }
+  ],
+  "escuta": [
+    {
+      "porta": 22,
+      "protocolo": "tcp",
+      "endereco": "0.0.0.0",
+      "exposicao": "todas",
+      "dono_tipo": "processo",
+      "container": "",
+      "porta_interna": null,
+      "processo": "sshd",
+      "pid": 812,
+      "servico_conhecido": "SSH",
+      "fonte": "proc"
+    },
+    {
+      "porta": 80,
+      "protocolo": "tcp",
+      "endereco": "::1",
+      "exposicao": "local",
+      "dono_tipo": "container",
+      "container": "proxy",
+      "porta_interna": 8080,
+      "processo": "",
+      "pid": null,
+      "servico_conhecido": "HTTP",
+      "fonte": "docker"
+    },
+    {
+      "porta": 443,
+      "protocolo": "tcp",
+      "endereco": "0.0.0.0",
+      "exposicao": "todas",
+      "dono_tipo": "processo",
+      "container": "proxy",
+      "porta_interna": null,
+      "processo": "nginx",
+      "pid": 2210,
+      "servico_conhecido": "HTTPS",
+      "fonte": "proc"
+    },
+    {
+      "porta": 5173,
+      "protocolo": "udp",
+      "endereco": "0.0.0.0",
+      "exposicao": "todas",
+      "dono_tipo": "processo",
+      "container": "",
+      "porta_interna": null,
+      "processo": "avahi-daemon",
+      "pid": 640,
+      "servico_conhecido": "",
+      "fonte": "proc"
+    },
+    {
+      "porta": 8080,
+      "protocolo": "tcp",
+      "endereco": "127.0.0.1",
+      "exposicao": "local",
+      "dono_tipo": "",
+      "container": "",
+      "porta_interna": null,
+      "processo": "",
+      "pid": null,
+      "servico_conhecido": "HTTP (alternativo)",
+      "fonte": ""
+    }
+  ],
+  "portas": [
+    22,
+    80,
+    443,
+    8080
+  ],
+  "donos": [
+    {
+      "porta": 22,
+      "dono": ""
+    },
+    {
+      "porta": 80,
+      "dono": "proxy"
+    },
+    {
+      "porta": 443,
+      "dono": ""
+    },
+    {
+      "porta": 8080,
+      "dono": ""
+    }
+  ]
+}

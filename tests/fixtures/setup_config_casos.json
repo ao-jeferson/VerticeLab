@@ -1,0 +1,14 @@
+{
+  "gravado": {
+    "domain": "exemplo.com",
+    "exposure": "direct",
+    "acme_email": "ci@exemplo.com",
+    "cloudflare_tunnel_token": ""
+  },
+  "lido": {
+    "domain": "exemplo.com",
+    "exposure": "direct",
+    "acme_email": "ci@exemplo.com",
+    "cloudflare_tunnel_token": ""
+  }
+}

@@ -1,0 +1,656 @@
+{
+  "casos": [
+    {
+      "titulo": "container ausente, com rota",
+      "entrada": {
+        "nome": "meuapp",
+        "ausente": true,
+        "rotas": [
+          {
+            "name": "meuapp",
+            "ok": true,
+            "http_code": 200
+          }
+        ],
+        "atualizacao": false
+      },
+      "resultado": {
+        "name": "meuapp",
+        "exists": false,
+        "update_available": false,
+        "expects_route": false,
+        "route": {
+          "found": true,
+          "ok": true,
+          "code": 200
+        },
+        "status": "",
+        "health": null,
+        "exit_code": null,
+        "restart_count": 0,
+        "finished": false,
+        "port_open": null,
+        "image": null,
+        "image_version": null,
+        "oom_killed": false,
+        "mounts": [],
+        "networks": null,
+        "ports": [],
+        "resources": null,
+        "dependencies": [],
+        "log_problems": [],
+        "last_error": ""
+      }
+    },
+    {
+      "titulo": "rodando com leitura completa",
+      "entrada": {
+        "nome": "meuapp",
+        "ausente": false,
+        "inspect": {
+          "State": {
+            "Status": "running",
+            "ExitCode": 0,
+            "OOMKilled": false,
+            "Health": {
+              "Status": "healthy"
+            }
+          },
+          "RestartCount": 0,
+          "Config": {
+            "Image": "app:1",
+            "Labels": {
+              "com.docker.compose.project": "meu",
+              "org.opencontainers.image.version": "1.2.3",
+              "traefik.http.routers.meuapp.rule": "Host(`meuapp.exemplo.com`)"
+            },
+            "ExposedPorts": {
+              "8080/tcp": {}
+            }
+          },
+          "HostConfig": {
+            "RestartPolicy": {
+              "Name": "no"
+            },
+            "Memory": 0,
+            "NanoCpus": 0
+          },
+          "NetworkSettings": {
+            "Networks": {
+              "proxy": {
+                "IPAddress": ""
+              },
+              "interna": {
+                "IPAddress": ""
+              }
+            }
+          },
+          "Mounts": [
+            {
+              "Type": "volume",
+              "Name": "dados",
+              "Destination": "/data",
+              "RW": true
+            },
+            {
+              "Type": "bind",
+              "Source": "/srv/stacks/meu/x",
+              "Destination": "/x",
+              "RW": false
+            }
+          ]
+        },
+        "stats": {
+          "cpu_stats": {
+            "cpu_usage": {
+              "total_usage": 2000
+            },
+            "system_cpu_usage": 10000
+          },
+          "precpu_stats": {
+            "cpu_usage": {
+              "total_usage": 1000
+            },
+            "system_cpu_usage": 5000
+          },
+          "memory_stats": {
+            "usage": 600,
+            "stats": {
+              "inactive_file": 100
+            },
+            "limit": 2000
+          }
+        },
+        "stats_falha": false,
+        "logs": "\u001b[31mERROR\u001b[0m falhou ao ler\nok\nfatal: sem permissão\n",
+        "projeto": [
+          {
+            "name": "meuapp",
+            "labels": {
+              "com.docker.compose.project": "meu",
+              "org.opencontainers.image.version": "1.2.3",
+              "traefik.http.routers.meuapp.rule": "Host(`meuapp.exemplo.com`)"
+            },
+            "status": "running"
+          },
+          {
+            "name": "meu-db-1",
+            "labels": {
+              "com.docker.compose.project": "meu",
+              "com.docker.compose.service": "db"
+            },
+            "status": "exited"
+          },
+          {
+            "name": "meu-cache-1",
+            "labels": {
+              "com.docker.compose.project": "meu",
+              "com.docker.compose.service": "cache"
+            },
+            "status": "running"
+          }
+        ],
+        "rotas": [
+          {
+            "name": "meuapp",
+            "ok": false,
+            "http_code": 502
+          }
+        ],
+        "atualizacao": true
+      },
+      "resultado": {
+        "name": "meuapp",
+        "exists": true,
+        "update_available": true,
+        "expects_route": true,
+        "route": {
+          "found": true,
+          "ok": false,
+          "code": 502
+        },
+        "status": "running",
+        "health": "healthy",
+        "exit_code": 0,
+        "restart_count": 0,
+        "finished": false,
+        "port_open": null,
+        "image": "app:1",
+        "image_version": "1.2.3",
+        "oom_killed": false,
+        "mounts": [
+          {
+            "type": "volume",
+            "source": "dados",
+            "destination": "/data",
+            "rw": true
+          },
+          {
+            "type": "bind",
+            "source": "/srv/stacks/meu/x",
+            "destination": "/x",
+            "rw": false
+          }
+        ],
+        "networks": [
+          {
+            "name": "interna",
+            "ip": null
+          },
+          {
+            "name": "proxy",
+            "ip": null
+          }
+        ],
+        "ports": [
+          "8080/tcp"
+        ],
+        "resources": {
+          "cpu_percent": 20.0,
+          "memory_bytes": 500,
+          "memory_limit_bytes": 2000,
+          "memory_percent": 25.0,
+          "cpu_limit": null
+        },
+        "dependencies": [
+          {
+            "name": "meu-cache-1",
+            "service": "cache",
+            "status": "running"
+          },
+          {
+            "name": "meu-db-1",
+            "service": "db",
+            "status": "exited"
+          }
+        ],
+        "log_problems": [],
+        "last_error": "fatal: sem permissão"
+      }
+    },
+    {
+      "titulo": "parado com código 0 (tarefa)",
+      "entrada": {
+        "nome": "meuapp",
+        "ausente": false,
+        "inspect": {
+          "State": {
+            "Status": "exited",
+            "ExitCode": 0,
+            "OOMKilled": false
+          },
+          "RestartCount": 0,
+          "Config": {
+            "Image": "app:1",
+            "Labels": {
+              "com.docker.compose.project": "meu",
+              "org.opencontainers.image.version": "1.2.3",
+              "traefik.http.routers.meuapp.rule": "Host(`meuapp.exemplo.com`)"
+            },
+            "ExposedPorts": {
+              "8080/tcp": {}
+            }
+          },
+          "HostConfig": {
+            "RestartPolicy": {
+              "Name": "no"
+            },
+            "Memory": 0,
+            "NanoCpus": 0
+          },
+          "NetworkSettings": {
+            "Networks": {
+              "proxy": {
+                "IPAddress": ""
+              }
+            }
+          },
+          "Mounts": []
+        },
+        "stats": null,
+        "stats_falha": false,
+        "logs": "pronto\n",
+        "projeto": [],
+        "rotas": [],
+        "atualizacao": false
+      },
+      "resultado": {
+        "name": "meuapp",
+        "exists": true,
+        "update_available": false,
+        "expects_route": true,
+        "route": null,
+        "status": "exited",
+        "health": null,
+        "exit_code": 0,
+        "restart_count": 0,
+        "finished": true,
+        "port_open": null,
+        "image": "app:1",
+        "image_version": "1.2.3",
+        "oom_killed": false,
+        "mounts": [],
+        "networks": [
+          {
+            "name": "proxy",
+            "ip": null
+          }
+        ],
+        "ports": [
+          "8080/tcp"
+        ],
+        "resources": null,
+        "dependencies": [],
+        "log_problems": [],
+        "last_error": ""
+      }
+    },
+    {
+      "titulo": "parado com código 2 e política always",
+      "entrada": {
+        "nome": "meuapp",
+        "ausente": false,
+        "inspect": {
+          "State": {
+            "Status": "exited",
+            "ExitCode": 2,
+            "OOMKilled": false
+          },
+          "RestartCount": 5,
+          "Config": {
+            "Image": "app:1",
+            "Labels": {
+              "com.docker.compose.project": "meu",
+              "org.opencontainers.image.version": "1.2.3",
+              "traefik.http.routers.meuapp.rule": "Host(`meuapp.exemplo.com`)"
+            },
+            "ExposedPorts": {
+              "8080/tcp": {}
+            }
+          },
+          "HostConfig": {
+            "RestartPolicy": {
+              "Name": "always"
+            },
+            "Memory": 0,
+            "NanoCpus": 0
+          },
+          "NetworkSettings": {
+            "Networks": {
+              "proxy": {
+                "IPAddress": ""
+              }
+            }
+          },
+          "Mounts": []
+        },
+        "stats": null,
+        "stats_falha": false,
+        "logs": "panic: boom\n",
+        "projeto": [],
+        "rotas": [],
+        "atualizacao": false
+      },
+      "resultado": {
+        "name": "meuapp",
+        "exists": true,
+        "update_available": false,
+        "expects_route": true,
+        "route": null,
+        "status": "exited",
+        "health": null,
+        "exit_code": 2,
+        "restart_count": 5,
+        "finished": false,
+        "port_open": null,
+        "image": "app:1",
+        "image_version": "1.2.3",
+        "oom_killed": false,
+        "mounts": [],
+        "networks": [
+          {
+            "name": "proxy",
+            "ip": null
+          }
+        ],
+        "ports": [
+          "8080/tcp"
+        ],
+        "resources": null,
+        "dependencies": [],
+        "log_problems": [],
+        "last_error": "panic: boom"
+      }
+    },
+    {
+      "titulo": "sem rede e sem domínio no rótulo",
+      "entrada": {
+        "nome": "meuapp",
+        "ausente": false,
+        "inspect": {
+          "State": {
+            "Status": "running",
+            "ExitCode": 0,
+            "OOMKilled": false
+          },
+          "RestartCount": 0,
+          "Config": {
+            "Image": "app:1",
+            "Labels": {
+              "traefik.http.routers.k.rule": "Host(`komodo.`)"
+            },
+            "ExposedPorts": {
+              "8080/tcp": {}
+            }
+          },
+          "HostConfig": {
+            "RestartPolicy": {
+              "Name": "no"
+            },
+            "Memory": 0,
+            "NanoCpus": 0
+          },
+          "NetworkSettings": {
+            "Networks": {}
+          },
+          "Mounts": []
+        },
+        "stats": {
+          "cpu_stats": {
+            "cpu_usage": {
+              "total_usage": 2000
+            },
+            "system_cpu_usage": 10000
+          },
+          "precpu_stats": {
+            "cpu_usage": {
+              "total_usage": 1000
+            },
+            "system_cpu_usage": 5000
+          },
+          "memory_stats": {
+            "usage": 600,
+            "stats": {
+              "inactive_file": 100
+            },
+            "limit": 2000
+          }
+        },
+        "stats_falha": false,
+        "logs": "",
+        "projeto": [],
+        "rotas": [],
+        "atualizacao": false
+      },
+      "resultado": {
+        "name": "meuapp",
+        "exists": true,
+        "update_available": false,
+        "expects_route": false,
+        "route": null,
+        "status": "running",
+        "health": null,
+        "exit_code": 0,
+        "restart_count": 0,
+        "finished": false,
+        "port_open": null,
+        "image": "app:1",
+        "image_version": null,
+        "oom_killed": false,
+        "mounts": [],
+        "networks": [],
+        "ports": [
+          "8080/tcp"
+        ],
+        "resources": {
+          "cpu_percent": 20.0,
+          "memory_bytes": 500,
+          "memory_limit_bytes": 2000,
+          "memory_percent": 25.0,
+          "cpu_limit": null
+        },
+        "dependencies": [],
+        "log_problems": [],
+        "last_error": ""
+      }
+    },
+    {
+      "titulo": "stats sem leitura",
+      "entrada": {
+        "nome": "meuapp",
+        "ausente": false,
+        "inspect": {
+          "State": {
+            "Status": "running",
+            "ExitCode": 0,
+            "OOMKilled": false
+          },
+          "RestartCount": 0,
+          "Config": {
+            "Image": "app:1",
+            "Labels": {
+              "com.docker.compose.project": "meu",
+              "org.opencontainers.image.version": "1.2.3",
+              "traefik.http.routers.meuapp.rule": "Host(`meuapp.exemplo.com`)"
+            },
+            "ExposedPorts": {
+              "8080/tcp": {}
+            }
+          },
+          "HostConfig": {
+            "RestartPolicy": {
+              "Name": "no"
+            },
+            "Memory": 0,
+            "NanoCpus": 0
+          },
+          "NetworkSettings": {
+            "Networks": {
+              "proxy": {
+                "IPAddress": ""
+              }
+            }
+          },
+          "Mounts": []
+        },
+        "stats": null,
+        "stats_falha": true,
+        "logs": "",
+        "projeto": [],
+        "rotas": [],
+        "atualizacao": false
+      },
+      "resultado": {
+        "name": "meuapp",
+        "exists": true,
+        "update_available": false,
+        "expects_route": true,
+        "route": null,
+        "status": "running",
+        "health": null,
+        "exit_code": 0,
+        "restart_count": 0,
+        "finished": false,
+        "port_open": null,
+        "image": "app:1",
+        "image_version": "1.2.3",
+        "oom_killed": false,
+        "mounts": [],
+        "networks": [
+          {
+            "name": "proxy",
+            "ip": null
+          }
+        ],
+        "ports": [
+          "8080/tcp"
+        ],
+        "resources": null,
+        "dependencies": [],
+        "log_problems": [],
+        "last_error": ""
+      }
+    },
+    {
+      "titulo": "porta ExposedPorts só udp e sem tcp",
+      "entrada": {
+        "nome": "meuapp",
+        "ausente": false,
+        "inspect": {
+          "State": {
+            "Status": "running",
+            "ExitCode": 0,
+            "OOMKilled": false
+          },
+          "RestartCount": 0,
+          "Config": {
+            "Image": "app:1",
+            "Labels": {},
+            "ExposedPorts": {
+              "53/udp": {},
+              "8080/tcp": {}
+            }
+          },
+          "HostConfig": {
+            "RestartPolicy": {
+              "Name": "no"
+            },
+            "Memory": 0,
+            "NanoCpus": 0
+          },
+          "NetworkSettings": {
+            "Networks": {
+              "proxy": {
+                "IPAddress": ""
+              }
+            }
+          },
+          "Mounts": []
+        },
+        "stats": {
+          "cpu_stats": {
+            "cpu_usage": {
+              "total_usage": 2000
+            },
+            "system_cpu_usage": 10000
+          },
+          "precpu_stats": {
+            "cpu_usage": {
+              "total_usage": 1000
+            },
+            "system_cpu_usage": 5000
+          },
+          "memory_stats": {
+            "usage": 600,
+            "stats": {
+              "inactive_file": 100
+            },
+            "limit": 2000
+          }
+        },
+        "stats_falha": false,
+        "logs": "ok\n",
+        "projeto": [],
+        "rotas": [],
+        "atualizacao": false
+      },
+      "resultado": {
+        "name": "meuapp",
+        "exists": true,
+        "update_available": false,
+        "expects_route": false,
+        "route": null,
+        "status": "running",
+        "health": null,
+        "exit_code": 0,
+        "restart_count": 0,
+        "finished": false,
+        "port_open": null,
+        "image": "app:1",
+        "image_version": null,
+        "oom_killed": false,
+        "mounts": [],
+        "networks": [
+          {
+            "name": "proxy",
+            "ip": null
+          }
+        ],
+        "ports": [
+          "53/udp",
+          "8080/tcp"
+        ],
+        "resources": {
+          "cpu_percent": 20.0,
+          "memory_bytes": 500,
+          "memory_limit_bytes": 2000,
+          "memory_percent": 25.0,
+          "cpu_limit": null
+        },
+        "dependencies": [],
+        "log_problems": [],
+        "last_error": ""
+      }
+    }
+  ]
+}

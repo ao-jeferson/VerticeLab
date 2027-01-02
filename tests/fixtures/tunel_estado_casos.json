@@ -1,0 +1,46 @@
+{
+  "casos": [
+    {
+      "nome": "cloudflared não instalado",
+      "container": null,
+      "conexoes": 0,
+      "resultado": "off"
+    },
+    {
+      "nome": "rodando com conexões",
+      "container": [
+        "running",
+        "Registered tunnel connection"
+      ],
+      "conexoes": 4,
+      "resultado": "connected"
+    },
+    {
+      "nome": "rodando sem conexão e token recusado",
+      "container": [
+        "running",
+        "Unauthorized: token is not valid"
+      ],
+      "conexoes": 0,
+      "resultado": "rejected"
+    },
+    {
+      "nome": "parado com falha de rede",
+      "container": [
+        "exited",
+        "Could not lookup srv record"
+      ],
+      "conexoes": 0,
+      "resultado": "network"
+    },
+    {
+      "nome": "rodando, ainda conectando",
+      "container": [
+        "running",
+        "starting tunnel"
+      ],
+      "conexoes": 0,
+      "resultado": "connecting"
+    }
+  ]
+}

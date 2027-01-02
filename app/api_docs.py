@@ -196,6 +196,29 @@ ROTAS_SO_RUST = {
             "responses": {"200": {"description": "Update result / Resultado da atualização"}},
         }
     },
+    "/api/notifications/push/key": {
+        "get": {
+            "summary": "Web Push VAPID public key / Chave pública VAPID de Web Push",
+            "description": "Generates a VAPID key pair on first request and returns the public key. The private key is stored in notifications.json (mode 600) and never returned. Admin only. / Gera um par de chaves VAPID na primeira solicitação e devolve a chave pública. A chave privada fica guardada em notifications.json (modo 600) e nunca é devolvida. Só administrador.",
+            "responses": {"200": {"description": "Public VAPID key / Chave pública VAPID"}},
+        }
+    },
+    "/api/notifications/push/subscribe": {
+        "post": {
+            "summary": "Register Web Push subscription / Registrar inscrição de Web Push",
+            "description": "Adds or replaces a browser push subscription identified by endpoint. The subscription object (with endpoint, keys.p256dh, keys.auth from Push API) replaces any existing subscription with the same endpoint. Admin only. / Adiciona ou substitui uma inscrição de push do navegador identificada pela endpoint. O objeto de inscrição (com endpoint, keys.p256dh, keys.auth da Push API) substitui qualquer inscrição existente com a mesma endpoint. Só administrador.",
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["endpoint", "keys"], "properties": {"endpoint": {"type": "string"}, "keys": {"type": "object", "required": ["p256dh", "auth"], "properties": {"p256dh": {"type": "string"}, "auth": {"type": "string"}}}, "expirationTime": {"type": ["null", "integer"]}}}}}},
+            "responses": {"200": {"description": "Subscription registered / Inscrição registrada"}},
+        }
+    },
+    "/api/notifications/test/{channel}": {
+        "post": {
+            "summary": "Test notification channel / Testar canal de notificações",
+            "description": "Sends a test message to the specified notification channel (ntfy, mqtt, push, telegram). Dead push subscriptions (404/410 responses) are removed from the list. Admin only. / Envia uma mensagem de teste para o canal de notificações especificado (ntfy, mqtt, push, telegram). Inscrições de push mortas (respostas 404/410) são removidas da lista. Só administrador.",
+            "parameters": [{"name": "channel", "in": "path", "required": True, "schema": {"type": "string", "enum": ["ntfy", "mqtt", "push", "telegram"]}}],
+            "responses": {"200": {"description": "Test sent / Teste enviado"}},
+        }
+    },
 }
 
 

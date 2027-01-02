@@ -1,0 +1,72 @@
+{
+  "casos": [
+    {
+      "nome": "tudo certo",
+      "env": {
+        "caminho": "/x/.env",
+        "existe": true,
+        "modo": "600",
+        "ok": true,
+        "aviso": ""
+      },
+      "gravaveis": [],
+      "resultado": {
+        "env": {
+          "caminho": "/x/.env",
+          "existe": true,
+          "modo": "600",
+          "ok": true,
+          "aviso": ""
+        },
+        "gravaveis_por_todos": [],
+        "ok": true
+      }
+    },
+    {
+      "nome": "env legível e pasta gravável por todos",
+      "env": {
+        "caminho": "/x/.env",
+        "existe": true,
+        "modo": "644",
+        "ok": false,
+        "aviso": "segredos legíveis por outros usuários: deveria ser 600"
+      },
+      "gravaveis": [
+        "/srv/stacks/blog"
+      ],
+      "resultado": {
+        "env": {
+          "caminho": "/x/.env",
+          "existe": true,
+          "modo": "644",
+          "ok": false,
+          "aviso": "segredos legíveis por outros usuários: deveria ser 600"
+        },
+        "gravaveis_por_todos": [
+          "/srv/stacks/blog"
+        ],
+        "ok": false
+      }
+    },
+    {
+      "nome": "env ausente",
+      "env": {
+        "caminho": "/x/.env",
+        "existe": false,
+        "ok": false,
+        "aviso": "arquivo não encontrado"
+      },
+      "gravaveis": [],
+      "resultado": {
+        "env": {
+          "caminho": "/x/.env",
+          "existe": false,
+          "ok": false,
+          "aviso": "arquivo não encontrado"
+        },
+        "gravaveis_por_todos": [],
+        "ok": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+[
+  {
+    "titulo": "clone ausente",
+    "existe": false,
+    "saida": "abc1234|2026-12-30T10:00:00-03:00|nunca lido",
+    "resposta": {
+      "history": []
+    }
+  },
+  {
+    "titulo": "git falhou",
+    "existe": true,
+    "saida": null,
+    "resposta": {
+      "history": []
+    }
+  },
+  {
+    "titulo": "saída vazia",
+    "existe": true,
+    "saida": "",
+    "resposta": {
+      "history": []
+    }
+  },
+  {
+    "titulo": "dois commits",
+    "existe": true,
+    "saida": "abc1234|2026-12-30T10:00:00-03:00|segunda versão de teste\ndef5678|2026-12-29T09:00:00-03:00|apps de teste\n",
+    "resposta": {
+      "history": [
+        {
+          "hash": "abc1234",
+          "date": "2026-12-30T10:00:00-03:00",
+          "message": "segunda versão de teste"
+        },
+        {
+          "hash": "def5678",
+          "date": "2026-12-29T09:00:00-03:00",
+          "message": "apps de teste"
+        }
+      ]
+    }
+  },
+  {
+    "titulo": "barra na mensagem fica na mensagem",
+    "existe": true,
+    "saida": "abc1234|2026-12-30T10:00:00+00:00|a|b|c",
+    "resposta": {
+      "history": [
+        {
+          "hash": "abc1234",
+          "date": "2026-12-30T10:00:00Z",
+          "message": "a|b|c"
+        }
+      ]
+    }
+  },
+  {
+    "titulo": "linha sem três partes é ignorada",
+    "existe": true,
+    "saida": "abc1234|2026-12-30T10:00:00+00:00\nsó texto\ndef5678|2026-12-29T09:00:00+00:00|ok",
+    "resposta": {
+      "history": [
+        {
+          "hash": "def5678",
+          "date": "2026-12-29T09:00:00Z",
+          "message": "ok"
+        }
+      ]
+    }
+  },
+  {
+    "titulo": "mensagem vazia",
+    "existe": true,
+    "saida": "abc1234|2026-12-30T10:00:00+00:00|",
+    "resposta": {
+      "history": [
+        {
+          "hash": "abc1234",
+          "date": "2026-12-30T10:00:00Z",
+          "message": ""
+        }
+      ]
+    }
+  },
+  {
+    "titulo": "espaços nas pontas da saída",
+    "existe": true,
+    "saida": "  \n abc1234|2026-12-30T10:00:00+00:00|fim com espaço  \n\n",
+    "resposta": {
+      "history": [
+        {
+          "hash": "abc1234",
+          "date": "2026-12-30T10:00:00Z",
+          "message": "fim com espaço"
+        }
+      ]
+    }
+  },
+  {
+    "titulo": "fim de linha CRLF",
+    "existe": true,
+    "saida": "abc1234|2026-12-30T10:00:00+00:00|um\r\ndef5678|2026-12-29T09:00:00+00:00|dois",
+    "resposta": {
+      "history": [
+        {
+          "hash": "abc1234",
+          "date": "2026-12-30T10:00:00Z",
+          "message": "um"
+        },
+        {
+          "hash": "def5678",
+          "date": "2026-12-29T09:00:00Z",
+          "message": "dois"
+        }
+      ]
+    }
+  },
+  {
+    "titulo": "separadores de linha do Python",
+    "existe": true,
+    "saida": "a1|d1|um a2|d2|dois\fa3|d3|três\u001ca4|d4|quatroa5|d5|cinco",
+    "resposta": {
+      "history": [
+        {
+          "hash": "a1",
+          "date": "d1",
+          "message": "um"
+        },
+        {
+          "hash": "a2",
+          "date": "d2",
+          "message": "dois"
+        },
+        {
+          "hash": "a3",
+          "date": "d3",
+          "message": "três"
+        },
+        {
+          "hash": "a4",
+          "date": "d4",
+          "message": "quatro"
+        },
+        {
+          "hash": "a5",
+          "date": "d5",
+          "message": "cinco"
+        }
+      ]
+    }
+  },
+  {
+    "titulo": "espaço no meio da linha fica",
+    "existe": true,
+    "saida": "a1|d1|  meio  \n\ta2|d2|tab",
+    "resposta": {
+      "history": [
+        {
+          "hash": "a1",
+          "date": "d1",
+          "message": "  meio  "
+        },
+        {
+          "hash": "\ta2",
+          "date": "d2",
+          "message": "tab"
+        }
+      ]
+    }
+  },
+  {
+    "titulo": "acentos e emoji",
+    "existe": true,
+    "saida": "a1|d1|Atualização do painel ✅",
+    "resposta": {
+      "history": [
+        {
+          "hash": "a1",
+          "date": "d1",
+          "message": "Atualização do painel ✅"
+        }
+      ]
+    }
+  },
+  {
+    "titulo": "separador ASCII nas pontas",
+    "existe": true,
+    "saida": "\u001ca1|d1|x\u001f",
+    "resposta": {
+      "history": [
+        {
+          "hash": "a1",
+          "date": "d1",
+          "message": "x"
+        }
+      ]
+    }
+  }
+]

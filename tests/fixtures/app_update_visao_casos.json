@@ -1,0 +1,375 @@
+{
+  "casos": [
+    {
+      "titulo": "app sem estado salvo",
+      "estado": {
+        "apps": {}
+      },
+      "apps": [
+        "app-novo"
+      ],
+      "resultado": {
+        "apps": [
+          {
+            "app": "app-novo",
+            "available": false,
+            "auto": false
+          }
+        ]
+      },
+      "visao_completa": {
+        "app-novo": {
+          "available": false,
+          "ignored": false,
+          "failed_before": false,
+          "auto": false,
+          "checked_at": null,
+          "last": null
+        }
+      }
+    },
+    {
+      "titulo": "versão menor nova",
+      "estado": {
+        "apps": {
+          "app1": {
+            "services": [
+              {
+                "service": "web",
+                "image": "nginx",
+                "major": null,
+                "minor": {
+                  "tag": "1.1",
+                  "digest": "sha256:a"
+                }
+              }
+            ],
+            "ignored": [],
+            "failed": [],
+            "auto": false,
+            "checked_at": 1700000000.0,
+            "last": null
+          }
+        }
+      },
+      "apps": [
+        "app1"
+      ],
+      "resultado": {
+        "apps": [
+          {
+            "app": "app1",
+            "available": true,
+            "auto": false
+          }
+        ]
+      },
+      "visao_completa": {
+        "app1": {
+          "available": true,
+          "ignored": false,
+          "failed_before": false,
+          "auto": false,
+          "checked_at": 1700000000.0,
+          "last": null
+        }
+      }
+    },
+    {
+      "titulo": "versão menor ignorada",
+      "estado": {
+        "apps": {
+          "app1": {
+            "services": [
+              {
+                "service": "web",
+                "image": "nginx",
+                "major": null,
+                "minor": {
+                  "tag": "1.1",
+                  "digest": "sha256:a"
+                }
+              }
+            ],
+            "ignored": [
+              "nginx:1.1@sha256:a"
+            ],
+            "failed": [],
+            "auto": true,
+            "checked_at": 1700000000.0,
+            "last": {
+              "state": "ok"
+            }
+          }
+        }
+      },
+      "apps": [
+        "app1"
+      ],
+      "resultado": {
+        "apps": [
+          {
+            "app": "app1",
+            "available": false,
+            "auto": true
+          }
+        ]
+      },
+      "visao_completa": {
+        "app1": {
+          "available": false,
+          "ignored": true,
+          "failed_before": false,
+          "auto": true,
+          "checked_at": 1700000000.0,
+          "last": {
+            "state": "ok"
+          }
+        }
+      }
+    },
+    {
+      "titulo": "só versão principal nova",
+      "estado": {
+        "apps": {
+          "app1": {
+            "services": [
+              {
+                "service": "web",
+                "image": "nginx",
+                "major": {
+                  "tag": "2.0",
+                  "digest": "sha256:b"
+                },
+                "minor": null
+              }
+            ],
+            "ignored": [],
+            "failed": [],
+            "auto": false
+          }
+        }
+      },
+      "apps": [
+        "app1"
+      ],
+      "resultado": {
+        "apps": [
+          {
+            "app": "app1",
+            "available": true,
+            "auto": false
+          }
+        ]
+      },
+      "visao_completa": {
+        "app1": {
+          "available": true,
+          "ignored": false,
+          "failed_before": false,
+          "auto": false,
+          "checked_at": null,
+          "last": null
+        }
+      }
+    },
+    {
+      "titulo": "principal e menor, menor já falhou",
+      "estado": {
+        "apps": {
+          "app1": {
+            "services": [
+              {
+                "service": "web",
+                "image": "nginx",
+                "major": {
+                  "tag": "2.0",
+                  "digest": "sha256:b"
+                },
+                "minor": {
+                  "tag": "1.1",
+                  "digest": "sha256:a"
+                }
+              }
+            ],
+            "ignored": [],
+            "failed": [
+              "nginx:1.1@sha256:a"
+            ],
+            "auto": false
+          }
+        }
+      },
+      "apps": [
+        "app1"
+      ],
+      "resultado": {
+        "apps": [
+          {
+            "app": "app1",
+            "available": true,
+            "auto": false
+          }
+        ]
+      },
+      "visao_completa": {
+        "app1": {
+          "available": true,
+          "ignored": false,
+          "failed_before": true,
+          "auto": false,
+          "checked_at": null,
+          "last": null
+        }
+      }
+    },
+    {
+      "titulo": "principal ignorada, sem menor",
+      "estado": {
+        "apps": {
+          "app1": {
+            "services": [
+              {
+                "service": "web",
+                "image": "nginx",
+                "major": {
+                  "tag": "2.0",
+                  "digest": "sha256:b"
+                },
+                "minor": null
+              }
+            ],
+            "ignored": [
+              "nginx:2.0@sha256:b"
+            ],
+            "failed": [],
+            "auto": false
+          }
+        }
+      },
+      "apps": [
+        "app1"
+      ],
+      "resultado": {
+        "apps": [
+          {
+            "app": "app1",
+            "available": false,
+            "auto": false
+          }
+        ]
+      },
+      "visao_completa": {
+        "app1": {
+          "available": false,
+          "ignored": true,
+          "failed_before": false,
+          "auto": false,
+          "checked_at": null,
+          "last": null
+        }
+      }
+    },
+    {
+      "titulo": "sem nenhuma versão nova",
+      "estado": {
+        "apps": {
+          "app1": {
+            "services": [
+              {
+                "service": "web",
+                "image": "nginx",
+                "major": null,
+                "minor": null
+              }
+            ],
+            "ignored": [],
+            "failed": [],
+            "auto": false
+          }
+        }
+      },
+      "apps": [
+        "app1"
+      ],
+      "resultado": {
+        "apps": [
+          {
+            "app": "app1",
+            "available": false,
+            "auto": false
+          }
+        ]
+      },
+      "visao_completa": {
+        "app1": {
+          "available": false,
+          "ignored": false,
+          "failed_before": false,
+          "auto": false,
+          "checked_at": null,
+          "last": null
+        }
+      }
+    },
+    {
+      "titulo": "dois apps, um sem estado",
+      "estado": {
+        "apps": {
+          "app1": {
+            "services": [
+              {
+                "service": "web",
+                "image": "nginx",
+                "major": null,
+                "minor": {
+                  "tag": "1.1",
+                  "digest": "sha256:a"
+                }
+              }
+            ],
+            "ignored": [],
+            "failed": [],
+            "auto": true
+          }
+        }
+      },
+      "apps": [
+        "app1",
+        "app2"
+      ],
+      "resultado": {
+        "apps": [
+          {
+            "app": "app1",
+            "available": true,
+            "auto": true
+          },
+          {
+            "app": "app2",
+            "available": false,
+            "auto": false
+          }
+        ]
+      },
+      "visao_completa": {
+        "app1": {
+          "available": true,
+          "ignored": false,
+          "failed_before": false,
+          "auto": true,
+          "checked_at": null,
+          "last": null
+        },
+        "app2": {
+          "available": false,
+          "ignored": false,
+          "failed_before": false,
+          "auto": false,
+          "checked_at": null,
+          "last": null
+        }
+      }
+    }
+  ]
+}
