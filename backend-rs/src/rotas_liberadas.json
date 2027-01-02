@@ -71,6 +71,22 @@
     ],
     [
       "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/run"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/restore"
+    ],
+    [
+      "PUT",
+      "/api/app-backups/settings"
+    ],
+    [
+      "GET",
       "/api/apps"
     ],
     [
@@ -561,10 +577,6 @@
     ],
     [
       "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
       "/api/apps/{}/compose"
     ],
     [
@@ -645,14 +657,6 @@
     ],
     [
       "POST",
-      "/api/app-backups/apps/{}/restore"
-    ],
-    [
-      "POST",
-      "/api/app-backups/apps/{}/run"
-    ],
-    [
-      "POST",
       "/api/containers/{}/action"
     ],
     [
@@ -710,10 +714,6 @@
     [
       "POST",
       "/api/servidores"
-    ],
-    [
-      "PUT",
-      "/api/app-backups/settings"
     ],
     [
       "PUT",
