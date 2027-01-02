@@ -645,7 +645,7 @@
   "pendentes": [
     [
       "DELETE",
-      "/api/users/{username}"
+      "/api/users/{}"
     ],
     [
       "GET",
