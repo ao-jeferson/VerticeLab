@@ -11344,7 +11344,7 @@
     },
     "/api/komodo/status": {
       "get": {
-        "description": "**English:** Reads Komodo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Komodo. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads Komodo. Backend today: Rust (parity proven).\n\n**Português:** Lê Komodo. Backend hoje: Rust (paridade provada).",
         "operationId": "get_komodo_status_api_komodo_status_get",
         "responses": {
           "200": {
@@ -11371,7 +11371,7 @@
         "tags": [
           "komodo"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/metrics": {
@@ -12190,7 +12190,7 @@
         "x-verticelab-backend": "liberadas"
       },
       "post": {
-        "description": "**English:** Creates or runs servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidores. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs servidores. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidores. Backend hoje: Rust (paridade provada).",
         "operationId": "add_server_route_api_servidores_post",
         "requestBody": {
           "content": {
@@ -12237,7 +12237,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/servidores/containers": {
@@ -12306,7 +12306,7 @@
     },
     "/api/servidores/{server_ref}": {
       "delete": {
-        "description": "**English:** Removes servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove servidores. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Removes servidores. Backend today: Rust (parity proven).\n\n**Português:** Remove servidores. Backend hoje: Rust (paridade provada).",
         "operationId": "remove_server_route_api_servidores__server_ref__delete",
         "parameters": [
           {
@@ -12354,7 +12354,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/settings/network": {
