@@ -96,6 +96,31 @@ EXIGIDAS = [
     # [Metricas] Histórico de deploys (git log do clone): o CI monta o mesmo clone nos dois lados.
     # Segue pendente: em produção o contêiner Rust não tem o clone (ver PLANO-API-RUST.md).
     "/api/history",
+    # [Leituras3] Sugestões do catálogo: apps aleatórios com descrição, sem instalados.
+    "/api/catalog/suggestions",
+    "/api/catalog/suggestions?count=3",
+    "/api/catalog/suggestions?count=24",
+    # [Leituras3] Wellknown: prova de alcance do domínio.
+    "/.well-known/verticelab",
+    # [Leituras3] App-backups detalhe: status da fila do app de teste.
+    "/api/app-backups/apps/vl-teste",
+    # [Leituras3] Cloudflare: status do token.
+    "/api/cloudflare",
+    # [Leituras3] Host: conferências, docker, certificados e portas.
+    "/api/host/conferencias",
+    "/api/host/docker",
+    "/api/host/certificados-portas",
+    "/api/host/networks",
+    # [Leituras3] Komodo: status e stacks.
+    "/api/komodo/status",
+    "/api/komodo/stacks",
+    # [Leituras3] Setup: status do túnel cloudflare.
+    "/api/setup/tunnel",
+    # [Leituras3] Files: download com caminho de teste.
+    "/api/files/download?path=/srv/stacks/paridade-teste/app/.env",
+    # [Leituras3] Host/logs: variações de serviço e flags.
+    "/api/host/logs?service=x",
+    "/api/host/logs?service=verticelab-ui.service&errors=true",
 ]
 
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
@@ -117,37 +142,15 @@ OBSERVADAS = [
     "/api/apps/meuapp/route",
     "/api/apps/naoexiste-paridade/protection",
     "/api/apps/nome%20invalido/route",
-    # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
-    "/api/setup/tunnel",
-    # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
-    # Cloudflare (status): só diz se há token; o domínio vem do ambiente aqui e pode vir do infra/.env no Python.
-    "/api/cloudflare",
-    # Conferências: lê o modo do infra/.env e as pastas de /srv; só relata até o CI provar.
-    "/api/host/conferencias",
-    # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
-    "/api/host/docker",
-    # Certificados e portas em escuta: lê o acme.json e /proc do host; só relata até o CI provar.
-    "/api/host/certificados-portas",
     # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
     "/api/servidores",
     "/api/servidores/containers",
     "/api/servidores/resumo",
-    # Komodo: status e stacks, observadas até o CI com Komodo falso provar.
-    "/api/komodo/status",
-    "/api/komodo/stacks",
-    # Logs variam a cada leitura: só relata. O 400 de unidade inválida é conferido.
-    "/api/host/logs?service=x",
-    "/api/host/logs?service=verticelab-ui.service&errors=true",
     # [R5] Histórico: fica observado até o CI provar com linhas de teste.
     "/api/alerts/history",
     "/api/alerts/history?limit=5",
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
-    # [Leituras3] Sugestões do catálogo: apps aleatórios com descrição, sem instalados.
-    "/api/catalog/suggestions",
-    "/api/catalog/suggestions?count=3",
-    "/api/catalog/suggestions?count=24",
-    "/api/history",
     # [Host2] As 15 escritas da família host (hostname, timezone, updates,
     # power, limpeza, etc.) não entram aqui: OBSERVADAS compara com GET e
     # elas só existem como PUT/POST pendentes, então o Rust repassa ao
@@ -163,15 +166,6 @@ ORDEM_INVERTIDA = ("/api/metrics",)
 WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
                 "rates", "uptime-kuma", "github", "vikunja"]
 
-# [R10] Detalhe do app de teste, ocioso: a rota segue em pendentes, então só observa a paridade.
-OBSERVADAS += ["/api/app-backups/apps/vl-teste"]
-# [Leituras3] Rotas restantes: acesso, redes, download e wellknown (sem servico real, só fixtures).
-OBSERVADAS += [
-    "/.well-known/verticelab",
-    "/api/app-backups/apps/vl-teste/sizes",
-    "/api/files/download?path=/srv/stacks/paridade-teste/app/.env",
-    "/api/host/networks",
-]
 # [R7] Leitura de Chaves e credenciais (só GET): administrador, sem valor na resposta.
 R7_ROTAS = [
     "/api/credentials",
