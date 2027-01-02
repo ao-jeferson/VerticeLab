@@ -1,1175 +1,1219 @@
 {
- "_comentario": "Gerado pelo Python (app/access.py). O teste Python e o Rust leem este arquivo e precisam bater.",
- "cases": [
-  {
-   "method": "GET",
-   "path": "/api/todos",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/todos",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/shortcuts",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/shortcuts",
-   "user_allowed": false
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/shortcuts/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/weather",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/deploys/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/komodo/status",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/komodo/stacks",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/komodo/stacks/abc/deploy",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/admin",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/host/hostname",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/host/timezone",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/updates/check",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/updates/install",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/host/updates/automatic",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/certificados-portas",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/arquivos-orfaos",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/logs-tamanho",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/conferencias",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/services",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/services/restart",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/logs",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/disk-usage",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/disk-usage",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/disk-usage/files",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/docker",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/docker/clean",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/cleanup",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/cleanup/run",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/tuning",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/tuning/apply",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/orphans/delete",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/storage",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/unify/apply",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/union",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/union/plan",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/union/mount",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/union/unmount",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/panel-update",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/panel-update/check",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/panel-update/install",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/release-notes",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/host/power",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/dns/status",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/widgets",
-   "user_allowed": true
-  },
-  {
-   "method": "PUT",
-   "path": "/api/widgets/order",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/places",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/weather",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/feed",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/minecraft",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/rates",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/calendar",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/uptime-kuma",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/github",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/vikunja",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/trello",
-   "user_allowed": true
-  },
-  {
-   "method": "PUT",
-   "path": "/api/widgets/abc/place",
-   "user_allowed": true
-  },
-  {
-   "method": "PUT",
-   "path": "/api/widgets/abc/tasks",
-   "user_allowed": true
-  },
-  {
-   "method": "PUT",
-   "path": "/api/widgets/abc/span",
-   "user_allowed": true
-  },
-  {
-   "method": "PUT",
-   "path": "/api/widgets/abc/height",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/widgets/abc/note",
-   "user_allowed": true
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/widgets/abc",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/health",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/admin/config",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/admin/config",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/system",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/metrics",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/metrics/apps",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/metrics/apps/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/system/sensors",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/network",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/containers/abc/logs",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/containers/abc/inspect",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/catalog/suggestions",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/catalog/abc",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/catalog",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/containers",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/routes",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/containers/abc/action",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/abc/action",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/usage",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/credentials",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/credentials/abc/reveal",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/credentials/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/credentials/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/env",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/env/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/env/history",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/env/history/compare",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/env/history/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/env/recreate",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/activity",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/settings/network",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/network/diagram",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/network/diagram",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/backups",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/backups",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/backups/restore",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/history",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/ai/connections",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/ai/connections",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/ai/connections/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/ai/connections/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/ai/connections/abc/check",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/notifications/channels",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/notifications/channels/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/notifications/test/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/notifications/push/key",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/notifications/push/subscribe",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/alerts",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/alerts/delete",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/alerts/history",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/alerts/settings",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/alerts/settings",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/alerts/mute",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/groups",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/groups",
-   "user_allowed": false
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/groups/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/wallpapers",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/wallpapers",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/wallpapers/abc",
-   "user_allowed": true
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/wallpapers/abc",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/home-layout",
-   "user_allowed": true
-  },
-  {
-   "method": "PUT",
-   "path": "/api/home-layout",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/recover/request",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/recover/confirm",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/import/preview",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/import/key",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/import/key",
-   "user_allowed": false
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/import/key",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/import/ssh/preview",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/import/ssh/apply",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/import/apply",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/gitops",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/compose",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/diagnosis",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/options",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/diagnostico",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/diff",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/volumes",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/publish/preview",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/host/networks",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/publish",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/versions",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/abc/versions/abc/apply",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/abc/redeploy",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/abc/drift/save",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/abc/history/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/app-backups",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/app-backups/status",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/app-backups/mirror-preview",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/app-backups/settings",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/app-backups/recovery-key",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/app-backups/connect",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/app-backups/schedule",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/app-backups/apps/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/app-backups/apps/abc/sizes",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/app-backups/apps/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/app-backups/apps/abc/run",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/app-backups/apps/abc/restore",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/files/roots",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/files/roots",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/files",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/files/size",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/files/duplicates",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/files/content",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/files/content",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/files/create",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/files/image",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/files/download",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/files/upload",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/files/rename",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/files/delete",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/files/copy",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/files/delete-many",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/app-updates",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/app-updates/batch",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/app-updates/batch",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/app-updates/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "PUT",
-   "path": "/api/app-updates/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/app-updates/abc/check",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/app-updates/abc/run",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/cloudflare",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/cloudflare/token",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/cloudflare/address",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/cloudflare/address",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/cloudflare/address/auto",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/servidores",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/servidores/containers",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/servidores/resumo",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/servidores",
-   "user_allowed": false
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/servidores/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/apps/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/disks/smart",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/disks/abc/smart-test",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/protection",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/abc/protection",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/route",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/abc/route",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/abc/ratelimit",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/abc/geoblock",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/login",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/login/totp",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/auth/totp",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/totp/setup",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/totp/enable",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/totp/disable",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/auth/me",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/logout",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/password",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/setup/status",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/setup/account",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/setup/config",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/setup/domain",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/setup/tunnel",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/setup/tunnel",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/setup/access",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/setup/public-address",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/abc/address",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/setup/progress",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/setup/complete",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/setup/reset",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/users",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/users",
-   "user_allowed": false
-  },
-  {
-   "method": "DELETE",
-   "path": "/api/users/abc",
-   "user_allowed": false
-  },
-  {
-   "method": "POST",
-   "path": "/api/auth/language",
-   "user_allowed": true
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets//weather",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/widgets/abc/weather/extra",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/apps/x/usage",
-   "user_allowed": true
-  },
-  {
-   "method": "POST",
-   "path": "/api/apps/x/usage",
-   "user_allowed": false
-  },
-  {
-   "method": "GET",
-   "path": "/api/users",
-   "user_allowed": false
-  }
- ]
+  "cases": [
+    {
+      "method": "DELETE",
+      "path": "/api/ai/connections/conn_id",
+      "user_allowed": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/apps/name",
+      "user_allowed": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/credentials/name",
+      "user_allowed": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/groups/name",
+      "user_allowed": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/import/key",
+      "user_allowed": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/servidores/server_ref",
+      "user_allowed": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/shortcuts/item_id",
+      "user_allowed": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/users/username",
+      "user_allowed": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/wallpapers/key",
+      "user_allowed": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/widgets/widget_id",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/activity",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/config",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/connections",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/history",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/alerts/settings",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-backups",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-backups/apps/name",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-backups/apps/name/sizes",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-backups/mirror-preview",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-backups/status",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-updates",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-updates/batch",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-updates/name",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/app_id/protection",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/app_id/route",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/name/address",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/name/compose",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/name/diagnosis",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/name/diagnostico",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/name/diff",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/name/gitops",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/name/options",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/name/usage",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/apps/name/versions",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/totp",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/backups",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/app_id",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/suggestions",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/cloudflare",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/cloudflare/address",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/containers",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/containers/name/inspect",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/containers/name/logs",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/credentials",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/deploys/update_id",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/disks/smart",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/dns/status",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/docs",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/env",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/env/history",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/env/history/compare",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/content",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/details",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/docker-mounts",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/download",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/duplicates",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/hash",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/image",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/roots",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/shares",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/size",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/units",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/groups",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/history",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/home-layout",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/admin",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/arquivos-orfaos",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/certificados-portas",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/cleanup",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/conferencias",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/disk-usage",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/disk-usage/files",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/docker",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/logs",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/logs-tamanho",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/networks",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/panel-update",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/release-notes",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/services",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/storage",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/tuning",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/union",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/union/candidates",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/host/volumes",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/import/key",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/komodo/stacks",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/komodo/status",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics/apps",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/metrics/apps/name",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/network",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/network/diagram",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/channels",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/push/key",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/openapi.json",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/panel/routes",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/routes",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/servidores",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/servidores/containers",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/servidores/resumo",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/network",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/setup/access",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/setup/progress",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/setup/public-address",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/setup/status",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/setup/tunnel",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/shortcuts",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/system",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/system/sensors",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/todos",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/users",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/wallpapers",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/wallpapers/key",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/weather",
+      "user_allowed": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/places",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/widget_id/calendar",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/widget_id/feed",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/widget_id/github",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/widget_id/minecraft",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/widget_id/rates",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/widget_id/trello",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/widget_id/uptime-kuma",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/widget_id/vikunja",
+      "user_allowed": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/widgets/widget_id/weather",
+      "user_allowed": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/config",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/ai/connections",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/ai/connections/conn_id/check",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/alerts/delete",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-backups/apps/name/restore",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-backups/apps/name/run",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-backups/connect",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-backups/recovery-key",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-backups/schedule",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-updates/batch",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-updates/name/check",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-updates/name/run",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/app_id/geoblock",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/app_id/protection",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/app_id/ratelimit",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/app_id/route",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/name/action",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/name/drift/save",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/name/history/back",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/name/redeploy",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/apps/name/versions/sha/apply",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/language",
+      "user_allowed": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login/totp",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/logout",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/password",
+      "user_allowed": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/recover/confirm",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/recover/request",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/totp/disable",
+      "user_allowed": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/totp/enable",
+      "user_allowed": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/totp/setup",
+      "user_allowed": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/backups",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/backups/restore",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/cloudflare/address",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/cloudflare/address/auto",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/cloudflare/token",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/containers/name/action",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/credentials/name/reveal",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/disks/name/smart-test",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/env/history/back",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/env/recreate",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/copy",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/create",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/delete",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/delete-many",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/rename",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/shares",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/shares/delete",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/shares/toggle",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/groups",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/cleanup/run",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/disk-usage",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/docker/clean",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/orphans/delete",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/panel-update/check",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/panel-update/install",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/power",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/services/restart",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/tuning/apply",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/unify/apply",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/union/mount",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/union/plan",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/union/unmount",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/updates/check",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/host/updates/install",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/import/apply",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/import/preview",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/import/ssh/apply",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/import/ssh/preview",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/komodo/stacks/name/deploy",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/push/subscribe",
+      "user_allowed": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/test/channel",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/panel/routes",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/publish",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/publish/preview",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/servidores",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/setup/account",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/setup/complete",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/setup/config",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/setup/domain",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/setup/reset",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/setup/tunnel",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/shortcuts",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/todos",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/users",
+      "user_allowed": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/wallpapers",
+      "user_allowed": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/widgets",
+      "user_allowed": true
+    },
+    {
+      "method": "PUT",
+      "path": "/api/ai/connections/conn_id",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/alerts/mute",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/alerts/settings",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/app-backups/apps/name",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/app-backups/settings",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/app-updates/name",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/containers/name/description",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/credentials/name",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/env/key",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/files/content",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/files/roots",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/files/upload",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/home-layout",
+      "user_allowed": true
+    },
+    {
+      "method": "PUT",
+      "path": "/api/host/hostname",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/host/timezone",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/host/updates/automatic",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/import/key",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/network/diagram",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/notifications/channels/channel",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/widgets/order",
+      "user_allowed": true
+    },
+    {
+      "method": "PUT",
+      "path": "/api/widgets/widget_id/height",
+      "user_allowed": false
+    },
+    {
+      "method": "PUT",
+      "path": "/api/widgets/widget_id/note",
+      "user_allowed": true
+    },
+    {
+      "method": "PUT",
+      "path": "/api/widgets/widget_id/place",
+      "user_allowed": true
+    },
+    {
+      "method": "PUT",
+      "path": "/api/widgets/widget_id/span",
+      "user_allowed": true
+    },
+    {
+      "method": "PUT",
+      "path": "/api/widgets/widget_id/tasks",
+      "user_allowed": true
+    }
+  ]
 }
