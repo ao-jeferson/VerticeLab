@@ -4219,6 +4219,10 @@ def _apply_pending_config() -> None:
 def _db(fn, *args):
     try:
         return fn(*args)
+    except ValueError:
+        # Validação de domínio (ex.: chave da IA, que nunca é revelada)
+        # não é falha de banco: quem chama traduz para 400.
+        raise
     except Exception as exc:
         print(f"[setup] erro no banco de configuração: {type(exc).__name__}", flush=True)
         raise HTTPException(status_code=503, detail="Banco de configuração indisponível.")

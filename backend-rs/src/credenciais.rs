@@ -42,11 +42,29 @@ pub async fn reveal(name: &str) -> Result<String, String> {
     tokio::spawn(async move {
         let _ = connection.await;
     });
+    let chave = if embutida(name) { name.to_string() } else { format!("cred:{name}") };
     let rows = client
-        .query("SELECT value FROM setup_config WHERE key = $1", &[&format!("cred:{name}")])
+        .query("SELECT value FROM setup_config WHERE key = $1", &[&chave])
         .await
         .map_err(|_| "Não foi possível ler as credenciais agora.".to_string())?;
     Ok(rows.first().map(|r| r.get::<_, String>(0)).unwrap_or_default().trim().to_string())
+}
+
+/// Reveal com validação de nome e verificação de NUNCA_MOSTRADAS, igual a app/credentials.py.
+pub async fn revela_com_validacao(name: &str) -> Result<String, Falha> {
+    verifica_nome(name)?;
+    if NUNCA_MOSTRADAS.contains(&name) {
+        return Err(Falha(
+            axum::http::StatusCode::BAD_REQUEST,
+            "Esta chave não é mostrada depois de salva. Troque o valor se precisar.".into(),
+        ));
+    }
+    reveal(name).await.map_err(|_| {
+        Falha(
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+            "Não foi possível ler as credenciais agora.".into(),
+        )
+    })
 }
 
 /// Credenciais embutidas, na ordem do Python (app/credentials.py BUILTIN): nome, rótulo e dica.
@@ -165,6 +183,17 @@ mod testes {
         assert_eq!(itens[3]["label"], "Teste X");
         assert_eq!(itens[3]["custom"], true);
         assert!(!serde_json::to_string(&itens).unwrap().contains("segredo-falso"));
+    }
+
+    #[tokio::test]
+    async fn reveal_recusa_chave_da_ia_e_nome_invalido_sem_banco() {
+        for nome in ["ia_openai", "ia_claude"] {
+            let Falha(status, motivo) = revela_com_validacao(nome).await.unwrap_err();
+            assert_eq!(status, axum::http::StatusCode::BAD_REQUEST);
+            assert_eq!(motivo, "Esta chave não é mostrada depois de salva. Troque o valor se precisar.");
+        }
+        let Falha(status, _) = revela_com_validacao("INVALIDO").await.unwrap_err();
+        assert_eq!(status, axum::http::StatusCode::BAD_REQUEST);
     }
 
     #[test]

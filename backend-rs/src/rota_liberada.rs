@@ -214,8 +214,9 @@ mod testes {
         // /api/app-backups/apps/{} foi liberada com paridade provada. [LeiturasFinal]
         assert!(liberada("GET", "/api/app-backups/apps/example"));
         assert!(!pendente("GET", "/api/app-backups/apps/example"));
-        // Pendente com curinga: cai em rotas genéricas mas não em curingas liberados.
-        assert!(pendente("POST", "/api/credentials/example/reveal"));
+        // Reveal com curinga foi liberado com paridade provada (fixture fake).
+        assert!(liberada("POST", "/api/credentials/example/reveal"));
+        assert!(!pendente("POST", "/api/credentials/example/reveal"));
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
         assert!(paridade_pedida(true, Some("rust"), "POST", "/api/publish"));
         assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));

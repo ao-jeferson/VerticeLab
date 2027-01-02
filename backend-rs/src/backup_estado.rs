@@ -110,10 +110,21 @@ pub fn apps_com_midia(estado: &Value) -> Vec<(String, String)> {
 }
 
 /// Status da fila de backup/restore: job em andamento e fila de espera.
+/// Compatível com Python: queue é lista de nomes de apps (strings), não objetos.
 pub fn status(estado: &Value) -> Value {
+    let queue = estado
+        .get("queue")
+        .and_then(|q| q.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| item.get("app").and_then(|a| a.as_str()).map(|s| json!(s)))
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+
     json!({
         "job": estado.get("job").cloned().unwrap_or(Value::Null),
-        "queue": estado.get("queue").cloned().unwrap_or(json!([])),
+        "queue": queue,
     })
 }
 
@@ -189,6 +200,6 @@ mod tests {
         let s = status(&e);
         assert_eq!(s["job"]["app"], "blog");
         assert_eq!(s["job"]["percent"], Value::Null);
-        assert_eq!(s["queue"][0]["app"], "loja");
+        assert_eq!(s["queue"][0], json!("loja"));
     }
 }

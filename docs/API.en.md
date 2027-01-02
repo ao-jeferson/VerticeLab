@@ -162,7 +162,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/credentials` | Credentials List | Rust (parity proven) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Rust (parity proven) |
 | PUT | `/api/credentials/{name}` | Credentials Save | Rust (parity proven) |
-| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python (Rust port pending parity) |
+| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Rust (parity proven) |
 
 ## WebDAV drive / disco WebDAV
 

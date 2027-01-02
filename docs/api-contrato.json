@@ -7083,7 +7083,7 @@
     },
     "/api/credentials/{name}/reveal": {
       "post": {
-        "description": "**English:** Creates or runs credentials. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa credenciais. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs credentials. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa credenciais. Backend hoje: Rust (paridade provada).",
         "operationId": "credentials_reveal_api_credentials__name__reveal_post",
         "parameters": [
           {
@@ -7141,7 +7141,7 @@
         "tags": [
           "credentials"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/deploys/{update_id}": {
