@@ -4,13 +4,15 @@
 use serde_json::{json, Value};
 
 /// Linhas no formato %h|%cI|%an|%s viram commits; as que não têm 4 partes são ignoradas.
+/// Normaliza datas ISO 8601: Z → +00:00 para paridade com Python.
 pub fn parse_commits(saida: &str) -> Vec<Value> {
     saida
         .lines()
         .filter_map(|linha| {
             let partes: Vec<&str> = linha.splitn(4, '|').collect();
             if partes.len() == 4 {
-                Some(json!({"hash": partes[0], "date": partes[1], "author": partes[2], "message": partes[3]}))
+                let data_norm = partes[1].replace('Z', "+00:00");
+                Some(json!({"hash": partes[0], "date": data_norm, "author": partes[2], "message": partes[3]}))
             } else {
                 None
             }
