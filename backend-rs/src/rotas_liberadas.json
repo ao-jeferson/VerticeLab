@@ -544,13 +544,29 @@
     [
       "PROPFIND",
       "/dav/{}/{*}"
-    ]
-  ],
-  "pendentes": [
+    ],
+    [
+      "GET",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores/containers"
+    ],
+    [
+      "GET",
+      "/api/servidores/resumo"
+    ],
+    [
+      "POST",
+      "/api/servidores"
+    ],
     [
       "DELETE",
       "/api/servidores/{}"
-    ],
+    ]
+  ],
+  "pendentes": [
     [
       "GET",
       "/.well-known/verticelab"
@@ -625,18 +641,6 @@
     ],
     [
       "GET",
-      "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/servidores/containers"
-    ],
-    [
-      "GET",
-      "/api/servidores/resumo"
-    ],
-    [
-      "GET",
       "/api/setup/tunnel"
     ],
     [
@@ -706,10 +710,6 @@
     [
       "POST",
       "/api/publish"
-    ],
-    [
-      "POST",
-      "/api/servidores"
     ],
     [
       "PUT",
