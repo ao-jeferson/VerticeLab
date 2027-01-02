@@ -75,6 +75,8 @@ mod minecraft;
 mod trello;
 mod release_notes;
 mod weather;
+mod clima;
+mod corpo_json;
 mod remote;
 mod github_release;
 mod widgets_api;
@@ -295,7 +297,7 @@ async fn main() {
         .route("/api/widgets/:id/vikunja", get(widgets_vikunja))
         .route("/api/system/sensors", get(leituras::system_sensors))
         .route("/api/containers/:name/inspect", get(container_inspect))
-        .route("/api/weather", get(leituras::weather))
+        .route("/api/weather", get(clima::weather))
         .route("/api/todos", get(leituras::todos))
         .route("/api/groups", get(leituras::groups))
         .route("/api/home-layout", get(leituras::home_layout))
