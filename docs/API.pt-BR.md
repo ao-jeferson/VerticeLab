@@ -343,7 +343,7 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/komodo/stacks` | Get Komodo Stacks | Rust (paridade provada) |
 | POST | `/api/komodo/stacks/{name}/deploy` | Deploy Komodo Stack | Python |
-| GET | `/api/komodo/status` | Get Komodo Status | Python (porte Rust aguardando paridade) |
+| GET | `/api/komodo/status` | Get Komodo Status | Rust (paridade provada) |
 
 ## legado / legado
 
@@ -410,10 +410,10 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/servidores` | List Servers Route | Rust (paridade provada) |
-| POST | `/api/servidores` | Add Server Route | Python (porte Rust aguardando paridade) |
+| POST | `/api/servidores` | Add Server Route | Rust (paridade provada) |
 | GET | `/api/servidores/containers` | Remote Containers Route | Rust (paridade provada) |
 | GET | `/api/servidores/resumo` | Servers Overview Route | Rust (paridade provada) |
-| DELETE | `/api/servidores/{server_ref}` | Remove Server Route | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/servidores/{server_ref}` | Remove Server Route | Rust (paridade provada) |
 
 ## settings / settings
 
