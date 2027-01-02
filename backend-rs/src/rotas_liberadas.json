@@ -51,6 +51,10 @@
     ],
     [
       "GET",
+      "/api/auth/me"
+    ],
+    [
+      "GET",
       "/api/ai/connections"
     ],
     [
@@ -558,108 +562,6 @@
       "/dav/{}/{*}"
     ],
     [
-      "GET",
-      "/.well-known/verticelab"
-    ],
-    [
-      "GET",
-      "/api/alerts"
-    ],
-    [
-      "POST",
-      "/api/alerts/delete"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/compose"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/diff"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/versions"
-    ],
-    [
-      "GET",
-      "/api/auth/me"
-    ],
-    [
-      "GET",
-      "/api/catalog/suggestions"
-    ],
-    [
-      "GET",
-      "/api/cloudflare"
-    ],
-    [
-      "GET",
-      "/api/files/download"
-    ],
-    [
-      "GET",
-      "/api/history"
-    ],
-    [
-      "GET",
-      "/api/host/certificados-portas"
-    ],
-    [
-      "GET",
-      "/api/host/conferencias"
-    ],
-    [
-      "GET",
-      "/api/host/docker"
-    ],
-    [
-      "GET",
-      "/api/host/logs"
-    ],
-    [
-      "GET",
-      "/api/host/networks"
-    ],
-    [
-      "GET",
-      "/api/komodo/stacks"
-    ],
-    [
-      "GET",
-      "/api/komodo/status"
-    ],
-    [
-      "GET",
-      "/api/setup/tunnel"
-    ]
-  ],
-  "pendentes": [
-    [
-      "DELETE",
-      "/api/servidores/{}"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
-      "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/servidores/containers"
-    ],
-    [
-      "GET",
-      "/api/servidores/resumo"
-    ],
-    [
-      "POST",
-      "/api/containers/{}/action"
-    ],
-    [
       "POST",
       "/api/host/cleanup/run"
     ],
@@ -708,14 +610,6 @@
       "/api/host/updates/install"
     ],
     [
-      "POST",
-      "/api/publish"
-    ],
-    [
-      "POST",
-      "/api/servidores"
-    ],
-    [
       "PUT",
       "/api/host/hostname"
     ],
@@ -726,10 +620,116 @@
     [
       "PUT",
       "/api/host/updates/automatic"
+    ]
+  ],
+  "pendentes": [
+    [
+      "DELETE",
+      "/api/servidores/{}"
+    ],
+    [
+      "GET",
+      "/.well-known/verticelab"
+    ],
+    [
+      "GET",
+      "/api/alerts"
+    ],
+    [
+      "POST",
+      "/api/alerts/delete"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/compose"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/diff"
+    ],
+    [
+      "GET",
+      "/api/apps/{}/versions"
+    ],
+    [
+      "GET",
+      "/api/catalog/suggestions"
+    ],
+    [
+      "GET",
+      "/api/cloudflare"
+    ],
+    [
+      "POST",
+      "/api/containers/{}/action"
     ],
     [
       "POST",
       "/api/credentials/{}/reveal"
+    ],
+    [
+      "GET",
+      "/api/files/download"
+    ],
+    [
+      "GET",
+      "/api/history"
+    ],
+    [
+      "GET",
+      "/api/host/certificados-portas"
+    ],
+    [
+      "GET",
+      "/api/host/conferencias"
+    ],
+    [
+      "GET",
+      "/api/host/docker"
+    ],
+    [
+      "GET",
+      "/api/host/logs"
+    ],
+    [
+      "GET",
+      "/api/host/networks"
+    ],
+    [
+      "GET",
+      "/api/komodo/stacks"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
+    ],
+    [
+      "POST",
+      "/api/publish"
+    ],
+    [
+      "POST",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores/containers"
+    ],
+    [
+      "GET",
+      "/api/servidores/resumo"
+    ],
+    [
+      "GET",
+      "/api/setup/tunnel"
     ]
   ],
   "soNoRust": [
