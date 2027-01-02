@@ -75,14 +75,6 @@
     ],
     [
       "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}/sizes"
-    ],
-    [
-      "GET",
       "/api/app-backups/status"
     ],
     [
@@ -658,6 +650,14 @@
     [
       "GET",
       "/.well-known/verticelab"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}/sizes"
     ],
     [
       "GET",

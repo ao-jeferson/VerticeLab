@@ -55,7 +55,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
 | POST | `/api/app-backups/apps/{name}/restore` | Restore | Rust (parity proven) |
 | POST | `/api/app-backups/apps/{name}/run` | Run | Rust (parity proven) |
-| GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Rust (parity proven) |
+| GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Python (Rust port pending parity) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
@@ -89,17 +89,17 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
 | GET | `/api/apps/{name}/address` | App Public Address | Rust (parity proven) |
-| GET | `/api/apps/{name}/compose` | App Compose Text | Python (Rust port pending parity) |
+| GET | `/api/apps/{name}/compose` | App Compose Text | Rust (parity proven) |
 | GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Rust (parity proven) |
 | GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Rust (parity proven) |
-| GET | `/api/apps/{name}/diff` | App Diff | Python (Rust port pending parity) |
+| GET | `/api/apps/{name}/diff` | App Diff | Rust (parity proven) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
 | GET | `/api/apps/{name}/gitops` | App Gitops | Python |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
 | GET | `/api/apps/{name}/options` | App Install Options | Rust (parity proven) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
 | GET | `/api/apps/{name}/usage` | App Usage | Rust (parity proven) |
-| GET | `/api/apps/{name}/versions` | App Versions | Python (Rust port pending parity) |
+| GET | `/api/apps/{name}/versions` | App Versions | Rust (parity proven) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 
 ## authentication / autenticação
