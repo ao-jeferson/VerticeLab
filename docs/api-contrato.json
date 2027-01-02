@@ -2598,7 +2598,7 @@
     },
     "/.well-known/verticelab": {
       "get": {
-        "description": "**English:** Reads verticelab. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê verticelab. Backend hoje: Python (porte Rust aguardando paridade).\n\nProva de que um domínio chega a este servidor: o Traefik entrega aqui este caminho, em qualquer domínio.",
+        "description": "**English:** Reads verticelab. Backend today: Rust (parity proven).\n\n**Português:** Lê verticelab. Backend hoje: Rust (paridade provada).\n\nProva de que um domínio chega a este servidor: o Traefik entrega aqui este caminho, em qualquer domínio.",
         "operationId": "address_check__well_known_verticelab_get",
         "responses": {
           "200": {
@@ -2614,7 +2614,7 @@
         "tags": [
           ".well-known"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/activity": {
@@ -3355,7 +3355,7 @@
     },
     "/api/app-backups/apps/{name}": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
         "operationId": "detail_api_app_backups_apps__name__get",
         "parameters": [
           {
@@ -3403,7 +3403,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "put": {
         "description": "**English:** Replaces or updates apps. Backend today: Python.\n\n**Português:** Substitui ou atualiza apps. Backend hoje: Python.",
@@ -6304,7 +6304,7 @@
     },
     "/api/catalog/suggestions": {
       "get": {
-        "description": "**English:** Reads app catalog. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê catálogo de apps. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads app catalog. Backend today: Rust (parity proven).\n\n**Português:** Lê catálogo de apps. Backend hoje: Rust (paridade provada).",
         "operationId": "get_catalog_suggestions_api_catalog_suggestions_get",
         "parameters": [
           {
@@ -6355,7 +6355,7 @@
         "tags": [
           "catalog"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/catalog/{app_id}": {
@@ -6413,7 +6413,7 @@
     },
     "/api/cloudflare": {
       "get": {
-        "description": "**English:** Reads Cloudflare. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Cloudflare. Backend hoje: Python (porte Rust aguardando paridade).\n\navailable: há túnel neste servidor. token: há um token da API guardado (o valor nunca sai daqui).",
+        "description": "**English:** Reads Cloudflare. Backend today: Rust (parity proven).\n\n**Português:** Lê Cloudflare. Backend hoje: Rust (paridade provada).\n\navailable: há túnel neste servidor. token: há um token da API guardado (o valor nunca sai daqui).",
         "operationId": "status_api_cloudflare_get",
         "responses": {
           "200": {
@@ -6440,7 +6440,7 @@
         "tags": [
           "cloudflare"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/cloudflare/address": {
@@ -8101,7 +8101,7 @@
     },
     "/api/files/download": {
       "get": {
-        "description": "**English:** Reads files. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê arquivos. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads files. Backend today: Rust (parity proven).\n\n**Português:** Lê arquivos. Backend hoje: Rust (paridade provada).",
         "operationId": "files_download_api_files_download_get",
         "parameters": [
           {
@@ -8149,7 +8149,7 @@
         "tags": [
           "files"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/files/duplicates": {
@@ -8948,7 +8948,7 @@
     },
     "/api/history": {
       "get": {
-        "description": "**English:** Reads history. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê histórico. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads history. Backend today: Rust (parity proven).\n\n**Português:** Lê histórico. Backend hoje: Rust (paridade provada).",
         "operationId": "get_deploy_history_api_history_get",
         "responses": {
           "200": {
@@ -8975,7 +8975,7 @@
         "tags": [
           "history"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/home-layout": {
@@ -9126,7 +9126,7 @@
     },
     "/api/host/certificados-portas": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_certs_ports_api_host_certificados_portas_get",
         "responses": {
           "200": {
@@ -9153,7 +9153,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/cleanup": {
@@ -9389,7 +9389,7 @@
     },
     "/api/host/docker": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_docker_usage_api_host_docker_get",
         "responses": {
           "200": {
@@ -9416,7 +9416,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/docker/clean": {
@@ -9525,7 +9525,7 @@
     },
     "/api/host/logs": {
       "get": {
-        "description": "**English:** Reads host. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads host. Backend today: Rust (parity proven).\n\n**Português:** Lê servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_logs_api_host_logs_get",
         "parameters": [
           {
@@ -9584,7 +9584,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/logs-tamanho": {
@@ -9621,7 +9621,7 @@
     },
     "/api/host/networks": {
       "get": {
-        "description": "**English:** Reads networks. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê redes. Backend hoje: Python (porte Rust aguardando paridade).\n\nRedes Docker deste servidor, para escolher a rede do app. A proxy é a do Traefik e vem como padrão.",
+        "description": "**English:** Reads networks. Backend today: Rust (parity proven).\n\n**Português:** Lê redes. Backend hoje: Rust (paridade provada).\n\nRedes Docker deste servidor, para escolher a rede do app. A proxy é a do Traefik e vem como padrão.",
         "operationId": "list_networks_api_host_networks_get",
         "responses": {
           "200": {
@@ -9648,7 +9648,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/orphans/delete": {
@@ -11259,7 +11259,7 @@
     },
     "/api/komodo/stacks": {
       "get": {
-        "description": "**English:** Reads Komodo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Komodo. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads Komodo. Backend today: Rust (parity proven).\n\n**Português:** Lê Komodo. Backend hoje: Rust (paridade provada).",
         "operationId": "get_komodo_stacks_api_komodo_stacks_get",
         "responses": {
           "200": {
@@ -11286,7 +11286,7 @@
         "tags": [
           "komodo"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/komodo/stacks/{name}/deploy": {
@@ -11344,7 +11344,7 @@
     },
     "/api/komodo/status": {
       "get": {
-        "description": "**English:** Reads Komodo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Komodo. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads Komodo. Backend today: Rust (parity proven).\n\n**Português:** Lê Komodo. Backend hoje: Rust (paridade provada).",
         "operationId": "get_komodo_status_api_komodo_status_get",
         "responses": {
           "200": {
@@ -11371,7 +11371,7 @@
         "tags": [
           "komodo"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/metrics": {
@@ -12759,7 +12759,7 @@
     },
     "/api/setup/tunnel": {
       "get": {
-        "description": "**English:** Reads first-run setup. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê instalação inicial. Backend hoje: Python (porte Rust aguardando paridade).\n\nEstado da conexão com a Cloudflare. O token não é devolvido.",
+        "description": "**English:** Reads first-run setup. Backend today: Rust (parity proven).\n\n**Português:** Lê instalação inicial. Backend hoje: Rust (paridade provada).\n\nEstado da conexão com a Cloudflare. O token não é devolvido.",
         "operationId": "setup_tunnel_api_setup_tunnel_get",
         "responses": {
           "200": {
@@ -12786,7 +12786,7 @@
         "tags": [
           "setup"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       },
       "post": {
         "description": "**English:** Creates or runs first-run setup. Backend today: Python.\n\n**Português:** Cria ou executa instalação inicial. Backend hoje: Python.\n\nLiga o túnel com o token salvo. A Cloudflare só segue na tela dela depois desta conexão.",

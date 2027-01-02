@@ -211,8 +211,11 @@ mod testes {
         assert!(!paridade_pedida(false, Some("rust"), "GET", "/api/servidores"));
         assert!(!paridade_pedida(true, None, "GET", "/api/servidores"));
         assert!(!paridade_pedida(true, Some("python"), "GET", "/api/servidores"));
-        // /api/app-backups/apps/{} é pendente, cai em rotas genéricas mas não em curingas liberados.
-        assert!(pendente("GET", "/api/app-backups/apps/example"));
+        // /api/app-backups/apps/{} foi liberada com paridade provada. [LeiturasFinal]
+        assert!(liberada("GET", "/api/app-backups/apps/example"));
+        assert!(!pendente("GET", "/api/app-backups/apps/example"));
+        // Pendente com curinga: cai em rotas genéricas mas não em curingas liberados.
+        assert!(pendente("POST", "/api/credentials/example/reveal"));
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
         assert!(paridade_pedida(true, Some("rust"), "POST", "/api/publish"));
         assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));

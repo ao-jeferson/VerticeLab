@@ -52,7 +52,7 @@ class ApiDocsTest(unittest.TestCase):
     def test_backend_marca_rota_liberada_e_pendente(self):
         liberada = self.esquema["paths"]["/api/containers"]["get"]
         self.assertEqual(liberada["x-verticelab-backend"], "liberadas")
-        pendente = self.esquema["paths"]["/api/app-backups/apps/{name}"]["get"]
+        pendente = self.esquema["paths"]["/api/host/conferencias"]["get"]
         self.assertEqual(pendente["x-verticelab-backend"], "pendentes")
 
     def test_referencia_gerada_bate_com_os_arquivos(self):
@@ -104,6 +104,23 @@ class ParidadeHttpTest(unittest.TestCase):
         c = {"history": [{"t": 1, "rx": 10}]}
         self.assertTrue(self.harness.diferencas(
             self.harness.mascara(c), self.harness.mascara(b)))
+
+    def test_suggestions_sorteio_compara_forma_nao_apps(self):
+        # Sorteio: apps diferentes com a mesma forma passam; forma errada reprova.
+        def corpo(ids):
+            return json.dumps({"apps": [
+                {"id": i, "description": "d", "suggest": True, "installed": False,
+                 "port": 8080, "volumes": []} for i in ids]})
+        ok, _ = self.harness.confere_suggestions(
+            "/api/catalog/suggestions?count=2", corpo(["a", "b"]), corpo(["c", "d"]))
+        self.assertTrue(ok)
+        ruim = json.dumps({"apps": [
+            {"id": "a", "description": "", "suggest": True, "installed": False,
+             "port": 8080, "volumes": []}]})
+        ok, detalhe = self.harness.confere_suggestions(
+            "/api/catalog/suggestions?count=2", corpo(["a", "b"]), ruim)
+        self.assertFalse(ok)
+        self.assertIn("esperado 2", detalhe)
 
     def test_diferenca_aponta_o_campo(self):
         diffs = self.harness.diferencas({"x": 1, "y": {"z": 2}}, {"x": 1, "y": {"z": 3, "w": 4}})

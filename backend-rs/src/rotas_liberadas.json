@@ -374,6 +374,58 @@
       "/api/apps/{}/versions"
     ],
     [
+      "GET",
+      "/.well-known/verticelab"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/catalog/suggestions"
+    ],
+    [
+      "GET",
+      "/api/cloudflare"
+    ],
+    [
+      "GET",
+      "/api/files/download"
+    ],
+    [
+      "GET",
+      "/api/history"
+    ],
+    [
+      "GET",
+      "/api/host/certificados-portas"
+    ],
+    [
+      "GET",
+      "/api/host/docker"
+    ],
+    [
+      "GET",
+      "/api/host/logs"
+    ],
+    [
+      "GET",
+      "/api/host/networks"
+    ],
+    [
+      "GET",
+      "/api/komodo/stacks"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
+    ],
+    [
+      "GET",
+      "/api/setup/tunnel"
+    ],
+    [
       "MKCOL",
       "/dav/{}"
     ],
@@ -708,60 +760,8 @@
       "/api/servidores/{}"
     ],
     [
-      "GET",
-      "/.well-known/verticelab"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
-      "/api/catalog/suggestions"
-    ],
-    [
-      "GET",
-      "/api/cloudflare"
-    ],
-    [
       "POST",
       "/api/credentials/{}/reveal"
-    ],
-    [
-      "GET",
-      "/api/files/download"
-    ],
-    [
-      "GET",
-      "/api/history"
-    ],
-    [
-      "GET",
-      "/api/host/certificados-portas"
-    ],
-    [
-      "GET",
-      "/api/host/conferencias"
-    ],
-    [
-      "GET",
-      "/api/host/docker"
-    ],
-    [
-      "GET",
-      "/api/host/logs"
-    ],
-    [
-      "GET",
-      "/api/host/networks"
-    ],
-    [
-      "GET",
-      "/api/komodo/stacks"
-    ],
-    [
-      "GET",
-      "/api/komodo/status"
     ],
     [
       "POST",
@@ -785,7 +785,7 @@
     ],
     [
       "GET",
-      "/api/setup/tunnel"
+      "/api/host/conferencias"
     ]
   ],
   "soNoRust": [
