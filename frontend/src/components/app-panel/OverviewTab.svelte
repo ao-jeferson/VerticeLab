@@ -45,7 +45,7 @@
   }
 </script>
 
-{#if app.state !== 'stopped' && app.containers.length}<AppUsage {app} />{/if}
+{#if app.containers.length}<AppUsage {app} />{/if}
 {#if app.containers.length}
   <section class="desc">
     <h3>{$t('app.description')}</h3>
