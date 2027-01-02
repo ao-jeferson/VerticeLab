@@ -5159,7 +5159,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/apps/{name}/history/{direction}": {
