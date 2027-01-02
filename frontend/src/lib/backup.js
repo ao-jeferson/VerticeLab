@@ -23,10 +23,10 @@ const REASON_KEYS = {
 };
 export const reasonLabel = (snapshot) => tr(REASON_KEYS[snapshot.tags?.motivo] ?? 'cfg.backup.reason.fallback');
 
-export function formatSize(bytes) {
-  if (bytes == null) return tr('cfg.backup.sizeUnknown');
+export function formatSize(bytes, loc, unknown) {
+  if (bytes == null) return unknown ?? tr('cfg.backup.sizeUnknown');
   for (const [unit, value] of [['TB', 1e12], ['GB', 1e9], ['MB', 1e6]]) {
-    if (bytes >= value) return `${(bytes / value).toLocaleString(get(locale), { maximumFractionDigits: 1 })} ${unit}`;
+    if (bytes >= value) return `${(bytes / value).toLocaleString(loc ?? get(locale), { maximumFractionDigits: 1 })} ${unit}`;
   }
   return `${Math.max(bytes ? 1 : 0, Math.round(bytes / 1e3))} KB`;
 }
@@ -41,18 +41,23 @@ export function backupState({ last, last_ok: lastOk }) {
   return { tone: 'green', label: tr('cfg.backup.state.done'), detail: `${formatWhen(last.at, undefined, false, loc)}, ${formatSize(last.size)}` };
 }
 
-// Resumo de todos os apps, para o Início.
-export function backupSummary(apps = []) {
+// Resumo de todos os apps, para o Início. labels opcional traduz os textos
+// (templates com {good}/{total}/{apps}/{when}); sem ele, chaves cfg.backup.* no idioma da conta.
+export function backupSummary(apps = [], labels = {}) {
+  const fill = (template, values) => Object.entries(values).reduce((s, [k, v]) => s.replace(`{${k}}`, v), template);
   const good = apps.filter((a) => a.last_ok);
   const failed = apps.filter((a) => a.last?.state === 'failed');
   const warned = apps.filter((a) => a.last?.state === 'warning');
   const newest = good.map((a) => a.last_ok.at).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
-  const title = good.length ? tr('cfg.backup.summary.count', { good: good.length, total: apps.length }) : tr('cfg.backup.summary.none');
-  const text = failed.length ? tr('cfg.backup.summary.failedIn', { apps: failed.map((a) => a.app).join(', ') })
-    : warned.length ? tr('cfg.backup.summary.warnedIn', { apps: warned.map((a) => a.app).join(', ') })
-    : newest ? tr('cfg.backup.summary.newest', { when: formatWhen(newest, undefined, false, get(locale)) }) : tr('cfg.backup.summary.noCopy');
+  const title = good.length
+    ? (labels.title ? fill(labels.title, { good: good.length, total: apps.length }) : tr('cfg.backup.summary.count', { good: good.length, total: apps.length }))
+    : (labels.noApps ?? tr('cfg.backup.summary.none'));
+  const text = failed.length ? (labels.failedIn ? fill(labels.failedIn, { apps: failed.map((a) => a.app).join(', ') }) : tr('cfg.backup.summary.failedIn', { apps: failed.map((a) => a.app).join(', ') }))
+    : warned.length ? (labels.warnedIn ? fill(labels.warnedIn, { apps: warned.map((a) => a.app).join(', ') }) : tr('cfg.backup.summary.warnedIn', { apps: warned.map((a) => a.app).join(', ') }))
+    : newest ? (labels.newest ? fill(labels.newest, { when: (labels.formatWhen ?? formatWhen)(newest) }) : tr('cfg.backup.summary.newest', { when: formatWhen(newest, undefined, false, get(locale)) }))
+    : (labels.noCopy ?? tr('cfg.backup.summary.noCopy'));
   const tone = failed.length ? 'red' : good.length && good.length === apps.length && !warned.length ? 'green' : 'amber';
-  return { title, text, tone, badge: { red: tr('cfg.backup.summary.badgeRed'), green: tr('cfg.backup.summary.badgeGreen'), amber: tr('cfg.backup.summary.badgeAmber') }[tone] };
+  return { title, text, tone, badge: { red: labels.badgeFailed ?? tr('cfg.backup.summary.badgeRed'), green: labels.badgeOk ?? tr('cfg.backup.summary.badgeGreen'), amber: labels.badgeIncomplete ?? tr('cfg.backup.summary.badgeAmber') }[tone] };
 }
 
 // Outros apps que param junto, por gravarem nas mesmas pastas.

@@ -25,7 +25,7 @@ const STATUS = {
   running: 'Rodando', exited: 'Parado', created: 'Criado, não iniciado', paused: 'Pausado',
   restarting: 'Reiniciando', removing: 'Sendo removido', dead: 'Com falha',
 };
-export const statusLabel = (status) => STATUS[status] ?? status;
+export const statusLabel = (status, labels = {}) => labels[status] ?? STATUS[status] ?? status;
 
 // A imagem publicada pelo painel leva o digest, que não ajuda quem lê.
 export const shortImage = (image = '') => image.split('@')[0];
