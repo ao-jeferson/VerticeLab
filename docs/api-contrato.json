@@ -12161,7 +12161,7 @@
     },
     "/api/servidores": {
       "get": {
-        "description": "**English:** Reads servidores. Backend today: Rust (parity proven).\n\n**Português:** Lê servidores. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê servidores. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "list_servers_route_api_servidores_get",
         "responses": {
           "200": {
@@ -12188,7 +12188,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
         "description": "**English:** Creates or runs servidores. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidores. Backend hoje: Rust (paridade provada).",
@@ -12243,7 +12243,7 @@
     },
     "/api/servidores/containers": {
       "get": {
-        "description": "**English:** Reads containers. Backend today: Rust (parity proven).\n\n**Português:** Lê contêineres. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads containers. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê contêineres. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "remote_containers_route_api_servidores_containers_get",
         "responses": {
           "200": {
@@ -12270,12 +12270,12 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/servidores/resumo": {
       "get": {
-        "description": "**English:** Reads resumo. Backend today: Rust (parity proven).\n\n**Português:** Lê resumo. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads resumo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê resumo. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "servers_overview_route_api_servidores_resumo_get",
         "responses": {
           "200": {
@@ -12302,7 +12302,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/servidores/{server_ref}": {
