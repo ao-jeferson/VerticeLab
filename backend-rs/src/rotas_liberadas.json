@@ -71,6 +71,22 @@
     ],
     [
       "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/run"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/restore"
+    ],
+    [
+      "PUT",
+      "/api/app-backups/settings"
+    ],
+    [
+      "GET",
       "/api/apps"
     ],
     [
