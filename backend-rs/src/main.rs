@@ -1751,7 +1751,33 @@ async fn catalog_suggestions_rota(State(st): State<AppState>, uri: axum::http::U
 
 // ---------- publicação GitOps ----------
 
+fn validate_publish_request(req: &PublishRequest) -> Result<(), String> {
+    if !apps_compose::publish_id_valido(&req.app_id) {
+        return Err("Identificador de app inválido".into());
+    }
+    let sub = req.subdomain.clone().filter(|s| !s.trim().is_empty()).unwrap_or_else(|| req.app_id.clone()).trim().to_lowercase();
+    if !apps_compose::publish_id_valido(&sub) {
+        return Err("Subdomínio inválido: use letras minúsculas, números, ponto, traço ou sublinhado".into());
+    }
+    if req.auth_mode != "auth" && req.auth_mode != "public" {
+        return Err("Acesso inválido: use auth ou public".into());
+    }
+    if !(1..=65535).contains(&(req.port as u32)) {
+        return Err("Porta interna inválida".into());
+    }
+    if !req.custom_compose.as_deref().unwrap_or("").is_empty() {
+        return Ok(());
+    }
+    if req.image.trim().is_empty() {
+        return Err("Imagem Docker obrigatória".into());
+    }
+    Ok(())
+}
+
 async fn publish_app(State(st): State<AppState>, Json(req): Json<PublishRequest>) -> Response {
+    if let Err(e) = validate_publish_request(&req) {
+        return err(StatusCode::BAD_REQUEST, e);
+    }
     let compose = publish::build_compose(&req, &st.cfg.domain);
     let git = st.cfg.git.clone();
     let (req_c, compose_c) = (req.clone(), compose.clone());
