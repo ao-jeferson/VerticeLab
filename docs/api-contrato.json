@@ -9191,7 +9191,7 @@
     },
     "/api/host/cleanup/run": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_cleanup_run_api_host_cleanup_run_post",
         "requestBody": {
           "content": {
@@ -9238,7 +9238,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/conferencias": {
@@ -9422,7 +9422,7 @@
     },
     "/api/host/docker/clean": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_docker_clean_api_host_docker_clean_post",
         "requestBody": {
           "content": {
@@ -9469,12 +9469,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/hostname": {
       "put": {
-        "description": "**English:** Replaces or updates host. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates host. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_set_hostname_api_host_hostname_put",
         "requestBody": {
           "content": {
@@ -9521,7 +9521,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/logs": {
@@ -9654,7 +9654,7 @@
     },
     "/api/host/orphans/delete": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_orphan_delete_api_host_orphans_delete_post",
         "requestBody": {
           "content": {
@@ -9701,7 +9701,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/panel-update": {
@@ -9822,7 +9822,7 @@
     },
     "/api/host/power": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_power_api_host_power_post",
         "requestBody": {
           "content": {
@@ -9869,7 +9869,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/release-notes": {
@@ -9938,7 +9938,7 @@
     },
     "/api/host/services/restart": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_restart_service_api_host_services_restart_post",
         "requestBody": {
           "content": {
@@ -9985,7 +9985,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/storage": {
@@ -10022,7 +10022,7 @@
     },
     "/api/host/timezone": {
       "put": {
-        "description": "**English:** Replaces or updates host. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates host. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_set_timezone_api_host_timezone_put",
         "requestBody": {
           "content": {
@@ -10069,7 +10069,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/tuning": {
@@ -10106,7 +10106,7 @@
     },
     "/api/host/tuning/apply": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_tuning_apply_api_host_tuning_apply_post",
         "requestBody": {
           "content": {
@@ -10153,12 +10153,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/unify/apply": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_unify_apply_api_host_unify_apply_post",
         "requestBody": {
           "content": {
@@ -10205,7 +10205,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/union": {
@@ -10274,7 +10274,7 @@
     },
     "/api/host/union/mount": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_union_mount_api_host_union_mount_post",
         "requestBody": {
           "content": {
@@ -10321,12 +10321,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/union/plan": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_union_plan_api_host_union_plan_post",
         "requestBody": {
           "content": {
@@ -10373,12 +10373,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/union/unmount": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_union_unmount_api_host_union_unmount_post",
         "requestBody": {
           "content": {
@@ -10425,12 +10425,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/updates/automatic": {
       "put": {
-        "description": "**English:** Replaces or updates host. Backend today: Python (Rust port pending parity).\n\n**Português:** Substitui ou atualiza servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Replaces or updates host. Backend today: Rust (parity proven).\n\n**Português:** Substitui ou atualiza servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_auto_updates_api_host_updates_automatic_put",
         "requestBody": {
           "content": {
@@ -10477,12 +10477,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/updates/check": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_check_updates_api_host_updates_check_post",
         "responses": {
           "200": {
@@ -10509,12 +10509,12 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/updates/install": {
       "post": {
-        "description": "**English:** Creates or runs host. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidor. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Creates or runs host. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidor. Backend hoje: Rust (paridade provada).",
         "operationId": "host_install_updates_api_host_updates_install_post",
         "requestBody": {
           "content": {
@@ -10561,7 +10561,7 @@
         "tags": [
           "host"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/host/volumes": {
