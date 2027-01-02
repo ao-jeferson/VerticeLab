@@ -343,7 +343,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/komodo/stacks` | Get Komodo Stacks | Rust (parity proven) |
 | POST | `/api/komodo/stacks/{name}/deploy` | Deploy Komodo Stack | Python |
-| GET | `/api/komodo/status` | Get Komodo Status | Rust (parity proven) |
+| GET | `/api/komodo/status` | Get Komodo Status | Python (Rust port pending parity) |
 
 ## legado / legado
 

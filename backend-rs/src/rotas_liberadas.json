@@ -423,10 +423,6 @@
     ],
     [
       "GET",
-      "/api/komodo/status"
-    ],
-    [
-      "GET",
       "/api/setup/tunnel"
     ],
     [
@@ -786,6 +782,10 @@
     [
       "GET",
       "/api/host/conferencias"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
     ]
   ],
   "soNoRust": [

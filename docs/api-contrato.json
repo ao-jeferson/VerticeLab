@@ -11344,7 +11344,7 @@
     },
     "/api/komodo/status": {
       "get": {
-        "description": "**English:** Reads Komodo. Backend today: Rust (parity proven).\n\n**Português:** Lê Komodo. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads Komodo. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê Komodo. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "get_komodo_status_api_komodo_status_get",
         "responses": {
           "200": {
@@ -11371,7 +11371,7 @@
         "tags": [
           "komodo"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/metrics": {
