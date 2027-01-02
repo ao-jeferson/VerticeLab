@@ -89,7 +89,7 @@
             {#if rt?.host}<span class="app-row-host">{rt.host}</span>{/if}
             <span>{a.source === 'docker' ? 'sem repositório' : 'com repositório'}</span>
           </span>
-          {#if rt}<span class="app-row-state"><span class="vl-dot vl-dot-{STATES[rt.state]?.tone ?? 'red'}"></span>{STATES[rt.state]?.label ?? rt.state}</span>{/if}
+          {#if rt}<span class="app-row-state"><span class="vl-dot vl-dot-{STATES[rt.state]?.tone ?? 'red'}"></span>{STATES[rt.state] ? $t(STATES[rt.state].labelKey) : rt.state}</span>{/if}
         </button>
       {:else}
         <p class="muted">Nenhum app encontrado.</p>

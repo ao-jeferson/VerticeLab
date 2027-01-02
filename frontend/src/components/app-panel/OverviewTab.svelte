@@ -83,7 +83,7 @@
       <li>
         <SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={20} />
         <div class="who"><strong>{c.name}</strong>{#if c.accessory}<span class="acc">{$t('app.accessory')}</span>{/if}<small>{shortImage(c.image)}</small></div>
-        <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{containerState(c) === 'stopped' ? statusLabel(c.status) : STATES[containerState(c)].label}</span>
+        <span class="vl-badge vl-badge-{STATES[containerState(c)].tone}">{containerState(c) === 'stopped' ? statusLabel(c.status) : $t(STATES[containerState(c)].labelKey)}</span>
         {#if c.url && c.status === 'running'}<a class="open" href={c.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${c.name}`} title={c.url} on:click|preventDefault={() => openContainerApp({ url: c.url, name: c.name }, () => {}, true)}><ExternalLink size={16} /></a>{/if}
         {#if isAdmin && !app.platform && app.containers.length > 1}<ContainerActions container={c} />{/if}
       </li>

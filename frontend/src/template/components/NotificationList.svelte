@@ -5,7 +5,8 @@
   import { AlertOctagon, AlertTriangle, ArrowUpRight, BellOff, ChevronDown, Info, KeyRound, Megaphone, Trash2, Wrench } from 'lucide-svelte';
   import { muteApp } from '../../lib/alerts.js';
   import { installedApps, me } from '../../lib/live.js';
-  import { dismiss, groupNotifications, notificationOrigin, notificationTarget, TYPE_LABELS } from '../../lib/notifications.js';
+  import { dismiss, groupNotifications, notificationOrigin, notificationTarget, TYPE_LABEL_KEYS } from '../../lib/notifications.js';
+  import { t, locale } from '../../lib/i18n.js';
   import { STATES } from '../../lib/apps.js';
   import SelectBar from '../../components/SelectBar.svelte';
   import Collapsible from '../../components/Collapsible.svelte';
@@ -33,7 +34,7 @@
     selected = checked ? [...new Set([...selected, ...ids])] : selected.filter((id) => !ids.includes(id));
   }
   async function remove(list) {
-    if (list.length > 1 && !confirm(`Excluir ${list.length} notificações?`)) return;
+    if (list.length > 1 && !confirm($t('notif.deleteMany').replace('{count}', list.length))) return;
     error = '';
     busy = true;
     try {
@@ -66,7 +67,7 @@
   <div class="notif-bar"><SelectBar ids={removable.map((n) => n.id)} bind:selected {busy} onDelete={(ids) => remove(ids ? removable.filter((n) => ids.includes(n.id)) : removable)} /></div>
 {/if}
 {#each sections as section (section.type)}
-  <Collapsible id={`notif-${section.type}`} title={TYPE_LABELS[section.type]} badge={countBadge(section.groups.reduce((sum, g) => sum + g.count, 0))} forceOpen={section.type === 'erro' || section.type === 'alerta'}>
+  <Collapsible id={`notif-${section.type}`} title={$t(TYPE_LABEL_KEYS[section.type])} badge={countBadge(section.groups.reduce((sum, g) => sum + g.count, 0))} forceOpen={section.type === 'erro' || section.type === 'alerta'}>
   <ul class="notif-list">
     {#each section.groups as g (g.subject)}
       {@const type = g.type ?? 'info'}
@@ -75,39 +76,39 @@
       {@const appNow = origin.app ? findApp(origin.app) : null}
       <li class="notif-item type-{type}">
         <div class="notif-row">
-          {#if removable.length > 1 && groupRemovable(g).length}<input type="checkbox" aria-label={`Marcar ${g.text}`} checked={groupChecked(g)} disabled={busy} on:change={(e) => toggleGroup(g, e.currentTarget.checked)} />{/if}
+          {#if removable.length > 1 && groupRemovable(g).length}<input type="checkbox" aria-label={$t('notif.mark').replace('{name}', g.text)} checked={groupChecked(g)} disabled={busy} on:change={(e) => toggleGroup(g, e.currentTarget.checked)} />{/if}
           <span class="notif-icon" aria-hidden="true"><svelte:component this={ICONS[type] ?? Info} size={14} /></span>
           <span class="notif-body">
             <span class="notif-text">{g.text}{#if g.count > 1} <span class="notif-count">×{g.count}</span>{/if}</span>
-            <span class="notif-meta">{TYPE_LABELS[type] ?? 'Informação'}{g.count > 1 ? ` · primeira ${formatWhen(g.first)} · última ${formatWhen(g.latest)}` : g.latest ? ` · ${formatWhen(g.latest)}` : ''}</span>
+            <span class="notif-meta">{$t(TYPE_LABEL_KEYS[type] ?? 'notif.type.info')}{g.count > 1 ? ` · ${$t('notif.first')} ${formatWhen(g.first, undefined, false, $locale)} · ${$t('notif.last')} ${formatWhen(g.latest, undefined, false, $locale)}` : g.latest ? ` · ${formatWhen(g.latest, undefined, false, $locale)}` : ''}</span>
           </span>
-          <button type="button" class="vl-icon-btn" aria-expanded={!!open[g.subject]} aria-controls={`det-${g.subject}`} aria-label={`Ver detalhes: ${g.text}`} title="Detalhes" on:click={() => toggle(g.subject)}>
+          <button type="button" class="vl-icon-btn" aria-expanded={!!open[g.subject]} aria-controls={`det-${g.subject}`} aria-label={$t('notif.seeDetails').replace('{name}', g.text)} title={$t('notif.details')} on:click={() => toggle(g.subject)}>
             <ChevronDown size={14} class={open[g.subject] ? 'turn' : ''} />
           </button>
-          {#if isAdmin && origin.app}<button type="button" class="vl-icon-btn" title={`Silenciar ${origin.app} por 1 dia`} aria-label={`Silenciar ${origin.app} por 1 dia`} on:click={() => mute(origin.app)}><BellOff size={14} /></button>{/if}
-          {#if groupRemovable(g).length}<button type="button" class="vl-icon-btn" title={g.count > 1 ? `Excluir as ${g.count} do grupo` : 'Excluir'} aria-label={`Excluir ${g.text}`} disabled={busy} on:click={() => remove(groupRemovable(g))}><Trash2 size={14} /></button>{/if}
+          {#if isAdmin && origin.app}<button type="button" class="vl-icon-btn" title={$t('notif.muteDay').replace('{name}', origin.app)} aria-label={$t('notif.muteDay').replace('{name}', origin.app)} on:click={() => mute(origin.app)}><BellOff size={14} /></button>{/if}
+          {#if groupRemovable(g).length}<button type="button" class="vl-icon-btn" title={g.count > 1 ? $t('notif.deleteGroup').replace('{count}', g.count) : $t('notif.delete')} aria-label={$t('notif.deleteName').replace('{name}', g.text)} disabled={busy} on:click={() => remove(groupRemovable(g))}><Trash2 size={14} /></button>{/if}
         </div>
         {#if open[g.subject]}
           <dl id={`det-${g.subject}`} class="notif-detail">
-            <dt>Tipo</dt><dd>{TYPE_LABELS[type] ?? 'Informação'}{g.kindLabel ? ` · ${g.kindLabel}` : ''}</dd>
-            {#if origin.app}<dt>App</dt><dd>{origin.app}{appNow ? ` · agora: ${STATES[appNow.state]?.label ?? appNow.state}` : ''}</dd>{/if}
-            {#if origin.user}<dt>Usuário</dt><dd>{origin.user}</dd>{/if}
-            {#if origin.ip}<dt>Origem</dt><dd>{origin.ip}</dd>{/if}
+            <dt>{$t('notif.fieldType')}</dt><dd>{$t(TYPE_LABEL_KEYS[type] ?? 'notif.type.info')}{g.kindLabelKey ? ` · ${$t(g.kindLabelKey)}` : ''}</dd>
+            {#if origin.app}<dt>App</dt><dd>{origin.app}{appNow ? ` · ${$t('notif.now')}: ${STATES[appNow.state] ? $t(STATES[appNow.state].labelKey) : appNow.state}` : ''}</dd>{/if}
+            {#if origin.user}<dt>{$t('notif.fieldUser')}</dt><dd>{origin.user}</dd>{/if}
+            {#if origin.ip}<dt>{$t('notif.fieldOrigin')}</dt><dd>{origin.ip}</dd>{/if}
             {#if g.count > 1}
-              <dt>Ocorrências</dt>
-              <dd>{g.count} vezes · primeira {formatWhen(g.first, undefined, true)} · última {formatWhen(g.latest, undefined, true)}</dd>
+              <dt>{$t('notif.fieldOccurrences')}</dt>
+              <dd>{g.count} {$t('notif.times')} · {$t('notif.first')} {formatWhen(g.first, undefined, true, $locale)} · {$t('notif.last')} {formatWhen(g.latest, undefined, true, $locale)}</dd>
             {:else if g.latest}
-              <dt>Quando</dt><dd>{formatWhen(g.latest, undefined, true)}</dd>
+              <dt>{$t('notif.fieldWhen')}</dt><dd>{formatWhen(g.latest, undefined, true, $locale)}</dd>
             {/if}
-            {#if g.detail}<dt>Detalhe</dt><dd>{g.detail}</dd>{/if}
+            {#if g.detail}<dt>{$t('notif.fieldDetail')}</dt><dd>{g.detail}</dd>{/if}
           </dl>
           {#if g.count > 1}
             <ul class="notif-occurrences">
-              {#each g.items as n (n.id)}<li>{formatWhen(n.time, undefined, true)}</li>{/each}
+              {#each g.items as n (n.id)}<li>{formatWhen(n.time, undefined, true, $locale)}</li>{/each}
             </ul>
           {/if}
           {#if target}
-            <button type="button" class="vl-btn vl-btn-sm notif-go" on:click={() => go(g)}>{target.label} <ArrowUpRight size={13} /></button>
+            <button type="button" class="vl-btn vl-btn-sm notif-go" on:click={() => go(g)}>{$t(target.labelKey).replace('{name}', target.labelName ?? '')} <ArrowUpRight size={13} /></button>
           {/if}
         {/if}
       </li>

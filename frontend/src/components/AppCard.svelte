@@ -64,7 +64,7 @@
     <span class="icon" class:square={$themeState.iconStyle === 'square'}><SelfhIcon slug={app.icon} alt="" size={iconSize} /></span>
     <span class="text">
       <strong lang="en">{app.name}{#if pinned} <span class="pin-badge" title={$t('grid.pinned')}><Pin size={12} /></span>{/if}</strong>
-      {#if showState}<span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>{/if}
+      {#if showState}<span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {$t(state.labelKey)}</span>{/if}
       {#if app.update}<span class="new"><ArrowUpCircle size={13} /> Versão nova</span>{/if}
       {#if app.accessory}<span class="accessory">{app.accessory.parent ? `${$t('app.accessoryOf')} ${app.accessory.parent}` : $t('app.accessory')}</span>{/if}
       {#if showDescription && app.description}<span class="desc">{app.description}</span>{/if}

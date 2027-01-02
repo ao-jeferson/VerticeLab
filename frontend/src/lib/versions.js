@@ -32,10 +32,10 @@ export function historyError(e) {
   return `Não foi possível ler as versões: ${e.message}`;
 }
 
-export function formatWhen(iso, timeZone, seconds = false) {
+export function formatWhen(iso, timeZone, seconds = false, locale = 'pt-BR') {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', ...(seconds && { second: '2-digit' }), timeZone });
+  return date.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', ...(seconds && { second: '2-digit' }), timeZone });
 }
 
 // sha256:0123456789ab… : o bastante para comparar duas imagens a olho.

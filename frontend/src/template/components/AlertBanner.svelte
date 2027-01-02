@@ -11,6 +11,7 @@
     ALERT_BANNER_MS, alertBannerSignature, groupAlerts, hasNewBannerAlerts, pruneBannerSignature,
   } from '../../lib/alerts.js';
   import { activeRoute, hostDetail, openAppPanel, settingsSection } from '../store.js';
+  import { t, locale } from '../../lib/i18n.js';
 
   const SEEN_KEY = 'verticelab.alertBannerSeen.v1';
   let seen = {};
@@ -86,7 +87,7 @@
     const at = a.latest || a.since || a.started;
     if (!at) return '';
     const date = new Date(at);
-    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('pt-BR', {
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString($locale, {
       day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
     });
   };
@@ -95,7 +96,7 @@
 {#if visible}
   <section
     class="alert-banner"
-    aria-label="Alertas ativos"
+    aria-label={$t('alert.activeAria')}
     on:mouseenter={() => { paused = true; }}
     on:mouseleave={() => { paused = false; }}
     on:focusin={() => { paused = true; }}
@@ -106,9 +107,9 @@
     <div class="alert-summary">
       <AlertTriangle size={18} />
       <div>
-        <strong>{grouped.length === 1 ? '1 alerta ativo exige ação' : `${grouped.length} alertas ativos exigem ação`}</strong>
-        <span>Exibindo apenas itens que precisam de atenção.</span>
-        <span>Hosts saudáveis não geram banner.</span>
+        <strong>{grouped.length === 1 ? $t('alert.oneNeedsAction') : $t('alert.manyNeedsAction').replace('{count}', grouped.length)}</strong>
+        <span>{$t('alert.onlyAttention')}</span>
+        <span>{$t('alert.healthyNoBanner')}</span>
       </div>
     </div>
 
@@ -120,18 +121,18 @@
             <strong>{a.text}{#if a.count > 1} <span class="count">×{a.count}</span>{/if}</strong>
             {#if when(a)}<span>{when(a)}{a.app ? ` · ${a.app}` : ''}</span>{/if}
           </div>
-          <button type="button" on:click={() => openAlert(a)}>Ver detalhes</button>
+          <button type="button" on:click={() => openAlert(a)}>{$t('alert.seeDetails')}</button>
         </article>
       {/each}
       {#if grouped.length > 2}
         <button type="button" class="more-alerts" on:click={() => activeRoute.set('operacao')}>
-          +{grouped.length - 2} em Operação
+          +{grouped.length - 2} {$t('alert.moreInOps')}
         </button>
       {/if}
     </div>
 
     <button type="button" class="dismiss" on:click={hide}>
-      Ignorar tudo <X size={15} />
+      {$t('alert.ignoreAll')} <X size={15} />
     </button>
   </section>
 {/if}

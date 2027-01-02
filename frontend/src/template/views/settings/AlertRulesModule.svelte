@@ -63,9 +63,9 @@
     <form on:submit|preventDefault={save}>
       <fieldset disabled={!isAdmin || !!busy}>
         <div class="kinds">
-          {#each Object.entries(KIND_LABELS) as [kind, label] (kind)}
+          {#each Object.entries(KIND_LABELS) as [kind, labelKey] (kind)}
             <div class="kind">
-              <label class="vl-switch"><input type="checkbox" bind:checked={cfg.enabled[kind]} /> {label}</label>
+              <label class="vl-switch"><input type="checkbox" bind:checked={cfg.enabled[kind]} /> {$t(labelKey)}</label>
               {#if LIMITS[kind]}
                 <label class="limit" class:off={!cfg.enabled[kind]}>{LIMITS[kind][0]}
                   <input class="vl-input num" type="number" required min={cfg.ranges[kind][0]} max={cfg.ranges[kind][1]} bind:value={cfg.limits[kind]} /> {LIMITS[kind][1]}

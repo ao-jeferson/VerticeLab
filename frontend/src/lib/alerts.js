@@ -3,13 +3,13 @@ import { apiPost } from './api.js';
 import { alerts } from './live.js';
 
 export const KIND_LABELS = {
-  disk: 'Disco cheio',
-  memory: 'Memória alta',
-  temp: 'Processador quente',
-  app: 'App parado ou com falha',
-  service: 'Endereço fora do ar',
-  smart: 'Saúde do disco (SMART)',
-  backup: 'Backup com falha',
+  disk: 'notif.kind.disk',
+  memory: 'notif.kind.memory',
+  temp: 'notif.kind.temp',
+  app: 'notif.kind.app',
+  service: 'notif.kind.service',
+  smart: 'notif.kind.smart',
+  backup: 'notif.kind.backup',
 };
 
 export async function muteApp(app, muted, hours = 0) {

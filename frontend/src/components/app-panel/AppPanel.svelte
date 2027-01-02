@@ -5,6 +5,7 @@
   import { ExternalLink, X } from 'lucide-svelte';
   import { installedApps, me } from '../../lib/live.js';
   import { STATES } from '../../lib/apps.js';
+  import { t } from '../../lib/i18n.js';
   import SelfhIcon from '../../template/components/SelfhIcon.svelte';
   import Loading from '../Loading.svelte';
   import AppActions from './AppActions.svelte';
@@ -54,7 +55,7 @@
         <span class="icon"><SelfhIcon slug={app.icon} alt="" size={32} /></span>
         <div class="title">
           <h2>{app.name}</h2>
-          <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {state.label}</span>
+          <span class="state {state.tone}"><span class="vl-dot vl-dot-{state.tone}"></span> {$t(state.labelKey)}</span>
         </div>
       {/if}
       <button type="button" class="close" aria-label="Fechar" on:click={() => el.close()}><X size={16} /></button>

@@ -42,10 +42,10 @@ function stateOf(main, route) {
 }
 
 export const STATES = {
-  running: { label: 'Rodando', tone: 'green' },
-  stopped: { label: 'Parado', tone: 'red' },
-  unresponsive: { label: 'Não responde', tone: 'amber' },
-  external: { label: 'Atalho', tone: 'blue' },
+  running: { labelKey: 'state.running', tone: 'green' },
+  stopped: { labelKey: 'state.stopped', tone: 'red' },
+  unresponsive: { labelKey: 'state.unresponsive', tone: 'amber' },
+  external: { labelKey: 'state.external', tone: 'blue' },
 };
 
 const hostOf = (url) => url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
