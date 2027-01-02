@@ -39,8 +39,8 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/alerts` | Get Alerts | Python (porte Rust aguardando paridade) |
-| POST | `/api/alerts/delete` | Delete Alerts | Python (porte Rust aguardando paridade) |
+| GET | `/api/alerts` | Get Alerts | Rust (paridade provada) |
+| POST | `/api/alerts/delete` | Delete Alerts | Rust (paridade provada) |
 | GET | `/api/alerts/history` | Get Alert History | Rust (paridade provada) |
 | PUT | `/api/alerts/mute` | Mute Alerts | Rust (paridade provada) |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (paridade provada) |
