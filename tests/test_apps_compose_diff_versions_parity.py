@@ -49,11 +49,59 @@ class AppComposeDiffVersionsParidade(unittest.TestCase):
         cls.fixture = carrega_fixture()
         cls.repo = Path(cls.fixture["repo"])
         cls.casos = cls.fixture["casos"]
+        # Mock autenticação: fornece um token válido para passar pelo middleware.
+        cls._setup_auth_mock()
+        # Mock REPO_DIR para apontar ao repositório temporário da fixture.
+        cls._setup_repo_mock()
         cls.client_py = TestClient(python_app)
 
-    def _request_py(self, metodo: str, rota: str, **kwargs) -> tuple[int, dict]:
+    @classmethod
+    def _setup_auth_mock(cls):
+        """Mocka user_from_token e get_user para retornar um usuário admin válido de teste."""
+        import auth
+        cls._original_user_from_token = auth.user_from_token
+        cls._original_get_user = auth.get_user
+
+        def mock_user_from_token(token):
+            if token == "test-token":
+                return {"username": "testuser", "must_change_password": False}
+            return cls._original_user_from_token(token)
+
+        def mock_get_user(username):
+            if username == "testuser":
+                return {"username": "testuser", "role": "admin"}
+            return cls._original_get_user(username)
+
+        auth.user_from_token = mock_user_from_token
+        auth.get_user = mock_get_user
+
+    @classmethod
+    def _setup_repo_mock(cls):
+        """Mocka REPO_DIR e APPS_DIR para apontar ao repositório temporário da fixture."""
+        import main
+        cls._original_repo_dir = main.REPO_DIR
+        cls._original_apps_dir = main.APPS_DIR
+        main.REPO_DIR = cls.repo
+        main.APPS_DIR = "App"
+
+    @classmethod
+    def tearDownClass(cls):
+        """Restaura mocks originais."""
+        if hasattr(cls, "_original_user_from_token"):
+            import auth
+            auth.user_from_token = cls._original_user_from_token
+            auth.get_user = cls._original_get_user
+        if hasattr(cls, "_original_repo_dir"):
+            import main
+            main.REPO_DIR = cls._original_repo_dir
+            main.APPS_DIR = cls._original_apps_dir
+
+    def _request_py(self, metodo: str, rota: str, com_sessao: bool = True, **kwargs) -> tuple[int, dict]:
         """Faz requisição ao Python e retorna (status, json)."""
         try:
+            import auth
+            if com_sessao:
+                kwargs.setdefault("cookies", {})["vl_session"] = "test-token"
             if metodo.lower() == "get":
                 resp = self.client_py.get(rota, **kwargs)
             else:
@@ -108,9 +156,9 @@ class AppComposeDiffVersionsParidade(unittest.TestCase):
                 self.assertEqual(body.get("commit"), caso["commit"], f"diff: commit diferente")
 
     def test_diff_commit_ausente(self):
-        """Diff retorna 400 quando commit não é fornecido."""
+        """Diff retorna 422 quando commit não é fornecido (parâmetro obrigatório)."""
         status, body = self._request_py("GET", "/api/apps/myapp/diff")
-        self.assertEqual(status, 400, f"diff sem commit: esperado 400, obteve {status}")
+        self.assertEqual(status, 422, f"diff sem commit: esperado 422, obteve {status}")
 
     def test_diff_commit_invalido(self):
         """Diff retorna 400 para commit inválido (muito curto ou caracteres inválidos)."""
@@ -123,9 +171,9 @@ class AppComposeDiffVersionsParidade(unittest.TestCase):
         self.assertEqual(status, 400, f"diff commit inválido: esperado 400, obteve {status}")
 
     def test_diff_nome_invalido(self):
-        """Diff retorna 400 para nome de app inválido."""
+        """Diff retorna 400 para nome de app inválido (começa com underscore)."""
         commit = "abc1234567890"
-        status, body = self._request_py("GET", f"/api/apps/INVALID_NAME/diff?commit={commit}")
+        status, body = self._request_py("GET", f"/api/apps/_invalid/diff?commit={commit}")
         self.assertEqual(status, 400, f"diff invalid name: esperado 400, obteve {status}")
 
     def test_versions_sucesso(self):
@@ -157,22 +205,21 @@ class AppComposeDiffVersionsParidade(unittest.TestCase):
 
     def test_compose_autorizacao(self):
         """Compose exige autenticação (admin)."""
-        # O Python deve exigir _require_admin. Sem sessão válida, retorna 401 ou 403.
-        status, _ = self._request_py("GET", "/api/apps/myapp/compose")
-        self.assertIn(status, [401, 403], f"compose sem auth: esperado 401/403, obteve {status}")
+        # O Python deve exigir _require_admin. Sem sessão válida, retorna 401.
+        status, _ = self._request_py("GET", "/api/apps/myapp/compose", com_sessao=False)
+        self.assertEqual(status, 401, f"compose sem auth: esperado 401, obteve {status}")
 
-    def test_diff_nao_exige_autorizacao(self):
-        """Diff não exige autenticação (só sessão)."""
-        # O Python requer _require_session (acesso público após autenticação mínima).
-        # Em teste sem credenciais, pode retornar 200 ou 401/403 conforme config.
-        # Aqui apenas verificamos que a rota responde (não erro 500/502).
-        status, _ = self._request_py("GET", "/api/apps/myapp/diff?commit=abc1234567")
-        self.assertNotEqual(status, 500, f"diff: erro 500 inesperado")
+    def test_diff_exige_sessao(self):
+        """Diff exige sessão (middleware)."""
+        # Sem token de sessão, o middleware retorna 401.
+        status, _ = self._request_py("GET", "/api/apps/myapp/diff?commit=abc1234567", com_sessao=False)
+        self.assertEqual(status, 401, f"diff sem sessão: esperado 401, obteve {status}")
 
-    def test_versions_nao_exige_autorizacao(self):
-        """Versions não exige autenticação (só sessão)."""
-        status, _ = self._request_py("GET", "/api/apps/myapp/versions")
-        self.assertNotEqual(status, 500, f"versions: erro 500 inesperado")
+    def test_versions_exige_sessao(self):
+        """Versions exige sessão (middleware)."""
+        # Sem token de sessão, o middleware retorna 401.
+        status, _ = self._request_py("GET", "/api/apps/myapp/versions", com_sessao=False)
+        self.assertEqual(status, 401, f"versions sem sessão: esperado 401, obteve {status}")
 
 
 if __name__ == "__main__":

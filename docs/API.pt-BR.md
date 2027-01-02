@@ -89,17 +89,17 @@ Versão em inglês: [API.en.md](API.en.md).
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
 | GET | `/api/apps/{name}/address` | App Public Address | Rust (paridade provada) |
-| GET | `/api/apps/{name}/compose` | App Compose Text | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/compose` | App Compose Text | Rust (paridade provada) |
 | GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Rust (paridade provada) |
 | GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Rust (paridade provada) |
-| GET | `/api/apps/{name}/diff` | App Diff | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/diff` | App Diff | Rust (paridade provada) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
 | GET | `/api/apps/{name}/gitops` | App Gitops | Python |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
 | GET | `/api/apps/{name}/options` | App Install Options | Rust (paridade provada) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
 | GET | `/api/apps/{name}/usage` | App Usage | Rust (paridade provada) |
-| GET | `/api/apps/{name}/versions` | App Versions | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/versions` | App Versions | Rust (paridade provada) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 
 ## authentication / autenticação
