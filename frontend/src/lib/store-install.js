@@ -74,6 +74,7 @@ export function installDefaults(app) {
     auth_mode: 'auth', // a API só aceita 'auth' ou 'public'
     server: '', // vazio é este host; outro servidor do Komodo entra pelo nome
     rate_limit: false,
+    backup_daily: true, // 3ª decisão do instalar simples; aplicado depois de publicar, não vai no payload
     with_postgres: withPostgres,
     with_redis: !!app.defaults?.with_redis,
     ai: aiDefaults(app),
@@ -102,6 +103,7 @@ export function installFromPublished(app, current) {
     ...current,
     port: current.port ?? base.port,
     volumes: current.volumes.join('\n'),
+    backup_daily: current.backup_daily ?? true,
     // Estado da IA salvo nas etiquetas do compose; sem etiqueta, desligado.
     ai: { ...base.ai, ...(current.ai ?? {}), api_key: '' },
     options: { ...base.options, ...current.options, env: withDefaults(catalogApp, current.options?.env ?? base.options.env) },
@@ -185,4 +187,37 @@ export function publishTone(result) {
 
 export function catalogQuery({ q = '', category = '', page = 1, sort = '', size = 20 }) {
   return '/api/catalog?' + new URLSearchParams({ q, category, page: String(page), per_page: String(size), ...(sort && { sort }) });
+}
+
+// Validação do instalar simples, antes de gerar o compose: devolve [{field, code}]
+// para a tela mostrar a mensagem certa no campo certo (e abrir o avançado se for de lá).
+// field: subdomain | hostPort (visíveis) ou image | port (avançado).
+export function validateInstallForm(app, form, { domain = '', byIp = false } = {}) {
+  const errors = [];
+  const portOk = (v) => Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 65535;
+  if (!byIp) {
+    const name = routeName(form.subdomain, domain);
+    // Vazio vale: usa o id do app. Preenchido tem que ser um rótulo de endereço só.
+    if (name && !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(name)) {
+      errors.push({ field: 'subdomain', code: 'subdomainInvalid' });
+    }
+  } else if (form.options?.host_port !== '' && form.options?.host_port != null && !portOk(form.options.host_port)) {
+    errors.push({ field: 'hostPort', code: 'hostPortInvalid' });
+  }
+  const image = (form.image ?? '').trim();
+  if (!image) errors.push({ field: 'image', code: 'imageEmpty' });
+  else if (/\s/.test(image)) errors.push({ field: 'image', code: 'imageSpaces' });
+  if (!portOk(form.port)) errors.push({ field: 'port', code: 'portInvalid' });
+  return errors;
+}
+
+// Backup escolhido no instalar simples: o que aplicar depois de publicar, ou null.
+// App novo nasce sem agenda (off) e o padrão da tela é ligado: aplica sem a pessoa tocar.
+// App que já tinha agenda (daily/weekly) só muda se a pessoa mexeu no campo —
+// republicar sem tocar não rebaixa semanal para diário nem desliga o que estava ligado.
+export function backupChoiceToApply({ daily, initialFrequency = 'off', touched = false } = {}) {
+  const desired = daily ? 'daily' : 'off';
+  if (desired === initialFrequency) return null;
+  if (!touched && initialFrequency !== 'off') return null;
+  return desired;
 }

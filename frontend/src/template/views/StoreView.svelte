@@ -9,13 +9,14 @@
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
   import { INTEGRATED_STACKS } from '../../lib/integrated-stacks.js';
   import { installStack } from '../../lib/stack-install.js';
-  import { catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, storageRoot, supportsLogin, withDatabase, withValues } from '../../lib/store-install.js';
+  import { backupChoiceToApply, catalogQuery, databaseVariable, imageUrl, installDefaults, installFromPublished, installPayload, looksSecret, missingRequired, publishTone, randomPassword, routeName, storageRoot, supportsLogin, validateInstallForm, withDatabase, withValues } from '../../lib/store-install.js';
   import { pageSize } from '../../lib/page-size.js';
   import Loading from '../../components/Loading.svelte';
   import PageSize from '../../components/PageSize.svelte';
   import InstallAdvanced from '../../components/InstallAdvanced.svelte';
   import AiInstall from '../../components/AiInstall.svelte';
   import InstallRows from '../../components/InstallRows.svelte';
+  import InstallSimple from '../../components/InstallSimple.svelte';
   import AddressCheck from '../../components/AddressCheck.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
   import RemoveApp from '../../components/RemoveApp.svelte';
@@ -154,6 +155,7 @@
     form = installDefaults(app);
     tab = 'form'; yaml = ''; check = null; compose = ''; previewed = ''; published = false;
     removed = ''; installed = false; result = null; error = '';
+    advancedOpen = false; fieldErrors = {}; backupInitial = 'off'; backupTouched = false; backupKnown = false; backupNote = '';
   }
 
   // Instalação: gera o compose, mostra, e só envia ao Git com um segundo clique.
@@ -165,6 +167,10 @@
   // Erro ou edição à mão abrem o YAML sozinhos; sem isso, ele fica minimizado.
   $: if (check?.errors.length || edited) yamlOpen = true;
   let compose = '', previewed = '', busy = '', error = '', result = null, copied = false;
+  let advancedOpen = false, fieldErrors = {};
+  // Backup diário do instalar simples: agenda atual lida ao abrir, para só
+  // aplicar depois de publicar o que a pessoa escolheu (ver backupChoiceToApply).
+  let backupInitial = 'off', backupTouched = false, backupKnown = false, backupNote = '';
   // Editado à mão: o arquivo da aba YAML vale no lugar do que o formulário geraria.
   $: edited = !!compose && yaml !== compose;
   // As confirmações não mudam o compose: ficam fora da comparação com a revisão.
@@ -191,13 +197,27 @@
     form = installDefaults(item);
     tab = 'form'; yaml = ''; check = null; published = false; removed = ''; installed = false; readUnsaved(item);
     detail = null; dataWarning = null; risks = []; reading = true; compose = ''; previewed = ''; busy = ''; error = ''; result = null; copied = false;
+    advancedOpen = false; fieldErrors = {}; backupInitial = 'off'; backupTouched = false; backupKnown = false; backupNote = '';
+    // Agenda de backup que o app já tem: o campo abre nela, sem inventar.
+    api(`/api/app-backups/apps/${encodeURIComponent(item.id)}`)
+      .then((r) => {
+        if (app !== item) return;
+        backupInitial = r.frequency ?? 'off';
+        backupKnown = true;
+        if (backupTouched) return;
+        form = { ...form, backup_daily: backupInitial !== 'off' };
+      })
+      .catch(() => {
+        // Sem leitura: app instalado mantém o que a tela mostra; só vale se mexer.
+        if (app === item && item.installed) backupInitial = form.backup_daily ? 'daily' : 'off';
+      });
     window.scrollTo({ top: 0 });
     api(`/api/catalog/${encodeURIComponent(item.id)}`)
       .then((d) => { if (app === item) detail = d; })
       .catch(() => { if (app === item) detail = {}; });
     // Publicado antes: abre com as escolhas que estão no Git, para não perder nenhuma ao publicar de novo.
     api(`/api/apps/${encodeURIComponent(item.id)}/options`)
-      .then((r) => { if (app === item && r.current) { form = installFromPublished(item, r.current); published = true; } })
+      .then((r) => { if (app === item && r.current) { form = { ...installFromPublished(item, r.current), backup_daily: backupTouched ? form.backup_daily : backupKnown ? backupInitial !== 'off' : true }; published = true; } })
       .catch((e) => { if (app === item) error = $t('st.readInstallFail').replace('{error}', e.message); })
       .finally(() => { if (app === item) reading = false; });
   }
@@ -229,8 +249,24 @@
   async function preview() {
     const item = app, manual = edited;
     if (!manual) {
+      const invalid = validateInstallForm(item, form, { domain: list?.domain ?? '', byIp });
+      const errKeys = { subdomainInvalid: 'st.simple.errSubdomain', hostPortInvalid: 'st.simple.errHostPort', imageEmpty: 'st.simple.errImageEmpty', imageSpaces: 'st.simple.errImageSpaces', portInvalid: 'st.simple.errPort' };
+      fieldErrors = Object.fromEntries(invalid.map((e) => [e.field, $t(errKeys[e.code])]));
+      if (invalid.length) {
+        if (invalid.some((e) => e.field === 'image' || e.field === 'port')) advancedOpen = true;
+        error = invalid.map((e) => fieldErrors[e.field]).join(' ');
+        tab = 'form';
+        await tick();
+        formEl?.querySelector(`[data-field="${invalid[0].field}"]`)?.focus();
+        return;
+      }
       const missing = missingRequired(item, form, published);
-      if (missing.length) { error = $t('st.fillRequired').replace('{fields}', missing.join(', ')); return; }
+      if (missing.length) {
+        advancedOpen = true; // as variáveis moram no avançado
+        error = $t('st.fillRequired').replace('{fields}', missing.join(', '));
+        tab = 'form';
+        return;
+      }
     }
     const key = payloadKey;
     busy = 'preview'; error = ''; result = null; copied = false;
@@ -263,7 +299,7 @@
   function openYaml() {
     if (busy || tab === 'yaml') return;
     if (edited || result || payloadKey === previewed) tab = 'yaml';
-    else if (formEl.reportValidity()) preview();
+    else preview(); // valida com mensagem clara e só troca de aba se passar
   }
   function discard() {
     yaml = compose = previewed = '';
@@ -289,6 +325,14 @@
     busy = 'publish'; error = '';
     try {
       const r = await apiPost('/api/publish', { ...JSON.parse(previewed), accept_data_loss: form.accept_data_loss, accept_risks: form.accept_risks, accept_image: form.accept_image });
+      const backupFrequency = backupChoiceToApply({ daily: form.backup_daily, initialFrequency: backupInitial, touched: backupTouched });
+      if (backupFrequency) {
+        try {
+          await apiPost(`/api/app-backups/apps/${encodeURIComponent(item.id)}`, { frequency: backupFrequency }, 'PUT');
+          backupInitial = backupFrequency;
+          backupNote = $t(backupFrequency === 'daily' ? 'st.simple.backupApplied' : 'st.simple.backupAppliedOff');
+        } catch { backupNote = $t('st.simple.backupApplyFailed'); }
+      }
       suggestions = suggestions?.filter((a) => a.id !== item.id) ?? null;
       if (app !== item) return;
       // O Komodo instala em segundo plano: só é sucesso quando ele termina sem erro.
@@ -373,15 +417,19 @@
     </div>
 
     <div id="st-form" role="tabpanel" hidden={tab !== 'form'} aria-labelledby="st-tab-form">
-    <form class="st-panel vl-glass" bind:this={formEl} on:submit|preventDefault={preview} aria-label={`${$t('store.install')} ${app.name}`}>
+    <form class="st-panel vl-glass" bind:this={formEl} on:submit|preventDefault={preview} on:input={(e) => { const f = e.target.dataset?.field; if (f && fieldErrors[f]) fieldErrors = { ...fieldErrors, [f]: undefined }; }} aria-label={`${$t('store.install')} ${app.name}`}>
       <h2>{$t('store.install')}</h2>
       {#if edited}
         <div class="st-note">{$t('store.yamlEdited')} <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy || !!result} on:click={discard}>{$t('store.discardEdit')}</button></div>
       {/if}
       <fieldset disabled={!!busy || !!result || reading || edited}>
+        <InstallSimple {app} bind:form domain={list?.domain ?? ''} {byIp} {noAuthelia} {host} errors={fieldErrors} onBackupTouch={() => (backupTouched = true)} />
+        <details class="st-advanced" open={advancedOpen} on:toggle={(e) => (advancedOpen = e.currentTarget.open)}>
+          <summary>{$t('st.simple.advanced')}</summary>
+          <div class="st-advanced-body">
         <div class="st-fields">
-          <label>{$t('store.dockerImage')}<input class="vl-input" bind:value={form.image} required /></label>
-          <label>{$t('store.innerPort')}<input class="vl-input" type="number" min="1" max="65535" bind:value={form.port} required /></label>
+          <label>{$t('store.dockerImage')}<input class="vl-input" data-field="image" aria-invalid={!!fieldErrors.image} bind:value={form.image} />{#if fieldErrors.image}<small class="st-field-err" role="alert">{fieldErrors.image}</small>{/if}</label>
+          <label>{$t('store.innerPort')}<input class="vl-input" data-field="port" aria-invalid={!!fieldErrors.port} type="number" min="1" max="65535" bind:value={form.port} />{#if fieldErrors.port}<small class="st-field-err" role="alert">{fieldErrors.port}</small>{/if}</label>
           {#if servers.length > 1}
           <label>{$t('st.server')}
             <select class="vl-select" bind:value={form.server}>
@@ -389,21 +437,7 @@
             </select>
           </label>
           {/if}
-          {#if byIp && form.options.network !== 'host'}
-          <label>{$t('store.serverPort')}<input class="vl-input" type="number" min="1" max="65535" placeholder={$t('store.auto')} bind:value={form.options.host_port} /></label>
-          {/if}
           {#if !byIp}
-          <fieldset class="st-name">
-            <legend>{$t('store.address')}</legend>
-            <label>{$t('store.name')}<input class="vl-input" bind:value={form.subdomain} placeholder={`${app.id}.${list?.domain ?? $t('st.yourDomain')}`} autocapitalize="none" autocomplete="off" spellcheck="false" /></label>
-            <small class="st-muted">{$t('st.nameHint').replace('{domain}', list?.domain ?? $t('st.serverDomain'))}</small>
-          </fieldset>
-          <label>{$t('st.access')}
-            <select class="vl-select" bind:value={form.auth_mode}>
-              <option value="auth">{$t('store.withLogin')}</option>
-              <option value="public">{$t('store.publicNoLogin')}</option>
-            </select>
-          </label>
           {#if supportsLogin(app.id)}
           <label>{$t('st.appLogin')}
             <select class="vl-select" bind:value={form.options.login_mode}>
@@ -420,14 +454,6 @@
           {/if}
           {/if}
         </div>
-        <p class="st-muted">
-          {#if byIp}
-            {$t('st.byIpHelp')}
-          {:else}
-          {$t('store.addressLabel')} <code>{host}</code>.
-{form.auth_mode === 'auth' && noAuthelia ? $t('store.autheliaOff') : form.auth_mode === 'auth' ? $t('store.loginFirst') : $t('store.addressReachesApp')}
-          {/if}
-        </p>
         {#if !byIp}<label class="st-check"><input type="checkbox" bind:checked={form.rate_limit} /> {$t('store.rateLimit')}</label>{/if}
         <label class="st-check"><input type="checkbox" bind:checked={form.with_postgres} disabled={!!app.defaults?.with_postgres} on:change={() => (form.options.env = withDatabase(app.id, form.options.env, form.with_postgres))} /> {app.defaults?.with_postgres ? $t('store.postgresRequired') : $t('store.includePostgres')}</label>
         {#if app.defaults?.with_redis}<label class="st-check"><input type="checkbox" bind:checked={form.with_redis} disabled /> {$t('store.redisRequired')}</label>{/if}
@@ -465,6 +491,8 @@
           <label><input type="checkbox" bind:checked={form.options.env[i].secret} /> {$t('store.password')}</label>
         </InstallRows>
         <InstallAdvanced bind:options={form.options} port={form.port} hasDomain={!byIp} needsSocket={!!app.defaults?.docker_socket} />
+          </div>
+        </details>
         <div>
           <button class="vl-btn" class:vl-btn-primary={!edited} type="submit">{#if busy === 'preview'}<Loading inline text={$t('store.generating')} />{:else}{$t('st.reviewInstall')}{/if}</button>
         </div>
@@ -508,6 +536,7 @@
           </form>
         {/if}
         {#if error}<p class="st-msg st-err" role="alert">{error}</p>{/if}
+        {#if backupNote}<p class="st-msg {backupNote === $t('st.simple.backupApplyFailed') ? 'st-warn' : 'st-ok'}" role="status">{backupNote}</p>{/if}
         {#if result}
           <p class="st-msg {publishTone(result) === 'warn' ? 'st-warn' : 'st-ok'}" role="status">
             {result.message}
@@ -723,6 +752,10 @@
   .st-var { display: flex; align-items: center; gap: 8px; }
   .st-var .vl-input { flex: 1; min-width: 0; }
   .st-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .st-advanced { border: 1px dashed var(--vl-border-strong); border-radius: 10px; min-width: 0; }
+  .st-advanced summary { padding: 12px; cursor: pointer; font-size: 14px; font-weight: 600; min-height: 44px; box-sizing: border-box; }
+  .st-advanced-body { padding: 4px 12px 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .st-field-err { color: var(--vl-red); font-size: 13px; }
 
   .st-note, .st-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
   .st-note, .st-warn { background: linear-gradient(var(--vl-amber-soft), var(--vl-amber-soft)), var(--vl-surface); border: 1px solid var(--vl-amber); }

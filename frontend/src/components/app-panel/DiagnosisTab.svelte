@@ -5,6 +5,7 @@
   import { api } from '../../lib/api.js';
   import { appAction } from '../../lib/app-actions.js';
   import { DIAGNOSIS_STATES, compareDiagnoses, diagnosisSummary, formatBytes } from '../../lib/diagnosis.js';
+  import { friendlyError } from '../../lib/app-detail.js';
   import { t } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   import Collapsible from '../Collapsible.svelte';
@@ -12,7 +13,7 @@
   export let isAdmin = false;
   export let onTab = () => {};
 
-  let data = null, error = '', loading = false, busy = '', outcome = '', actionError = '';
+  let data = null, error = null, loading = false, busy = '', outcome = '', actionError = null;
   $: tone = data ? DIAGNOSIS_STATES[data.state] ?? DIAGNOSIS_STATES.attention : null;
   $: summary = data ? diagnosisSummary(data, $t) : '';
   $: facts = data?.facts ?? {};
@@ -23,8 +24,8 @@
   }
   async function load() {
     loading = true;
-    try { data = await fetchDiagnosis(); error = ''; }
-    catch (e) { error = e.message; }
+    try { data = await fetchDiagnosis(); error = null; }
+    catch (e) { error = e; }
     loading = false;
   }
   onMount(load);
@@ -32,20 +33,26 @@
   async function run(cause, action) {
     if (action.kind === 'navigate') { onTab(action.target); return; }
     if (action.confirm && !confirm(`${action.label} — ${app.id}. ${$t('diag.confirmAction')}`)) return;
-    busy = `${cause.id}:${action.action}`; outcome = ''; actionError = '';
+    busy = `${cause.id}:${action.action}`; outcome = ''; actionError = null;
     const before = data;
     try {
       await appAction(app.id, action.action);
       data = await fetchDiagnosis();
       const verdict = compareDiagnoses(before, data, cause.id);
       outcome = $t(verdict === 'resolved' ? 'diag.resolved' : verdict === 'worse' ? 'diag.worse' : 'diag.stillThere');
-    } catch (e) { actionError = e.message; }
+    } catch (e) { actionError = e; }
     busy = '';
   }
 </script>
 
 {#if error}
-  <p class="error" role="alert">{error}</p>
+  {@const failure = friendlyError(error, $t, 'diag.failed')}
+  <div class="honest" role="alert">
+    <strong>{failure.message}</strong>
+    <p>{failure.next}</p>
+    {#if failure.detail}<small>{$t('ap.err.detail').replace('{detail}', failure.detail)}</small>{/if}
+    <button class="vl-btn vl-btn-sm" type="button" disabled={loading} on:click={load}>{loading ? $t('diag.checking') : $t('diag.retry')}</button>
+  </div>
 {:else if !data}
   <Loading text={$t('diag.checking')} />
 {:else}
@@ -55,7 +62,14 @@
     <button class="vl-btn vl-btn-sm" type="button" disabled={loading} on:click={load}>{loading ? $t('diag.checking') : $t('diag.recheck')}</button>
   </div>
   {#if outcome}<p class="outcome" role="status"><strong>{$t('diag.beforeAfter')}:</strong> {outcome}</p>{/if}
-  {#if actionError}<p class="error" role="alert">{actionError}</p>{/if}
+  {#if actionError}
+    {@const failure = friendlyError(actionError, $t, 'diag.actionFailed')}
+    <div class="honest" role="alert">
+      <strong>{failure.message}</strong>
+      <p>{failure.next}</p>
+      {#if failure.detail}<small>{$t('ap.err.detail').replace('{detail}', failure.detail)}</small>{/if}
+    </div>
+  {/if}
 
   <section class="facts" aria-label={$t('diag.facts')}>
     <Collapsible id="diag-facts" title={$t('diag.facts')} defaultOpen={false}>
@@ -97,7 +111,10 @@
 <style>
   p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
   .muted { font-size: 12px; color: var(--vl-text-muted); flex: 1 1 0; min-width: 120px; }
-  .error { color: var(--vl-red); margin-bottom: 10px; }
+  .honest { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; margin-bottom: 10px; border: 1px dashed var(--vl-border-strong); border-radius: 10px; }
+  .honest strong { font-size: 14px; }
+  .honest p { color: var(--vl-text-muted); }
+  .honest small { font-size: 12px; color: var(--vl-text-muted); }
   .outcome { border: 1px solid var(--vl-border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
   .status { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
   .facts { border: 1px solid var(--vl-border); border-radius: 10px; padding: 10px; margin-bottom: 12px; }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAPABILITIES, catalogQuery, imageUrl, installDefaults, installFromPublished, installPayload, missingRequired, publishTone, routeName, storageRoot, withDatabase, withValues } from './store-install.js';
+import { backupChoiceToApply, CAPABILITIES, catalogQuery, imageUrl, installDefaults, installFromPublished, installPayload, missingRequired, publishTone, routeName, storageRoot, validateInstallForm, withDatabase, withValues } from './store-install.js';
 
 const app = { id: 'uptime-kuma', image: 'louislam/uptime-kuma:1', port: 3001 };
 
@@ -178,4 +178,37 @@ test("IA do catálogo entra no corpo da publicação e reabre do estado salvo", 
   const current = { image: webui.image, port: 8080, volumes: ["/app/backend/data"], options: { env: [] }, ai: { enabled: true, model: "rapido", endpoint: "http://ai-gateway:8080/v1" }, ai_catalog: webui.ai };
   const reopened = installFromPublished({ id: "open-webui" }, current);
   assert.deepEqual([reopened.ai.enabled, reopened.ai.model, reopened.ai.api_key], [true, "rapido", ""]);
+});
+
+test('instalar simples: backup diário ligado por padrão e fora do payload', () => {
+  const f = installDefaults(app);
+  assert.equal(f.backup_daily, true);
+  assert.equal('backup_daily' in installPayload(app, f), false);
+});
+
+test('validação clara: endereço, imagem e porta antes de gerar o compose', () => {
+  const ok = installDefaults(app);
+  assert.deepEqual(validateInstallForm(app, ok, { domain: 'cerbero.top' }), []);
+  assert.deepEqual(validateInstallForm(app, { ...ok, subdomain: 'fotos.cerbero.top' }, { domain: 'cerbero.top' }), []);
+  const bad = { ...ok, subdomain: 'meu app!', image: ' ', port: 0 };
+  assert.deepEqual(validateInstallForm(app, bad, { domain: 'cerbero.top' }).map((e) => e.field), ['subdomain', 'image', 'port']);
+  assert.deepEqual(validateInstallForm(app, { ...ok, subdomain: '-comeca-mal' }, {}).map((e) => e.code), ['subdomainInvalid']);
+  assert.deepEqual(validateInstallForm(app, { ...ok, image: 'x y:1' }, {}).map((e) => e.code), ['imageSpaces']);
+  // Por IP não há subdomínio; a porta do servidor é opcional, mas se vier tem que valer.
+  const byIp = { ...ok, subdomain: 'tanto faz!', options: { ...ok.options, host_port: 70000 } };
+  assert.deepEqual(validateInstallForm(app, byIp, { byIp: true }).map((e) => e.field), ['hostPort']);
+  assert.deepEqual(validateInstallForm(app, { ...byIp, options: { ...ok.options, host_port: '' } }, { byIp: true }), []);
+});
+
+test('backup do instalar simples só mexe na agenda quando deve', () => {
+  // App novo, padrão ligado, sem tocar: agenda o diário.
+  assert.equal(backupChoiceToApply({ daily: true, initialFrequency: 'off' }), 'daily');
+  // App novo, desligou: já nasce desligado, nada a fazer.
+  assert.equal(backupChoiceToApply({ daily: false, initialFrequency: 'off', touched: true }), null);
+  // Republicar sem tocar não rebaixa semanal nem desliga diário.
+  assert.equal(backupChoiceToApply({ daily: true, initialFrequency: 'weekly' }), null);
+  assert.equal(backupChoiceToApply({ daily: true, initialFrequency: 'daily' }), null);
+  // Mexeu no campo: vale a escolha, inclusive desligar.
+  assert.equal(backupChoiceToApply({ daily: false, initialFrequency: 'daily', touched: true }), 'off');
+  assert.equal(backupChoiceToApply({ daily: true, initialFrequency: 'off', touched: true }), 'daily');
 });
