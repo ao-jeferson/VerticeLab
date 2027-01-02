@@ -17,8 +17,11 @@ const REASONS = {
 };
 export const reasonLabel = (snapshot) => REASONS[snapshot.tags?.motivo] ?? 'Backup';
 
-export function formatSize(bytes, tr = pt, localeCode = 'pt-BR') {
-  if (bytes == null) return tr('av.backup.sizeUnknown');
+// Aceita (bytes, tr, locale) do lote Apps/Loja/Início e (bytes, locale, unknown)
+// do lote Visão/Operação; sem nada, português como antes.
+export function formatSize(bytes, trOrLocale = pt, localeOrUnknown = 'pt-BR') {
+  const localeCode = typeof trOrLocale === 'function' ? localeOrUnknown : trOrLocale;
+  if (bytes == null) return typeof trOrLocale === 'function' ? trOrLocale('av.backup.sizeUnknown') : (localeOrUnknown === 'pt-BR' ? 'tamanho não calculado' : localeOrUnknown);
   for (const [unit, value] of [['TB', 1e12], ['GB', 1e9], ['MB', 1e6]]) {
     if (bytes >= value) return `${(bytes / value).toLocaleString(localeCode, { maximumFractionDigits: 1 })} ${unit}`;
   }
@@ -35,18 +38,35 @@ export function backupState({ last, last_ok: lastOk }, tr = pt, localeCode = 'pt
   return { tone: 'green', label: tr('av.backup.done'), detail: `${when(last.at)}, ${formatSize(last.size, tr, localeCode)}` };
 }
 
-// Resumo de todos os apps, para o Início.
-export function backupSummary(apps = [], tr = pt, localeCode = 'pt-BR') {
+// Resumo de todos os apps, para o Início. Aceita o tradutor $t + locale
+// (lote Apps/Loja/Início) ou um objeto de templates prontos (lote Visão/Operação).
+export function backupSummary(apps = [], trOrLabels = pt, localeCode = 'pt-BR') {
+  const tr = typeof trOrLabels === 'function' ? trOrLabels : null;
+  const labels = tr ? {} : trOrLabels;
+  const fill = (template, values) => Object.entries(values).reduce((s, [k, v]) => s.replace(`{${k}}`, v), template);
   const good = apps.filter((a) => a.last_ok);
   const failed = apps.filter((a) => a.last?.state === 'failed');
   const warned = apps.filter((a) => a.last?.state === 'warning');
   const newest = good.map((a) => a.last_ok.at).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
-  const title = good.length ? tr('av.backup.summaryCount').replace('{good}', good.length).replace('{total}', apps.length) : tr('av.backup.summaryNone');
-  const text = failed.length ? tr('av.backup.summaryFailed').replace('{apps}', failed.map((a) => a.app).join(', '))
-    : warned.length ? tr('av.backup.summaryWarned').replace('{apps}', warned.map((a) => a.app).join(', '))
-    : newest ? tr('av.backup.summaryNewest').replace('{when}', formatWhen(newest, undefined, false, localeCode)) : tr('av.backup.summaryNoCopy');
+  const title = good.length
+    ? (tr ? tr('av.backup.summaryCount').replace('{good}', good.length).replace('{total}', apps.length)
+      : fill(labels.title ?? '{good} de {total} apps com backup', { good: good.length, total: apps.length }))
+    : (tr ? tr('av.backup.summaryNone') : (labels.noApps ?? 'Nenhum app com backup'));
+  const text = failed.length
+    ? (tr ? tr('av.backup.summaryFailed').replace('{apps}', failed.map((a) => a.app).join(', '))
+      : fill(labels.failedIn ?? 'Falhou em {apps}', { apps: failed.map((a) => a.app).join(', ') }))
+    : warned.length
+      ? (tr ? tr('av.backup.summaryWarned').replace('{apps}', warned.map((a) => a.app).join(', '))
+        : fill(labels.warnedIn ?? 'Com aviso em {apps}', { apps: warned.map((a) => a.app).join(', ') }))
+      : newest
+        ? (tr ? tr('av.backup.summaryNewest').replace('{when}', formatWhen(newest, undefined, false, localeCode))
+          : fill(labels.newest ?? 'O mais recente é de {when}', { when: (labels.formatWhen ?? formatWhen)(newest) }))
+        : (tr ? tr('av.backup.summaryNoCopy') : (labels.noCopy ?? 'Os dados dos apps não têm cópia.'));
   const tone = failed.length ? 'red' : good.length && good.length === apps.length && !warned.length ? 'green' : 'amber';
-  return { title, text, tone, badge: { red: tr('av.backup.badgeFailed'), green: tr('av.backup.badgeOk'), amber: tr('av.backup.badgeIncomplete') }[tone] };
+  const badge = tr
+    ? { red: tr('av.backup.badgeFailed'), green: tr('av.backup.badgeOk'), amber: tr('av.backup.badgeIncomplete') }[tone]
+    : { red: labels.badgeFailed ?? 'Falha', green: labels.badgeOk ?? 'Em dia', amber: labels.badgeIncomplete ?? 'Incompleto' }[tone];
+  return { title, text, tone, badge };
 }
 
 // Outros apps que param junto, por gravarem nas mesmas pastas.

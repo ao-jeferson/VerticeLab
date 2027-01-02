@@ -22,9 +22,14 @@ export function iconSlug(image = '') {
   return image.split('@')[0].split('/').pop().split(':')[0].toLowerCase() || 'docker';
 }
 
-// Estado do Docker traduzido, para textos e etiquetas. Sem tr, português (testes e telas fora do lote).
+// Estado do Docker traduzido, para textos e etiquetas. Aceita o tradutor $t
+// (lote Apps/Loja/Início) ou um objeto de rótulos prontos (lote Visão/Operação);
+// sem nada, português (testes e telas fora dos lotes).
 const STATUS = ['running', 'exited', 'created', 'paused', 'restarting', 'removing', 'dead'];
-export const statusLabel = (status, tr = pt) => (STATUS.includes(status) ? tr(`av.status.${status}`) : status);
+export const statusLabel = (status, trOrLabels = pt) => {
+  if (!STATUS.includes(status)) return status;
+  return typeof trOrLabels === 'function' ? trOrLabels(`av.status.${status}`) : (trOrLabels[status] ?? pt(`av.status.${status}`));
+};
 
 // A imagem publicada pelo painel leva o digest, que não ajuda quem lê.
 export const shortImage = (image = '') => image.split('@')[0];

@@ -1,13 +1,18 @@
 <script>
   import { iconSlug, statusLabel } from '../lib/apps.js';
-  import { t } from '../lib/i18n.js';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   // Linha única da stack do VerticeLab; abre para mostrar os containers que a formam.
   import { ChevronRight } from 'lucide-svelte';
   export let stack;
   import { prefs, toggleSection } from '../lib/prefs.js';
+  import { t } from '../lib/i18n.js';
   import { sectionOpen } from '../lib/collapse.js';
   $: open = sectionOpen($prefs.collapsedSections, 'platform-stack', false);
+  $: statusLabels = {
+    running: $t('op.status.running'), exited: $t('op.status.exited'), created: $t('op.status.created'),
+    paused: $t('op.status.paused'), restarting: $t('op.status.restarting'), removing: $t('op.status.removing'),
+    dead: $t('op.status.dead'),
+  };
 </script>
 
 <div class="stack">
@@ -16,7 +21,7 @@
       <span class="chevron" class:open><ChevronRight size={16} /></span>
       <span class="stack-main">
         <strong>{stack.name}</strong>
-        <span class="muted">Stack · {stack.running} de {stack.containers.length} containers em execução</span>
+        <span class="muted">{$t('op.stackSummary').replace('{running}', stack.running).replace('{total}', stack.containers.length)}</span>
       </span>
     </button>
     <slot />
@@ -26,7 +31,7 @@
       {#each stack.containers as c (c.name)}
         <li>
           <span class="item-name"><SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={18} />{c.name}</span>
-          <span class="item-end"><span class="muted">{statusLabel(c.status, $t)}</span><slot name="item" {c} /></span>
+          <span class="item-end"><span class="muted">{statusLabel(c.status, statusLabels)}</span><slot name="item" {c} /></span>
         </li>
       {/each}
     </ul>
