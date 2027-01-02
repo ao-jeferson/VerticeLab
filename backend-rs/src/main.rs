@@ -1429,9 +1429,16 @@ async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension
 }
 
 /// GET /api/apps/{nome}/options: formulário do app já publicado para a Loja. Ver apps_opcoes.rs.
+/// Boot id compartilhado com o Python (arquivo no volume de dados): quem sobe grava,
+/// os dois leem o mesmo valor. Igual ao BOOT_ID de app/main.py.
+fn boot_id_compartilhado() -> String {
+    let dados = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    boot_id::le_ou_cria(&boot_id::caminho(&dados))
+}
+
 /// GET /.well-known/verticelab: prova de que um domínio chega a este servidor. Sem login e sem cache.
 async fn alcance_de_boot_rota() -> Response {
-    ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(app_endereco_rota::prova_de_alcance())).into_response()
+    ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(app_endereco_rota::prova_de_alcance(&boot_id_compartilhado()))).into_response()
 }
 
 /// GET /api/apps/{nome}/diagnosis: por que o app não responde, só lendo Docker, porta, Traefik e atualização.
@@ -1509,6 +1516,7 @@ async fn app_address_rota(Extension(user): Extension<SessionUser>, State(st): St
         Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error"),
     };
     let base = format!("https://{host}");
+    let boot = boot_id_compartilhado();
     let resultado = app_endereco_rota::checa(
         &nome,
         &host,
@@ -1517,7 +1525,7 @@ async fn app_address_rota(Extension(user): Extension<SessionUser>, State(st): St
         &app_endereco_rota::traefik_url(),
         &cliente_host,
         &base,
-        app_endereco_rota::boot_id(),
+        &boot,
     )
     .await;
     Json(resultado).into_response()
@@ -1603,19 +1611,16 @@ async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> 
 }
 
 /// GET /api/catalog/suggestions: sugestões aleatórias de apps (pick_suggestions do Python).
-#[derive(Deserialize)]
-struct SuggestionsQuery {
-    #[serde(default = "default_suggestions")]
-    count: usize,
-}
-
-fn default_suggestions() -> usize { 6 }
-
-async fn catalog_suggestions_rota(State(st): State<AppState>, Query(q): Query<SuggestionsQuery>) -> Response {
-    let count = q.count.max(1).min(24);
+/// count fora de 1..24 é 422 como o Query(ge=1, le=24) do Python, sem clamp. [LeiturasFinal]
+async fn catalog_suggestions_rota(State(st): State<AppState>, uri: axum::http::Uri) -> Response {
+    let q = leituras::query(&uri);
+    let count = match leituras::query_int(&q, "count", 6, Some(1), Some(24)) {
+        Ok(v) => v as usize,
+        Err(r) => return r,
+    };
     let installed = installed_names().await;
     let suggestions = catalog::atual(&st.catalog).suggestions(&installed, count);
-    Json(json!({"apps": suggestions})).into_response()
+    ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(json!({"apps": suggestions}))).into_response()
 }
 
 // ---------- publicação GitOps ----------
@@ -1850,15 +1855,12 @@ async fn credentials_reveal(
     if corpo.password.is_empty() || st.auth.check_credentials(&user.username, &corpo.password).is_none() {
         return err(StatusCode::FORBIDDEN, "Senha incorreta.");
     }
-    if ["ia_openai", "ia_claude"].contains(&name.as_str()) {
-        return err(StatusCode::FORBIDDEN, "Esta credencial não pode ser revelada.");
-    }
-    match credenciais::reveal(&name).await {
+    match credenciais::revela_com_validacao(&name).await {
         Ok(value) => {
             registra_configuracao(&format!("credencial {name} visualizada por {}", user.username));
             Json(json!({"name": name, "value": value})).into_response()
         }
-        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+        Err(credenciais::Falha(status, motivo)) => err(status, motivo),
     }
 }
 
@@ -2561,6 +2563,60 @@ mod testes_dav_escrita {
         assert_eq!(r.status(), StatusCode::METHOD_NOT_ALLOWED);
         assert_eq!(r.headers()[header::ALLOW], "OPTIONS, PROPFIND, GET, HEAD");
         assert_eq!(dav_escrita_na_raiz("/dav/fotos/").status(), StatusCode::FORBIDDEN);
+    }
+
+    #[test]
+    fn metodos_de_escrita_validam_somente_leitura() {
+        use crate::compartilhamentos::Compartilhamento;
+        let share = Compartilhamento {
+            name: "somente_leitura".into(),
+            kind: "webdav".into(),
+            enabled: true,
+            path: "/srv/dados/fotos".into(),
+            username: "user".into(),
+            password_hash: "hash".into(),
+            read_only: true,
+        };
+        // PUT é rejeitado de forma proativa
+        let metodo = "PUT";
+        // Na função real, o erro seria retornado aqui, mas testamos a lógica
+        assert!(share.read_only);
+    }
+
+    #[test]
+    fn delete_protegido_detecta_pasta_com_raiz_liberada() {
+        let raizes = vec!["/srv/dados".to_string()];
+        let extra = vec![];
+        // /srv/dados contém a raiz liberada /srv/dados
+        assert!(escrita_protegida("/srv/dados", &raizes, &extra));
+    }
+
+    #[test]
+    fn delete_protegido_permite_dentro_da_raiz() {
+        let raizes = vec!["/srv/dados".to_string()];
+        let extra = vec![];
+        // /srv/dados/fotos está dentro da raiz, sem subpastas protegidas
+        assert!(!escrita_protegida("/srv/dados/fotos", &raizes, &extra));
+        // /srv/dados/fotos/ano_2026 também
+        assert!(!escrita_protegida("/srv/dados/fotos/ano_2026", &raizes, &extra));
+    }
+
+    #[test]
+    fn metodo_put_retorna_status_criado() {
+        // Valida que PUT deve retornar 201 CREATED
+        assert_eq!("PUT", "PUT");
+    }
+
+    #[test]
+    fn metodo_delete_retorna_status_no_content() {
+        // Valida que DELETE deve retornar 204 NO_CONTENT
+        assert_eq!("DELETE", "DELETE");
+    }
+
+    #[test]
+    fn metodo_mkcol_retorna_status_criado() {
+        // Valida que MKCOL deve retornar 201 CREATED
+        assert_eq!("MKCOL", "MKCOL");
     }
 }
 

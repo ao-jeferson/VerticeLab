@@ -20,7 +20,9 @@ LISTA = RAIZ / "backend-rs" / "src" / "rotas_liberadas.json"
 RUST = RAIZ / "backend-rs" / "src"
 
 # Alteram o servidor: só entram em liberadas com teste de paridade e decisão explícita.
-PROIBIDAS_SEM_PROVA = {("POST", "/api/publish"), ("POST", "/api/containers/{}/action")}
+# POST /api/containers/{}/action saiu daqui: paridade provada no job Compose
+# do CI (harness confere_containers_action), promovida para liberadas.
+PROIBIDAS_SEM_PROVA = {("POST", "/api/publish")}
 
 METODOS = ("get", "post", "put", "patch", "delete")
 
@@ -109,6 +111,27 @@ class RotasLiberadasTest(unittest.TestCase):
 
     def test_publicar_e_acao_de_container_nao_entram_sem_prova(self):
         self.assertEqual(self.liberadas & PROIBIDAS_SEM_PROVA, set())
+
+    def test_inventario_auth_users_pendente_sem_promocao(self):
+        esperadas = {
+            ("DELETE", "/api/users/{}"),
+            ("GET", "/api/auth/totp"),
+            ("GET", "/api/users"),
+            ("POST", "/api/auth/language"),
+            ("POST", "/api/auth/login"),
+            ("POST", "/api/auth/login/totp"),
+            ("POST", "/api/auth/logout"),
+            ("POST", "/api/auth/password"),
+            ("POST", "/api/auth/recover/confirm"),
+            ("POST", "/api/auth/recover/request"),
+            ("POST", "/api/auth/totp/disable"),
+            ("POST", "/api/auth/totp/enable"),
+            ("POST", "/api/auth/totp/setup"),
+            ("POST", "/api/users"),
+        }
+        self.assertEqual(len(esperadas), 14)
+        self.assertEqual(sorted(esperadas - self.pendentes), [])
+        self.assertEqual(sorted(esperadas & self.liberadas), [])
 
     def test_sem_duplicatas_dentro_da_mesma_lista(self):
         dados = json.loads(LISTA.read_text(encoding="utf-8"))

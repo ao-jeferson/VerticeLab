@@ -10,7 +10,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/.well-known/verticelab` | Address Check | Python (porte Rust aguardando paridade) |
+| GET | `/.well-known/verticelab` | Address Check | Rust (paridade provada) |
 
 ## activity history / histórico de atividades
 
@@ -51,7 +51,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/app-backups` | Overview | Python |
-| GET | `/api/app-backups/apps/{name}` | Detail | Python (porte Rust aguardando paridade) |
+| GET | `/api/app-backups/apps/{name}` | Detail | Rust (paridade provada) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
 | POST | `/api/app-backups/apps/{name}/restore` | Restore | Rust (paridade provada) |
 | POST | `/api/app-backups/apps/{name}/run` | Run | Rust (paridade provada) |
@@ -106,18 +106,18 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| POST | `/api/auth/language` | Auth Language | Python |
-| POST | `/api/auth/login` | Auth Login | Python |
-| POST | `/api/auth/login/totp` | Auth Login Totp | Python |
-| POST | `/api/auth/logout` | Auth Logout | Python |
+| POST | `/api/auth/language` | Auth Language | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/login` | Auth Login | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/login/totp` | Auth Login Totp | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/logout` | Auth Logout | Python (porte Rust aguardando paridade) |
 | GET | `/api/auth/me` | Auth Me | Rust (paridade provada) |
-| POST | `/api/auth/password` | Auth Password | Python |
-| POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python |
-| POST | `/api/auth/recover/request` | Auth Recover Request | Python |
-| GET | `/api/auth/totp` | Auth Totp Status | Python |
-| POST | `/api/auth/totp/disable` | Auth Totp Disable | Python |
-| POST | `/api/auth/totp/enable` | Auth Totp Enable | Python |
-| POST | `/api/auth/totp/setup` | Auth Totp Setup | Python |
+| POST | `/api/auth/password` | Auth Password | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/recover/request` | Auth Recover Request | Python (porte Rust aguardando paridade) |
+| GET | `/api/auth/totp` | Auth Totp Status | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/totp/disable` | Auth Totp Disable | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/totp/enable` | Auth Totp Enable | Python (porte Rust aguardando paridade) |
+| POST | `/api/auth/totp/setup` | Auth Totp Setup | Python (porte Rust aguardando paridade) |
 
 ## backups / cópias de segurança
 
@@ -132,14 +132,14 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/catalog` | Get Catalog | Rust (paridade provada) |
-| GET | `/api/catalog/suggestions` | Get Catalog Suggestions | Python (porte Rust aguardando paridade) |
+| GET | `/api/catalog/suggestions` | Get Catalog Suggestions | Rust (paridade provada) |
 | GET | `/api/catalog/{app_id}` | Get Catalog App | Rust (paridade provada) |
 
 ## Cloudflare / Cloudflare
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/cloudflare` | Status | Python (porte Rust aguardando paridade) |
+| GET | `/api/cloudflare` | Status | Rust (paridade provada) |
 | GET | `/api/cloudflare/address` | Plan | Python |
 | POST | `/api/cloudflare/address` | Create | Python |
 | POST | `/api/cloudflare/address/auto` | Create Auto | Python |
@@ -150,7 +150,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/containers` | Get Containers | Rust (paridade provada) |
-| POST | `/api/containers/{name}/action` | Container Action | Python (porte Rust aguardando paridade) |
+| POST | `/api/containers/{name}/action` | Container Action | Rust (paridade provada) |
 | PUT | `/api/containers/{name}/description` | Put Container Description | Python |
 | GET | `/api/containers/{name}/inspect` | Inspect Container | Rust (paridade provada) |
 | GET | `/api/containers/{name}/logs` | Get Container Logs | Rust (paridade provada) |
@@ -162,7 +162,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/credentials` | Credentials List | Rust (paridade provada) |
 | DELETE | `/api/credentials/{name}` | Credentials Delete | Rust (paridade provada) |
 | PUT | `/api/credentials/{name}` | Credentials Save | Rust (paridade provada) |
-| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Python (porte Rust aguardando paridade) |
+| POST | `/api/credentials/{name}/reveal` | Credentials Reveal | Rust (paridade provada) |
 
 ## WebDAV drive / disco WebDAV
 
@@ -229,7 +229,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/files/delete-many` | Files Delete Many | Python |
 | GET | `/api/files/details` | Files Details | Python |
 | GET | `/api/files/docker-mounts` | Files Docker Mounts | Python |
-| GET | `/api/files/download` | Files Download | Python (porte Rust aguardando paridade) |
+| GET | `/api/files/download` | Files Download | Rust (paridade provada) |
 | GET | `/api/files/duplicates` | Files Duplicates | Rust (paridade provada) |
 | GET | `/api/files/hash` | Files Hash | Python |
 | GET | `/api/files/image` | Files Image | Rust (paridade provada) |
@@ -262,7 +262,7 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/history` | Get Deploy History | Python (porte Rust aguardando paridade) |
+| GET | `/api/history` | Get Deploy History | Rust (paridade provada) |
 
 ## home layout / layout do Início
 
@@ -277,19 +277,19 @@ Versão em inglês: [API.en.md](API.en.md).
 |---|---|---|---|
 | GET | `/api/host/admin` | Host Admin State | Python |
 | GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (paridade provada) |
-| GET | `/api/host/certificados-portas` | Host Certs Ports | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/certificados-portas` | Host Certs Ports | Rust (paridade provada) |
 | GET | `/api/host/cleanup` | Host Cleanup Preview | Rust (paridade provada) |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Rust (paridade provada) |
 | GET | `/api/host/conferencias` | Host Checks | Python (porte Rust aguardando paridade) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
 | POST | `/api/host/disk-usage` | Host Disk Usage Start | Python |
 | GET | `/api/host/disk-usage/files` | Host Disk Usage Files | Python |
-| GET | `/api/host/docker` | Host Docker Usage | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/docker` | Host Docker Usage | Rust (paridade provada) |
 | POST | `/api/host/docker/clean` | Host Docker Clean | Rust (paridade provada) |
 | PUT | `/api/host/hostname` | Host Set Hostname | Rust (paridade provada) |
-| GET | `/api/host/logs` | Host Logs | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/logs` | Host Logs | Rust (paridade provada) |
 | GET | `/api/host/logs-tamanho` | Host Logs Size | Rust (paridade provada) |
-| GET | `/api/host/networks` | List Networks | Python (porte Rust aguardando paridade) |
+| GET | `/api/host/networks` | List Networks | Rust (paridade provada) |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Rust (paridade provada) |
 | GET | `/api/host/panel-update` | Panel Update State | Python |
 | POST | `/api/host/panel-update/check` | Panel Update Check | Python |
@@ -341,9 +341,9 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/komodo/stacks` | Get Komodo Stacks | Python (porte Rust aguardando paridade) |
+| GET | `/api/komodo/stacks` | Get Komodo Stacks | Rust (paridade provada) |
 | POST | `/api/komodo/stacks/{name}/deploy` | Deploy Komodo Stack | Python |
-| GET | `/api/komodo/status` | Get Komodo Status | Python (porte Rust aguardando paridade) |
+| GET | `/api/komodo/status` | Get Komodo Status | Rust (paridade provada) |
 
 ## legado / legado
 
@@ -434,7 +434,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | GET | `/api/setup/public-address` | Setup Public Address | Rust (paridade provada) |
 | POST | `/api/setup/reset` | Setup Reset | Python |
 | GET | `/api/setup/status` | Setup Status | Rust (paridade provada) |
-| GET | `/api/setup/tunnel` | Setup Tunnel | Python (porte Rust aguardando paridade) |
+| GET | `/api/setup/tunnel` | Setup Tunnel | Rust (paridade provada) |
 | POST | `/api/setup/tunnel` | Setup Start Tunnel | Python |
 
 ## shortcuts / atalhos
@@ -474,9 +474,9 @@ Versão em inglês: [API.en.md](API.en.md).
 
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
-| GET | `/api/users` | Users List | Python |
-| POST | `/api/users` | Users Create | Python |
-| DELETE | `/api/users/{username}` | Users Delete | Python |
+| GET | `/api/users` | Users List | Python (porte Rust aguardando paridade) |
+| POST | `/api/users` | Users Create | Python (porte Rust aguardando paridade) |
+| DELETE | `/api/users/{username}` | Users Delete | Python (porte Rust aguardando paridade) |
 
 ## wallpapers / papéis de parede
 

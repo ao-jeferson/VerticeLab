@@ -79,6 +79,10 @@
     ],
     [
       "POST",
+      "/api/credentials/{}/reveal"
+    ],
+    [
+      "POST",
       "/api/app-backups/apps/{}/restore"
     ],
     [
@@ -374,6 +378,58 @@
       "/api/apps/{}/versions"
     ],
     [
+      "GET",
+      "/.well-known/verticelab"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "GET",
+      "/api/catalog/suggestions"
+    ],
+    [
+      "GET",
+      "/api/cloudflare"
+    ],
+    [
+      "GET",
+      "/api/files/download"
+    ],
+    [
+      "GET",
+      "/api/history"
+    ],
+    [
+      "GET",
+      "/api/host/certificados-portas"
+    ],
+    [
+      "GET",
+      "/api/host/docker"
+    ],
+    [
+      "GET",
+      "/api/host/logs"
+    ],
+    [
+      "GET",
+      "/api/host/networks"
+    ],
+    [
+      "GET",
+      "/api/komodo/stacks"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
+    ],
+    [
+      "GET",
+      "/api/setup/tunnel"
+    ],
+    [
       "MKCOL",
       "/dav/{}"
     ],
@@ -640,6 +696,10 @@
     [
       "POST",
       "/api/alerts/delete"
+    ],
+    [
+      "POST",
+      "/api/containers/{}/action"
     ]
   ],
   "pendentes": [
@@ -648,68 +708,64 @@
       "/api/apps/{}/gitops"
     ],
     [
+      "DELETE",
+      "/api/users/{}"
+    ],
+    [
+      "GET",
+      "/api/auth/totp"
+    ],
+    [
+      "GET",
+      "/api/users"
+    ],
+    [
       "POST",
-      "/api/containers/{}/action"
+      "/api/auth/language"
+    ],
+    [
+      "POST",
+      "/api/auth/login"
+    ],
+    [
+      "POST",
+      "/api/auth/login/totp"
+    ],
+    [
+      "POST",
+      "/api/auth/logout"
+    ],
+    [
+      "POST",
+      "/api/auth/password"
+    ],
+    [
+      "POST",
+      "/api/auth/recover/confirm"
+    ],
+    [
+      "POST",
+      "/api/auth/recover/request"
+    ],
+    [
+      "POST",
+      "/api/auth/totp/disable"
+    ],
+    [
+      "POST",
+      "/api/auth/totp/enable"
+    ],
+    [
+      "POST",
+      "/api/auth/totp/setup"
+    ],
+    [
+      "POST",
+      "/api/users"
     ],
     [
       "DELETE",
       "/api/servidores/{}"
-    ],
-    [
-      "GET",
-      "/.well-known/verticelab"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
-      "/api/catalog/suggestions"
-    ],
-    [
-      "GET",
-      "/api/cloudflare"
-    ],
-    [
-      "POST",
-      "/api/credentials/{}/reveal"
-    ],
-    [
-      "GET",
-      "/api/files/download"
-    ],
-    [
-      "GET",
-      "/api/history"
-    ],
-    [
-      "GET",
-      "/api/host/certificados-portas"
-    ],
-    [
-      "GET",
-      "/api/host/conferencias"
-    ],
-    [
-      "GET",
-      "/api/host/docker"
-    ],
-    [
-      "GET",
-      "/api/host/logs"
-    ],
-    [
-      "GET",
-      "/api/host/networks"
-    ],
-    [
-      "GET",
-      "/api/komodo/stacks"
-    ],
-    [
-      "GET",
-      "/api/komodo/status"
     ],
     [
       "POST",
@@ -733,7 +789,7 @@
     ],
     [
       "GET",
-      "/api/setup/tunnel"
+      "/api/host/conferencias"
     ]
   ],
   "soNoRust": [

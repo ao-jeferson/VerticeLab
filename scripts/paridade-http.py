@@ -28,7 +28,7 @@ import urllib.request
 
 # Leitura liberada ou candidata desta etapa: divergência reprova.
 # Públicas por desenho (is_public no Rust e no Python): sem sessão devem responder igual nos dois lados, não 401.
-PUBLICAS_SEM_LOGIN = {"/api/setup/status", "/api/setup/public-address"}
+PUBLICAS_SEM_LOGIN = {"/api/setup/status", "/api/setup/public-address", "/.well-known/verticelab"}
 
 EXIGIDAS = [
     # [setup] Endereços de acesso e público: paridade provada no CI.
@@ -94,8 +94,34 @@ EXIGIDAS = [
     "/api/activity?search=" + "x" * 81,
     "/api/host/services",
     # [Metricas] Histórico de deploys (git log do clone): o CI monta o mesmo clone nos dois lados.
-    # Segue pendente: em produção o contêiner Rust não tem o clone (ver PLANO-API-RUST.md).
     "/api/history",
+    # [Leituras3] Sugestões do catálogo: apps aleatórios com descrição, sem instalados.
+    "/api/catalog/suggestions",
+    "/api/catalog/suggestions?count=3",
+    "/api/catalog/suggestions?count=24",
+    "/api/catalog/suggestions?count=0",
+    "/api/catalog/suggestions?count=25",
+    "/api/catalog/suggestions?count=x",
+    # [Leituras3] Wellknown: prova de alcance do domínio.
+    "/.well-known/verticelab",
+    # [Leituras3] App-backups detalhe: status da fila do app de teste.
+    "/api/app-backups/apps/vl-teste",
+    # [Leituras3] Cloudflare: status do token.
+    "/api/cloudflare",
+    # [Leituras3] Host: docker, certificados e portas.
+    "/api/host/docker",
+    "/api/host/certificados-portas",
+    "/api/host/networks",
+    # [Leituras3] Komodo: status e stacks.
+    "/api/komodo/status",
+    "/api/komodo/stacks",
+    # [Leituras3] Setup: status do túnel cloudflare.
+    "/api/setup/tunnel",
+    # [Leituras3] Files: download com caminho de teste.
+    "/api/files/download?path=/srv/stacks/paridade-teste/app/.env",
+    # [Leituras3] Host/logs: variações de serviço e flags.
+    "/api/host/logs?service=x",
+    "/api/host/logs?service=verticelab-ui.service&errors=true",
 ]
 
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
@@ -117,37 +143,20 @@ OBSERVADAS = [
     "/api/apps/meuapp/route",
     "/api/apps/naoexiste-paridade/protection",
     "/api/apps/nome%20invalido/route",
-    # Túnel: no CI não há cloudflared, então os dois lados devem dar "off"; só relata até o CI provar.
-    "/api/setup/tunnel",
-    # DNS (AdGuard/Pi-hole): o falso no CI está só na fixture; o caso no harness só relata.
-    # Cloudflare (status): só diz se há token; o domínio vem do ambiente aqui e pode vir do infra/.env no Python.
-    "/api/cloudflare",
-    # Conferências: lê o modo do infra/.env e as pastas de /srv; só relata até o CI provar.
+    # Conferências: no CI o Python deu 502 (auxiliar) e o Rust 200; sem paridade
+    # provada a rota segue pendente e só observada. [LeiturasFinal]
     "/api/host/conferencias",
-    # Uso do Docker muda com as imagens: relata sem reprovar até o CI provar.
-    "/api/host/docker",
-    # Certificados e portas em escuta: lê o acme.json e /proc do host; só relata até o CI provar.
-    "/api/host/certificados-portas",
-    # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
+    # Servidores do Komodo: pendentes, só relata. No CI o Python responde 503
+    # (sem chave gravada no infra/.env) e o Rust 200 (credenciais do ambiente):
+    # sem paridade provada, nenhuma das 5 rotas é liberada.
     "/api/servidores",
     "/api/servidores/containers",
     "/api/servidores/resumo",
-    # Komodo: status e stacks, observadas até o CI com Komodo falso provar.
-    "/api/komodo/status",
-    "/api/komodo/stacks",
-    # Logs variam a cada leitura: só relata. O 400 de unidade inválida é conferido.
-    "/api/host/logs?service=x",
-    "/api/host/logs?service=verticelab-ui.service&errors=true",
     # [R5] Histórico: fica observado até o CI provar com linhas de teste.
     "/api/alerts/history",
     "/api/alerts/history?limit=5",
     # Catálogo: detalhe de um app do arquivo, observado (o CI confere a forma e a presença).
     "/api/catalog/vikunja",
-    # [Leituras3] Sugestões do catálogo: apps aleatórios com descrição, sem instalados.
-    "/api/catalog/suggestions",
-    "/api/catalog/suggestions?count=3",
-    "/api/catalog/suggestions?count=24",
-    "/api/history",
     # [Host2] As 15 escritas da família host (hostname, timezone, updates,
     # power, limpeza, etc.) não entram aqui: OBSERVADAS compara com GET e
     # elas só existem como PUT/POST pendentes, então o Rust repassa ao
@@ -163,15 +172,6 @@ ORDEM_INVERTIDA = ("/api/metrics",)
 WIDGET_ROTAS = ["weather", "feed", "minecraft", "calendar", "trello",
                 "rates", "uptime-kuma", "github", "vikunja"]
 
-# [R10] Detalhe do app de teste, ocioso: a rota segue em pendentes, então só observa a paridade.
-OBSERVADAS += ["/api/app-backups/apps/vl-teste"]
-# [Leituras3] Rotas restantes: acesso, redes, download e wellknown (sem servico real, só fixtures).
-OBSERVADAS += [
-    "/.well-known/verticelab",
-    "/api/app-backups/apps/vl-teste/sizes",
-    "/api/files/download?path=/srv/stacks/paridade-teste/app/.env",
-    "/api/host/networks",
-]
 # [R7] Leitura de Chaves e credenciais (só GET): administrador, sem valor na resposta.
 R7_ROTAS = [
     "/api/credentials",
@@ -317,14 +317,14 @@ def prova(cabecalhos, resposta_headers, caminho):
 
 
 class Cliente:
-    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream", exige_prova=True):
+    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream", exige_prova=True, timeout=30):
         """Corpo cru (imagem ou JSON quebrado) com o tipo dado; devolve (status, texto) como pede()."""
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
         req.add_header("Content-Type", tipo)
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
-            with self.abridor.open(req, timeout=30) as resp:
+            with self.abridor.open(req, timeout=timeout) as resp:
                 if exige_prova:
                     prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
@@ -339,7 +339,7 @@ class Cliente:
         self.abridor = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(self.cookies))
 
-    def pede(self, caminho, metodo="GET", corpo=None, cabecalhos=None):
+    def pede(self, caminho, metodo="GET", corpo=None, cabecalhos=None, timeout=30):
         dados = json.dumps(corpo).encode() if corpo is not None else None
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
         if dados:
@@ -347,7 +347,7 @@ class Cliente:
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
-            with self.abridor.open(req, timeout=30) as resp:
+            with self.abridor.open(req, timeout=timeout) as resp:
                 prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
@@ -362,6 +362,43 @@ ERROS_EQUIVALENTES = [
      "O GitHub limitou as consultas agora. Tente mais tarde ou cadastre um token em Chaves e credenciais.",
      "O GitHub não respondeu. Confira a internet do servidor."},
 ]
+
+
+def confere_suggestions(caminho, corpo_py, corpo_rs):
+    """Sugestões são sorteio: os apps diferem entre chamadas, a forma não pode diferir.
+
+    Confere o contrato dos dois lados: mesma quantidade (count ou o padrão 6),
+    mesmos campos e tipos por app, ids sem repetir, descrição presente,
+    suggest não desligado e installed falso.
+    """
+    from urllib.parse import parse_qs, urlsplit
+    esperado = int(parse_qs(urlsplit(caminho).query).get("count", ["6"])[0])
+    diffs = []
+    formas = []
+    for lado, corpo in (("Python", corpo_py), ("Rust", corpo_rs)):
+        try:
+            apps = json.loads(corpo)["apps"]
+        except (ValueError, KeyError, TypeError):
+            return False, f"suggestions {lado}: corpo sem lista apps"
+        if len(apps) != esperado:
+            diffs.append(f"suggestions {lado}: {len(apps)} apps, esperado {esperado}")
+        ids = [a.get("id") for a in apps]
+        if len(set(ids)) != len(ids) or not all(ids):
+            diffs.append(f"suggestions {lado}: id repetido ou vazio")
+        for a in apps:
+            if not a.get("description"):
+                diffs.append(f"suggestions {lado}: {a.get('id')} sem descrição")
+            if a.get("suggest") is False:
+                diffs.append(f"suggestions {lado}: {a.get('id')} com suggest desligado")
+            if a.get("installed") is not False:
+                diffs.append(f"suggestions {lado}: {a.get('id')} installed não é falso")
+        formas.append({k: type(v).__name__ for a in apps for k, v in a.items()})
+        chaves = [set(a) for a in apps]
+        if chaves and any(c != chaves[0] for c in chaves):
+            diffs.append(f"suggestions {lado}: campos variam entre apps")
+    if formas[0] != formas[1]:
+        diffs.append(f"suggestions: campos/tipos {formas[0]} != {formas[1]}")
+    return not diffs, "; ".join(diffs[:10])
 
 
 def compara(python, rust, caminho):
@@ -394,7 +431,15 @@ def compara(python, rust, caminho):
         except ValueError:
             pass
     if status_py != status_rs:
-        return False, f"status {status_py} no Python, {status_rs} no Rust"
+        detalhe = ""
+        for corpo in (corpo_py, corpo_rs):
+            try:
+                detalhe = json.loads(corpo).get("detail") or detalhe
+            except (ValueError, AttributeError):
+                pass
+        return False, f"status {status_py} no Python, {status_rs} no Rust" + (f" ({detalhe})" if detalhe else "")
+    if caminho.startswith("/api/catalog/suggestions") and status_py == 200:
+        return confere_suggestions(caminho, corpo_py, corpo_rs)
     try:
         json_py, json_rs = json.loads(corpo_py), json.loads(corpo_rs)
     except ValueError:
@@ -1278,8 +1323,8 @@ def confere_host_timezone(python, rust):
 def confere_host_updates_check(python, rust):
     """[Host2] POST /api/host/updates/check: sem corpo, status 200 esperado nos dois."""
     cab = {"X-VerticeLab-Paridade": "rust"}
-    st_py, _ = python.pede("/api/host/updates/check", "POST")
-    st_rs, _ = rust.pede("/api/host/updates/check", "POST", None, cab)
+    st_py, _ = python.pede("/api/host/updates/check", "POST", timeout=300)
+    st_rs, _ = rust.pede("/api/host/updates/check", "POST", None, cab, timeout=300)
     ok = st_py == st_rs == 200
     detalhe = f"updates/check: {st_py} no Python, {st_rs} no Rust" if not ok else ""
     return ok, detalhe
@@ -2034,6 +2079,9 @@ def main():
         falhou = falhou or not igual
     falhou = falhou or not confere_r7(python, rust, comum_py, comum_rs)
     falhou = falhou or not confere_escrita_r7(python, rust)
+    igual = confere_reveal(python, rust, usuario, senha)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/credentials/{{}}/reveal (sucesso, erros, sem sessão)")
+    falhou = falhou or not igual
     for caminho in OBSERVADAS + args.observar:
         igual, detalhe = compara(python, rust, caminho)
         print(f"{'ok  ' if igual else 'obs '} {caminho}" + ("" if igual else f" — {detalhe}"))
@@ -2301,6 +2349,75 @@ def confere_escrita_r7(python, rust):
     igual = st_rs == 200 and not ainda
     print(f"{'ok  ' if igual else 'FALHA'} DELETE /api/credentials/{R7_NOME} pelo Rust: {st_rs}, some da lista")
     falhou = falhou or not igual
+    return not falhou
+
+
+def confere_reveal(python, rust, usuario, senha):
+    """POST /api/credentials/{}/reveal: revelação de credencial com senha, erros e 403 sem sessão.
+
+    Cria uma credencial de teste, testa sucesso com senha correta, falha com senha errada,
+    testa credenciais que não podem ser reveladas (ia_openai, ia_claude), testa nome inválido,
+    e confere que o valor falso só sai no sucesso autorizado, nunca nos erros.
+    """
+    falhou = False
+    nome_teste = "teste_reveal_paridade"
+    cab = {"X-VerticeLab-Paridade": "rust"}
+
+    # Semeio: cria a credencial de teste. Garante que ambos têm o mesmo valor.
+    python.pede(f"/api/credentials/{nome_teste}", "PUT", {"value": R7_VALOR_FALSO, "label": "Teste reveal"})
+
+    try:
+        # Sucesso: reveal com senha correta
+        st_py, txt_py = python.pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": senha})
+        st_rs, txt_rs = rust.pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": senha}, cab)
+        igual_status = st_py == st_rs == 200
+        igual_corpo = mesmo_json((st_py, txt_py), (st_rs, txt_rs)) if igual_status else False
+        print(f"{'ok  ' if igual_status and igual_corpo else 'FALHA'} POST reveal com senha correta: status {st_py}/{st_rs}, corpo {'igual' if igual_corpo else 'diferente'}")
+        falhou = falhou or not (igual_status and igual_corpo)
+        # Sucesso autorizado é justamente devolver o valor (falso, de CI):
+        # ele tem de vir igual nos dois lados, sem ser impresso no log.
+        def valor_revelado(txt):
+            try:
+                return json.loads(txt).get("value")
+            except (ValueError, AttributeError):
+                return None
+        if not (valor_revelado(txt_py) == valor_revelado(txt_rs) == R7_VALOR_FALSO):
+            print("FALHA POST reveal: sucesso não devolveu o valor falso igual nos dois lados")
+            falhou = True
+
+        # Erro: senha errada deve dar 403 nos dois lados
+        st_py_errado, txt_py_errado = python.pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": "senha-errada-paridade"})
+        st_rs_errado, txt_rs_errado = rust.pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": "senha-errada-paridade"}, cab)
+        igual_errado = st_py_errado == st_rs_errado == 403 and mesmo_json((st_py_errado, txt_py_errado), (st_rs_errado, txt_rs_errado)) and R7_VALOR_FALSO not in txt_py_errado + txt_rs_errado
+        print(f"{'ok  ' if igual_errado else 'FALHA'} POST reveal com senha errada: 403 igual nos dois lados")
+        falhou = falhou or not igual_errado
+
+        # Erro: nome inválido deve dar 400 nos dois lados
+        st_py_inv, txt_py_inv = python.pede("/api/credentials/INVALIDO/reveal", "POST", {"password": senha})
+        st_rs_inv, txt_rs_inv = rust.pede("/api/credentials/INVALIDO/reveal", "POST", {"password": senha}, cab)
+        igual_inv = st_py_inv == st_rs_inv == 400 and mesmo_json((st_py_inv, txt_py_inv), (st_rs_inv, txt_rs_inv)) and R7_VALOR_FALSO not in txt_py_inv + txt_rs_inv
+        print(f"{'ok  ' if igual_inv else 'FALHA'} POST reveal com nome inválido: 400 igual ({st_py_inv}/{st_rs_inv})")
+        falhou = falhou or not igual_inv
+
+        # Erro: credenciais que nunca são reveladas (ia_openai, ia_claude)
+        for cred_nunca in ("ia_openai", "ia_claude"):
+            st_py_nun, txt_py_nun = python.pede(f"/api/credentials/{cred_nunca}/reveal", "POST", {"password": senha})
+            st_rs_nun, txt_rs_nun = rust.pede(f"/api/credentials/{cred_nunca}/reveal", "POST", {"password": senha}, cab)
+            igual_nun = st_py_nun == st_rs_nun == 400 and mesmo_json((st_py_nun, txt_py_nun), (st_rs_nun, txt_rs_nun)) and R7_VALOR_FALSO not in txt_py_nun + txt_rs_nun
+            print(f"{'ok  ' if igual_nun else 'FALHA'} POST reveal {cred_nunca} (nunca revelado): 400 igual ({st_py_nun}/{st_rs_nun})")
+            falhou = falhou or not igual_nun
+
+        # Sem sessão: 401 nos dois lados
+        s_py, txt_s_py = Cliente(python.base).pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": senha})
+        s_rs, txt_s_rs = Cliente(rust.base).pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": senha}, cab)
+        igual_sem_sessao = s_py == s_rs == 401 and R7_VALOR_FALSO not in txt_s_py + txt_s_rs
+        print(f"{'ok  ' if igual_sem_sessao else 'FALHA'} POST reveal sem sessão: 401 igual ({s_py}/{s_rs})")
+        falhou = falhou or not igual_sem_sessao
+
+    finally:
+        # Limpeza: remove a credencial de teste
+        python.pede(f"/api/credentials/{nome_teste}", "DELETE")
+
     return not falhou
 
 
