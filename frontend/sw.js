@@ -24,6 +24,8 @@ self.addEventListener('activate', (event) => {
 // Nova versão espera o toque em Atualizar no painel (lib/pwa.js).
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  // O painel pergunta a versão antes de mostrar o banner: dispensada, ela não volta.
+  if (event.data?.type === 'GET_VERSION') event.ports?.[0]?.postMessage({ version: VERSION });
 });
 
 self.addEventListener('fetch', (event) => {

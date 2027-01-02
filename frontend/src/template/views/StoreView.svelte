@@ -2,6 +2,7 @@
   const STACK_TONES = ['accent', 'green', 'blue', 'amber'];
   import { t, locale } from '../../lib/i18n.js';
   import { copyText } from '../../lib/clipboard.js';
+  import { showToast } from '../../lib/toast.js';
   import { onDestroy, onMount, tick } from 'svelte';
   import { ArrowLeft, Copy, ExternalLink, Search, ShoppingBag } from 'lucide-svelte';
   import SelfhIcon from '../components/SelfhIcon.svelte';
@@ -58,7 +59,7 @@
   }
   function onSearch() {
     clearTimeout(timer);
-    timer = setTimeout(() => load(1), 250);
+    timer = setTimeout(() => load(1), 150);
   }
   function pick(cat) {
     category = cat;
@@ -356,7 +357,8 @@
 
   async function copy() {
     copied = await copyText(yaml);
-    if (!copied) error = $t('store.copyError');
+    if (copied) showToast($t('toast.copied'));
+    else { error = $t('store.copyError'); showToast($t('toast.copyFailed'), 'error'); }
   }
 </script>
 
@@ -407,7 +409,7 @@
 
     {#if removed}<p class="st-msg st-ok" role="status">{removed}</p>{/if}
     {#if published && !reading}
-      {#key app.id}<RemoveApp name={app.id} verb={$t('store.uninstall')} {unsaved} {onRemoved} busyElsewhere={!!busy} />{/key}
+      {#key app.id}<RemoveApp name={app.id} verb="uninstall" {unsaved} {onRemoved} busyElsewhere={!!busy} />{/key}
     {/if}
 
     <!-- svelte-ignore a11y-interactive-supports-focus -->
@@ -615,7 +617,7 @@
     {#if listError}
       <div class="st-msg st-err" role="alert">{listError} <button class="vl-btn vl-btn-sm" type="button" on:click={() => load(page)}>{$t('common.retry')}</button></div>
     {/if}
-    {#if loading && !list}<Loading text=${$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text=${$t('store.loadingCatalog')} />{:else}{list ? $t('st.appsCount').replace('{count}', list.total.toLocaleString($locale)) : ''}{/if}</p>{/if}
+    {#if loading && !list}<Loading text={$t('store.loadingCatalog')} />{:else}<p class="st-muted" aria-live="polite">{#if loading}<Loading inline text={$t('store.loadingCatalog')} />{:else}{list ? $t(list.total === 1 ? 'st.appsCountOne' : 'st.appsCount').replace('{count}', list.total.toLocaleString($locale)) : ''}{/if}</p>{/if}
 
     <Collapsible id="loja-catalogo" title={$t('store.catalog')} badge={list ? countBadge(shownApps.length, list.total) : ''} forceOpen={searchForcesOpen(q) || !!category || onlyFavorites}>
     {#if shownApps.length}
@@ -623,10 +625,11 @@
         {#each shownApps as item (item.id)}
           <div class="st-cell vl-glass">
             <button class="st-card" type="button" data-app={item.id} on:click={() => open(item)}>
-              <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" />
+              <SelfhIcon slug={item.id} url={item.icon} size={34} alt="" name={item.name} />
               <span class="st-card-text">
                 <strong>{item.name}</strong>
                 <span class="st-muted">{item.category}</span>
+                {#if item.description}<span class="st-card-desc">{item.description}</span>{/if}
               </span>
               {#if item.installed}<span class="vl-badge vl-badge-green">{$t('store.installed')}</span>{/if}
             </button>
@@ -729,6 +732,10 @@
   }
   .st-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .st-card :global(.vl-badge) { flex: none; }
+  .st-card-desc {
+    font-size: 12px; color: var(--vl-text-muted); line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
   .st-card-text strong { font-size: 14px; overflow-wrap: break-word; word-break: normal; }
   .st-card { flex-wrap: wrap; }
   .st-card-text { flex: 1 1 140px; }

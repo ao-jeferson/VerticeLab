@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { iconPlate } from './icon-plate.js';
+import { fallbackInitial, iconPlate } from './icon-plate.js';
 
 // Pixels RGBA, como em getImageData.
 const px = (...groups) => groups.flatMap(([rgb, n, a = 255]) => Array(n).fill([...rgb, a]).flat());
@@ -46,4 +46,13 @@ test('não põe base quando ela quase não melhora a leitura', () => {
 test('quase metade do desenho sumindo pede base, um quinto não', () => {
   assert.equal(iconPlate(px([BLACK, 45], [[30, 160, 90], 55]), dark), '#ffffff');
   assert.equal(iconPlate(px([BLACK, 20], [[30, 160, 90], 80]), dark), '');
+});
+
+test('ícone faltando vira inicial colorida estável', () => {
+  const a = fallbackInitial('PhotoPrism', 'photoprism');
+  assert.equal(a.letter, 'P');
+  assert.deepEqual(a, fallbackInitial('PhotoPrism', 'photoprism'));
+  assert.ok(a.hue >= 0 && a.hue < 360);
+  assert.equal(fallbackInitial('', 'jellyfin').letter, 'J');
+  assert.equal(fallbackInitial('', '').letter, '?');
 });

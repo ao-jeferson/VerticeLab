@@ -2,10 +2,10 @@
   // Notificações agrupadas [C2]: repetição do mesmo assunto vira um grupo ×N,
   // seções por categoria, detalhe com origem e estado atual, e atalho para a
   // tela onde resolver. Marcar/excluir/silenciar valem para o grupo inteiro.
-  import { AlertOctagon, AlertTriangle, ArrowUpRight, BellOff, ChevronDown, Info, KeyRound, Megaphone, Trash2, Wrench } from 'lucide-svelte';
+  import { AlertOctagon, AlertTriangle, ArrowUpRight, BellOff, Check, ChevronDown, Info, KeyRound, Megaphone, Trash2, Wrench } from 'lucide-svelte';
   import { muteApp } from '../../lib/alerts.js';
   import { installedApps, me } from '../../lib/live.js';
-  import { dismiss, groupNotifications, notificationOrigin, notificationTarget, TYPE_LABEL_KEYS } from '../../lib/notifications.js';
+  import { dismiss, groupNotifications, markSeen, notificationOrigin, notificationTarget, seenIds, TYPE_LABEL_KEYS } from '../../lib/notifications.js';
   import { t, locale } from '../../lib/i18n.js';
   import { STATES } from '../../lib/apps.js';
   import SelectBar from '../../components/SelectBar.svelte';
@@ -74,7 +74,7 @@
       {@const origin = notificationOrigin(g)}
       {@const target = notificationTarget(g)}
       {@const appNow = origin.app ? findApp(origin.app) : null}
-      <li class="notif-item type-{type}">
+      <li class="notif-item type-{type}" class:unread={g.items.some((n) => !$seenIds.has(n.id))}>
         <div class="notif-row">
           {#if removable.length > 1 && groupRemovable(g).length}<input type="checkbox" aria-label={$t('notif.mark').replace('{name}', g.text)} checked={groupChecked(g)} disabled={busy} on:change={(e) => toggleGroup(g, e.currentTarget.checked)} />{/if}
           <span class="notif-icon" aria-hidden="true"><svelte:component this={ICONS[type] ?? Info} size={14} /></span>
@@ -85,13 +85,14 @@
           <button type="button" class="vl-icon-btn" aria-expanded={!!open[g.subject]} aria-controls={`det-${g.subject}`} aria-label={$t('notif.seeDetails').replace('{name}', g.text)} title={$t('notif.details')} on:click={() => toggle(g.subject)}>
             <ChevronDown size={14} class={open[g.subject] ? 'turn' : ''} />
           </button>
+          {#if g.items.some((n) => !$seenIds.has(n.id))}<button type="button" class="vl-icon-btn" title={$t('notif.markRead')} aria-label={$t('notif.markReadName').replace('{name}', g.text)} on:click={() => markSeen(g.items.map((n) => n.id))}><Check size={14} /></button>{/if}
           {#if isAdmin && origin.app}<button type="button" class="vl-icon-btn" title={$t('notif.muteDay').replace('{name}', origin.app)} aria-label={$t('notif.muteDay').replace('{name}', origin.app)} on:click={() => mute(origin.app)}><BellOff size={14} /></button>{/if}
           {#if groupRemovable(g).length}<button type="button" class="vl-icon-btn" title={g.count > 1 ? $t('notif.deleteGroup').replace('{count}', g.count) : $t('notif.delete')} aria-label={$t('notif.deleteName').replace('{name}', g.text)} disabled={busy} on:click={() => remove(groupRemovable(g))}><Trash2 size={14} /></button>{/if}
         </div>
         {#if open[g.subject]}
           <dl id={`det-${g.subject}`} class="notif-detail">
             <dt>{$t('notif.fieldType')}</dt><dd>{$t(TYPE_LABEL_KEYS[type] ?? 'notif.type.info')}{g.kindLabelKey ? ` · ${$t(g.kindLabelKey)}` : ''}</dd>
-            {#if origin.app}<dt>App</dt><dd>{origin.app}{appNow ? ` · ${$t('notif.now')}: ${STATES[appNow.state] ? $t(STATES[appNow.state].labelKey) : appNow.state}` : ''}</dd>{/if}
+            {#if origin.app}<dt>App</dt><dd>{appNow?.name ?? origin.app}{#if appNow?.name && appNow.name !== origin.app} <span class="notif-slug">{origin.app}</span>{/if}{appNow ? ` · ${$t('notif.now')}: ${STATES[appNow.state] ? $t(STATES[appNow.state].labelKey) : appNow.state}` : ''}</dd>{/if}
             {#if origin.user}<dt>{$t('notif.fieldUser')}</dt><dd>{origin.user}</dd>{/if}
             {#if origin.ip}<dt>{$t('notif.fieldOrigin')}</dt><dd>{origin.ip}</dd>{/if}
             {#if g.count > 1}
@@ -124,6 +125,8 @@
   .notif-section span { padding: 0 6px; border-radius: 999px; background: var(--vl-inset); color: var(--vl-text-dim); }
   .notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .notif-bar { margin-bottom: 10px; }
+  .notif-item.unread .notif-text { font-weight: 650; }
+  .notif-slug { color: var(--vl-text-dim); font-size: 11px; }
   .notif-item { border-radius: 10px; padding: 8px 8px 8px 10px; background: var(--vl-inset); border-left: 3px solid var(--tone, var(--vl-text-dim)); }
   .notif-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; }
   .notif-row input { flex: none; margin: 4px 0 0; width: 18px; height: 18px; }

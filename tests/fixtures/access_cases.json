@@ -344,17 +344,17 @@
   {
    "method": "GET",
    "path": "/api/metrics",
-   "user_allowed": false
+   "user_allowed": true
   },
   {
    "method": "GET",
    "path": "/api/metrics/apps",
-   "user_allowed": false
+   "user_allowed": true
   },
   {
    "method": "GET",
    "path": "/api/metrics/apps/abc",
-   "user_allowed": false
+   "user_allowed": true
   },
   {
    "method": "GET",

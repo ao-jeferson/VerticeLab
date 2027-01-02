@@ -3,6 +3,7 @@
   import { apiPost } from '../../../lib/api.js';
   import { t, LANGUAGES } from '../../../lib/i18n.js';
   import Loading from '../../../components/Loading.svelte';
+  import { newUserPasswordOk } from '../../../lib/password-policy.js';
   export let users = [];
   export let me = null;
   export let onChange = () => {};
@@ -10,6 +11,7 @@
 
   $: ROLE_LABEL = { admin: $t('role.admin'), user: $t('role.user') };
   let newUser = '', newPass = '', newRole = 'user', newLang = 'pt-BR', busy = '';
+  $: passOk = newUserPasswordOk(newPass);
 
   async function addUser() {
     busy = 'add';
@@ -44,7 +46,7 @@
         </div>
         {#if me && me.username !== u.username}
           <button class="vl-btn vl-btn-ghost vl-btn-sm" disabled={!!busy} on:click={() => removeUser(u.username)}>
-            {#if busy === `rm:${u.username}`}<Loading inline />{:else}<Trash2 size={14} />{/if} ${$t('settings.users.remove')}
+            {#if busy === `rm:${u.username}`}<Loading inline />{:else}<Trash2 size={14} />{/if} {$t('settings.users.remove')}
           </button>
         {/if}
       </div>
@@ -52,7 +54,10 @@
   </div>
   <form class="user-form" on:submit|preventDefault={addUser}>
     <input class="vl-input" placeholder={$t('users.username')} bind:value={newUser} required />
-    <input class="vl-input" type="password" placeholder={$t('users.password')} bind:value={newPass} autocomplete="new-password" required />
+    <span class="pass-field">
+      <input class="vl-input" type="password" placeholder={$t('users.password')} bind:value={newPass} autocomplete="new-password" required aria-describedby="new-user-pass-hint" />
+      <small id="new-user-pass-hint" class="muted" class:pass-bad={newPass && !passOk}>{$t('users.passwordRule')}</small>
+    </span>
     <select class="vl-input" bind:value={newRole} aria-label={$t('settings.users.role')}>
       <option value="user">{$t('role.user')}</option>
       <option value="admin">{$t('role.admin')}</option>
@@ -60,7 +65,7 @@
     <select class="vl-input" bind:value={newLang} aria-label={$t('settings.language')}>
       {#each Object.entries(LANGUAGES) as [code, name]}<option value={code}>{name}</option>{/each}
     </select>
-    <button class="vl-btn vl-btn-primary" type="submit" disabled={!!busy}>{#if busy === 'add'}<Loading inline />{:else}<Plus size={14} />{/if} {$t('settings.users.add')}</button>
+    <button class="vl-btn vl-btn-primary" type="submit" disabled={!!busy || !newUser.trim() || !passOk}>{#if busy === 'add'}<Loading inline />{:else}<Plus size={14} />{/if} {$t('settings.users.add')}</button>
   </form>
 </div>
 
@@ -70,6 +75,8 @@
   .muted { font-size: 13px; color: var(--vl-text-muted); }
   .user-list { display: flex; flex-direction: column; gap: 8px; }
   .user-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .pass-field { display: flex; flex-direction: column; gap: 4px; }
+  .pass-bad { color: var(--vl-red); }
   .user-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; }
   /* No celular e na prévia do celular, onde a largura da janela não serve de medida. */
   :global(.mobile-shell) .user-form { grid-template-columns: minmax(0, 1fr); }

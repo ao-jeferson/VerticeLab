@@ -1,0 +1,62 @@
+# Imagens da demo pública: painel + host fictício/gateway/seed.
+# Em PR só builda (prova que compila); na main publica o canal prod no GHCR,
+# que o agente do Orfeu segue com health e rollback.
+#
+# Public demo images: panel + fictional host/gateway/seed.
+# On PRs it only builds; on main it publishes the prod channel to GHCR,
+# which the Orfeu agent follows with health check and rollback.
+name: Demo pública (imagens)
+on:
+  pull_request:
+    paths:
+      - "demo/**"
+      - "infra/demo/**"
+      - "app/**"
+      - "frontend/**"
+      - ".github/workflows/demo.yml"
+  push:
+    branches: [main]
+    paths:
+      - "demo/**"
+      - "infra/demo/**"
+      - "app/**"
+      - "frontend/**"
+      - ".github/workflows/demo.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  imagens:
+    name: Build das imagens da demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login no GHCR (só na main)
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Painel (app/Dockerfile)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: app/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          build-args: |
+            VERTICELAB_COMMIT=${{ github.sha }}
+          tags: |
+            ghcr.io/verticelab/verticelab-panel:prod
+            ghcr.io/verticelab/verticelab-panel:sha-${{ github.sha }}
+      - name: Demo (host fictício, gateway e seed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: demo/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/verticelab/verticelab-demo:prod
+            ghcr.io/verticelab/verticelab-demo:sha-${{ github.sha }}

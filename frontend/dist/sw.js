@@ -2,7 +2,7 @@
 // a versão e a lista de assets reais daquela build.
 // Shell e assets com hash em cache para abrir instalado e offline;
 // /api nunca é cacheada: dado do homelab velho fingindo ser fresco, não.
-const VERSION = '62b4bcdb5c67';
+const VERSION = 'bca5c71b18ab';
 const PRECACHE = [
   "/",
   "/index.html",
@@ -14,8 +14,8 @@ const PRECACHE = [
   "/assets/addon-fit-YJmn1quW.js",
   "/assets/geist-latin-ext-wght-normal-uV_q8Aq_.woff2",
   "/assets/geist-latin-wght-normal-BQdwXu15.woff2",
-  "/assets/index-4uz31kcq.js",
-  "/assets/index-ByKeZhFL.css",
+  "/assets/index-BIGDeU2Y.js",
+  "/assets/index-DJl0T5qo.css",
   "/assets/xterm-BT7tBf8A.js"
 ];
 const CACHE = `verticelab-${VERSION}`;
@@ -38,6 +38,8 @@ self.addEventListener('activate', (event) => {
 // Nova versão espera o toque em Atualizar no painel (lib/pwa.js).
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  // O painel pergunta a versão antes de mostrar o banner: dispensada, ela não volta.
+  if (event.data?.type === 'GET_VERSION') event.ports?.[0]?.postMessage({ version: VERSION });
 });
 
 self.addEventListener('fetch', (event) => {

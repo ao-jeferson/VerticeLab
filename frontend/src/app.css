@@ -29,5 +29,5 @@ button, input, select, textarea { font: inherit; }
   color: var(--vl-text);
   cursor: pointer;
 }
-:where(button:disabled) { cursor: not-allowed; }
+:where(button:disabled) { cursor: not-allowed; opacity: 0.55; filter: saturate(0.55); }
 :where(input[type='checkbox'], input[type='radio'], input[type='range'], progress) { accent-color: var(--vl-accent); }

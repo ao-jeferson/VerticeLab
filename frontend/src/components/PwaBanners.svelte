@@ -4,18 +4,19 @@
   import { onMount } from 'svelte';
   import { t } from '../lib/i18n.js';
   import { Download, RefreshCw, WifiOff, X } from 'lucide-svelte';
-  import { registerPwa, isStandalone, shouldShowInstall, installDismissed, dismissInstall } from '../lib/pwa.js';
+  import { registerPwa, isStandalone, shouldShowInstall, installDismissed, dismissInstall, dismissUpdate, shouldShowUpdate } from '../lib/pwa.js';
 
   let installPrompt = null;
   let dismissed = installDismissed();
   let standalone = isStandalone();
   let offline = typeof navigator !== 'undefined' && !navigator.onLine;
   let applyUpdate = null;
+  let updateVersion = '';
 
   $: showInstall = shouldShowInstall({ standalone, dismissed, hasPrompt: !!installPrompt });
 
   onMount(() => {
-    const stopPwa = registerPwa({ onUpdate: (apply) => (applyUpdate = apply) });
+    const stopPwa = registerPwa({ onUpdate: (apply, version) => { updateVersion = version || ''; applyUpdate = shouldShowUpdate(updateVersion) ? apply : null; } });
     const beforeInstall = (e) => {
       e.preventDefault();
       installPrompt = e;
@@ -51,6 +52,12 @@
     dismissed = true;
     dismissInstall();
   }
+
+  // Dispensar lembra esta versão: ela não volta; só uma mais nova avisa de novo.
+  function dismissVersion() {
+    dismissUpdate(updateVersion);
+    applyUpdate = null;
+  }
 </script>
 
 {#if offline}
@@ -63,7 +70,7 @@
     <RefreshCw size={17} />
     <span>{$t('rc.newVersion')}</span>
     <button type="button" class="pwa-action" on:click={() => applyUpdate?.()}>{$t('rc.update')}</button>
-    <button type="button" class="pwa-close" aria-label={$t('rc.notNow')} on:click={() => (applyUpdate = null)}><X size={16} /></button>
+    <button type="button" class="pwa-close" aria-label={$t('rc.notNow')} on:click={dismissVersion}><X size={16} /></button>
   </div>
 {:else if showInstall}
   <div class="pwa-banner" role="status">
