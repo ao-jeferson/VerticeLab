@@ -1260,12 +1260,22 @@ struct ActionQuery {
     action: String,
 }
 
-async fn container_action(Path(name): Path<String>, Query(q): Query<ActionQuery>) -> Response {
+async fn container_action(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(name): Path<String>, Query(q): Query<ActionQuery>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
     if !docker::is_valid_name(&name) {
         return err(StatusCode::BAD_REQUEST, "nome inválido");
     }
     if !matches!(q.action.as_str(), "start" | "stop" | "restart") {
         return err(StatusCode::BAD_REQUEST, "ação inválida");
+    }
+    let backup_state = match backup_estado::carrega(&backup_estado::caminho_padrao()) {
+        Ok(estado) => estado,
+        Err(_) => serde_json::json!({}),
+    };
+    if backup_state.get("job").and_then(|j| j.as_object()).is_some() {
+        return err(StatusCode::CONFLICT, format!("Há um backup ou uma restauração de {} em andamento. Espere terminar.", name));
     }
     let docker = match docker::connect() {
         Ok(d) => d,

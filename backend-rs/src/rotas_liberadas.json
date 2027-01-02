@@ -644,6 +644,10 @@
   ],
   "pendentes": [
     [
+      "POST",
+      "/api/containers/{}/action"
+    ],
+    [
       "DELETE",
       "/api/servidores/{}"
     ],
