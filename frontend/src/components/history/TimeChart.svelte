@@ -1,6 +1,7 @@
 <script>
   // Linha da média com a faixa entre o mínimo e o pico. Um eixo só; séries: [{ name, color, points, ...resumo }].
   import { formatWhen } from '../../lib/versions.js';
+  import { t, locale } from '../../lib/i18n.js';
   import { nearest, niceScale, segments, timeTicks } from '../../lib/charts.js';
 
   export let title;
@@ -32,7 +33,7 @@
   })));
   $: marks = at === null ? [] : shown.map((s) => ({ s, p: nearest(s.points, at, step) })).filter((m) => m.p);
   $: when = marks[0]?.p[0];
-  $: summary = shown.map((s) => `${s.name}: média ${format(s.avg)}, pico ${format(s.max)}`).join('; ');
+  $: summary = shown.map((s) => $t('hi.summary').replace('{name}', s.name).replace('{avg}', format(s.avg)).replace('{max}', format(s.max))).join('; ');
 
   function move(e) {
     const box = e.currentTarget.getBoundingClientRect();
@@ -86,10 +87,10 @@
         </svg>
         {#if marks.length}
           <div class="tip" class:left={x(when) > width / 2} style="{x(when) > width / 2 ? `right: ${width - x(when) + 10}px` : `left: ${x(when) + 10}px`}">
-            <time>{formatWhen(when * 1000)}</time>
+            <time>{formatWhen(when * 1000, undefined, false, $locale)}</time>
             {#each marks as m}
-              <div><i style="background: {m.s.color}"></i><strong>{format(m.p[1])}</strong> {marks.length > 1 ? m.s.name : 'em média'}</div>
-              {#if band}<small>de {format(m.p[2])} a {format(m.p[3])}</small>{/if}
+              <div><i style="background: {m.s.color}"></i><strong>{format(m.p[1])}</strong> {marks.length > 1 ? m.s.name : $t('hi.onAverage')}</div>
+              {#if band}<small>{$t('hi.range').replace('{min}', format(m.p[2])).replace('{max}', format(m.p[3]))}</small>{/if}
             {/each}
           </div>
         {/if}
@@ -97,20 +98,20 @@
     </div>
     {#if note}<p>{note}</p>{/if}
     <details>
-      <summary>Ver em tabela</summary>
+      <summary>{$t('hi.viewTable')}</summary>
       <div class="table">
         <table>
-          <thead><tr><th>Quando</th>{#each shown as s}<th>{shown.length > 1 ? s.name : 'Média'}</th>{#if band}<th>Mínimo</th><th>Pico</th>{/if}{/each}</tr></thead>
+          <thead><tr><th>{$t('hi.when')}</th>{#each shown as s}<th>{shown.length > 1 ? s.name : $t('hi.avg')}</th>{#if band}<th>{$t('hi.min')}</th><th>{$t('hi.peakLabel')}</th>{/if}{/each}</tr></thead>
           <tbody>
             {#each [...shown[0].points].reverse() as p (p[0])}
-              <tr><td>{formatWhen(p[0] * 1000)}</td>{#each shown as s}{@const v = s === shown[0] ? p : s.points.find((o) => o[0] === p[0])}<td>{v ? format(v[1]) : '—'}</td>{#if band}<td>{format(v[2])}</td><td>{format(v[3])}</td>{/if}{/each}</tr>
+              <tr><td>{formatWhen(p[0] * 1000, undefined, false, $locale)}</td>{#each shown as s}{@const v = s === shown[0] ? p : s.points.find((o) => o[0] === p[0])}<td>{v ? format(v[1]) : '—'}</td>{#if band}<td>{format(v[2])}</td><td>{format(v[3])}</td>{/if}{/each}</tr>
             {/each}
           </tbody>
         </table>
       </div>
     </details>
   {:else}
-    <p>{note || 'Ainda não há leituras neste período.'}</p>
+    <p>{note || $t('hi.noReadings')}</p>
   {/if}
 </section>
 

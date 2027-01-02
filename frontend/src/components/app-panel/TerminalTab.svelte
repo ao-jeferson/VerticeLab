@@ -3,6 +3,8 @@
   import { onDestroy, tick } from 'svelte';
   import '@xterm/xterm/css/xterm.css';
   import Loading from '../Loading.svelte';
+  import { get } from 'svelte/store';
+  import { t } from '../../lib/i18n.js';
   export let app;
 
   let name = (app.containers.find((c) => c.name === app.main.name && c.status === 'running') ?? app.containers.find((c) => c.status === 'running') ?? app.main).name;
@@ -64,36 +66,36 @@
         const first = JSON.parse(data);
         if (first.error) { finish(first.error, true); return; }
         ready = true;
-        try { await start(); } catch { finish('Não foi possível carregar o terminal. Recarregue a página.', true); return; }
+        try { await start(); } catch { finish(get(t)('ap.term.loadError'), true); return; }
         queued.splice(0).forEach((d) => term?.write(d));
       } else if (term) term.write(data);
       else queued.push(data);
     };
-    socket.onclose = ({ reason }) => finish(ready ? `Terminal encerrado${reason && reason !== 'fechado' ? `: ${reason}` : ''}.` : 'O painel recusou a conexão. Entre de novo e tente outra vez.', !ready);
+    socket.onclose = ({ reason }) => finish(ready ? (reason && reason !== 'fechado' ? get(t)('ap.term.endedReason').replace('{reason}', reason) : get(t)('ap.term.ended')) : get(t)('ap.term.refused'), !ready);
   }
 </script>
 
 <div class="terminal">
   {#if phase === 'open'}
-    <div class="session"><span><span class="vl-dot vl-dot-green"></span> {name}</span><button type="button" class="vl-btn vl-btn-sm" on:click={() => finish('Terminal encerrado.', false)}>Encerrar</button></div>
+    <div class="session"><span><span class="vl-dot vl-dot-green"></span> {name}</span><button type="button" class="vl-btn vl-btn-sm" on:click={() => finish($t('ap.term.ended'), false)}>{$t('ap.term.end')}</button></div>
     <!-- Esc é do terminal (vim, por exemplo): não fecha o painel. -->
     <!-- svelte-ignore a11y-no-static-element-interactions -->
     <div class="screen" bind:this={screen} on:keydown={(e) => e.key === 'Escape' && e.preventDefault()}></div>
   {:else if !running.length}
-    <p>Nenhum container deste app está rodando. Inicie o app para abrir o terminal.</p>
+    <p>{$t('ap.term.noneRunning')}</p>
   {:else}
     <form on:submit|preventDefault={open}>
-      <p>O terminal dá acesso total ao container, inclusive aos dados dele. A abertura fica registrada com o seu usuário; os comandos, não.</p>
+      <p>{$t('ap.term.warning')}</p>
       {#if app.containers.length > 1}
-        <label>Container
+        <label>{$t('ap.common.container')}
           <select class="vl-select" bind:value={name}>{#each running as c}<option value={c.name}>{c.name}</option>{/each}</select>
         </label>
       {/if}
-      <label>Sua senha
+      <label>{$t('ap.term.yourPassword')}
         <input class="vl-input" type="password" autocomplete="current-password" bind:value={password} />
       </label>
       {#if msg}<p class:failed role={failed ? 'alert' : 'status'}>{msg}</p>{/if}
-      <button class="vl-btn vl-btn-primary" disabled={!password || phase === 'opening'}>{#if phase === 'opening'}<Loading inline text="Abrindo…" />{:else}Abrir terminal{/if}</button>
+      <button class="vl-btn vl-btn-primary" disabled={!password || phase === 'opening'}>{#if phase === 'opening'}<Loading inline text={$t('ap.term.opening')} />{:else}{$t('ap.term.open')}{/if}</button>
     </form>
   {/if}
 </div>
@@ -101,7 +103,7 @@
 <style>
   .terminal { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 240px; }
   .session { flex: none; display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
-  .screen { flex: 1 1 0; min-height: 0; padding: 10px; border-radius: 12px; background: #0b0d11; overflow: hidden; }
+  .screen { flex: 1 1 0; min-height: 0; padding: 10px; border-radius: 10px; background: #0b0d11; overflow: hidden; }
   form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
   label { display: flex; flex-direction: column; gap: 6px; width: min(320px, 100%); font-size: 13px; color: var(--vl-text-muted); }
   p { margin: 0; font-size: 13px; color: var(--vl-text-muted); }

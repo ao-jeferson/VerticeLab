@@ -6,6 +6,8 @@ Com RUST_PRONTO = True o Rust envia os avisos, e escolher "rust" tira o Python d
 O Rust confere a mesma regra (backend-rs/src/avaliador.rs) e o fixture tests/fixtures/avaliador_casos.json
 prova que, para cada valor, um lado só avalia.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import os

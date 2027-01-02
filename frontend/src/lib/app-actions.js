@@ -14,9 +14,9 @@ export const appAction = (id, action) => send(`/api/apps/${encodeURIComponent(id
 export const containerAction = (name, action) => send(`/api/containers/${encodeURIComponent(name)}/action?action=${action}`);
 
 export const ACTION_LABELS = {
-  start: ['Iniciar', 'Iniciando…'],
-  stop: ['Parar', 'Parando…'],
-  restart: ['Reiniciar', 'Reiniciando…'],
-  pause: ['Pausar', 'Pausando…'],
-  unpause: ['Retomar', 'Retomando…'],
+  start: ['action.start', 'action.starting'],
+  stop: ['action.stop', 'action.stopping'],
+  restart: ['action.restart', 'action.restarting'],
+  pause: ['action.pause', 'action.pausing'],
+  unpause: ['action.unpause', 'action.unpausing'],
 };

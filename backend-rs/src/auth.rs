@@ -23,6 +23,9 @@ const DEFAULT_USER: &str = "jef";
 const LOCK_WINDOW: Duration = Duration::from_secs(300);
 const LOCK_MAX_FAILURES: usize = 5;
 const PENDING_MAX_ATTEMPTS: u64 = 5;
+const RECOVERY_TTL: f64 = 900.0; // 15 minutos
+const RECOVERY_COOLDOWN: f64 = 60.0; // 1 minuto
+const RECOVERY_MAX_ATTEMPTS: usize = 5;
 /// Mesmos prazos de arquivo_travado em app/auth.py.
 const LOCK_TIMEOUT: Duration = Duration::from_secs(5);
 const LOCK_STALE: Duration = Duration::from_secs(30);
@@ -124,10 +127,19 @@ pub struct Auth {
     falhas: PathBuf,
     /// Tokens de segundo fator pendentes, no arquivo compartilhado (login_pendente.json).
     pendente: PathBuf,
+    /// Códigos de recuperação pendentes, em memória (como no Python, sem arquivo).
+    recovery: Mutex<HashMap<String, RecoveryData>>,
     /// Reservas em memória, usadas se o arquivo não puder ser gravado (como no Python).
     falhas_mem: Mutex<serde_json::Value>,
     pendente_mem: Mutex<serde_json::Value>,
     write_lock: Mutex<()>,
+}
+
+#[derive(Clone)]
+struct RecoveryData {
+    hash: String,
+    expires: f64,
+    attempts: usize,
 }
 
 fn epoch_now() -> f64 {
@@ -246,6 +258,7 @@ impl Auth {
             sessions_path,
             falhas,
             pendente,
+            recovery: Mutex::new(HashMap::new()),
             falhas_mem: Mutex::new(serde_json::json!({})),
             pendente_mem: Mutex::new(serde_json::json!({})),
             write_lock: Mutex::new(()),
@@ -409,6 +422,19 @@ impl Auth {
             .filter_map(|(name, u)| {
                 u.authelia_hash.as_ref().map(|h| (name.clone(), h.clone(), u.role == "admin"))
             })
+            .collect();
+        out.sort();
+        out
+    }
+
+    /// Contas sem authelia_hash: ganham o hash no próximo login com senha ou na troca de senha.
+    pub fn authelia_missing(&self) -> Vec<String> {
+        let store = self.read_store();
+        let mut out: Vec<String> = store
+            .users
+            .iter()
+            .filter(|(_, u)| u.authelia_hash.is_none())
+            .map(|(name, _)| name.clone())
             .collect();
         out.sort();
         out
@@ -591,6 +617,170 @@ impl Auth {
                 lista.push(serde_json::json!(agora));
             }
         });
+    }
+
+    /// Gera um código de recuperação para o usuário, se ele existir. Devolve o código em claro (só para envio).
+    pub fn request_recovery(&self, username: &str) -> Option<String> {
+        let store = self.read_store();
+        if store.users.get(username).is_none() {
+            return None;
+        }
+        let agora = epoch_now();
+        let mut recovery = self.recovery.lock().unwrap();
+        let current = recovery.get(username);
+        if let Some(curr) = current {
+            if curr.expires - RECOVERY_TTL + RECOVERY_COOLDOWN > agora {
+                return None;
+            }
+        }
+        let code_num: u32 = rand::random::<u32>() % 1_000_000;
+        let code = format!("{:06}", code_num);
+        let hash = hash_password(&code);
+        recovery.insert(
+            username.to_string(),
+            RecoveryData {
+                hash,
+                expires: agora + RECOVERY_TTL,
+                attempts: 0,
+            },
+        );
+        Some(code)
+    }
+
+    /// Confirma o código de recuperação e define uma nova senha. Levanta erro se o código for inválido.
+    pub fn confirm_recovery(&self, username: &str, code: &str, new_password: &str) -> Result<(), String> {
+        if new_password.len() < MIN_PASSWORD_LEN {
+            return Err(format!("A senha precisa ter pelo menos {MIN_PASSWORD_LEN} caracteres."));
+        }
+        if new_password.to_lowercase() == username.to_lowercase() {
+            return Err("A senha não pode ser igual ao usuário.".to_string());
+        }
+
+        let _g = self.write_lock.lock().unwrap();
+        let agora = epoch_now();
+        let mut recovery = self.recovery.lock().unwrap();
+        let rec = recovery.get_mut(username);
+
+        if let Some(rec_data) = rec {
+            if rec_data.expires < agora {
+                recovery.remove(username);
+                return Err("Código inválido ou expirado. Peça um novo.".to_string());
+            }
+            rec_data.attempts += 1;
+            if rec_data.attempts > RECOVERY_MAX_ATTEMPTS {
+                recovery.remove(username);
+                return Err("Muitas tentativas. Peça um novo código.".to_string());
+            }
+            if !verify_password(code.trim(), &rec_data.hash) {
+                return Err("Código inválido ou expirado. Peça um novo.".to_string());
+            }
+        } else {
+            return Err("Código inválido ou expirado. Peça um novo.".to_string());
+        }
+
+        let mut store = self.read_store();
+        let user = store.users.get_mut(username);
+        if user.is_none() {
+            recovery.remove(username);
+            return Err("Código inválido ou expirado. Peça um novo.".to_string());
+        }
+
+        let user = user.unwrap();
+        user.password = hash_password(new_password);
+        user.must_change_password = false;
+        user.password_changed_at = Some(now_secs());
+
+        self.write_store(&store)?;
+        recovery.remove(username);
+
+        drop(recovery);
+        let chaves_usuario: Vec<String> = fs::read_to_string(&self.sessions_path)
+            .ok()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .and_then(|json: serde_json::Value| {
+                json.as_object().map(|obj| {
+                    obj.iter()
+                        .filter_map(|(k, v)| {
+                            v.as_array()
+                                .and_then(|arr| arr.first()?.as_str())
+                                .and_then(|u| (u == username).then_some(k.clone()))
+                        })
+                        .collect()
+                })
+            })
+            .unwrap_or_default();
+
+        if !chaves_usuario.is_empty() {
+            edita_com_reserva(&self.sessions_path, &Mutex::new(serde_json::json!({})), |raiz| {
+                let Some(mapa) = raiz.as_object_mut() else { return };
+                for chave in &chaves_usuario {
+                    mapa.remove(chave);
+                }
+            });
+        }
+
+        Ok(())
+    }
+
+    /// Altera a senha do usuário autenticado. Levanta erro se a senha atual for incorreta.
+    pub fn change_password(&self, username: &str, current: &str, new: &str) -> Result<(), String> {
+        if new.len() < MIN_PASSWORD_LEN {
+            return Err(format!("A nova senha precisa ter pelo menos {MIN_PASSWORD_LEN} caracteres."));
+        }
+        if new == current {
+            return Err("A nova senha precisa ser diferente da atual.".to_string());
+        }
+        if new.to_lowercase() == username.to_lowercase() {
+            return Err("A senha não pode ser igual ao usuário.".to_string());
+        }
+
+        let _g = self.write_lock.lock().unwrap();
+        let mut store = self.read_store();
+        let user = store.users.get_mut(username);
+
+        if user.is_none() {
+            return Err("Usuário não encontrado.".to_string());
+        }
+
+        let user = user.unwrap();
+        if !verify_password(current, &user.password) {
+            return Err("Senha atual incorreta.".to_string());
+        }
+
+        user.password = hash_password(new);
+        user.authelia_hash = None;
+        user.must_change_password = false;
+        user.password_changed_at = Some(now_secs());
+
+        self.write_store(&store)?;
+
+        drop(store);
+        let chaves_usuario: Vec<String> = fs::read_to_string(&self.sessions_path)
+            .ok()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .and_then(|json: serde_json::Value| {
+                json.as_object().map(|obj| {
+                    obj.iter()
+                        .filter_map(|(k, v)| {
+                            v.as_array()
+                                .and_then(|arr| arr.first()?.as_str())
+                                .and_then(|u| (u == username).then_some(k.clone()))
+                        })
+                        .collect()
+                })
+            })
+            .unwrap_or_default();
+
+        if !chaves_usuario.is_empty() {
+            edita_com_reserva(&self.sessions_path, &Mutex::new(serde_json::json!({})), |raiz| {
+                let Some(mapa) = raiz.as_object_mut() else { return };
+                for chave in &chaves_usuario {
+                    mapa.remove(chave);
+                }
+            });
+        }
+
+        Ok(())
     }
 }
 

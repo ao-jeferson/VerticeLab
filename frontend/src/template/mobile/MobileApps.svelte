@@ -2,14 +2,15 @@
   // Apps do celular v3: lista densa agrupada é o padrão; grade compacta
   // alterna pelo botão e a preferência fica salva neste aparelho.
   import { onMount } from 'svelte';
-  import { ChevronDown, ChevronRight, LayoutGrid, List, Plus, Search } from 'lucide-svelte';
+  import { ChevronDown, ChevronRight, LayoutGrid, List, Pin, PinOff, Plus, Search } from 'lucide-svelte';
   import { activeRoute, openAppPanel, shortcutForm } from '../store.js';
   import { installedApps, isAdmin } from '../../lib/live.js';
   import { filterApps } from '../../lib/apps.js';
-  import { prefs } from '../../lib/prefs.js';
+  import { prefs, togglePinnedApp } from '../../lib/prefs.js';
   import { api } from '../../lib/api.js';
   import { formatBytes } from '../../lib/format.js';
   import { groupMobileApps, resolveMobileView, usageByApp, withMobileView } from '../../lib/mobile-v3.js';
+  import { isPinned } from '../../lib/pinned.js';
   import { openContainerApp } from '../../lib/open-app.js';
   import { t } from '../../lib/i18n.js';
   import SelfhIcon from '../components/SelfhIcon.svelte';
@@ -18,7 +19,7 @@
   let query = '';
   let filter = 'todos';
   let usage = new Map();
-  let openGroups = { running: true, stopped: false, accessories: false, hidden: false };
+  let openGroups = { pinned: true, running: true, stopped: false, accessories: false, hidden: false };
 
   onMount(() => {
     api('/api/metrics/apps?period=24h')
@@ -36,12 +37,14 @@
   $: searching = query.trim().length > 0;
   // Busca revela acessórios e escondidos; filtro segmentado vale para os principais.
   $: visible = (list) => filterApps(list, query, searching ? 'todos' : filter);
+  $: pinnedApps = main.filter((a) => isPinned($prefs.pinnedApps ?? [], a.key));
   $: sections = [
+    { id: 'pinned', label: $t('grid.pinned'), apps: visible(pinnedApps) },
     { id: 'running', label: $t('mobile.groupRunning'), apps: visible(groups.running) },
     { id: 'stopped', label: $t('mobile.groupStopped'), apps: visible(groups.stopped) },
     { id: 'accessories', label: $t('mobile.accessories'), hint: $t('mobile.accessoriesHint'), apps: visible(groups.accessories) },
     { id: 'hidden', label: $t('mobile.hidden'), apps: visible(groups.hidden) },
-  ].filter((section) => section.apps.length || (!searching && filter === 'todos' && groups[section.id].length));
+  ].filter((section) => section.apps.length || (!searching && filter === 'todos' && groups[section.id]?.length));
   $: filters = [
     ['todos', `${$t('mobile.all')} ${main.length}`],
     ['running', `${$t('mobile.groupRunning')} ${runningCount}`],
@@ -136,6 +139,11 @@
                   <span class="state"><span class="mv-dot" class:amber={app.state === 'unresponsive'} class:gray={app.state === 'stopped'}></span>{app.update ? $t('filter.update') : app.state === 'stopped' ? $t('mobile.groupStopped') : $t('mobile.groupRunning')}</span>
                 </span>
               </button>
+              <button type="button" class="details pinbtn" class:on={isPinned($prefs.pinnedApps ?? [], app.key)}
+                aria-label={`${isPinned($prefs.pinnedApps ?? [], app.key) ? $t('grid.unpin') : $t('grid.pin')} ${app.name}`}
+                aria-pressed={isPinned($prefs.pinnedApps ?? [], app.key)} on:click={() => togglePinnedApp(app.key)}>
+                {#if isPinned($prefs.pinnedApps ?? [], app.key)}<PinOff size={16} />{:else}<Pin size={16} />{/if}
+              </button>
               <button type="button" class="details" aria-label={`${$t('mobile.detailsOf')} ${app.name}`} on:click={() => openAppPanel(app)}>
                 <ChevronRight size={17} />
               </button>
@@ -155,13 +163,14 @@
   .row-wrap { display: flex; align-items: stretch; border-bottom: 1px solid #1a212f; }
   .row-wrap:last-child { border-bottom: 0; }
   .main-row { flex: 1; min-width: 0; border-bottom: 0; }
+  .pinbtn.on { color: #6ea8fe; }
   .details { width: 44px; min-height: 57px; border: 0; background: none; color: #5b6577; display: grid; place-items: center; cursor: pointer; flex: none; }
   .mv-domain { display: block; }
   .main-row .mv-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .state { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; }
   .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; margin: 6px 0 4px; }
   .gapp { min-height: 96px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; min-width: 0; }
-  .gtile { width: 58px; height: 58px; border-radius: 16px; background: #1a2130; display: grid; place-items: center; margin: 0 auto; position: relative; }
+  .gtile { width: 58px; height: 58px; border-radius: 10px; background: #1a2130; display: grid; place-items: center; margin: 0 auto; position: relative; }
   .gtile .mv-dot { position: absolute; right: -2px; bottom: -2px; border: 2px solid #0b0e14; width: 11px; height: 11px; }
   .gname { display: block; font-size: 11.5px; font-weight: 600; color: #d5dbe7; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gapp small { display: block; font-size: 10.5px; color: #7e8aa0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

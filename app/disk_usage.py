@@ -3,6 +3,8 @@
 Somar pastas lê todos os arquivos. Por isso só acontece a pedido, uma pasta por vez, com
 prioridade mínima e prazo por pasta. O auxiliar vê o disco do host somente para leitura.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import threading

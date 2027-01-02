@@ -4,6 +4,8 @@ Recebe na entrada uma linha JSON e, ao gravar, o conteúdo. Responde do mesmo je
 Cada parte do caminho é aberta a partir da pasta anterior com O_NOFOLLOW: um link
 simbólico em qualquer ponto é recusado, mesmo que apareça durante a operação.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import errno

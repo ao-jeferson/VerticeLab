@@ -1,4 +1,11 @@
 // Regras do "Atualizar todos os apps". Os dados vêm de /api/app-updates/batch (prévia).
+import { get } from 'svelte/store';
+import { DICT, locale } from './i18n.js';
+
+const trModule = (key, values = {}) => Object.entries(values).reduce(
+  (out, [name, value]) => out.replaceAll(`{${name}}`, String(value)),
+  DICT[get(locale)]?.[key] ?? DICT['pt-BR'][key] ?? key,
+);
 
 // Mudança de verdade: alguma imagem troca de versão. latest para latest é só
 // a mesma etiqueta, não versão nova conhecida, e não entra na lista.
@@ -21,11 +28,15 @@ export function batchBody(rows, selected, consent) {
 }
 
 // Frase da revisão antes de confirmar: quantos apps, e quantos com dados em risco.
-export function batchReview(body) {
+export function batchReview(body, translator) {
+  // $t da tela (lote 4) nao substitui {count}; o tr do modulo (lote 2) substitui.
+  const tr = translator
+    ? (key, values = {}) => Object.entries(values).reduce((out, [name, value]) => out.replaceAll(`{${name}}`, String(value)), translator(key))
+    : trModule;
   const n = body.apps.length;
   const risk = body.accept_data_loss.length;
-  if (!n) return 'Nenhum app marcado.';
-  let text = `${n} ${n === 1 ? 'app vai' : 'apps vão'} ser atualizados, um de cada vez, com backup antes.`;
-  if (risk) text += ` ${risk} ${risk === 1 ? 'tem' : 'têm'} dados dentro do container que podem se perder.`;
+  if (!n) return tr('cfg.batch.none');
+  let text = tr(n === 1 ? 'cfg.batch.reviewOne' : 'cfg.batch.reviewMany', { count: n });
+  if (risk) text += tr(risk === 1 ? 'cfg.batch.riskOne' : 'cfg.batch.riskMany', { count: risk });
   return text;
 }

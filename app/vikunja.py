@@ -4,6 +4,8 @@ O endereço do widget é do projeto (https://servidor/projects/ID). O token fica
 Chaves e credenciais, com o nome `vikunja_token`. O servidor consulta e guarda por 5 minutos;
 o navegador nunca fala com o Vikunja.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import re

@@ -3,11 +3,13 @@
   import { Bell, RefreshCw, Search } from 'lucide-svelte';
   import BrandMark from '../../components/BrandMark.svelte';
   import NotificationsPanel from './NotificationsPanel.svelte';
-  import { TOP_TABS, topTabsFor, accountFor, activeNavId } from '../nav.js';
-  import { activeRoute, hostDetail, searchOpen, settingsSection } from '../store.js';
+  import { TOP_TABS, topTabsFor, moduleTabsFor, accountFor, activeNavId } from '../nav.js';
+  import { moduleForRoute } from '../../lib/shell-layout.js';
+  import { activeRoute, hostDetail, searchOpen, settingsSection, themeState } from '../store.js';
   import { alerts, containers, me, system } from '../../lib/live.js';
   import { groupAlerts } from '../../lib/alerts.js';
   import { notifications, unread } from '../../lib/notifications.js';
+  import { t, locale } from '../../lib/i18n.js';
 
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   let now = new Date();
@@ -21,10 +23,12 @@
   $: alertCount = groupAlerts($alerts.data?.alerts ?? []).length;
   $: unreadCount = $unread.length;
   $: current = activeNavId($activeRoute, $settingsSection);
+  $: modulos = $themeState.shell === 'modulos';
+  $: currentModule = moduleForRoute($activeRoute, $settingsSection);
   $: initials = ($me.data?.username ?? '?').slice(0, 2).toUpperCase();
-  $: dateLabel = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  $: timeLabel = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  $: zoneLabel = new Intl.DateTimeFormat('pt-BR', { timeZoneName: 'short' }).formatToParts(now)
+  $: dateLabel = now.toLocaleDateString($locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  $: timeLabel = now.toLocaleTimeString($locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  $: zoneLabel = new Intl.DateTimeFormat($locale, { timeZoneName: 'short' }).formatToParts(now)
     .find((p) => p.type === 'timeZoneName')?.value ?? '';
 
   function go(item) {
@@ -47,35 +51,46 @@
 </script>
 
 <header class="topbar">
-  <button type="button" class="brand" aria-label="VerticeLab, ir para a Visão Geral" on:click={() => go(TOP_TABS[0])}>
+  <button type="button" class="brand" aria-label={$t('top.brandAria')} on:click={() => go(TOP_TABS[0])}>
     <span class="brand-mark"><BrandMark size={25} /></span>
     <span class="brand-name">Vertice<span>Lab</span></span>
     <span class="homelab-badge">HOMELAB</span>
   </button>
 
-  <nav class="top-tabs" aria-label="Seções principais">
-    {#each topTabsFor($me.data?.role) as tab (tab.id)}
-      <button
-        type="button"
-        class:active={current === tab.id}
-        aria-current={current === tab.id ? 'page' : undefined}
-        on:click={() => go(tab)}
-      >{tab.label}</button>
-    {/each}
+  <nav class="top-tabs" class:modulos aria-label={$t('top.mainSections')}>
+    {#if modulos}
+      {#each moduleTabsFor($me.data?.role) as tab (tab.id)}
+        <button
+          type="button"
+          class:active={currentModule === tab.id}
+          aria-current={currentModule === tab.id ? 'page' : undefined}
+          on:click={() => go(tab)}
+        ><svelte:component this={tab.icon} size={16} /><span>{$t(tab.labelKey)}</span></button>
+      {/each}
+    {:else}
+      {#each topTabsFor($me.data?.role) as tab (tab.id)}
+        <button
+          type="button"
+          class:active={current === tab.id}
+          aria-current={current === tab.id ? 'page' : undefined}
+          on:click={() => go(tab)}
+        >{$t(tab.labelKey)}</button>
+      {/each}
+    {/if}
   </nav>
 
   <button type="button" class="search-box" aria-keyshortcuts="Control+K Meta+K" on:click={() => searchOpen.set(true)}>
     <Search size={15} />
-    <span>Buscar host, serviço, container...</span>
+    <span>{$t('top.searchHost')}</span>
     <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
   </button>
 
   <div class="top-actions">
-    <button type="button" class="icon-btn" aria-label="Notificações" title="Notificações" on:click={() => { bellOpen = !bellOpen; accountOpen = false; }}>
+    <button type="button" class="icon-btn" aria-label={$t('nav.notifications')} title={$t('nav.notifications')} on:click={() => { bellOpen = !bellOpen; accountOpen = false; }}>
       <Bell size={17} />
       {#if unreadCount}<span class="bell-count">{unreadCount > 9 ? '9+' : unreadCount}</span>{/if}
     </button>
-    <button type="button" class="icon-btn" aria-label="Atualizar dados" title="Atualizar dados" on:click={refresh}>
+    <button type="button" class="icon-btn" aria-label={$t('top.refreshData')} title={$t('top.refreshData')} on:click={refresh}>
       <RefreshCw size={16} />
     </button>
     <button
@@ -83,12 +98,12 @@
       class="system-state"
       class:attention={alertCount > 0 || $system.error}
       on:click={() => activeRoute.set('operacao')}
-      title="Abrir Operação"
+      title={$t('top.openOps')}
     >
       <span class="vl-dot {$system.error ? 'vl-dot-red' : alertCount ? 'vl-dot-amber' : 'vl-dot-green'}"></span>
-      <span>{$system.error ? 'Host sem resposta' : alertCount ? `${alertCount} ${alertCount === 1 ? 'alerta ativo' : 'alertas ativos'}` : 'Todos os sistemas'}</span>
+      <span>{$system.error ? $t('top.hostNoResponse') : alertCount ? `${alertCount} ${alertCount === 1 ? $t('top.alertActive') : $t('top.alertsActive')}` : $t('top.allSystems')}</span>
     </button>
-    <div class="clock" aria-label="Data e hora atuais">
+    <div class="clock" aria-label={$t('top.currentDateTime')}>
       <span>{dateLabel}</span>
       <strong>{timeLabel}</strong>
       <small>{zoneLabel}</small>
@@ -99,8 +114,8 @@
         class="avatar"
         aria-haspopup="menu"
         aria-expanded={accountOpen}
-        aria-label="Menu da conta"
-        title={$me.data?.username ?? 'Conta'}
+        aria-label={$t('top.accountMenu')}
+        title={$me.data?.username ?? $t('top.account')}
         on:click={() => { accountOpen = !accountOpen; bellOpen = false; }}
       >
         {initials}
@@ -110,12 +125,12 @@
         <div class="account-menu" role="menu">
           <div class="account-head">
             <strong>{$me.data?.username ?? '—'}</strong>
-            <span>{$me.data?.role === 'admin' ? 'Administrador' : 'Usuário'}</span>
+            <span>{$me.data?.role === 'admin' ? $t('role.admin') : $t('role.user')}</span>
           </div>
           {#each accountFor($me.data?.role) as item (item.id)}
             <button type="button" role="menuitem" on:click={() => go(item)}>
               <svelte:component this={item.icon} size={16} />
-              <span>{item.label}</span>
+              <span>{$t(item.labelKey)}</span>
             </button>
           {/each}
         </div>
@@ -158,6 +173,8 @@
     position: relative; flex: none; padding: 0 5px; border: 0; background: none;
     color: var(--vl-text-muted); font: inherit; font-size: 12.5px; font-weight: 550; cursor: pointer;
   }
+  .top-tabs.modulos button { display: inline-flex; align-items: center; gap: 7px; padding: 0 10px; }
+  .top-tabs.modulos button.active :global(.lucide) { color: var(--vl-accent); }
   .top-tabs button:hover { color: var(--vl-text); }
   .top-tabs button.active { color: var(--vl-text); font-weight: 700; }
   .top-tabs button.active::after {

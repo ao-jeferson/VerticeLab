@@ -28,6 +28,9 @@ class EnvVar(BaseModel):
     name: str
     value: str = ""
     secret: bool = False  # o valor vai só para o Komodo; no compose fica ${NOME}
+    # Nome da variável secreta no Komodo quando difere do nome no app
+    # (ex.: PAPERLESS_DBPASS lê a mesma senha de PAPERLESS_NGX_DB_PASSWORD).
+    secret_ref: str = ""
 
 
 class Port(BaseModel):
@@ -136,7 +139,8 @@ def env_lines(opts: Options) -> str:
     rows = []
     for env in opts.env:
         name = env.name.strip()
-        value = f'"${{{name}:?defina {name} no Komodo}}"' if env.secret else _q(env.value)
+        ref = env.secret_ref.strip() or name
+        value = f'"${{{ref}:?defina {ref} no Komodo}}"' if env.secret else _q(env.value)
         rows.append(f"      {name}: {value}\n")
     return "    environment:\n" + "".join(rows)
 
@@ -178,7 +182,7 @@ def extra_lines(opts: Options) -> str:
 
 def secrets(opts: Options) -> dict[str, str]:
     """Senhas digitadas agora. Em branco fica a que já estiver no Komodo."""
-    return {e.name.strip(): e.value for e in opts.env if e.secret and e.value}
+    return {(e.secret_ref.strip() or e.name.strip()): e.value for e in opts.env if e.secret and e.value}
 
 
 def filled_names(environment: str) -> set[str]:
@@ -297,8 +301,12 @@ def _env(raw) -> list[dict]:
         pairs = [str(item).partition("=")[::2] for item in raw or []]
     out = []
     for name, value in pairs:
-        secret = bool(re.match(r"\$\{", str(value or "")))
-        out.append({"name": str(name), "value": "" if secret else _plain(value), "secret": secret})
+        m = re.fullmatch(r"\$\{([A-Za-z_]\w*):\?[^}]*\}", str(value or ""))
+        secret = bool(m) or bool(re.match(r"\$\{", str(value or "")))
+        row = {"name": str(name), "value": "" if secret else _plain(value), "secret": secret}
+        if m and m[1] != str(name):
+            row["secret_ref"] = m[1]
+        out.append(row)
     return out
 
 
@@ -366,6 +374,13 @@ def read(compose: str, app_id: str, known: list[str], domain: str = "") -> Optio
         "auth_mode": "auth" if not routed or "authelia" in middlewares else "public",
         "rate_limit": "ratelimit" in middlewares,
         "with_postgres": f"{app_id}-db" in found,
+        "with_redis": f"{app_id}-redis" in found,
+        # Estado da IA salvo nas etiquetas do compose (sem segredo): a aba de detalhe reabre como está.
+        "ai": {
+            "enabled": labels.get("verticelab.ai.enabled") == "true",
+            "model": labels.get("verticelab.ai.model") or "geral",
+            "endpoint": labels.get("verticelab.ai.endpoint") or "http://ai-gateway:8080/v1",
+        } if "verticelab.ai.enabled" in labels else None,
         "volumes": [p for p in data if p not in mounted],
         "options": {
             "env": _env(service.get("environment")),

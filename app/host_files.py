@@ -4,6 +4,8 @@ O painel não monta pastas do host. Cada operação roda em um container auxilia
 (host_helper) com files_agent.py, que recusa links simbólicos. As regras daqui valem
 sobre o texto do caminho e só funcionam porque nenhum link é seguido.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import fnmatch

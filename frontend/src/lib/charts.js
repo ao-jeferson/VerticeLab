@@ -1,4 +1,5 @@
 // Contas dos gráficos: escalas, marcas dos eixos e quebra da linha onde faltou leitura.
+import { currentLocale } from './i18n.js';
 
 // Topo do eixo e marcas em números redondos. base 1024 para bytes.
 export function niceScale(max, count = 4, base = 10) {
@@ -22,7 +23,7 @@ export function timeTicks(start, end) {
     ticks.push({
       t: d.getTime() / 1000,
       label: daily || d.getHours() === 0
-        ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+        ? d.toLocaleDateString(currentLocale(), { day: '2-digit', month: '2-digit' })
         : `${d.getHours()}h`,
     });
     d.setHours(d.getHours() + (daily ? 24 : 6));

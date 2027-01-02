@@ -5,6 +5,8 @@ os pontos de montagem sob um destino novo. O único privilégio novo é montar e
 essa união, e só por estes dois comandos fixos, executados no host pelo host_admin.
 Nada aqui formata disco, apaga arquivo ou toca em volume de app.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import hashlib

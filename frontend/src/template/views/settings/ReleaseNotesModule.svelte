@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { ScrollText, RefreshCw } from 'lucide-svelte';
+  import { t } from '../../../lib/i18n.js';
   import { api } from '../../../lib/api.js';
   import { renderNotes, dateText } from '../../../lib/release-notes.js';
   import Loading from '../../../components/Loading.svelte';
@@ -21,30 +22,30 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><ScrollText size={16} /> Notas de versão</h3></div>
+  <div class="panel-head"><h3><ScrollText size={16} /> {$t('cfg.notes.title')}</h3></div>
   {#if loading && !data}
-    <Loading text="Lendo as notas…" />
+    <Loading text={$t('cfg.notes.reading')} />
   {:else if failure && !data}
     <p class="msg-error" role="alert">{failure}</p>
-    <div class="row"><button class="vl-btn" on:click={load}>Tentar de novo</button></div>
+    <div class="row"><button class="vl-btn" on:click={load}>{$t('common.retry')}</button></div>
   {:else if data}
-    {#if data.erro}<p class="msg-warn">Parte das notas não carregou: {data.erro}.</p>{/if}
+    {#if data.erro}<p class="msg-warn">{$t('cfg.notes.partial').replace('{error}', data.erro)}</p>{/if}
     {#each data.versoes.filter((v, i, all) => !v.proxima || all.findIndex((x) => x.proxima) === i) as v, i (v.tag || `proxima-${i}`)}
       <details class="release" open={v.instalada || v.proxima}>
         <summary>
-          <strong>{v.proxima ? 'Próxima versão' : v.tag}</strong>
-          {#if v.instalada}<span class="tag">em uso</span>{/if}
+          <strong>{v.proxima ? $t('cfg.notes.next') : v.tag}</strong>
+          {#if v.instalada}<span class="tag">{$t('cfg.notes.inUse')}</span>{/if}
           {#if v.titulo && !v.proxima}<span class="muted"> · {v.titulo}</span>{/if}
           {#if dateText(v.data)}<span class="muted"> · {dateText(v.data)}</span>{/if}
         </summary>
         <div class="notes vl-md">{@html renderNotes(v.texto)}</div>
-        {#if v.link}<p><a href={v.link} target="_blank" rel="noopener noreferrer">Ver a release no GitHub</a></p>{/if}
+        {#if v.link}<p><a href={v.link} target="_blank" rel="noopener noreferrer">{$t('cfg.notes.seeGithub')}</a></p>{/if}
       </details>
     {:else}
-      <p class="muted">Nenhuma nota encontrada.</p>
+      <p class="muted">{$t('cfg.notes.none')}</p>
     {/each}
     <div class="row">
-      <button class="vl-btn vl-btn-sm" disabled={loading} on:click={load}><RefreshCw size={14} /> Atualizar lista</button>
+      <button class="vl-btn vl-btn-sm" disabled={loading} on:click={load}><RefreshCw size={14} /> {$t('cfg.notes.refreshList')}</button>
     </div>
   {/if}
 </div>

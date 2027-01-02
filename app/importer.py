@@ -9,6 +9,7 @@ A cópia dos dados roda pelo painel (run_transfer), num helper do Docker, antes 
 Quem publica é o caminho normal (/api/publish). Sem dados, nada é copiado.
 """
 from __future__ import annotations
+
 import json
 import math
 import re

@@ -3,6 +3,8 @@
 SQLite, e não o Postgres da configuração, porque é local ao processo, não gasta memória
 parado e continua funcionando se o banco do assistente estiver fora do ar.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import json

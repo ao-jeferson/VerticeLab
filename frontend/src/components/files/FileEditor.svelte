@@ -1,6 +1,7 @@
 <script>
   // Editor de texto do arquivo em $fileDraft. Avisa antes de descartar e antes de gravar por cima de outra mudança.
   import { onMount } from 'svelte';
+  import { t } from '../../lib/i18n.js';
   import { Download, Save } from 'lucide-svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { baseName, downloadUrl, fromEditor, toEditor, usesCrlf } from '../../lib/files.js';
@@ -34,7 +35,7 @@
       const saved = await apiPost('/api/files/content', { path, content: fromEditor(content, crlf), version: force ? null : version }, 'PUT');
       changed = false;
       if ($fileDraft?.path === path) fileDraft.update((d) => ({ ...d, original: content, version: saved.version }));
-      info = 'Arquivo salvo. Alguns apps só leem a mudança depois de reiniciar.';
+      info = $t('fl.saved');
       onSaved();
     } catch (e) {
       if (e.code === 'changed') changed = true;
@@ -67,37 +68,37 @@
   <div class="editor">
     <p class="path">{path}</p>
     {#if ready}
-      <textarea class="vl-input" aria-label={`Conteúdo de ${baseName(path)}`} spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" readonly={busy} bind:value={$fileDraft.content} on:input={() => { info = ''; discarding = false; }}></textarea>
+      <textarea class="vl-input" aria-label={$t('fl.contentOf').replace('{name}', baseName(path))} spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" readonly={busy} bind:value={$fileDraft.content} on:input={() => { info = ''; discarding = false; }}></textarea>
     {:else if !error}
-      <Loading text="Abrindo o arquivo…" />
+      <Loading text={$t('fl.openingFile')} />
     {/if}
 
     {#if error}<p class="vl-alert vl-alert-red" role="alert">{error}</p>{/if}
     {#if info}<p class="vl-alert vl-alert-green" role="status">{info}</p>{/if}
     {#if changed}
       <div class="vl-alert vl-alert-amber" role="alert">
-        <p>O arquivo mudou no servidor depois que você abriu. Salvar agora apaga essa outra mudança.</p>
+        <p>{$t('fl.changedOnServer')}</p>
         <div class="row">
-          <button type="button" class="vl-btn vl-btn-sm" disabled={busy} on:click={load}>Descartar a minha e recarregar</button>
-          <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" disabled={busy} on:click={() => save(true)}>Salvar por cima</button>
+          <button type="button" class="vl-btn vl-btn-sm" disabled={busy} on:click={load}>{$t('fl.discardReload')}</button>
+          <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" disabled={busy} on:click={() => save(true)}>{$t('fl.saveOver')}</button>
         </div>
       </div>
     {/if}
     {#if discarding && dirty}
       <div class="vl-alert vl-alert-amber" role="alert">
-        <p>Há alterações não salvas.</p>
+        <p>{$t('fl.unsaved')}</p>
         <div class="row">
-          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (discarding = false)}>Continuar editando</button>
-          <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" on:click={discard}>Descartar e fechar</button>
+          <button type="button" class="vl-btn vl-btn-sm" on:click={() => (discarding = false)}>{$t('fl.keepEditing')}</button>
+          <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" on:click={discard}>{$t('fl.discardClose')}</button>
         </div>
       </div>
     {/if}
 
     <div class="row end">
-      {#if dirty}<span class="muted">Alterações não salvas</span>{/if}
-      {#if error && !ready}<a class="vl-btn" href={downloadUrl(path)} download={baseName(path)}><Download size={14} /> Baixar</a>{/if}
-      <button type="button" class="vl-btn" on:click={() => modal.close()}>Fechar</button>
-      {#if ready}<button type="button" class="vl-btn vl-btn-primary" disabled={busy || !dirty} on:click={() => save()}>{#if busy}<Loading inline />{:else}<Save size={14} />{/if} Salvar</button>{/if}
+      {#if dirty}<span class="muted">{$t('fl.unsavedShort')}</span>{/if}
+      {#if error && !ready}<a class="vl-btn" href={downloadUrl(path)} download={baseName(path)}><Download size={14} /> {$t('fl.download')}</a>{/if}
+      <button type="button" class="vl-btn" on:click={() => modal.close()}>{$t('fl.close')}</button>
+      {#if ready}<button type="button" class="vl-btn vl-btn-primary" disabled={busy || !dirty} on:click={() => save()}>{#if busy}<Loading inline />{:else}<Save size={14} />{/if} {$t('fl.save')}</button>{/if}
     </div>
   </div>
 </Modal>

@@ -21,13 +21,13 @@ const hidden = writable(readList(KEY));
 const seen = writable(readList(SEEN_KEY));
 
 // Tipo define ícone e cor. "alerta" e "erro" vêm do estado do servidor; os demais, do registro de atividades.
-export const TYPE_LABELS = {
-  alerta: 'Alerta',
-  erro: 'Erro',
-  auth: 'Autenticação',
-  setup: 'Configuração',
-  aviso: 'Aviso',
-  info: 'Informação',
+export const TYPE_LABEL_KEYS = {
+  alerta: 'notif.type.alert',
+  erro: 'notif.type.error',
+  auth: 'notif.type.auth',
+  setup: 'notif.type.setup',
+  aviso: 'notif.type.warning',
+  info: 'notif.type.info',
 };
 
 const AUTH_ACTIONS = ['autenticação', 'auth', 'usuários'];
@@ -52,7 +52,7 @@ export function activityType(a) {
 export const notifications = derived([alerts, activity, hidden], ([$alerts, $activity, $hidden]) => [
   ...($alerts.data?.alerts ?? []).map((a) => ({
     id: `alert:${a.key}:${a.since}`, key: a.key, level: 'alerta', type: alertType(a.kind),
-    text: a.text, time: a.since, app: a.app, kind: a.kind, kindLabel: KIND_LABELS[a.kind] ?? '',
+    text: a.text, time: a.since, app: a.app, kind: a.kind, kindLabelKey: KIND_LABELS[a.kind] ?? '',
   })),
   ...($activity.data?.activity ?? []).slice(0, 30).filter((a) => !$hidden.includes(a.id))
     .map((a) => ({

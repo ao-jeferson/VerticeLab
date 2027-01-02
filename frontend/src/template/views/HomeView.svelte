@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../lib/i18n.js';
+  import { t, locale } from '../../lib/i18n.js';
   import { Cpu, MemoryStick, Container, Clock, RefreshCw, Plus, Thermometer, ArrowRight, DatabaseBackup, HardDrive } from 'lucide-svelte';
   import { system, containers, routes, appBackups, installedApps, isAdmin } from '../../lib/live.js';
   import { prefs } from '../../lib/prefs.js';
@@ -17,15 +17,16 @@
   $: total = $containers.data ? ($containers.data.containers || []).length : null;
   $: running = $containers.data ? ($containers.data.containers || []).filter((c) => c.status === 'running').length : null;
 
+  const num = (v) => Number(v ?? 0).toLocaleString($locale);
   $: kpis = [
-    { label: 'CPU', value: s ? `${s.cpu_percent_est ?? 0}%` : '—', sub: s ? `${s.cpu_model ?? $t('home.cpu')} · ${s.cpu_cores ?? '—'} núcleos` : $t('host.noData'), pct: s ? (s.cpu_percent_est ?? 0) : null, icon: Cpu, detail: 'cpu' },
-    { label: $t('home.memory'), value: s ? `${s.mem_used_gb} GB` : '—', sub: s ? `de ${s.mem_total_gb} GB · ${memPercent}% em uso` : $t('host.noData'), pct: memPercent, icon: MemoryStick, detail: 'memory' },
-    { label: $t('home.temperature'), value: s?.temp_c != null ? `${s.temp_c} °C` : '—', sub: !s ? $t('host.noData') : s.temp_c != null ? $t('home.cpuSeeSensors') : $t('home.cpuNoSensor'), pct: s?.temp_c != null ? Math.min(100, s.temp_c) : null, icon: Thermometer, detail: 'sensors' },
-    { label: $t('home.containers'), value: running !== null ? `${running}/${total}` : '—', sub: 'em execução', pct: total ? Math.round((100 * running) / total) : null, icon: Container, detail: 'containers' },
+    { label: 'CPU', value: s ? `${num(s.cpu_percent_est ?? 0)}%` : '—', sub: s ? `${s.cpu_model ?? $t('home.cpu')} · ${$t('hm.cores').replace('{count}', s.cpu_cores != null ? num(s.cpu_cores) : '—')}` : $t('host.noData'), pct: s ? (s.cpu_percent_est ?? 0) : null, icon: Cpu, detail: 'cpu' },
+    { label: $t('home.memory'), value: s ? `${num(s.mem_used_gb)} GB` : '—', sub: s ? $t('hm.memoryOf').replace('{total}', num(s.mem_total_gb)).replace('{percent}', num(memPercent)) : $t('host.noData'), pct: memPercent, icon: MemoryStick, detail: 'memory' },
+    { label: $t('home.temperature'), value: s?.temp_c != null ? `${num(s.temp_c)} °C` : '—', sub: !s ? $t('host.noData') : s.temp_c != null ? $t('home.cpuSeeSensors') : $t('home.cpuNoSensor'), pct: s?.temp_c != null ? Math.min(100, s.temp_c) : null, icon: Thermometer, detail: 'sensors' },
+    { label: $t('home.containers'), value: running !== null ? `${num(running)}/${num(total)}` : '—', sub: $t('hm.running'), pct: total ? Math.round((100 * running) / total) : null, icon: Container, detail: 'containers' },
     { label: $t('home.uptime'), value: formatUptime(s?.uptime_seconds), sub: s ? s.hostname : $t('host.noData'), pct: null, icon: Clock, detail: 'uptime' },
   ];
 
-  $: backup = $appBackups.data ? backupSummary($appBackups.data.apps) : null;
+  $: backup = $appBackups.data ? backupSummary($appBackups.data.apps, $t, $locale) : null;
   $: apps = homeApps($installedApps.data ?? [], $prefs.hidden);
   $: hiddenApps = ($installedApps.data ?? []).filter((a) => isHidden(a, $prefs.hidden));
 </script>
@@ -33,9 +34,9 @@
 <section class="page">
   <div class="page-header">
     <div>
-      <h1>{$t('nav.home')}</h1>
-      <p class="home-date">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      <p>{$t('home.subtitle')}</p>
+      <h1>{$t('home.canvas')}</h1>
+      <p class="home-date">{new Date().toLocaleDateString($locale, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <p>{$t('hm.subtitle')}</p>
     </div>
     <div class="header-actions">
       <button class="vl-btn" on:click={() => location.reload()}><RefreshCw size={14} /> {$t('common.refresh')}</button>
@@ -43,12 +44,12 @@
   </div>
 
   <!-- Faixa de status de uma linha: a grade de apps é o protagonista logo abaixo. -->
-  <div class="status-strip vl-glass" aria-label="Estado do servidor">
+  <div class="status-strip vl-glass" aria-label={$t('hm.serverState')}>
     {#each kpis as kpi}
       <button
         type="button"
         class="status-item"
-        title="Ver detalhes"
+        title={$t('hm.seeDetailsTitle')}
         on:click={() => hostDetail.set(kpi.detail)}
       >
         <svelte:component this={kpi.icon} size={14} />
@@ -64,7 +65,7 @@
     <Loading text={$t('home.loadingApps')} />
   {:else}
     <HomeCanvas {apps} {hiddenApps} />
-    {#if !apps.length && $installedApps.error}<p class="muted">Docker indisponível: {$installedApps.error}</p>{/if}
+    {#if !apps.length && $installedApps.error}<p class="muted">{$t('hm.dockerUnavailable').replace('{error}', $installedApps.error)}</p>{/if}
   {/if}
 
   {#if $isAdmin}<AppSuggestions onPick={(app) => { storeApp.set(app); activeRoute.set('loja'); }} />{/if}
@@ -98,12 +99,12 @@
       </span>
       {#each s?.disks ?? [] as d}
         <span class="disk">
-          <span class="disk-line"><span class="disk-name">{d.model || d.type} · {d.device}</span> <b>{d.percent != null ? `${d.percent}%` : '—'}</b></span>
+          <span class="disk-line"><span class="disk-name">{d.model || d.type} · {d.device}</span> <b>{d.percent != null ? `${num(d.percent)}%` : '—'}</b></span>
           <span class="kpi-bar"><span class="kpi-bar-fill" class:full={fullVolumes([d], 85).length} style="width: {d.percent ?? 0}%"></span></span>
-          <span class="disk-sub">{d.percent != null ? `${d.used_gb} de ${d.total_gb} GB` : s.disks_loading ? $t('home.readingUsage') : d.volumes.length ? $t('home.usageUnavailable') : `${d.size_gb} GB, sem volume montado`}</span>
+          <span class="disk-sub">{d.percent != null ? $t('hm.diskUsed').replace('{used}', num(d.used_gb)).replace('{total}', num(d.total_gb)) : s.disks_loading ? $t('home.readingUsage') : d.volumes.length ? $t('home.usageUnavailable') : $t('hm.diskNoVolume').replace('{size}', num(d.size_gb))}</span>
         </span>
       {:else}
-        <span class="disk-sub">{#if $system.loading}<Loading inline text={$t('home.readingDisks')} />{:else}Nenhum disco encontrado.{/if}</span>
+        <span class="disk-sub">{#if $system.loading}<Loading inline text={$t('home.readingDisks')} />{:else}{$t('hm.noDisk')}{/if}</span>
       {/each}
     </button>
   </div>
@@ -111,7 +112,7 @@
 
 <style>
   .home-date { margin: 2px 0 0; font-size: 14px; color: var(--vl-text-muted); }
-  .status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; border-radius: 14px; }
+  .status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; border-radius: 10px; }
   .status-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; }
   button.status-item { cursor: pointer; }
   button.status-item:hover strong { color: var(--vl-accent-text); }
@@ -164,7 +165,7 @@
 
   .kpi-card {
     padding: 16px;
-    border-radius: 14px;
+    border-radius: 10px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -261,7 +262,7 @@
 
   .bottom-card {
     padding: 16px;
-    border-radius: 14px;
+    border-radius: 10px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -322,5 +323,14 @@
   .backup-meta {
     font-size: 13px;
     color: var(--vl-text-muted);
+  }
+@media (max-width: 768px) {
+    .page { min-width: 0; max-width: 100%; overflow: hidden; } .page > * { min-width: 0; max-width: 100%; } :global(.mobile-shell .boards), :global(.mobile-shell .head) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } :global(.mobile-shell .board-chip), :global(.mobile-shell .chip) { flex: none; }
+    .page-header { align-items: flex-start; }
+    .status-strip { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .status-item { flex: none; }
+    :global(.mobile-shell .canvas) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :global(.mobile-shell .canvas-item.wide) { grid-column: span 2; }
+    .bottom-grid { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

@@ -3,6 +3,8 @@
 App aqui é o projeto do Compose ou, sem projeto, o nome do container. Uma pasta usada por
 vários containers do mesmo app aparece uma vez só.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import hashlib

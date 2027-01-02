@@ -18,7 +18,7 @@
   <div class="page-header">
     <div>
       <h1>Apps</h1>
-      <p>{apps.length ? `${apps.length} apps` : ''}</p>
+      <p>{apps.length ? $t('av.apps.count').replace('{count}', apps.length) : ''}</p>
     </div>
     <div class="header-actions">
       {#if $isAdmin}
@@ -30,9 +30,9 @@
   {#if apps.length}
     <AppGrid {apps} />
   {:else if $installedApps.loading}
-    <Loading text="Carregando apps…" />
+    <Loading text={$t('av.apps.loading')} />
   {:else}
-    <p class="muted">{$installedApps.error ? `Docker indisponível: ${$installedApps.error}` : 'Nenhum app encontrado.'}</p>
+    <p class="muted">{$installedApps.error ? $t('av.apps.dockerUnavailable').replace('{error}', $installedApps.error) : $t('av.git.noneFound')}</p>
   {/if}
 </section>
 

@@ -72,7 +72,7 @@
     busy = 'apply';
     try {
       results = await apiPost(path('apply'), body());
-      onInfo(`${results.publicados.length} app(s) enviados. Confira a tela de Apps.`);
+      onInfo($t('cfg.import.sent').replace('{count}', results.publicados.length));
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
   }
@@ -89,11 +89,11 @@
     <p class="muted">{$t('imp.keyAdded')}</p>
     <button class="vl-btn vl-btn-sm" disabled={busy === 'key'} on:click={removeKey}><Trash2 size={14} /> {$t('imp.removeKey')}</button>
   {:else}
-    <label class="field">Chave privada (OpenSSH)
+    <label class="field">{$t('cfg.import.privateKey')}
       <textarea class="vl-input" rows="6" bind:value={keyText} autocomplete="off" spellcheck="false" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
     </label>
     <button class="vl-btn vl-btn-sm" disabled={busy === 'key' || !keyText} on:click={saveKey}>
-      {#if busy === 'key'}<Loading inline />{/if} Guardar chave
+      {#if busy === 'key'}<Loading inline />{/if} {$t('cfg.import.saveKey')}
     </button>
   {/if}
 </div>
@@ -108,7 +108,7 @@
   {#if mode === 'ssh'}
     <div class="row">
       <label class="field">{$t('imp.server')}<input class="vl-input" bind:value={host} placeholder={$t('imp.addressHint')} autocomplete="off" /></label>
-      <label class="field">{$t('imp.user')}<input class="vl-input" bind:value={user} placeholder="usuário" autocomplete="off" /></label>
+      <label class="field">{$t('imp.user')}<input class="vl-input" bind:value={user} placeholder={$t('cfg.import.userPlaceholder')} autocomplete="off" /></label>
       <label class="field">{$t('imp.port')}<input class="vl-input" type="number" min="1" max="65535" bind:value={port} /></label>
     </div>
   {:else}
@@ -118,11 +118,11 @@
   {/if}
 
   <button class="vl-btn" disabled={busy === 'read' || (mode === 'ssh' ? !host || !user : !pasted) || (mode === 'ssh' && !keyConfigured)} on:click={read}>
-    {#if busy === 'read'}<Loading inline />{/if} <ScanSearch size={14} /> Ler e mostrar
+    {#if busy === 'read'}<Loading inline />{/if} <ScanSearch size={14} /> {$t('cfg.import.readShow')}
   </button>
 
   {#if plan}
-    <p class="muted">Prontos: {plan.resumo.prontos} · Revisar: {plan.resumo.revisar} · Ignorados: {plan.resumo.ignorados}</p>
+    <p class="muted">{$t('cfg.import.summary').replace('{ready}', plan.resumo.prontos).replace('{review}', plan.resumo.revisar).replace('{ignored}', plan.resumo.ignorados)}</p>
     <ul class="apps">
       {#each plan.apps as app (app.source)}
         <li class:blocked={app.status !== 'pronto'}>
@@ -130,9 +130,9 @@
             <input type="checkbox" disabled={app.status !== 'pronto'} checked={selected.includes(app.app_id)} on:change={() => toggle(app.app_id)} />
             <strong>{app.app_id}</strong> <span class="muted">{app.image} · {app.source}</span>
           </label>
-          <span class="muted">{app.status}{app.reason ? `: ${app.reason}` : ''}</span>
+          <span class="muted">{{ pronto: $t('cfg.import.status.ready'), revisar: $t('cfg.import.status.review'), ignorado: $t('cfg.import.status.ignored') }[app.status] ?? app.status}{app.reason ? `: ${app.reason}` : ''}</span>
           {#each app.warnings as w}<span class="warn">{w}</span>{/each}
-          {#if app.data?.length}<span class="muted">Dados a copiar antes: {app.data.map((d) => d.to).join(', ')}</span>{/if}
+          {#if app.data?.length}<span class="muted">{$t('cfg.import.dataToCopy').replace('{paths}', app.data.map((d) => d.to).join(', '))}</span>{/if}
         </li>
       {/each}
     </ul>
@@ -140,12 +140,12 @@
     <p class="muted">{$t('imp.copyHelp')}</p>
     {#if mode === 'ssh'}<label class="field check"><input type="checkbox" bind:checked={stopSource} /> {$t('imp.stopOld')}</label>{/if}
     <button class="vl-btn" disabled={busy === 'apply' || !selected.length} on:click={apply}>
-      {#if busy === 'apply'}<Loading inline />{/if} Publicar {selected.length} app(s)
+      {#if busy === 'apply'}<Loading inline />{/if} {$t('cfg.import.publish').replace('{count}', selected.length)}
     </button>
   {/if}
 
   {#if results}
-    <p class="muted">Publicados: {results.publicados.join(', ') || 'nenhum'}</p>
+    <p class="muted">{$t('cfg.import.published').replace('{apps}', results.publicados.join(', ') || $t('cfg.import.none'))}</p>
     {#each results.falhas as f}<p class="warn">{f.app}: {f.motivo}</p>{/each}
   {/if}
 </div>

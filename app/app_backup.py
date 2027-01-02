@@ -7,6 +7,8 @@ ar: depois de parar, só o que mudou é lido de novo.
 Uma operação por vez. Antes de parar qualquer container, a lista do que parou vai para o
 disco: se o painel cair no meio, ele religa os apps e desfaz a restauração ao voltar.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import json

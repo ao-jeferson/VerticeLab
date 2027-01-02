@@ -3,6 +3,8 @@
 O navegador nunca fala com o site do feed: o servidor busca, lê e guarda por 15 minutos.
 Só http e https, com limite de tamanho e de redirecionamentos.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import json

@@ -5,6 +5,8 @@ chamada cria um container com a imagem do painel, sem rede, só com o acesso ped
 e o remove ao terminar. Passe comandos fixos no código: quem escolhe os argumentos
 controla o que roda no host.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import json

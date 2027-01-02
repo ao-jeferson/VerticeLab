@@ -11,13 +11,15 @@
   import AppCard from './AppCard.svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import StatusWidget from './widgets/StatusWidget.svelte';
-  import { t } from '../lib/i18n.js';
+  import { t, locale } from '../lib/i18n.js';
   import { apiPost } from '../lib/api.js';
   import { widgets } from '../lib/live.js';
   import { prefs, toggleHidden } from '../lib/prefs.js';
   import { resolveAppsLayout } from '../lib/apps-view.js';
   import { addGroup, placeApp, removeGroup, renameGroup, sectionsFor } from '../lib/layout.js';
-  import { homeLayout, layoutError, changeLayout, changeHomeItems, loadLayout } from '../lib/home-layout.js';
+  import { homeLayout, layoutError, changeLayout, changeHomeItems, changeHomeBoards, loadLayout } from '../lib/home-layout.js';
+  import { normalizeBoards, activeBoardOf, DEFAULT_BOARDS } from '../lib/home-boards.js';
+  import HomeIntegrations from './HomeIntegrations.svelte';
   import { addHomeItem, buildCanvasItems, itemId, moveHomeItem, nudgeHomeItem, removeHomeItem, toggleHomeItemSpan } from '../lib/home-canvas.js';
   import { WIDGET_KINDS } from '../lib/widget-kinds.js';
   import { moveLocalWidgets } from '../lib/prefs.js';
@@ -50,7 +52,10 @@
 
   $: layoutPref = resolveAppsLayout($prefs);
   $: cardVariant = layoutPref.mode === 'atrio' ? 'atrio' : 'tile';
-  $: items = draft ?? buildCanvasItems({ apps, widgets: shownWidgets, layout: $homeLayout, saved: $homeLayout.home?.items ?? [] });
+  $: boards = normalizeBoards($homeLayout.home?.boards);
+  $: board = activeBoardOf($homeLayout.home);
+  $: allItems = draft ?? buildCanvasItems({ apps, widgets: shownWidgets, layout: $homeLayout, saved: $homeLayout.home?.items ?? [], board });
+  $: items = allItems.filter((i) => (i.board || boards[0].id) === board);
   $: appByKey = new Map(apps.map((a) => [a.key, a]));
   $: widgetById = new Map(shownWidgets.map((w) => [String(w.id), w]));
   $: sections = sectionsFor(apps, $homeLayout);
@@ -62,10 +67,22 @@
   });
 
   function saveItems(next) {
-    // A store atualiza na hora; soltar o rascunho deixa item novo
-    // (widget/app recém-adicionado) entrar na grade sem recarregar.
-    changeHomeItems(next);
+    // Salva o quadro atual sem apagar os outros quadros.
+    const others = allItems.filter((i) => (i.board || boards[0].id) !== board);
+    changeHomeItems([...others, ...next.map((i) => ({ ...i, board }))], boards, board);
     draft = null;
+  }
+  function pickBoard(id) { draft = null; changeHomeBoards(boards, id); }
+  let newBoardName = '';
+  function createBoard() {
+    const name = newBoardName.trim(); if (!name || boards.length >= 12) return;
+    const id = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 24) || newId();
+    const unique = boards.some((b) => b.id === id) ? `${id}${newId().slice(0, 4)}` : id;
+    changeHomeBoards([...boards, { id: unique, name }], unique); newBoardName = '';
+  }
+  function moveToBoard(item, target) {
+    if (!target || target === board) return;
+    changeHomeItems(allItems.map((i) => itemId(i) === itemId(item) ? { ...i, board: target } : i), boards, board); draft = null;
   }
   function stopEditing() {
     editing = false;
@@ -186,7 +203,7 @@
     const name = newFolderName.trim();
     if (!name) return;
     const id = newId();
-    changeLayout({ ...addGroup($homeLayout, name, id), home: { items: addHomeItem(items, { kind: 'group', key: id, span: 1 }) } });
+    changeLayout({ ...addGroup($homeLayout, name, id), home: { items: [...allItems.filter((i)=>(i.board||boards[0].id)!==board), ...addHomeItem(items, { kind: 'group', key: id, span: 1, board })], boards, activeBoard: board } });
     draft = null;
     newFolderName = '';
   }
@@ -195,13 +212,13 @@
     const loose = folder.apps.map((a) => ({ kind: 'app', key: a.key, span: 1 }));
     let next = removeHomeItem(items, `group:${folder.id}`);
     for (const item of loose) next = addHomeItem(next, item);
-    changeLayout({ ...removeGroup($homeLayout, folder.id), home: { items: next } });
+    changeLayout({ ...removeGroup($homeLayout, folder.id), home: { items: [...allItems.filter((i)=>(i.board||boards[0].id)!==board), ...next.map((i)=>({ ...i, board }))], boards, activeBoard: board } });
     draft = null;
     if (expandedFolder === folder.id) expandedFolder = null;
   }
   function finishRename(folder) {
     const name = renameText.trim();
-    if (name && name !== folder.name) changeLayout({ ...renameGroup($homeLayout, folder.id, name), home: { items } });
+    if (name && name !== folder.name) changeLayout({ ...renameGroup($homeLayout, folder.id, name), home: { items: allItems, boards, activeBoard: board } });
     renamingFolder = null;
   }
   // Mover app solto para uma pasta (ou tirar da pasta, na lista expandida).
@@ -209,17 +226,24 @@
     let next = removeHomeItem(items, `app:${app.key}`);
     if (!groupId) next = addHomeItem(next, { kind: 'app', key: app.key, span: 1 });
     else next = addHomeItem(next, { kind: 'group', key: groupId, span: 1 });
-    changeLayout({ ...placeApp($homeLayout, app.key, groupId, null), home: { items: next } });
+    changeLayout({ ...placeApp($homeLayout, app.key, groupId, null), home: { items: [...allItems.filter((i)=>(i.board||boards[0].id)!==board), ...next.map((i)=>({ ...i, board }))], boards, activeBoard: board } });
     draft = null;
   }
 
+  // Quadro padrão ainda com o nome de fábrica acompanha o idioma da conta; nome trocado pela pessoa fica.
+  const boardLabel = (b) => { const d = DEFAULT_BOARDS.find((x) => x.id === b?.id && x.name === b?.name); return d ? $t(d.nameKey) : b?.name; };
   const labelOf = (item) => item.kind === 'app' ? (appByKey.get(item.key)?.name ?? item.key)
     : item.kind === 'group' ? (folderById.get(item.key)?.name ?? item.key)
     : (widgetById.get(item.key)?.title || widgetById.get(item.key)?.kind || item.key);
 </script>
 
+<div class="boards" role="tablist" aria-label={$t('home.board')}>
+  {#each boards as b (b.id)}<button type="button" role="tab" aria-selected={board === b.id} class="board-chip" class:sel={board === b.id} on:click={() => pickBoard(b.id)}>{boardLabel(b)}</button>{/each}
+  {#if editing}<form class="new-board" on:submit|preventDefault={createBoard}><input class="vl-input" maxlength="40" placeholder={$t('home.newBoard')} aria-label={$t('home.newBoard')} bind:value={newBoardName} /><button class="vl-btn vl-btn-sm" disabled={!newBoardName.trim()}><Plus size={14} /> {$t('home.board')}</button></form>{/if}
+</div>
+<HomeIntegrations {apps} />
 <div class="canvas-head">
-  <h2>{$t('home.canvas')}</h2>
+  <h2>{$t('home.canvas')} · {boardLabel(boards.find((b) => b.id === board))}</h2>
   {#if editing}
     <button type="button" class="vl-btn vl-btn-sm" on:click={() => widgetsDialog.set({})}><Plus size={14} /> {$t('home.addWidget')}</button>
     <button type="button" class="vl-btn vl-btn-sm" aria-pressed={addingApp} on:click={() => (addingApp = !addingApp)}><Plus size={14} /> {$t('home.addApp')}</button>
@@ -284,7 +308,7 @@
               {#if !folder.apps.length}<Folder size={34} />{/if}
             </span>
             <strong>{folder.name}</strong>
-            <small>{folder.apps.length} {folder.apps.length === 1 ? $t('home.appOne') : $t('home.apps')}</small>
+            <small>{folder.apps.length.toLocaleString($locale)} {folder.apps.length === 1 ? $t('home.appOne') : $t('home.apps')}</small>
           </button>
         {/if}
         {#if editing}
@@ -303,9 +327,15 @@
                 <option value="">{$t('home.toFolder')}…</option>
                 {#each $homeLayout.groups as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
               </select>
+              <select class="vl-input folder-select" aria-label={$t('hm.moveToBoard').replace('{name}', labelOf(item))} value="" on:change={(e) => moveToBoard(item, e.currentTarget.value)}>
+                <option value="">{$t('hm.boardEllipsis')}</option>{#each boards.filter((b) => b.id !== board) as b (b.id)}<option value={b.id}>{boardLabel(b)}</option>{/each}
+              </select>
               <button type="button" class="tool danger" aria-label={`${$t('home.removeFromHome')} ${labelOf(item)}`}
                 on:click={() => removeApp(appByKey.get(item.key))}><Trash2 size={15} /></button>
             {:else if item.kind === 'widget' && widgetById.get(item.key)}
+              <select class="vl-input folder-select" aria-label={$t('hm.moveToBoard').replace('{name}', labelOf(item))} value="" on:change={(e) => moveToBoard(item, e.currentTarget.value)}>
+                <option value="">{$t('hm.boardEllipsis')}</option>{#each boards.filter((b) => b.id !== board) as b (b.id)}<option value={b.id}>{boardLabel(b)}</option>{/each}
+              </select>
               <button type="button" class="tool danger" class:confirm={pendingRemoveWidget === widgetById.get(item.key).id}
                 aria-label={`${$t('home.removeFromHome')} ${labelOf(item)}`}
                 on:click={() => removeWidget(widgetById.get(item.key))}>
@@ -361,6 +391,7 @@
 <svelte:window on:keydown={(e) => { if (e.key === 'Escape' && editing) stopEditing(); }} />
 
 <style>
+  .boards{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.board-chip{min-height:40px;padding:7px 14px;border:1px solid var(--vl-border);border-radius:999px;background:var(--vl-surface);color:var(--vl-text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:transform .18s ease,background .18s ease}.board-chip:hover{transform:translateY(-1px)}.board-chip.sel{background:var(--vl-accent);border-color:transparent;color:var(--vl-on-accent,#fff)}.new-board{display:flex;gap:6px}.new-board .vl-input{width:150px;min-height:40px}@media(prefers-reduced-motion:reduce){.board-chip{transition:none}}
   .canvas-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .canvas-head h2 { margin: 0; font-size: 16px; font-weight: 600; flex: 1; min-width: 0; }
   .canvas-head h3 { margin: 0; display: inline-flex; align-items: center; gap: 7px; font-size: 15px; flex: 1; }
@@ -370,7 +401,7 @@
   .new-folder .vl-input { width: 220px; }
   .add-apps { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 6px 11px; border: 1px solid var(--vl-border); border-radius: 999px; background: var(--vl-surface); color: var(--vl-text); font: inherit; font-size: 13px; cursor: pointer; }
-  .undo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 10px 14px; border: 1px solid var(--vl-border); border-radius: 12px; background: var(--vl-surface); font-size: 13px; }
+  .undo-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 10px 14px; border: 1px solid var(--vl-border); border-radius: 10px; background: var(--vl-surface); font-size: 13px; }
   /* Grade Átrio/CasaOS sobre o fundo global (wallpaper/transparência [C14]). */
   .canvas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 12px; }
   .canvas.size-pequeno { grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); }
@@ -379,18 +410,18 @@
   .canvas-item.wide { grid-column: span 2; }
   @media (max-width: 420px) { .canvas-item.wide { grid-column: 1 / -1; } }
   .canvas-item > :global(article), .canvas-item > .folder { flex: 1; }
-  .canvas.editing .canvas-item { outline: 1px dashed var(--vl-border-strong); outline-offset: 3px; border-radius: 14px; }
+  .canvas.editing .canvas-item { outline: 1px dashed var(--vl-border-strong); outline-offset: 3px; border-radius: 10px; }
   .canvas-item.dragging { opacity: 0.55; }
   .widget-cell { display: flex; flex: 1; min-width: 0; }
   .widget-cell > :global(*) { flex: 1; min-width: 0; }
   .widget-cell.sized { overflow: hidden; }
   .widget-cell.sized > :global(*) { min-height: 0; overflow: auto; }
   .resize { position: absolute; left: 50%; bottom: 34px; z-index: 2; width: 48px; height: 10px; transform: translateX(-50%); border-radius: 6px; background: var(--vl-border-strong); cursor: ns-resize; touch-action: none; }
-  .folder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; min-height: 132px; padding: 16px 10px; border-radius: 14px; color: inherit; font: inherit; cursor: pointer; text-align: center; }
+  .folder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; min-height: 132px; padding: 16px 10px; border-radius: 10px; color: inherit; font: inherit; cursor: pointer; text-align: center; }
   .folder-icons { display: grid; grid-template-columns: repeat(2, 30px); gap: 6px; place-items: center; min-height: 62px; align-content: center; }
   .folder strong { font-size: 15px; overflow-wrap: anywhere; }
   .folder small { font-size: 12px; color: var(--vl-text-muted); }
-  .folder-open { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--vl-border); border-radius: 14px; }
+  .folder-open { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--vl-border); border-radius: 10px; }
   .item-tools { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .tool { display: inline-grid; place-items: center; min-width: 34px; min-height: 34px; padding: 0 7px; border: 1px solid var(--vl-border); border-radius: 9px; background: var(--vl-surface); color: var(--vl-text-muted); font: inherit; font-size: 12px; cursor: pointer; }
   .tool:hover:not(:disabled), .tool:focus-visible { color: var(--vl-text); background: var(--vl-surface-hover); }

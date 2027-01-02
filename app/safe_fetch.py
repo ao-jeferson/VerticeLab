@@ -6,6 +6,8 @@ Permitidos: a rede local da casa (10/8, 192.168/16, ULA fc00::/7), o CGNAT (Tail
 Checa todos os IPs resolvidos, conecta no IP checado (sem nova consulta de DNS) e repete a checagem em cada redirecionamento.
 Quem chama pode passar `allow_hosts` com nomes que o painel tenha autorizado explicitamente.
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import ipaddress

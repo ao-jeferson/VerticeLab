@@ -2,6 +2,7 @@
   // Avisos da PWA: instalar, offline e nova versão. Discretos, dispensáveis
   // e acima da barra inferior no celular (safe-area incluída).
   import { onMount } from 'svelte';
+  import { t } from '../lib/i18n.js';
   import { Download, RefreshCw, WifiOff, X } from 'lucide-svelte';
   import { registerPwa, isStandalone, shouldShowInstall, installDismissed, dismissInstall } from '../lib/pwa.js';
 
@@ -55,21 +56,21 @@
 {#if offline}
   <div class="pwa-banner" role="status">
     <WifiOff size={17} />
-    <span>Sem conexão com o painel. Os dados podem estar desatualizados.</span>
+    <span>{$t('rc.offline')}</span>
   </div>
 {:else if applyUpdate}
   <div class="pwa-banner" role="status">
     <RefreshCw size={17} />
-    <span>Nova versão do VerticeLab disponível.</span>
-    <button type="button" class="pwa-action" on:click={() => applyUpdate?.()}>Atualizar</button>
-    <button type="button" class="pwa-close" aria-label="Agora não" on:click={() => (applyUpdate = null)}><X size={16} /></button>
+    <span>{$t('rc.newVersion')}</span>
+    <button type="button" class="pwa-action" on:click={() => applyUpdate?.()}>{$t('rc.update')}</button>
+    <button type="button" class="pwa-close" aria-label={$t('rc.notNow')} on:click={() => (applyUpdate = null)}><X size={16} /></button>
   </div>
 {:else if showInstall}
   <div class="pwa-banner" role="status">
     <Download size={17} />
-    <span>Instale o VerticeLab como app neste aparelho.</span>
-    <button type="button" class="pwa-action" on:click={install}>Instalar app</button>
-    <button type="button" class="pwa-close" aria-label="Não instalar" on:click={dismiss}><X size={16} /></button>
+    <span>{$t('rc.installHint')}</span>
+    <button type="button" class="pwa-action" on:click={install}>{$t('rc.installApp')}</button>
+    <button type="button" class="pwa-close" aria-label={$t('rc.dontInstall')} on:click={dismiss}><X size={16} /></button>
   </div>
 {/if}
 
@@ -88,7 +89,7 @@
     min-height: 48px;
     padding: 8px 12px;
     border: 1px solid var(--vl-border-strong, var(--vl-border));
-    border-radius: 14px;
+    border-radius: 10px;
     background: var(--vl-raised, var(--vl-surface));
     color: var(--vl-text);
     box-shadow: var(--vl-shadow);

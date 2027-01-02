@@ -5,6 +5,7 @@ estando numa versão antiga, as versões posteriores são descartadas (como um c
 Os arquivos contêm segredos, por isso ficam em DATA_DIR com permissão 600.
 """
 from __future__ import annotations
+
 import json
 import os
 import time

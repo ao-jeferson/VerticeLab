@@ -1,5 +1,6 @@
 """Confere um docker-compose.yml antes de ir para o Git: sintaxe, estrutura e se as imagens existem no registro."""
 from __future__ import annotations
+
 import re
 import subprocess
 

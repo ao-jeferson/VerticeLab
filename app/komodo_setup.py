@@ -8,6 +8,8 @@ Para um deploy funcionar, o Komodo precisa de três coisas, criadas aqui quando 
 Tudo pode ser repetido: o que já existe é aproveitado. Nomes e campos da API conferidos no
 cliente oficial 1.19.5 (npm komodo_client).
 """
+from __future__ import annotations
+
 
 from __future__ import annotations
 import re
