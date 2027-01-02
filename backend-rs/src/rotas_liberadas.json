@@ -514,6 +514,10 @@
       "/api/ai/connections/{}/check"
     ],
     [
+      "POST",
+      "/api/credentials/{}/reveal"
+    ],
+    [
       "GET",
       "/dav/{}"
     ],
@@ -726,10 +730,6 @@
     [
       "PUT",
       "/api/host/updates/automatic"
-    ],
-    [
-      "POST",
-      "/api/credentials/{}/reveal"
     ]
   ],
   "soNoRust": [

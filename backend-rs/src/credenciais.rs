@@ -49,6 +49,23 @@ pub async fn reveal(name: &str) -> Result<String, String> {
     Ok(rows.first().map(|r| r.get::<_, String>(0)).unwrap_or_default().trim().to_string())
 }
 
+/// Reveal com validação de nome e verificação de NUNCA_MOSTRADAS, igual a app/credentials.py.
+pub async fn revela_com_validacao(name: &str) -> Result<String, Falha> {
+    verifica_nome(name)?;
+    if NUNCA_MOSTRADAS.contains(&name) {
+        return Err(Falha(
+            axum::http::StatusCode::BAD_REQUEST,
+            "Esta chave não é mostrada depois de salva. Troque o valor se precisar.".into(),
+        ));
+    }
+    reveal(name).await.map_err(|_| {
+        Falha(
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+            "Não foi possível ler as credenciais agora.".into(),
+        )
+    })
+}
+
 /// Credenciais embutidas, na ordem do Python (app/credentials.py BUILTIN): nome, rótulo e dica.
 const EMBUTIDAS: [(&str, &str, &str); 3] = [
     (

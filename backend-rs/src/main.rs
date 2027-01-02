@@ -1823,15 +1823,12 @@ async fn credentials_reveal(
     if corpo.password.is_empty() || st.auth.check_credentials(&user.username, &corpo.password).is_none() {
         return err(StatusCode::FORBIDDEN, "Senha incorreta.");
     }
-    if ["ia_openai", "ia_claude"].contains(&name.as_str()) {
-        return err(StatusCode::FORBIDDEN, "Esta credencial não pode ser revelada.");
-    }
-    match credenciais::reveal(&name).await {
+    match credenciais::revela_com_validacao(&name).await {
         Ok(value) => {
             registra_configuracao(&format!("credencial {name} visualizada por {}", user.username));
             Json(json!({"name": name, "value": value})).into_response()
         }
-        Err(motivo) => err(StatusCode::INTERNAL_SERVER_ERROR, motivo),
+        Err(credenciais::Falha(status, motivo)) => err(status, motivo),
     }
 }
 
