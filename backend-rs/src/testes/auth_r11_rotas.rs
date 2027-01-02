@@ -294,6 +294,21 @@ async fn logout(State(est): State<Est>, headers: HeaderMap) -> Response {
 }
 
 #[derive(Deserialize)]
+struct Language {
+    language: String,
+}
+
+async fn language(State(est): State<Est>, headers: HeaderMap, Json(req): Json<Language>) -> Response {
+    let mut e = est.lock().unwrap();
+    let Some(u) = usuario_da_requisicao(&e, &headers) else { return detalhe(401, "Não autenticado.") };
+    if !IDIOMAS.contains(&req.language.as_str()) {
+        return detalhe(400, "Idioma não suportado.");
+    }
+    e.store.get_mut(&u).unwrap().as_object_mut().unwrap().insert("language".into(), json!(req.language));
+    Json(json!({ "language": req.language })).into_response()
+}
+
+#[derive(Deserialize)]
 struct Troca {
     current: String,
     new: String,
@@ -480,6 +495,7 @@ pub fn roteador(est: Est) -> Router {
         .route("/api/auth/totp/disable", post(totp_disable))
         .route("/api/auth/me", get(me))
         .route("/api/auth/logout", post(logout))
+        .route("/api/auth/language", post(language))
         .route("/api/auth/password", post(password))
         .route("/api/users", get(users_list).post(users_create))
         .route("/api/users/:username", delete(users_delete))
