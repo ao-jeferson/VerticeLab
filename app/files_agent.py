@@ -218,9 +218,12 @@ def rename(req: dict, body) -> tuple:
 
 
 def mounted_inside(path: str) -> bool:
-    with open("/proc/self/mountinfo", "rb") as table:
-        points = [os.fsdecode(line.split()[4].decode("unicode_escape").encode("latin-1")) for line in table]
-    return any(p == path or p.startswith(path + "/") for p in points)
+    try:
+        with open("/proc/self/mountinfo", "rb") as table:
+            points = [os.fsdecode(line.split()[4].decode("unicode_escape").encode("latin-1")) for line in table]
+        return any(p == path or p.startswith(path + "/") for p in points)
+    except FileNotFoundError:
+        return False
 
 
 def delete(req: dict, body) -> tuple:

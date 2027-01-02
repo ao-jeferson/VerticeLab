@@ -648,20 +648,12 @@
   ],
   "pendentes": [
     [
-      "DELETE",
-      "/api/servidores/{}"
-    ],
-    [
       "GET",
       "/.well-known/verticelab"
     ],
     [
       "GET",
       "/api/alerts"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}"
     ],
     [
       "GET",
@@ -674,10 +666,6 @@
     [
       "GET",
       "/api/apps/{}/versions"
-    ],
-    [
-      "GET",
-      "/api/auth/me"
     ],
     [
       "GET",
@@ -725,31 +713,11 @@
     ],
     [
       "GET",
-      "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/servidores/containers"
-    ],
-    [
-      "GET",
-      "/api/servidores/resumo"
-    ],
-    [
-      "GET",
       "/api/setup/tunnel"
     ],
     [
       "POST",
       "/api/alerts/delete"
-    ],
-    [
-      "POST",
-      "/api/app-backups/apps/{}/restore"
-    ],
-    [
-      "POST",
-      "/api/app-backups/apps/{}/run"
     ],
     [
       "POST",
@@ -761,75 +729,7 @@
     ],
     [
       "POST",
-      "/api/host/cleanup/run"
-    ],
-    [
-      "POST",
-      "/api/host/docker/clean"
-    ],
-    [
-      "POST",
-      "/api/host/orphans/delete"
-    ],
-    [
-      "POST",
-      "/api/host/power"
-    ],
-    [
-      "POST",
-      "/api/host/services/restart"
-    ],
-    [
-      "POST",
-      "/api/host/tuning/apply"
-    ],
-    [
-      "POST",
-      "/api/host/unify/apply"
-    ],
-    [
-      "POST",
-      "/api/host/union/mount"
-    ],
-    [
-      "POST",
-      "/api/host/union/plan"
-    ],
-    [
-      "POST",
-      "/api/host/union/unmount"
-    ],
-    [
-      "POST",
-      "/api/host/updates/check"
-    ],
-    [
-      "POST",
-      "/api/host/updates/install"
-    ],
-    [
-      "POST",
       "/api/publish"
-    ],
-    [
-      "POST",
-      "/api/servidores"
-    ],
-    [
-      "PUT",
-      "/api/app-backups/settings"
-    ],
-    [
-      "PUT",
-      "/api/host/hostname"
-    ],
-    [
-      "PUT",
-      "/api/host/timezone"
-    ],
-    [
-      "PUT",
-      "/api/host/updates/automatic"
     ]
   ],
   "soNoRust": [
