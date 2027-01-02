@@ -634,10 +634,6 @@
       "/api/host/updates/automatic"
     ],
     [
-      "POST",
-      "/api/publish"
-    ],
-    [
       "GET",
       "/api/alerts"
     ],
@@ -710,6 +706,10 @@
     [
       "GET",
       "/api/komodo/status"
+    ],
+    [
+      "POST",
+      "/api/publish"
     ],
     [
       "POST",
