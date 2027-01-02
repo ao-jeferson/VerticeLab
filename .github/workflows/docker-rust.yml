@@ -16,6 +16,7 @@ jobs:
     env:
       VERTICELAB_PG_PASSWORD: teste-ci-senha
       VERTICELAB_HOST_INFRA: ${{ github.workspace }}/infra
+      VERTICELAB_SESSIONS_FILE: /var/lib/verticelab/sessions.json
       GIT_REPO_URL: ""
       GIT_BRANCH: main
       GIT_USER_NAME: ci

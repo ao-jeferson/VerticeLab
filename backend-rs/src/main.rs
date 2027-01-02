@@ -532,6 +532,7 @@ async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
     (status, Json(corpo)).into_response()
 }
 
+
 /// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).
 fn sso_session(st: &AppState, headers: &HeaderMap) -> Option<auth::SessionUser> {
     let enabled = std::env::var("VERTICELAB_SSO").map(|v| v == "1").unwrap_or(false);
