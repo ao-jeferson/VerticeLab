@@ -81,12 +81,15 @@ def _update_env(updates: dict) -> None:
 
 
 def stored_komodo_credentials() -> tuple[str, str]:
-    """API key do Komodo gravada no infra/.env pela troca de senha; vazia se não houver."""
+    """API key do Komodo gravada no infra/.env pela troca de senha; sem elas, tenta o ambiente."""
+    import os
     try:
         values = _read_env()
     except (OSError, RuntimeError):
-        return "", ""
-    return values.get("KOMODO_API_KEY", ""), values.get("KOMODO_API_SECRET", "")
+        values = {}
+    key = values.get("KOMODO_API_KEY") or os.environ.get("KOMODO_API_KEY", "")
+    secret = values.get("KOMODO_API_SECRET") or os.environ.get("KOMODO_API_SECRET", "")
+    return key, secret
 
 
 def _komodo_login(client: httpx.Client, username: str, password: str) -> str:
