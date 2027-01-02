@@ -95,6 +95,9 @@ EXIGIDAS = [
     "/api/host/services",
     # [Metricas] Histórico de deploys (git log do clone): o CI monta o mesmo clone nos dois lados.
     "/api/history",
+    # [GitOps] Visão GitOps do app (admin): drift, commits, containers e timeline; paridade provada no CI.
+    "/api/apps/meuapp/gitops",
+    "/api/apps/naoexiste-paridade/gitops",
     # [Leituras3] Sugestões do catálogo: apps aleatórios com descrição, sem instalados.
     "/api/catalog/suggestions",
     "/api/catalog/suggestions?count=3",
@@ -140,9 +143,6 @@ OBSERVADAS = [
     "/api/apps/meuapp/options",
     # Diagnóstico do app (admin): lê o log do contêiner; sem fixture de log ainda, só relata.
     "/api/apps/meuapp/diagnostico",
-    # GitOps (admin): drift, commits, containers e timeline do app; integrado no #602, testando paridade.
-    "/api/apps/meuapp/gitops",
-    "/api/apps/naoexiste-paridade/gitops",
     # Proteção e endereço do app (admin): leem o compose do clone e o risco pelo Git; pendentes porque o Python baixa o repositório antes.
     "/api/apps/meuapp/protection",
     "/api/apps/meuapp/route",
