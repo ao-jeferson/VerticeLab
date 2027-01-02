@@ -696,6 +696,18 @@
     [
       "POST",
       "/api/containers/{}/action"
+    ],
+    [
+      "GET",
+      "/api/servidores"
+    ],
+    [
+      "GET",
+      "/api/servidores/containers"
+    ],
+    [
+      "GET",
+      "/api/servidores/resumo"
     ]
   ],
   "pendentes": [
@@ -770,18 +782,6 @@
     [
       "POST",
       "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/servidores"
-    ],
-    [
-      "GET",
-      "/api/servidores/containers"
-    ],
-    [
-      "GET",
-      "/api/servidores/resumo"
     ],
     [
       "GET",

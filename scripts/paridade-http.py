@@ -122,6 +122,10 @@ EXIGIDAS = [
     # [Leituras3] Host/logs: variações de serviço e flags.
     "/api/host/logs?service=x",
     "/api/host/logs?service=verticelab-ui.service&errors=true",
+    # [Servidores] Lista, containers remotos e resumo operacional com paridade Komodo.
+    "/api/servidores",
+    "/api/servidores/containers",
+    "/api/servidores/resumo",
 ]
 
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
@@ -146,12 +150,6 @@ OBSERVADAS = [
     # Conferências: no CI o Python deu 502 (auxiliar) e o Rust 200; sem paridade
     # provada a rota segue pendente e só observada. [LeiturasFinal]
     "/api/host/conferencias",
-    # Servidores do Komodo: pendentes, só relata. No CI o Python responde 503
-    # (sem chave gravada no infra/.env) e o Rust 200 (credenciais do ambiente):
-    # sem paridade provada, nenhuma das 5 rotas é liberada.
-    "/api/servidores",
-    "/api/servidores/containers",
-    "/api/servidores/resumo",
     # [R5] Histórico: fica observado até o CI provar com linhas de teste.
     "/api/alerts/history",
     "/api/alerts/history?limit=5",
