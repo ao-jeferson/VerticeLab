@@ -37,4 +37,12 @@ mod paridade_python {
         }
         assert!(falhas.is_empty(), "commits diferentes do Python:\n{}", falhas.join("\n"));
     }
+
+    #[test]
+    fn normaliza_z_para_offset() {
+        let entrada = "abc123|2027-01-02T11:06:34Z|Teste|commit com Z";
+        let resultado = parse_commits(entrada);
+        assert_eq!(resultado.len(), 1);
+        assert_eq!(resultado[0]["date"], "2027-01-02T11:06:34+00:00");
+    }
 }
