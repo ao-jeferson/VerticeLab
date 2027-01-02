@@ -1,4 +1,6 @@
 """Rede do host vista de dentro do container, lida do /proc do host (HOST_PROC)."""
+from __future__ import annotations
+
 
 import ipaddress
 import os

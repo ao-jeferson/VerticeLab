@@ -11,6 +11,8 @@ WORKDIR /src
 COPY app/access_rules.json /app/access_rules.json
 # A versão vem de app/version.py (include_str! em backend-rs/src/release_notes.rs).
 COPY app/version.py /app/version.py
+# Ajustes locais do catálogo (include_str! em backend-rs/src/catalog.rs).
+COPY app/data/catalogo-local.json /app/data/catalogo-local.json
 COPY backend-rs/Cargo.toml backend-rs/Cargo.lock ./
 RUN mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release --locked && rm -rf src
 COPY backend-rs/src ./src

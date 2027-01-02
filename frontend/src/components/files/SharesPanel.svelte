@@ -35,7 +35,7 @@
   const create = () => act(
     () => apiPost('/api/files/shares', { ...form, path: form.path || currentPath }),
     (r) => `${r.kind === 'samba' ? 'Samba' : 'WebDAV'} ${r.name}: ${r.url}` +
-      (r.generated_password ? ` · senha gerada (guarde agora): ${r.generated_password}` : '') +
+      (r.generated_password ? ` · ${$t('fl.shareGenerated').replace('{password}', r.generated_password)}` : '') +
       (r.warning ? ` · ${r.warning}` : ''),
   ).then(() => { if (!error) creating = false; });
 
@@ -50,7 +50,7 @@
     const password = prompt($t('files.share.adminPassword'));
     if (!password) return;
     act(() => apiPost('/api/files/shares/delete', { password, name: share.name, kind: share.kind }),
-      () => `${share.name} revogado.`);
+      () => $t('fl.shareRevoked').replace('{name}', share.name));
   };
 
   const gb = (v) => (v == null ? '—' : `${v} GB`);
@@ -66,7 +66,7 @@
     {#each units as u (u.mount + u.device)}
       <li>
         <span class="grow"><strong>{u.mount}</strong>
-          <small>{u.device}{u.model ? ` · ${u.model}` : ''}{u.fs ? ` · ${u.fs}` : ''}{u.read_only ? ' · somente leitura' : ''}</small>
+          <small>{u.device}{u.model ? ` · ${u.model}` : ''}{u.fs ? ` · ${u.fs}` : ''}{u.read_only ? ` · ${$t('fl.readOnly')}` : ''}</small>
           <small>{gb(u.used_gb)} {$t('files.used')} · {gb(u.free_gb)} {$t('files.free')} · {gb(u.total_gb)}{u.percent != null ? ` · ${u.percent}%` : ''}</small>
         </span>
         {#if u.open_path}<button type="button" class="vl-btn vl-btn-sm" on:click={() => onOpen(u.open_path)}>{$t('files.open')}</button>
@@ -86,7 +86,7 @@
     {/each}
     {#each mounts as m (m.container + m.destination + m.source)}
       <li><span class="grow"><strong>{m.container}</strong> → {m.destination}
-        <small>{m.source}{m.read_only ? ' · somente leitura' : ''} · {m.state}</small></span>
+        <small>{m.source}{m.read_only ? ` · ${$t('fl.readOnly')}` : ''} · {m.state}</small></span>
         {#if m.open_path}<button type="button" class="vl-btn vl-btn-sm" on:click={() => onOpen(m.open_path)}>{$t('files.open')}</button>{/if}</li>
     {/each}
   </ul>
@@ -113,13 +113,13 @@
   {#if creating}
     <form on:submit|preventDefault={create}>
       <label class="vl-field">{$t('files.share.name')}
-        <input class="vl-input" bind:value={form.name} placeholder="dados" autocapitalize="off" autocomplete="off" required /></label>
+        <input class="vl-input" bind:value={form.name} placeholder={$t('fl.shareNamePlaceholder')} autocapitalize="off" autocomplete="off" required /></label>
       <label class="vl-field">{$t('files.share.path')}
         <input class="vl-input" bind:value={form.path} placeholder={currentPath} autocapitalize="off" autocomplete="off" required /></label>
       <label class="vl-field">{$t('files.share.kind')}
         <select class="vl-input" bind:value={form.kind}>
-          <option value="webdav">WebDAV (URL do domínio)</option>
-          <option value="samba">Samba (rede local)</option>
+          <option value="webdav">{$t('fl.webdavKind')}</option>
+          <option value="samba">{$t('fl.sambaKind')}</option>
         </select></label>
       <label class="vl-field">{$t('files.share.user')}
         <input class="vl-input" bind:value={form.username} autocapitalize="off" autocomplete="off" required /></label>
@@ -129,7 +129,7 @@
       <label class="vl-field">{$t('files.share.adminPassword')}
         <input class="vl-input" type="password" bind:value={form.password} autocomplete="current-password" required /></label>
       <div class="row end">
-        <button type="button" class="vl-btn" on:click={() => (creating = false)}>Cancelar</button>
+        <button type="button" class="vl-btn" on:click={() => (creating = false)}>{$t('fl.cancel')}</button>
         <button class="vl-btn vl-btn-primary" disabled={busy}>{$t('files.share.create')}</button>
       </div>
     </form>

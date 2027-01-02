@@ -1,6 +1,7 @@
 <script>
   // Alertas que passaram da espera: quando começaram, quanto duraram e se foram enviados.
   import { onDestroy } from 'svelte';
+  import { t, locale } from '../../lib/i18n.js';
   import { BellRing, Trash2 } from 'lucide-svelte';
   import { api } from '../../lib/api.js';
   import { deleteAlerts, duration } from '../../lib/alerts.js';
@@ -36,7 +37,7 @@
       more = size > 0 && alerts.length === size;
       error = '';
     } catch (e) {
-      if (mine === turn) error = `Não foi possível ler os alertas: ${e.message}`;
+      if (mine === turn) error = $t('hi.alertsError').replace('{error}', e.message);
     } finally {
       if (mine === turn) loading = false;
     }
@@ -44,14 +45,14 @@
 
   // Sem ids, exclui o histórico inteiro, inclusive o que ainda não apareceu na tela.
   async function remove(ids) {
-    if (!ids && !confirm('Excluir todos os alertas do histórico? Não dá para desfazer.')) return;
+    if (!ids && !confirm($t('hi.deleteAllAlerts'))) return;
     removing = true;
     try {
       await deleteAlerts(ids ? { ids } : { all: true });
       selected = selected.filter((id) => ids && !ids.includes(id));
       await load();
     } catch (e) {
-      error = `Não foi possível excluir: ${e.message}`;
+      error = $t('hi.deleteError').replace('{error}', e.message);
     } finally {
       removing = false;
     }
@@ -60,7 +61,7 @@
 </script>
 
 <section class="card vl-glass">
-  <Collapsible id="historico-alertas" title="Alertas" badge={countBadge(items.length)} hint="Ficam guardados por 90 dias. Um app que cai e volta conta como um alerta só." forceOpen={items.some((a) => !a.ended)}>
+  <Collapsible id="historico-alertas" title={$t('hi.alerts')} badge={countBadge(items.length)} hint={$t('hi.alertsHint')} forceOpen={items.some((a) => !a.ended)}>
     <BellRing size={16} slot="icon" />
     <PageSize slot="actions" list="alertas" bind:value={size} onChange={() => load()} />
   {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -68,17 +69,17 @@
   <ul>
     {#each items as a (a.id)}
       <li>
-        {#if isAdmin}<input type="checkbox" aria-label={`Marcar ${a.text}`} value={a.id} bind:group={selected} disabled={removing} />{/if}
-        <span class="vl-badge" class:vl-badge-red={!a.ended}>{a.ended ? 'Resolvido' : 'Aberto'}</span>
+        {#if isAdmin}<input type="checkbox" aria-label={$t('hi.mark').replace('{name}', a.text)} value={a.id} bind:group={selected} disabled={removing} />{/if}
+        <span class="vl-badge" class:vl-badge-red={!a.ended}>{a.ended ? $t('hi.resolved') : $t('hi.open')}</span>
         <span class="detail">{a.text}</span>
-        <small>{formatWhen(a.started)}{a.ended ? ` · durou ${duration(a.started, a.ended)}` : ''}{a.notified ? ' · avisado' : ''}</small>
-        {#if isAdmin}<button type="button" class="vl-icon-btn" title="Excluir" aria-label={`Excluir ${a.text}`} disabled={removing} on:click={() => remove([a.id])}><Trash2 size={14} /></button>{/if}
+        <small>{formatWhen(a.started, undefined, false, $locale)}{a.ended ? ` · ${$t('hi.lasted').replace('{duration}', duration(a.started, a.ended))}` : ''}{a.notified ? ` · ${$t('hi.notified')}` : ''}</small>
+        {#if isAdmin}<button type="button" class="vl-icon-btn" title={$t('hi.delete')} aria-label={$t('hi.deleteName').replace('{name}', a.text)} disabled={removing} on:click={() => remove([a.id])}><Trash2 size={14} /></button>{/if}
       </li>
     {/each}
   </ul>
-  {#if loading && !items.length}<Loading text="Lendo os alertas…" />
-  {:else if !items.length && !error}<p>Nenhum alerta registrado. Os alertas aparecem aqui quando um limite de disco, memória ou temperatura é ultrapassado. Os limites ficam em Configurações → Notificações.</p>{/if}
-  {#if more}<button type="button" class="vl-btn vl-btn-sm" disabled={loading} on:click={() => load(true)}>Mostrar mais antigos</button>{/if}
+  {#if loading && !items.length}<Loading text={$t('hi.readingAlerts')} />
+  {:else if !items.length && !error}<p>{$t('hi.noAlerts')}</p>{/if}
+  {#if more}<button type="button" class="vl-btn vl-btn-sm" disabled={loading} on:click={() => load(true)}>{$t('hi.showOlderM')}</button>{/if}
   </Collapsible>
 </section>
 

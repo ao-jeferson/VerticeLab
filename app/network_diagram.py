@@ -5,6 +5,8 @@ nem placa de desenvolvimento). Cada um aponta para o dispositivo de que depende:
 fica na internet, o roteador no modem, o computador no roteador. Quem não aponta para
 ninguém fica no topo.
 """
+from __future__ import annotations
+
 
 import ipaddress
 import json

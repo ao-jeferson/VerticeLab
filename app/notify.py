@@ -3,6 +3,8 @@
 Config em <dados>/notifications.json, permissão 600. Segredos nunca voltam para a tela:
 a API devolve só se já existem. Cada envio com falha entra no log de atividade.
 """
+from __future__ import annotations
+
 import base64
 import json
 import os
@@ -26,8 +28,8 @@ NTFY_TOPIC_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 def _default() -> dict:
     return {
-        "ntfy": {"enabled": False, "server": "https://ntfy.sh", "topic": "", "token": ""},
-        "telegram": {"enabled": False, "bot_token": "", "chat_id": ""},
+        "ntfy": {"enabled": False, "server": "https://ntfy.sh", "topic": "", "token": "", "priority": 4, "click_url": ""},
+        "telegram": {"enabled": False, "bot_token": "", "chat_id": "", "message_thread_id": "", "silent": False},
         "mqtt": {"enabled": False, "host": "", "port": 1883, "topic": "verticelab/alerts", "username": "", "password": ""},
         "push": {"enabled": False, "vapid_private": "", "vapid_public": "", "subscriptions": []},
     }
@@ -57,8 +59,10 @@ def public_view() -> dict:
     cfg = _read()
     nt, tg, mq, pu = cfg["ntfy"], cfg["telegram"], cfg["mqtt"], cfg["push"]
     return {
-        "ntfy": {"enabled": nt["enabled"], "server": nt["server"], "topic": nt["topic"], "has_token": bool(nt["token"])},
-        "telegram": {"enabled": tg["enabled"], "chat_id": tg["chat_id"], "has_token": bool(tg["bot_token"])},
+        "ntfy": {"enabled": nt["enabled"], "server": nt["server"], "topic": nt["topic"], "has_token": bool(nt["token"]),
+                 "priority": nt.get("priority", 4), "click_url": nt.get("click_url", "")},
+        "telegram": {"enabled": tg["enabled"], "chat_id": tg["chat_id"], "has_token": bool(tg["bot_token"]),
+                     "message_thread_id": tg.get("message_thread_id", ""), "silent": bool(tg.get("silent"))},
         "mqtt": {"enabled": mq["enabled"], "host": mq["host"], "port": mq["port"], "topic": mq["topic"],
                  "username": mq["username"], "has_password": bool(mq["password"])},
         "push": {"enabled": pu["enabled"], "subscriptions": len(pu["subscriptions"]),
@@ -71,6 +75,8 @@ def update_channel(name: str, values: dict) -> None:
         raise ValueError("Canal desconhecido.")
     if name == "ntfy":
         _check_ntfy(values)
+    if name == "telegram":
+        _check_telegram(values)
     with _lock:
         cfg = _read()
         target = cfg[name]
@@ -91,6 +97,21 @@ def _check_ntfy(values: dict) -> None:
         raise ValueError("Servidor do ntfy: use um endereço como https://ntfy.sh, sem o tópico.")
     if topic and not NTFY_TOPIC_RE.match(topic.strip()):
         raise ValueError("Tópico do ntfy: até 64 letras, números, traço ou underline.")
+    priority = values.get("priority")
+    if priority is not None and priority not in (1, 2, 3, 4, 5):
+        raise ValueError("Prioridade do ntfy: use um número de 1 a 5.")
+    click = (values.get("click_url") or "").strip()
+    if click and not re.match(r"^https?://[^\s]+$", click):
+        raise ValueError("Link do ntfy: use um endereço http ou https completo.")
+
+
+def _check_telegram(values: dict) -> None:
+    chat = str(values.get("chat_id") or "").strip()
+    if chat and not re.fullmatch(r"-?\d+|@[A-Za-z0-9_]{5,}", chat):
+        raise ValueError("Chat ID do Telegram: use o número do chat ou @nome_do_canal.")
+    thread = str(values.get("message_thread_id") or "").strip()
+    if thread and not thread.isdigit():
+        raise ValueError("Tópico do Telegram: use só o número do tópico (message_thread_id).")
 
 
 def ensure_vapid() -> dict:
@@ -127,27 +148,52 @@ def add_push_subscription(sub: dict) -> None:
 def _send_ntfy(cfg: dict, text: str) -> None:
     if not cfg["topic"]:
         raise ValueError("ntfy sem tópico.")
+    payload = {"topic": cfg["topic"], "title": "VerticeLab", "message": text, "tags": ["warning"],
+               "priority": int(cfg.get("priority") or 4)}
+    if (cfg.get("click_url") or "").strip():
+        payload["click"] = cfg["click_url"].strip()
     r = httpx.post(
         cfg["server"].rstrip("/"),
-        json={"topic": cfg["topic"], "title": "VerticeLab", "message": text, "tags": ["warning"]},
+        json=payload,
         headers={"Authorization": f"Bearer {cfg['token']}"} if cfg["token"] else {},
         timeout=10,
     )
     if r.status_code != 200:
         reason = {401: "token recusado", 403: "sem permissão para o tópico", 429: "limite de envios atingido"}.get(r.status_code)
-        raise RuntimeError(f"ntfy respondeu HTTP {r.status_code}" + (f" ({reason})" if reason else ""))
+        detail = ""
+        try:
+            detail = str((r.json() or {}).get("error") or "")[:160]
+        except Exception:
+            pass
+        raise RuntimeError(f"ntfy respondeu HTTP {r.status_code}" + (f" ({reason})" if reason else "")
+                           + (f": {detail}" if detail else ""))
 
 
 def _send_telegram(cfg: dict, text: str) -> None:
     if not cfg["bot_token"] or not cfg["chat_id"]:
         raise ValueError("Telegram sem token do bot ou chat_id.")
+    payload = {"chat_id": cfg["chat_id"], "text": text[:4096],
+               "disable_notification": bool(cfg.get("silent")),
+               "link_preview_options": {"is_disabled": True}}
+    thread = str(cfg.get("message_thread_id") or "").strip()
+    if thread:
+        payload["message_thread_id"] = int(thread)
     r = httpx.post(
         f"{os.getenv('VERTICELAB_TELEGRAM_API', 'https://api.telegram.org').rstrip('/')}/bot{cfg['bot_token']}/sendMessage",
-        json={"chat_id": cfg["chat_id"], "text": text},
+        json=payload,
         timeout=10,
     )
     if r.status_code != 200:
-        raise RuntimeError(f"Telegram respondeu HTTP {r.status_code}")
+        detail = ""
+        try:
+            body = r.json() or {}
+            detail = str(body.get("description") or "")[:200]
+            retry = ((body.get("parameters") or {}).get("retry_after"))
+            if retry:
+                detail += f" (tente de novo em {retry} s)"
+        except Exception:
+            pass
+        raise RuntimeError(f"Telegram respondeu HTTP {r.status_code}" + (f": {detail}" if detail else ""))
 
 
 def _send_mqtt(cfg: dict, text: str) -> None:

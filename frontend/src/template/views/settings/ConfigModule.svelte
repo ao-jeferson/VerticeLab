@@ -1,7 +1,7 @@
 <script>
   import { Globe } from 'lucide-svelte';
   import { apiPost } from '../../../lib/api.js';
-  import { t, locale, setLocale, LANGUAGES } from '../../../lib/i18n.js';
+  import { t, locale, setLocale, LANGUAGES, DICT } from '../../../lib/i18n.js';
   export let languages = LANGUAGES;
   export let onError = () => {};
   export let onInfo = () => {};
@@ -10,7 +10,7 @@
     try {
       await apiPost('/api/auth/language', { language: code });
       setLocale(code);
-      onInfo({ en: 'Language updated.', 'pt-BR': 'Idioma atualizado.', es: 'Idioma actualizado.' }[code] ?? '');
+      onInfo(DICT[code]?.['cfg.lang.updated'] ?? $t('cfg.lang.updated'));
     } catch (e) { onError(e.message); }
   }
 </script>

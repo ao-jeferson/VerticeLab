@@ -3,6 +3,8 @@
 Nada é alterado sem a pessoa confirmar um plano. O plano traz um código: se a situação na Cloudflare
 mudar entre a leitura e a confirmação, o código muda e a alteração é recusada.
 """
+from __future__ import annotations
+
 import base64
 import hashlib
 import json

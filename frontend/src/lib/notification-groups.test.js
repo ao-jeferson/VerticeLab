@@ -35,7 +35,7 @@ test('origem extrai app, usuário e IP do texto', () => {
 test('atalho leva para onde resolver: app com log, segurança, GitOps, backup', () => {
   assert.deepEqual(
     notificationTarget({ type: 'erro', kind: 'app', level: 'alerta', app: 'booklore', text: 'booklore: parado' }),
-    { label: 'Abrir booklore e ver o log', app: 'booklore', tab: 'logs' },
+    { labelKey: 'notif.targetAppLog', labelName: 'booklore', app: 'booklore', tab: 'logs' },
   );
   assert.equal(notificationTarget(login('1', '2026-12-30T18:11')).section, 'usuarios');
   assert.equal(notificationTarget({ type: 'info', action: 'publicar', detail: 'draw-io enviado ao Git e ao Komodo', text: 'publicar: draw-io enviado ao Git e ao Komodo' }).route, 'gitops');

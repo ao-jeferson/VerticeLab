@@ -78,10 +78,13 @@ async function scenario(name, viewport, prefix, run) {
 
 await scenario('ligar com chave e códigos', { width: 390, height: 844 }, 'conta-celular', async (page, state, prefix) => {
   await page.getByRole('button', { name: /Ligar segundo fator|Turn on second factor|Activar segundo factor/ }).click();
-  await page.getByText(/Chave manual|Manual key|Clave manual/).first().waitFor();
+  await page.locator('.totp .qr svg').waitFor();
+  assert.equal(await page.locator('.totp .qr svg').count(), 1, 'mostra o QR code do segundo fator');
   await page.locator('.totp').screenshot({ path: join(shots, `${prefix}-chave.png`) });
+  assert.equal(await page.locator('code.key').isVisible(), false, 'chave manual nasce recolhida');
+  await page.getByText(/Chave manual|Manual key|Clave manual/).first().click();
   const key = await page.locator('code.key').innerText();
-  assert.match(key, /JBSW/, 'mostra a chave manual');
+  assert.match(key, /JBSW/, 'mostra a chave manual ao abrir');
   await page.getByLabel(/Código de 6 dígitos|6-digit code|Código de 6 dígitos/).fill('000000');
   await page.getByRole('button', { name: /Confirmar e ligar|Confirm and turn on|Confirmar y activar/ }).click();
   await page.getByText(/Ja guardei|I saved the codes|Ya guardé/).first().waitFor().catch(() => {});

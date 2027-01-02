@@ -6,7 +6,8 @@
   import { system, smart, me } from '../lib/live.js';
   import { apiPost } from '../lib/api.js';
   import { formatWhen } from '../lib/versions.js';
-  import { smartStatus, TEST_LABELS } from '../lib/host.js';
+  import { smartStatus } from '../lib/host.js';
+  import { t, locale } from '../lib/i18n.js';
   export let onClose;
 
   $: disks = $system.data?.disks ?? [];
@@ -30,35 +31,41 @@
     asked = { ...asked, [name]: { busy: true } };
     try {
       await apiPost(`/api/disks/${encodeURIComponent(name)}/smart-test`, { kind });
-      asked = { ...asked, [name]: { text: `${TEST_LABELS[kind]} iniciado. O disco segue em uso, e o resultado aparece aqui.` } };
+      asked = { ...asked, [name]: { text: $t('op.testStarted').replace('{label}', kind === 'long' ? $t('op.testLong') : $t('op.testShort')) } };
       smart.refresh();
     } catch (e) {
       asked = { ...asked, [name]: { text: e.message, failed: true } };
     }
   }
 
-  const facts = (d, x) => [
-    ['Tipo', d.type],
-    ['Capacidade', d.size_gb != null ? `${d.size_gb} GB` : null],
-    ['Temperatura', x?.temp_c != null ? `${x.temp_c} °C` : null],
-    ['Tempo ligado', x?.power_on_hours != null ? `${x.power_on_hours} h` : null],
-    ['Vezes ligado', x?.power_cycles],
-    ['Desgaste', x?.wear_percent != null ? `${x.wear_percent}%` : null],
-    ['Setores realocados', x?.reallocated],
-    ['Setores pendentes', x?.pending],
-    ['Setores sem correção', x?.uncorrectable],
-    ['Erros de mídia', x?.media_errors],
-    ['Número de série', x?.serial],
-    ['Firmware', x?.firmware],
+  $: num = (v, digits = 0) => Number(v).toLocaleString($locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  $: smartLabels = {
+    reading: $t('op.smartReading'), standby: $t('op.smartStandby'), unsupported: $t('op.smartUnsupported'),
+    readFailed: $t('op.smartReadFailed'), failurePredicted: $t('op.smartFailurePredicted'),
+    noVerdict: $t('op.smartNoVerdict'), attention: $t('op.smartAttention'), healthy: $t('op.smartHealthy'),
+  };
+  $: facts = (d, x) => [
+    [$t('op.fact.type'), d.type],
+    [$t('op.fact.capacity'), d.size_gb != null ? `${num(d.size_gb, 1)} GB` : null],
+    [$t('op.fact.temperature'), x?.temp_c != null ? `${num(x.temp_c)} °C` : null],
+    [$t('op.fact.uptime'), x?.power_on_hours != null ? `${num(x.power_on_hours)} h` : null],
+    [$t('op.fact.powerCycles'), x?.power_cycles != null ? num(x.power_cycles) : null],
+    [$t('op.fact.wear'), x?.wear_percent != null ? `${num(x.wear_percent)}%` : null],
+    [$t('op.fact.reallocated'), x?.reallocated != null ? num(x.reallocated) : null],
+    [$t('op.fact.pending'), x?.pending != null ? num(x.pending) : null],
+    [$t('op.fact.uncorrectable'), x?.uncorrectable != null ? num(x.uncorrectable) : null],
+    [$t('op.fact.mediaErrors'), x?.media_errors != null ? num(x.media_errors) : null],
+    [$t('op.fact.serial'), x?.serial],
+    [$t('op.fact.firmware'), x?.firmware],
   ].filter(([, v]) => v != null && v !== '');
 </script>
 
-<Modal title="Armazenamento" {onClose}>
-  {#if error}<p class="note">{error} A ocupação pode estar desatualizada.</p>{/if}
+<Modal title={$t('op.storage')} {onClose}>
+  {#if error}<p class="note">{error} {$t('op.staleUsage')}</p>{/if}
   {#each disks as d (d.device)}
     {@const pool = d.type === 'Pool ZFS'}
     {@const x = pool ? null : smartOf(d.device)}
-    {@const [color, label] = smartStatus(x)}
+    {@const [color, label] = smartStatus(x, smartLabels)}
     <section>
       <div class="head">
         <div>
@@ -73,11 +80,11 @@
           <div class="line"><span>{v.mount}{v.fs ? ` · ${v.fs}` : ''}</span><strong>{v.percent != null ? `${v.percent}%` : '—'}</strong></div>
           <div class="bar"><div class:full={!v.read_only && v.percent > 85} style="width: {v.percent ?? 0}%"></div></div>
           <small>
-            {v.percent != null ? `${v.used_gb} de ${v.total_gb} GB` : loading ? 'Lendo a ocupação…' : 'Ocupação indisponível'}{v.read_only ? ' · somente leitura' : ''}{v.disks?.length > 1 ? ` · dividido entre ${v.disks.join(', ')}` : ''}
+            {v.percent != null ? $t('op.usedOf').replace('{used}', num(v.used_gb, 1)).replace('{total}', num(v.total_gb, 1)) : loading ? $t('op.readingUsage') : $t('op.usageUnavailable')}{v.read_only ? ` · ${$t('op.readOnly')}` : ''}{v.disks?.length > 1 ? ` · ${$t('op.splitAcross').replace('{disks}', v.disks.join(', '))}` : ''}
           </small>
         </div>
       {:else}
-        <p class="note">Sem volume montado. Pode estar livre ou fazer parte de um conjunto, como ZFS.</p>
+        <p class="note">{$t('op.noVolume')}</p>
       {/each}
 
       <dl>
@@ -85,27 +92,27 @@
       </dl>
 
       {#if x?.state === 'unsupported'}
-        <p class="note">Este disco não oferece SMART. É o normal em discos virtuais e em alguns adaptadores USB.</p>
+        <p class="note">{$t('op.noSmart')}</p>
       {:else if x?.state === 'standby'}
-        <p class="note">O disco está em repouso e não foi acordado para a leitura.</p>
+        <p class="note">{$t('op.diskStandby')}</p>
       {/if}
 
       {#if x?.changes?.length}
-        <ul class="changes" aria-label="Mudanças registradas no SMART">
-          {#each x.changes as c}<li class:worse={c.worse}>{formatWhen(c.time)}: {c.text}</li>{/each}
+        <ul class="changes" aria-label={$t('op.smartChangesAria')}>
+          {#each x.changes as c}<li class:worse={c.worse}>{formatWhen(c.time, undefined, false, $locale)}: {c.text}</li>{/each}
         </ul>
       {/if}
 
       {#if x?.test?.running}
-        <p class="note">Teste SMART em andamento. O disco segue em uso.</p>
-        <Progress value={x.test.progress} label={`Teste SMART em ${d.device}`} />
+        <p class="note">{$t('op.smartRunning')}</p>
+        <Progress value={x.test.progress} label={$t('op.smartTestOn').replace('{device}', d.device)} />
       {:else if x?.test?.available}
         <p class="note">
-          {#if x.test.last}Último teste, com {x.test.last.hours} h de uso: {x.test.last.passed ? 'concluído sem erros' : x.test.last.detail || 'não concluído'}.{:else}Nenhum teste SMART registrado.{/if}
+          {#if x.test.last}{$t('op.lastTest').replace('{hours}', num(x.test.last.hours)).replace('{result}', x.test.last.passed ? $t('op.lastTestPassed') : x.test.last.detail || $t('op.lastTestNotDone'))}{:else}{$t('op.noSmartTest')}{/if}
         </p>
         {#if isAdmin}
           <div class="actions">
-            {#each Object.entries(TEST_LABELS) as [kind, text]}
+            {#each [['short', $t('op.testShort')], ['long', $t('op.testLong')]] as [kind, text]}
               <button type="button" class="vl-btn" disabled={asked[d.device]?.busy} on:click={() => startTest(d.device, kind)}>{text}</button>
             {/each}
           </div>
@@ -114,12 +121,12 @@
       {#if asked[d.device]?.text}<p class="note" class:failed={asked[d.device].failed} role="status">{asked[d.device].text}</p>{/if}
     </section>
   {:else}
-    {#if $system.loading}<Loading text="Lendo os discos…" />{:else}<p class="note">{$system.error ? `Não foi possível ler os discos: ${$system.error}` : 'Nenhum disco encontrado neste host.'}</p>{/if}
+    {#if $system.loading}<Loading text={$t('op.readingDisks')} />{:else}<p class="note">{$system.error ? $t('op.disksReadError').replace('{error}', $system.error) : $t('op.noDisks')}</p>{/if}
   {/each}
 </Modal>
 
 <style>
-  section { padding: 14px; border: 1px solid var(--vl-border); border-radius: 12px; }
+  section { padding: 14px; border: 1px solid var(--vl-border); border-radius: 10px; }
   section + section { margin-top: 12px; }
   .head, .line { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
   .head .vl-badge { flex: none; }

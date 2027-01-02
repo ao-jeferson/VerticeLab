@@ -4,6 +4,7 @@
   import { installedApps, me } from '../lib/live.js';
   import { appOfContainer } from '../lib/apps.js';
   import { activeRoute, openAppPanel, settingsSection } from '../template/store.js';
+  import { t } from '../lib/i18n.js';
   export let name;
 
   $: isAdmin = $me.data?.role === 'admin';
@@ -22,10 +23,10 @@
 </script>
 
 <div class="shortcuts">
-  <button type="button" class="vl-btn vl-btn-sm" title={`Detalhes de ${name}`} disabled={!app} on:click|stopPropagation={details}>Detalhes</button>
-  <button type="button" class="vl-btn vl-btn-sm" title={`Configurações de ${name}`} on:click|stopPropagation={settings}>Configurações</button>
+  <button type="button" class="vl-btn vl-btn-sm" title={$t('op.detailsOf').replace('{name}', name)} disabled={!app} on:click|stopPropagation={details}>{$t('op.details')}</button>
+  <button type="button" class="vl-btn vl-btn-sm" title={$t('op.settingsOf').replace('{name}', name)} on:click|stopPropagation={settings}>{$t('op.settings')}</button>
   {#if isAdmin}
-    <button type="button" class="vl-btn vl-btn-sm" title={`Logs de ${name}`} disabled={!app} on:click|stopPropagation={logs}>Logs</button>
+    <button type="button" class="vl-btn vl-btn-sm" title={$t('op.logsOf').replace('{name}', name)} disabled={!app} on:click|stopPropagation={logs}>Logs</button>
   {/if}
 </div>
 

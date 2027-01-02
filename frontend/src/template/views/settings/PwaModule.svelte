@@ -149,7 +149,7 @@
   .actions .vl-btn { min-height: 44px; }
   .link { border: 0; background: none; padding: 0; color: var(--vl-accent-text); font: inherit; cursor: pointer; text-decoration: underline; }
   .modes { display: flex; flex-direction: column; gap: 8px; }
-  .mode { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--vl-border); border-radius: 12px; cursor: pointer; min-height: 44px; }
+  .mode { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--vl-border); border-radius: 10px; cursor: pointer; min-height: 44px; }
   .mode.active { border-color: var(--vl-accent); background: var(--vl-accent-soft); }
   .mode input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
   .mode span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

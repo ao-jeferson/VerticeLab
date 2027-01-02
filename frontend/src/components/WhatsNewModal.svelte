@@ -76,7 +76,7 @@
 <style>
   .version { margin: 0 0 12px; color: var(--vl-muted); font-size: 13px; }
   .highlights { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-  .highlights li { padding: 12px 14px; border: 1px solid var(--vl-border); border-radius: 12px; }
+  .highlights li { padding: 12px 14px; border: 1px solid var(--vl-border); border-radius: 10px; }
   .highlights :global(p) { margin: 0 0 8px; }
   .go, .place { font-size: 13px; }
   .place { color: var(--vl-muted); }

@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../../lib/i18n.js';
+  import { t, locale } from '../../../lib/i18n.js';
   import { onMount } from 'svelte';
   import { KeyRound, Eye, EyeOff, Save, Trash2, Plus } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -44,7 +44,7 @@
     busy = `${item.name}:salvar`;
     try {
       const r = await apiPost(`/api/credentials/${encodeURIComponent(item.name)}`, { value }, 'PUT');
-      onInfo(value ? `${item.label} alterado.` : `${item.label} apagado. A credencial continua na lista.`);
+      onInfo(value ? $t('cfg.cred.changed').replace('{label}', item.label) : $t('cfg.cred.cleared').replace('{label}', item.label));
       hide(item.name);
       edits = { ...edits, [item.name]: '' };
       await load();
@@ -53,11 +53,11 @@
   }
 
   async function remove(item) {
-    if (!confirm(`${$t('cred.delete')} a credencial "${item.label}"? O valor some e não tem volta.`)) return;
+    if (!confirm($t('cfg.cred.deleteConfirm').replace('{delete}', $t('cred.delete')).replace('{label}', item.label))) return;
     busy = `${item.name}:apagar`;
     try {
       await apiPost(`/api/credentials/${encodeURIComponent(item.name)}`, {}, 'DELETE');
-      onInfo(`${item.label} apagada.`);
+      onInfo($t('cfg.cred.deleted').replace('{label}', item.label));
       await load();
     } catch (e) { onError(e.message); }
     finally { busy = ''; }
@@ -77,7 +77,9 @@
 
   function when(item) {
     if (!item.updated_at) return $t('cred.noChanges');
-    return `Alterado em ${item.updated_at.replace('T', ' ').slice(0, 16)} por ${item.updated_by || '—'}`;
+    const d = new Date(item.updated_at);
+    const whenText = Number.isNaN(d.getTime()) ? item.updated_at.replace('T', ' ').slice(0, 16) : d.toLocaleString($locale, { dateStyle: 'short', timeStyle: 'short' });
+    return $t('cfg.cred.changedAt').replace('{when}', whenText).replace('{by}', item.updated_by || '—');
   }
 
   onMount(load);
@@ -93,27 +95,27 @@
     <div class="cred-row">
       <div class="cred-head">
         <strong>{item.label}</strong>
-        <span class="muted">{item.has_value ? $t('cred.savedTag') : $t('cred.noValue')}{item.custom ? ' · criada pelo painel' : ''}</span>
+        <span class="muted">{item.has_value ? $t('cred.savedTag') : $t('cred.noValue')}{item.custom ? $t('cfg.cred.createdByPanel') : ''}</span>
       </div>
       {#if item.hint}<p class="muted">{item.hint}</p>{/if}
       <p class="muted small">{when(item)}</p>
 
       {#if revealed[item.name] !== undefined}
         <div class="apply-row">
-          <input class="vl-input" type="text" readonly value={revealed[item.name]} aria-label={`${$t('cred.value')} de ${item.label}`} />
+          <input class="vl-input" type="text" readonly value={revealed[item.name]} aria-label={$t('cfg.cred.valueOf').replace('{value}', $t('cred.value')).replace('{label}', item.label)} />
           <button class="vl-btn vl-btn-sm" on:click={() => hide(item.name)}><EyeOff size={14} /> {$t('cred.hide')}</button>
         </div>
       {:else if item.has_value}
         <div class="apply-row">
-          <input class="vl-input" type="password" autocomplete="current-password" placeholder=${$t('cred.yourPassword')} bind:value={passwords[item.name]} aria-label={`Senha para ver ${item.label}`} />
+          <input class="vl-input" type="password" autocomplete="current-password" placeholder=${$t('cred.yourPassword')} bind:value={passwords[item.name]} aria-label={$t('cfg.cred.passwordToSee').replace('{label}', item.label)} />
           <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => reveal(item)}><Eye size={14} /> {$t('cred.showValue')}</button>
         </div>
       {/if}
 
       <div class="apply-row">
-        <input class="vl-input" type="password" autocomplete="new-password" placeholder=${$t('cred.newValue')} bind:value={edits[item.name]} aria-label={`Novo valor de ${item.label}`} />
+        <input class="vl-input" type="password" autocomplete="new-password" placeholder=${$t('cred.newValue')} bind:value={edits[item.name]} aria-label={$t('cfg.cred.newValueOf').replace('{label}', item.label)} />
         <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => save(item, (edits[item.name] ?? '').trim())}>
-          {#if busy === `${item.name}:salvar`}<Loading inline />{:else}<Save size={14} />{/if} Salvar
+          {#if busy === `${item.name}:salvar`}<Loading inline />{:else}<Save size={14} />{/if} {$t('common.save')}
         </button>
         {#if item.custom}
           <button class="vl-btn vl-btn-sm" disabled={!!busy} on:click={() => remove(item)}><Trash2 size={14} /> {$t('cred.delete')}</button>
@@ -125,7 +127,7 @@
   <div class="cred-row">
     <h4><Plus size={14} /> {$t('cred.new')}</h4>
     <div class="apply-row">
-      <input class="vl-input" type="text" autocomplete="off" placeholder="nome_tecnico (letras, números e _)" bind:value={newName} aria-label={$t('cred.nameLabel')} />
+      <input class="vl-input" type="text" autocomplete="off" placeholder={$t('cfg.cred.namePlaceholder')} bind:value={newName} aria-label={$t('cred.nameLabel')} />
       <input class="vl-input" type="text" autocomplete="off" placeholder={$t('cred.labelOpt')} bind:value={newLabel} aria-label={$t('cred.labelField')} />
     </div>
     <div class="apply-row">

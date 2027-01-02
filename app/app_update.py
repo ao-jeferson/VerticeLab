@@ -6,6 +6,8 @@ e voltar traz a imagem de antes mesmo quando a tag, como latest, já aponta para
 Usa a fila do app_backup: uma operação por vez no servidor. O que está em andamento fica no disco:
 se o painel cair no meio, ele confere o app ao voltar e desfaz a troca se preciso.
 """
+from __future__ import annotations
+
 
 import json
 import os
