@@ -1,0 +1,87 @@
+{
+  "casos": [
+    {
+      "nome": "env ok, sem pastas graváveis (sucesso)",
+      "env_ok": true,
+      "gravaveis": [],
+      "env": {
+        "caminho": "/tmp/.env",
+        "existe": true,
+        "modo": "600",
+        "ok": true,
+        "aviso": ""
+      },
+      "resultado": {
+        "env": {
+          "caminho": "/tmp/.env",
+          "existe": true,
+          "modo": "600",
+          "ok": true,
+          "aviso": ""
+        },
+        "gravaveis_por_todos": [],
+        "ok": true
+      },
+      "esperado_status": 200,
+      "esperado_body": {
+        "env": {
+          "caminho": "/tmp/.env",
+          "existe": true,
+          "modo": "600",
+          "ok": true,
+          "aviso": ""
+        },
+        "gravaveis_por_todos": [],
+        "ok": true
+      }
+    },
+    {
+      "nome": "env legível, pasta gravável por todos (falha)",
+      "env_ok": false,
+      "gravaveis": [
+        "/srv/stacks/blog"
+      ],
+      "env": {
+        "caminho": "/tmp/.env",
+        "existe": true,
+        "modo": "644",
+        "ok": false,
+        "aviso": "segredos legíveis por outros usuários: deveria ser 600"
+      },
+      "resultado": {
+        "env": {
+          "caminho": "/tmp/.env",
+          "existe": true,
+          "modo": "644",
+          "ok": false,
+          "aviso": "segredos legíveis por outros usuários: deveria ser 600"
+        },
+        "gravaveis_por_todos": [
+          "/srv/stacks/blog"
+        ],
+        "ok": false
+      },
+      "esperado_status": 200,
+      "esperado_body": {
+        "env": {
+          "caminho": "/tmp/.env",
+          "existe": true,
+          "modo": "644",
+          "ok": false,
+          "aviso": "segredos legíveis por outros usuários: deveria ser 600"
+        },
+        "gravaveis_por_todos": [
+          "/srv/stacks/blog"
+        ],
+        "ok": false
+      }
+    },
+    {
+      "nome": "sem VERTICELAB_HOST_INFRA (erro de configuração)",
+      "env_ok": null,
+      "gravaveis": [],
+      "esperado_status": 502,
+      "esperado_body": null
+    }
+  ]
+}
