@@ -1,4 +1,6 @@
 // Regras do "Atualizar todos os apps". Os dados vêm de /api/app-updates/batch (prévia).
+import { DICT } from './i18n.js';
+const pt = (key) => DICT['pt-BR'][key] ?? key;
 
 // Mudança de verdade: alguma imagem troca de versão. latest para latest é só
 // a mesma etiqueta, não versão nova conhecida, e não entra na lista.
@@ -21,11 +23,11 @@ export function batchBody(rows, selected, consent) {
 }
 
 // Frase da revisão antes de confirmar: quantos apps, e quantos com dados em risco.
-export function batchReview(body) {
+export function batchReview(body, tr = pt) {
   const n = body.apps.length;
   const risk = body.accept_data_loss.length;
-  if (!n) return 'Nenhum app marcado.';
-  let text = `${n} ${n === 1 ? 'app vai' : 'apps vão'} ser atualizados, um de cada vez, com backup antes.`;
-  if (risk) text += ` ${risk} ${risk === 1 ? 'tem' : 'têm'} dados dentro do container que podem se perder.`;
+  if (!n) return tr('av.update.batchNone');
+  let text = n === 1 ? tr('av.update.batchOne') : tr('av.update.batchMany').replace('{count}', n);
+  if (risk) text += risk === 1 ? tr('av.update.batchRiskOne') : tr('av.update.batchRiskMany').replace('{count}', risk);
   return text;
 }

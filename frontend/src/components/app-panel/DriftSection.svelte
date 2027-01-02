@@ -58,7 +58,7 @@
     <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={ajustar}>{busy === 'ajustar' ? 'Ajustando…' : 'Ajustar à execução'}</button>
     <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={salvar}>{busy === 'salvar' ? 'Salvando…' : 'Salvar no repositório com atenção'}</button>
     <button class="vl-btn vl-btn-sm" type="button" disabled={!!busy} on:click={rollback}>{busy === 'rollback' ? 'Voltando…' : 'Rollback (versão anterior)'}</button>
-    <RemoveApp name={app.id} unsaved={warning?.folders} onRemoved={(r) => { message = r.message; apps.refresh(); containers.refresh(); }} verb="Excluir" />
+    <RemoveApp name={app.id} unsaved={warning?.folders} onRemoved={(r) => { message = r.message; apps.refresh(); containers.refresh(); }} verb="delete" />
   </div>
   <p class="hint">Ajustar: reaplica o Git sem commit. Salvar: grava o estado num branch feature/ para revisão. Excluir: remove o app; os dados seguem a confirmação de sempre.</p>
   {#if error}<p class="err" role="alert">{error}</p>{/if}

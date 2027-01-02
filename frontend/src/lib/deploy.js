@@ -1,5 +1,7 @@
 // Acompanha um deploy pedido ao Komodo, que roda em segundo plano no servidor.
 import { api } from './api.js';
+import { DICT } from './i18n.js';
+const pt = (key) => DICT['pt-BR'][key] ?? key;
 
 const LIMIT_MS = 10 * 60 * 1000;
 
@@ -23,24 +25,24 @@ export async function waitDeploy(id, keepGoing = () => true, { fetcher = api, in
 }
 
 // Resultado mostrado na tela depois da espera, a partir da resposta da publicação.
-export function deployResult(published, deploy, name) {
-  if (deploy.state === 'ok') return { ...published, message: `${name} instalado.` };
+export function deployResult(published, deploy, name, tr = pt) {
+  if (deploy.state === 'ok') return { ...published, message: tr('av.deploy.installed').replace('{name}', name) };
   if (deploy.state === 'failed') {
-    return { ...published, failed: true, message: `${name} foi para o Git, mas a instalação falhou. ${deploy.error}` };
+    return { ...published, failed: true, message: tr('av.deploy.failed').replace('{name}', name).replace('{error}', deploy.error) };
   }
-  const message = `${name} foi para o Git, mas ainda não há confirmação da instalação. Veja o andamento no Komodo.`;
+  const message = tr('av.deploy.unconfirmed').replace('{name}', name);
   return { ...published, komodo_warnings: [message], message };
 }
 
 // Testa o endereço do app no domínio, insistindo por `limit` ms enquanto ele não abre.
-export async function waitAddress(name, keepGoing = () => true, { fetcher = api, interval = 4000, limit = 0 } = {}) {
+export async function waitAddress(name, keepGoing = () => true, { fetcher = api, interval = 4000, limit = 0, tr = pt } = {}) {
   const deadline = Date.now() + limit;
   for (;;) {
     let r;
     try {
       r = await fetcher(`/api/apps/${encodeURIComponent(name)}/address`);
     } catch (e) {
-      r = { state: 'unknown', url: '', message: `Não foi possível testar o endereço. ${e.message}` };
+      r = { state: 'unknown', url: '', message: tr('av.deploy.addressFail').replace('{error}', e.message) };
     }
     if (r.state === 'ok' || r.state === 'none' || !keepGoing() || Date.now() + interval > deadline) return r;
     await new Promise((done) => setTimeout(done, interval));

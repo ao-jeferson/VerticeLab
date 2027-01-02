@@ -2,11 +2,12 @@
   // Cotação de venda e compra do dólar, do euro e da libra, pela PTAX do Banco Central (dado público, sem chave).
   import { onDestroy } from 'svelte';
   import { api } from '../../lib/api.js';
+  import { t, locale, DICT } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let widget;
 
   const EVERY = 60 * 60 * 1000;
-  const NAMES = { USD: 'Dólar', EUR: 'Euro', GBP: 'Libra' };
+  const NAMES = { USD: 'hm.w.rates.usd', EUR: 'hm.w.rates.eur', GBP: 'hm.w.rates.gbp' };
   let data = null;
   let error = '';
   let turn = 0;
@@ -25,26 +26,28 @@
   const timer = setInterval(load, EVERY);
   onDestroy(() => { turn++; clearInterval(timer); });
 
-  const money = (n) => Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  $: money = (n) => Number(n).toLocaleString($locale, { style: 'currency', currency: 'BRL' });
+  $: title = !widget.title || widget.title === DICT['pt-BR']['hm.wd.ratesTitle'] ? $t('hm.wd.ratesTitle') : widget.title;
+  $: rateDate = data?.rates[0]?.data ? new Date(`${data.rates[0].data}T12:00:00`).toLocaleDateString($locale) : '';
 </script>
 
-<section class="widget vl-glass" aria-label={`Cotações ${widget.title}`}>
-  <header><strong>{widget.title}</strong></header>
+<section class="widget vl-glass" aria-label={$t('hm.w.rates.aria').replace('{title}', title)}>
+  <header><strong>{title}</strong></header>
   {#if data}
     <table>
-      <thead><tr><th>Moeda</th><th>Compra</th><th>Venda</th></tr></thead>
+      <thead><tr><th>{$t('hm.w.rates.currency')}</th><th>{$t('hm.w.rates.buy')}</th><th>{$t('hm.w.rates.sell')}</th></tr></thead>
       <tbody>
         {#each data.rates as r (r.moeda)}
-          <tr><td>{NAMES[r.moeda] ?? r.moeda}</td><td>{money(r.compra)}</td><td>{money(r.venda)}</td></tr>
+          <tr><td>{NAMES[r.moeda] ? $t(NAMES[r.moeda]) : r.moeda}</td><td>{money(r.compra)}</td><td>{money(r.venda)}</td></tr>
         {/each}
       </tbody>
     </table>
-    <small>Data da cotação: {data.rates[0]?.data.split('-').reverse().join('/')} · Fonte: PTAX, Banco Central do Brasil</small>
+    <small>{$t('hm.w.rates.dateSource').replace('{date}', rateDate)}</small>
   {:else if error}
     <p role="alert">{error}</p>
-    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>Tentar de novo</button>
+    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>{$t('common.retry')}</button>
   {:else}
-    <Loading inline text="Lendo as cotações…" />
+    <Loading inline text={$t('hm.w.rates.loading')} />
   {/if}
 </section>
 

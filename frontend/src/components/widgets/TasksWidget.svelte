@@ -3,6 +3,7 @@
   import { Plus, Trash2 } from 'lucide-svelte';
   import { apiPost } from '../../lib/api.js';
   import { widgets } from '../../lib/live.js';
+  import { t, locale, DICT } from '../../lib/i18n.js';
   export let widget;
 
   let items = widget.items ?? [];
@@ -32,23 +33,24 @@
   const toggle = (id) => save(items.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
   const remove = (id) => save(items.filter((t) => t.id !== id));
   const left = () => items.filter((t) => !t.done).length;
+  $: title = !widget.title || widget.title === DICT['pt-BR']['hm.wd.tasksTitle'] ? $t('hm.wd.tasksTitle') : widget.title;
 </script>
 
-<section class="widget vl-glass" aria-label={`Lista ${widget.title}`}>
-  <header><strong>{widget.title}</strong><small>{left()} a fazer</small></header>
+<section class="widget vl-glass" aria-label={$t('hm.w.tasks.aria').replace('{title}', title)}>
+  <header><strong>{title}</strong><small>{$t('hm.w.tasks.left').replace('{count}', left().toLocaleString($locale))}</small></header>
   <ul>
-    {#each items as t (t.id)}
-      <li class:done={t.done}>
-        <label><input type="checkbox" checked={t.done} on:change={() => toggle(t.id)} /> <span>{t.text}</span></label>
-        <button type="button" class="vl-icon-btn" aria-label={`Remover ${t.text}`} on:click={() => remove(t.id)}><Trash2 size={14} /></button>
+    {#each items as task (task.id)}
+      <li class:done={task.done}>
+        <label><input type="checkbox" checked={task.done} on:change={() => toggle(task.id)} /> <span>{task.text}</span></label>
+        <button type="button" class="vl-icon-btn" aria-label={$t('hm.w.tasks.remove').replace('{text}', task.text)} on:click={() => remove(task.id)}><Trash2 size={14} /></button>
       </li>
     {:else}
-      <li class="muted">Nenhuma tarefa ainda.</li>
+      <li class="muted">{$t('hm.w.tasks.none')}</li>
     {/each}
   </ul>
   <form on:submit={add}>
-    <input class="vl-input" aria-label="Nova tarefa" maxlength="200" placeholder="Nova tarefa" bind:value={text} />
-    <button type="submit" class="vl-icon-btn" aria-label="Adicionar tarefa" disabled={!text.trim()}><Plus size={16} /></button>
+    <input class="vl-input" aria-label={$t('hm.w.tasks.new')} maxlength="200" placeholder={$t('hm.w.tasks.new')} bind:value={text} />
+    <button type="submit" class="vl-icon-btn" aria-label={$t('hm.w.tasks.add')} disabled={!text.trim()}><Plus size={16} /></button>
   </form>
   {#if error}<p role="alert">{error}</p>{/if}
 </section>

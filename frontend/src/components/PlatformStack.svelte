@@ -1,5 +1,6 @@
 <script>
   import { iconSlug, statusLabel } from '../lib/apps.js';
+  import { t } from '../lib/i18n.js';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   // Linha única da stack do VerticeLab; abre para mostrar os containers que a formam.
   import { ChevronRight } from 'lucide-svelte';
@@ -25,7 +26,7 @@
       {#each stack.containers as c (c.name)}
         <li>
           <span class="item-name"><SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={18} />{c.name}</span>
-          <span class="item-end"><span class="muted">{statusLabel(c.status)}</span><slot name="item" {c} /></span>
+          <span class="item-end"><span class="muted">{statusLabel(c.status, $t)}</span><slot name="item" {c} /></span>
         </li>
       {/each}
     </ul>

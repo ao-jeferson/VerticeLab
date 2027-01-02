@@ -3,6 +3,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { deployResult, waitDeploy } from '../../lib/deploy.js';
+  import { t } from '../../lib/i18n.js';
   import { publishTone } from '../../lib/store-install.js';
   import { appGitops, routes } from '../../lib/live.js';
   import Loading from '../Loading.svelte';
@@ -31,7 +32,7 @@
     try {
       const r = await apiPost(path, form);
       const deploy = r.update_id ? await waitDeploy(r.update_id, () => alive) : null;
-      const done = deploy && deployResult(r, deploy, app.name);
+      const done = deploy && deployResult(r, deploy, app.name, $t);
       msg = !deploy ? r.message : deploy.state === 'ok' ? 'Proteção aplicada.' : done.message;
       tone = deploy ? publishTone(done) : r.status === 'committed' ? 'warn' : 'ok';
       await Promise.all([load(), routes.refresh(), appGitops(app.id).refresh()]);

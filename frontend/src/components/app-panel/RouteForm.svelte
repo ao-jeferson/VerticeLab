@@ -52,7 +52,7 @@
         port: r.port === '' ? null : Number(r.port), https: r.https }));
       const r = await apiPost(path, { routes: payload, accept_data_loss: acceptDataLoss });
       const deploy = r.update_id ? await waitDeploy(r.update_id, () => alive) : null;
-      const done = deploy && deployResult(r, deploy, app.name);
+      const done = deploy && deployResult(r, deploy, app.name, $t);
       msg = !deploy ? r.message : deploy.state === 'ok' ? 'Endereços atualizados.' : done.message;
       tone = deploy ? publishTone(done) : r.status === 'committed' ? 'warn' : 'ok';
       await Promise.all([load(), routes.refresh(), apps.refresh(), appGitops(app.id).refresh()]);

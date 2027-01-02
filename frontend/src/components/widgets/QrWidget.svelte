@@ -1,6 +1,8 @@
 <script>
   // QR code do texto salvo, gerado no próprio navegador. Nada sai do aparelho.
   import QRCode from 'qrcode';
+  import { t } from '../../lib/i18n.js';
+  import { get } from 'svelte/store';
   export let widget;
 
   let svg = '';
@@ -13,15 +15,15 @@
       error = '';
     } catch (e) {
       svg = '';
-      error = 'Não foi possível gerar este QR code.';
+      error = get(t)('hm.w.qr.error');
     }
   }
 </script>
 
-<section class="widget vl-glass" aria-label={`QR code ${widget.title}`}>
+<section class="widget vl-glass" aria-label={$t('hm.w.qr.aria').replace('{title}', widget.title)}>
   <header><strong>{widget.title}</strong></header>
   {#if svg}
-    <div class="qr" role="img" aria-label={`QR code de ${widget.text.slice(0, 60)}`}>{@html svg}</div>
+    <div class="qr" role="img" aria-label={$t('hm.w.qr.imgAria').replace('{text}', widget.text.slice(0, 60))}>{@html svg}</div>
   {:else if error}
     <p role="alert">{error}</p>
   {/if}

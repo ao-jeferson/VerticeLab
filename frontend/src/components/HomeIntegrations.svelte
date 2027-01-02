@@ -2,6 +2,7 @@
   // Integrações da Home: login uma vez, muitos widgets. Segredo só no servidor,
   // nunca volta para a tela; vazio ao salvar mantém o segredo guardado.
   import { onMount } from 'svelte';
+  import { t } from '../lib/i18n.js';
   import { Check, Plug, Trash2, X } from 'lucide-svelte';
   import { api, apiPost } from '../lib/api.js';
   import { INTEGRATIONS, parseParams, formatParams, suggestIntegration } from '../lib/home-boards.js';
@@ -15,38 +16,38 @@
   function suggest(s) { pick(s.kind); form.url = s.app.url || form.url; open = true; }
   const body = () => ({ url: form.url.trim(), username: form.username.trim(), secret: form.secret, params: parseParams(form.params) });
   async function run(fn) { busy = true; error = ''; try { await fn(); } catch (e) { error = e.message; } finally { busy = false; } }
-  const testIt = () => run(async () => { const r = await apiPost(`/api/home-integrations/${selected}/test`, body()); msg = r.ok ? `Teste ok (${r.status ?? '—'}): ${r.message}` : `Teste falhou: ${r.message}`; });
-  const save = () => run(async () => { await apiPost(`/api/home-integrations/${selected}`, body(), 'PUT'); form.secret = ''; msg = 'Salvo. Segredo guardado no servidor.'; await load(); });
-  const remove = () => run(async () => { await apiPost(`/api/home-integrations/${selected}`, {}, 'DELETE'); msg = 'Removido.'; await load(); });
+  const testIt = () => run(async () => { const r = await apiPost(`/api/home-integrations/${selected}/test`, body()); msg = r.ok ? $t('hm.integ.testOk').replace('{status}', r.status ?? '—').replace('{message}', r.message) : $t('hm.integ.testFail').replace('{message}', r.message); });
+  const save = () => run(async () => { await apiPost(`/api/home-integrations/${selected}`, body(), 'PUT'); form.secret = ''; msg = $t('hm.integ.saved'); await load(); });
+  const remove = () => run(async () => { await apiPost(`/api/home-integrations/${selected}`, {}, 'DELETE'); msg = $t('hm.integ.removed'); await load(); });
   onMount(load);
 </script>
 
 <div class="head">
-  <button type="button" class="vl-btn vl-btn-sm" aria-expanded={open} on:click={() => { open = !open; if (open) load(); }}><Plug size={14} /> Integrações</button>
-  {#each suggestions.slice(0, 3) as s}<button type="button" class="chip" on:click={() => suggest(s)}>Descoberto: {s.app.name} → integrar</button>{/each}
+  <button type="button" class="vl-btn vl-btn-sm" aria-expanded={open} on:click={() => { open = !open; if (open) load(); }}><Plug size={14} /> {$t('home.integrations')}</button>
+  {#each suggestions.slice(0, 3) as s}<button type="button" class="chip" on:click={() => suggest(s)}>{$t('hm.integ.discovered').replace('{name}', s.app.name)}</button>{/each}
 </div>
 {#if open}
-<section class="panel vl-glass" aria-label="Integrações da Home">
-  <div class="title"><div><h3>Integrações · uma vez, muitos widgets</h3><p>Login separado do widget · segredo no servidor · teste antes de salvar</p></div>
-  <button type="button" class="vl-icon-btn" aria-label="Fechar integrações" on:click={() => (open = false)}><X size={16} /></button></div>
+<section class="panel vl-glass" aria-label={$t('hm.integ.panelAria')}>
+  <div class="title"><div><h3>{$t('hm.integ.heading')}</h3><p>{$t('hm.integ.sub')}</p></div>
+  <button type="button" class="vl-icon-btn" aria-label={$t('hm.integ.closeAria')} on:click={() => (open = false)}><X size={16} /></button></div>
   <div class="rows">
     {#each INTEGRATIONS as [kind, name, login, use]}
       {@const i = list.find((x) => x.kind === kind)}
       <button type="button" class="row" class:sel={selected === kind} on:click={() => pick(kind)}>
-        <strong>{name}</strong><span>{login}</span><span class="use">{use}</span>
-        <span class="state" class:on={i?.configured}>{i?.configured ? 'configurada' : 'não configurada'}</span>
+        <strong>{name.startsWith('hm.') ? $t(name) : name}</strong><span>{$t(login)}</span><span class="use">{$t(use)}</span>
+        <span class="state" class:on={i?.configured}>{i?.configured ? $t('hm.integ.configured') : $t('hm.integ.notConfigured')}</span>
       </button>
     {/each}
   </div>
   <form on:submit|preventDefault={save}>
-    <label>Endereço<input class="vl-input" type="url" required maxlength="500" placeholder="http://host:porta" bind:value={form.url} /></label>
-    <label>Usuário<input class="vl-input" maxlength="200" autocomplete="off" bind:value={form.username} /></label>
-    <label>Senha / API key / token<input class="vl-input" type="password" maxlength="2000" autocomplete="new-password" placeholder={current?.hasSecret ? 'Guardado no servidor — vazio mantém' : ''} bind:value={form.secret} /></label>
-    <label>Parâmetros (chave=valor, um por linha)<textarea class="vl-input" rows="2" bind:value={form.params}></textarea></label>
+    <label>{$t('hm.integ.address')}<input class="vl-input" type="url" required maxlength="500" placeholder={$t('hm.integ.addressPlaceholder')} bind:value={form.url} /></label>
+    <label>{$t('hm.integ.user')}<input class="vl-input" maxlength="200" autocomplete="off" bind:value={form.username} /></label>
+    <label>{$t('hm.integ.secretLabel')}<input class="vl-input" type="password" maxlength="2000" autocomplete="new-password" placeholder={current?.hasSecret ? $t('hm.integ.secretKept') : ''} bind:value={form.secret} /></label>
+    <label>{$t('hm.integ.params')}<textarea class="vl-input" rows="2" bind:value={form.params}></textarea></label>
     <div class="actions">
-      <button type="button" class="vl-btn" disabled={busy || !form.url.trim()} on:click={testIt}>Testar antes de salvar</button>
-      <button type="submit" class="vl-btn vl-btn-primary" disabled={busy || !form.url.trim()}><Check size={14} /> Salvar</button>
-      {#if current?.configured}<button type="button" class="vl-btn" disabled={busy} on:click={remove}><Trash2 size={14} /> Remover</button>{/if}
+      <button type="button" class="vl-btn" disabled={busy || !form.url.trim()} on:click={testIt}>{$t('hm.integ.testBeforeSave')}</button>
+      <button type="submit" class="vl-btn vl-btn-primary" disabled={busy || !form.url.trim()}><Check size={14} /> {$t('common.save')}</button>
+      {#if current?.configured}<button type="button" class="vl-btn" disabled={busy} on:click={remove}><Trash2 size={14} /> {$t('hm.remove')}</button>{/if}
     </div>
   </form>
   {#if msg}<p role="status">{msg}</p>{/if}{#if error}<p class="error" role="alert">{error}</p>{/if}
