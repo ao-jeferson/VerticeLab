@@ -42,8 +42,9 @@ pub async fn reveal(name: &str) -> Result<String, String> {
     tokio::spawn(async move {
         let _ = connection.await;
     });
+    let chave = if embutida(name) { name.to_string() } else { format!("cred:{name}") };
     let rows = client
-        .query("SELECT value FROM setup_config WHERE key = $1", &[&format!("cred:{name}")])
+        .query("SELECT value FROM setup_config WHERE key = $1", &[&chave])
         .await
         .map_err(|_| "Não foi possível ler as credenciais agora.".to_string())?;
     Ok(rows.first().map(|r| r.get::<_, String>(0)).unwrap_or_default().trim().to_string())
