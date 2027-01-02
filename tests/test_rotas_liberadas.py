@@ -112,8 +112,8 @@ class RotasLiberadasTest(unittest.TestCase):
     def test_publicar_e_acao_de_container_nao_entram_sem_prova(self):
         self.assertEqual(self.liberadas & PROIBIDAS_SEM_PROVA, set())
 
-    def test_inventario_auth_users_promotao_completa(self):
-        usuarios_liberadas = {
+    def test_inventario_auth_users_promocao_completa(self):
+        usuarios_pendentes = {
             ("DELETE", "/api/users/{}"),
             ("GET", "/api/users"),
             ("POST", "/api/users"),
@@ -131,14 +131,14 @@ class RotasLiberadasTest(unittest.TestCase):
             ("POST", "/api/auth/totp/enable"),
             ("POST", "/api/auth/totp/setup"),
         }
-        # 3 usuarios routes promotos + 11 auth routes pendentes = 14 total
-        self.assertEqual(len(usuarios_liberadas), 3)
+        # 3 usuarios routes pendentes + 11 auth routes pendentes = 14 total; usuarios await Compose parity proof
+        self.assertEqual(len(usuarios_pendentes), 3)
         self.assertEqual(len(auth_pendentes), 11)
 
-        # Usuarios liberadas estão em liberadas
-        self.assertEqual(sorted(usuarios_liberadas - self.liberadas), [])
-        # Usuarios liberadas NÃO estão em pendentes
-        self.assertEqual(sorted(usuarios_liberadas & self.pendentes), [])
+        # Usuarios pendentes estão em pendentes até prova de paridade Compose
+        self.assertEqual(sorted(usuarios_pendentes - self.pendentes), [])
+        # Usuarios pendentes NÃO estão em liberadas
+        self.assertEqual(sorted(usuarios_pendentes & self.liberadas), [])
 
         # Auth pendentes estão em pendentes
         self.assertEqual(sorted(auth_pendentes - self.pendentes), [])
