@@ -286,6 +286,13 @@ services:
       # diretório é o mesmo que o app authelia monta em /etc/authelia.
       VL_AUTHELIA_APPLY: "1"
       VL_AUTHELIA_DIR: /srv/stacks/authelia/authelia
+      # Configuração do Git para publicação de stacks (POST /api/publish) e leitura do histórico (GET /api/history).
+      # Mesmo que o Python para paridade HTTP provada no CI.
+      GIT_REPO_URL: ${GIT_REPO_URL}
+      GIT_BRANCH: ${GIT_BRANCH}
+      GIT_USER_NAME: ${GIT_USER_NAME}
+      GIT_USER_EMAIL: ${GIT_USER_EMAIL}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
     volumes:
       - verticelab-data:/var/lib/verticelab
       # Socket local do Tailscale do host (lista de peers). Sem ele, a tela
