@@ -39,6 +39,7 @@ mod detalhe_app;
 mod coleta_app;
 mod ai;
 mod auth;
+mod usuarios;
 mod authelia;
 #[allow(dead_code)] // [R11] preparo, ainda não montado no roteador
 mod auth_r11;
@@ -390,6 +391,8 @@ async fn main() {
         .route("/api/alerts/delete", post(alertas_api::exclui_alertas))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
         .route("/api/auth/me", get(auth_me))
+        .route("/api/users", get(usuarios::list).post(usuarios::create))
+        .route("/api/users/:username", delete(usuarios::delete))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
         .route("/api/stream", get(stream))
