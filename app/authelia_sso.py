@@ -17,6 +17,8 @@ Regras:
   passo separado e explícito da pessoa (ver docs/sso-authelia.md).
 """
 
+from __future__ import annotations
+
 import base64
 import os
 import re
