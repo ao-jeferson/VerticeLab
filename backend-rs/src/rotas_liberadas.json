@@ -644,6 +644,10 @@
   ],
   "pendentes": [
     [
+      "GET",
+      "/api/apps/{}/gitops"
+    ],
+    [
       "POST",
       "/api/containers/{}/action"
     ],
