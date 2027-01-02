@@ -51,6 +51,10 @@
     ],
     [
       "GET",
+      "/api/auth/me"
+    ],
+    [
+      "GET",
       "/api/ai/connections"
     ],
     [
@@ -68,6 +72,22 @@
     [
       "GET",
       "/api/app-backups/status"
+    ],
+    [
+      "GET",
+      "/api/app-backups/apps/{}"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/run"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/restore"
+    ],
+    [
+      "PUT",
+      "/api/app-backups/settings"
     ],
     [
       "GET",
@@ -621,10 +641,6 @@
     ],
     [
       "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
       "/api/apps/{}/compose"
     ],
     [
@@ -634,10 +650,6 @@
     [
       "GET",
       "/api/apps/{}/versions"
-    ],
-    [
-      "GET",
-      "/api/auth/me"
     ],
     [
       "GET",
@@ -705,14 +717,6 @@
     ],
     [
       "POST",
-      "/api/app-backups/apps/{}/restore"
-    ],
-    [
-      "POST",
-      "/api/app-backups/apps/{}/run"
-    ],
-    [
-      "POST",
       "/api/containers/{}/action"
     ],
     [
@@ -722,10 +726,6 @@
     [
       "POST",
       "/api/servidores"
-    ],
-    [
-      "PUT",
-      "/api/app-backups/settings"
     ],
     [
       "POST",

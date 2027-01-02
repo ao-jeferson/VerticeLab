@@ -51,16 +51,16 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/app-backups` | Overview | Python |
-| GET | `/api/app-backups/apps/{name}` | Detail | Python (Rust port pending parity) |
+| GET | `/api/app-backups/apps/{name}` | Detail | Rust (parity proven) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
-| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python (Rust port pending parity) |
-| POST | `/api/app-backups/apps/{name}/run` | Run | Python (Rust port pending parity) |
+| POST | `/api/app-backups/apps/{name}/restore` | Restore | Rust (parity proven) |
+| POST | `/api/app-backups/apps/{name}/run` | Run | Rust (parity proven) |
 | GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Rust (parity proven) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
 | POST | `/api/app-backups/schedule` | Schedule | Python |
-| PUT | `/api/app-backups/settings` | Settings | Python (Rust port pending parity) |
+| PUT | `/api/app-backups/settings` | Settings | Rust (parity proven) |
 | GET | `/api/app-backups/status` | Status | Rust (parity proven) |
 
 ## app updates / atualizações de apps
@@ -110,7 +110,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/auth/login` | Auth Login | Python |
 | POST | `/api/auth/login/totp` | Auth Login Totp | Python |
 | POST | `/api/auth/logout` | Auth Logout | Python |
-| GET | `/api/auth/me` | Auth Me | Python (Rust port pending parity) |
+| GET | `/api/auth/me` | Auth Me | Rust (parity proven) |
 | POST | `/api/auth/password` | Auth Password | Python |
 | POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python |
 | POST | `/api/auth/recover/request` | Auth Recover Request | Python |

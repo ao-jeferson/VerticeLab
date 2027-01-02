@@ -51,16 +51,16 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/app-backups` | Overview | Python |
-| GET | `/api/app-backups/apps/{name}` | Detail | Python (porte Rust aguardando paridade) |
+| GET | `/api/app-backups/apps/{name}` | Detail | Rust (paridade provada) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
-| POST | `/api/app-backups/apps/{name}/restore` | Restore | Python (porte Rust aguardando paridade) |
-| POST | `/api/app-backups/apps/{name}/run` | Run | Python (porte Rust aguardando paridade) |
+| POST | `/api/app-backups/apps/{name}/restore` | Restore | Rust (paridade provada) |
+| POST | `/api/app-backups/apps/{name}/run` | Run | Rust (paridade provada) |
 | GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Rust (paridade provada) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
 | POST | `/api/app-backups/schedule` | Schedule | Python |
-| PUT | `/api/app-backups/settings` | Settings | Python (porte Rust aguardando paridade) |
+| PUT | `/api/app-backups/settings` | Settings | Rust (paridade provada) |
 | GET | `/api/app-backups/status` | Status | Rust (paridade provada) |
 
 ## app updates / atualizações de apps
@@ -110,7 +110,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/auth/login` | Auth Login | Python |
 | POST | `/api/auth/login/totp` | Auth Login Totp | Python |
 | POST | `/api/auth/logout` | Auth Logout | Python |
-| GET | `/api/auth/me` | Auth Me | Python (porte Rust aguardando paridade) |
+| GET | `/api/auth/me` | Auth Me | Rust (paridade provada) |
 | POST | `/api/auth/password` | Auth Password | Python |
 | POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python |
 | POST | `/api/auth/recover/request` | Auth Recover Request | Python |
