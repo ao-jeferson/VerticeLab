@@ -3,6 +3,8 @@
 Ficam no volume de dados (verticelab-data), então acompanham a conta em qualquer aparelho e
 continuam depois de uma atualização. Ninguém lê a lista de outra pessoa, nem o administrador.
 """
+from __future__ import annotations
+
 
 import json
 import os

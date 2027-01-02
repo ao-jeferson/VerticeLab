@@ -51,8 +51,8 @@ pub fn ajustes(texto: Option<&str>) -> Value {
 
 fn padrao_canais() -> Value {
     json!({
-        "ntfy": {"enabled": false, "server": "https://ntfy.sh", "topic": "", "token": ""},
-        "telegram": {"enabled": false, "bot_token": "", "chat_id": ""},
+        "ntfy": {"enabled": false, "server": "https://ntfy.sh", "topic": "", "token": "", "priority": 4, "click_url": ""},
+        "telegram": {"enabled": false, "bot_token": "", "chat_id": "", "message_thread_id": "", "silent": false},
         "mqtt": {"enabled": false, "host": "", "port": 1883, "topic": "verticelab/alerts", "username": "", "password": ""},
         "push": {"enabled": false, "vapid_private": "", "vapid_public": "", "subscriptions": []},
     })

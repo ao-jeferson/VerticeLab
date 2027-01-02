@@ -53,7 +53,19 @@ const defaultOptions = (defaults = {}) => ({
 export const LOGIN_APPS = ['grafana', 'code-server', 'pgadmin', 'vikunja'];
 export const supportsLogin = (appId) => LOGIN_APPS.includes(appId);
 
+// Integração com IA (campo ai do catálogo): estado do formulário, salvo no compose publicado.
+export const AI_ENDPOINT = 'http://ai-gateway:8080/v1';
+export const aiDefaults = (app) => ({
+  enabled: false,
+  model: app.ai?.default_model ?? 'geral',
+  endpoint: AI_ENDPOINT,
+  api_key: '', // só vai no publicar; fica como segredo no Komodo, fora do Git
+});
+
 export function installDefaults(app) {
+  const withPostgres = !!app.defaults?.with_postgres;
+  const options = { ...defaultOptions(app.defaults), login_mode: supportsLogin(app.id) ? 'panel' : 'own' };
+  if (withPostgres) options.env = withDatabase(app.id, options.env, true);
   return {
     login_password: '', // só vai com login_mode "panel"; não fica no Git nem na prévia
     image: app.image || '',
@@ -62,11 +74,13 @@ export function installDefaults(app) {
     auth_mode: 'auth', // a API só aceita 'auth' ou 'public'
     server: '', // vazio é este host; outro servidor do Komodo entra pelo nome
     rate_limit: false,
-    with_postgres: false,
+    with_postgres: withPostgres,
+    with_redis: !!app.defaults?.with_redis,
+    ai: aiDefaults(app),
     volumes: (app.volumes ?? ['/data']).join('\n'),
     install_volume: '/', // '/' é o volume do sistema, onde fica /srv/stacks
     data_volume: '/', // começa igual ao de instalação; a tela acompanha até a pessoa trocar
-    options: { ...defaultOptions(app.defaults), login_mode: supportsLogin(app.id) ? 'panel' : 'own' },
+    options,
     accept_data_loss: false,
     accept_risks: false,
     accept_image: false,
@@ -81,13 +95,16 @@ const withDefaults = (app, env) => {
 
 // App já publicado: o formulário abre com o que está no Git (`current` de GET /api/apps/<app>/options).
 export function installFromPublished(app, current) {
-  const base = installDefaults(app);
+  const catalogApp = { ...app, ai: app.ai?.kind ? app.ai : current.ai_catalog ?? {}, defaults: app.defaults?.with_postgres ? app.defaults : current.defaults ?? app.defaults };
+  const base = installDefaults(catalogApp);
   return {
     ...base,
     ...current,
     port: current.port ?? base.port,
     volumes: current.volumes.join('\n'),
-    options: { ...base.options, ...current.options, env: withDefaults(app, current.options?.env ?? base.options.env) },
+    // Estado da IA salvo nas etiquetas do compose; sem etiqueta, desligado.
+    ai: { ...base.ai, ...(current.ai ?? {}), api_key: '' },
+    options: { ...base.options, ...current.options, env: withDefaults(catalogApp, current.options?.env ?? base.options.env) },
   };
 }
 
@@ -130,6 +147,8 @@ export function installPayload(app, form, yaml = null, domain = '') {
     server: form.server || '',
     rate_limit: form.rate_limit,
     with_postgres: form.with_postgres,
+    with_redis: !!form.with_redis,
+    ...(app.ai?.kind || form.ai ? { ai: { enabled: !!form.ai?.enabled, model: form.ai?.model ?? 'geral', endpoint: form.ai?.endpoint ?? AI_ENDPOINT, api_key: form.ai?.api_key ?? '' } } : {}),
     volumes: form.volumes.split('\n').map((v) => v.trim()).filter(Boolean),
     install_volume: form.install_volume || '/',
     data_volume: form.data_volume || form.install_volume || '/',

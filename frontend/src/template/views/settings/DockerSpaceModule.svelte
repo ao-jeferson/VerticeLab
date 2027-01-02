@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../../lib/i18n.js';
+  import { t, locale } from '../../../lib/i18n.js';
   import { onMount } from 'svelte';
   import { HardDrive } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -12,7 +12,7 @@
   let asking = false, busy = false, error = '', message = '';
 
   const size = (bytes) => bytes >= 1e9
-    ? `${(bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+    ? `${(bytes / 1e9).toLocaleString($locale, { maximumFractionDigits: 1 })} GB`
     : `${Math.round(bytes / 1e6)} MB`;
 
   async function load() {
@@ -44,12 +44,12 @@
   {:else if !usage}
     <Loading inline text={$t('docker.calculating')} />
   {:else}
-    <p>As imagens ocupam {size(usage.total)}. Volumes e containers não são apagados, nem os parados.</p>
+    <p>{$t('cfg.docker.imagesUse').replace('{size}', size(usage.total))}</p>
     <ul>
       <li><span>{$t('docker.buildCache')}</span><span class="muted">{size(usage.cache)}</span></li>
-      <li><span>Sobras de imagens antigas ({usage.leftovers.count})</span><span class="muted">{size(usage.leftovers.size)}</span></li>
+      <li><span>{$t('cfg.docker.leftovers').replace('{count}', usage.leftovers.count)}</span><span class="muted">{size(usage.leftovers.size)}</span></li>
       <li>
-        <label><input type="checkbox" bind:checked={unusedImages} disabled={!usage.unused.length} /> Imagens que nenhum container usa ({usage.unused.length})</label>
+        <label><input type="checkbox" bind:checked={unusedImages} disabled={!usage.unused.length} /> {$t('cfg.docker.unused').replace('{count}', usage.unused.length)}</label>
         <span class="muted">{size(unusedSize)}</span>
       </li>
     </ul>

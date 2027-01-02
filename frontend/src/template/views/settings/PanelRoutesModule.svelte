@@ -35,7 +35,7 @@
   <div class="panel-head"><h3><Route size={16} /> {$t('routes.panelTitle')}</h3></div>
   <p class="muted">{$t('routes.panelHelp')}</p>
   {#if !state && !error}
-    <Loading text="Lendo as rotas do painel…" />
+    <Loading text={$t('cfg.routes.reading')} />
   {:else if state?.domain}
     <ul class="lista">
       {#each state.routes as route}

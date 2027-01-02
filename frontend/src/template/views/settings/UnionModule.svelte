@@ -1,11 +1,12 @@
 <script>
   import { onMount } from 'svelte';
   import { Layers } from 'lucide-svelte';
+  import { t, locale } from '../../../lib/i18n.js';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
 
-  // Unir volumes com mergerfs: a lista mostra quem pode entrar e por que os outros não podem.
+  // União de volumes com mergerfs: a lista mostra quem pode entrar e por que os outros não podem.
   // Nada é formatado nem apagado. Cada passo pede a senha e a conferência do plano.
   export let onDone = () => {};
 
@@ -36,10 +37,10 @@
     busy = true; error = '';
     try {
       if (pending.kind === 'mount') {
-        message = (await apiPost('/api/host/union/mount', { password, branches: picked, target, token: plan.token })).message ?? `União criada em ${target}.`;
+        message = (await apiPost('/api/host/union/mount', { password, branches: picked, target, token: plan.token })).message ?? $t('cfg.union.created').replace('{target}', target);
         picked = []; plan = null;
       } else {
-        message = (await apiPost('/api/host/union/unmount', { password, target: pending.target })).message ?? `União desfeita em ${pending.target}.`;
+        message = (await apiPost('/api/host/union/unmount', { password, target: pending.target })).message ?? $t('cfg.union.undone').replace('{target}', pending.target);
       }
       pending = null;
       await load();
@@ -52,57 +53,57 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><Layers size={16} /> Unir volumes</h3></div>
-  <p class="muted">Junta volumes separados numa só pasta. Cada volume continua no próprio disco, com os arquivos que já tem. Nada é formatado nem apagado.</p>
+  <div class="panel-head"><h3><Layers size={16} /> {$t('cfg.union.title')}</h3></div>
+  <p class="muted">{$t('cfg.union.help')}</p>
 
   {#if message}<p class="msg-ok" role="status">{message}</p>{/if}
 
   {#if failed}
-    <p class="msg-error" role="alert">Não foi possível ler os volumes do servidor.</p>
-    <div><button class="vl-btn" on:click={load}>Tentar de novo</button></div>
+    <p class="msg-error" role="alert">{$t('cfg.union.readError')}</p>
+    <div><button class="vl-btn" on:click={load}>{$t('common.retry')}</button></div>
   {:else if !data}
-    <Loading inline text="Lendo os volumes…" />
+    <Loading inline text={$t('cfg.union.reading')} />
   {:else}
     {#if data.unions.length}
-      <h4>Uniões existentes</h4>
+      <h4>{$t('cfg.union.existing')}</h4>
       <ul class="list">
         {#each data.unions as u}
           <li>
             <span>{u.target} ← {u.sources.join(', ')}</span>
-            <button class="vl-btn vl-btn-danger" on:click={() => (pending = { kind: 'unmount', target: u.target })}>Desfazer união</button>
+            <button class="vl-btn vl-btn-danger" on:click={() => (pending = { kind: 'unmount', target: u.target })}>{$t('cfg.union.undo')}</button>
           </li>
         {/each}
       </ul>
     {/if}
 
-    <h4>Volumes do servidor</h4>
+    <h4>{$t('cfg.union.serverVolumes')}</h4>
     <ul class="list">
       {#each data.volumes as v}
         <li class:off={!v.eligible}>
           <label>
             <input type="checkbox" disabled={!v.eligible || planning} checked={picked.includes(v.mount)} on:change={() => toggle(v.mount)} />
-            <span>{v.mount} · {v.fs} · disco {v.disks.join(', ')} · {v.percent}% usado</span>
+            <span>{$t('cfg.union.volumeLine').replace('{mount}', v.mount).replace('{fs}', v.fs).replace('{disks}', v.disks.join(', ')).replace('{percent}', v.percent.toLocaleString($locale))}</span>
           </label>
-          {#if !v.eligible}<p class="reason">Não entra: {v.reasons.join('; ')}.</p>{/if}
+          {#if !v.eligible}<p class="reason">{$t('cfg.union.notIncluded').replace('{reasons}', v.reasons.join('; '))}</p>{/if}
         </li>
       {/each}
     </ul>
 
     <div class="form">
-      <label>Destino da união <input class="vl-input" bind:value={target} on:input={() => (plan = null)} placeholder="/srv/todos" /></label>
-      <button class="vl-btn" disabled={picked.length < 2 || planning} on:click={check}>{planning ? 'Conferindo…' : 'Conferir plano'}</button>
+      <label>{$t('cfg.union.target')} <input class="vl-input" bind:value={target} on:input={() => (plan = null)} placeholder="/srv/todos" /></label>
+      <button class="vl-btn" disabled={picked.length < 2 || planning} on:click={check}>{$t(planning ? 'cfg.union.checking' : 'cfg.union.checkPlan')}</button>
     </div>
 
     {#if error && !pending}<p class="msg-error" role="alert">{error}</p>{/if}
 
     {#if plan}
       <div class="plan">
-        <h4>Plano</h4>
+        <h4>{$t('cfg.union.plan')}</h4>
         {#each plan.errors as e}<p class="msg-error">{e}</p>{/each}
         {#each plan.warnings as w}<p class="muted">{w}</p>{/each}
         {#if plan.can_apply}
-          <p>Vai unir {plan.branches.map((b) => `${b.mount} (disco ${b.disks.join(', ')})`).join(' e ')} em <strong>{plan.target}</strong>.</p>
-          <button class="vl-btn vl-btn-primary" on:click={() => (pending = { kind: 'mount' })}>Unir volumes</button>
+          <p>{$t('cfg.union.willJoin').replace('{branches}', plan.branches.map((b) => $t('cfg.union.branchDisk').replace('{mount}', b.mount).replace('{disks}', b.disks.join(', '))).join($t('cfg.union.and'))).replace('{target}', plan.target)}</p>
+          <button class="vl-btn vl-btn-primary" on:click={() => (pending = { kind: 'mount' })}>{$t('cfg.union.title')}</button>
         {/if}
       </div>
     {/if}
@@ -111,14 +112,14 @@
 
 {#if pending?.kind === 'mount' && plan}
   <PasswordDialog
-    title="Unir volumes"
-    text={`Une ${picked.join(', ')} em ${plan.target}. Os arquivos continuam em cada disco. Desfazer depois é possível pelo painel.`}
-    button="Unir agora" {busy} {error} onConfirm={run} onCancel={() => (pending = null)} />
+    title={$t('cfg.union.title')}
+    text={$t('cfg.union.joinText').replace('{picked}', picked.join(', ')).replace('{target}', plan.target)}
+    button={$t('cfg.union.joinNow')} {busy} {error} onConfirm={run} onCancel={() => (pending = null)} />
 {:else if pending?.kind === 'unmount'}
   <PasswordDialog
-    title="Desfazer união"
-    text={`Desfaz a união em ${pending.target}. Os volumes voltam a aparecer separados. Nenhum arquivo é apagado.`}
-    button="Desfazer agora" {busy} {error} onConfirm={run} onCancel={() => (pending = null)} />
+    title={$t('cfg.union.undo')}
+    text={$t('cfg.union.undoText').replace('{target}', pending.target)}
+    button={$t('cfg.union.undoNow')} {busy} {error} onConfirm={run} onCancel={() => (pending = null)} />
 {/if}
 
 <style>

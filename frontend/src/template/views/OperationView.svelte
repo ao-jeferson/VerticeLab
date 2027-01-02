@@ -20,7 +20,7 @@
   import { groupAlerts } from '../../lib/alerts.js';
   import { classifyContainers } from '../../lib/accessories.js';
   import { prefs, toggleHidden } from '../../lib/prefs.js';
-  import { t } from '../../lib/i18n.js';
+  import { t, locale } from '../../lib/i18n.js';
 
   // Tudo vem de APIs reais: /api/system, /api/containers, /api/alerts, /api/history, /api/network e /api/backups.
   // Ainda é um host só: o layout de vários hosts entra quando a API listar mais de um.
@@ -70,14 +70,20 @@
       .map((r, i) => `${i ? 'L' : 'M'}${((i / Math.max(1, rates.length - 1)) * w).toFixed(1)},${(h - (r[key] / maxRate) * (h - 8) - 4).toFixed(1)}`)
       .join(' ');
   }
-  function fmtRate(bps) {
+  $: num = (value, digits = 1) => value.toLocaleString($locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  $: fmtRate = (bps) => {
     const mbps = (bps * 8) / 1e6;
-    return mbps >= 1 ? `${mbps.toFixed(1)} Mb/s` : `${Math.round(bps * 8 / 1e3)} kb/s`;
-  }
-  function fmtSize(bytes) {
-    if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
+    return mbps >= 1 ? `${num(mbps)} Mb/s` : `${Math.round(bps * 8 / 1e3)} kb/s`;
+  };
+  $: fmtSize = (bytes) => {
+    if (bytes >= 1e9) return `${num(bytes / 1e9)} GB`;
     return `${Math.round(bytes / 1e6)} MB`;
-  }
+  };
+  $: statusLabels = {
+    running: $t('op.status.running'), exited: $t('op.status.exited'), created: $t('op.status.created'),
+    paused: $t('op.status.paused'), restarting: $t('op.status.restarting'), removing: $t('op.status.removing'),
+    dead: $t('op.status.dead'),
+  };
 
   let restoreOpen = false;
   let restorePwd = '';
@@ -88,10 +94,10 @@
     restoreMsg = '';
     try {
       const r = await apiPost('/api/backups/restore', { name: lastBackup.name, password: restorePwd });
-      restoreMsg = r.message || 'Configuração restaurada.';
+      restoreMsg = r.message || $t('op.restored');
       restoreOpen = false;
     } catch (e) {
-      restoreMsg = e.message || 'Não foi possível restaurar.';
+      restoreMsg = e.message || $t('op.restoreFailed');
     } finally {
       restorePwd = '';
       restoring = false;
@@ -108,8 +114,8 @@
   <ServersOverview />
   <div class="page-head">
     <div>
-      <h1>Operação</h1>
-      <p>{s ? `Visão operacional do seu host · ${list.length} containers` : 'Sem dados do host'}</p>
+      <h1>{$t('nav.ops')}</h1>
+      <p>{s ? $t('op.subtitle').replace('{count}', list.length) : $t('op.noHostData')}</p>
     </div>
   </div>
 
@@ -123,12 +129,12 @@
                 <Server size={22} />
                 <div>
                   <div class="host-title">{s.hostname}</div>
-                  <div class="host-sub">{s.cpu_model} · {s.cpu_cores} núcleos</div>
+                  <div class="host-sub">{s.cpu_model} · {$t('ov.cores').replace('{count}', s.cpu_cores)}</div>
                 </div>
               </div>
-              <span class="vl-badge {alerts.length ? 'vl-badge-amber' : 'vl-badge-green'}">{alerts.length ? 'Atenção' : 'Operacional'}</span>
+              <span class="vl-badge {alerts.length ? 'vl-badge-amber' : 'vl-badge-green'}">{alerts.length ? $t('ov.attention') : $t('ov.operational')}</span>
             </div>
-            <div class="host-ip">Ligado há {formatUptime(s.uptime_seconds)}</div>
+            <div class="host-ip">{$t('op.uptimeSince').replace('{value}', formatUptime(s.uptime_seconds))}</div>
 
             <div class="metrics-row">
               <div class="metric-box">
@@ -139,13 +145,13 @@
               <div class="metric-box">
                 <span>RAM</span>
                 <strong>{memPercent}%</strong>
-                <small>{s.mem_used_gb} de {s.mem_total_gb} GB</small>
+                <small>{$t('op.memOf').replace('{used}', num(s.mem_used_gb)).replace('{total}', num(s.mem_total_gb))}</small>
                 <div class="bar"><div class="fill" style="width: {memPercent}%"></div></div>
               </div>
               <div class="metric-box">
-                <span>Disco</span>
+                <span>{$t('ov.disk')}</span>
                 <strong class:warn={diskPercent > 75}>{diskPercent}%</strong>
-                <small>{disks[0] ? `${disks[0].used_gb} de ${disks[0].total_gb} GB` : 'sem disco'}</small>
+                <small>{disks[0] ? $t('op.memOf').replace('{used}', num(disks[0].used_gb)).replace('{total}', num(disks[0].total_gb)) : $t('op.noDisk')}</small>
                 <div class="bar"><div class="fill" class:warn={diskPercent > 75} style="width: {diskPercent}%"></div></div>
               </div>
             </div>
@@ -153,44 +159,44 @@
             <div class="hw-row">
               <button type="button" class="hw-btn" on:click={() => hostDetail.set('sensors')}>
                 <Thermometer size={14} />
-                <span>Temperatura</span>
-                <strong>{s.temp_c != null ? `${s.temp_c} °C` : 'sem sensor'}</strong>
+                <span>{$t('ov.temperature')}</span>
+                <strong>{s.temp_c != null ? `${num(s.temp_c, 0)} °C` : $t('op.noSensor')}</strong>
               </button>
-              {#if s.load_1m != null}<span>Carga 1 min: <strong>{s.load_1m}</strong></span>{/if}
-              <span class="hw-fan"><Fan size={14} /> Ventoinha <strong>{s.fans?.length ? `${s.fans[0].rpm} rpm` : 'sem sensor'}</strong></span>
+              {#if s.load_1m != null}<span>{$t('op.load1min')} <strong>{num(s.load_1m, 2)}</strong></span>{/if}
+              <span class="hw-fan"><Fan size={14} /> {$t('ov.fan')} <strong>{s.fans?.length ? `${num(s.fans[0].rpm, 0)} rpm` : $t('op.noSensor')}</strong></span>
               <button type="button" class="hw-btn" on:click={() => hostDetail.set('storage')}>
-                <span>SMART: {smartOk ? 'OK' : 'ver discos'}</span>
+                <span>SMART: {smartOk ? 'OK' : $t('op.smartSeeDisks')}</span>
                 <ChevronRight size={14} />
               </button>
             </div>
           </div>
         {:else}
-          {#if $system.error}<p class="muted">Não foi possível ler o host: {$system.error}</p>{:else}<Loading text="Carregando host…" />{/if}
+          {#if $system.error}<p class="muted">{$t('op.hostReadError').replace('{error}', $system.error)}</p>{:else}<Loading text={$t('ov.loadingHost')} />{/if}
         {/if}
       </div>
 
       <div class="ops-bottom">
         <div class="panel vl-glass">
-          <Collapsible id="operacao-rede" title="Atividade da rede" badge="Tráfego agregado">
+          <Collapsible id="operacao-rede" title={$t('ov.networkActivity')} badge={$t('ov.aggregatedTraffic')}>
           {#if rates.length}
             <div class="legend">
               <span><i class="dot rx"></i> Download {fmtRate(rates[rates.length - 1].rx)}</span>
               <span><i class="dot tx"></i> Upload {fmtRate(rates[rates.length - 1].tx)}</span>
             </div>
-            <svg class="chart" viewBox="0 0 600 140" preserveAspectRatio="none" role="img" aria-label="Tráfego de rede">
+            <svg class="chart" viewBox="0 0 600 140" preserveAspectRatio="none" role="img" aria-label={$t('op.networkChartAria')}>
               <path d={path('rx')} class="line rx" />
               <path d={path('tx')} class="line tx" />
             </svg>
           {:else}
-            <p class="muted">Ainda sem amostras de rede.</p>
+            <p class="muted">{$t('op.noNetworkSamples')}</p>
           {/if}
           </Collapsible>
         </div>
 
         <div class="panel vl-glass">
-          <Collapsible id="operacao-containers" title="Containers por host" badge={`${running} em execução de ${list.length}`} forceOpen={searchForcesOpen(containerQuery)}>
+          <Collapsible id="operacao-containers" title={$t('op.containersByHost')} badge={$t('op.containersBadge').replace('{running}', running).replace('{total}', list.length)} forceOpen={searchForcesOpen(containerQuery)}>
             <Container size={16} slot="icon" />
-            <input slot="actions" class="vl-input op-search" type="search" placeholder="Buscar container…" aria-label="Buscar container" bind:value={containerQuery} />
+            <input slot="actions" class="vl-input op-search" type="search" placeholder={$t('op.searchContainer')} aria-label={$t('op.searchContainerAria')} bind:value={containerQuery} />
           <div class="host-bars">
             <div class="host-bar-row">
               <span class="hb-name">{s?.hostname ?? 'Host'}</span>
@@ -202,7 +208,7 @@
             {#if platform.stack}
               <PlatformStack stack={platform.stack}>
                 <span class="vl-badge" class:vl-badge-green={platform.stack.ok} class:vl-badge-red={!platform.stack.ok}>
-                  {platform.stack.ok ? 'Rodando' : 'Incompleta'}
+                  {platform.stack.ok ? $t('op.stackRunning') : $t('op.stackIncomplete')}
                 </span>
                 <svelte:fragment slot="item" let:c>
                   <ContainerShortcuts name={c.name} />
@@ -220,7 +226,7 @@
             {/if}
             {#each otherRows as c}
               <div class="deploy-row">
-                <button type="button" class="deploy-item open-app" title={`Detalhes e controles de ${c.name}`} on:click={() => openContainer(c.name)}>
+                <button type="button" class="deploy-item open-app" title={$t('op.detailsControlsOf').replace('{name}', c.name)} on:click={() => openContainer(c.name)}>
                   <span class="c-icon"><SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={26} /></span>
                   <div class="c-who">
                     <strong>{c.name}</strong>
@@ -228,26 +234,26 @@
                     {#if imageDiffers(c)}<div class="d-host">{c.image}{c.project && c.project !== c.name ? ` · ${c.project}` : ''}</div>{/if}
                   </div>
                   <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>
-                    {statusLabel(c.status)}
+                    {statusLabel(c.status, statusLabels)}
                   </span>
                 </button>
                 <ContainerMenu name={c.name} hidden={$prefs.hidden.includes(`c:${c.name}`)} onDetails={() => openContainer(c.name)} onToggleHidden={() => ($prefs.hidden.includes(`c:${c.name}`) ? toggleHidden(`c:${c.name}`) : hideContainer(c))} />
                 <ContainerShortcuts name={c.name} />
               </div>
             {:else}
-              {#if $containers.loading}<Loading text="Carregando containers…" />{:else if !platform.stack}<p class="muted">{$containers.data?.error ? `Docker indisponível: ${$containers.data.error}` : 'Nenhum container.'}</p>{/if}
+              {#if $containers.loading}<Loading text={$t('op.loadingContainers')} />{:else if !platform.stack}<p class="muted">{$containers.data?.error ? $t('op.dockerUnavailable').replace('{error}', $containers.data.error) : $t('op.noContainers')}</p>{/if}
             {/each}
             {#if accessoryRows.length}
               <Collapsible id="operacao-acessorios" title={$t('grid.accessories')} badge={String(accessoryRows.length)} defaultOpen={false}>
                 {#each accessoryRows as c}
                   <div class="deploy-row accessory-row">
-                    <button type="button" class="deploy-item open-app" title={`Detalhes e controles de ${c.name}`} on:click={() => openContainer(c.name)}>
+                    <button type="button" class="deploy-item open-app" title={$t('op.detailsControlsOf').replace('{name}', c.name)} on:click={() => openContainer(c.name)}>
                       <span class="c-icon"><SelfhIcon slug={c.icon || iconSlug(c.image)} alt="" size={26} /></span>
                       <div class="c-who">
                         <strong>{c.name}</strong>
                         <div class="d-host">{c.parent ? `${$t('app.accessoryOf')} ${c.parent}` : $t('app.accessory')}{imageDiffers(c) ? ` · ${c.image}` : ''}</div>
                       </div>
-                      <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>{statusLabel(c.status)}</span>
+                      <span class="vl-badge" class:vl-badge-green={c.status === 'running'} class:vl-badge-red={c.status !== 'running'}>{statusLabel(c.status, statusLabels)}</span>
                     </button>
                     <ContainerMenu name={c.name} hidden={$prefs.hidden.includes(`c:${c.name}`)} onDetails={() => openContainer(c.name)} onToggleHidden={() => ($prefs.hidden.includes(`c:${c.name}`) ? toggleHidden(`c:${c.name}`) : hideContainer(c))} />
                     <ContainerShortcuts name={c.name} />
@@ -263,34 +269,34 @@
 
     <aside class="side-col">
       <div class="panel vl-glass">
-        <Collapsible id="operacao-alertas" title="Alertas" badge={String(alerts.length)} forceOpen={alerts.length > 0}>
+        <Collapsible id="operacao-alertas" title={$t('ov.alerts')} badge={String(alerts.length)} forceOpen={alerts.length > 0}>
           <AlertTriangle size={16} slot="icon" />
         <div class="deploy-list">
           {#each alerts as a (a.subject)}
             <div class="side-item">
               <strong>{a.text}{#if a.count > 1} <span class="count">×{a.count}</span>{/if}</strong>
-              <AiExplain text={`Alerta do painel: ${a.text}`} label="Explicar este alerta" />
+              <AiExplain text={$t('op.alertPanelText').replace('{text}', a.text)} label={$t('op.explainAlert')} />
             </div>
           {:else}
-            <p class="muted">Nenhum alerta ativo.</p>
+            <p class="muted">{$t('ov.noActiveAlerts')}</p>
           {/each}
         </div>
         </Collapsible>
       </div>
 
       <div class="panel vl-glass">
-        <Collapsible id="operacao-implantacoes" title="Implantações recentes" badge="Repositório de apps" defaultOpen={false}>
+        <Collapsible id="operacao-implantacoes" title={$t('ov.recentDeploys')} badge={$t('op.deploysBadge')} defaultOpen={false}>
           <Rocket size={16} slot="icon" />
         <div class="deploy-list">
           {#each deploys as d}
             <div class="side-item">
               <div>
                 <strong>{d.message}</strong>
-                <div class="d-host">{d.hash} · {formatWhen(d.date)}</div>
+                <div class="d-host">{d.hash} · {formatWhen(d.date, undefined, false, $locale)}</div>
               </div>
             </div>
           {:else}
-            <p class="muted">Nenhuma mudança salva no repositório de apps ainda.</p>
+            <p class="muted">{$t('op.noRepoChanges')}</p>
           {/each}
         </div>
         </Collapsible>
@@ -298,31 +304,31 @@
 
       <div class="panel vl-glass">
         <div class="panel-head">
-          <h3><Shield size={16} /> Backup e restauração</h3>
+          <h3><Shield size={16} /> {$t('ov.backupRestore')}</h3>
         </div>
         <div class="backup-grid">
           <div>
-            <span class="b-label"><Shield size={13} /> Último backup</span>
-            <strong>{lastBackup ? lastBackup.created : 'Nenhum'}</strong>
-            <small>{lastBackup ? fmtSize(lastBackup.size) : 'Crie um backup'}</small>
+            <span class="b-label"><Shield size={13} /> {$t('ov.lastBackup')}</span>
+            <strong>{lastBackup ? lastBackup.created : $t('ov.none')}</strong>
+            <small>{lastBackup ? fmtSize(lastBackup.size) : $t('op.createBackup')}</small>
           </div>
           <div>
-            <span class="b-label"><Clock size={13} /> Backups guardados</span>
+            <span class="b-label"><Clock size={13} /> {$t('op.savedBackups')}</span>
             <strong>{backupList.length}</strong>
             <small>{$backups.data?.dir ?? ''}</small>
           </div>
         </div>
         <div class="backup-actions">
           {#if !restoreOpen}
-            <button type="button" class="vl-btn" disabled={!lastBackup} on:click={() => { restoreOpen = true; restoreMsg = ''; }}><RotateCcw size={14} /> Restaurar backup</button>
-            <small class="restore-note">Restaura os usuários e senhas do último backup. A configuração atual fica guardada antes.</small>
+            <button type="button" class="vl-btn" disabled={!lastBackup} on:click={() => { restoreOpen = true; restoreMsg = ''; }}><RotateCcw size={14} /> {$t('ov.restoreBackup')}</button>
+            <small class="restore-note">{$t('op.restoreNote')}</small>
           {:else}
             <form class="restore-form" on:submit|preventDefault={doRestore}>
-              <small>Confirme com a sua senha para restaurar <strong>{lastBackup?.name}</strong>.</small>
-              <input type="password" autocomplete="current-password" bind:value={restorePwd} placeholder="Sua senha" required />
+              <small>{$t('op.restoreConfirm')} <strong>{lastBackup?.name}</strong>.</small>
+              <input type="password" autocomplete="current-password" bind:value={restorePwd} placeholder={$t('op.yourPassword')} required />
               <div class="restore-buttons">
-                <button type="submit" class="vl-btn" disabled={restoring || !restorePwd}>{restoring ? 'Restaurando…' : 'Restaurar'}</button>
-                <button type="button" class="vl-btn" on:click={() => { restoreOpen = false; restorePwd = ''; }}>Cancelar</button>
+                <button type="submit" class="vl-btn" disabled={restoring || !restorePwd}>{restoring ? $t('op.restoring') : $t('op.restore')}</button>
+                <button type="button" class="vl-btn" on:click={() => { restoreOpen = false; restorePwd = ''; }}>{$t('op.cancel')}</button>
               </div>
               {#if restoreMsg}<small class="restore-msg">{restoreMsg}</small>{/if}
             </form>
@@ -339,7 +345,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    border-radius: 12px;
+    border-radius: 10px;
     border: 1px solid var(--vl-red);
     background: linear-gradient(var(--vl-red-soft), var(--vl-red-soft)), var(--vl-surface);
     gap: 12px;
@@ -364,7 +370,7 @@
 
   .hosts-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
-  .host-panel { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .host-panel { padding: 16px; border-radius: 10px; display: flex; flex-direction: column; gap: 12px; }
   .host-top { display: flex; align-items: center; justify-content: space-between; }
   .host-id { display: flex; align-items: center; gap: 10px; }
   .host-title { font-size: 15px; font-weight: 700; }
@@ -389,7 +395,7 @@
   .hw-btn:hover { text-decoration: underline; }
 
   .ops-bottom { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; }
-  .panel { padding: 16px; border-radius: 14px; min-width: 0; }
+  .panel { padding: 16px; border-radius: 10px; min-width: 0; }
   .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
   .panel-head h3 { margin: 0; font-size: 15px; display: inline-flex; align-items: center; gap: 7px; }
   .panel-head span { font-size: 12px; color: var(--vl-text-muted); }

@@ -4,6 +4,7 @@
       "id": "2fauth",
       "resposta": {
         "body": {
+          "ai": {},
           "category": "Segurança",
           "compose_url": "https://github.com/ao-jeferson/verticelab-catalogo/blob/main/apps/2fauth/docker-compose.yml",
           "defaults": {},
@@ -41,6 +42,7 @@
       "id": "activepieces",
       "resposta": {
         "body": {
+          "ai": {},
           "category": "Outros",
           "compose_url": "https://github.com/ao-jeferson/verticelab-catalogo/blob/main/apps/activepieces/docker-compose.yml",
           "defaults": {},
@@ -78,6 +80,7 @@
       "id": "actual-budget",
       "resposta": {
         "body": {
+          "ai": {},
           "category": "Outros",
           "compose_url": "https://github.com/ao-jeferson/verticelab-catalogo/blob/main/apps/actual-budget/docker-compose.yml",
           "defaults": {},
@@ -133,6 +136,7 @@
       "resposta": {
         "apps": [
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "env": [
@@ -157,6 +161,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Desenvolvimento & Git",
             "defaults": {},
             "description": "Conversores, geradores e outras ferramentas para quem programa.",
@@ -170,6 +175,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Transmite seus filmes, séries, músicas e fotos para qualquer aparelho.",
@@ -185,6 +191,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://docs.n8n.io/integrations/builtin/credentials/openai/",
+              "kind": "app",
+              "note": "No n8n a IA entra como credencial OpenAI nos fluxos, com o endpoint e a chave do app."
+            },
             "category": "Automação",
             "defaults": {},
             "description": "Automatiza tarefas conectando serviços em um editor visual.",
@@ -200,8 +212,23 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://apps.nextcloud.com/apps/integration_openai",
+              "kind": "app",
+              "note": "No Nextcloud a IA é o app integration_openai (Assistant): instale-o no Nextcloud e aponte a Service URL para o endpoint, com a chave do app e o modelo padrão. Variável de ambiente sozinha não configura."
+            },
             "category": "Produtividade",
-            "defaults": {},
+            "defaults": {
+              "env": [
+                {
+                  "name": "NEXTCLOUD_TRUSTED_DOMAINS",
+                  "value": "{host}"
+                }
+              ],
+              "note": "O Nextcloud sobe com o PostgreSQL incluído (nextcloud-db na rede interna) e já recebe POSTGRES_HOST, banco, usuário e senha. Sem isso o instalador tenta PostgreSQL em localhost e falha. Não republicar pelo painel uma instalação corrigida à mão sem conferir o compose.",
+              "with_postgres": true
+            },
             "description": "Nuvem pessoal com arquivos, calendário e contatos.",
             "icon": "https://cdn.jsdelivr.net/gh/ao-jeferson/verticelab-catalogo@main/apps/nextcloud/icon.svg",
             "id": "nextcloud",
@@ -215,8 +242,40 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "rapido",
+              "docs": "https://github.com/clusterzx/paperless-ai",
+              "kind": "worker",
+              "note": "O Paperless-ngx não chama IA sozinho: quem analisa documentos é um worker separado (ex.: paperless-ai no catálogo), ligado na API do Paperless e no endpoint de IA."
+            },
             "category": "Produtividade",
-            "defaults": {},
+            "defaults": {
+              "db_env": [
+                {
+                  "name": "PAPERLESS_DBHOST",
+                  "value": "{db_host}"
+                },
+                {
+                  "name": "PAPERLESS_DBNAME",
+                  "value": "{db_name}"
+                },
+                {
+                  "name": "PAPERLESS_DBUSER",
+                  "value": "{db_user}"
+                },
+                {
+                  "name": "PAPERLESS_DBPASS",
+                  "value": "{db_password}"
+                },
+                {
+                  "name": "PAPERLESS_REDIS",
+                  "value": "redis://{redis_host}:6379"
+                }
+              ],
+              "note": "O Paperless-ngx precisa de PostgreSQL e Redis: sobem incluídos na rede interna, com as variáveis PAPERLESS_DB* e PAPERLESS_REDIS já apontando para eles.",
+              "with_postgres": true,
+              "with_redis": true
+            },
             "description": "Digitaliza, classifica e encontra documentos pelo texto.",
             "icon": "https://cdn.jsdelivr.net/gh/ao-jeferson/verticelab-catalogo@main/apps/paperless-ngx/icon.svg",
             "id": "paperless-ngx",
@@ -233,6 +292,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Monitora sites e serviços e avisa quando algo cai.",
@@ -248,6 +308,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": "Guarda senhas e funciona com os aplicativos do Bitwarden.",
@@ -263,6 +324,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": "Guarda e gera seus códigos de verificação em duas etapas.",
@@ -278,6 +340,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Controla o orçamento pessoal pelo método de envelopes.",
@@ -293,6 +356,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": "Bloqueia anúncios e rastreadores na rede, com controle dos pais.",
@@ -309,6 +373,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": "Administra bancos de dados em uma página leve.",
@@ -322,6 +387,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Envia notificações para dezenas de serviços por uma única API.",
@@ -339,6 +405,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Utilitários",
             "defaults": {},
             "description": "Guarda cópias completas de páginas da web.",
@@ -354,6 +421,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "env": [
@@ -398,6 +466,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Biblioteca de audiolivros e podcasts, com progresso sincronizado.",
@@ -416,6 +485,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Monitora anúncios de torrents e baixa o que passar nos seus filtros.",
@@ -431,6 +501,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Agenda e restaura backups do restic por um painel web.",
@@ -448,6 +519,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Sincroniza calendários e contatos entre aparelhos.",
@@ -464,6 +536,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Baixa legendas para os filmes e séries do Radarr e do Sonarr.",
@@ -481,6 +554,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Ferramentas de PDF que rodam no próprio navegador.",
@@ -494,6 +568,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Monitora servidores e containers com histórico e alertas.",
@@ -509,6 +584,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "env": [
@@ -537,6 +613,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Navegue e leia sua biblioteca do Calibre pelo navegador.",
@@ -584,8 +661,23 @@
       "resposta": {
         "apps": [
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://apps.nextcloud.com/apps/integration_openai",
+              "kind": "app",
+              "note": "No Nextcloud a IA é o app integration_openai (Assistant): instale-o no Nextcloud e aponte a Service URL para o endpoint, com a chave do app e o modelo padrão. Variável de ambiente sozinha não configura."
+            },
             "category": "Produtividade",
-            "defaults": {},
+            "defaults": {
+              "env": [
+                {
+                  "name": "NEXTCLOUD_TRUSTED_DOMAINS",
+                  "value": "{host}"
+                }
+              ],
+              "note": "O Nextcloud sobe com o PostgreSQL incluído (nextcloud-db na rede interna) e já recebe POSTGRES_HOST, banco, usuário e senha. Sem isso o instalador tenta PostgreSQL em localhost e falha. Não republicar pelo painel uma instalação corrigida à mão sem conferir o compose.",
+              "with_postgres": true
+            },
             "description": "Nuvem pessoal com arquivos, calendário e contatos.",
             "icon": "https://cdn.jsdelivr.net/gh/ao-jeferson/verticelab-catalogo@main/apps/nextcloud/icon.svg",
             "id": "nextcloud",
@@ -630,8 +722,23 @@
       "resposta": {
         "apps": [
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://apps.nextcloud.com/apps/integration_openai",
+              "kind": "app",
+              "note": "No Nextcloud a IA é o app integration_openai (Assistant): instale-o no Nextcloud e aponte a Service URL para o endpoint, com a chave do app e o modelo padrão. Variável de ambiente sozinha não configura."
+            },
             "category": "Produtividade",
-            "defaults": {},
+            "defaults": {
+              "env": [
+                {
+                  "name": "NEXTCLOUD_TRUSTED_DOMAINS",
+                  "value": "{host}"
+                }
+              ],
+              "note": "O Nextcloud sobe com o PostgreSQL incluído (nextcloud-db na rede interna) e já recebe POSTGRES_HOST, banco, usuário e senha. Sem isso o instalador tenta PostgreSQL em localhost e falha. Não republicar pelo painel uma instalação corrigida à mão sem conferir o compose.",
+              "with_postgres": true
+            },
             "description": "Nuvem pessoal com arquivos, calendário e contatos.",
             "icon": "https://cdn.jsdelivr.net/gh/ao-jeferson/verticelab-catalogo@main/apps/nextcloud/icon.svg",
             "id": "nextcloud",
@@ -706,6 +813,7 @@
       "resposta": {
         "apps": [
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Transmite seus filmes, séries, músicas e fotos para qualquer aparelho.",
@@ -721,6 +829,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Biblioteca de audiolivros e podcasts, com progresso sincronizado.",
@@ -739,6 +848,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "env": [
@@ -767,6 +877,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Navegue e leia sua biblioteca do Calibre pelo navegador.",
@@ -783,6 +894,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Servidor de mídia para assistir à sua coleção em qualquer aparelho.",
@@ -799,6 +911,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Leitor e biblioteca de mangás, quadrinhos e livros.",
@@ -817,6 +930,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Biblioteca de quadrinhos e mangás com leitor no navegador.",
@@ -833,6 +947,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Baixa vídeos do YouTube e de outros sites pelo navegador.",
@@ -848,6 +963,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Transmite sua coleção de músicas para o celular e o navegador.",
@@ -864,6 +980,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Organiza fotos com busca, mapas e reconhecimento de rostos.",
@@ -880,6 +997,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Organiza e transmite filmes, séries e músicas para seus aparelhos.",
@@ -897,6 +1015,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -914,6 +1033,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -930,6 +1050,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -947,6 +1068,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -963,6 +1085,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -978,6 +1101,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -995,6 +1119,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -1010,6 +1135,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -1027,6 +1153,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -1042,6 +1169,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -1057,6 +1185,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -1074,6 +1203,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -1121,6 +1251,7 @@
       "resposta": {
         "apps": [
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": "Bloqueia anúncios e rastreadores na rede, com controle dos pais.",
@@ -1137,6 +1268,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": "Administra bancos de dados em uma página leve.",
@@ -1150,6 +1282,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Envia notificações para dezenas de serviços por uma única API.",
@@ -1167,6 +1300,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Utilitários",
             "defaults": {},
             "description": "Guarda cópias completas de páginas da web.",
@@ -1182,6 +1316,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "env": [
@@ -1226,6 +1361,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Biblioteca de audiolivros e podcasts, com progresso sincronizado.",
@@ -1244,6 +1380,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Monitora anúncios de torrents e baixa o que passar nos seus filtros.",
@@ -1259,6 +1396,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Agenda e restaura backups do restic por um painel web.",
@@ -1276,6 +1414,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Sincroniza calendários e contatos entre aparelhos.",
@@ -1292,6 +1431,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Baixa legendas para os filmes e séries do Radarr e do Sonarr.",
@@ -1340,6 +1480,7 @@
       "resposta": {
         "apps": [
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "env": [
@@ -1364,6 +1505,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Desenvolvimento & Git",
             "defaults": {},
             "description": "Conversores, geradores e outras ferramentas para quem programa.",
@@ -1377,6 +1519,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Transmite seus filmes, séries, músicas e fotos para qualquer aparelho.",
@@ -1392,6 +1535,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://docs.n8n.io/integrations/builtin/credentials/openai/",
+              "kind": "app",
+              "note": "No n8n a IA entra como credencial OpenAI nos fluxos, com o endpoint e a chave do app."
+            },
             "category": "Automação",
             "defaults": {},
             "description": "Automatiza tarefas conectando serviços em um editor visual.",
@@ -1407,8 +1556,23 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://apps.nextcloud.com/apps/integration_openai",
+              "kind": "app",
+              "note": "No Nextcloud a IA é o app integration_openai (Assistant): instale-o no Nextcloud e aponte a Service URL para o endpoint, com a chave do app e o modelo padrão. Variável de ambiente sozinha não configura."
+            },
             "category": "Produtividade",
-            "defaults": {},
+            "defaults": {
+              "env": [
+                {
+                  "name": "NEXTCLOUD_TRUSTED_DOMAINS",
+                  "value": "{host}"
+                }
+              ],
+              "note": "O Nextcloud sobe com o PostgreSQL incluído (nextcloud-db na rede interna) e já recebe POSTGRES_HOST, banco, usuário e senha. Sem isso o instalador tenta PostgreSQL em localhost e falha. Não republicar pelo painel uma instalação corrigida à mão sem conferir o compose.",
+              "with_postgres": true
+            },
             "description": "Nuvem pessoal com arquivos, calendário e contatos.",
             "icon": "https://cdn.jsdelivr.net/gh/ao-jeferson/verticelab-catalogo@main/apps/nextcloud/icon.svg",
             "id": "nextcloud",
@@ -1422,8 +1586,40 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "rapido",
+              "docs": "https://github.com/clusterzx/paperless-ai",
+              "kind": "worker",
+              "note": "O Paperless-ngx não chama IA sozinho: quem analisa documentos é um worker separado (ex.: paperless-ai no catálogo), ligado na API do Paperless e no endpoint de IA."
+            },
             "category": "Produtividade",
-            "defaults": {},
+            "defaults": {
+              "db_env": [
+                {
+                  "name": "PAPERLESS_DBHOST",
+                  "value": "{db_host}"
+                },
+                {
+                  "name": "PAPERLESS_DBNAME",
+                  "value": "{db_name}"
+                },
+                {
+                  "name": "PAPERLESS_DBUSER",
+                  "value": "{db_user}"
+                },
+                {
+                  "name": "PAPERLESS_DBPASS",
+                  "value": "{db_password}"
+                },
+                {
+                  "name": "PAPERLESS_REDIS",
+                  "value": "redis://{redis_host}:6379"
+                }
+              ],
+              "note": "O Paperless-ngx precisa de PostgreSQL e Redis: sobem incluídos na rede interna, com as variáveis PAPERLESS_DB* e PAPERLESS_REDIS já apontando para eles.",
+              "with_postgres": true,
+              "with_redis": true
+            },
             "description": "Digitaliza, classifica e encontra documentos pelo texto.",
             "icon": "https://cdn.jsdelivr.net/gh/ao-jeferson/verticelab-catalogo@main/apps/paperless-ngx/icon.svg",
             "id": "paperless-ngx",
@@ -1440,6 +1636,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Monitora sites e serviços e avisa quando algo cai.",
@@ -1455,6 +1652,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": "Guarda senhas e funciona com os aplicativos do Bitwarden.",
@@ -1470,6 +1668,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": "Guarda e gera seus códigos de verificação em duas etapas.",
@@ -1485,6 +1684,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Controla o orçamento pessoal pelo método de envelopes.",
@@ -1500,6 +1700,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": "Bloqueia anúncios e rastreadores na rede, com controle dos pais.",
@@ -1516,6 +1717,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": "Administra bancos de dados em uma página leve.",
@@ -1529,6 +1731,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Envia notificações para dezenas de serviços por uma única API.",
@@ -1546,6 +1749,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Utilitários",
             "defaults": {},
             "description": "Guarda cópias completas de páginas da web.",
@@ -1561,6 +1765,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "env": [
@@ -1605,6 +1810,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Biblioteca de audiolivros e podcasts, com progresso sincronizado.",
@@ -1623,6 +1829,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Monitora anúncios de torrents e baixa o que passar nos seus filtros.",
@@ -1638,6 +1845,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Agenda e restaura backups do restic por um painel web.",
@@ -1655,6 +1863,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Sincroniza calendários e contatos entre aparelhos.",
@@ -1671,6 +1880,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Baixa legendas para os filmes e séries do Radarr e do Sonarr.",
@@ -1688,6 +1898,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Ferramentas de PDF que rodam no próprio navegador.",
@@ -1701,6 +1912,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Monitora servidores e containers com histórico e alertas.",
@@ -1716,6 +1928,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "env": [
@@ -1744,6 +1957,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Navegue e leia sua biblioteca do Calibre pelo navegador.",
@@ -1760,6 +1974,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Automação",
             "defaults": {},
             "description": "Avisa quando uma página da web muda.",
@@ -1775,6 +1990,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Acessa e consulta vários bancos de dados pelo navegador.",
@@ -1790,6 +2006,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Converte arquivos entre mais de mil formatos.",
@@ -1805,6 +2022,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Compartilha arquivos com envio rápido pelo navegador.",
@@ -1821,6 +2039,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Codifica, decodifica e analisa dados no navegador.",
@@ -1834,6 +2053,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Painel visual com o uso de CPU, memória e disco do servidor.",
@@ -1847,6 +2067,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": "Mantém seu domínio apontando para o IP atual da sua casa.",
@@ -1862,6 +2083,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Cliente de torrent com plugins e painel web.",
@@ -1878,6 +2100,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": "Edita e controla stacks do Docker Compose pelo navegador.",
@@ -1893,6 +2116,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": "Wiki simples que não precisa de banco de dados.",
@@ -1908,6 +2132,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Mostra os logs dos containers em tempo real.",
@@ -1923,6 +2148,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Editor de diagramas e fluxogramas no navegador.",
@@ -1936,6 +2162,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Backup & Storage",
             "defaults": {
               "env": [
@@ -1963,6 +2190,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Servidor de mídia para assistir à sua coleção em qualquer aparelho.",
@@ -1979,6 +2207,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Cria e atualiza firmware para sensores e placas ESP.",
@@ -1994,6 +2223,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Edita textos em grupo, em tempo real.",
@@ -2009,6 +2239,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Quadro branco para desenhar diagramas à mão livre.",
@@ -2022,6 +2253,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Gerencia os arquivos do servidor pelo navegador.",
@@ -2039,6 +2271,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Página inicial com atalhos e favoritos editáveis na tela.",
@@ -2054,6 +2287,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Ajuda indexadores a passar pela proteção do Cloudflare.",
@@ -2067,6 +2301,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {
               "env": [
@@ -2090,6 +2325,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://docs.flowiseai.com/",
+              "kind": "app",
+              "note": "No Flowise a IA entra como credencial nos blocos do fluxo, com o endpoint e a chave do app."
+            },
             "category": "Outros",
             "defaults": {},
             "description": "Monta assistentes de IA ligando blocos na tela.",
@@ -2105,6 +2346,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Leitor de notícias e feeds RSS.",
@@ -2121,6 +2363,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Grava câmeras e detecta pessoas e objetos em tempo real.",
@@ -2137,6 +2380,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Verifica se seus serviços estão no ar e avisa quando caem.",
@@ -2152,6 +2396,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "env": [
@@ -2192,6 +2437,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Desenvolvimento & Git",
             "defaults": {},
             "description": "Hospeda repositórios Git, com issues e pull requests.",
@@ -2207,6 +2453,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Reúne notícias, clima e feeds em uma única página.",
@@ -2222,6 +2469,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {
               "env": [
@@ -2242,6 +2490,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Automação",
             "defaults": {},
             "description": "Recebe e mostra notificações dos seus serviços.",
@@ -2257,6 +2506,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Cria painéis e gráficos a partir de métricas e logs.",
@@ -2272,6 +2522,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Cria sites sem banco de dados.",
@@ -2287,6 +2538,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Planilha com recursos de banco de dados.",
@@ -2302,6 +2554,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Controla a despensa, as compras e as tarefas da casa.",
@@ -2317,6 +2570,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "env": [
@@ -2345,6 +2599,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Página inicial com atalhos para todos os seus apps.",
@@ -2360,6 +2615,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Página inicial personalizável, integrada aos seus apps.",
@@ -2375,6 +2631,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://www.home-assistant.io/integrations/openai_conversation/",
+              "kind": "app",
+              "note": "No Home Assistant a IA entra pela integração de conversa OpenAI, configurada na tela dele com endpoint e chave."
+            },
             "category": "Automação",
             "defaults": {},
             "description": "Central de automação para controlar os aparelhos da casa.",
@@ -2390,6 +2652,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Inventário dos objetos da casa, com fotos e garantias.",
@@ -2405,6 +2668,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Página inicial leve, configurada por um único arquivo.",
@@ -2420,6 +2684,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Conecta buscadores de torrents aos apps de download.",
@@ -2436,6 +2701,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Gerenciador de downloads que lida com vários sites.",
@@ -2452,6 +2718,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Recebe pedidos de filmes e séries para o Jellyfin.",
@@ -2467,6 +2734,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Desenvolvimento & Git",
             "defaults": {},
             "description": "Automatiza testes, builds e entregas de software.",
@@ -2482,6 +2750,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Quadro Kanban simples para acompanhar projetos.",
@@ -2498,6 +2767,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Leitor e biblioteca de mangás, quadrinhos e livros.",
@@ -2516,6 +2786,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Biblioteca de quadrinhos e mangás com leitor no navegador.",
@@ -2532,6 +2803,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Acompanha autores e organiza livros, audiolivros e revistas.",
@@ -2549,6 +2821,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": "Edita documentos, planilhas e apresentações pelo navegador.",
@@ -2564,6 +2837,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Utilitários",
             "defaults": {},
             "description": "Teste de velocidade hospedado no seu próprio servidor.",
@@ -2579,6 +2853,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Traduz textos sem enviar nada para fora.",
@@ -2594,6 +2869,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Acompanha artistas e organiza sua coleção de músicas.",
@@ -2611,6 +2887,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Guarda e organiza favoritos com etiquetas e busca.",
@@ -2626,6 +2903,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Reúne seus links em uma página, como o Linktree.",
@@ -2641,6 +2919,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://localai.io/",
+              "kind": "provider",
+              "note": "O LocalAI é provedor de modelos com API compatível com a OpenAI, não consumidor."
+            },
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Roda modelos de IA locais com API compatível com a OpenAI.",
@@ -2659,6 +2943,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Registra manutenção e abastecimento dos seus veículos.",
@@ -2675,6 +2960,19 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://docs.mealie.io/documentation/getting-started/installation/backend-config/",
+              "env": {
+                "api_key": "OPENAI_API_KEY",
+                "base_url": "OPENAI_BASE_URL",
+                "model": [
+                  "OPENAI_MODEL"
+                ]
+              },
+              "kind": "env",
+              "note": "IA de receitas do Mealie (importar e ler receita)."
+            },
             "category": "Outros",
             "defaults": {},
             "description": "Guarda receitas, planeja refeições e monta a lista de compras.",
@@ -2690,6 +2988,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "rapido",
+              "docs": "https://usememos.com/docs/admin/instance-settings",
+              "kind": "app",
+              "note": "No Memos: Settings, AI, provedor OpenAI-compatible com o endpoint e a chave do app. Ele não lê mais variáveis OPENAI_*."
+            },
             "category": "Outros",
             "defaults": {},
             "description": "Bloco de notas rápido, em formato de linha do tempo.",
@@ -2705,6 +3009,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Cria gráficos e relatórios a partir dos seus bancos de dados.",
@@ -2720,6 +3025,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Baixa vídeos do YouTube e de outros sites pelo navegador.",
@@ -2735,6 +3041,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Servidor de música pessoal, com player no navegador.",
@@ -2751,6 +3058,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Acompanha e baixa quadrinhos automaticamente.",
@@ -2768,6 +3076,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Testa sua internet de tempos em tempos e guarda o histórico.",
@@ -2783,6 +3092,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Transmite sua coleção de músicas para o celular e o navegador.",
@@ -2799,6 +3109,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Monitora o servidor em tempo real, com alertas prontos.",
@@ -2816,6 +3127,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": "Gerencia proxy reverso e certificados por um painel web.",
@@ -2832,6 +3144,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": "Transforma um banco de dados em planilha, como o Airtable.",
@@ -2847,6 +3160,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Automação",
             "defaults": {},
             "description": "Monta automações ligando blocos em um fluxo visual.",
@@ -2862,6 +3176,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Automação",
             "defaults": {
               "command": "serve"
@@ -2881,6 +3196,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Cliente de Usenet leve e rápido.",
@@ -2897,6 +3213,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Controla e acompanha impressoras 3D pelo navegador.",
@@ -2912,6 +3229,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://ollama.com/",
+              "kind": "provider",
+              "note": "O Ollama é provedor de modelos, não consumidor: outros apps apontam para ele."
+            },
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Roda modelos de IA no seu próprio servidor.",
@@ -2927,6 +3250,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Deixa amigos e família pedirem filmes e séries.",
@@ -2942,6 +3266,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Ferramentas rápidas para imagens, textos, vídeos e PDFs.",
@@ -2955,6 +3280,19 @@
             "volumes": []
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://docs.openwebui.com/getting-started/env-configuration/",
+              "env": {
+                "api_key": "OPENAI_API_KEY",
+                "base_url": "OPENAI_API_BASE_URL",
+                "model": [
+                  "DEFAULT_MODELS"
+                ]
+              },
+              "kind": "env",
+              "note": "As variáveis viram configuração salva no banco do Open WebUI na primeira subida; trocar depois pede ajuste também na tela de administração dele."
+            },
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Conversa com modelos de IA locais, como no ChatGPT.",
@@ -2970,6 +3308,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Mede a velocidade da rede entre o aparelho e o servidor.",
@@ -2983,6 +3322,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Recebe pedidos de filmes e séries para o Plex.",
@@ -2998,6 +3338,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Troca arquivos entre aparelhos próximos, como o AirDrop.",
@@ -3011,6 +3352,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Organiza fotos com busca, mapas e reconhecimento de rostos.",
@@ -3027,6 +3369,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Bloqueia anúncios e rastreadores em toda a rede.",
@@ -3042,6 +3385,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Envia arquivos por link, com prazo de validade.",
@@ -3058,6 +3402,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Organiza e transmite filmes, séries e músicas para seus aparelhos.",
@@ -3075,6 +3420,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Banco de dados, login e arquivos para apps em um só serviço.",
@@ -3090,6 +3436,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Gerencia containers, imagens e redes do Docker pelo navegador.",
@@ -3105,6 +3452,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Compartilha textos criptografados que podem se autodestruir.",
@@ -3120,6 +3468,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Gerencia em um só lugar os indexadores usados por Sonarr e Radarr.",
@@ -3135,6 +3484,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Compartilha arquivos grandes por link, sem cadastro.",
@@ -3150,6 +3500,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Cliente de torrent com painel web e busca integrada.",
@@ -3166,6 +3517,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Encontra, baixa e organiza filmes automaticamente.",
@@ -3183,6 +3535,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Servidor leve de calendários e contatos.",
@@ -3198,6 +3551,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Sincroniza arquivos diretamente entre aparelhos.",
@@ -3215,6 +3569,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Transmite câmeras e vídeos ao vivo para sites e redes.",
@@ -3231,6 +3586,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Baixa arquivos da Usenet pelo navegador.",
@@ -3248,6 +3604,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Utilitários",
             "defaults": {},
             "description": "Busca em vários buscadores sem rastrear você.",
@@ -3264,6 +3621,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Servidor de arquivos por SFTP, FTP e WebDAV com painel web.",
@@ -3280,6 +3638,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "env": [
@@ -3305,6 +3664,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Cliente da rede Soulseek para compartilhar músicas.",
@@ -3320,6 +3680,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Mede a latência da rede e mostra o histórico em gráficos.",
@@ -3336,6 +3697,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Acompanha séries e baixa os episódios novos automaticamente.",
@@ -3353,6 +3715,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {
               "env": [
@@ -3383,6 +3746,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Acessa servidores por SSH e Telnet pelo navegador.",
@@ -3396,6 +3760,7 @@
             "volumes": []
           },
           {
+            "ai": {},
             "category": "Utilitários",
             "defaults": {},
             "description": "Junta, divide, converte e assina arquivos PDF.",
@@ -3413,6 +3778,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Backup & Storage",
             "defaults": {},
             "description": "Sincroniza pastas entre seus aparelhos, sem nuvem.",
@@ -3429,6 +3795,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Mostra estatísticas de uso do seu servidor Plex.",
@@ -3444,6 +3811,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Cliente de IRC que fica sempre conectado.",
@@ -3459,6 +3827,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Cliente de torrent simples e leve.",
@@ -3476,6 +3845,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://docs.triliumnotes.org/user-guide/llm/providers",
+              "kind": "app",
+              "note": "No Trilium: Options, AI / LLM, Add Model Provider, Custom endpoint (OpenAI-compatible), com o endpoint e a chave do app."
+            },
             "category": "Produtividade",
             "defaults": {},
             "description": "Organiza notas em árvore, para bases de conhecimento grandes.",
@@ -3491,6 +3866,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Converte e otimiza sua biblioteca de vídeos automaticamente.",
@@ -3507,6 +3883,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "env": [
@@ -3532,6 +3909,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Salva artigos para ler depois, sem anúncios.",
@@ -3548,6 +3926,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Acompanha suas assinaturas e avisa antes da cobrança.",
@@ -3564,6 +3943,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": "Avisa quando um aparelho novo aparece na rede.",
@@ -3579,6 +3959,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Área de trabalho Linux completa no navegador.",
@@ -3594,6 +3975,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Resultados do Google sem anúncios nem rastreamento.",
@@ -3609,6 +3991,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Cria convites para novos usuários do Plex, Jellyfin ou Emby.",
@@ -3624,6 +4007,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Painel para controlar redes Z-Wave. Precisa de adaptador USB.",
@@ -3639,6 +4023,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Liga aparelhos Zigbee à automação da casa. Precisa de adaptador USB.",
@@ -3654,6 +4039,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3669,6 +4055,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": null,
@@ -3684,6 +4071,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://docs.affine.pro/",
+              "kind": "app",
+              "note": "No AFFiNE a IA (Copilot/BYOK) é configurada no config.json e na tela do workspace, não por variável simples."
+            },
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -3700,6 +4093,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3715,6 +4109,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3730,6 +4125,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -3745,6 +4141,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3761,6 +4158,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3776,6 +4174,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3793,6 +4192,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3809,6 +4209,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://github.com/ZhFahim/anchor",
+              "kind": "mcp",
+              "note": "O Anchor não consome IA: ele expõe um servidor MCP (MCP_ENABLED) para um app de IA ler e editar as notas."
+            },
             "category": "Produtividade",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -3827,6 +4233,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -3844,6 +4251,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -3861,6 +4269,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3876,6 +4285,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3891,6 +4301,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3906,6 +4317,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -3923,6 +4335,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -3940,6 +4353,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -3956,6 +4370,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -3973,6 +4388,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": null,
@@ -3988,6 +4404,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4005,6 +4422,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4024,6 +4442,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4050,6 +4469,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4065,6 +4485,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": null,
@@ -4080,6 +4501,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4097,6 +4519,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4112,6 +4535,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4127,6 +4551,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4144,6 +4569,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4159,6 +4585,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://docs.blinko.space/",
+              "kind": "app",
+              "note": "No Blinko: Settings, AI, Custom Provider com o endpoint e a chave do app. Não há variável de ambiente para isso."
+            },
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4174,6 +4606,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4190,6 +4623,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -4205,6 +4639,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4222,6 +4657,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4237,6 +4673,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4254,6 +4691,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4271,6 +4709,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4288,6 +4727,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": null,
@@ -4303,6 +4743,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4320,6 +4761,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -4335,6 +4777,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4350,6 +4793,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4369,6 +4813,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4386,6 +4831,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4401,6 +4847,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4418,6 +4865,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4435,6 +4883,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4450,6 +4899,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4467,6 +4917,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4484,6 +4935,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4501,6 +4953,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4518,6 +4971,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4533,6 +4987,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4548,6 +5003,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4563,6 +5019,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4578,6 +5035,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4595,6 +5053,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4612,6 +5071,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4629,6 +5089,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4646,6 +5107,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": null,
@@ -4661,6 +5123,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4676,6 +5139,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4693,6 +5157,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4710,6 +5175,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4727,6 +5193,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4744,6 +5211,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4761,6 +5229,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4783,6 +5252,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4800,6 +5270,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4815,6 +5286,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -4830,6 +5302,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4847,6 +5320,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4862,6 +5336,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4877,6 +5352,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4892,6 +5368,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4909,6 +5386,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4924,6 +5402,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4939,6 +5418,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -4956,6 +5436,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -4973,6 +5454,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -4988,6 +5470,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5003,6 +5486,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5018,6 +5502,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5033,6 +5518,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -5048,6 +5534,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5065,6 +5552,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -5080,6 +5568,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -5097,6 +5586,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -5112,6 +5602,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5129,6 +5620,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -5144,6 +5636,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5159,6 +5652,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5175,6 +5669,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -5190,6 +5685,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5206,6 +5702,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5221,6 +5718,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5236,6 +5734,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5253,6 +5752,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5270,6 +5770,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5285,6 +5786,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5300,6 +5802,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5317,6 +5820,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5332,6 +5836,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5347,6 +5852,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5362,6 +5868,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5378,6 +5885,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5393,6 +5901,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -5409,6 +5918,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -5426,6 +5936,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5443,6 +5954,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5458,6 +5970,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5473,6 +5986,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -5506,6 +6020,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -5523,6 +6038,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5540,6 +6056,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5557,6 +6074,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5574,6 +6092,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5589,6 +6108,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5606,6 +6126,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Backup & Storage",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5623,6 +6144,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5638,6 +6160,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5656,6 +6179,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5671,6 +6195,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5686,6 +6211,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5701,6 +6227,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5717,6 +6244,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5735,6 +6263,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5752,6 +6281,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5769,6 +6299,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -5786,6 +6317,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5801,6 +6333,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5818,6 +6351,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -5835,6 +6369,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5853,6 +6388,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -5871,6 +6407,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5887,6 +6424,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -5904,6 +6442,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5919,6 +6458,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5934,6 +6474,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Desenvolvimento & Git",
             "defaults": {},
             "description": null,
@@ -5949,6 +6490,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Desenvolvimento & Git",
             "defaults": {},
             "description": null,
@@ -5966,6 +6508,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -5981,6 +6524,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": null,
@@ -5996,6 +6540,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6011,6 +6556,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6026,6 +6572,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6043,6 +6590,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Automação",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6060,6 +6608,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6076,6 +6625,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6092,6 +6642,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6107,6 +6658,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6122,6 +6674,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6137,6 +6690,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6154,6 +6708,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6171,6 +6726,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6190,6 +6746,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6205,6 +6762,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -6220,6 +6778,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6237,6 +6796,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Automação",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6254,6 +6814,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6269,6 +6830,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -6287,6 +6849,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -6304,6 +6867,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6321,6 +6885,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6336,6 +6901,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6356,6 +6922,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6371,6 +6938,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6387,6 +6955,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6404,6 +6973,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -6420,6 +6990,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6437,6 +7008,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6452,6 +7024,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6469,6 +7042,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6484,6 +7058,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6499,6 +7074,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6516,6 +7092,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -6533,6 +7110,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6548,6 +7126,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6563,6 +7142,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6579,6 +7159,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6594,6 +7175,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6611,6 +7193,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6628,6 +7211,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -6645,6 +7229,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6660,6 +7245,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -6675,6 +7261,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6692,6 +7279,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6707,6 +7295,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6722,6 +7311,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6738,6 +7328,20 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "rapido",
+              "docs": "https://docs.karakeep.com/configuration/different-ai-providers/",
+              "env": {
+                "api_key": "OPENAI_API_KEY",
+                "base_url": "OPENAI_BASE_URL",
+                "model": [
+                  "INFERENCE_TEXT_MODEL",
+                  "INFERENCE_IMAGE_MODEL"
+                ]
+              },
+              "kind": "env",
+              "note": "Etiquetas e resumos automáticos do Karakeep."
+            },
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6753,6 +7357,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6768,6 +7373,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": null,
@@ -6783,6 +7389,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": null,
@@ -6798,6 +7405,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -6814,6 +7422,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6829,6 +7438,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6846,6 +7456,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6861,6 +7472,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6877,6 +7489,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -6894,6 +7507,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6909,6 +7523,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6924,6 +7539,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Automação",
             "defaults": {},
             "description": null,
@@ -6943,6 +7559,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6958,6 +7575,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -6976,6 +7594,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -6991,6 +7610,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7008,6 +7628,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7025,6 +7646,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7040,6 +7662,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -7055,6 +7678,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7070,6 +7694,19 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://www.librechat.ai/docs/configuration/pre_configured_ai/openai",
+              "env": {
+                "api_key": "OPENAI_API_KEY",
+                "base_url": "OPENAI_REVERSE_PROXY",
+                "model": [
+                  "OPENAI_MODELS"
+                ]
+              },
+              "kind": "env",
+              "note": "OPENAI_REVERSE_PROXY é o caminho antigo do LibreChat; o novo é endpoint customizado no librechat.yaml."
+            },
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7087,6 +7724,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7102,6 +7740,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7117,6 +7756,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7132,6 +7772,19 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "rapido",
+              "docs": "https://docs.linkwarden.app/self-hosting/ai-worker",
+              "env": {
+                "api_key": "OPENAI_API_KEY",
+                "base_url": "CUSTOM_OPENAI_BASE_URL",
+                "model": [
+                  "OPENAI_MODEL"
+                ]
+              },
+              "kind": "env",
+              "note": "Etiquetas automáticas do Linkwarden (worker)."
+            },
             "category": "Utilitários",
             "defaults": {},
             "description": null,
@@ -7147,6 +7800,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7162,6 +7816,12 @@
             ]
           },
           {
+            "ai": {
+              "default_model": "geral",
+              "docs": "https://docs.litellm.ai/",
+              "kind": "provider",
+              "note": "O LiteLLM é gateway/provedor de modelos, não consumidor."
+            },
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -7177,6 +7837,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -7194,6 +7855,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7209,6 +7871,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7224,6 +7887,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7239,6 +7903,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7256,6 +7921,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7271,6 +7937,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7287,6 +7954,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7303,6 +7971,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -7319,6 +7988,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7336,6 +8006,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -7351,6 +8022,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -7366,6 +8038,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7383,6 +8056,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -7398,6 +8072,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -7413,6 +8088,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -7430,6 +8106,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7445,6 +8122,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7461,6 +8139,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": null,
@@ -7476,6 +8155,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7493,6 +8173,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7508,6 +8189,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7523,6 +8205,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7542,6 +8225,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7560,6 +8244,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7575,6 +8260,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7590,6 +8276,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7607,6 +8294,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -7622,6 +8310,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7639,6 +8328,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7656,6 +8346,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7672,6 +8363,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7689,6 +8381,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7704,6 +8397,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7721,6 +8415,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -7741,6 +8436,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7758,6 +8454,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7773,6 +8470,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7790,6 +8488,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7807,6 +8506,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7824,6 +8524,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7839,6 +8540,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": null,
@@ -7855,6 +8557,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7870,6 +8573,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7885,6 +8589,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7900,6 +8605,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7917,6 +8623,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7932,6 +8639,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -7949,6 +8657,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -7964,6 +8673,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -7981,6 +8691,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -7996,6 +8707,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": null,
@@ -8011,6 +8723,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8026,6 +8739,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8041,6 +8755,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8056,6 +8771,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8071,6 +8787,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8086,6 +8803,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -8103,6 +8821,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": null,
@@ -8119,6 +8838,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8134,6 +8854,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8151,6 +8872,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8168,6 +8890,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -8183,6 +8906,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8200,6 +8924,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8217,6 +8942,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8234,6 +8960,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8251,6 +8978,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8269,6 +8997,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8286,6 +9015,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8303,6 +9033,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8318,6 +9049,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8333,6 +9065,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -8348,6 +9081,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8365,6 +9099,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Desenvolvimento & Git",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -8382,6 +9117,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8397,6 +9133,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8412,6 +9149,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8428,6 +9166,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8444,6 +9183,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8459,6 +9199,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8476,6 +9217,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8492,6 +9234,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8507,6 +9250,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8524,6 +9268,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8539,6 +9284,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8556,6 +9302,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8571,6 +9318,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8588,6 +9336,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8603,6 +9352,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -8618,6 +9368,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8633,6 +9384,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8648,6 +9400,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8663,6 +9416,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -8680,6 +9434,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8695,6 +9450,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": null,
@@ -8710,6 +9466,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8727,6 +9484,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8742,6 +9500,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8757,6 +9516,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8772,6 +9532,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8789,6 +9550,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -8806,6 +9568,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8821,6 +9584,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8837,6 +9601,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": null,
@@ -8852,6 +9617,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8869,6 +9635,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -8884,6 +9651,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": null,
@@ -8899,6 +9667,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {},
             "description": null,
@@ -8914,6 +9683,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8929,6 +9699,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -8946,6 +9717,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8963,6 +9735,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -8978,6 +9751,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -8995,6 +9769,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9011,6 +9786,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9028,6 +9804,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -9045,6 +9822,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9060,6 +9838,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9077,6 +9856,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9092,6 +9872,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9108,6 +9889,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9125,6 +9907,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9140,6 +9923,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -9157,6 +9941,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": null,
@@ -9172,6 +9957,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9187,6 +9973,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9203,6 +9990,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -9218,6 +10006,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9233,6 +10022,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9250,6 +10040,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -9267,6 +10058,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9282,6 +10074,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9298,6 +10091,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Monitoramento",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -9315,6 +10109,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9332,6 +10127,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9349,6 +10145,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -9366,6 +10163,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9383,6 +10181,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9398,6 +10197,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -9415,6 +10215,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9431,6 +10232,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9446,6 +10248,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9462,6 +10265,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9477,6 +10281,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9492,6 +10297,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -9509,6 +10315,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9526,6 +10333,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9541,6 +10349,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9556,6 +10365,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9571,6 +10381,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": null,
@@ -9586,6 +10397,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9603,6 +10415,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9619,6 +10432,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Banco de Dados",
             "defaults": {},
             "description": null,
@@ -9634,6 +10448,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9649,6 +10464,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9664,6 +10480,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9679,6 +10496,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9695,6 +10513,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9710,6 +10529,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9725,6 +10545,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9744,6 +10565,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9761,6 +10583,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9776,6 +10599,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9791,6 +10615,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9808,6 +10633,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9823,6 +10649,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9838,6 +10665,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9855,6 +10683,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9872,6 +10701,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9889,6 +10719,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -9906,6 +10737,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9921,6 +10753,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": null,
@@ -9936,6 +10769,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9952,6 +10786,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -9969,6 +10804,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -9985,6 +10821,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10002,6 +10839,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10017,6 +10855,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -10035,6 +10874,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10052,6 +10892,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10067,6 +10908,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -10084,6 +10926,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10099,6 +10942,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10114,6 +10958,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10132,6 +10977,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10147,6 +10993,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10164,6 +11011,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -10187,6 +11035,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10204,6 +11053,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10221,6 +11071,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10236,6 +11087,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10251,6 +11103,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10268,6 +11121,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10285,6 +11139,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10301,6 +11156,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10317,6 +11173,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10334,6 +11191,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10351,6 +11209,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10368,6 +11227,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10383,6 +11243,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10400,6 +11261,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10417,6 +11279,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10433,6 +11296,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10448,6 +11312,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10463,6 +11328,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": null,
@@ -10478,6 +11344,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10493,6 +11360,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10510,6 +11378,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": null,
@@ -10526,6 +11395,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10541,6 +11411,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -10558,6 +11429,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10575,6 +11447,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10590,6 +11463,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": null,
@@ -10609,6 +11483,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10624,6 +11499,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10639,6 +11515,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10654,6 +11531,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10670,6 +11548,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10687,6 +11566,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -10702,6 +11582,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": null,
@@ -10717,6 +11598,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10733,6 +11615,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10750,6 +11633,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10767,6 +11651,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": null,
@@ -10782,6 +11667,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10799,6 +11685,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10816,6 +11703,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10831,6 +11719,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10847,6 +11736,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10862,6 +11752,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10878,6 +11769,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -10896,6 +11788,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10912,6 +11805,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10929,6 +11823,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10946,6 +11841,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10962,6 +11858,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -10977,6 +11874,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -10994,6 +11892,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11011,6 +11910,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11026,6 +11926,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11041,6 +11942,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11058,6 +11960,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Backup & Storage",
             "defaults": {},
             "description": null,
@@ -11076,6 +11979,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11091,6 +11995,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11106,6 +12011,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11123,6 +12029,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11138,6 +12045,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11155,6 +12063,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11170,6 +12079,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -11188,6 +12098,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": null,
@@ -11204,6 +12115,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11219,6 +12131,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11236,6 +12149,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11253,6 +12167,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -11270,6 +12185,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11285,6 +12201,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11302,6 +12219,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11317,6 +12235,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11332,6 +12251,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11348,6 +12268,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -11363,6 +12284,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11380,6 +12302,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11395,6 +12318,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11410,6 +12334,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -11425,6 +12350,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11440,6 +12366,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11455,6 +12382,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -11473,6 +12401,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11490,6 +12419,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11505,6 +12435,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -11520,6 +12451,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -11537,6 +12469,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11552,6 +12485,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11567,6 +12501,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11584,6 +12519,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Utilitários",
             "defaults": {},
             "description": null,
@@ -11599,6 +12535,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -11616,6 +12553,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11633,6 +12571,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -11651,6 +12590,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11668,6 +12608,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11684,6 +12625,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Produtividade",
             "defaults": {},
             "description": null,
@@ -11700,6 +12642,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11717,6 +12660,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11732,6 +12676,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11747,6 +12692,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11762,6 +12708,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -11779,6 +12726,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11794,6 +12742,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -11813,6 +12762,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11828,6 +12778,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11875,6 +12826,7 @@
       "resposta": {
         "apps": [
           {
+            "ai": {},
             "category": "Segurança",
             "defaults": {},
             "description": "Guarda e gera seus códigos de verificação em duas etapas.",
@@ -11890,6 +12842,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11905,6 +12858,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Controla o orçamento pessoal pelo método de envelopes.",
@@ -11920,6 +12874,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": "Bloqueia anúncios e rastreadores na rede, com controle dos pais.",
@@ -11936,6 +12891,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Rede/DNS",
             "defaults": {},
             "description": null,
@@ -11983,6 +12939,7 @@
       "resposta": {
         "apps": [
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -11998,6 +12955,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -12013,6 +12971,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação."
@@ -12032,6 +12991,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": null,
@@ -12047,6 +13007,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {
               "note": "Encontrado automaticamente na imagem oficial do projeto, sem teste de instalação. A imagem não informa onde guarda os dados: confira a pasta na documentação, ou eles se perdem ao atualizar."
@@ -12097,6 +13058,7 @@
       "resposta": {
         "apps": [
           {
+            "ai": {},
             "category": "IA & LLMs",
             "defaults": {},
             "description": "Sincroniza calendários e contatos entre aparelhos.",
@@ -12113,6 +13075,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Downloads & *Arr",
             "defaults": {},
             "description": "Baixa legendas para os filmes e séries do Radarr e do Sonarr.",
@@ -12130,6 +13093,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {
               "env": [
@@ -12158,6 +13122,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Mídia",
             "defaults": {},
             "description": "Navegue e leia sua biblioteca do Calibre pelo navegador.",
@@ -12174,6 +13139,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Automação",
             "defaults": {},
             "description": "Avisa quando uma página da web muda.",
@@ -12189,6 +13155,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Acessa e consulta vários bancos de dados pelo navegador.",
@@ -12204,6 +13171,7 @@
             ]
           },
           {
+            "ai": {},
             "category": "Outros",
             "defaults": {},
             "description": "Compartilha arquivos com envio rápido pelo navegador.",
@@ -12248,6 +13216,7 @@
   "lista_com_dominio": {
     "apps": [
       {
+        "ai": {},
         "category": "Outros",
         "defaults": {
           "env": [
@@ -12272,6 +13241,7 @@
         ]
       },
       {
+        "ai": {},
         "category": "Desenvolvimento & Git",
         "defaults": {},
         "description": "Conversores, geradores e outras ferramentas para quem programa.",
@@ -12285,6 +13255,7 @@
         "volumes": []
       },
       {
+        "ai": {},
         "category": "Mídia",
         "defaults": {},
         "description": "Transmite seus filmes, séries, músicas e fotos para qualquer aparelho.",

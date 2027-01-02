@@ -1,6 +1,7 @@
 <script>
   // Lista de linhas do formulário de instalação (variáveis, portas, pastas): título, linhas e um botão de incluir.
   import { Plus, X } from 'lucide-svelte';
+  import { t } from '../lib/i18n.js';
   export let title;
   export let hint = '';
   export let add; // texto do botão
@@ -17,7 +18,7 @@
   {#each rows as row, i}
     <div class="row">
       <div class="cells"><slot {row} {i} /></div>
-      <button class="vl-btn vl-btn-sm" type="button" aria-label={`Remover linha ${i + 1} de ${title}`} title="Remover" on:click={() => remove(i)}><X size={14} /></button>
+      <button class="vl-btn vl-btn-sm" type="button" aria-label={$t('st.rows.removeLine').replace('{n}', i + 1).replace('{title}', title)} title={$t('st.rows.remove')} on:click={() => remove(i)}><X size={14} /></button>
     </div>
   {/each}
   <div><button class="vl-btn vl-btn-sm" type="button" on:click={insert}><Plus size={13} /> {add}</button></div>

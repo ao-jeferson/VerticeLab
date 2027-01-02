@@ -3,6 +3,8 @@
 O main.py lê as condições do momento e entrega a lista aqui. Uma condição é
 {"key", "kind", "app", "text"}; a chave é a mesma enquanto o problema for o mesmo.
 """
+from __future__ import annotations
+
 
 import json
 import os
@@ -10,6 +12,7 @@ import sqlite3
 import threading
 from datetime import datetime
 from pathlib import Path
+from typing import Optional
 from zoneinfo import ZoneInfo
 
 SETTINGS_FILE = Path(os.getenv("VERTICELAB_DATA_DIR", "/var/lib/verticelab")) / "alerts.json"
@@ -61,7 +64,7 @@ class Settings:
             self._write(values)
             return values
 
-    def mute(self, app: str, until: float | None) -> dict:
+    def mute(self, app: str, until: Optional[float]) -> dict:
         """until None volta a avisar, 0 silencia sem prazo."""
         with self._lock:
             values = self.read()
@@ -187,7 +190,7 @@ class Tracker:
     def hidden(self, key: str) -> bool:
         return bool(self._open.get(key, {}).get("hidden"))
 
-    def since(self, key: str) -> float | None:
+    def since(self, key: str) -> Optional[float]:
         item = self._open.get(key)
         return item["since"] if item else None
 
@@ -250,14 +253,14 @@ def disk_id(disk: dict) -> str:
     return disk.get("serial") or disk["name"]
 
 
-def smart_reading(disk: dict) -> dict | None:
+def smart_reading(disk: dict) -> Optional[dict]:
     """O que vale comparar entre leituras. None quando o disco não deu veredito agora."""
     if disk.get("state") != "ok" or disk.get("healthy") is None:
         return None
     return {"healthy": disk["healthy"], **{k: disk[k] for k in COUNTERS if disk.get(k) is not None}}
 
 
-def smart_changes(before: dict | None, after: dict) -> tuple[list[str], bool]:
+def smart_changes(before: Optional[dict], after: dict) -> tuple[list[str], bool]:
     """(mudanças desde a última leitura em texto, se alguma é piora)."""
     changes, worse = [], False
     if not after["healthy"] and (before is None or before["healthy"]):

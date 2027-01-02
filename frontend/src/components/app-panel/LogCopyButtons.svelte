@@ -5,6 +5,7 @@
   import { Check, Copy } from 'lucide-svelte';
   import { copyText, copyTextDeferred } from '../../lib/clipboard.js';
   import { COPY_SIZES, logTextFor } from '../../lib/log-copy.js';
+  import { t } from '../../lib/i18n.js';
   export let name;
   export let query = '';
   // Texto do log já visível no detalhe, para copiar sem esperar a API.
@@ -23,8 +24,8 @@
 
   async function copyVisible() {
     error = ''; copied = '';
-    if (!visibleText) { error = 'Nenhuma linha para copiar.'; return; }
-    if (!(await copyText(visibleText))) { error = 'O navegador não deixou copiar.'; return; }
+    if (!visibleText) { error = $t('ap.logs.copyNone'); return; }
+    if (!(await copyText(visibleText))) { error = $t('ap.logs.copyDenied'); return; }
     done('visivel');
   }
 
@@ -32,27 +33,27 @@
     busy = String(size); error = ''; copied = '';
     try {
       const textPromise = logTextFor(name, size, query).then((text) => {
-        if (!text) throw new Error('Nenhuma linha para copiar.');
+        if (!text) throw new Error($t('ap.logs.copyNone'));
         return text;
       });
-      if (!(await copyTextDeferred(textPromise))) { error = 'O navegador não deixou copiar.'; return; }
+      if (!(await copyTextDeferred(textPromise))) { error = $t('ap.logs.copyDenied'); return; }
       done(String(size));
     } catch (e) {
-      error = e.message === 'Nenhuma linha para copiar.' ? e.message : `Não foi possível copiar: ${e.message}`;
+      error = e.message === $t('ap.logs.copyNone') ? e.message : $t('ap.logs.copyFailed').replace('{error}', e.message);
     } finally {
       busy = '';
     }
   }
 </script>
 
-<div class="copy" role="group" aria-label="Copiar log">
+<div class="copy" role="group" aria-label={$t('ap.logs.copyLog')}>
   <button type="button" class="vl-btn vl-btn-sm" disabled={!visibleText || busy !== ''} on:click={copyVisible}>
-    {#if copied === 'visivel'}<Check size={14} /> Copiado{:else}<Copy size={14} /> Copiar log{/if}
+    {#if copied === 'visivel'}<Check size={14} /> {$t('ap.logs.copied')}{:else}<Copy size={14} /> {$t('ap.logs.copyLog')}{/if}
   </button>
-  <span class="label">Ou copiar{query.trim() ? ' (filtrado)' : ''}:</span>
+  <span class="label">{$t('ap.logs.orCopy')}{query.trim() ? ` ${$t('ap.logs.filtered')}` : ''}:</span>
   {#each COPY_SIZES as s}
     <button type="button" class="vl-btn vl-btn-sm" disabled={busy !== ''} on:click={() => copy(s.id)}>
-      {#if copied === String(s.id)}<Check size={14} /> Copiado{:else}<Copy size={14} /> {s.label}{/if}
+      {#if copied === String(s.id)}<Check size={14} /> {$t('ap.logs.copied')}{:else}<Copy size={14} /> {$t(s.labelKey).replace('{count}', s.id)}{/if}
     </button>
   {/each}
   {#if error}<span class="error" role="alert">{error}</span>{/if}

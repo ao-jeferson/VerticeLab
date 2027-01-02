@@ -3,10 +3,10 @@ import { api } from './api.js';
 import { stripAnsi } from './format.js';
 
 export const COPY_SIZES = [
-  { id: 'full', label: 'Completo' },
-  { id: 100, label: 'Últimas 100' },
-  { id: 500, label: 'Últimas 500' },
-  { id: 1000, label: 'Últimas 1000' },
+  { id: 'full', label: 'Completo', labelKey: 'ap.logs.copyFull' },
+  { id: 100, label: 'Últimas 100', labelKey: 'ap.logs.copyLast' },
+  { id: 500, label: 'Últimas 500', labelKey: 'ap.logs.copyLast' },
+  { id: 1000, label: 'Últimas 1000', labelKey: 'ap.logs.copyLast' },
 ];
 
 export async function logTextFor(name, size, query = '') {

@@ -1,4 +1,5 @@
 // Caminhos e texto do gerenciador de arquivos. As regras de acesso ficam no servidor (app/host_files.py).
+import { tr, currentLocale } from './i18n.js';
 
 export const joinPath = (dir, name) => `${dir}/${name}`;
 export const parentPath = (path) => path.slice(0, path.lastIndexOf('/'));
@@ -21,9 +22,9 @@ export function breadcrumbs(path, root) {
 }
 
 export function nameError(name) {
-  if (!name.trim()) return 'Digite um nome.';
-  if (name.includes('/')) return 'O nome não pode ter barra.';
-  if (name === '.' || name === '..') return 'Escolha outro nome.';
+  if (!name.trim()) return tr('fl.nameEmpty');
+  if (name.includes('/')) return tr('fl.nameSlash');
+  if (name === '.' || name === '..') return tr('fl.nameOther');
   return '';
 }
 
@@ -42,14 +43,14 @@ export function sendFile(path, file, overwrite, onProgress) {
   const done = new Promise((resolve, reject) => {
     const fail = (message, code) => reject(Object.assign(new Error(message), { code }));
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((100 * e.loaded) / e.total));
-    xhr.onerror = () => fail('A conexão caiu durante o envio.');
-    xhr.onabort = () => fail('Envio cancelado.', 'canceled');
+    xhr.onerror = () => fail(tr('fl.uploadDropped'));
+    xhr.onabort = () => fail(tr('fl.uploadCanceled'), 'canceled');
     xhr.onload = () => {
       if (xhr.status < 300) return resolve();
       let body = null;
       try { body = JSON.parse(xhr.responseText); } catch {}
       // Sem explicação do painel, a recusa vem do que está na frente dele, como o Cloudflare.
-      const refused = xhr.status === 413 ? 'O arquivo é grande demais para o endereço usado. Tente pelo IP do servidor.' : `Falha no envio (HTTP ${xhr.status}).`;
+      const refused = xhr.status === 413 ? tr('fl.uploadTooBig') : tr('fl.uploadFailed', { status: xhr.status });
       fail(typeof body?.detail === 'string' ? body.detail : refused, body?.code);
     };
     xhr.open('PUT', `/api/files/upload?path=${encodeURIComponent(path)}&overwrite=${overwrite}`);
@@ -68,12 +69,12 @@ export function filterEntries(entries, query) {
 
 // Pastas sempre primeiro. Depois, pelo critério escolhido: nome (A a Z), tamanho (maior primeiro) ou data (mais recente primeiro).
 export const SORTS = [
-  { key: 'name', label: 'Nome' },
-  { key: 'size', label: 'Tamanho' },
-  { key: 'date', label: 'Data' },
+  { key: 'name', labelKey: 'fl.sortName' },
+  { key: 'size', labelKey: 'fl.sortSize' },
+  { key: 'date', labelKey: 'fl.sortDate' },
 ];
 export function sortEntries(entries, key) {
-  const byName = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base', numeric: true });
+  const byName = (a, b) => a.name.localeCompare(b.name, currentLocale(), { sensitivity: 'base', numeric: true });
   const by = {
     name: byName,
     size: (a, b) => (b.size ?? 0) - (a.size ?? 0) || byName(a, b),

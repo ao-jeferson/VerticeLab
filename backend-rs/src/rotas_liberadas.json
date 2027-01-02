@@ -2,6 +2,10 @@
   "_nota": "liberadas: o Rust atende na frente (paridade provada). pendentes: no contrato e declaradas pelo Rust; o Python atende até haver paridade. soNoRust: só o Rust tem; ficam no Rust, sem encaminhar ao Python (que daria 404). sonda: o Rust responde o próprio /api/health para dizer qual backend atendeu; não é rota de produto, sem paridade.",
   "liberadas": [
     [
+      "GET",
+      "/api/apps/{}/gitops"
+    ],
+    [
       "DELETE",
       "/api/credentials/{}"
     ],
@@ -196,6 +200,22 @@
     [
       "GET",
       "/api/home-layout"
+    ],
+    [
+      "DELETE",
+      "/api/home-integrations/{}"
+    ],
+    [
+      "GET",
+      "/api/home-integrations"
+    ],
+    [
+      "POST",
+      "/api/home-integrations/{}/test"
+    ],
+    [
+      "PUT",
+      "/api/home-integrations/{}"
     ],
     [
       "GET",
@@ -728,16 +748,16 @@
   ],
   "pendentes": [
     [
-      "GET",
-      "/api/apps/{}/gitops"
-    ],
-    [
       "DELETE",
       "/api/users/{}"
     ],
     [
       "GET",
       "/api/auth/totp"
+    ],
+    [
+      "GET",
+      "/api/authelia/plan"
     ],
     [
       "GET",
@@ -785,6 +805,10 @@
     ],
     [
       "POST",
+      "/api/authelia/apply"
+    ],
+    [
+      "POST",
       "/api/users"
     ],
     [
@@ -796,10 +820,6 @@
     [
       "GET",
       "/api/ai/status"
-    ],
-    [
-      "GET",
-      "/api/authelia/plan"
     ],
     [
       "GET",
@@ -832,10 +852,6 @@
     [
       "POST",
       "/api/ai/test"
-    ],
-    [
-      "POST",
-      "/api/authelia/apply"
     ]
   ],
   "sonda": [

@@ -2,6 +2,7 @@
   // Controle de um container só, para apps que têm vários.
   import { Play, RotateCw, Square } from 'lucide-svelte';
   import { ACTION_LABELS, containerAction } from '../../lib/app-actions.js';
+  import { t } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let container;
 
@@ -20,7 +21,7 @@
 <div class="group">
   {#if busy}<Loading inline />{:else}
     {#each actions as a (a)}
-      <button type="button" title={ACTION_LABELS[a][0]} aria-label={`${ACTION_LABELS[a][0]} ${container.name}`} on:click={() => run(a)}><svelte:component this={ICONS[a]} size={14} /></button>
+      <button type="button" title={$t(ACTION_LABELS[a][0])} aria-label={`${$t(ACTION_LABELS[a][0])} ${container.name}`} on:click={() => run(a)}><svelte:component this={ICONS[a]} size={14} /></button>
     {/each}
   {/if}
 </div>

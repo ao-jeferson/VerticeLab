@@ -1,5 +1,6 @@
 <script>
   import AppsUsage from '../../components/history/AppsUsage.svelte';
+  import { t } from '../../lib/i18n.js';
   import ActivityLog from '../../components/history/ActivityLog.svelte';
   import AlertLog from '../../components/history/AlertLog.svelte';
   import HostCharts from '../../components/history/HostCharts.svelte';
@@ -10,11 +11,11 @@
 
 <section class="page">
   <div>
-    <h1>Histórico</h1>
-    <p>Uso do servidor, alertas e o que foi feito no painel.</p>
+    <h1>{$t('hi.title')}</h1>
+    <p>{$t('hi.subtitle')}</p>
   </div>
   <div class="head">
-    <h2>Uso do servidor</h2>
+    <h2>{$t('hi.serverUsage')}</h2>
     <RangeToggle bind:value={period} />
   </div>
   <HostCharts {period} />
