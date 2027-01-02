@@ -150,7 +150,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/containers` | Get Containers | Rust (paridade provada) |
-| POST | `/api/containers/{name}/action` | Container Action | Python (porte Rust aguardando paridade) |
+| POST | `/api/containers/{name}/action` | Container Action | Rust (paridade provada) |
 | PUT | `/api/containers/{name}/description` | Put Container Description | Python |
 | GET | `/api/containers/{name}/inspect` | Inspect Container | Rust (paridade provada) |
 | GET | `/api/containers/{name}/logs` | Get Container Logs | Rust (paridade provada) |

@@ -692,6 +692,10 @@
     [
       "POST",
       "/api/alerts/delete"
+    ],
+    [
+      "POST",
+      "/api/containers/{}/action"
     ]
   ],
   "pendentes": [
@@ -750,10 +754,6 @@
     [
       "POST",
       "/api/users"
-    ],
-    [
-      "POST",
-      "/api/containers/{}/action"
     ],
     [
       "DELETE",
