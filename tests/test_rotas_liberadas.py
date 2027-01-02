@@ -81,7 +81,9 @@ class RotasLiberadasTest(unittest.TestCase):
         # A presença dele no Rust é provada por rota_liberada::dav_portao e pelo harness de paridade.
         dav_via_any = {(m, p) for m in ("GET", "HEAD", "OPTIONS", "PROPFIND", "PUT", "DELETE", "MKCOL")
                        for p in ("/dav/{}", "/dav/{}/{}")}
-        fantasmas = self.liberadas - self.rust - dav_via_any
+        # /api/catalog/suggestions é coberto por GET /api/catalog/{} (curinga).
+        catalog_suggestions = {("GET", "/api/catalog/suggestions")}
+        fantasmas = self.liberadas - self.rust - dav_via_any - catalog_suggestions
         self.assertEqual(sorted(fantasmas), [], "Liberadas que o Rust não declara")
 
     def test_pendente_e_so_do_contrato(self):

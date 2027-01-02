@@ -74,10 +74,6 @@
       "/api/app-backups/status"
     ],
     [
-      "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
       "POST",
       "/api/app-backups/apps/{}/run"
     ],
@@ -640,6 +636,14 @@
     [
       "POST",
       "/api/publish"
+    ],
+    [
+      "GET",
+      "/api/alerts"
+    ],
+    [
+      "POST",
+      "/api/alerts/delete"
     ]
   ],
   "pendentes": [
@@ -653,7 +657,7 @@
     ],
     [
       "GET",
-      "/api/alerts"
+      "/api/app-backups/apps/{}"
     ],
     [
       "GET",
@@ -662,6 +666,14 @@
     [
       "GET",
       "/api/cloudflare"
+    ],
+    [
+      "POST",
+      "/api/containers/{}/action"
+    ],
+    [
+      "POST",
+      "/api/credentials/{}/reveal"
     ],
     [
       "GET",
@@ -700,6 +712,10 @@
       "/api/komodo/status"
     ],
     [
+      "POST",
+      "/api/servidores"
+    ],
+    [
       "GET",
       "/api/servidores"
     ],
@@ -714,22 +730,6 @@
     [
       "GET",
       "/api/setup/tunnel"
-    ],
-    [
-      "POST",
-      "/api/alerts/delete"
-    ],
-    [
-      "POST",
-      "/api/containers/{}/action"
-    ],
-    [
-      "POST",
-      "/api/servidores"
-    ],
-    [
-      "POST",
-      "/api/credentials/{}/reveal"
     ]
   ],
   "soNoRust": [
