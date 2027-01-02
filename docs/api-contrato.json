@@ -3355,7 +3355,7 @@
     },
     "/api/app-backups/apps/{name}": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "detail_api_app_backups_apps__name__get",
         "parameters": [
           {
@@ -3403,7 +3403,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       },
       "put": {
         "description": "**English:** Replaces or updates apps. Backend today: Python.\n\n**Português:** Substitui ou atualiza apps. Backend hoje: Python.",
@@ -4827,7 +4827,7 @@
     },
     "/api/apps/{name}/compose": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nO docker-compose.yml publicado, antes de recriar o app. Só leitura.",
+        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).\n\nO docker-compose.yml publicado, antes de recriar o app. Só leitura.",
         "operationId": "app_compose_text_api_apps__name__compose_get",
         "parameters": [
           {
@@ -4875,7 +4875,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/apps/{name}/diagnosis": {
@@ -4986,7 +4986,7 @@
     },
     "/api/apps/{name}/diff": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).\n\nO que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora.",
+        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).\n\nO que o commit mudou; com to_apply, o que mudaria no app se aquela versão fosse aplicada agora.",
         "operationId": "app_diff_api_apps__name__diff_get",
         "parameters": [
           {
@@ -5053,7 +5053,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/apps/{name}/drift/save": {
@@ -5409,7 +5409,7 @@
     },
     "/api/apps/{name}/versions": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
         "operationId": "app_versions_api_apps__name__versions_get",
         "parameters": [
           {
@@ -5457,7 +5457,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/apps/{name}/versions/{sha}/apply": {
@@ -5724,7 +5724,7 @@
     },
     "/api/auth/me": {
       "get": {
-        "description": "**English:** Reads authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads authentication. Backend today: Rust (parity proven).\n\n**Português:** Lê autenticação. Backend hoje: Rust (paridade provada).",
         "operationId": "auth_me_api_auth_me_get",
         "responses": {
           "200": {
@@ -5751,7 +5751,7 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/auth/password": {

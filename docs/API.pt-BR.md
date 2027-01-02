@@ -51,7 +51,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | Método | Rota | Resumo | Backend hoje |
 |---|---|---|---|
 | GET | `/api/app-backups` | Overview | Python |
-| GET | `/api/app-backups/apps/{name}` | Detail | Rust (paridade provada) |
+| GET | `/api/app-backups/apps/{name}` | Detail | Python (porte Rust aguardando paridade) |
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
 | POST | `/api/app-backups/apps/{name}/restore` | Restore | Rust (paridade provada) |
 | POST | `/api/app-backups/apps/{name}/run` | Run | Rust (paridade provada) |
@@ -89,17 +89,17 @@ Versão em inglês: [API.en.md](API.en.md).
 | DELETE | `/api/apps/{name}` | Remove App | Python |
 | POST | `/api/apps/{name}/action` | App Action | Python |
 | GET | `/api/apps/{name}/address` | App Public Address | Rust (paridade provada) |
-| GET | `/api/apps/{name}/compose` | App Compose Text | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/compose` | App Compose Text | Rust (paridade provada) |
 | GET | `/api/apps/{name}/diagnosis` | App Diagnosis View | Rust (paridade provada) |
 | GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Rust (paridade provada) |
-| GET | `/api/apps/{name}/diff` | App Diff | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/diff` | App Diff | Rust (paridade provada) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
 | GET | `/api/apps/{name}/gitops` | App Gitops | Python |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
 | GET | `/api/apps/{name}/options` | App Install Options | Rust (paridade provada) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |
 | GET | `/api/apps/{name}/usage` | App Usage | Rust (paridade provada) |
-| GET | `/api/apps/{name}/versions` | App Versions | Python (porte Rust aguardando paridade) |
+| GET | `/api/apps/{name}/versions` | App Versions | Rust (paridade provada) |
 | POST | `/api/apps/{name}/versions/{sha}/apply` | App Apply Version | Python |
 
 ## authentication / autenticação
@@ -110,7 +110,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | POST | `/api/auth/login` | Auth Login | Python |
 | POST | `/api/auth/login/totp` | Auth Login Totp | Python |
 | POST | `/api/auth/logout` | Auth Logout | Python |
-| GET | `/api/auth/me` | Auth Me | Python (porte Rust aguardando paridade) |
+| GET | `/api/auth/me` | Auth Me | Rust (paridade provada) |
 | POST | `/api/auth/password` | Auth Password | Python |
 | POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python |
 | POST | `/api/auth/recover/request` | Auth Recover Request | Python |
