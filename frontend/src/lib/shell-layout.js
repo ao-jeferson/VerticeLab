@@ -1,12 +1,13 @@
-// Layout opcional do painel (pedido do dono em 2027-01-01): o atual continua
-// sendo o padrão; quem quiser liga o modo "módulos" em Aparência. Nesse modo o
-// menu principal fica no topo e a barra lateral mostra as opções do módulo
-// aberto (clicou Hosts no topo, a lateral vira as opções do host). Aqui só a
-// regra pura, sem ícones, para testar no Node; os itens com ícone moram em
-// template/nav.js.
+// Modos de shell do painel. O padrão é o redesenho aprovado em 02/01/2027:
+// navegação única com 5 lugares (Início, Apps, Loja, Arquivos, Sistema),
+// sem menu no topo duplicando a lateral. Os modos antigos ficam acessíveis
+// em Aparência como reserva: 'atual' (topo + lateral completa) e 'modulos'
+// (pedido de 2027-01-01: topo principal + lateral do módulo aberto).
+// Aqui só a regra pura, sem ícones, para testar no Node; os itens com ícone
+// moram em template/nav.js e o mapa de lugares/hash em lib/redesenho-nav.js.
 
-export const SHELL_MODES = ['atual', 'modulos'];
-export const SHELL_DEFAULT = 'atual';
+export const SHELL_MODES = ['redesenho', 'atual', 'modulos'];
+export const SHELL_DEFAULT = 'redesenho';
 
 export const sanitizeShell = (v) => (SHELL_MODES.includes(v) ? v : SHELL_DEFAULT);
 

@@ -2,14 +2,14 @@
   import { t } from '../../../lib/i18n.js';
   import { LogOut, UserCircle } from 'lucide-svelte';
   import PasswordForm from './PasswordForm.svelte';
+  import { logout } from '../../../lib/logout.js';
   import TotpForm from './TotpForm.svelte';
   export let me = null;
   export let onError = () => {};
 
-  async function logout() {
+  async function sair() {
     try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
-      location.reload();
+      await logout();
     } catch (e) { onError(e.message); }
   }
 </script>
@@ -23,7 +23,7 @@
   {/if}
   {#if me}<PasswordForm {me} />{/if}
   {#if me}<TotpForm />{/if}
-  <button class="vl-btn" on:click={logout}><LogOut size={14} /> {$t('session.end')}</button>
+  <button class="vl-btn" on:click={sair}><LogOut size={14} /> {$t('session.end')}</button>
 </div>
 
 <style>

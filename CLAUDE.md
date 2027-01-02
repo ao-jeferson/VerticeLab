@@ -19,6 +19,20 @@ família nova de rotas em Python.
   real de deploy, com health conferido. Só depois dessa prova o Rust
   vira o backend padrão e o `app/` é removido.
 
+## Redesenho de navegação é o padrão (decisão do dono, 2027-01-02)
+
+Fatia 1 aprovada pelo olho (mockup em `verticelab-redesenho-2027-01-02`):
+shell `redesenho` é o padrão — navegação única com 5 lugares (Início, Apps,
+Loja, Arquivos, Sistema), sem menu no topo duplicando a lateral, hash real
+por tela (`#/inicio`, `#/apps/conteineres`, `#/sistema/hosts`, `#/alertas`),
+IA/Backups/Rede só como aba do Sistema, Deploys/Ajuda/Versões mortos como
+destino, contador de alerta só no sino, contagem de apps derivada de uma
+lista só, Sair visível no menu da conta, vidro só no Início/overlay e
+radius ≤ 10. Os shells `atual` e `modulos` ficam em Aparência como reserva.
+O mapa lugar/aba/hash mora em `frontend/src/lib/redesenho-nav.js` (testado).
+As regras abaixo valem para os modos de reserva e para o conteúdo reusado;
+onde conflitarem com o redesenho, o redesenho manda.
+
 ## Layout operacional é o padrão (decisão do dono, 2026-12-30)
 A tela inicial padrão é a **Visão Geral operacional densa** aprovada pelo
 dono em 2026-12-30. Ela substitui, onde houver conflito, a regra anterior

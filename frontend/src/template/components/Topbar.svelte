@@ -1,10 +1,12 @@
 <script>
   import { onDestroy, onMount } from 'svelte';
-  import { Bell, RefreshCw, Search } from 'lucide-svelte';
+  import { Bell, LogOut, Moon, RefreshCw, Search, Sun } from 'lucide-svelte';
   import BrandMark from '../../components/BrandMark.svelte';
   import NotificationsPanel from './NotificationsPanel.svelte';
   import { TOP_TABS, topTabsFor, moduleTabsFor, accountFor, activeNavId } from '../nav.js';
   import { moduleForRoute } from '../../lib/shell-layout.js';
+  import { placeForRoute, systemTabFor } from '../../lib/redesenho-nav.js';
+  import { logout } from '../../lib/logout.js';
   import { activeRoute, hostDetail, searchOpen, settingsSection, themeState } from '../store.js';
   import { alerts, containers, me, system } from '../../lib/live.js';
   import { groupAlerts } from '../../lib/alerts.js';
@@ -24,6 +26,17 @@
   $: unreadCount = $unread.length;
   $: current = activeNavId($activeRoute, $settingsSection);
   $: modulos = $themeState.shell === 'modulos';
+  $: redesenho = $themeState.shell === 'redesenho';
+  // Titulo da tela no redesenho: o lugar (ou a aba do Sistema) aberto.
+  $: placeTitleKey = {
+    inicio: 'nav.home', apps: 'nav.gitops', loja: 'nav.store',
+    arquivos: 'nav.files', sistema: 'nav.group.system',
+  }[placeForRoute($activeRoute, $settingsSection)] ?? 'rd.alerts.title';
+  $: tabTitleKey = {
+    resumo: 'rd.tab.resumo', operacao: 'nav.ops', hosts: 'nav.hosts',
+    backups: 'nav.backups', rede: 'nav.networkDomain', ia: 'nav.aiHades',
+    configuracoes: 'nav.settings',
+  }[systemTabFor($activeRoute, $settingsSection)];
   $: currentModule = moduleForRoute($activeRoute, $settingsSection);
   $: initials = ($me.data?.username ?? '?').slice(0, 2).toUpperCase();
   $: dateLabel = now.toLocaleDateString($locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -50,6 +63,33 @@
   }
 </script>
 
+{#if redesenho}
+<header class="topbar redesenho">
+  <div class="page-title">
+    <h1>{$t(placeTitleKey)}{#if tabTitleKey}<span class="title-sep">·</span>{$t(tabTitleKey)}{/if}</h1>
+  </div>
+  <button type="button" class="search-box" aria-keyshortcuts="Control+K Meta+K" on:click={() => searchOpen.set(true)}>
+    <Search size={15} />
+    <span>{$t('rd.search')}</span>
+    <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+  </button>
+  <div class="top-actions">
+    <button type="button" class="icon-btn" aria-label={$t('nav.notifications')} title={$t('nav.notifications')} on:click={() => { bellOpen = !bellOpen; accountOpen = false; }}>
+      <Bell size={17} />
+      {#if unreadCount}<span class="bell-count">{unreadCount > 9 ? '9+' : unreadCount}</span>{/if}
+    </button>
+    <button
+      type="button"
+      class="icon-btn"
+      aria-label={$t('rd.theme.toggle')}
+      title={$t('rd.theme.toggle')}
+      on:click={() => themeState.update((s) => ({ ...s, mode: s.mode === 'dark' ? 'light' : 'dark' }))}
+    >
+      {#if $themeState.mode === 'dark'}<Sun size={17} />{:else}<Moon size={17} />{/if}
+    </button>
+  </div>
+</header>
+{:else}
 <header class="topbar">
   <button type="button" class="brand" aria-label={$t('top.brandAria')} on:click={() => go(TOP_TABS[0])}>
     <span class="brand-mark"><BrandMark size={25} /></span>
@@ -133,15 +173,34 @@
               <span>{$t(item.labelKey)}</span>
             </button>
           {/each}
+          <button type="button" role="menuitem" class="sign-out" on:click={logout}>
+            <LogOut size={16} />
+            <span>{$t('rd.account.signOut')}</span>
+          </button>
         </div>
       {/if}
     </div>
   </div>
 </header>
+{/if}
 
 <NotificationsPanel open={bellOpen} onClose={() => { bellOpen = false; }} />
 
 <style>
+  .topbar.redesenho {
+    align-items: center;
+    background: var(--vl-surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .page-title { flex: 1; min-width: 0; }
+  .topbar.redesenho .search-box { width: 340px; }
+  .page-title h1 {
+    margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .title-sep { margin: 0 8px; color: var(--vl-text-dim); font-weight: 400; }
+  .account-menu button.sign-out { color: var(--vl-red); }
   .topbar {
     position: relative;
     z-index: 30;

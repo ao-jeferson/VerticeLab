@@ -63,7 +63,8 @@
   }
 
   function setShell(shell) {
-    themeState.update((s) => ({ ...s, shell }));
+    // Escolha registrada: passa a valer no lugar do padrao (redesenho).
+    themeState.update((s) => ({ ...s, shell, shellChosen: true }));
   }
 
   function setIconStyle(iconStyle) {
@@ -219,8 +220,20 @@
         <div class="theme-grid">
           <button
             class="theme-opt"
-            class:selected={($themeState.shell ?? 'atual') === 'atual'}
-            aria-pressed={($themeState.shell ?? 'atual') === 'atual'}
+            class:selected={($themeState.shell ?? 'redesenho') === 'redesenho'}
+            aria-pressed={($themeState.shell ?? 'redesenho') === 'redesenho'}
+            on:click={() => setShell('redesenho')}
+          >
+            <LayoutGrid size={18} />
+            <div>
+              <strong>{$t('layout.redesenho')}</strong>
+              <span>{$t('layout.redesenhoHint')}</span>
+            </div>
+          </button>
+          <button
+            class="theme-opt"
+            class:selected={$themeState.shell === 'atual'}
+            aria-pressed={$themeState.shell === 'atual'}
             on:click={() => setShell('atual')}
           >
             <LayoutDashboard size={18} />

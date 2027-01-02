@@ -8,7 +8,8 @@ export const THEME_DEFAULTS = {
   // Padrão pedido pelo dono em 2026-12-30: painel operacional escuro e denso,
   // sem papel de parede. Quem trocar a aparência depois mantém a própria escolha.
   layout: LAYOUT_VERSION,
-  shell: SHELL_DEFAULT, // 'atual' (padrao) | 'modulos' (topo principal + lateral do modulo)
+  shell: SHELL_DEFAULT, // 'redesenho' (padrao, 5 lugares) | 'atual' | 'modulos' (reserva em Aparencia)
+  shellChosen: false, // true depois que a pessoa escolhe o shell em Aparencia
   mode: 'dark', // 'dark' | 'light'
   accent: '#E11D48',
   textColor: '', // vazio = automática
@@ -29,7 +30,11 @@ export function sanitizeTheme(raw) {
   const migrated = r.layout !== LAYOUT_VERSION;
   return {
     layout: LAYOUT_VERSION,
-    shell: sanitizeShell(r.shell),
+    // Sem escolha registrada, o redesenho é o padrão mesmo para quem já tinha
+    // o shell antigo salvo como padrão anterior; a escolha em Aparência grava
+    // shellChosen e passa a valer (inclusive voltar para a reserva).
+    shell: r.shellChosen === true ? sanitizeShell(r.shell) : SHELL_DEFAULT,
+    shellChosen: r.shellChosen === true,
     mode: migrated ? d.mode : (['dark', 'light'].includes(r.mode) ? r.mode : d.mode),
     accent: isHex(r.accent) ? r.accent : d.accent,
     textColor: isHex(r.textColor) ? r.textColor : d.textColor,
