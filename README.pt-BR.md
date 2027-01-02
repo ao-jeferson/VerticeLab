@@ -11,7 +11,7 @@
 
 **Site do projeto:** https://www.hadestech.com.br/verticelab · produto open source da [HadesTech](https://www.hadestech.com.br)
 
-**Versão atual:** [v4.22.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0)
+**Versão atual:** [v4.23.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.23.0)
 
 Plataforma de homelab inspirada na experiência do **Cosmos OS / HexCasa**, mas **100% orientada a GitOps**: cada app instalado vira um `docker-compose.yml` commitado no seu repositório Git, revisável, versionado e reconstruível quando você precisar.
 
@@ -38,6 +38,19 @@ As capturas da Visão Geral nova (computador e celular) acompanham as notas da v
 - **Conexões de IA:** testa conexões de provedores, lista modelos e acompanha o estado pelo painel.
 - **Idiomas e celular:** português (Brasil), inglês e espanhol no painel, PWA instalável e app mobile em Flutter para alertas, contêineres, logs e Loja.
 - **Backend em Rust, crescendo em paridade:** avaliação de alertas e leitura do host estão sendo portadas para Rust com testes de paridade por fixture contra o Python; o Python segue padrão até o laço em Rust estar provado ao vivo.
+
+## Novidades na 4.23.0
+
+Versão atual: [v4.23.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.23.0). As notas completas estão no [CHANGELOG](CHANGELOG.md) e na [release v4.23.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.23.0).
+
+- **Painel traduzido por dentro (PT/EN/ES):** navegação do shell (topo, lateral, módulos e conta), busca Ctrl+K, notificações e banner de alertas, Visão Geral e Operação, detalhe do app, Configurações inteiras, Apps, Loja e Início, Arquivos, histórico, setup, aparência, recuperar senha/PWA e backup. Datas e horas seguem o idioma da conta. Textos crus vindos da API, do backend ou do catálogo continuam como vêm — a tradução cobre a interface, não o que cada serviço devolve.
+- **Segundo fator com QR code:** o QR do endereço otpauth é gerado no próprio navegador (o segredo não sai do aparelho), com fundo branco e margem de leitura. Chave manual e link de configuração ficam recolhidos, fora da tela e de capturas.
+- **Telegram e ntfy melhores:** Telegram com tópico, envio silencioso e erro legível; ntfy com prioridade, link e erro detalhado — nos backends Python e Rust, em paridade.
+- **Conexões de IA na tela:** o menu IA lista as conexões configuradas, além do estado do gateway e do teste de conexão.
+
+Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+
+![Assistente de setup em português, v4.23.0](docs/img/setup-i18n-pt.png)
 
 ## Novidades na 4.22.0
 

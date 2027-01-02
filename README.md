@@ -11,7 +11,7 @@
 
 **Project site:** https://www.hadestech.com.br/verticelab · open source product of [HadesTech](https://www.hadestech.com.br)
 
-**Current version:** [v4.22.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.22.0)
+**Current version:** [v4.23.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.23.0)
 
 A homelab platform inspired by **Cosmos OS / HexCasa**, but **fully GitOps-driven**: every app you install becomes a `docker-compose.yml` committed to your Git repository, reviewed, versioned and rebuilt whenever you need.
 
@@ -38,6 +38,19 @@ Screenshots of the new overview (desktop and mobile) ship with the v4.11.0 relea
 - **AI provider connections:** test connections, list models and watch their status from the panel.
 - **Languages and mobile:** Portuguese (Brazil), English and Spanish in the panel, an installable PWA, and a Flutter mobile app for alerts, containers, logs and the store.
 - **Rust backend, growing in parity:** alert evaluation and host reading are being ported to Rust with fixture-based parity tests against the Python backend; the Python backend remains the default until the Rust loop is proven live.
+
+## What's new in 4.23.0
+
+Current version: [v4.23.0](https://github.com/verticelab/VerticeLab/releases/tag/v4.23.0). Full notes are in the [CHANGELOG](CHANGELOG.md) and in the [v4.23.0 release](https://github.com/verticelab/VerticeLab/releases/tag/v4.23.0).
+
+- **Panel translated inside (PT/EN/ES):** shell navigation (top, sidebar, modules and account), Ctrl+K search, notifications and the alert banner, Overview and Operation, app details, all of Settings, Apps, Store and Home, Files, history, setup, appearance, password recovery/PWA and backup. Dates and times follow the account language. Raw texts from the API, backend or catalog stay as they come — translation covers the interface, not what each service returns.
+- **Two-factor QR code:** the otpauth QR is generated in your own browser (the secret never leaves the device), on white with a quiet margin. The manual key and setup link stay collapsed, off screen and out of screenshots.
+- **Better Telegram and ntfy:** Telegram with topic, silent sending and readable errors; ntfy with priority, link and detailed errors — in both the Python and Rust backends, at parity.
+- **AI connections on screen:** the AI menu lists the configured connections, next to gateway state and the connection test.
+
+Update from Settings > Server and download the new version on the main host (Agamemnon).
+
+![Setup assistant in English, v4.23.0](docs/img/setup-i18n-en.png)
 
 ## What's new in 4.22.0
 
