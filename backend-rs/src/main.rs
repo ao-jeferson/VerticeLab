@@ -1429,9 +1429,16 @@ async fn app_compose_rota(State(st): State<AppState>, Extension(user): Extension
 }
 
 /// GET /api/apps/{nome}/options: formulário do app já publicado para a Loja. Ver apps_opcoes.rs.
+/// Boot id compartilhado com o Python (arquivo no volume de dados): quem sobe grava,
+/// os dois leem o mesmo valor. Igual ao BOOT_ID de app/main.py.
+fn boot_id_compartilhado() -> String {
+    let dados = PathBuf::from(env_or("VERTICELAB_DATA_DIR", "/var/lib/verticelab"));
+    boot_id::le_ou_cria(&boot_id::caminho(&dados))
+}
+
 /// GET /.well-known/verticelab: prova de que um domínio chega a este servidor. Sem login e sem cache.
 async fn alcance_de_boot_rota() -> Response {
-    ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(app_endereco_rota::prova_de_alcance())).into_response()
+    ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(app_endereco_rota::prova_de_alcance(&boot_id_compartilhado()))).into_response()
 }
 
 /// GET /api/apps/{nome}/diagnosis: por que o app não responde, só lendo Docker, porta, Traefik e atualização.
@@ -1509,6 +1516,7 @@ async fn app_address_rota(Extension(user): Extension<SessionUser>, State(st): St
         Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error"),
     };
     let base = format!("https://{host}");
+    let boot = boot_id_compartilhado();
     let resultado = app_endereco_rota::checa(
         &nome,
         &host,
@@ -1517,7 +1525,7 @@ async fn app_address_rota(Extension(user): Extension<SessionUser>, State(st): St
         &app_endereco_rota::traefik_url(),
         &cliente_host,
         &base,
-        app_endereco_rota::boot_id(),
+        &boot,
     )
     .await;
     Json(resultado).into_response()
@@ -1603,19 +1611,16 @@ async fn get_catalog_app(State(st): State<AppState>, Path(id): Path<String>) -> 
 }
 
 /// GET /api/catalog/suggestions: sugestões aleatórias de apps (pick_suggestions do Python).
-#[derive(Deserialize)]
-struct SuggestionsQuery {
-    #[serde(default = "default_suggestions")]
-    count: usize,
-}
-
-fn default_suggestions() -> usize { 6 }
-
-async fn catalog_suggestions_rota(State(st): State<AppState>, Query(q): Query<SuggestionsQuery>) -> Response {
-    let count = q.count.max(1).min(24);
+/// count fora de 1..24 é 422 como o Query(ge=1, le=24) do Python, sem clamp. [LeiturasFinal]
+async fn catalog_suggestions_rota(State(st): State<AppState>, uri: axum::http::Uri) -> Response {
+    let q = leituras::query(&uri);
+    let count = match leituras::query_int(&q, "count", 6, Some(1), Some(24)) {
+        Ok(v) => v as usize,
+        Err(r) => return r,
+    };
     let installed = installed_names().await;
     let suggestions = catalog::atual(&st.catalog).suggestions(&installed, count);
-    Json(json!({"apps": suggestions})).into_response()
+    ([(axum::http::header::CACHE_CONTROL, "no-store")], Json(json!({"apps": suggestions}))).into_response()
 }
 
 // ---------- publicação GitOps ----------

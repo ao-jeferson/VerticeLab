@@ -211,8 +211,11 @@ mod testes {
         assert!(!paridade_pedida(false, Some("rust"), "GET", "/api/servidores"));
         assert!(!paridade_pedida(true, None, "GET", "/api/servidores"));
         assert!(!paridade_pedida(true, Some("python"), "GET", "/api/servidores"));
-        // /api/app-backups/apps/{} é pendente, cai em rotas genéricas mas não em curingas liberados.
-        assert!(pendente("GET", "/api/app-backups/apps/example"));
+        // /api/app-backups/apps/{} foi liberada com paridade provada. [LeiturasFinal]
+        assert!(liberada("GET", "/api/app-backups/apps/example"));
+        assert!(!pendente("GET", "/api/app-backups/apps/example"));
+        // Pendente com curinga: cai em rotas genéricas mas não em curingas liberados.
+        assert!(pendente("POST", "/api/credentials/example/reveal"));
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
         assert!(paridade_pedida(true, Some("rust"), "POST", "/api/publish"));
         assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));
@@ -260,10 +263,14 @@ mod testes {
     }
 
     #[test]
-    fn publicar_e_acao_de_container_nunca_liberadas_sem_prova() {
+    fn publicar_nunca_liberada_sem_prova_e_acao_de_container_liberada_com_prova() {
         // Alteram o servidor: só entram na lista com teste de paridade e decisão explícita.
+        // POST /api/publish segue pendente, sem prova completa.
         assert!(!liberada("POST", "/api/publish"));
-        assert!(!liberada("POST", "/api/containers/web/action"));
+        // POST /api/containers/{}/action: paridade provada no job Compose do CI
+        // (harness confere_containers_action), promovida para liberadas.
+        assert!(liberada("POST", "/api/containers/web/action"));
+        assert!(!pendente("POST", "/api/containers/web/action"));
     }
 }
 
