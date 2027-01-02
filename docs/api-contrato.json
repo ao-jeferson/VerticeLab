@@ -12190,7 +12190,7 @@
         "x-verticelab-backend": "pendentes"
       },
       "post": {
-        "description": "**English:** Creates or runs servidores. Backend today: Rust (parity proven).\n\n**Português:** Cria ou executa servidores. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Creates or runs servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa servidores. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "add_server_route_api_servidores_post",
         "requestBody": {
           "content": {
@@ -12237,7 +12237,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/servidores/containers": {
@@ -12306,7 +12306,7 @@
     },
     "/api/servidores/{server_ref}": {
       "delete": {
-        "description": "**English:** Removes servidores. Backend today: Rust (parity proven).\n\n**Português:** Remove servidores. Backend hoje: Rust (paridade provada).",
+        "description": "**English:** Removes servidores. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove servidores. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "remove_server_route_api_servidores__server_ref__delete",
         "parameters": [
           {
@@ -12354,7 +12354,7 @@
         "tags": [
           "servidores"
         ],
-        "x-verticelab-backend": "liberadas"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/settings/network": {
