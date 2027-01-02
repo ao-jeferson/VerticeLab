@@ -38,7 +38,7 @@
       {testing ? $t('ai.testing') : $t('ai.test')}
     </button>
     {#if !status.enabled}<p class="muted">{$t('ai.enableFirst')}</p>{/if}
-    {#if result?.ok}<p class="ok" role="status">{result.modelos} modelo(s).</p>{/if}
+    {#if result?.ok}<p class="ok" role="status">{$t('cfg.ai.models').replace('{count}', result.modelos)}</p>{/if}
     {#if result && !result.ok}<p class="error" role="alert">{result.motivo}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
   {/if}
@@ -46,7 +46,7 @@
     <h5>{$t('ai.connections')}</h5>
     <ul class="aliases">
       {#each connections as c}
-        <li><strong>{c.name}</strong> · {c.kind} · {c.state}{c.models?.length ? ` · ${c.models.length} modelo(s)` : ''}{c.detail ? ` — ${c.detail}` : ''}</li>
+        <li><strong>{c.name}</strong> · {c.kind} · {c.state}{c.models?.length ? ` · ${$t('cfg.ai.modelsShort').replace('{count}', c.models.length)}` : ''}{c.detail ? ` — ${c.detail}` : ''}</li>
       {/each}
     </ul>
   {/if}

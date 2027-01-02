@@ -127,7 +127,7 @@
     <button class="vl-btn vl-btn-primary" type="button" disabled={busy || waiting} on:click={run}><DatabaseBackup size={14} /> {$t('ap.backup.runNow')}</button>
     <label class="freq">{$t('ap.backup.schedule')}
       <select class="vl-input" value={data.frequency} disabled={busy} on:change={(e) => schedule(e.currentTarget.value)}>
-        {#each FREQUENCIES as f (f.id)}<option value={f.id}>{$t(f.labelKey)}</option>{/each}
+        {#each FREQUENCIES as f (f.id)}<option value={f.id}>{$t(f.apLabelKey ?? f.labelKey)}</option>{/each}
       </select>
     </label>
   </div>

@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { t, locale } from '../../../lib/i18n.js';
   import { FolderSearch, RefreshCw } from 'lucide-svelte';
   import { api } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
@@ -33,42 +34,43 @@
     let valor = bytes / 1024;
     let i = 0;
     while (valor >= 1024 && i < unidades.length - 1) { valor /= 1024; i += 1; }
-    return `${valor.toFixed(valor < 10 ? 1 : 0)} ${unidades[i]}`;
+    const casas = valor < 10 ? 1 : 0;
+    return `${valor.toLocaleString($locale, { minimumFractionDigits: casas, maximumFractionDigits: casas })} ${unidades[i]}`;
   }
 
   onMount(load);
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><FolderSearch size={16} /> Restos de apps removidos</h3></div>
-  <p class="muted">Só lista: nada aqui é apagado. Confira antes de remover qualquer pasta.</p>
+  <div class="panel-head"><h3><FolderSearch size={16} /> {$t('cfg.orphans.title')}</h3></div>
+  <p class="muted">{$t('cfg.orphans.help')}</p>
   {#if loading && !data}
-    <Loading text="Lendo as pastas…" />
+    <Loading text={$t('cfg.orphans.reading')} />
   {:else if failure && !data}
     <p class="msg-error" role="alert">{failure}</p>
-    <div class="row"><button class="vl-btn" on:click={load}>Tentar de novo</button></div>
+    <div class="row"><button class="vl-btn" on:click={load}>{$t('common.retry')}</button></div>
   {:else if data}
     {#if data.itens.length}
-      <p>{data.itens.length} pasta{data.itens.length === 1 ? '' : 's'} sem app instalado · {tamanho(data.total)}</p>
-      <div class="ordem" role="group" aria-label="Ordenar pastas">
-        <button type="button" class:active={sort.key === 'tamanho'} aria-pressed={sort.key === 'tamanho'} on:click={() => setKey('tamanho')}>Tamanho {sort.key === 'tamanho' ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</button>
-        <button type="button" class:active={sort.key === 'pasta'} aria-pressed={sort.key === 'pasta'} on:click={() => setKey('pasta')}>Nome {sort.key === 'pasta' ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</button>
+      <p>{$t(data.itens.length === 1 ? 'cfg.orphans.countOne' : 'cfg.orphans.countMany').replace('{count}', data.itens.length).replace('{size}', tamanho(data.total))}</p>
+      <div class="ordem" role="group" aria-label={$t('cfg.orphans.sortAria')}>
+        <button type="button" class:active={sort.key === 'tamanho'} aria-pressed={sort.key === 'tamanho'} on:click={() => setKey('tamanho')}>{$t('cfg.orphans.sortSize')} {sort.key === 'tamanho' ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</button>
+        <button type="button" class:active={sort.key === 'pasta'} aria-pressed={sort.key === 'pasta'} on:click={() => setKey('pasta')}>{$t('cfg.orphans.sortName')} {sort.key === 'pasta' ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</button>
       </div>
-      <Collapsible id="restos-apps" title="Pastas sem app" badge={countBadge(itens.length)}>
+      <Collapsible id="restos-apps" title={$t('cfg.orphans.foldersNoApp')} badge={countBadge(itens.length)}>
       <ul class="lista">
         {#each itens as item (item.pasta)}
           <li>
             <code>{item.pasta}</code>
-            <span class="muted"> · {item.tipo === 'compose' ? 'compose e .env' : 'dados'} · {tamanho(item.tamanho)}</span>
+            <span class="muted"> · {$t(item.tipo === 'compose' ? 'cfg.orphans.composeEnv' : 'cfg.orphans.data')} · {tamanho(item.tamanho)}</span>
           </li>
         {/each}
       </ul>
       </Collapsible>
     {:else}
-      <p class="muted">Nenhum resto encontrado.</p>
+      <p class="muted">{$t('cfg.orphans.none')}</p>
     {/if}
     <div class="row">
-      <button class="vl-btn vl-btn-sm" disabled={loading} on:click={load}><RefreshCw size={14} /> Atualizar</button>
+      <button class="vl-btn vl-btn-sm" disabled={loading} on:click={load}><RefreshCw size={14} /> {$t('common.refresh')}</button>
     </div>
   {/if}
 </div>
