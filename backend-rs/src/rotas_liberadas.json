@@ -231,6 +231,10 @@
     ],
     [
       "GET",
+      "/api/host/conferencias"
+    ],
+    [
+      "GET",
       "/api/hosts"
     ],
     [
@@ -782,10 +786,6 @@
     [
       "GET",
       "/api/servidores/resumo"
-    ],
-    [
-      "GET",
-      "/api/host/conferencias"
     ]
   ],
   "soNoRust": [
