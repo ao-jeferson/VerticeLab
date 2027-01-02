@@ -29,6 +29,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if len(partes) == 2 and partes[0] == "user" and partes[1] == "CreateApiKey":
             self._responde(200, {"key": CHAVE_ESPERADA, "secret": SEGREDO_ESPERADO})
             return
+        if len(partes) == 2 and partes[0] == "execute":
+            if self.headers.get("X-API-KEY") != CHAVE_ESPERADA or self.headers.get("X-API-SECRET") != SEGREDO_ESPERADO:
+                self._responde(401, {"erro": "credencial inválida"})
+                return
+            tipo = partes[1]
+            if tipo not in self.respostas:
+                self._responde(404, {"erro": f"tipo {tipo} sem resposta fixa"})
+                return
+            self._responde(200, self.respostas[tipo])
+            return
         if len(partes) != 2 or partes[0] != "read":
             self._responde(404, {"erro": "rota desconhecida"})
             return

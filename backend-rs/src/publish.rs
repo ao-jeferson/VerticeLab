@@ -218,7 +218,7 @@ pub fn git_publish(cfg: &GitConfig, req: &PublishRequest, compose: &str) -> Resu
     run_git(&["config", "user.name", &cfg.user_name], Some(repo))?;
     run_git(&["config", "user.email", &cfg.user_email], Some(repo))?;
 
-    let stack = repo.join("stacks").join(&req.app_id);
+    let stack = repo.join("App").join(&req.app_id);
     std::fs::create_dir_all(&stack).map_err(|e| e.to_string())?;
     std::fs::write(stack.join("docker-compose.yml"), compose).map_err(|e| e.to_string())?;
     let env_content = req.env_vars.clone().or_else(|| req.env_example.clone()).filter(|e| !e.is_empty());
@@ -226,7 +226,7 @@ pub fn git_publish(cfg: &GitConfig, req: &PublishRequest, compose: &str) -> Resu
         std::fs::write(stack.join(".env.example"), env).map_err(|e| e.to_string())?;
     }
 
-    let stack_path = format!("stacks/{}/", req.app_id);
+    let stack_path = format!("App/{}/", req.app_id);
     run_git(&["add", &stack_path], Some(repo))?;
     if run_git(&["status", "--porcelain"], Some(repo))?.is_empty() {
         return Ok(GitOutcome::Unchanged);

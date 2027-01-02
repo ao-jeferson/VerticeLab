@@ -2249,36 +2249,16 @@ def main():
 
 
 def confere_publish(python, rust):
-    """POST /api/publish: validação e erro de GIT_REPO_URL não configurada.
+    """POST /api/publish: HTTP paridade com Git e Komodo fake no CI.
 
-    No CI, GIT_REPO_URL está vazio (não configurada), então ambos retornam 400.
-    Testes: sucesso (esperado 400), erro de validação, sem sessão.
+    Testa: validação de schema, app_id vazio, campo faltante, sem sessão,
+    e o fluxo completo de publicação (Git push + Komodo DeployStack).
     Retorna (igual, detalhe).
     """
     cab = {"X-VerticeLab-Paridade": "rust"}
     diffs = []
 
-    # 1. Corpo válido, mas GIT_REPO_URL não configurada: 400 igual nos dois lados
-    corpo_valido = {
-        "app_id": "paridade-publish-test",
-        "image": "nginx:latest",
-        "port": 80,
-    }
-    st_py, txt_py = python.pede("/api/publish", "POST", corpo_valido)
-    st_rs, txt_rs = rust.pede("/api/publish", "POST", corpo_valido, cabecalhos=cab)
-    igual_git_vazio = st_py == st_rs == 400
-    if igual_git_vazio and st_py == 400:
-        # Resposta de erro; compara a estrutura básica (tem "detail" ou "error")
-        try:
-            json_py, json_rs = json.loads(txt_py), json.loads(txt_rs)
-            # Apenas verifica que ambos têm uma chave de erro, não o texto exato (pode variar).
-            igual_git_vazio = ("detail" in json_py or "error" in json_py) and ("detail" in json_rs or "error" in json_rs)
-        except ValueError:
-            igual_git_vazio = False
-    print(f"{'ok  ' if igual_git_vazio else 'FALHA'} POST /api/publish (GIT_REPO_URL vazio): {st_py}/{st_rs}")
-    diffs.append("GIT_REPO_URL vazio diferente") if not igual_git_vazio else None
-
-    # 2. Validação de app_id (app_id vazio ou inválido): ambos recusam com 400 ou 422
+    # 1. Validação de app_id (app_id vazio ou inválido): ambos recusam com 400 ou 422
     corpo_app_vazio = {
         "app_id": "",
         "image": "nginx:latest",
@@ -2290,7 +2270,7 @@ def confere_publish(python, rust):
     print(f"{'ok  ' if igual_validacao else 'FALHA'} POST /api/publish (app_id vazio): {st_py}/{st_rs}")
     diffs.append("validação app_id diferente") if not igual_validacao else None
 
-    # 3. Campo obrigatório faltante (port): 422 (unprocessable entity) igual nos dois
+    # 2. Campo obrigatório faltante (port): 422 (unprocessable entity) igual nos dois
     corpo_incompleto = {
         "app_id": "test",
         "image": "nginx:latest",
@@ -2301,13 +2281,48 @@ def confere_publish(python, rust):
     print(f"{'ok  ' if igual_incompleto else 'FALHA'} POST /api/publish (campo obrigatório faltante): {st_py}/{st_rs}")
     diffs.append("validação de schema diferente") if not igual_incompleto else None
 
-    # 4. Sem sessão: 401 igual nos dois lados
+    # 3. Sem sessão: 401 igual nos dois lados
+    corpo_valido = {
+        "app_id": "paridade-pub-test",
+        "image": "nginx:latest",
+        "port": 8080,
+    }
     anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
     s_py, _ = anon_py.pede("/api/publish", "POST", corpo_valido)
     s_rs, _ = anon_rs.pede("/api/publish", "POST", corpo_valido, cabecalhos=cab)
     igual_anon = s_py == s_rs == 401
     print(f"{'ok  ' if igual_anon else 'FALHA'} POST /api/publish (sem sessão): {s_py}/{s_rs}")
     diffs.append("autenticação diferente") if not igual_anon else None
+
+    # 4. Publish com Git configurado: ambos devem retornar 200 com mesmo formato
+    git_url = os.getenv("GIT_REPO_URL", "").strip()
+    if git_url:
+        corpo_publish = {
+            "app_id": f"vl-pub-{secrets.token_hex(4)}",
+            "image": "nginx:latest",
+            "port": 3000,
+            "auth_mode": "public",
+        }
+        st_py, txt_py = python.pede("/api/publish", "POST", corpo_publish)
+        st_rs, txt_rs = rust.pede("/api/publish", "POST", corpo_publish, cabecalhos=cab)
+        igual_status = st_py == st_rs
+        igual_estrutura = False
+        if igual_status and st_py == 200:
+            try:
+                resp_py, resp_rs = json.loads(txt_py), json.loads(txt_rs)
+                # Verifica campos obrigatórios na resposta (ignorando valores voláteis)
+                campos_obrig = {"status", "message"}
+                igual_estrutura = (
+                    campos_obrig <= set(resp_py.keys()) and
+                    campos_obrig <= set(resp_rs.keys()) and
+                    resp_py.get("status") == resp_rs.get("status") == "published"
+                )
+            except (ValueError, TypeError):
+                igual_estrutura = False
+        print(f"{'ok  ' if igual_status and igual_estrutura else 'FALHA'} POST /api/publish (sucesso com Git): {st_py}/{st_rs}")
+        diffs.append("publish com Git diferente") if not (igual_status and igual_estrutura) else None
+    else:
+        print("obs  POST /api/publish (sucesso com Git): GIT_REPO_URL não configurada, pulando teste")
 
     return not diffs, "; ".join(filter(None, diffs))
 

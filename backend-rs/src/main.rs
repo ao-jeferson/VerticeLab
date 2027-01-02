@@ -1476,7 +1476,8 @@ async fn deploy_history_rota() -> Response {
 async fn app_versions_rota(State(st): State<AppState>, Path(nome): Path<String>) -> Response {
     let repo = clone_apps::caminho();
     let docker = docker::connect().ok();
-    match apps_versoes::versoes(&repo, &nome, &catalog::atual(&st.catalog), docker.as_ref()).await {
+    let git_user_name = std::env::var("GIT_USER_NAME").unwrap_or_else(|_| "VerticeLab".to_string());
+    match apps_versoes::versoes(&repo, &nome, &catalog::atual(&st.catalog), docker.as_ref(), &git_user_name).await {
         Ok(v) => Json(v).into_response(),
         Err((codigo, mensagem)) => err(StatusCode::from_u16(codigo).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), mensagem),
     }
@@ -1683,15 +1684,19 @@ async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome
     if !valido {
         return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
     }
-    let Ok(bruto) = host_servicos::get_bruto(&format!("/containers/{nome}/json")).await else {
-        return erro_interno_fastapi();
+    let (codigo, bruto) = match host_servicos::get_bruto_com_status(&format!("/containers/{nome}/json")).await {
+        Ok(result) => result,
+        Err(_) => return erro_interno_fastapi(),
     };
+    if codigo == 404 {
+        return Json(json!({"status": "missing", "problemas": []})).into_response();
+    }
+    if codigo != 200 {
+        return erro_interno_fastapi();
+    }
     let Ok(info) = serde_json::from_slice::<Value>(&bruto) else {
         return erro_interno_fastapi();
     };
-    if info.get("message").is_some() && info.get("State").is_none() {
-        return Json(json!({"status": "missing", "problemas": []})).into_response();
-    }
     let status = info["State"]["Status"].as_str().unwrap_or("").to_string();
     let logs = match host_servicos::get_bruto(&format!("/containers/{nome}/logs?stdout=1&stderr=1&tail=300")).await {
         Ok(quadros) => tunel_estado::logs_sem_quadros(&quadros),
@@ -1746,7 +1751,33 @@ async fn catalog_suggestions_rota(State(st): State<AppState>, uri: axum::http::U
 
 // ---------- publicação GitOps ----------
 
+fn validate_publish_request(req: &PublishRequest) -> Result<(), String> {
+    if !apps_compose::publish_id_valido(&req.app_id) {
+        return Err("Identificador de app inválido".into());
+    }
+    let sub = req.subdomain.clone().filter(|s| !s.trim().is_empty()).unwrap_or_else(|| req.app_id.clone()).trim().to_lowercase();
+    if !apps_compose::publish_id_valido(&sub) {
+        return Err("Subdomínio inválido: use letras minúsculas, números, ponto, traço ou sublinhado".into());
+    }
+    if req.auth_mode != "auth" && req.auth_mode != "public" {
+        return Err("Acesso inválido: use auth ou public".into());
+    }
+    if !(1..=65535).contains(&(req.port as u32)) {
+        return Err("Porta interna inválida".into());
+    }
+    if !req.custom_compose.as_deref().unwrap_or("").is_empty() {
+        return Ok(());
+    }
+    if req.image.trim().is_empty() {
+        return Err("Imagem Docker obrigatória".into());
+    }
+    Ok(())
+}
+
 async fn publish_app(State(st): State<AppState>, Json(req): Json<PublishRequest>) -> Response {
+    if let Err(e) = validate_publish_request(&req) {
+        return err(StatusCode::BAD_REQUEST, e);
+    }
     let compose = publish::build_compose(&req, &st.cfg.domain);
     let git = st.cfg.git.clone();
     let (req_c, compose_c) = (req.clone(), compose.clone());
