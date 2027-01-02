@@ -1595,27 +1595,27 @@ def confere_containers_action(python, rust):
     diffs = []
 
     # Ação inválida: 400 nos dois
-    st_py, txt_py = python.pede("/api/containers/verticelab-ui/action", "POST", {"action": "dançar"})
-    st_rs, txt_rs = rust.pede("/api/containers/verticelab-ui/action", "POST", {"action": "dançar"}, cab)
+    st_py, txt_py = python.pede("/api/containers/verticelab-ui/action?action=dançar", "POST")
+    st_rs, txt_rs = rust.pede("/api/containers/verticelab-ui/action?action=dançar", "POST", None, cab)
     if st_py != st_rs or st_py != 400:
         diffs.append(f"ação inválida: {st_py} no Python, {st_rs} no Rust (esperado 400)")
 
     # Container protegido não pode ser parado: 409 nos dois
-    st_py, txt_py = python.pede("/api/containers/verticelab-ui/action", "POST", {"action": "stop"})
-    st_rs, txt_rs = rust.pede("/api/containers/verticelab-ui/action", "POST", {"action": "stop"}, cab)
+    st_py, txt_py = python.pede("/api/containers/verticelab-ui/action?action=stop", "POST")
+    st_rs, txt_rs = rust.pede("/api/containers/verticelab-ui/action?action=stop", "POST", None, cab)
     if st_py != st_rs or st_py != 409:
         diffs.append(f"container protegido stop: {st_py} no Python, {st_rs} no Rust (esperado 409)")
 
     # Nome inválido: 400 nos dois
-    st_py, txt_py = python.pede("/api/containers/nome%20invalido/action", "POST", {"action": "start"})
-    st_rs, txt_rs = rust.pede("/api/containers/nome%20invalido/action", "POST", {"action": "start"}, cab)
+    st_py, txt_py = python.pede("/api/containers/nome%20invalido/action?action=start", "POST")
+    st_rs, txt_rs = rust.pede("/api/containers/nome%20invalido/action?action=start", "POST", None, cab)
     if st_py != st_rs or st_py != 400:
         diffs.append(f"nome inválido: {st_py} no Python, {st_rs} no Rust (esperado 400)")
 
     # 401 sem sessão
     anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
-    s_py, _ = anon_py.pede("/api/containers/verticelab-ui/action", "POST", {"action": "start"})
-    s_rs, _ = anon_rs.pede("/api/containers/verticelab-ui/action", "POST", {"action": "start"}, cab)
+    s_py, _ = anon_py.pede("/api/containers/verticelab-ui/action?action=start", "POST")
+    s_rs, _ = anon_rs.pede("/api/containers/verticelab-ui/action?action=start", "POST", None, cab)
     if not (s_py == s_rs == 401):
         diffs.append(f"sem sessão: {s_py}/{s_rs}")
 

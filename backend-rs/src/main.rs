@@ -1260,7 +1260,10 @@ struct ActionQuery {
     action: String,
 }
 
-async fn container_action(State(st): State<AppState>, Path(name): Path<String>, Query(q): Query<ActionQuery>) -> Response {
+async fn container_action(State(st): State<AppState>, Extension(user): Extension<SessionUser>, Path(name): Path<String>, Query(q): Query<ActionQuery>) -> Response {
+    if !user.is_admin {
+        return err(StatusCode::FORBIDDEN, "Só administradores podem fazer isto.");
+    }
     if !docker::is_valid_name(&name) {
         return err(StatusCode::BAD_REQUEST, "nome inválido");
     }
