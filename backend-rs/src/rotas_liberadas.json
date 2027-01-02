@@ -573,10 +573,6 @@
     ],
     [
       "GET",
-      "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
       "/api/auth/me"
     ],
     [
@@ -645,14 +641,6 @@
     ],
     [
       "POST",
-      "/api/app-backups/apps/{}/restore"
-    ],
-    [
-      "POST",
-      "/api/app-backups/apps/{}/run"
-    ],
-    [
-      "POST",
       "/api/containers/{}/action"
     ],
     [
@@ -710,10 +698,6 @@
     [
       "POST",
       "/api/servidores"
-    ],
-    [
-      "PUT",
-      "/api/app-backups/settings"
     ],
     [
       "PUT",
