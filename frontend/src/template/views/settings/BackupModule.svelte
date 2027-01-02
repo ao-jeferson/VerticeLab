@@ -63,17 +63,17 @@
 <div class="panel vl-glass">
   <h3><DatabaseBackup size={16} /> {$t('backup.title')}</h3>
   {#if !view || !form}
-    {#if $appBackups.error}<p class="error" role="alert">Não foi possível ler os backups: {$appBackups.error}</p>{:else}<Loading inline text={$t('backup.reading')} />{/if}
+    {#if $appBackups.error}<p class="error" role="alert">{$t('cfg.backup.readError').replace('{error}', $appBackups.error)}</p>{:else}<Loading inline text={$t('backup.reading')} />{/if}
   {:else}
     <p>{$t('backup.retention')}</p>
     <form on:submit|preventDefault={save}>
-      <label>Pasta de destino no servidor
+      <label>{$t('cfg.backup.destFolder')}
         <input class="vl-input" bind:value={form.location} autocomplete="off" autocapitalize="none" spellcheck="false" disabled={busy} />
       </label>
-      <label>Cópia externa (opcional)
+      <label>{$t('cfg.backup.externalOpt')}
         <input class="vl-input" bind:value={form.mirror} placeholder={$t('backup.exPath')} autocomplete="off" autocapitalize="none" spellcheck="false" disabled={busy} />
       </label>
-      <label class="hour">Horário
+      <label class="hour">{$t('cfg.backup.time')}
         <select class="vl-input" bind:value={form.hour} disabled={busy}>{#each HOURS as h (h)}<option value={h}>{String(h).padStart(2, '0')}:00</option>{/each}</select>
       </label>
       <button class="vl-btn" disabled={busy}>{$t('common.save')}</button>
@@ -81,14 +81,14 @@
     <p class="muted">{$t('backup.diskHelp')}</p>
     <p class="muted">{$t('backup.externalHelp')}</p>
     {#if view?.settings.mirror}
-      <section class="mirror-preview" aria-label="Prévia da cópia externa">
-        <h4>Cópia externa em {view.settings.mirror}</h4>
+      <section class="mirror-preview" aria-label={$t('cfg.backup.previewAria')}>
+        <h4>{$t('cfg.backup.externalAt').replace('{path}', view.settings.mirror)}</h4>
         {#if previewError}<p class="error" role="alert">{previewError}</p>
-        {:else if !preview}<p class="muted">Medindo o destino…</p>
+        {:else if !preview}<p class="muted">{$t('cfg.backup.measuring')}</p>
         {:else}
-          <p>{preview.error || (preview.free == null ? '' : `Repositório: ${formatSize(preview.used)}. Livre no destino: ${formatSize(preview.free)}.`)}</p>
+          <p>{preview.error || (preview.free == null ? '' : $t('cfg.backup.repoFree').replace('{used}', formatSize(preview.used)).replace('{free}', formatSize(preview.free)))}</p>
           {#if preview.apps.length}
-            <ul>{#each preview.apps as a (a.app)}<li>{a.app}: {a.size ? formatSize(a.size) : 'sem backup ainda'}</li>{/each}</ul>
+            <ul>{#each preview.apps as a (a.app)}<li>{a.app}: {a.size ? formatSize(a.size) : $t('cfg.backup.noBackupYet')}</li>{/each}</ul>
           {/if}
         {/if}
       </section>
@@ -97,21 +97,21 @@
     {#if error}<p class="error" role="alert">{error}</p>{/if}
 
     <h4>{$t('backup.schedule')}</h4>
-    <p>{scheduled ? `${scheduled} de ${view.apps.length} apps com agenda.` : $t('backup.noSchedule')} Cada app para por alguns instantes durante a cópia.</p>
+    <p>{scheduled ? $t('cfg.backup.scheduledCount').replace('{count}', scheduled).replace('{total}', view.apps.length) : $t('backup.noSchedule')} {$t('cfg.backup.pauseNote')}</p>
     <div class="row">
       {#each FREQUENCIES as f (f.id)}
-        <button class="vl-btn vl-btn-sm" type="button" disabled={busy || !view.apps.length} on:click={() => scheduleAll(f.id)}>{f.id === 'off' ? $t('backup.offAll') : `${f.label}, em todos`}</button>
+        <button class="vl-btn vl-btn-sm" type="button" disabled={busy || !view.apps.length} on:click={() => scheduleAll(f.id)}>{f.id === 'off' ? $t('backup.offAll') : $t('cfg.backup.allApps').replace('{label}', $t(f.labelKey))}</button>
       {/each}
     </div>
-    <Collapsible id="backup-apps" title="Apps na cópia" badge={countBadge(shownApps.length, view.apps.length)} forceOpen={searchForcesOpen(query)}>
-    <label class="search"><input class="vl-input" type="search" placeholder="Buscar app" bind:value={query} aria-label="Buscar app na cópia" /></label>
-    <p class="muted">{shownApps.length} de {view.apps.length} apps{query ? ' na busca' : ''}. A contagem é só de apps com dados para copiar, por isso difere da lista de containers.</p>
+    <Collapsible id="backup-apps" title={$t('cfg.backup.appsInCopy')} badge={countBadge(shownApps.length, view.apps.length)} forceOpen={searchForcesOpen(query)}>
+    <label class="search"><input class="vl-input" type="search" placeholder={$t('cfg.backup.searchApp')} bind:value={query} aria-label={$t('cfg.backup.searchAppAria')} /></label>
+    <p class="muted">{$t('cfg.backup.countNote').replace('{shown}', shownApps.length).replace('{total}', view.apps.length).replace('{search}', query ? $t('cfg.backup.inSearch') : '')}</p>
     <ul>
       {#each shownApps as a (a.app)}
         {@const s = backupState(a)}
         <li><button type="button" on:click={() => open(a.app)}>
           <span class="who"><strong>{a.app}</strong><small>{s.detail}</small></span>
-          <small>{FREQUENCIES.find((f) => f.id === a.frequency)?.label}</small>
+          <small>{$t(FREQUENCIES.find((f) => f.id === a.frequency)?.labelKey ?? 'cfg.backup.freq.off')}</small>
           <span class="vl-badge vl-badge-{s.tone}">{s.label}</span>
         </button></li>
       {:else}

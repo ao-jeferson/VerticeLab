@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { Network, Plus, RefreshCw, Trash2, ArrowUpCircle, Scale, FolderGit2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
-  import { t } from '../../../lib/i18n.js';
+  import { t, locale } from '../../../lib/i18n.js';
   import { agentHealthKey, agentUpdateAvailable, isTailnetAddress, licenseView, validHostName } from '../../../lib/hosts.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
@@ -29,7 +29,7 @@
 
   const fill = (text, values) =>
     Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, String(value)), text);
-  const when = (epoch) => (epoch ? new Date(epoch * 1000).toLocaleString() : '');
+  const when = (epoch) => (epoch ? new Date(epoch * 1000).toLocaleString($locale) : '');
 
   async function load() {
     loading = true;
@@ -176,8 +176,8 @@
                 {#if host.tailnet_address}· {host.tailnet_address}{/if}
                 · {host.apps} {$t('hosts.apps')}{host.app_names?.length ? `: ${host.app_names.join(', ')}` : ''}
                 · {host.containers ? `${host.containers.running}/${host.containers.total} ${$t('hosts.containers')}` : $t('hosts.noReading')}
-                {#if host.cpu_perc != null}· CPU {host.cpu_perc.toFixed(0)}%{/if}
-                {#if host.mem_used_gb != null && host.mem_total_gb != null}· RAM {host.mem_used_gb.toFixed(1)}/{host.mem_total_gb.toFixed(1)} GB{/if}
+                {#if host.cpu_perc != null}· CPU {host.cpu_perc.toLocaleString($locale, { maximumFractionDigits: 0 })}%{/if}
+                {#if host.mem_used_gb != null && host.mem_total_gb != null}· RAM {host.mem_used_gb.toLocaleString($locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/{host.mem_total_gb.toLocaleString($locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB{/if}
               </small>
               <small class="muted">
                 {$t('hosts.agent')}: {$t(agentHealthKey(host))}

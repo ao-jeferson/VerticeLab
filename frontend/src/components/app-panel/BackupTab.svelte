@@ -6,6 +6,7 @@
   import { appBackups, containers } from '../../lib/live.js';
   import { backupState, formatSize, FREQUENCIES, isOtherVersion, othersPaused, reasonLabel } from '../../lib/backup.js';
   import { formatWhen } from '../../lib/versions.js';
+  import { t } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   import Progress from '../Progress.svelte';
   import PasswordDialog from '../PasswordDialog.svelte';
@@ -124,7 +125,7 @@
     <button class="vl-btn vl-btn-primary" type="button" disabled={busy || waiting} on:click={run}><DatabaseBackup size={14} /> Fazer backup agora</button>
     <label class="freq">Agenda
       <select class="vl-input" value={data.frequency} disabled={busy} on:change={(e) => schedule(e.currentTarget.value)}>
-        {#each FREQUENCIES as f (f.id)}<option value={f.id}>{f.label}</option>{/each}
+        {#each FREQUENCIES as f (f.id)}<option value={f.id}>{$t(f.labelKey)}</option>{/each}
       </select>
     </label>
   </div>
