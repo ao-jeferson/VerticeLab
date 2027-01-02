@@ -708,6 +708,18 @@
     [
       "GET",
       "/api/servidores/resumo"
+    ],
+    [
+      "GET",
+      "/api/komodo/status"
+    ],
+    [
+      "POST",
+      "/api/servidores"
+    ],
+    [
+      "DELETE",
+      "/api/servidores/{}"
     ]
   ],
   "pendentes": [
@@ -772,24 +784,12 @@
       "/api/users"
     ],
     [
-      "DELETE",
-      "/api/servidores/{}"
-    ],
-    [
       "POST",
       "/api/publish"
     ],
     [
-      "POST",
-      "/api/servidores"
-    ],
-    [
       "GET",
       "/api/host/conferencias"
-    ],
-    [
-      "GET",
-      "/api/komodo/status"
     ]
   ],
   "soNoRust": [
