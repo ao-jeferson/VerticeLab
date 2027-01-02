@@ -124,6 +124,8 @@ EXIGIDAS = [
     "/api/host/logs?service=verticelab-ui.service&errors=true",
     # [R11] Conferências: ambiente e pastas graváveis; fixture em ci-infra com docker-compose.yml fake.
     "/api/host/conferencias",
+    # [Publish] POST /api/publish: validação e Git+Komodo fake no CI; testado em confere_publish.
+    # Não entra em EXIGIDAS como GET/PUT: é testado especificamente com fixture, status e sem sessão.
 ]
 
 # Candidata seguinte: relata a divergência sem reprovar, até ter paridade.
@@ -1680,6 +1682,69 @@ def confere_containers_action(python, rust):
     return not diffs, "; ".join(diffs)
 
 
+def confere_publish(python, rust):
+    """POST /api/publish: validação e Git+Komodo fake no CI.
+
+    Testa POST de app com dados mínimos contra o Git fake e Komodo fake.
+    Sem sessão: 401 nos dois lados.
+    Body inválido: 422 (app_id/image/port obrigatórios).
+    Sucesso: 200 com status 'published' ou 'unchanged'.
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # Corpo válido mínimo
+    corpo_ok = {
+        "app_id": "paridade-app",
+        "image": "nginx:latest",
+        "port": 3000,
+        "auth_mode": "public"
+    }
+
+    # Sucesso: 200 com status published/unchanged
+    st_py, txt_py = python.pede("/api/publish", "POST", corpo_ok)
+    st_rs, txt_rs = rust.pede("/api/publish", "POST", corpo_ok, cab)
+    if st_py != st_rs:
+        diffs.append(f"status {st_py} no Python, {st_rs} no Rust")
+    elif not (200 <= st_py < 300):
+        diffs.append(f"POST /api/publish: {st_py} (esperado 2xx)")
+    else:
+        try:
+            resp_py = json.loads(txt_py)
+            resp_rs = json.loads(txt_rs)
+            if resp_py.get("status") not in ("published", "unchanged") or resp_rs.get("status") not in ("published", "unchanged"):
+                diffs.append(f"status resposta: py={resp_py.get('status')}, rs={resp_rs.get('status')}")
+        except (ValueError, KeyError) as e:
+            diffs.append(f"resposta não é JSON válido: {e}")
+
+    # Sem app_id: 422 nos dois
+    st_py, txt_py = python.pede("/api/publish", "POST", {"image": "nginx", "port": 3000})
+    st_rs, txt_rs = rust.pede("/api/publish", "POST", {"image": "nginx", "port": 3000}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem app_id: {st_py} no Python, {st_rs} no Rust (esperado 422)")
+
+    # Sem image: 422 nos dois
+    st_py, txt_py = python.pede("/api/publish", "POST", {"app_id": "test", "port": 3000})
+    st_rs, txt_rs = rust.pede("/api/publish", "POST", {"app_id": "test", "port": 3000}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem image: {st_py} no Python, {st_rs} no Rust (esperado 422)")
+
+    # Sem port: 422 nos dois
+    st_py, txt_py = python.pede("/api/publish", "POST", {"app_id": "test", "image": "nginx"})
+    st_rs, txt_rs = rust.pede("/api/publish", "POST", {"app_id": "test", "image": "nginx"}, cab)
+    if st_py != st_rs or st_py != 422:
+        diffs.append(f"sem port: {st_py} no Python, {st_rs} no Rust (esperado 422)")
+
+    # 401 sem sessão
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/publish", "POST", corpo_ok)
+    s_rs, _ = anon_rs.pede("/api/publish", "POST", corpo_ok, cab)
+    if not (s_py == s_rs == 401):
+        diffs.append(f"sem sessão: {s_py}/{s_rs}")
+
+    return not diffs, "; ".join(diffs)
+
+
 def confere_silencio(python, rust):
     """[R5] PUT /api/alerts/mute pelos dois lados, pelo estado final e pela resposta.
 
@@ -2220,6 +2285,10 @@ def main():
     falhou = falhou or not igual
     igual, detalhe = confere_containers_action(python, rust)
     print(f"{'ok  ' if igual else 'FALHA'} POST /api/containers/{{}}/action (validações)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
+    igual, detalhe = confere_publish(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/publish (Git fake, Komodo fake, validação)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.

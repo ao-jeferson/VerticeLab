@@ -777,10 +777,6 @@
     ],
     [
       "POST",
-      "/api/publish"
-    ],
-    [
-      "POST",
       "/api/servidores"
     ],
     [
@@ -790,6 +786,10 @@
     [
       "GET",
       "/api/komodo/status"
+    ],
+    [
+      "POST",
+      "/api/publish"
     ]
   ],
   "soNoRust": [
