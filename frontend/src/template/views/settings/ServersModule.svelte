@@ -6,6 +6,7 @@
   import { api, apiPost } from '../../../lib/api.js';
   import { t, locale } from '../../../lib/i18n.js';
   import { agentHealthKey, agentUpdateAvailable, isTailnetAddress, licenseView, validHostName } from '../../../lib/hosts.js';
+  import { isRawNotFound } from '../../../lib/redesenho-nav.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';
 
@@ -145,7 +146,7 @@
   {#if loading && !data}
     <Loading text={$t('hosts.loading')} />
   {:else if failure && !data}
-    <p class="msg-error" role="alert">{failure}</p>
+    <p class="msg-error" role="alert">{isRawNotFound(failure) ? $t('rd.hosts.unavailable') : failure}</p>
   {:else if data}
     {#if error}<p class="msg-error" role="alert">{error}</p>{/if}
     {#if info}<p class="msg-ok" role="status">{info}</p>{/if}

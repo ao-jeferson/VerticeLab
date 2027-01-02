@@ -638,3 +638,15 @@ body {
     transform: none;
   }
 }
+
+/* Redesenho (02/01/2027): vidro/wallpaper so no Inicio e nos overlays.
+   Fora do Inicio o painel e solido e denso; radius segue o teto de 10px. */
+.vl-root[data-shell='redesenho']:not([data-place='inicio']) .vl-wallpaper,
+.vl-root[data-shell='redesenho']:not([data-place='inicio']) .vl-backdrop {
+  display: none;
+}
+.vl-root[data-shell='redesenho']:not([data-place='inicio']) .vl-glass {
+  background: var(--vl-surface-solid);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

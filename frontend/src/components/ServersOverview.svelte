@@ -6,9 +6,13 @@
   import { me } from '../lib/live.js';
   import { t, locale } from '../lib/i18n.js';
 
+  // Na aba Sistema -> Hosts a lista aparece sempre (mesmo com um servidor
+  // so, e mesmo sem resposta: vazio honesto em vez de sumir).
+  export let always = false;
   let servers = [];
   let filter = 'todos';
   let loaded = false;
+  let failed = false;
 
   onMount(load);
 
@@ -17,6 +21,7 @@
       servers = (await api('/api/servidores/resumo')).servers ?? [];
     } catch {
       servers = [];
+      failed = true;
     } finally {
       loaded = true;
     }
@@ -24,7 +29,7 @@
 
   $: admin = $me.data?.role === 'admin';
   $: visible = filter === 'todos' ? servers : servers.filter((s) => s.id === filter);
-  $: show = admin && loaded && servers.length > 1;
+  $: show = admin && loaded && (always || servers.length > 1);
   $: gb = (v) => (v == null ? '—' : `${v.toLocaleString($locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`);
   const pct = (v) => (v == null ? '—' : `${Math.round(v)}%`);
 </script>
@@ -43,6 +48,11 @@
         </select>
       </label>
     </div>
+    {#if failed}
+      <p class="muted" role="status">{$t('rd.hosts.unavailable')}</p>
+    {:else if !servers.length}
+      <p class="muted" role="status">{$t('rd.hosts.none')}</p>
+    {/if}
     <ul>
       {#each visible as s (s.id)}
         <li class="vl-glass" class:offline={!s.online}>

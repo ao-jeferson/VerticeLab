@@ -14,6 +14,13 @@ test('mede o ponto mais claro e o mais escuro da imagem', () => {
   assert.deepEqual(extremesOf(px), [[200, 200, 200], [10, 10, 10]]);
 });
 
+test('sem escolha de shell registrada, o redesenho é o padrão; escolha vale', () => {
+  assert.equal(sanitizeTheme({ layout: LAYOUT_VERSION, shell: 'atual' }).shell, 'redesenho');
+  assert.equal(sanitizeTheme({ layout: LAYOUT_VERSION, shell: 'atual', shellChosen: true }).shell, 'atual');
+  assert.equal(sanitizeTheme({ layout: LAYOUT_VERSION, shell: 'modulos', shellChosen: true }).shell, 'modulos');
+  assert.equal(sanitizeTheme(null).shell, 'redesenho');
+});
+
 test('aparência antiga migra uma vez para o padrão operacional escuro', () => {
   const old = sanitizeTheme({ mode: 'light', wallpaperId: 'green-coupe', blur: 14, transparency: 72 });
   assert.deepEqual(old, THEME_DEFAULTS);

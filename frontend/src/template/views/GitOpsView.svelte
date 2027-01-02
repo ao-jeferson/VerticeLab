@@ -7,7 +7,7 @@
   import SelfhIcon from '../components/SelfhIcon.svelte';
   import { PLATFORM_PROJECT, appChoices, splitPlatform } from '../../lib/stacks.js';
   import { formatWhen } from '../../lib/versions.js';
-  import { gitopsApp } from '../store.js';
+  import { activeRoute, gitopsApp, themeState } from '../store.js';
   import PlatformStack from '../../components/PlatformStack.svelte';
   import AppVersions from '../../components/AppVersions.svelte';
   import DataWarning from '../../components/DataWarning.svelte';
@@ -70,6 +70,12 @@
 </script>
 
 <section class="page">
+  {#if $themeState.shell === 'redesenho'}
+    <span class="view-toggle" role="group" aria-label={$t('nav.gitops')}>
+      <button type="button" class="vl-btn" aria-pressed="false" on:click={() => activeRoute.set('apps')}>{$t('nav.installed')}</button>
+      <button type="button" class="vl-btn" aria-pressed="true">{$t('nav.containers')}</button>
+    </span>
+  {/if}
   {#if removedMsg}<p class="removed {removedTone}" role="status">{removedMsg}</p>{/if}
   {#if !$apps.data}
     {#if $apps.error}<p class="muted">{$t('av.git.listError').replace('{error}', $apps.error)}</p>{:else}<Loading text={$t('apps.loading')} />{/if}
@@ -605,4 +611,6 @@
   .app-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .app-row-host { overflow-wrap: anywhere; }
   .app-row-state { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .view-toggle { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--vl-border); border-radius: 10px; align-self: flex-start; }
+  .view-toggle .vl-btn[aria-pressed='true'] { background: var(--vl-accent-soft); color: var(--vl-text); font-weight: 700; }
 </style>

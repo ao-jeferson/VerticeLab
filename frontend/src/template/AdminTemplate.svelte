@@ -1,7 +1,9 @@
 <script>
   import { onMount } from 'svelte';
   import './template.css';
-  import { themeState, resolvedTheme, hostDetail, appPanel, searchOpen, shortcutForm, widgetsDialog, WALLPAPERS } from './store.js';
+  import { themeState, resolvedTheme, hostDetail, appPanel, searchOpen, shortcutForm, widgetsDialog, WALLPAPERS, activeRoute, settingsSection } from './store.js';
+  import { hashForRoute, placeForRoute, routeForHash } from '../lib/redesenho-nav.js';
+  import { get } from 'svelte/store';
   import { resolveTheme } from '../lib/contrast.js';
   import { uploadUrl } from '../lib/wallpaper-upload.js';
   import { measureWallpaper } from '../lib/wallpaper.js';
@@ -69,13 +71,57 @@
     if (user?.language) setLocale(user.language);
   }
 
+  // ---- Hash real (redesenho): #/inicio #/apps #/sistema/hosts ... ----
+  let lastHash = '';
+  function applyHash() {
+    if (get(themeState).shell !== 'redesenho') return;
+    const target = routeForHash(location.hash);
+    if (!target) {
+      // Hash morto/desconhecido cai no Inicio, nunca numa tela que nao promete.
+      if (location.hash) history.replaceState(null, '', '#/inicio');
+      activeRoute.set('inicio-apps');
+      lastHash = '#/inicio';
+      return;
+    }
+    lastHash = location.hash || '#/inicio';
+    if (target.section) settingsSection.set(target.section);
+    activeRoute.set(target.route);
+  }
+  function syncHash() {
+    if (get(themeState).shell !== 'redesenho') return;
+    const hash = hashForRoute(get(activeRoute), get(settingsSection));
+    if (hash === location.hash || hash === lastHash) { lastHash = hash; return; }
+    lastHash = hash;
+    history.pushState(null, '', hash);
+  }
+
   onMount(() => {
     loadSession();
+    if (get(themeState).shell === 'redesenho') {
+      if (location.hash) applyHash();
+      else if (get(activeRoute) === 'inicio') {
+        // Sem hash, a porta de entrada do redesenho e o Inicio (nao a Visao Geral).
+        activeRoute.set('inicio-apps');
+        lastHash = '#/inicio';
+        history.replaceState(null, '', '#/inicio');
+      } else {
+        lastHash = hashForRoute(get(activeRoute), get(settingsSection));
+        history.replaceState(null, '', lastHash);
+      }
+    }
+    const stopRoute = activeRoute.subscribe(syncHash);
+    const stopSection = settingsSection.subscribe(syncHash);
+    window.addEventListener('hashchange', applyHash);
     const mq = window.matchMedia('(max-width: 768px)');
     isSmallScreen = mq.matches;
     const handler = (e) => (isSmallScreen = e.matches);
     mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
+    return () => {
+      mq.removeEventListener('change', handler);
+      stopRoute();
+      stopSection();
+      window.removeEventListener('hashchange', applyHash);
+    };
   });
 
   // Imagem enviada exige sessão: antes do login a tela fica sem papel de parede.
@@ -110,7 +156,8 @@
 <div
   class="vl-root"
   data-theme={$themeState.mode}
-  data-shell={$themeState.shell ?? 'atual'}
+  data-shell={$themeState.shell ?? 'redesenho'}
+  data-place={placeForRoute($activeRoute, $settingsSection)}
   style={styleVars}
 >
     {#if currentWp.url}
@@ -136,6 +183,18 @@
     </main>
   {:else if showMobile}
     <MobileShell />
+  {:else if $themeState.shell === 'redesenho'}
+    <!-- Uma navegacao so: lateral inteira a esquerda; o topo e so utilidade
+         (titulo, busca Ctrl+K, sino, tema) sobre o conteudo. -->
+    <div class="desktop-layout redesenho">
+      <Sidebar />
+      <div class="desktop-main">
+        <Topbar />
+        <main class="content">
+          <Screen />
+        </main>
+      </div>
+    </div>
   {:else}
     <div class="desktop-layout">
       <Topbar />
@@ -212,6 +271,11 @@
     background: transparent;
   }
 
+  .desktop-layout.redesenho { flex-direction: row; }
+  .desktop-main {
+    flex: 1; min-width: 0; min-height: 0;
+    display: flex; flex-direction: column;
+  }
   .desktop-body {
     flex: 1;
     min-height: 0;

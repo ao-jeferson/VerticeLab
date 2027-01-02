@@ -1,9 +1,9 @@
 <script>
   // Busca geral, aberta por Ctrl+K ou pelo topo: apps, ações, telas, ajustes e apps da Loja.
   import { onDestroy, onMount } from 'svelte';
-  import { AppWindow, LayoutGrid, Link2, HardDrive, Play, RotateCw, ScrollText, Search, SlidersHorizontal, Square, SquareTerminal, SunMoon, Thermometer } from 'lucide-svelte';
+  import { AppWindow, LayoutGrid, Link2, HardDrive, LogOut, Play, RotateCw, ScrollText, Search, SlidersHorizontal, Square, SquareTerminal, SunMoon, Thermometer } from 'lucide-svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
-  import { navFor } from '../template/nav.js';
+  import { navFor, searchScreensRdFor } from '../template/nav.js';
   import { SETTINGS_SECTIONS } from '../template/settings-sections.js';
   import { activeRoute, appPanel, hostDetail, openAppPanel, settingsSection, shortcutForm, storeApp, themeState, widgetsDialog } from '../template/store.js';
   import { api } from '../lib/api.js';
@@ -15,6 +15,7 @@
   import { search } from '../lib/search.js';
   import { openContainerApp } from '../lib/open-app.js';
   import { catalogQuery } from '../lib/store-install.js';
+  import { logout } from '../lib/logout.js';
   export let onClose = () => {};
 
   let el;
@@ -65,7 +66,16 @@
     return items;
   }
 
-  $: screens = navFor($me.data?.role).map((n) => ({ id: `nav:${n.id}`, group: $t('search.groupScreen'), label: $t(n.labelKey), icon: n.icon, start: true, run: go(n.id) }));
+  $: redesenho = $themeState.shell === 'redesenho';
+  // No redesenho o lancador so lista destino que existe, com a URL de cada um:
+  // nada de Deploys/Ajuda/Versoes/Git caindo em outra tela.
+  $: screens = redesenho
+    ? searchScreensRdFor($me.data?.role).map((n) => ({
+        id: `nav:${n.id}`, group: $t('search.groupScreen'), label: $t(n.labelKey),
+        hint: n.hash.replace('#', ''), words: n.words, icon: n.icon, start: true,
+        run: n.section ? goSettings(n.section) : go(n.route),
+      }))
+    : navFor($me.data?.role).map((n) => ({ id: `nav:${n.id}`, group: $t('search.groupScreen'), label: $t(n.labelKey), icon: n.icon, start: true, run: go(n.id) }));
   $: settings = SETTINGS_SECTIONS.filter((s) => isAdmin || !s.admin).flatMap((s) => {
     const name = $t(`settings.section.${s.id}`);
     return [
@@ -78,6 +88,7 @@
     { id: 'act:home-boards', group: $t('search.groupAction'), label: $t('search.homeBoards'), words: 'board quadro casa midia jogos jellyfin sonarr integracao widget', icon: LayoutGrid, start: true, run: () => activeRoute.set('inicio-apps') },
     { id: 'act:widgets', group: $t('search.groupAction'), label: $t('search.organizeWidgets'), words: 'tempo clima previsão notas anotação adicionar', icon: LayoutGrid, start: true, run: () => widgetsDialog.set({}) },
     { id: 'act:theme', group: $t('search.groupAction'), label: $t('search.toggleTheme'), icon: SunMoon, start: true, run: () => themeState.update((s) => ({ ...s, mode: s.mode === 'dark' ? 'light' : 'dark' })) },
+    ...(redesenho ? [{ id: 'act:sign-out', group: $t('search.groupAction'), label: $t('rd.account.signOut'), words: 'sair logout conta encerrar sessao', icon: LogOut, run: logout }] : []),
     { id: 'act:sensors', group: $t('search.groupAction'), label: $t('search.seeSensors'), icon: Thermometer, run: () => hostDetail.set('sensors') },
     { id: 'act:storage', group: $t('search.groupAction'), label: $t('search.seeDisks'), words: 'armazenamento', icon: HardDrive, run: () => hostDetail.set('storage') },
   ];

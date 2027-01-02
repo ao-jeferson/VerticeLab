@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeShell, moduleForRoute, MODULE_IDS, SHELL_DEFAULT } from './shell-layout.js';
 
-test('layout opcional: padrao continua o atual, valor estragado volta ao atual', () => {
-  assert.equal(SHELL_DEFAULT, 'atual');
-  assert.equal(sanitizeShell(undefined), 'atual');
-  assert.equal(sanitizeShell('qualquer'), 'atual');
+test('redesenho e o padrao; atual/modulos seguem de reserva', () => {
+  assert.equal(SHELL_DEFAULT, 'redesenho');
+  assert.equal(sanitizeShell(undefined), 'redesenho');
+  assert.equal(sanitizeShell('qualquer'), 'redesenho');
+  assert.equal(sanitizeShell('redesenho'), 'redesenho');
   assert.equal(sanitizeShell('atual'), 'atual');
   assert.equal(sanitizeShell('modulos'), 'modulos');
 });

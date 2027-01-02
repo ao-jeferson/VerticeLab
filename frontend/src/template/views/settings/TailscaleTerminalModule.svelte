@@ -7,6 +7,7 @@
   import { api, apiPost } from '../../../lib/api.js';
   import { t } from '../../../lib/i18n.js';
   import { canOpenTerminal, hostAddress, sortHosts, validSshPort, validSshUser } from '../../../lib/tailscale-terminal.js';
+  import { isRawNotFound } from '../../../lib/redesenho-nav.js';
   import Loading from '../../../components/Loading.svelte';
 
   let data = null;
@@ -159,7 +160,7 @@
   {#if loading && !data}
     <Loading text={$t('ts.loading')} />
   {:else if data}
-    {#if error}<p class="msg-error" role="alert">{error}</p>{/if}
+    {#if error}<p class="msg-error" role="alert">{isRawNotFound(error) ? $t('rd.hosts.unavailable') : error}</p>{/if}
     {#if info}<p class="muted" role="status">{info}</p>{/if}
     {#if !data.available}
       <p class="msg-warn" role="status">{data.message}</p>

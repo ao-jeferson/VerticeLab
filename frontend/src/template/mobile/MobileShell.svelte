@@ -3,8 +3,10 @@
   // compactas próprias do celular e as demais telas do painel dentro de Mais.
   import { onMount } from 'svelte';
   import BrandMark from '../../components/BrandMark.svelte';
-  import { Activity, Bell, ChevronLeft, Gauge, LayoutGrid, Monitor, MoreHorizontal, Search, ShoppingBag } from 'lucide-svelte';
-  import { activeRoute, searchOpen, themeState } from '../store.js';
+  import { Activity, Bell, ChevronLeft, FolderOpen, Gauge, Home, LayoutGrid, Monitor, Moon, MoreHorizontal, Search, Server, ShoppingBag, Sun } from 'lucide-svelte';
+  import { activeRoute, searchOpen, settingsSection, themeState } from '../store.js';
+  import { placeForRoute } from '../../lib/redesenho-nav.js';
+  import AccountMenu from '../components/AccountMenu.svelte';
   import { isAdmin, me, system } from '../../lib/live.js';
   import { notifications, unread } from '../../lib/notifications.js';
   import { t } from '../../lib/i18n.js';
@@ -24,6 +26,18 @@
     { id: 'mais', label: $t('nav.more'), icon: MoreHorizontal, screen: MobileMore },
   ];
 
+  $: redesenho = $themeState.shell === 'redesenho';
+  // Redesenho no celular: a mesma barra de 5 lugares, embaixo.
+  $: PLACE_TABS = [
+    { id: 'inicio', label: $t('nav.home'), icon: Home, route: 'inicio-apps' },
+    { id: 'apps', label: $t('nav.gitops'), icon: LayoutGrid, route: 'apps' },
+    { id: 'loja', label: $t('nav.store'), icon: ShoppingBag, route: 'loja', admin: true },
+    { id: 'arquivos', label: $t('nav.files'), icon: FolderOpen, route: 'arquivos', admin: true },
+    { id: 'sistema', label: $t('nav.group.system'), icon: Server, route: 'inicio' },
+  ];
+  $: placeTabs = PLACE_TABS.filter((tab) => !tab.admin || $isAdmin);
+  $: currentPlace = placeForRoute($activeRoute, $settingsSection);
+
   $: tabs = TABS.filter((tab) => !tab.admin || $isAdmin);
   $: tab = TABS.find((item) => item.id === $activeRoute);
   // Telas sem aba própria ficam dentro de Mais; detalhe do app é filho de Apps.
@@ -33,8 +47,11 @@
   $: hostTag = ($system.data?.hostname || 'HOMELAB').toUpperCase();
   $: initial = ($me.data?.username || '?').slice(0, 1).toUpperCase();
   let bellOpen = false;
+  let accountOpen = false;
 
   onMount(() => {
+    // No redesenho quem manda no historico e o hash real (AdminTemplate).
+    if ($themeState.shell === 'redesenho') return;
     history.replaceState({ ...history.state, vlRoute: $activeRoute }, '');
     const stop = activeRoute.subscribe((route) => {
       if (history.state?.vlRoute === route) return;
@@ -54,6 +71,26 @@
 
 <div class="mobile-shell">
   <header class="m-header">
+    {#if redesenho}
+      <span class="m-place-title">{placeTabs.find((p) => p.id === currentPlace)?.label ?? $t('rd.alerts.title')}</span>
+      <div class="m-head-btns">
+        {#if $themeState.mobilePreview}
+          <button type="button" class="m-icon-btn" on:click={exitPreview} title={$t('mobile.desktop')} aria-label={$t('mobile.desktop')}><Monitor size={18} /></button>
+        {/if}
+        <button type="button" class="m-icon-btn" aria-label={$t('mobile.search')} on:click={() => searchOpen.set(true)}><Search size={19} /></button>
+        <button type="button" class="m-icon-btn" aria-label={$t('mobile.notifications')} on:click={() => { bellOpen = !bellOpen; accountOpen = false; }}>
+          <Bell size={19} />
+          {#if $unread.length}<span class="m-count">{$unread.length > 9 ? '9+' : $unread.length}</span>{/if}
+        </button>
+        <button type="button" class="m-icon-btn" aria-label={$t('rd.theme.toggle')} on:click={() => themeState.update((s) => ({ ...s, mode: s.mode === 'dark' ? 'light' : 'dark' }))}>
+          {#if $themeState.mode === 'dark'}<Sun size={18} />{:else}<Moon size={18} />{/if}
+        </button>
+        <span class="m-account-wrap">
+          <button type="button" class="m-avatar-btn" aria-haspopup="menu" aria-expanded={accountOpen} aria-label={$t('top.accountMenu')} on:click={() => { accountOpen = !accountOpen; bellOpen = false; }}>{initial}</button>
+          <span class="m-account-anchor"><AccountMenu open={accountOpen} onClose={() => { accountOpen = false; }} /></span>
+        </span>
+      </div>
+    {:else}
     {#if tab}
       <button type="button" class="m-brand" aria-label={$t('mobile.goHome')} on:click={() => activeRoute.set('inicio-apps')}>
         <span class="m-logo"><BrandMark size={20} /></span>
@@ -76,15 +113,32 @@
       </button>
       <span class="m-avatar" aria-hidden="true">{initial}</span>
     </div>
+    {/if}
   </header>
 
   <main class="m-content">
-    <svelte:component this={tab?.screen ?? Screen} />
+    {#if redesenho && $activeRoute === 'apps'}
+      <MobileApps />
+    {:else if redesenho && $activeRoute === 'loja'}
+      <MobileStore />
+    {:else if redesenho}
+      <Screen />
+    {:else}
+      <svelte:component this={tab?.screen ?? Screen} />
+    {/if}
   </main>
 
   <NotificationsPanel open={bellOpen} onClose={() => { bellOpen = false; }} />
 
-  <nav class="m-bottom-nav" aria-label={$t('mobile.nav')}>
+  <nav class="m-bottom-nav" aria-label={redesenho ? $t('rd.nav.aria') : $t('mobile.nav')}>
+    {#if redesenho}
+      {#each placeTabs as item (item.id)}
+        <button type="button" class="m-tab" class:active={currentPlace === item.id} aria-current={currentPlace === item.id ? 'page' : undefined} on:click={() => activeRoute.set(item.route)}>
+          <span class="m-tab-icon"><svelte:component this={item.icon} size={20} /></span>
+          <span>{item.label}</span>
+        </button>
+      {/each}
+    {:else}
     {#each tabs as item (item.id)}
       <button type="button" class="m-tab" class:active={currentTab === item.id} aria-current={currentTab === item.id ? 'page' : undefined} on:click={() => activeRoute.set(item.id)}>
         <span class="m-tab-icon">
@@ -94,6 +148,7 @@
         <span>{item.label}</span>
       </button>
     {/each}
+    {/if}
   </nav>
 </div>
 
@@ -118,8 +173,14 @@
   .m-host-tag { font-size: 10px; letter-spacing: 1.2px; color: var(--mv-muted); border: 1px solid var(--mv-border-strong); padding: 3px 7px; border-radius: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
   .m-head-btns { display: flex; align-items: center; gap: 2px; flex: none; }
   .m-icon-btn { position: relative; width: 44px; height: 44px; border-radius: 10px; border: 0; background: none; color: #aeb8c8; display: grid; place-items: center; cursor: pointer; }
+  .m-place-title { font-weight: 700; font-size: 17px; letter-spacing: -.2px; padding-left: 2px; }
+  .m-account-wrap { position: relative; display: grid; place-items: center; }
+  .m-avatar-btn { width: 34px; height: 34px; margin: 0 4px; border: 0; border-radius: 50%; background: #27334d; color: #dbe4f5; display: grid; place-items: center; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .m-account-anchor { position: absolute; right: 0; top: calc(100% + 10px); }
+  .m-account-anchor :global(.account-menu) { right: 0; top: 0; }
   .m-avatar { width: 30px; height: 30px; margin: 0 6px; border-radius: 50%; background: #27334d; color: #dbe4f5; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
   .m-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--mv-accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+  .m-content > :global(*) { min-width: 0; max-width: 100%; }
   .m-content { min-width: 0; max-width: 100vw; overflow-x: hidden; padding: 4px 16px 10px; display: flex; flex-direction: column; gap: 0; min-width: 0; }
   /* Barra inferior compacta, rente à borda, com safe-area: nada cortado atrás dela. */
   .m-bottom-nav {
