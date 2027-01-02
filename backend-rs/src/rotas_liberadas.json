@@ -672,10 +672,6 @@
       "/api/cloudflare"
     ],
     [
-      "POST",
-      "/api/containers/{}/action"
-    ],
-    [
       "GET",
       "/api/files/download"
     ],
