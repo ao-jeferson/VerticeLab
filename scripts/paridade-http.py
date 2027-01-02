@@ -128,7 +128,9 @@ OBSERVADAS = [
     "/api/host/docker",
     # Certificados e portas em escuta: lê o acme.json e /proc do host; só relata até o CI provar.
     "/api/host/certificados-portas",
-    # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
+    # Servidores do Komodo: pendentes, só relata. No CI o Python responde 503
+    # (sem chave gravada no infra/.env) e o Rust 200 (credenciais do ambiente):
+    # sem paridade provada, nenhuma das 5 rotas é liberada.
     "/api/servidores",
     "/api/servidores/containers",
     "/api/servidores/resumo",

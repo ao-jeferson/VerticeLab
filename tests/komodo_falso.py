@@ -19,15 +19,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         partes = self.path.strip("/").split("/")
+        tamanho = int(self.headers.get("Content-Length") or 0)
+        corpo_str = ""
+        if tamanho:
+            corpo_str = self.rfile.read(tamanho).decode("utf-8")
+        if len(partes) == 2 and partes[0] == "auth" and partes[1] == "LoginLocalUser":
+            self._responde(200, {"jwt": "token-teste-ci"})
+            return
+        if len(partes) == 2 and partes[0] == "user" and partes[1] == "CreateApiKey":
+            self._responde(200, {"key": CHAVE_ESPERADA, "secret": SEGREDO_ESPERADO})
+            return
         if len(partes) != 2 or partes[0] != "read":
             self._responde(404, {"erro": "rota desconhecida"})
             return
         if self.headers.get("X-API-KEY") != CHAVE_ESPERADA or self.headers.get("X-API-SECRET") != SEGREDO_ESPERADO:
             self._responde(401, {"erro": "credencial inválida"})
             return
-        tamanho = int(self.headers.get("Content-Length") or 0)
-        if tamanho:
-            self.rfile.read(tamanho)
         tipo = partes[1]
         if tipo not in self.respostas:
             self._responde(404, {"erro": f"tipo {tipo} sem resposta fixa"})

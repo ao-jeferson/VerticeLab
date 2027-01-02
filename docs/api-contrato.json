@@ -5536,7 +5536,7 @@
     },
     "/api/auth/language": {
       "post": {
-        "description": "**English:** Creates or runs authentication. Backend today: Python.\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python.",
+        "description": "**English:** Creates or runs authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_language_api_auth_language_post",
         "requestBody": {
           "content": {
@@ -5583,12 +5583,12 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/login": {
       "post": {
-        "description": "**English:** Creates or runs authentication. Backend today: Python.\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python.",
+        "description": "**English:** Creates or runs authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_login_api_auth_login_post",
         "requestBody": {
           "content": {
@@ -5635,12 +5635,12 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/login/totp": {
       "post": {
-        "description": "**English:** Creates or runs authentication. Backend today: Python.\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python.\n\nSegunda etapa do login de uma conta com segundo fator. Aceita código do app ou de recuperação.",
+        "description": "**English:** Creates or runs authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python (porte Rust aguardando paridade).\n\nSegunda etapa do login de uma conta com segundo fator. Aceita código do app ou de recuperação.",
         "operationId": "auth_login_totp_api_auth_login_totp_post",
         "requestBody": {
           "content": {
@@ -5687,12 +5687,12 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/logout": {
       "post": {
-        "description": "**English:** Creates or runs authentication. Backend today: Python.\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python.",
+        "description": "**English:** Creates or runs authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_logout_api_auth_logout_post",
         "responses": {
           "200": {
@@ -5719,7 +5719,7 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/me": {
@@ -5756,7 +5756,7 @@
     },
     "/api/auth/password": {
       "post": {
-        "description": "**English:** Creates or runs authentication. Backend today: Python.\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python.",
+        "description": "**English:** Creates or runs authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_password_api_auth_password_post",
         "requestBody": {
           "content": {
@@ -5803,12 +5803,12 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/recover/confirm": {
       "post": {
-        "description": "**English:** Creates or runs authentication. Backend today: Python.\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python.",
+        "description": "**English:** Creates or runs authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_recover_confirm_api_auth_recover_confirm_post",
         "requestBody": {
           "content": {
@@ -5855,12 +5855,12 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/recover/request": {
       "post": {
-        "description": "**English:** Creates or runs authentication. Backend today: Python.\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python.",
+        "description": "**English:** Creates or runs authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_recover_request_api_auth_recover_request_post",
         "requestBody": {
           "content": {
@@ -5907,12 +5907,12 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/totp": {
       "get": {
-        "description": "**English:** Reads authentication. Backend today: Python.\n\n**Português:** Lê autenticação. Backend hoje: Python.",
+        "description": "**English:** Reads authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_totp_status_api_auth_totp_get",
         "responses": {
           "200": {
@@ -5939,12 +5939,12 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/totp/disable": {
       "post": {
-        "description": "**English:** Creates or runs authentication. Backend today: Python.\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python.",
+        "description": "**English:** Creates or runs authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_totp_disable_api_auth_totp_disable_post",
         "requestBody": {
           "content": {
@@ -5991,12 +5991,12 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/totp/enable": {
       "post": {
-        "description": "**English:** Creates or runs authentication. Backend today: Python.\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python.",
+        "description": "**English:** Creates or runs authentication. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa autenticação. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_totp_enable_api_auth_totp_enable_post",
         "requestBody": {
           "content": {
@@ -6043,12 +6043,12 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/auth/totp/setup": {
       "post": {
-        "description": "**English:** Creates or runs first-run setup. Backend today: Python.\n\n**Português:** Cria ou executa instalação inicial. Backend hoje: Python.",
+        "description": "**English:** Creates or runs first-run setup. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa instalação inicial. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "auth_totp_setup_api_auth_totp_setup_post",
         "responses": {
           "200": {
@@ -6075,7 +6075,7 @@
         "tags": [
           "auth"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/backups": {
@@ -13352,7 +13352,7 @@
     },
     "/api/users": {
       "get": {
-        "description": "**English:** Reads users. Backend today: Python.\n\n**Português:** Lê usuários. Backend hoje: Python.",
+        "description": "**English:** Reads users. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê usuários. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "users_list_api_users_get",
         "responses": {
           "200": {
@@ -13379,10 +13379,10 @@
         "tags": [
           "users"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       },
       "post": {
-        "description": "**English:** Creates or runs users. Backend today: Python.\n\n**Português:** Cria ou executa usuários. Backend hoje: Python.",
+        "description": "**English:** Creates or runs users. Backend today: Python (Rust port pending parity).\n\n**Português:** Cria ou executa usuários. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "users_create_api_users_post",
         "requestBody": {
           "content": {
@@ -13429,12 +13429,12 @@
         "tags": [
           "users"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/users/{username}": {
       "delete": {
-        "description": "**English:** Removes users. Backend today: Python.\n\n**Português:** Remove usuários. Backend hoje: Python.",
+        "description": "**English:** Removes users. Backend today: Python (Rust port pending parity).\n\n**Português:** Remove usuários. Backend hoje: Python (porte Rust aguardando paridade).",
         "operationId": "users_delete_api_users__username__delete",
         "parameters": [
           {
@@ -13482,7 +13482,7 @@
         "tags": [
           "users"
         ],
-        "x-verticelab-backend": "python"
+        "x-verticelab-backend": "pendentes"
       }
     },
     "/api/wallpapers": {

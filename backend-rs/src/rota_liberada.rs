@@ -216,8 +216,32 @@ mod testes {
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
         assert!(paridade_pedida(true, Some("rust"), "POST", "/api/publish"));
         assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));
+        // Auth/users: inventário honesto, sem promoção nesta frente. As 14 rotas
+        // abaixo estão pendentes (Python responde); só o harness, com chave e
+        // cabeçalho, pode pedir paridade ao Rust.
+        for (metodo, caminho) in [
+            ("DELETE", "/api/users/usuario-fixture"),
+            ("GET", "/api/auth/totp"),
+            ("GET", "/api/users"),
+            ("POST", "/api/auth/language"),
+            ("POST", "/api/auth/login"),
+            ("POST", "/api/auth/login/totp"),
+            ("POST", "/api/auth/logout"),
+            ("POST", "/api/auth/password"),
+            ("POST", "/api/auth/recover/confirm"),
+            ("POST", "/api/auth/recover/request"),
+            ("POST", "/api/auth/totp/disable"),
+            ("POST", "/api/auth/totp/enable"),
+            ("POST", "/api/auth/totp/setup"),
+            ("POST", "/api/users"),
+        ] {
+            assert!(pendente(metodo, caminho), "{metodo} {caminho} deveria estar pendente");
+            assert!(!liberada(metodo, caminho), "{metodo} {caminho} não pode estar liberada");
+            assert!(paridade_pedida(true, Some("rust"), metodo, caminho));
+            assert!(!paridade_pedida(false, Some("rust"), metodo, caminho));
+        }
         // Rota que o Rust nem declara não entra.
-        assert!(!paridade_pedida(true, Some("rust"), "GET", "/api/users"));
+        assert!(!paridade_pedida(true, Some("rust"), "GET", "/api/rota-inexistente"));
     }
 
     #[test]
