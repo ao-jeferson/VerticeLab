@@ -1064,8 +1064,12 @@ PROTECTED_CONTAINERS = {
 
 
 @app.post("/api/containers/{name}/action")
-def container_action(request: Request, name: str, action: str = Query(..., pattern="^(start|stop|restart)$")):
+def container_action(request: Request, name: str, action: str = Query(...)):
     actor = _require_admin(request)
+    if not CONTAINER_NAME_RE.match(name):
+        raise HTTPException(status_code=400, detail="Nome de container inválido.")
+    if action not in ("start", "stop", "restart"):
+        raise HTTPException(status_code=400, detail="ação inválida")
     if name.lower() in PROTECTED_CONTAINERS and action in ("stop", "restart"):
         raise HTTPException(
             status_code=409,

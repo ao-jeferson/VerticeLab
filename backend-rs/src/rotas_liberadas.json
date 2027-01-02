@@ -648,6 +648,10 @@
   ],
   "pendentes": [
     [
+      "POST",
+      "/api/containers/{}/action"
+    ],
+    [
       "GET",
       "/.well-known/verticelab"
     ],
@@ -666,6 +670,10 @@
     [
       "GET",
       "/api/cloudflare"
+    ],
+    [
+      "POST",
+      "/api/credentials/{}/reveal"
     ],
     [
       "GET",
