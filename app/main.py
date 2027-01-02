@@ -1594,7 +1594,10 @@ def _repo_commits(app_name: str, limit: int = 10) -> list[dict]:
     for line in out.splitlines():
         parts = line.split("|", 3)
         if len(parts) == 4:
-            commits.append({"hash": parts[0], "date": parts[1], "author": parts[2], "message": parts[3]})
+            date = parts[1]
+            if date.endswith("Z"):
+                date = date[:-1] + "+00:00"
+            commits.append({"hash": parts[0], "date": date, "author": parts[2], "message": parts[3]})
     return commits
 
 

@@ -420,9 +420,18 @@ def check_repo(url: str, branch: str, token: str) -> str:
         # Pelo ambiente, para o token não aparecer na linha de comando nem em erros do Git.
         basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
         env.update({
-            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_COUNT": "2",
             "GIT_CONFIG_KEY_0": "http.extraHeader",
             "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basic}",
+            "GIT_CONFIG_KEY_1": "credential.helper",
+            "GIT_CONFIG_VALUE_1": "",
+        })
+    else:
+        # Disable credential helper when no token is provided to prevent cached credentials from being used
+        env.update({
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "credential.helper",
+            "GIT_CONFIG_VALUE_0": "",
         })
     try:
         result = subprocess.run(
@@ -432,7 +441,7 @@ def check_repo(url: str, branch: str, token: str) -> str:
         return "Não foi possível consultar o repositório agora. Confira a URL e o token depois."
     if result.returncode != 0:
         refused = re.search(
-            r"Authentication failed|could not read Username|not found|error: 40[134]", result.stderr, re.IGNORECASE
+            r"Authentication failed|could not read Username|not found|error: 40[134]|unable to read askpass", result.stderr, re.IGNORECASE
         )
         if not refused:
             return "Não foi possível consultar o repositório agora. Confira a URL e o token depois."

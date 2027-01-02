@@ -94,7 +94,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/apps/{name}/diagnostico` | App Diagnosis | Rust (parity proven) |
 | GET | `/api/apps/{name}/diff` | App Diff | Rust (parity proven) |
 | POST | `/api/apps/{name}/drift/save` | App Drift Save | Python |
-| GET | `/api/apps/{name}/gitops` | App Gitops | Python (Rust port pending parity) |
+| GET | `/api/apps/{name}/gitops` | App Gitops | Rust (parity proven) |
 | POST | `/api/apps/{name}/history/{direction}` | App History Move | Python |
 | GET | `/api/apps/{name}/options` | App Install Options | Rust (parity proven) |
 | POST | `/api/apps/{name}/redeploy` | App Redeploy | Python |

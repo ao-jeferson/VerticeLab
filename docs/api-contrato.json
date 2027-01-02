@@ -5264,7 +5264,7 @@
     },
     "/api/apps/{name}/gitops": {
       "get": {
-        "description": "**English:** Reads GitOps state. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê estado GitOps. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads GitOps state. Backend today: Rust (parity proven).\n\n**Português:** Lê estado GitOps. Backend hoje: Rust (paridade provada).",
         "operationId": "app_gitops_api_apps__name__gitops_get",
         "parameters": [
           {
@@ -5312,7 +5312,7 @@
         "tags": [
           "apps"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/apps/{name}/history/{direction}": {

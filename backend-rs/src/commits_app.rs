@@ -4,13 +4,20 @@
 use serde_json::{json, Value};
 
 /// Linhas no formato %h|%cI|%an|%s viram commits; as que não têm 4 partes são ignoradas.
+/// Normaliza datas ISO 8601: Z → +00:00 para paridade com Python (git %cI retorna em UTC com Z).
 pub fn parse_commits(saida: &str) -> Vec<Value> {
     saida
         .lines()
         .filter_map(|linha| {
             let partes: Vec<&str> = linha.splitn(4, '|').collect();
             if partes.len() == 4 {
-                Some(json!({"hash": partes[0], "date": partes[1], "author": partes[2], "message": partes[3]}))
+                // Git retorna ISO 8601 com Z quando UTC. Python espera +00:00.
+                let mut data = partes[1].to_string();
+                if data.ends_with('Z') {
+                    data.pop();
+                    data.push_str("+00:00");
+                }
+                Some(json!({"hash": partes[0], "date": data, "author": partes[2], "message": partes[3]}))
             } else {
                 None
             }
@@ -34,5 +41,13 @@ mod paridade_python {
             }
         }
         assert!(falhas.is_empty(), "commits diferentes do Python:\n{}", falhas.join("\n"));
+    }
+
+    #[test]
+    fn normaliza_z_para_offset() {
+        let entrada = "abc123|2027-01-02T11:06:34Z|Teste|commit com Z";
+        let resultado = parse_commits(entrada);
+        assert_eq!(resultado.len(), 1);
+        assert_eq!(resultado[0]["date"], "2027-01-02T11:06:34+00:00");
     }
 }
