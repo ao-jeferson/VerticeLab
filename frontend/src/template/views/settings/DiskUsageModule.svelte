@@ -1,7 +1,7 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
+  import { locale, t } from '../../../lib/i18n.js';
   import { ChartPie } from 'lucide-svelte';
-  import { t, locale } from '../../../lib/i18n.js';
   import { api, apiPost } from '../../../lib/api.js';
   import { system } from '../../../lib/live.js';
   import Loading from '../../../components/Loading.svelte';

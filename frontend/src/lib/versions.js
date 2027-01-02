@@ -1,7 +1,7 @@
 // Regras da tela de versões de um app. O histórico vem de /api/apps/{name}/versions,
 // da versão mais nova para a mais antiga.
-import { DICT } from './i18n.js';
-const pt = (key) => DICT['pt-BR'][key] ?? key;
+import { currentLocale, DEFAULT_LOCALE, DICT } from './i18n.js';
+const pt = (key) => DICT[currentLocale()]?.[key] ?? DICT[DEFAULT_LOCALE][key] ?? key;
 
 // Versões vizinhas da atual: destino de "Voltar" (mais antiga) e de "Avançar" (mais nova).
 export function neighbors({ versions, can_back, can_forward }) {
@@ -34,7 +34,7 @@ export function historyError(e, tr = pt) {
   return tr('av.versions.readFail').replace('{error}', e.message);
 }
 
-export function formatWhen(iso, timeZone, seconds = false, locale = 'pt-BR') {
+export function formatWhen(iso, timeZone, seconds = false, locale = currentLocale()) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', ...(seconds && { second: '2-digit' }), timeZone });

@@ -1,11 +1,11 @@
 <script>
   // Uso atual do app: CPU, memória e rede, somando os containers. Atualiza enquanto a aba está aberta.
   import { onDestroy } from 'svelte';
+  import { locale, t } from '../../lib/i18n.js';
   import { api } from '../../lib/api.js';
   import { formatBytes } from '../../lib/format.js';
   import { formatUptime } from '../../lib/host.js';
-  import { locale, t } from '../../lib/i18n.js';
-  export let app;
+    export let app;
 
   let data = null;
   let error = '';

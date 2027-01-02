@@ -1,12 +1,12 @@
 // Regras das telas de backup dos apps. Os dados vêm de /api/app-backups.
 import { get } from 'svelte/store';
-import { DICT, locale } from './i18n.js';
+import { DEFAULT_LOCALE, DICT, locale } from './i18n.js';
 import { formatWhen } from './versions.js';
 
 // Texto no idioma da conta (chaves cfg.backup.*, lote Configurações); {nome} é substituído pelos valores.
 const trCfg = (key, values = {}) => Object.entries(values).reduce(
   (out, [name, value]) => out.replaceAll(`{${name}}`, String(value)),
-  DICT[get(locale)]?.[key] ?? DICT['pt-BR'][key] ?? key,
+  DICT[get(locale)]?.[key] ?? DICT[DEFAULT_LOCALE][key] ?? key,
 );
 
 // labelKey: Configurações (cfg.*); apLabelKey: detalhe do app (ap.*). Mesmo texto, chave de cada lote.

@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
+  import { locale, t } from '../../../lib/i18n.js';
   import { Gauge } from 'lucide-svelte';
-  import { t, locale } from '../../../lib/i18n.js';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
   import PasswordDialog from '../../../components/PasswordDialog.svelte';

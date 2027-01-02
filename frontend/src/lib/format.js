@@ -1,5 +1,6 @@
-// Tamanho em unidades de 1024, com vírgula decimal: 1572864 vira "1,5 MB".
-export function formatBytes(bytes, locale = 'pt-BR') {
+// Tamanho em unidades de 1024, no idioma da conta (ou no locale passado): 1572864 vira "1,5 MB" em pt-BR.
+import { currentLocale } from './i18n.js';
+export function formatBytes(bytes, locale = currentLocale()) {
   if (bytes == null) return '—';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;

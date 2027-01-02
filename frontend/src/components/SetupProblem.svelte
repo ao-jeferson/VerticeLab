@@ -1,21 +1,22 @@
 <script>
   // Instalação não concluída e estado ilegível: explica o problema em vez de cair no login.
   import VersionTag from './VersionTag.svelte';
+  import { t } from '../lib/i18n.js';
   export let status = null;
   export let onRetry = () => {};
 </script>
 
 <section class="problem vl-glass" role="alert">
-  <h1>Não foi possível abrir o assistente</h1>
+  <h1>{$t('su.problemTitle')}</h1>
   {#if !status}
-    <p>O painel não respondeu. Se ele acabou de iniciar, espere alguns segundos.</p>
+    <p>{$t('su.noAnswer')}</p>
   {:else if status.db_error === 'password'}
-    <p>O banco de configuração recusou a senha do <code>infra/.env</code>. Isso acontece quando o arquivo é recriado e o banco de uma instalação anterior continua no servidor.</p>
-    <p>Rode <code>sudo bash install.sh</code> de novo no servidor para corrigir a senha.</p>
+    <p>{$t('su.dbPassword').split('{file}')[0]}<code>infra/.env</code>{$t('su.dbPassword').split('{file}')[1]}</p>
+    <p>{$t('su.dbPasswordFix').split('{cmd}')[0]}<code>sudo bash install.sh</code>{$t('su.dbPasswordFix').split('{cmd}')[1]}</p>
   {:else}
-    <p>O banco de configuração não respondeu. Confira no servidor com <code>docker ps</code> e <code>docker logs verticelab-postgres</code>.</p>
+    <p>{$t('su.dbDown').split('{ps}')[0]}<code>docker ps</code>{$t('su.dbDown').split('{ps}')[1].split('{logs}')[0]}<code>docker logs verticelab-postgres</code>{$t('su.dbDown').split('{logs}')[1]}</p>
   {/if}
-  <button class="vl-btn vl-btn-primary" type="button" on:click={onRetry}>Tentar de novo</button>
+  <button class="vl-btn vl-btn-primary" type="button" on:click={onRetry}>{$t('common.retry')}</button>
   <VersionTag />
 </section>
 

@@ -2,6 +2,7 @@
   // Visão Geral operacional padrão. Todas as fontes são APIs reais do painel;
   // serviço ou leitura que não existe aparece vazio, nunca com dado de exemplo.
   import { onDestroy, onMount } from 'svelte';
+  import { locale, t } from '../../lib/i18n.js';
   import {
     AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock3, Database,
     Fan, Laptop, Plus, RefreshCw, RotateCcw, Server, ShieldCheck,
@@ -23,7 +24,6 @@
   import Loading from '../../components/Loading.svelte';
   import Collapsible from '../../components/Collapsible.svelte';
   import { countBadge } from '../../lib/collapse.js';
-  import { t, locale } from '../../lib/i18n.js';
 
   let period = '24h';
   let metricsData = null;

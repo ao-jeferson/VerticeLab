@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../../lib/i18n.js';
+  import { t, locale } from '../../../lib/i18n.js';
   // Backup de todos os apps: destino, horário, chave de recuperação e situação de cada um.
   import { DatabaseBackup, KeyRound } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -108,7 +108,7 @@
     <p class="muted">{$t('cfg.backup.countNote').replace('{shown}', shownApps.length).replace('{total}', view.apps.length).replace('{search}', query ? $t('cfg.backup.inSearch') : '')}</p>
     <ul>
       {#each shownApps as a (a.app)}
-        {@const s = backupState(a)}
+        {@const s = ($locale, backupState(a))}
         <li><button type="button" on:click={() => open(a.app)}>
           <span class="who"><strong>{a.app}</strong><small>{s.detail}</small></span>
           <small>{$t(FREQUENCIES.find((f) => f.id === a.frequency)?.labelKey ?? 'cfg.backup.freq.off')}</small>

@@ -1,6 +1,7 @@
 <script>
   // Backup dos dados de um app: situação, agenda, pastas, cópias guardadas e restauração.
   import { onDestroy, onMount } from 'svelte';
+  import { t, locale } from '../../lib/i18n.js';
   import { DatabaseBackup } from 'lucide-svelte';
   import { api, apiPost } from '../../lib/api.js';
   import { appBackups, containers } from '../../lib/live.js';
@@ -9,7 +10,6 @@
   import Loading from '../Loading.svelte';
   import Progress from '../Progress.svelte';
   import PasswordDialog from '../PasswordDialog.svelte';
-  import { locale, t } from '../../lib/i18n.js';
   export let app;
 
   const base = `/api/app-backups/apps/${encodeURIComponent(app.id)}`;

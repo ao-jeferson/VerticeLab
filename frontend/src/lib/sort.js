@@ -1,6 +1,8 @@
 // Ordenação de tabelas e listas. Função pura: devolve uma cópia, nunca muda a lista original.
 // `kinds` diz como comparar cada coluna: 'text' (nome, com acento e número natural), 'number' ou 'date'.
 
+import { currentLocale } from './i18n.js';
+
 export const SORT_KINDS = { text: 'text', number: 'number', date: 'date' };
 
 function compare(a, b, kind) {
@@ -11,7 +13,7 @@ function compare(a, b, kind) {
     if (b == null) return -1;
     return Number(a) - Number(b);
   }
-  return String(a ?? '').localeCompare(String(b ?? ''), 'pt-BR', { numeric: true, sensitivity: 'base' });
+  return String(a ?? '').localeCompare(String(b ?? ''), currentLocale(), { numeric: true, sensitivity: 'base' });
 }
 
 /** `sort`: { key, dir: 'asc' | 'desc' } ou null. `kinds`: { coluna: 'text' | 'number' | 'date' }. */
