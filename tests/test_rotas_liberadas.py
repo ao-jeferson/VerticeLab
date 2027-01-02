@@ -110,6 +110,27 @@ class RotasLiberadasTest(unittest.TestCase):
     def test_publicar_e_acao_de_container_nao_entram_sem_prova(self):
         self.assertEqual(self.liberadas & PROIBIDAS_SEM_PROVA, set())
 
+    def test_inventario_auth_users_pendente_sem_promocao(self):
+        esperadas = {
+            ("DELETE", "/api/users/{}"),
+            ("GET", "/api/auth/totp"),
+            ("GET", "/api/users"),
+            ("POST", "/api/auth/language"),
+            ("POST", "/api/auth/login"),
+            ("POST", "/api/auth/login/totp"),
+            ("POST", "/api/auth/logout"),
+            ("POST", "/api/auth/password"),
+            ("POST", "/api/auth/recover/confirm"),
+            ("POST", "/api/auth/recover/request"),
+            ("POST", "/api/auth/totp/disable"),
+            ("POST", "/api/auth/totp/enable"),
+            ("POST", "/api/auth/totp/setup"),
+            ("POST", "/api/users"),
+        }
+        self.assertEqual(len(esperadas), 14)
+        self.assertEqual(sorted(esperadas - self.pendentes), [])
+        self.assertEqual(sorted(esperadas & self.liberadas), [])
+
     def test_sem_duplicatas_dentro_da_mesma_lista(self):
         dados = json.loads(LISTA.read_text(encoding="utf-8"))
         for lista_nome in ["liberadas", "pendentes", "soNoRust", "sonda"]:

@@ -696,6 +696,62 @@
   ],
   "pendentes": [
     [
+      "DELETE",
+      "/api/users/{}"
+    ],
+    [
+      "GET",
+      "/api/auth/totp"
+    ],
+    [
+      "GET",
+      "/api/users"
+    ],
+    [
+      "POST",
+      "/api/auth/language"
+    ],
+    [
+      "POST",
+      "/api/auth/login"
+    ],
+    [
+      "POST",
+      "/api/auth/login/totp"
+    ],
+    [
+      "POST",
+      "/api/auth/logout"
+    ],
+    [
+      "POST",
+      "/api/auth/password"
+    ],
+    [
+      "POST",
+      "/api/auth/recover/confirm"
+    ],
+    [
+      "POST",
+      "/api/auth/recover/request"
+    ],
+    [
+      "POST",
+      "/api/auth/totp/disable"
+    ],
+    [
+      "POST",
+      "/api/auth/totp/enable"
+    ],
+    [
+      "POST",
+      "/api/auth/totp/setup"
+    ],
+    [
+      "POST",
+      "/api/users"
+    ],
+    [
       "POST",
       "/api/containers/{}/action"
     ],

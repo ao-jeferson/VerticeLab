@@ -28,7 +28,7 @@ import urllib.request
 
 # Leitura liberada ou candidata desta etapa: divergência reprova.
 # Públicas por desenho (is_public no Rust e no Python): sem sessão devem responder igual nos dois lados, não 401.
-PUBLICAS_SEM_LOGIN = {"/api/setup/status", "/api/setup/public-address"}
+PUBLICAS_SEM_LOGIN = {"/api/setup/status", "/api/setup/public-address", "/.well-known/verticelab"}
 
 EXIGIDAS = [
     # [setup] Endereços de acesso e público: paridade provada no CI.
@@ -146,7 +146,9 @@ OBSERVADAS = [
     # Conferências: no CI o Python deu 502 (auxiliar) e o Rust 200; sem paridade
     # provada a rota segue pendente e só observada. [LeiturasFinal]
     "/api/host/conferencias",
-    # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
+    # Servidores do Komodo: pendentes, só relata. No CI o Python responde 503
+    # (sem chave gravada no infra/.env) e o Rust 200 (credenciais do ambiente):
+    # sem paridade provada, nenhuma das 5 rotas é liberada.
     "/api/servidores",
     "/api/servidores/containers",
     "/api/servidores/resumo",

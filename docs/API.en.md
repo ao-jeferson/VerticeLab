@@ -106,18 +106,18 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| POST | `/api/auth/language` | Auth Language | Python |
-| POST | `/api/auth/login` | Auth Login | Python |
-| POST | `/api/auth/login/totp` | Auth Login Totp | Python |
-| POST | `/api/auth/logout` | Auth Logout | Python |
+| POST | `/api/auth/language` | Auth Language | Python (Rust port pending parity) |
+| POST | `/api/auth/login` | Auth Login | Python (Rust port pending parity) |
+| POST | `/api/auth/login/totp` | Auth Login Totp | Python (Rust port pending parity) |
+| POST | `/api/auth/logout` | Auth Logout | Python (Rust port pending parity) |
 | GET | `/api/auth/me` | Auth Me | Rust (parity proven) |
-| POST | `/api/auth/password` | Auth Password | Python |
-| POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python |
-| POST | `/api/auth/recover/request` | Auth Recover Request | Python |
-| GET | `/api/auth/totp` | Auth Totp Status | Python |
-| POST | `/api/auth/totp/disable` | Auth Totp Disable | Python |
-| POST | `/api/auth/totp/enable` | Auth Totp Enable | Python |
-| POST | `/api/auth/totp/setup` | Auth Totp Setup | Python |
+| POST | `/api/auth/password` | Auth Password | Python (Rust port pending parity) |
+| POST | `/api/auth/recover/confirm` | Auth Recover Confirm | Python (Rust port pending parity) |
+| POST | `/api/auth/recover/request` | Auth Recover Request | Python (Rust port pending parity) |
+| GET | `/api/auth/totp` | Auth Totp Status | Python (Rust port pending parity) |
+| POST | `/api/auth/totp/disable` | Auth Totp Disable | Python (Rust port pending parity) |
+| POST | `/api/auth/totp/enable` | Auth Totp Enable | Python (Rust port pending parity) |
+| POST | `/api/auth/totp/setup` | Auth Totp Setup | Python (Rust port pending parity) |
 
 ## backups / cópias de segurança
 
@@ -474,9 +474,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/users` | Users List | Python |
-| POST | `/api/users` | Users Create | Python |
-| DELETE | `/api/users/{username}` | Users Delete | Python |
+| GET | `/api/users` | Users List | Python (Rust port pending parity) |
+| POST | `/api/users` | Users Create | Python (Rust port pending parity) |
+| DELETE | `/api/users/{username}` | Users Delete | Python (Rust port pending parity) |
 
 ## wallpapers / papéis de parede
 
