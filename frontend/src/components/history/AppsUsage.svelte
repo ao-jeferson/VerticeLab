@@ -1,6 +1,7 @@
 <script>
   // Comparação dos apps no período. O cabeçalho ordena, e a linha abre os gráficos do app.
   import { onDestroy } from 'svelte';
+  import { t } from '../../lib/i18n.js';
   import { ArrowDown, LayoutGrid } from 'lucide-svelte';
   import { api } from '../../lib/api.js';
   import { formatBytes } from '../../lib/format.js';
@@ -16,9 +17,9 @@
   export let period;
 
   const COLUMNS = [
-    { id: 'cpu', label: 'Processador', value: (a) => a.cpu?.avg, main: (a) => percent(a.cpu.avg), more: (a) => `pico ${percent(a.cpu.max)}` },
-    { id: 'memory', label: 'Memória', value: (a) => a.memory?.avg, main: (a) => formatBytes(a.memory.avg), more: (a) => `pico ${formatBytes(a.memory.max)}` },
-    { id: 'net', label: 'Tráfego', value: (a) => (a.rx ? a.rx.total + a.tx.total : undefined), main: (a) => formatBytes(a.rx.total + a.tx.total), more: (a) => `↓ ${formatBytes(a.rx.total)} ↑ ${formatBytes(a.tx.total)}` },
+    { id: 'cpu', labelKey: 'hi.cpu', value: (a) => a.cpu?.avg, main: (a) => percent(a.cpu.avg), more: (a) => $t('hi.peak').replace('{value}', percent(a.cpu.max)) },
+    { id: 'memory', labelKey: 'hi.memory', value: (a) => a.memory?.avg, main: (a) => formatBytes(a.memory.avg), more: (a) => $t('hi.peak').replace('{value}', formatBytes(a.memory.max)) },
+    { id: 'net', labelKey: 'hi.traffic', value: (a) => (a.rx ? a.rx.total + a.tx.total : undefined), main: (a) => formatBytes(a.rx.total + a.tx.total), more: (a) => `↓ ${formatBytes(a.rx.total)} ↑ ${formatBytes(a.tx.total)}` },
   ];
   let sort = 'memory';
   let size = pageSize('consumo', 10);
@@ -37,7 +38,7 @@
 </script>
 
 <section class="card vl-glass" class:stale={data && loaded !== period}>
-  <Collapsible id="historico-consumo" title="Consumo por app" badge={countBadge(rows.length)} hint="Médias do período. O processador é a parte do servidor inteiro.">
+  <Collapsible id="historico-consumo" title={$t('hi.usageByApp')} badge={countBadge(rows.length)} hint={$t('hi.usageHint')}>
     <LayoutGrid size={16} slot="icon" />
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if rows.length}
@@ -46,7 +47,7 @@
         <tr>
           <th>App</th>
           {#each COLUMNS as c (c.id)}
-            <th aria-sort={sort === c.id ? 'descending' : 'none'}><button type="button" class:active={sort === c.id} on:click={() => (sort = c.id)}>{c.label}{#if sort === c.id}<ArrowDown size={12} />{/if}</button></th>
+            <th aria-sort={sort === c.id ? 'descending' : 'none'}><button type="button" class:active={sort === c.id} on:click={() => (sort = c.id)}>{$t(c.labelKey)}{#if sort === c.id}<ArrowDown size={12} />{/if}</button></th>
           {/each}
         </tr>
       </thead>
@@ -55,21 +56,21 @@
           {@const app = find(r.app)}
           <tr>
             <td class="name">
-              {#if app}<button type="button" on:click={() => openAppPanel(app, 'graficos')}>{app.name}</button>{:else}{r.app}{#if listed}<small>removido</small>{/if}{/if}
+              {#if app}<button type="button" on:click={() => openAppPanel(app, 'graficos')}>{app.name}</button>{:else}{r.app}{#if listed}<small>{$t('hi.removed')}</small>{/if}{/if}
               <span class="bar"><span style="width: {(100 * (column.value(r) ?? 0)) / top}%"></span></span>
             </td>
             {#each COLUMNS as c (c.id)}
-              <td>{#if c.value(r) === undefined}<span title="O Docker não separa o tráfego deste app">—</span>{:else}{c.main(r)}<small>{c.more(r)}</small>{/if}</td>
+              <td>{#if c.value(r) === undefined}<span title={$t('hi.noTrafficSplit')}>—</span>{:else}{c.main(r)}<small>{c.more(r)}</small>{/if}</td>
             {/each}
           </tr>
         {/each}
       </tbody>
     </table>
-    {#if rows.length > PAGE_SIZES[0]}<div class="more"><PageSize list="consumo" bind:value={size} /> <span>de {rows.length} apps</span></div>{/if}
+    {#if rows.length > PAGE_SIZES[0]}<div class="more"><PageSize list="consumo" bind:value={size} /> <span>{$t('hi.ofApps').replace('{count}', rows.length)}</span></div>{/if}
   {:else if data}
-    <p>As primeiras leituras aparecem em cerca de 2 minutos.</p>
+    <p>{$t('hi.firstReadings')}</p>
   {:else if !error}
-    <Loading text="Lendo o consumo…" />
+    <Loading text={$t('hi.readingUsage')} />
   {/if}
   </Collapsible>
 </section>

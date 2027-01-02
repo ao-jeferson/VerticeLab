@@ -6,6 +6,7 @@
   import { apiPost } from '../../lib/api.js';
   import { containers, routes, widgets } from '../../lib/live.js';
   import { noteText } from '../../lib/notes.js';
+  import { t, locale, DICT } from '../../lib/i18n.js';
   export let city = null;
   export let onClose = () => {};
 
@@ -28,11 +29,16 @@
   $: full = list.length >= ($widgets.data?.max_items ?? Infinity);
   $: groups = [
     ['container', 'Containers', $containers.data?.containers ?? []],
-    ['service', 'Serviços', $routes.data?.routes ?? []],
+    ['service', $t('hm.wd.services'), $routes.data?.routes ?? []],
   ];
 
-  const ADD = [['weather', 'Tempo', CloudSun], ['notes', 'Bloco de notas', StickyNote], ['clock', 'Relógio', Clock], ['countdown', 'Contagem regressiva', Hourglass], ['feed', 'Feed RSS', Rss], ['minecraft', 'Servidor Minecraft', Gamepad2], ['trello', 'Trello: cartões de uma lista', ListTodo], ['uptime-kuma', 'Status (Uptime Kuma)', Activity], ['calendar', 'Calendário (.ics)', CalendarDays], ['link', 'Link rápido', Link], ['tasks', 'Lista de tarefas', ListChecks], ['pomodoro', 'Pomodoro', Timer], ['image', 'Imagem', ImageIcon], ['alerts', 'Alertas recentes', BellRing], ['rates', 'Cotações (dólar, euro, libra)', Coins], ['qrcode', 'QR code', QrCode], ['vikunja', 'Tarefas do Vikunja', ListTodo], ['github', 'GitHub: última versão', Tag], ['status', 'Container ou serviço', Container]];
-  const label = (w) => (w.kind === 'weather' ? `Tempo em ${w.place.name}` : w.kind === 'clock' ? 'Relógio' : w.title || (w.kind === 'notes' ? 'Bloco de notas' : 'Contagem'));
+  const ADD = [['weather', 'hm.wd.kind.weather', CloudSun], ['notes', 'hm.wd.kind.notes', StickyNote], ['clock', 'hm.wd.kind.clock', Clock], ['countdown', 'hm.wd.kind.countdown', Hourglass], ['feed', 'hm.wd.kind.feed', Rss], ['minecraft', 'hm.wd.kind.minecraft', Gamepad2], ['trello', 'hm.wd.kind.trello', ListTodo], ['uptime-kuma', 'hm.wd.kind.kuma', Activity], ['calendar', 'hm.wd.kind.calendar', CalendarDays], ['link', 'hm.wd.kind.link', Link], ['tasks', 'hm.wd.kind.tasks', ListChecks], ['pomodoro', 'hm.wd.kind.pomodoro', Timer], ['image', 'hm.wd.kind.image', ImageIcon], ['alerts', 'hm.wd.kind.alerts', BellRing], ['rates', 'hm.wd.kind.rates', Coins], ['qrcode', 'hm.wd.kind.qrcode', QrCode], ['vikunja', 'hm.wd.kind.vikunja', ListTodo], ['github', 'hm.wd.kind.github', Tag], ['status', 'hm.wd.kind.status', Container]];
+  // Título padrão gravado em português acompanha o idioma; título da pessoa fica.
+  const defaultTitle = (w) => ({ tasks: 'hm.wd.tasksTitle', alerts: 'hm.wd.kind.alerts', rates: 'hm.wd.ratesTitle' })[w.kind];
+  const label = (w) => (w.kind === 'weather' ? $t('hm.wd.weatherIn').replace('{place}', w.place.name)
+    : w.kind === 'clock' ? $t('hm.wd.kind.clock')
+    : (defaultTitle(w) && (!w.title || w.title === DICT['pt-BR'][defaultTitle(w)]) ? $t(defaultTitle(w)) : w.title)
+      || (w.kind === 'notes' ? $t('hm.wd.kind.notes') : $t('hm.wd.countdownShort')));
   const icon = (w) => ADD.find(([kind]) => kind === w.kind)?.[2] ?? Container;
 
   async function run(action) {
@@ -54,7 +60,7 @@
 
   function choose(kind) {
     error = '';
-    if (kind === 'notes' || kind === 'clock' || kind === 'tasks' || kind === 'pomodoro' || kind === 'alerts' || kind === 'rates') return add({ kind, title: { tasks: 'Tarefas', pomodoro: 'Pomodoro', alerts: 'Alertas recentes', rates: 'Cotações' }[kind] ?? '' });
+    if (kind === 'notes' || kind === 'clock' || kind === 'tasks' || kind === 'pomodoro' || kind === 'alerts' || kind === 'rates') return add({ kind, title: { tasks: $t('hm.wd.tasksTitle'), pomodoro: $t('hm.wd.kind.pomodoro'), alerts: $t('hm.wd.kind.alerts'), rates: $t('hm.wd.ratesTitle') }[kind] ?? '' });
     adding = adding === kind ? '' : kind;
   }
 
@@ -77,128 +83,128 @@
 </script>
 
 {#if city}
-  <Modal title="Trocar de cidade" {onClose}>
+  <Modal title={$t('hm.wd.changeCity')} {onClose}>
     <CityPicker onPick={changeCity} {busy} />
     {#if error}<p class="error" role="alert">{error}</p>{/if}
   </Modal>
 {:else}
-  <Modal title="Widgets do Início" {onClose}>
+  <Modal title={$t('widgets.title')} {onClose}>
     <div class="body">
-      <h3>Adicionar</h3>
+      <h3>{$t('common.add')}</h3>
       <div class="add">
         {#each ADD as [kind, name, Icon]}
-          <button type="button" class="vl-btn" disabled={busy || full} aria-expanded={kind === 'notes' ? undefined : adding === kind} on:click={() => choose(kind)}><Icon size={16} /> {name}</button>
+          <button type="button" class="vl-btn" disabled={busy || full} aria-expanded={kind === 'notes' ? undefined : adding === kind} on:click={() => choose(kind)}><Icon size={16} /> {$t(name)}</button>
         {/each}
       </div>
-      {#if full}<p>Você chegou ao limite de {list.length} widgets. Remova um para adicionar outro.</p>{/if}
+      {#if full}<p>{$t('hm.wd.full').replace('{count}', list.length.toLocaleString($locale))}</p>{/if}
       {#if adding === 'trello'}
         <form on:submit|preventDefault={() => add({ kind: 'trello', title: trelloTitle, target: trelloList })}>
-          <input class="vl-input" aria-label="Nome do widget" maxlength="60" placeholder="Ex.: Tarefas da semana" bind:value={trelloTitle} />
-          <input class="vl-input" aria-label="ID da lista do Trello" placeholder="ID da lista (24 caracteres)" bind:value={trelloList} />
-          <small class="muted">A chave e o token do Trello ficam em Configurações &gt; Variáveis &gt; Chaves e credenciais.</small>
-          <button class="vl-btn vl-btn-primary" disabled={busy || !trelloList.trim()}>Criar widget do Trello</button>
+          <input class="vl-input" aria-label={$t('hm.wd.widgetName')} maxlength="60" placeholder={$t('hm.wd.trelloNamePlaceholder')} bind:value={trelloTitle} />
+          <input class="vl-input" aria-label={$t('hm.wd.trelloListId')} placeholder={$t('hm.wd.trelloListPlaceholder')} bind:value={trelloList} />
+          <small class="muted">{$t('hm.wd.trelloHelp')}</small>
+          <button class="vl-btn vl-btn-primary" disabled={busy || !trelloList.trim()}>{$t('hm.wd.createTrello')}</button>
         </form>
       {/if}
       {#if adding === 'github'}
         <form on:submit|preventDefault={() => add({ kind: 'github', title: githubTitle, target: githubRepo })}>
-          <input class="vl-input" aria-label="Nome do widget" maxlength="60" placeholder="Ex.: Versão do VerticeLab" bind:value={githubTitle} />
-          <input class="vl-input" aria-label="Repositório do GitHub" placeholder="dono/repositório" bind:value={githubRepo} />
-          <small class="muted">Repositórios públicos não precisam de chave. Um token opcional fica em Configurações &gt; Variáveis &gt; Chaves e credenciais (github_widget_token).</small>
-          <button class="vl-btn vl-btn-primary" disabled={busy || !githubRepo.trim()}>Criar widget do GitHub</button>
+          <input class="vl-input" aria-label={$t('hm.wd.widgetName')} maxlength="60" placeholder={$t('hm.wd.githubNamePlaceholder')} bind:value={githubTitle} />
+          <input class="vl-input" aria-label={$t('hm.wd.githubRepo')} placeholder={$t('hm.wd.githubRepoPlaceholder')} bind:value={githubRepo} />
+          <small class="muted">{$t('hm.wd.githubHelp')}</small>
+          <button class="vl-btn vl-btn-primary" disabled={busy || !githubRepo.trim()}>{$t('hm.wd.createGithub')}</button>
         </form>
       {/if}
       {#if adding === 'countdown'}
         <form on:submit|preventDefault={() => add({ kind: 'countdown', title: countdownTitle, target: countdownWhen })}>
-          <input class="vl-input" aria-label="Nome da contagem" maxlength="60" placeholder="Ex.: Férias" bind:value={countdownTitle} />
-          <input class="vl-input" type="datetime-local" aria-label="Data e hora da contagem" bind:value={countdownWhen} />
-          <button class="vl-btn vl-btn-primary" disabled={busy || !countdownWhen}>Criar contagem</button>
+          <input class="vl-input" aria-label={$t('hm.wd.countdownName')} maxlength="60" placeholder={$t('hm.wd.countdownNamePlaceholder')} bind:value={countdownTitle} />
+          <input class="vl-input" type="datetime-local" aria-label={$t('hm.wd.countdownWhen')} bind:value={countdownWhen} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !countdownWhen}>{$t('hm.wd.createCountdown')}</button>
         </form>
       {:else if adding === 'feed'}
         <form on:submit|preventDefault={() => add({ kind: 'feed', title: feedTitle, target: feedUrl })}>
-          <input class="vl-input" type="url" aria-label="Endereço do feed" placeholder="https://site.com/feed.xml" maxlength="500" bind:value={feedUrl} />
-          <input class="vl-input" aria-label="Nome do feed" maxlength="60" placeholder="Nome (opcional)" bind:value={feedTitle} />
-          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Adicionar feed</button>
+          <input class="vl-input" type="url" aria-label={$t('hm.wd.feedAddress')} placeholder="https://site.com/feed.xml" maxlength="500" bind:value={feedUrl} />
+          <input class="vl-input" aria-label={$t('hm.wd.feedName')} maxlength="60" placeholder={$t('hm.wd.nameOptional')} bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>{$t('hm.wd.addFeed')}</button>
         </form>
       {:else if adding === 'minecraft'}
         <form on:submit|preventDefault={() => add({ kind: 'minecraft', title: feedTitle, target: feedUrl })}>
-          <input class="vl-input" aria-label="Endereço do servidor" placeholder="mundo.exemplo.com:25565" maxlength="100" bind:value={feedUrl} />
-          <input class="vl-input" aria-label="Nome do servidor" maxlength="60" placeholder="Nome (opcional)" bind:value={feedTitle} />
-          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Adicionar servidor</button>
+          <input class="vl-input" aria-label={$t('hm.wd.minecraftAddress')} placeholder={$t('hm.wd.minecraftAddressPlaceholder')} maxlength="100" bind:value={feedUrl} />
+          <input class="vl-input" aria-label={$t('hm.wd.minecraftName')} maxlength="60" placeholder={$t('hm.wd.nameOptional')} bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>{$t('hm.wd.addServer')}</button>
         </form>
       {:else if adding === 'uptime-kuma'}
         <form on:submit|preventDefault={() => add({ kind: 'uptime-kuma', title: feedTitle, target: feedUrl })}>
-          <input class="vl-input" type="url" aria-label="Endereço da página de status" placeholder="https://kuma.exemplo.com/status/geral" maxlength="500" bind:value={feedUrl} />
-          <input class="vl-input" aria-label="Nome da página" maxlength="60" placeholder="Nome (opcional)" bind:value={feedTitle} />
-          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Adicionar status</button>
+          <input class="vl-input" type="url" aria-label={$t('hm.wd.kumaAddress')} placeholder={$t('hm.wd.kumaAddressPlaceholder')} maxlength="500" bind:value={feedUrl} />
+          <input class="vl-input" aria-label={$t('hm.wd.kumaName')} maxlength="60" placeholder={$t('hm.wd.nameOptional')} bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>{$t('hm.wd.addStatus')}</button>
         </form>
       {:else if adding === 'calendar'}
         <form on:submit|preventDefault={() => add({ kind: 'calendar', title: feedTitle, target: feedUrl })}>
-          <input class="vl-input" type="url" aria-label="Endereço do calendário .ics" placeholder="https://site.com/agenda.ics" maxlength="500" bind:value={feedUrl} />
-          <input class="vl-input" aria-label="Nome do calendário" maxlength="60" placeholder="Nome (opcional)" bind:value={feedTitle} />
-          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Adicionar calendário</button>
+          <input class="vl-input" type="url" aria-label={$t('hm.wd.calendarAddress')} placeholder="https://site.com/agenda.ics" maxlength="500" bind:value={feedUrl} />
+          <input class="vl-input" aria-label={$t('hm.wd.calendarName')} maxlength="60" placeholder={$t('hm.wd.nameOptional')} bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>{$t('hm.wd.addCalendar')}</button>
         </form>
       {:else if adding === 'link'}
         <form on:submit|preventDefault={() => add({ kind: 'link', title: feedTitle, target: feedUrl })}>
-          <input class="vl-input" type="url" aria-label="Endereço do link" placeholder="https://exemplo.com" maxlength="500" bind:value={feedUrl} />
-          <input class="vl-input" aria-label="Nome do link" maxlength="60" placeholder="Nome (opcional)" bind:value={feedTitle} />
-          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Adicionar link</button>
+          <input class="vl-input" type="url" aria-label={$t('hm.wd.linkAddress')} placeholder={$t('hm.wd.linkAddressPlaceholder')} maxlength="500" bind:value={feedUrl} />
+          <input class="vl-input" aria-label={$t('hm.wd.linkName')} maxlength="60" placeholder={$t('hm.wd.nameOptional')} bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>{$t('hm.wd.addLink')}</button>
         </form>
       {:else if adding === 'image'}
         <form on:submit|preventDefault={() => add({ kind: 'image', title: feedTitle, target: feedUrl })}>
-          <input class="vl-input" type="url" aria-label="Endereço da imagem" placeholder="https://exemplo.com/foto.jpg" maxlength="500" bind:value={feedUrl} />
-          <input class="vl-input" aria-label="Legenda da imagem" maxlength="60" placeholder="Legenda (opcional)" bind:value={feedTitle} />
-          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Adicionar imagem</button>
+          <input class="vl-input" type="url" aria-label={$t('hm.wd.imageAddress')} placeholder={$t('hm.wd.imageAddressPlaceholder')} maxlength="500" bind:value={feedUrl} />
+          <input class="vl-input" aria-label={$t('hm.wd.imageCaption')} maxlength="60" placeholder={$t('hm.wd.imageCaptionPlaceholder')} bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>{$t('hm.wd.addImage')}</button>
         </form>
       {:else if adding === 'qrcode'}
         <form on:submit|preventDefault={() => add({ kind: 'qrcode', title: feedTitle, target: feedUrl })}>
-          <input class="vl-input" aria-label="Texto ou endereço do QR code" placeholder="Texto ou endereço" maxlength="300" bind:value={feedUrl} />
-          <input class="vl-input" aria-label="Nome do QR code" maxlength="60" placeholder="Nome (opcional)" bind:value={feedTitle} />
-          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Criar QR code</button>
+          <input class="vl-input" aria-label={$t('hm.wd.qrText')} placeholder={$t('hm.wd.qrTextPlaceholder')} maxlength="300" bind:value={feedUrl} />
+          <input class="vl-input" aria-label={$t('hm.wd.qrName')} maxlength="60" placeholder={$t('hm.wd.nameOptional')} bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>{$t('hm.wd.createQr')}</button>
         </form>
       {:else if adding === 'vikunja'}
         <form on:submit|preventDefault={() => add({ kind: 'vikunja', title: feedTitle, target: feedUrl })}>
-          <input class="vl-input" type="url" aria-label="Endereço do projeto no Vikunja" placeholder="https://vikunja.exemplo.com/projects/3" maxlength="500" bind:value={feedUrl} />
-          <input class="vl-input" aria-label="Nome do widget" maxlength="60" placeholder="Nome (opcional)" bind:value={feedTitle} />
-          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>Adicionar projeto</button>
+          <input class="vl-input" type="url" aria-label={$t('hm.wd.vikunjaAddress')} placeholder={$t('hm.wd.vikunjaAddressPlaceholder')} maxlength="500" bind:value={feedUrl} />
+          <input class="vl-input" aria-label={$t('hm.wd.widgetName')} maxlength="60" placeholder={$t('hm.wd.nameOptional')} bind:value={feedTitle} />
+          <button class="vl-btn vl-btn-primary" disabled={busy || !feedUrl.trim()}>{$t('hm.wd.addProject')}</button>
         </form>
       {:else if adding === 'weather'}
         <div><CityPicker onPick={(place) => add({ kind: 'weather', place })} {busy} /></div>
       {:else if adding === 'status'}
         <form on:submit|preventDefault={() => add({ kind: target.slice(0, target.indexOf(':')), target: target.slice(target.indexOf(':') + 1) })}>
-          <select class="vl-input" aria-label="Container ou serviço" bind:value={target}>
-            <option value="">Escolha um container ou serviço</option>
+          <select class="vl-input" aria-label={$t('hm.wd.kind.status')} bind:value={target}>
+            <option value="">{$t('hm.wd.chooseTarget')}</option>
             {#each groups as [kind, name, items]}
               {#if items.length}<optgroup label={name}>{#each items as i}<option value={`${kind}:${i.name}`}>{i.name}</option>{/each}</optgroup>{/if}
             {/each}
           </select>
-          <button class="vl-btn vl-btn-primary" disabled={busy || !target}>Adicionar</button>
+          <button class="vl-btn vl-btn-primary" disabled={busy || !target}>{$t('common.add')}</button>
         </form>
       {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
 
-      <h3>No seu Início</h3>
+      <h3>{$t('hm.wd.onHome')}</h3>
       <ul>
         {#each list as w, i (w.id)}
           <li>
             <svelte:component this={icon(w)} size={16} />
             <span>{label(w)}</span>
-            <button type="button" class="vl-icon-btn" aria-label={`Largura total de ${label(w)}`} aria-pressed={w.span === 2} disabled={busy} on:click={() => setSpan(w)}>{#if w.span === 2}<Minimize2 size={16} />{:else}<Maximize2 size={16} />{/if}</button>
-            <button type="button" class="vl-icon-btn" aria-label={`Subir ${label(w)}`} disabled={busy || i === 0} on:click={() => move(i, -1)}><ArrowUp size={16} /></button>
-            <button type="button" class="vl-icon-btn" aria-label={`Descer ${label(w)}`} disabled={busy || i === list.length - 1} on:click={() => move(i, 1)}><ArrowDown size={16} /></button>
-            <button type="button" class="vl-icon-btn" aria-label={`Remover ${label(w)}`} disabled={busy} on:click={() => remove(w)}><Trash2 size={16} /></button>
+            <button type="button" class="vl-icon-btn" aria-label={$t('hm.wd.fullWidth').replace('{name}', label(w))} aria-pressed={w.span === 2} disabled={busy} on:click={() => setSpan(w)}>{#if w.span === 2}<Minimize2 size={16} />{:else}<Maximize2 size={16} />{/if}</button>
+            <button type="button" class="vl-icon-btn" aria-label={$t('hm.wd.moveUp').replace('{name}', label(w))} disabled={busy || i === 0} on:click={() => move(i, -1)}><ArrowUp size={16} /></button>
+            <button type="button" class="vl-icon-btn" aria-label={$t('hm.wd.moveDown').replace('{name}', label(w))} disabled={busy || i === list.length - 1} on:click={() => move(i, 1)}><ArrowDown size={16} /></button>
+            <button type="button" class="vl-icon-btn" aria-label={$t('hm.wd.removeWidget').replace('{name}', label(w))} disabled={busy} on:click={() => remove(w)}><Trash2 size={16} /></button>
             {#if removing === w.id}
               <div class="confirm" role="alert">
-                <span>O texto desta nota será apagado e não volta.</span>
-                <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" disabled={busy} on:click={() => remove(w)}>Apagar a nota</button>
-                <button type="button" class="vl-btn vl-btn-sm" on:click={() => (removing = null)}>Cancelar</button>
+                <span>{$t('hm.wd.noteDeleteWarn')}</span>
+                <button type="button" class="vl-btn vl-btn-sm vl-btn-danger" disabled={busy} on:click={() => remove(w)}>{$t('hm.wd.deleteNote')}</button>
+                <button type="button" class="vl-btn vl-btn-sm" on:click={() => (removing = null)}>{$t('hm.wd.cancel')}</button>
               </div>
             {/if}
           </li>
         {:else}
-          <li><p>Nenhum widget ainda.</p></li>
+          <li><p>{$t('hm.wd.none')}</p></li>
         {/each}
       </ul>
-      <p>Os widgets e as notas são só da sua conta e aparecem em todos os seus aparelhos.</p>
+      <p>{$t('hm.wd.accountNote')}</p>
     </div>
   </Modal>
 {/if}

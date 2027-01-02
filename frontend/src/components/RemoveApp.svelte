@@ -4,12 +4,13 @@
   import { Trash2 } from 'lucide-svelte';
   import { apiPost } from '../lib/api.js';
   import { me } from '../lib/live.js';
+  import { t } from '../lib/i18n.js';
   import Loading from './Loading.svelte';
 
   export let name;
   export let unsaved = null; // pastas com dados só dentro do container: somem na remoção
   export let onRemoved = () => {};
-  export let verb = 'Remover'; // a Loja diz Desinstalar
+  export let verb = 'remove'; // código: remove | uninstall (Loja) | delete; o texto sai do i18n
   export let busyElsewhere = false; // instalação em curso na mesma tela
 
   let open = false, wipe = false, typed = '', busy = false, error = '';
@@ -31,26 +32,26 @@
 {#if $me.data?.role === 'admin'}
   <section class="remove vl-glass" aria-labelledby="remove-title">
     <div class="head">
-      <h3 id="remove-title"><Trash2 size={16} /> {verb} app</h3>
-      {#if !open}<button class="vl-btn vl-btn-sm vl-btn-danger" type="button" on:click={() => (open = true)}>{verb}…</button>{/if}
+      <h3 id="remove-title"><Trash2 size={16} /> {$t(`av.remove.title.${verb}`)}</h3>
+      {#if !open}<button class="vl-btn vl-btn-sm vl-btn-danger" type="button" on:click={() => (open = true)}>{$t(`av.remove.verb.${verb}`)}…</button>{/if}
     </div>
     {#if open}
       <form on:submit|preventDefault={remove}>
-        <p>{verb} <strong>{name}</strong>? Os containers param e o app sai do Komodo e do repositório Git. O histórico do Git continua.</p>
-        <label class="check"><input type="checkbox" bind:checked={wipe} disabled={busy} /> Apagar também os dados em <code>/srv/stacks/{name}</code></label>
+        <p>{$t(`av.remove.question.${verb}`).split('{name}')[0]}<strong>{name}</strong>{$t(`av.remove.question.${verb}`).split('{name}')[1]}</p>
+        <label class="check"><input type="checkbox" bind:checked={wipe} disabled={busy} /> {$t('av.remove.wipe').replace('{name}', name)}</label>
         {#if wipe}
-          <label class="field"><span>Os dados apagados não voltam. Digite <strong>{name}</strong> para confirmar.</span>
+          <label class="field"><span>{$t('av.remove.typeName').split('{name}')[0]}<strong>{name}</strong>{$t('av.remove.typeName').split('{name}')[1]}</span>
             <input class="vl-input" bind:value={typed} autocomplete="off" autocapitalize="none" disabled={busy} />
           </label>
         {:else if unsaved}
-          <p class="error">Os dados em <code>{unsaved.join(', ')}</code> estão só dentro do container e serão perdidos. Para guardar, copie antes com os passos do aviso acima.</p>
+          <p class="error">{$t('av.remove.unsaved').replace('{folders}', unsaved.join(', '))}</p>
         {:else}
-          <p class="muted">Os dados ficam no servidor e voltam a ser usados se você instalar o app de novo.</p>
+          <p class="muted">{$t('av.remove.dataKept')}</p>
         {/if}
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         <div class="actions">
-          <button class="vl-btn vl-btn-sm vl-btn-danger" type="submit" disabled={busy || busyElsewhere || !ready}>{#if busy}<Loading inline text={verb === 'Remover' ? 'Removendo…' : 'Desinstalando…'} />{:else}{wipe ? `${verb} app e dados` : `${verb} app`}{/if}</button>
-          <button class="vl-btn vl-btn-sm" type="button" disabled={busy} on:click={cancel}>Cancelar</button>
+          <button class="vl-btn vl-btn-sm vl-btn-danger" type="submit" disabled={busy || busyElsewhere || !ready}>{#if busy}<Loading inline text={$t(`av.remove.doing.${verb}`)} />{:else}{$t(wipe ? `av.remove.withData.${verb}` : `av.remove.title.${verb}`)}{/if}</button>
+          <button class="vl-btn vl-btn-sm" type="button" disabled={busy} on:click={cancel}>{$t('av.versions.cancel')}</button>
         </div>
       </form>
     {/if}
@@ -58,7 +59,7 @@
 {/if}
 
 <style>
-  .remove { padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .remove { padding: 16px; border-radius: 10px; display: flex; flex-direction: column; gap: 12px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
   form { display: flex; flex-direction: column; gap: 12px; font-size: 13px; }

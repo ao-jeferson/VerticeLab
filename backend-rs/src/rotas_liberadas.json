@@ -202,6 +202,22 @@
       "/api/home-layout"
     ],
     [
+      "DELETE",
+      "/api/home-integrations/{}"
+    ],
+    [
+      "GET",
+      "/api/home-integrations"
+    ],
+    [
+      "POST",
+      "/api/home-integrations/{}/test"
+    ],
+    [
+      "PUT",
+      "/api/home-integrations/{}"
+    ],
+    [
       "GET",
       "/api/host/arquivos-orfaos"
     ],
@@ -741,6 +757,10 @@
     ],
     [
       "GET",
+      "/api/authelia/plan"
+    ],
+    [
+      "GET",
       "/api/users"
     ],
     [
@@ -785,6 +805,10 @@
     ],
     [
       "POST",
+      "/api/authelia/apply"
+    ],
+    [
+      "POST",
       "/api/users"
     ],
     [
@@ -796,10 +820,6 @@
     [
       "GET",
       "/api/ai/status"
-    ],
-    [
-      "GET",
-      "/api/authelia/plan"
     ],
     [
       "GET",
@@ -832,10 +852,6 @@
     [
       "POST",
       "/api/ai/test"
-    ],
-    [
-      "POST",
-      "/api/authelia/apply"
     ]
   ],
   "sonda": [

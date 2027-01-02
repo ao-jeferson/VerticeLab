@@ -3,6 +3,7 @@
   import { apiPost } from '../../lib/api.js';
   import { shortcuts } from '../../lib/live.js';
   import { appPanel } from '../../template/store.js';
+  import { t } from '../../lib/i18n.js';
   export let app;
   let busy = false;
   let error = '';
@@ -18,7 +19,7 @@
   }
 </script>
 
-<button type="button" class="vl-btn vl-btn-danger" disabled={busy} on:click={remove}><Trash2 size={14} /> Remover atalho</button>
+<button type="button" class="vl-btn vl-btn-danger" disabled={busy} on:click={remove}><Trash2 size={14} /> {$t('ap.shortcut.remove')}</button>
 {#if error}<p role="alert">{error}</p>{/if}
 
 <style>

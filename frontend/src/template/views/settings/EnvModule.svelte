@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../../../lib/i18n.js';
+  import { t, locale } from '../../../lib/i18n.js';
   import { onMount } from 'svelte';
   import { KeyRound, Save, RotateCw, Undo2, Redo2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
@@ -45,7 +45,7 @@
       for (const item of changed) {
         await apiPost(`/api/env/${encodeURIComponent(item.key)}`, { value: drafts[item.key] ?? '' }, 'PUT');
       }
-      onInfo(changed.length === 1 ? '1 variável salva.' : `${changed.length} variáveis salvas.`);
+      onInfo(changed.length === 1 ? $t('cfg.env.savedOne') : $t('cfg.env.savedMany').replace('{count}', changed.length));
       await load();
     } catch (e) { onError(e.message); }
     finally { busy = false; }
@@ -71,8 +71,13 @@
     finally { comparing = false; }
   }
 
+  const whenText = (value) => {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? value.replace('T', ' ').slice(0, 16) : d.toLocaleString($locale, { dateStyle: 'short', timeStyle: 'short' });
+  };
+
   function shown(value) {
-    return value === null ? '(ausente)' : value === '' ? '(vazio)' : value;
+    return value === null ? $t('cfg.env.absent') : value === '' ? $t('cfg.env.empty') : value;
   }
 
   async function restart() {
@@ -100,12 +105,12 @@
 
 <div class="panel vl-glass env-panel">
   <div class="panel-head"><h3><KeyRound size={16} /> {$t('env.title')}</h3></div>
-  <p class="muted">Variáveis avançadas do servidor. Ajuste comum e segredo ficam separados; um Salvar só grava o que mudou. Chave que já tem cartão próprio, como GitHub e Cloudflare, se troca no cartão dela, não aqui.</p>
+  <p class="muted">{$t('cfg.env.help')}</p>
 
   {#if loading}<Loading text={$t('env.loading')} />{/if}
-  <label class="search"><input class="vl-input" type="search" placeholder="Buscar variável" bind:value={query} aria-label="Buscar variável" /></label>
+  <label class="search"><input class="vl-input" type="search" placeholder={$t('cfg.env.search')} bind:value={query} aria-label={$t('cfg.env.search')} /></label>
   <form on:submit|preventDefault={saveAll}>
-    {#each [['Ajustes comuns', shown.filter((i) => !i.secret)], ['Segredos', shown.filter((i) => i.secret)]] as [title, group]}
+    {#each [[$t('cfg.env.commonSettings'), shown.filter((i) => !i.secret)], [$t('cfg.env.secrets'), shown.filter((i) => i.secret)]] as [title, group]}
       {#if group.length}
         <h4>{title}</h4>
         <div class="env-list">
@@ -114,7 +119,7 @@
               <label class="env-name" for={`env-${item.key}`}>{item.key}</label>
               {#if item.secret}
                 <input id={`env-${item.key}`} class="vl-input" type="password" autocomplete="new-password"
-                  placeholder={item.has_value ? 'Salvo. Em branco mantém o atual.' : $t('cred.noValue')} bind:value={drafts[item.key]} />
+                  placeholder={item.has_value ? $t('cfg.env.savedKeep') : $t('cred.noValue')} bind:value={drafts[item.key]} />
               {:else}
                 <input id={`env-${item.key}`} class="vl-input" type="text" autocomplete="off" bind:value={drafts[item.key]} />
               {/if}
@@ -126,9 +131,9 @@
     <div class="apply-row save-row">
       <button class="vl-btn vl-btn-primary" disabled={!!busy || !changed.length}>
         {#if busy === 'all'}<Loading inline />{:else}<Save size={14} />{/if}
-        Salvar{changed.length ? ` (${changed.length})` : ''}
+        {$t('common.save')}{changed.length ? ` (${changed.length})` : ''}
       </button>
-      <span class="muted">{changed.length ? 'Há mudança ainda não salva.' : 'Nada mudou.'}</span>
+      <span class="muted">{$t(changed.length ? 'cfg.env.unsaved' : 'cfg.env.nothingChanged')}</span>
     </div>
   </form>
 
@@ -142,7 +147,7 @@
     <ul class="versions">
       {#each history.versions as v (v.id)}
         <li class:current={v.current}>
-          {v.at.replace('T', ' ').slice(0, 16)} · {v.note} · {v.actor}{v.current ? ' · atual' : ''}
+          {whenText(v.at)} · {v.note} · {v.actor}{v.current ? $t('cfg.env.current') : ''}
         </li>
       {/each}
     </ul>
@@ -152,17 +157,17 @@
         <label class="muted" for="env-cmp-from">{$t('env.from')}</label>
         <select id="env-cmp-from" class="vl-input" bind:value={compareFrom}>
           {#each history.versions as v (v.id)}
-            <option value={v.id}>{v.at.replace('T', ' ').slice(0, 16)} · {v.note}</option>
+            <option value={v.id}>{whenText(v.at)} · {v.note}</option>
           {/each}
         </select>
         <label class="muted" for="env-cmp-to">{$t('env.to')}</label>
         <select id="env-cmp-to" class="vl-input" bind:value={compareTo}>
           {#each history.versions as v (v.id)}
-            <option value={v.id}>{v.at.replace('T', ' ').slice(0, 16)} · {v.note}</option>
+            <option value={v.id}>{whenText(v.at)} · {v.note}</option>
           {/each}
         </select>
         <button class="vl-btn vl-btn-sm" disabled={busy || comparing} on:click={compare}>
-          {#if comparing}<Loading inline />{/if} Comparar
+          {#if comparing}<Loading inline />{/if} {$t('cfg.env.compare')}
         </button>
       </div>
       {#if diff}
@@ -172,7 +177,7 @@
           <ul class="diff">
             {#each diff as d (d.key)}
               <li>
-                <code>{d.key}</code>: {shown(d.before)} → {shown(d.after)}{d.secret ? ' (segredo, valor oculto)' : ''}
+                <code>{d.key}</code>: {shown(d.before)} → {shown(d.after)}{d.secret ? $t('cfg.env.secretHidden') : ''}
               </li>
             {/each}
           </ul>

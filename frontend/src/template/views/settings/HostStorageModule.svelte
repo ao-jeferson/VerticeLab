@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { locale, t } from '../../../lib/i18n.js';
   import { FolderTree } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
@@ -17,9 +18,9 @@
   let pending = null, busy = false, error = '', message = '';
 
   const size = (bytes) => bytes == null ? '—'
-    : bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+    : bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString($locale, { maximumFractionDigits: 1 })} GB`
     : `${Math.round(bytes / 1e6)} MB`;
-  const when = (sec) => sec ? new Date(sec * 1000).toLocaleString('pt-BR') : '—';
+  const when = (sec) => sec ? new Date(sec * 1000).toLocaleString($locale) : '—';
 
   async function load() {
     failed = false;
@@ -43,24 +44,24 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><FolderTree size={16} /> Pastas dos apps e discos</h3></div>
+  <div class="panel-head"><h3><FolderTree size={16} /> {$t('cfg.storage.title')}</h3></div>
   {#if failed}
-    <p class="msg-error" role="alert">Não foi possível ler as pastas do servidor.</p>
-    <div><button class="vl-btn" on:click={load}>Tentar de novo</button></div>
+    <p class="msg-error" role="alert">{$t('cfg.storage.readError')}</p>
+    <div><button class="vl-btn" on:click={load}>{$t('common.retry')}</button></div>
   {:else if !data}
-    <Loading inline text="Lendo as pastas…" />
+    <Loading inline text={$t('cfg.storage.reading')} />
   {:else}
-    <h4>Metadados em /srv/stacks</h4>
+    <h4>{$t('cfg.storage.metadata')}</h4>
     {#if !data.folders.length}
-      <p class="muted">Nenhuma pasta de app ainda.</p>
+      <p class="muted">{$t('cfg.storage.noFolders')}</p>
     {:else}
       <table>
         <thead><tr>
-          <SortHeader label="Pasta" key="name" sort={folderSort} onSort={(n) => (folderSort = n)} />
-          <SortHeader label="Dono" key="owner" sort={folderSort} onSort={(n) => (folderSort = n)} />
-          <SortHeader label="Permissões" key="perms" sort={folderSort} onSort={(n) => (folderSort = n)} />
-          <SortHeader label="Modificada" key="modified" first="desc" sort={folderSort} onSort={(n) => (folderSort = n)} />
-          <SortHeader label="Tamanho" key="size" first="desc" sort={folderSort} onSort={(n) => (folderSort = n)} />
+          <SortHeader label={$t('cfg.storage.col.folder')} key="name" sort={folderSort} onSort={(n) => (folderSort = n)} />
+          <SortHeader label={$t('cfg.storage.col.owner')} key="owner" sort={folderSort} onSort={(n) => (folderSort = n)} />
+          <SortHeader label={$t('cfg.storage.col.perms')} key="perms" sort={folderSort} onSort={(n) => (folderSort = n)} />
+          <SortHeader label={$t('cfg.storage.col.modified')} key="modified" first="desc" sort={folderSort} onSort={(n) => (folderSort = n)} />
+          <SortHeader label={$t('cfg.storage.col.size')} key="size" first="desc" sort={folderSort} onSort={(n) => (folderSort = n)} />
         </tr></thead>
         <tbody>
           {#each folders as f (f.name)}
@@ -70,21 +71,21 @@
       </table>
     {/if}
 
-    <h4>Unificar discos</h4>
+    <h4>{$t('cfg.storage.unify')}</h4>
     {#if data.unify.error}
       <p class="muted">{data.unify.error}</p>
     {:else if !data.unify.items.length}
-      <p class="muted">Todas as pastas de app já estão no disco de /srv/stacks.</p>
+      <p class="muted">{$t('cfg.storage.allOnDisk')}</p>
     {:else}
-      <p class="muted">Estas pastas estão em outro disco. Mover para {data.unify.target} exige pré-visualização e senha. Um app rodando com a pasta bloqueia o movimento.</p>
+      <p class="muted">{$t('cfg.storage.otherDisk').replace('{target}', data.unify.target)}</p>
       <ul>
         {#each data.unify.items as item (item.path)}
           <li>
-            <div class="text"><strong>{item.path}</strong><span class="muted">vai para {item.target} · apps: {item.apps.join(', ') || '—'}</span></div>
+            <div class="text"><strong>{item.path}</strong><span class="muted">{$t('cfg.storage.goesTo').replace('{target}', item.target).replace('{apps}', item.apps.join(', ') || '—')}</span></div>
             {#if item.busy}
-              <span class="muted">Parado: pare o app antes</span>
+              <span class="muted">{$t('cfg.storage.stopFirst')}</span>
             {:else}
-              <button class="vl-btn vl-btn-sm" on:click={() => { pending = item; error = ''; message = ''; }}>Mover</button>
+              <button class="vl-btn vl-btn-sm" on:click={() => { pending = item; error = ''; message = ''; }}>{$t('cfg.storage.move')}</button>
             {/if}
           </li>
         {/each}
@@ -96,9 +97,9 @@
 
 {#if pending}
   <PasswordDialog
-    title="Mover pasta para /srv/stacks"
-    text={`Move ${pending.path} para ${pending.target}. Não há como desfazer pelo painel. Os apps que usam a pasta precisam apontar para o novo caminho antes de voltar.`}
-    button="Mover agora" {busy} {error} onConfirm={move} onCancel={() => (pending = null)} />
+    title={$t('cfg.storage.moveTitle')}
+    text={$t('cfg.storage.moveText').replace('{path}', pending.path).replace('{target}', pending.target)}
+    button={$t('cfg.storage.moveNow')} {busy} {error} onConfirm={move} onCancel={() => (pending = null)} />
 {/if}
 
 <style>

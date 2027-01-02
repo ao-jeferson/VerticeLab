@@ -2,6 +2,7 @@
   // Última versão publicada de um repositório. O servidor consulta o GitHub e guarda por 15 minutos.
   import { onDestroy } from 'svelte';
   import { api } from '../../lib/api.js';
+  import { t, locale } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let widget;
 
@@ -34,14 +35,14 @@
   {:else}
     <a class="big" href={data.url} target="_blank" rel="noreferrer">{data.tag}</a>
     <small class="muted">
-      {data.name !== data.tag ? `${data.name} · ` : ''}{data.published_at ? new Date(data.published_at).toLocaleDateString('pt-BR') : ''}
-      {data.prerelease ? ' · pré-lançamento' : ''}
+      {data.name !== data.tag ? `${data.name} · ` : ''}{data.published_at ? new Date(data.published_at).toLocaleDateString($locale) : ''}
+      {data.prerelease ? $t('hm.w.github.prerelease') : ''}
     </small>
   {/if}
 </section>
 
 <style>
-  .widget { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px; border-radius: 14px; }
+  .widget { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px; border-radius: 10px; }
   .name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
   .big { font-size: 24px; font-weight: 600; color: inherit; overflow-wrap: anywhere; }
   .muted { font-size: 13px; color: var(--vl-text-muted); }

@@ -20,8 +20,9 @@ const KINDS = [
 ];
 
 // Sensores agrupados por tipo e por origem (chip ou disco), na ordem de KINDS.
-export function groupSensors(sensors) {
-  return KINDS.map(([kind, title]) => {
+// titles opcional traduz os títulos por tipo (a tela passa os do idioma da conta).
+export function groupSensors(sensors, titles = {}) {
+  return KINDS.map(([kind, title]) => { title = titles[kind] ?? title;
     const sources = new Map();
     for (const s of sensors.filter((x) => x.kind === kind)) {
       const name = [s.source, s.device].filter(Boolean).join(' · ');
@@ -40,10 +41,11 @@ export function tempLevel(s) {
 }
 
 // Sem rótulo no driver, o nome é o do arquivo (temp1): troca por algo legível.
-export function sensorLabel(s, siblings) {
+export function sensorLabel(s, siblings, labels = {}) {
   const index = /^temp(\d+)$/.exec(s.label)?.[1];
   if (!index) return s.label;
-  return siblings > 1 ? `Sensor ${index}` : 'Temperatura';
+  if (siblings > 1) return (labels.sensor ?? 'Sensor {index}').replace('{index}', index);
+  return labels.temperature ?? 'Temperatura';
 }
 
 // Volumes acima do limite, em todos os discos. Volume somente leitura não enche.
@@ -56,13 +58,13 @@ export function fullVolumes(disks, limit) {
 export const TEST_LABELS = { short: 'Teste rápido', long: 'Teste completo' };
 
 // Resumo do SMART em uma linha: cor e texto.
-export function smartStatus(smart) {
-  if (!smart) return ['', 'Lendo SMART…'];
-  if (smart.state === 'standby') return ['', 'Em repouso'];
-  if (smart.state === 'unsupported') return ['', 'SMART indisponível'];
-  if (smart.state === 'error') return ['amber', 'Leitura SMART falhou'];
-  if (smart.healthy === false) return ['red', 'SMART: falha prevista'];
-  if (smart.healthy == null) return ['', 'SMART sem veredito'];
+export function smartStatus(smart, labels = {}) {
+  if (!smart) return ['', labels.reading ?? 'Lendo SMART…'];
+  if (smart.state === 'standby') return ['', labels.standby ?? 'Em repouso'];
+  if (smart.state === 'unsupported') return ['', labels.unsupported ?? 'SMART indisponível'];
+  if (smart.state === 'error') return ['amber', labels.readFailed ?? 'Leitura SMART falhou'];
+  if (smart.healthy === false) return ['red', labels.failurePredicted ?? 'SMART: falha prevista'];
+  if (smart.healthy == null) return ['', labels.noVerdict ?? 'SMART sem veredito'];
   const bad = ['reallocated', 'pending', 'uncorrectable', 'media_errors'].some((k) => smart[k] > 0);
-  return bad ? ['amber', 'SMART: atenção'] : ['green', 'SMART: saudável'];
+  return bad ? ['amber', labels.attention ?? 'SMART: atenção'] : ['green', labels.healthy ?? 'SMART: saudável'];
 }

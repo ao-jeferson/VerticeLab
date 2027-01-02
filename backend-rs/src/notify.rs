@@ -9,7 +9,17 @@ use std::time::Duration;
 
 /// Corpo JSON que o ntfy recebe na publicação na raiz do servidor.
 pub fn payload(topic: &str, text: &str) -> Value {
-    json!({"topic": topic, "title": "VerticeLab", "message": text, "tags": ["warning"]})
+    payload_cfg(&json!({"topic": topic}), text)
+}
+
+pub fn payload_cfg(cfg: &Value, text: &str) -> Value {
+    let mut p = json!({"topic": cfg["topic"].as_str().unwrap_or(""), "title": "VerticeLab",
+        "message": text, "tags": ["warning"], "priority": cfg["priority"].as_i64().unwrap_or(4)});
+    let click = cfg["click_url"].as_str().unwrap_or("").trim();
+    if !click.is_empty() {
+        p["click"] = json!(click);
+    }
+    p
 }
 
 /// Mensagem de erro igual à do Python para cada código que não é 200.
@@ -35,7 +45,7 @@ pub async fn send_ntfy(client: &reqwest::Client, cfg: &Value, text: &str) -> Res
     let server = cfg["server"].as_str().unwrap_or("").trim_end_matches('/');
     let mut req = client
         .post(server)
-        .json(&payload(topic, text))
+        .json(&payload_cfg(cfg, text))
         .timeout(Duration::from_secs(10));
     let token = cfg["token"].as_str().unwrap_or("");
     if !token.is_empty() {
@@ -44,7 +54,10 @@ pub async fn send_ntfy(client: &reqwest::Client, cfg: &Value, text: &str) -> Res
     let resp = req.send().await.map_err(|e| e.to_string())?;
     let status = resp.status().as_u16();
     if status != 200 {
-        return Err(status_error(status));
+        let detail = resp.json::<Value>().await.ok()
+            .and_then(|b| b["error"].as_str().map(|s| s.chars().take(160).collect::<String>()))
+            .unwrap_or_default();
+        return Err(if detail.is_empty() { status_error(status) } else { format!("{}: {detail}", status_error(status)) });
     }
     Ok(())
 }

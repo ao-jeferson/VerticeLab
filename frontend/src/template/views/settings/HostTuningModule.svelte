@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { locale, t } from '../../../lib/i18n.js';
   import { Gauge } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
@@ -11,7 +12,7 @@
   let pending = null, busy = false, error = '', message = '';
 
   const size = (bytes) => bytes >= 1e9
-    ? `${(bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+    ? `${(bytes / 1e9).toLocaleString($locale, { maximumFractionDigits: 1 })} GB`
     : `${Math.round(bytes / 1e6)} MB`;
 
   async function load() {
@@ -36,26 +37,26 @@
 </script>
 
 <div class="panel vl-glass">
-  <div class="panel-head"><h3><Gauge size={16} /> Sugestões de ajuste</h3></div>
+  <div class="panel-head"><h3><Gauge size={16} /> {$t('cfg.tuning.title')}</h3></div>
   {#if failed}
-    <p class="msg-error" role="alert">Não foi possível ler as sugestões do servidor.</p>
-    <div><button class="vl-btn" on:click={load}>Tentar de novo</button></div>
+    <p class="msg-error" role="alert">{$t('cfg.tuning.readError')}</p>
+    <div><button class="vl-btn" on:click={load}>{$t('common.retry')}</button></div>
   {:else if !items}
-    <Loading inline text="Conferindo o servidor…" />
+    <Loading inline text={$t('cfg.tuning.checking')} />
   {:else if !items.length}
-    <p>Nada a ajustar agora. O servidor está dentro dos limites.</p>
+    <p>{$t('cfg.tuning.nothing')}</p>
   {:else}
-    <p class="muted">Só o administrador aplica. Cada ajuste pede a senha antes de mexer no servidor.</p>
+    <p class="muted">{$t('cfg.tuning.adminOnly')}</p>
     <ul>
       {#each items as item (item.title)}
         <li>
           <div class="text"><strong>{item.title}</strong><span class="muted">{item.detail}</span></div>
           {#if item.apply}
             <button class="vl-btn vl-btn-sm" on:click={() => { pending = item; error = ''; message = ''; }}>
-              Aplicar{item.size ? ` (${size(item.size)})` : ''}
+              {$t('cfg.tuning.apply')}{item.size ? ` (${size(item.size)})` : ''}
             </button>
           {:else if item.orphan}
-            <button class="vl-btn vl-btn-sm" on:click={() => { pending = item; error = ''; message = ''; }}>Apagar em definitivo</button>
+            <button class="vl-btn vl-btn-sm" on:click={() => { pending = item; error = ''; message = ''; }}>{$t('cfg.tuning.deleteForever')}</button>
           {/if}
         </li>
       {/each}
@@ -66,11 +67,11 @@
 
 {#if pending}
   <PasswordDialog
-    title={pending.orphan ? `Apagar ${pending.orphan}` : `Aplicar: ${pending.title}`}
+    title={pending.orphan ? $t('cfg.tuning.deleteName').replace('{name}', pending.orphan) : $t('cfg.tuning.applyName').replace('{name}', pending.title)}
     text={pending.orphan
-      ? `Apaga a pasta /srv/stacks/${pending.orphan} em definitivo, sem lixeira. Não mexe em volumes nem em containers. O registro fica em Configurações > Servidor.`
-      : `Vai ${pending.title.toLowerCase()}. Não mexe em volumes nem em containers. O registro fica em Configurações > Servidor.`}
-    button={pending.orphan ? 'Apagar agora' : 'Aplicar agora'} {busy} {error} onConfirm={apply} onCancel={() => (pending = null)} />
+      ? $t('cfg.tuning.deleteText').replace('{name}', pending.orphan)
+      : $t('cfg.tuning.applyText').replace('{action}', pending.title.toLowerCase())}
+    button={pending.orphan ? $t('cfg.tuning.deleteNow') : $t('cfg.tuning.applyNow')} {busy} {error} onConfirm={apply} onCancel={() => (pending = null)} />
 {/if}
 
 <style>

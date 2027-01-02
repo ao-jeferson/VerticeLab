@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { api } from '../lib/api.js';
   import { me } from '../lib/live.js';
+  import { t, locale } from '../lib/i18n.js';
 
   let servers = [];
   let filter = 'todos';
@@ -24,20 +25,20 @@
   $: admin = $me.data?.role === 'admin';
   $: visible = filter === 'todos' ? servers : servers.filter((s) => s.id === filter);
   $: show = admin && loaded && servers.length > 1;
-  const gb = (v) => (v == null ? '—' : `${v.toFixed(1)} GB`);
+  $: gb = (v) => (v == null ? '—' : `${v.toLocaleString($locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`);
   const pct = (v) => (v == null ? '—' : `${Math.round(v)}%`);
 </script>
 
 {#if show}
   <section class="servers-overview" aria-labelledby="servers-title">
     <div class="head">
-      <h2 id="servers-title">Servidores</h2>
+      <h2 id="servers-title">{$t('op.servers')}</h2>
       <label>
-        <span class="muted">Filtrar por servidor</span>
+        <span class="muted">{$t('op.filterServer')}</span>
         <select bind:value={filter}>
-          <option value="todos">Todos ({servers.length})</option>
+          <option value="todos">{$t('op.allServers').replace('{count}', servers.length)}</option>
           {#each servers as s (s.id)}
-            <option value={s.id}>{s.name}{s.local ? ' (este)' : ''}</option>
+            <option value={s.id}>{s.name}{s.local ? $t('op.thisServer') : ''}</option>
           {/each}
         </select>
       </label>
@@ -45,17 +46,17 @@
     <ul>
       {#each visible as s (s.id)}
         <li class="vl-glass" class:offline={!s.online}>
-          <strong>{s.name}{s.local ? ' (este)' : ''}</strong>
+          <strong>{s.name}{s.local ? $t('op.thisServer') : ''}</strong>
           {#if s.online}
-            <span class="vl-badge vl-badge-green">No ar</span>
+            <span class="vl-badge vl-badge-green">{$t('op.online')}</span>
             <span>CPU {pct(s.cpu_perc)}</span>
-            <span>Memória {gb(s.mem_used_gb)} de {gb(s.mem_total_gb)}</span>
+            <span>{$t('op.memory')} {gb(s.mem_used_gb)} {$t('ov.of')} {gb(s.mem_total_gb)}</span>
           {:else}
-            <span class="vl-badge vl-badge-red">Fora do ar</span>
-            <span class="muted">sem leitura de uso</span>
+            <span class="vl-badge vl-badge-red">{$t('ov.offline')}</span>
+            <span class="muted">{$t('op.noUsageReading')}</span>
           {/if}
-          <span>Containers {s.containers ? `${s.containers.running} de ${s.containers.total} rodando` : '—'}</span>
-          <span>{s.apps === 1 ? '1 app' : `${s.apps} apps`}</span>
+          <span>Containers {s.containers ? $t('op.containersRunning').replace('{running}', s.containers.running).replace('{total}', s.containers.total) : '—'}</span>
+          <span>{s.apps === 1 ? $t('op.oneApp') : $t('op.manyApps').replace('{count}', s.apps)}</span>
         </li>
       {/each}
     </ul>
@@ -68,7 +69,7 @@
   h2 { font-size: 16px; margin: 0; }
   label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
   ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
-  li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border-radius: 14px; font-size: 13px; min-width: 0; }
+  li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border-radius: 10px; font-size: 13px; min-width: 0; }
   li strong { font-size: 14px; overflow-wrap: break-word; }
   li.offline { opacity: 0.9; }
   .muted { color: var(--vl-text-muted); }

@@ -144,7 +144,7 @@
 {/if}
 
 <style>
-  .alert { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 48px; background: rgba(245,165,36,.09); border: 1px solid rgba(245,165,36,.35); border-radius: 12px; padding: 11px 13px; margin-top: 12px; font: inherit; font-size: 13px; color: inherit; text-align: left; cursor: pointer; }
+  .alert { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 48px; background: rgba(245,165,36,.09); border: 1px solid rgba(245,165,36,.35); border-radius: 10px; padding: 11px 13px; margin-top: 12px; font: inherit; font-size: 13px; color: inherit; text-align: left; cursor: pointer; }
   .alert span { flex: 1; min-width: 0; }
   .alert b { color: #fbbf24; }
   .host-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -162,7 +162,7 @@
   .spark i.hot { background: #d93a42; }
   .favs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .fav { min-height: 76px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; min-width: 0; }
-  .fav-tile { width: 52px; height: 52px; border-radius: 14px; background: #1a2130; display: grid; place-items: center; margin: 0 auto; position: relative; }
+  .fav-tile { width: 52px; height: 52px; border-radius: 10px; background: #1a2130; display: grid; place-items: center; margin: 0 auto; position: relative; }
   .fav-tile .mv-dot { position: absolute; right: -2px; bottom: -2px; border: 2px solid #0b0e14; width: 11px; height: 11px; }
   .fav-star { position: absolute; top: -5px; right: -5px; color: #fbbf24; background: #0b0e14; border-radius: 50%; display: grid; place-items: center; width: 20px; height: 20px; }
   .fav-name { display: block; font-size: 11px; color: #c6cedd; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

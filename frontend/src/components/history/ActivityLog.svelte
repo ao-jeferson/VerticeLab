@@ -1,6 +1,7 @@
 <script>
   // Tudo que o painel fez, do mais novo para o mais antigo, em páginas.
   import { onDestroy } from 'svelte';
+  import { t, locale } from '../../lib/i18n.js';
   import { ListTree } from 'lucide-svelte';
   import { api } from '../../lib/api.js';
   import { formatWhen } from '../../lib/versions.js';
@@ -32,7 +33,7 @@
       more = size > 0 && activity.length === size;
       error = '';
     } catch (e) {
-      if (mine === turn) error = `Não foi possível ler as atividades: ${e.message}`;
+      if (mine === turn) error = $t('hi.activityError').replace('{error}', e.message);
     } finally {
       if (mine === turn) loading = false;
     }
@@ -46,22 +47,22 @@
 </script>
 
 <section class="card vl-glass">
-  <Collapsible id="historico-atividades" title="Atividades" badge={countBadge(items.length)} hint="Ficam guardadas por 90 dias." forceOpen={searchForcesOpen(search)}>
+  <Collapsible id="historico-atividades" title={$t('hi.activities')} badge={countBadge(items.length)} hint={$t('hi.activitiesHint')} forceOpen={searchForcesOpen(search)}>
     <ListTree size={16} slot="icon" />
     <svelte:fragment slot="actions">
-      <input class="vl-input" type="search" placeholder="Buscar app, pessoa ou ação" aria-label="Buscar nas atividades" bind:value={search} on:input={onSearch} />
+      <input class="vl-input" type="search" placeholder={$t('hi.searchActivity')} aria-label={$t('hi.searchInActivities')} bind:value={search} on:input={onSearch} />
       <PageSize list="atividades" bind:value={size} onChange={() => load()} />
     </svelte:fragment>
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <ul>
     {#each items as a (a.id)}
-      <li><span class="action">{a.action}</span><span class="detail">{a.detail}</span><time datetime={a.time}>{formatWhen(a.time)}</time></li>
+      <li><span class="action">{a.action}</span><span class="detail">{a.detail}</span><time datetime={a.time}>{formatWhen(a.time, undefined, false, $locale)}</time></li>
     {/each}
   </ul>
-  {#if loading && !items.length}<Loading text="Lendo as atividades…" />
-  {:else if !items.length && !error}<p>{search.trim() ? 'Nada encontrado para essa busca.' : 'Nenhuma atividade registrada.'}</p>{/if}
-  {#if more}<button type="button" class="vl-btn vl-btn-sm" disabled={loading} on:click={() => load(true)}>Mostrar mais antigas</button>{/if}
+  {#if loading && !items.length}<Loading text={$t('hi.readingActivities')} />
+  {:else if !items.length && !error}<p>{search.trim() ? $t('hi.noSearchResults') : $t('hi.noActivity')}</p>{/if}
+  {#if more}<button type="button" class="vl-btn vl-btn-sm" disabled={loading} on:click={() => load(true)}>{$t('hi.showOlderF')}</button>{/if}
   </Collapsible>
 </section>
 

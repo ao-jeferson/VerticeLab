@@ -287,7 +287,7 @@
   .dot.online { background: var(--vl-green, #16a34a); }
   .port { width: 96px; }
   .danger { color: var(--vl-red, #c00); }
-  .screen { min-height: 320px; padding: 10px; border-radius: 12px; background: #0b0d11; overflow: hidden; }
+  .screen { min-height: 320px; padding: 10px; border-radius: 10px; background: #0b0d11; overflow: hidden; }
   button { min-height: 44px; }
   @media (max-width: 640px) {
     .screen { min-height: 260px; }
