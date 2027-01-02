@@ -139,9 +139,9 @@ class CredentialsRevealParidade(unittest.TestCase):
         if py_erro or rs_erro:
             self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
 
-        # Ambos devem retornar 403 (FORBIDDEN)
-        self.assertEqual(py_status, 403, f"Python retornou {py_status}")
-        self.assertEqual(rs_status, 403, f"Rust retornou {rs_status}")
+        # Ambos devem retornar 400: chave da IA nunca é revelada
+        self.assertEqual(py_status, 400, f"Python retornou {py_status}")
+        self.assertEqual(rs_status, 400, f"Rust retornou {rs_status}")
 
     def test_ia_claude_bloqueada(self):
         """ia_claude nunca pode ser revelada."""
@@ -154,9 +154,9 @@ class CredentialsRevealParidade(unittest.TestCase):
         if py_erro or rs_erro:
             self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
 
-        # Ambos devem retornar 403 (FORBIDDEN)
-        self.assertEqual(py_status, 403, f"Python retornou {py_status}")
-        self.assertEqual(rs_status, 403, f"Rust retornou {rs_status}")
+        # Ambos devem retornar 400: chave da IA nunca é revelada
+        self.assertEqual(py_status, 400, f"Python retornou {py_status}")
+        self.assertEqual(rs_status, 400, f"Rust retornou {rs_status}")
 
     def test_senha_errada(self):
         """Senha incorreta retorna 403."""
@@ -172,6 +172,93 @@ class CredentialsRevealParidade(unittest.TestCase):
         # Ambos devem retornar 403
         self.assertEqual(py_status, 403, f"Python retornou {py_status}")
         self.assertEqual(rs_status, 403, f"Rust retornou {rs_status}")
+
+
+class AiConnectionsCreateParidade(unittest.TestCase):
+    """POST /api/ai/connections: cria conexão de IA."""
+
+    def test_create_sem_nome(self):
+        """Sem nome retorna 400."""
+        corpo = CASOS["ai_connections_create"]["casos"][2]["corpo"]
+        headers = {"Authorization": f"Bearer {TOKEN_FAKE}"}
+
+        py_status, py_json, py_erro = faz_requisicao(PYTHON_BASE, "POST", "/api/ai/connections", corpo=corpo, headers=headers)
+        rs_status, rs_json, rs_erro = faz_requisicao(RUST_BASE, "POST", "/api/ai/connections", corpo=corpo, headers=headers)
+
+        if py_erro or rs_erro:
+            self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
+
+        self.assertEqual(py_status, 400, f"Python retornou {py_status}")
+        self.assertEqual(rs_status, 400, f"Rust retornou {rs_status}")
+
+    def test_create_kind_invalido(self):
+        """Kind inválido retorna 400."""
+        corpo = CASOS["ai_connections_create"]["casos"][3]["corpo"]
+        headers = {"Authorization": f"Bearer {TOKEN_FAKE}"}
+
+        py_status, py_json, py_erro = faz_requisicao(PYTHON_BASE, "POST", "/api/ai/connections", corpo=corpo, headers=headers)
+        rs_status, rs_json, rs_erro = faz_requisicao(RUST_BASE, "POST", "/api/ai/connections", corpo=corpo, headers=headers)
+
+        if py_erro or rs_erro:
+            self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
+
+        self.assertEqual(py_status, 400, f"Python retornou {py_status}")
+        self.assertEqual(rs_status, 400, f"Rust retornou {rs_status}")
+
+
+class AiConnectionsUpdateParidade(unittest.TestCase):
+    """PUT /api/ai/connections/{conn_id}: atualiza conexão de IA."""
+
+    def test_update_nao_encontrada(self):
+        """Conexão inexistente retorna 404."""
+        corpo = CASOS["ai_connections_update"]["casos"][1]["corpo"]
+        conn_id = CASOS["ai_connections_update"]["casos"][1]["conn_id"]
+        headers = {"Authorization": f"Bearer {TOKEN_FAKE}"}
+
+        py_status, py_json, py_erro = faz_requisicao(PYTHON_BASE, "PUT", f"/api/ai/connections/{conn_id}", corpo=corpo, headers=headers)
+        rs_status, rs_json, rs_erro = faz_requisicao(RUST_BASE, "PUT", f"/api/ai/connections/{conn_id}", corpo=corpo, headers=headers)
+
+        if py_erro or rs_erro:
+            self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
+
+        self.assertEqual(py_status, 404, f"Python retornou {py_status}")
+        self.assertEqual(rs_status, 404, f"Rust retornou {rs_status}")
+
+
+class AiConnectionsDeleteParidade(unittest.TestCase):
+    """DELETE /api/ai/connections/{conn_id}: deleta conexão de IA."""
+
+    def test_delete_nao_encontrada(self):
+        """Deletar conexão inexistente retorna 404."""
+        conn_id = CASOS["ai_connections_delete"]["casos"][1]["conn_id"]
+        headers = {"Authorization": f"Bearer {TOKEN_FAKE}"}
+
+        py_status, py_json, py_erro = faz_requisicao(PYTHON_BASE, "DELETE", f"/api/ai/connections/{conn_id}", headers=headers)
+        rs_status, rs_json, rs_erro = faz_requisicao(RUST_BASE, "DELETE", f"/api/ai/connections/{conn_id}", headers=headers)
+
+        if py_erro or rs_erro:
+            self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
+
+        self.assertEqual(py_status, 404, f"Python retornou {py_status}")
+        self.assertEqual(rs_status, 404, f"Rust retornou {rs_status}")
+
+
+class AiConnectionsCheckParidade(unittest.TestCase):
+    """POST /api/ai/connections/{conn_id}/check: testa conexão de IA."""
+
+    def test_check_nao_encontrada(self):
+        """Conexão inexistente retorna 404."""
+        conn_id = CASOS["ai_connections_check"]["casos"][0]["conn_id"]
+        headers = {"Authorization": f"Bearer {TOKEN_FAKE}"}
+
+        py_status, py_json, py_erro = faz_requisicao(PYTHON_BASE, "POST", f"/api/ai/connections/{conn_id}/check", headers=headers)
+        rs_status, rs_json, rs_erro = faz_requisicao(RUST_BASE, "POST", f"/api/ai/connections/{conn_id}/check", headers=headers)
+
+        if py_erro or rs_erro:
+            self.skipTest(f"Não foi possível conectar: Python={py_erro}, Rust={rs_erro}")
+
+        self.assertEqual(py_status, 404, f"Python retornou {py_status}")
+        self.assertEqual(rs_status, 404, f"Rust retornou {rs_status}")
 
 
 if __name__ == "__main__":

@@ -185,6 +185,17 @@ mod testes {
         assert!(!serde_json::to_string(&itens).unwrap().contains("segredo-falso"));
     }
 
+    #[tokio::test]
+    async fn reveal_recusa_chave_da_ia_e_nome_invalido_sem_banco() {
+        for nome in ["ia_openai", "ia_claude"] {
+            let Falha(status, motivo) = revela_com_validacao(nome).await.unwrap_err();
+            assert_eq!(status, axum::http::StatusCode::BAD_REQUEST);
+            assert_eq!(motivo, "Esta chave não é mostrada depois de salva. Troque o valor se precisar.");
+        }
+        let Falha(status, _) = revela_com_validacao("INVALIDO").await.unwrap_err();
+        assert_eq!(status, axum::http::StatusCode::BAD_REQUEST);
+    }
+
     #[test]
     fn meta_invalida_vira_padrao_e_valor_vazio_nao_conta() {
         let c = cfg(&[("credmeta:ruim", "{nao-json"), ("cred:ruim", "   ")]);

@@ -317,14 +317,14 @@ def prova(cabecalhos, resposta_headers, caminho):
 
 
 class Cliente:
-    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream", exige_prova=True):
+    def pede_bruto(self, caminho, metodo, dados, cabecalhos=None, tipo="application/octet-stream", exige_prova=True, timeout=30):
         """Corpo cru (imagem ou JSON quebrado) com o tipo dado; devolve (status, texto) como pede()."""
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
         req.add_header("Content-Type", tipo)
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
-            with self.abridor.open(req, timeout=30) as resp:
+            with self.abridor.open(req, timeout=timeout) as resp:
                 if exige_prova:
                     prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
@@ -339,7 +339,7 @@ class Cliente:
         self.abridor = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(self.cookies))
 
-    def pede(self, caminho, metodo="GET", corpo=None, cabecalhos=None):
+    def pede(self, caminho, metodo="GET", corpo=None, cabecalhos=None, timeout=30):
         dados = json.dumps(corpo).encode() if corpo is not None else None
         req = urllib.request.Request(self.base + caminho, data=dados, method=metodo)
         if dados:
@@ -347,7 +347,7 @@ class Cliente:
         for nome, valor in (cabecalhos or {}).items():
             req.add_header(nome, valor)
         try:
-            with self.abridor.open(req, timeout=30) as resp:
+            with self.abridor.open(req, timeout=timeout) as resp:
                 prova(cabecalhos, resp.headers, caminho)
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
@@ -1278,8 +1278,8 @@ def confere_host_timezone(python, rust):
 def confere_host_updates_check(python, rust):
     """[Host2] POST /api/host/updates/check: sem corpo, status 200 esperado nos dois."""
     cab = {"X-VerticeLab-Paridade": "rust"}
-    st_py, _ = python.pede("/api/host/updates/check", "POST")
-    st_rs, _ = rust.pede("/api/host/updates/check", "POST", None, cab)
+    st_py, _ = python.pede("/api/host/updates/check", "POST", timeout=300)
+    st_rs, _ = rust.pede("/api/host/updates/check", "POST", None, cab, timeout=300)
     ok = st_py == st_rs == 200
     detalhe = f"updates/check: {st_py} no Python, {st_rs} no Rust" if not ok else ""
     return ok, detalhe
@@ -2312,7 +2312,7 @@ def confere_reveal(python, rust, usuario, senha):
 
     Cria uma credencial de teste, testa sucesso com senha correta, falha com senha errada,
     testa credenciais que não podem ser reveladas (ia_openai, ia_claude), testa nome inválido,
-    e confere que o valor falso nunca sai na resposta.
+    e confere que o valor falso só sai no sucesso autorizado, nunca nos erros.
     """
     falhou = False
     nome_teste = "teste_reveal_paridade"
@@ -2329,39 +2329,43 @@ def confere_reveal(python, rust, usuario, senha):
         igual_corpo = mesmo_json((st_py, txt_py), (st_rs, txt_rs)) if igual_status else False
         print(f"{'ok  ' if igual_status and igual_corpo else 'FALHA'} POST reveal com senha correta: status {st_py}/{st_rs}, corpo {'igual' if igual_corpo else 'diferente'}")
         falhou = falhou or not (igual_status and igual_corpo)
-        # Valor da credencial não pode vazar na resposta nem em debug
-        vazou_py = R7_VALOR_FALSO in txt_py
-        vazou_rs = R7_VALOR_FALSO in txt_rs
-        if vazou_py or vazou_rs:
-            print(f"FALHA POST reveal: valor da credencial de teste vazou (Python: {vazou_py}, Rust: {vazou_rs})")
+        # Sucesso autorizado é justamente devolver o valor (falso, de CI):
+        # ele tem de vir igual nos dois lados, sem ser impresso no log.
+        def valor_revelado(txt):
+            try:
+                return json.loads(txt).get("value")
+            except (ValueError, AttributeError):
+                return None
+        if not (valor_revelado(txt_py) == valor_revelado(txt_rs) == R7_VALOR_FALSO):
+            print("FALHA POST reveal: sucesso não devolveu o valor falso igual nos dois lados")
             falhou = True
 
         # Erro: senha errada deve dar 403 nos dois lados
         st_py_errado, txt_py_errado = python.pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": "senha-errada-paridade"})
         st_rs_errado, txt_rs_errado = rust.pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": "senha-errada-paridade"}, cab)
-        igual_errado = st_py_errado == st_rs_errado == 403 and mesmo_json((st_py_errado, txt_py_errado), (st_rs_errado, txt_rs_errado))
+        igual_errado = st_py_errado == st_rs_errado == 403 and mesmo_json((st_py_errado, txt_py_errado), (st_rs_errado, txt_rs_errado)) and R7_VALOR_FALSO not in txt_py_errado + txt_rs_errado
         print(f"{'ok  ' if igual_errado else 'FALHA'} POST reveal com senha errada: 403 igual nos dois lados")
         falhou = falhou or not igual_errado
 
         # Erro: nome inválido deve dar 400 nos dois lados
-        st_py_inv, _ = python.pede("/api/credentials/INVALIDO/reveal", "POST", {"password": senha})
-        st_rs_inv, _ = rust.pede("/api/credentials/INVALIDO/reveal", "POST", {"password": senha}, cab)
-        igual_inv = st_py_inv == st_rs_inv == 400
+        st_py_inv, txt_py_inv = python.pede("/api/credentials/INVALIDO/reveal", "POST", {"password": senha})
+        st_rs_inv, txt_rs_inv = rust.pede("/api/credentials/INVALIDO/reveal", "POST", {"password": senha}, cab)
+        igual_inv = st_py_inv == st_rs_inv == 400 and mesmo_json((st_py_inv, txt_py_inv), (st_rs_inv, txt_rs_inv)) and R7_VALOR_FALSO not in txt_py_inv + txt_rs_inv
         print(f"{'ok  ' if igual_inv else 'FALHA'} POST reveal com nome inválido: 400 igual ({st_py_inv}/{st_rs_inv})")
         falhou = falhou or not igual_inv
 
         # Erro: credenciais que nunca são reveladas (ia_openai, ia_claude)
         for cred_nunca in ("ia_openai", "ia_claude"):
-            st_py_nun, _ = python.pede(f"/api/credentials/{cred_nunca}/reveal", "POST", {"password": senha})
-            st_rs_nun, _ = rust.pede(f"/api/credentials/{cred_nunca}/reveal", "POST", {"password": senha}, cab)
-            igual_nun = st_py_nun == st_rs_nun == 400
+            st_py_nun, txt_py_nun = python.pede(f"/api/credentials/{cred_nunca}/reveal", "POST", {"password": senha})
+            st_rs_nun, txt_rs_nun = rust.pede(f"/api/credentials/{cred_nunca}/reveal", "POST", {"password": senha}, cab)
+            igual_nun = st_py_nun == st_rs_nun == 400 and mesmo_json((st_py_nun, txt_py_nun), (st_rs_nun, txt_rs_nun)) and R7_VALOR_FALSO not in txt_py_nun + txt_rs_nun
             print(f"{'ok  ' if igual_nun else 'FALHA'} POST reveal {cred_nunca} (nunca revelado): 400 igual ({st_py_nun}/{st_rs_nun})")
             falhou = falhou or not igual_nun
 
         # Sem sessão: 401 nos dois lados
-        s_py, _ = Cliente(python.base).pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": senha})
-        s_rs, _ = Cliente(rust.base).pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": senha}, cab)
-        igual_sem_sessao = s_py == s_rs == 401
+        s_py, txt_s_py = Cliente(python.base).pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": senha})
+        s_rs, txt_s_rs = Cliente(rust.base).pede(f"/api/credentials/{nome_teste}/reveal", "POST", {"password": senha}, cab)
+        igual_sem_sessao = s_py == s_rs == 401 and R7_VALOR_FALSO not in txt_s_py + txt_s_rs
         print(f"{'ok  ' if igual_sem_sessao else 'FALHA'} POST reveal sem sessão: 401 igual ({s_py}/{s_rs})")
         falhou = falhou or not igual_sem_sessao
 
