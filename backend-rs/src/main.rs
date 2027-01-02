@@ -325,6 +325,8 @@ async fn main() {
         .route("/ws/terminal/:name", get(ws_terminal))
         // Tudo o que o Rust não atende segue para o Python (ainda existente). Auth das rotas repassadas é do Python.
         .fallback(proxy_fallback)
+        // Corpo JSON ilegível: a resposta do FastAPI sai só depois da sessão (responde_corpo_recusado).
+        .layer(middleware::from_fn(rota_liberada::responde_corpo_recusado))
         .layer(middleware::from_fn_with_state(state.clone(), require_session))
         .layer(middleware::from_fn_with_state(state.clone(), rota_liberada::filtra))
         .with_state(state);
