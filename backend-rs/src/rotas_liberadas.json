@@ -712,6 +712,10 @@
   ],
   "pendentes": [
     [
+      "GET",
+      "/api/apps/{}/gitops"
+    ],
+    [
       "DELETE",
       "/api/users/{}"
     ],

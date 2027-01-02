@@ -22,6 +22,8 @@ jobs:
         run: mkdir -p "$RUNNER_TEMP/verticelab"
       - name: Gerar fixtures de paridade (compose/diff/versions)
         run: python tests/gerar_apps_compose_diff_versions.py
+      - name: Gerar fixtures de paridade (gitops)
+        run: python tests/gerar_gitops_casos.py
       - run: python -m unittest discover tests
         env:
           VERTICELAB_DATA_DIR: ${{ runner.temp }}/verticelab

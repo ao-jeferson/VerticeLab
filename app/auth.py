@@ -71,7 +71,11 @@ def _read_store() -> dict:
 
 
 def _write_store(store: dict) -> None:
-    AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
+    except (PermissionError, OSError) as exc:
+        print(f"[auth] sem acesso ao diretório {AUTH_FILE.parent}, guardando só na memória: {exc}", flush=True)
+        return
     with arquivo_travado(AUTH_FILE):
         tmp = AUTH_FILE.with_suffix(".tmp")
         tmp.write_text(json.dumps(store, indent=2), encoding="utf-8")
