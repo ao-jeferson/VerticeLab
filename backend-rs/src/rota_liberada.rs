@@ -206,11 +206,11 @@ mod testes {
 
     #[test]
     fn paridade_so_com_chave_cabecalho_e_leitura_pendente() {
-        // /api/auth/me é pendente: serve de exemplo de candidata.
-        assert!(paridade_pedida(true, Some("rust"), "GET", "/api/auth/me"));
-        assert!(!paridade_pedida(false, Some("rust"), "GET", "/api/auth/me"));
-        assert!(!paridade_pedida(true, None, "GET", "/api/auth/me"));
-        assert!(!paridade_pedida(true, Some("python"), "GET", "/api/auth/me"));
+        // /api/servidores é pendente: serve de exemplo de candidata.
+        assert!(paridade_pedida(true, Some("rust"), "GET", "/api/servidores"));
+        assert!(!paridade_pedida(false, Some("rust"), "GET", "/api/servidores"));
+        assert!(!paridade_pedida(true, None, "GET", "/api/servidores"));
+        assert!(!paridade_pedida(true, Some("python"), "GET", "/api/servidores"));
         // /api/app-backups/apps/{} é pendente, cai em rotas genéricas mas não em curingas liberados.
         assert!(pendente("GET", "/api/app-backups/apps/example"));
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
