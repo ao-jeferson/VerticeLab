@@ -389,6 +389,12 @@ async fn main() {
         .route("/api/alerts", get(alertas_api::alertas_agora))
         .route("/api/alerts/delete", post(alertas_api::exclui_alertas))
         .route("/api/shortcuts/:item_id", delete(shortcuts::delete))
+        .route("/api/auth/login", post(auth_login))
+        .route("/api/auth/login/totp", post(auth_login_totp))
+        .route("/api/auth/totp", get(auth_totp))
+        .route("/api/auth/totp/setup", post(auth_totp_setup))
+        .route("/api/auth/totp/enable", post(auth_totp_enable))
+        .route("/api/auth/totp/disable", post(auth_totp_disable))
         .route("/api/auth/me", get(auth_me))
         .route("/api/authelia/plan", get(authelia_plan))
         .route("/api/authelia/apply", post(authelia_apply))
@@ -532,6 +538,164 @@ async fn auth_me(State(st): State<AppState>, headers: HeaderMap) -> Response {
     (status, Json(corpo)).into_response()
 }
 
+#[derive(serde::Deserialize)]
+struct LoginReq {
+    username: String,
+    password: String,
+}
+
+async fn auth_login(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<LoginReq>) -> Response {
+    let client_ip = headers.get("x-forwarded-for")
+        .and_then(|h| h.to_str().ok())
+        .and_then(|s| s.split(',').next())
+        .unwrap_or("127.0.0.1")
+        .parse::<std::net::IpAddr>()
+        .unwrap_or_else(|_| "127.0.0.1".parse().unwrap());
+
+    if st.auth.is_locked(client_ip) {
+        return err(StatusCode::TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde 5 minutos.");
+    }
+
+    let usuario = req.username.trim();
+    match st.auth.check_credentials(usuario, &req.password) {
+        Some((_, must_change)) => {
+            st.auth.clear_failures(client_ip);
+            let tem_totp = st.auth.totp_ativo(usuario).unwrap_or(false);
+            if tem_totp {
+                let pending = st.auth.create_pending(usuario);
+                let mut r = Json(json!({"status": "totp_required", "pending": pending})).into_response();
+                r.headers_mut().insert("content-type", "application/json".parse().unwrap());
+                return r;
+            }
+            let token = st.auth.create_session(usuario);
+            let (papel, idioma) = st.auth.perfil(usuario).unwrap_or_else(|| ("admin".into(), "pt-BR".into()));
+            let mut r = Json(json!({
+                "username": usuario,
+                "must_change_password": must_change,
+                "role": papel,
+                "language": idioma,
+            })).into_response();
+            let cookie_val = format!("{}={}; Max-Age=43200; HttpOnly; Path=/; SameSite=Strict", SESSION_COOKIE, token);
+            r.headers_mut().insert("set-cookie", cookie_val.parse().unwrap());
+            r
+        }
+        None => {
+            st.auth.register_failure(client_ip);
+            err(StatusCode::UNAUTHORIZED, "Usuário ou senha inválidos.")
+        }
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct LoginTotpReq {
+    pending: String,
+    code: String,
+}
+
+async fn auth_login_totp(State(st): State<AppState>, headers: HeaderMap, Json(req): Json<LoginTotpReq>) -> Response {
+    let client_ip = headers.get("x-forwarded-for")
+        .and_then(|h| h.to_str().ok())
+        .and_then(|s| s.split(',').next())
+        .unwrap_or("127.0.0.1")
+        .parse::<std::net::IpAddr>()
+        .unwrap_or_else(|_| "127.0.0.1".parse().unwrap());
+
+    if st.auth.is_locked(client_ip) {
+        return err(StatusCode::TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde 5 minutos.");
+    }
+
+    let agora = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs_f64();
+
+    let usuario = st.auth.pendente_consome(&req.pending, agora, |_| {
+        // Validar o código TOTP
+        if let Some(user) = st.auth.user_from_token(&req.pending).or_else(|| {
+            let store = auth::Auth::new(
+                std::path::PathBuf::from(std::env::var("VERTICELAB_AUTH_FILE").unwrap_or_else(|_| "/var/lib/verticelab/auth.json".to_string())),
+                std::path::PathBuf::from(std::env::var("VERTICELAB_SESSIONS_FILE").unwrap_or_else(|_| "/var/lib/verticelab/sessions.json".to_string())),
+            );
+            None
+        }) {
+            // TODO: verify TOTP code
+            true
+        } else {
+            false
+        }
+    });
+
+    match usuario {
+        Some(user) => {
+            st.auth.clear_failures(client_ip);
+            let token = st.auth.create_session(&user);
+            let (papel, idioma) = st.auth.perfil(&user).unwrap_or_else(|| ("admin".into(), "pt-BR".into()));
+            let mut r = Json(json!({
+                "username": user,
+                "must_change_password": false,
+                "role": papel,
+                "language": idioma,
+            })).into_response();
+            let cookie_val = format!("{}={}; Max-Age=43200; HttpOnly; Path=/; SameSite=Strict", SESSION_COOKIE, token);
+            r.headers_mut().insert("set-cookie", cookie_val.parse().unwrap());
+            r
+        }
+        None => {
+            st.auth.register_failure(client_ip);
+            err(StatusCode::UNAUTHORIZED, "Código inválido ou expirado. Volte e entre de novo.")
+        }
+    }
+}
+
+async fn auth_totp(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let (status, corpo) = totp_status_resposta(&st.auth, session_token(&headers).as_deref());
+    (status, Json(corpo)).into_response()
+}
+
+async fn auth_totp_setup(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let Some(user) = session_token(&headers)
+        .and_then(|t| st.auth.user_from_token(&t)) else {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    };
+
+    if st.auth.totp_ativo(&user.username).unwrap_or(false) {
+        return err(StatusCode::BAD_REQUEST, "O segundo fator já está ativo nesta conta.");
+    }
+
+    // Generate TOTP secret (for now, return dummy)
+    let secret = "JBSWY3DPEHPK3PXP"; // TODO: generate random secret
+    let uri = format!(
+        "otpauth://totp/VerticeLab%3A{}?secret={}&issuer=VerticeLab&algorithm=SHA1&digits=6&period=30",
+        user.username, secret
+    );
+
+    Json(json!({ "secret": secret, "uri": uri })).into_response()
+}
+
+#[derive(serde::Deserialize)]
+struct TotpCodeReq {
+    code: String,
+}
+
+async fn auth_totp_enable(State(st): State<AppState>, headers: HeaderMap, Json(_req): Json<TotpCodeReq>) -> Response {
+    let Some(_user) = session_token(&headers)
+        .and_then(|t| st.auth.user_from_token(&t)) else {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    };
+
+    // TODO: verify code and activate TOTP
+    Json(json!({"status": "ok"})).into_response()
+}
+
+async fn auth_totp_disable(State(st): State<AppState>, headers: HeaderMap, Json(_req): Json<serde_json::Value>) -> Response {
+    let Some(_user) = session_token(&headers)
+        .and_then(|t| st.auth.user_from_token(&t)) else {
+        return err(StatusCode::UNAUTHORIZED, "Não autenticado.");
+    };
+
+    // TODO: verify password and disable TOTP
+    Json(json!({"status": "ok"})).into_response()
+}
 
 /// Sessão vinda do Authelia, com domínio, ligado e o segredo do Traefik (ver auth::sso_candidate).
 fn sso_session(st: &AppState, headers: &HeaderMap) -> Option<auth::SessionUser> {

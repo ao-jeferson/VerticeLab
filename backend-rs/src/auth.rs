@@ -515,6 +515,44 @@ impl Auth {
         Ok(())
     }
 
+    /// Cria uma sessão válida, escrevendo no arquivo compartilhado com o Python.
+    pub fn create_session(&self, username: &str) -> String {
+        let token = {
+            let mut buf = vec![0u8; 32];
+            OsRng.fill_bytes(&mut buf);
+            URL_SAFE_NO_PAD.encode(&buf)
+        };
+        let chave = session_key(&token);
+        let expira = epoch_now() + SESSION_TTL.as_secs_f64();
+        let username_clone = username.to_string();
+        let _g = self.write_lock.lock().unwrap();
+        edita_com_reserva(&self.sessions_path, &Mutex::new(serde_json::json!({})), |raiz| {
+            if let Some(mapa) = raiz.as_object_mut() {
+                mapa.insert(chave.clone(), serde_json::json!([&username_clone, expira]));
+            }
+        });
+        token
+    }
+
+    /// Cria um token pendente para segundo fator (login em dois passos).
+    pub fn create_pending(&self, username: &str) -> String {
+        let token = {
+            let mut buf = vec![0u8; 32];
+            OsRng.fill_bytes(&mut buf);
+            URL_SAFE_NO_PAD.encode(&buf)
+        };
+        let chave = session_key(&token);
+        let expira = epoch_now() + 300.0; // 5 minutos
+        let username_clone = username.to_string();
+        let _g = self.write_lock.lock().unwrap();
+        edita_com_reserva(&self.pendente, &self.pendente_mem, |raiz| {
+            if let Some(mapa) = raiz.as_object_mut() {
+                mapa.insert(chave.clone(), serde_json::json!({"user": &username_clone, "expires": expira, "attempts": 0}));
+            }
+        });
+        token
+    }
+
     /// Bloqueado se o IP teve LOCK_MAX_FAILURES falhas na janela (mesma regra de _bloqueia no Python).
     fn bloqueado_em(&self, ip: IpAddr, agora: f64) -> bool {
         let _g = self.write_lock.lock().unwrap();
