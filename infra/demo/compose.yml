@@ -27,7 +27,7 @@ volumes:
 # IMAGE_REF é o que o agente do Orfeu injeta (deploy e rollback do gateway).
 # IMAGE_REF is what the Orfeu agent injects (gateway deploy and rollback).
 x-demo: &demo
-  image: ${IMAGE_REF:-ghcr.io/verticelab/verticelab-demo:prod}
+  image: ${IMAGE_REF:-ghcr.io/ao-jeferson/verticelab-demo:prod}
   build:
     context: ../..
     dockerfile: demo/Dockerfile
@@ -35,7 +35,7 @@ x-demo: &demo
   security_opt: [no-new-privileges:true]
   pids_limit: 256
 x-panel: &panel
-  image: ${PANEL_IMAGE:-ghcr.io/verticelab/verticelab-panel:prod}
+  image: ${PANEL_IMAGE:-ghcr.io/ao-jeferson/verticelab-panel:prod}
   build:
     context: ../..
     dockerfile: app/Dockerfile
@@ -53,11 +53,13 @@ services:
   seed-db:
     <<: *demo
     user: "0:0"
+    cap_add: [CHOWN]
     entrypoint: ["/bin/sh", "-c"]
-    command: >
-      verticelab-demo seed-db &&
-      chown -R 10001:10001 /var/lib/verticelab /demo-infra /fakeproc
-      /fakesys-block /fakesys-hwmon /fakesys-thermal
+    command:
+      - >-
+        verticelab-demo seed-db &&
+        chown -R 10001:10001 /var/lib/verticelab /demo-infra /fakeproc
+        /fakesys-block /fakesys-hwmon /fakesys-thermal
     environment:
       VERTICELAB_DATA_DIR: /var/lib/verticelab
       DEMO_INFRA_DIR: /demo-infra
@@ -75,6 +77,7 @@ services:
   demo-postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    cap_add: [CHOWN, SETUID, SETGID]
     environment:
       POSTGRES_DB: verticelab
       POSTGRES_USER: verticelab
