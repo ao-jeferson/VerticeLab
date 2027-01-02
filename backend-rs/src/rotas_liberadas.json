@@ -51,6 +51,10 @@
     ],
     [
       "GET",
+      "/api/auth/me"
+    ],
+    [
+      "GET",
       "/api/ai/connections"
     ],
     [
@@ -574,10 +578,6 @@
     [
       "GET",
       "/api/apps/{}/versions"
-    ],
-    [
-      "GET",
-      "/api/auth/me"
     ],
     [
       "GET",
