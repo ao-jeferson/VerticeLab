@@ -2,6 +2,36 @@
 
 ## Não lançado
 
+## v4.23.0 — 02/01/2027
+
+Tradução das telas internas do painel em português, inglês e espanhol,
+segundo fator com QR code, Telegram e ntfy melhores e conexões de IA
+listadas no menu IA.
+
+### Novidades
+- **Painel traduzido por dentro (PT/EN/ES):** navegação do shell (topo,
+  lateral, módulos e conta), busca Ctrl+K, notificações e banner de alertas,
+  Visão Geral e Operação, detalhe do app, Configurações inteiras, Apps, Loja
+  e Início, Arquivos, histórico, setup, aparência, recuperar senha/PWA e
+  backup. Datas e horas seguem o idioma da conta. Textos crus vindos da API,
+  do backend ou do catálogo continuam como vêm — a tradução cobre a
+  interface, não o conteúdo que cada serviço devolve.
+- **Segundo fator com QR code:** o QR do endereço otpauth é gerado no
+  próprio navegador (o segredo não sai do aparelho), com fundo branco e
+  margem de leitura. Chave manual e link de configuração ficam recolhidos,
+  fora da tela e de capturas.
+- **Telegram e ntfy melhores:** Telegram com tópico, envio silencioso e erro
+  legível; ntfy com prioridade, link e erro detalhado — nos backends Python
+  e Rust, em paridade.
+- **Conexões de IA na tela:** o menu IA lista as conexões configuradas, além
+  do estado do gateway e do teste de conexão.
+
+### Antes de atualizar
+- Atualize em Configurações > Servidor e baixe a nova versão no Agamemnon.
+- Confira a tradução no seu idioma no painel real após atualizar; se algum
+  texto da interface continuar em português no inglês/espanhol, é defeito —
+  textos de API/backend/catálogo são esperados como vêm.
+
 ## v4.22.0 — 01/01/2027
 
 Layout opcional "Módulos" mantendo o atual, tema claro de primeira classe,
