@@ -279,38 +279,38 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (parity proven) |
 | GET | `/api/host/certificados-portas` | Host Certs Ports | Python (Rust port pending parity) |
 | GET | `/api/host/cleanup` | Host Cleanup Preview | Rust (parity proven) |
-| POST | `/api/host/cleanup/run` | Host Cleanup Run | Python (Rust port pending parity) |
+| POST | `/api/host/cleanup/run` | Host Cleanup Run | Rust (parity proven) |
 | GET | `/api/host/conferencias` | Host Checks | Python (Rust port pending parity) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
 | POST | `/api/host/disk-usage` | Host Disk Usage Start | Python |
 | GET | `/api/host/disk-usage/files` | Host Disk Usage Files | Python |
 | GET | `/api/host/docker` | Host Docker Usage | Python (Rust port pending parity) |
-| POST | `/api/host/docker/clean` | Host Docker Clean | Python (Rust port pending parity) |
-| PUT | `/api/host/hostname` | Host Set Hostname | Python (Rust port pending parity) |
+| POST | `/api/host/docker/clean` | Host Docker Clean | Rust (parity proven) |
+| PUT | `/api/host/hostname` | Host Set Hostname | Rust (parity proven) |
 | GET | `/api/host/logs` | Host Logs | Python (Rust port pending parity) |
 | GET | `/api/host/logs-tamanho` | Host Logs Size | Rust (parity proven) |
 | GET | `/api/host/networks` | List Networks | Python (Rust port pending parity) |
-| POST | `/api/host/orphans/delete` | Host Orphan Delete | Python (Rust port pending parity) |
+| POST | `/api/host/orphans/delete` | Host Orphan Delete | Rust (parity proven) |
 | GET | `/api/host/panel-update` | Panel Update State | Python |
 | POST | `/api/host/panel-update/check` | Panel Update Check | Python |
 | POST | `/api/host/panel-update/install` | Panel Update Install | Python |
-| POST | `/api/host/power` | Host Power | Python (Rust port pending parity) |
+| POST | `/api/host/power` | Host Power | Rust (parity proven) |
 | GET | `/api/host/release-notes` | Release Notes View | Rust (parity proven) |
 | GET | `/api/host/services` | Host Services | Rust (parity proven) |
-| POST | `/api/host/services/restart` | Host Restart Service | Python (Rust port pending parity) |
+| POST | `/api/host/services/restart` | Host Restart Service | Rust (parity proven) |
 | GET | `/api/host/storage` | Host Storage View | Rust (parity proven) |
-| PUT | `/api/host/timezone` | Host Set Timezone | Python (Rust port pending parity) |
+| PUT | `/api/host/timezone` | Host Set Timezone | Rust (parity proven) |
 | GET | `/api/host/tuning` | Host Tuning | Rust (parity proven) |
-| POST | `/api/host/tuning/apply` | Host Tuning Apply | Python (Rust port pending parity) |
-| POST | `/api/host/unify/apply` | Host Unify Apply | Python (Rust port pending parity) |
+| POST | `/api/host/tuning/apply` | Host Tuning Apply | Rust (parity proven) |
+| POST | `/api/host/unify/apply` | Host Unify Apply | Rust (parity proven) |
 | GET | `/api/host/union` | Host Union State | Python |
 | GET | `/api/host/union/candidates` | Host Union Candidates | Python |
-| POST | `/api/host/union/mount` | Host Union Mount | Python (Rust port pending parity) |
-| POST | `/api/host/union/plan` | Host Union Plan | Python (Rust port pending parity) |
-| POST | `/api/host/union/unmount` | Host Union Unmount | Python (Rust port pending parity) |
-| PUT | `/api/host/updates/automatic` | Host Auto Updates | Python (Rust port pending parity) |
-| POST | `/api/host/updates/check` | Host Check Updates | Python (Rust port pending parity) |
-| POST | `/api/host/updates/install` | Host Install Updates | Python (Rust port pending parity) |
+| POST | `/api/host/union/mount` | Host Union Mount | Rust (parity proven) |
+| POST | `/api/host/union/plan` | Host Union Plan | Rust (parity proven) |
+| POST | `/api/host/union/unmount` | Host Union Unmount | Rust (parity proven) |
+| PUT | `/api/host/updates/automatic` | Host Auto Updates | Rust (parity proven) |
+| POST | `/api/host/updates/check` | Host Check Updates | Rust (parity proven) |
+| POST | `/api/host/updates/install` | Host Install Updates | Rust (parity proven) |
 | GET | `/api/host/volumes` | Host Volumes View | Rust (parity proven) |
 
 ## hosts and host license / hosts e licença de hosts
