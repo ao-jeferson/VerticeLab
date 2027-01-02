@@ -3585,7 +3585,7 @@
     },
     "/api/app-backups/apps/{name}/sizes": {
       "get": {
-        "description": "**English:** Reads apps. Backend today: Python (Rust port pending parity).\n\n**Português:** Lê apps. Backend hoje: Python (porte Rust aguardando paridade).",
+        "description": "**English:** Reads apps. Backend today: Rust (parity proven).\n\n**Português:** Lê apps. Backend hoje: Rust (paridade provada).",
         "operationId": "sizes_api_app_backups_apps__name__sizes_get",
         "parameters": [
           {
@@ -3633,7 +3633,7 @@
         "tags": [
           "app-backups"
         ],
-        "x-verticelab-backend": "pendentes"
+        "x-verticelab-backend": "liberadas"
       }
     },
     "/api/app-backups/connect": {

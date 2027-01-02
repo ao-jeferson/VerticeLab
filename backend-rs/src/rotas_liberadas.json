@@ -3,10 +3,6 @@
   "liberadas": [
     [
       "DELETE",
-      "/api/ai/connections/{}"
-    ],
-    [
-      "DELETE",
       "/api/credentials/{}"
     ],
     [
@@ -55,11 +51,11 @@
     ],
     [
       "GET",
-      "/api/ai/connections"
+      "/api/auth/me"
     ],
     [
       "GET",
-      "/api/alerts"
+      "/api/ai/connections"
     ],
     [
       "GET",
@@ -71,7 +67,23 @@
     ],
     [
       "GET",
+      "/api/app-backups/apps/{}/sizes"
+    ],
+    [
+      "GET",
       "/api/app-backups/status"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/run"
+    ],
+    [
+      "POST",
+      "/api/app-backups/apps/{}/restore"
+    ],
+    [
+      "PUT",
+      "/api/app-backups/settings"
     ],
     [
       "GET",
@@ -83,19 +95,11 @@
     ],
     [
       "GET",
-      "/api/apps/{}/compose"
-    ],
-    [
-      "GET",
       "/api/apps/{}/diagnosis"
     ],
     [
       "GET",
       "/api/apps/{}/diagnostico"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/diff"
     ],
     [
       "GET",
@@ -112,14 +116,6 @@
     [
       "GET",
       "/api/apps/{}/usage"
-    ],
-    [
-      "GET",
-      "/api/apps/{}/versions"
-    ],
-    [
-      "GET",
-      "/api/auth/me"
     ],
     [
       "GET",
@@ -367,19 +363,15 @@
     ],
     [
       "GET",
-      "/dav/{}"
+      "/api/apps/{}/compose"
     ],
     [
       "GET",
-      "/dav/{}/{*}"
+      "/api/apps/{}/diff"
     ],
     [
-      "HEAD",
-      "/dav/{}"
-    ],
-    [
-      "HEAD",
-      "/dav/{}/{*}"
+      "GET",
+      "/api/apps/{}/versions"
     ],
     [
       "MKCOL",
@@ -394,88 +386,12 @@
       "/dav/{}/{}"
     ],
     [
-      "OPTIONS",
-      "/dav/{}"
-    ],
-    [
-      "OPTIONS",
-      "/dav/{}/{*}"
-    ],
-    [
-      "POST",
-      "/api/ai/connections"
-    ],
-    [
-      "POST",
-      "/api/ai/connections/{}/check"
-    ],
-    [
-      "POST",
-      "/api/alerts/delete"
-    ],
-    [
-      "POST",
-      "/api/app-backups/apps/{}/restore"
-    ],
-    [
-      "POST",
-      "/api/app-backups/apps/{}/run"
-    ],
-    [
       "POST",
       "/api/env/history/{}"
     ],
     [
       "POST",
       "/api/groups"
-    ],
-    [
-      "POST",
-      "/api/host/cleanup/run"
-    ],
-    [
-      "POST",
-      "/api/host/docker/clean"
-    ],
-    [
-      "POST",
-      "/api/host/orphans/delete"
-    ],
-    [
-      "POST",
-      "/api/host/power"
-    ],
-    [
-      "POST",
-      "/api/host/services/restart"
-    ],
-    [
-      "POST",
-      "/api/host/tuning/apply"
-    ],
-    [
-      "POST",
-      "/api/host/unify/apply"
-    ],
-    [
-      "POST",
-      "/api/host/union/mount"
-    ],
-    [
-      "POST",
-      "/api/host/union/plan"
-    ],
-    [
-      "POST",
-      "/api/host/union/unmount"
-    ],
-    [
-      "POST",
-      "/api/host/updates/check"
-    ],
-    [
-      "POST",
-      "/api/host/updates/install"
     ],
     [
       "POST",
@@ -530,28 +446,12 @@
       "/api/widgets"
     ],
     [
-      "PROPFIND",
-      "/dav/{}"
-    ],
-    [
-      "PROPFIND",
-      "/dav/{}/{*}"
-    ],
-    [
-      "PUT",
-      "/api/ai/connections/{}"
-    ],
-    [
       "PUT",
       "/api/alerts/mute"
     ],
     [
       "PUT",
       "/api/alerts/settings"
-    ],
-    [
-      "PUT",
-      "/api/app-backups/settings"
     ],
     [
       "PUT",
@@ -564,18 +464,6 @@
     [
       "PUT",
       "/api/home-layout"
-    ],
-    [
-      "PUT",
-      "/api/host/hostname"
-    ],
-    [
-      "PUT",
-      "/api/host/timezone"
-    ],
-    [
-      "PUT",
-      "/api/host/updates/automatic"
     ],
     [
       "PUT",
@@ -636,6 +524,122 @@
     [
       "PUT",
       "/dav/{}/{}"
+    ],
+    [
+      "POST",
+      "/api/ai/connections"
+    ],
+    [
+      "PUT",
+      "/api/ai/connections/{}"
+    ],
+    [
+      "DELETE",
+      "/api/ai/connections/{}"
+    ],
+    [
+      "POST",
+      "/api/ai/connections/{}/check"
+    ],
+    [
+      "GET",
+      "/dav/{}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}"
+    ],
+    [
+      "GET",
+      "/dav/{}/{*}"
+    ],
+    [
+      "HEAD",
+      "/dav/{}/{*}"
+    ],
+    [
+      "OPTIONS",
+      "/dav/{}/{*}"
+    ],
+    [
+      "PROPFIND",
+      "/dav/{}/{*}"
+    ],
+    [
+      "POST",
+      "/api/host/cleanup/run"
+    ],
+    [
+      "POST",
+      "/api/host/docker/clean"
+    ],
+    [
+      "POST",
+      "/api/host/orphans/delete"
+    ],
+    [
+      "POST",
+      "/api/host/power"
+    ],
+    [
+      "POST",
+      "/api/host/services/restart"
+    ],
+    [
+      "POST",
+      "/api/host/tuning/apply"
+    ],
+    [
+      "POST",
+      "/api/host/unify/apply"
+    ],
+    [
+      "POST",
+      "/api/host/union/mount"
+    ],
+    [
+      "POST",
+      "/api/host/union/plan"
+    ],
+    [
+      "POST",
+      "/api/host/union/unmount"
+    ],
+    [
+      "POST",
+      "/api/host/updates/check"
+    ],
+    [
+      "POST",
+      "/api/host/updates/install"
+    ],
+    [
+      "PUT",
+      "/api/host/hostname"
+    ],
+    [
+      "PUT",
+      "/api/host/timezone"
+    ],
+    [
+      "PUT",
+      "/api/host/updates/automatic"
+    ],
+    [
+      "GET",
+      "/api/alerts"
+    ],
+    [
+      "POST",
+      "/api/alerts/delete"
     ]
   ],
   "pendentes": [
@@ -644,16 +648,16 @@
       "/api/containers/{}/action"
     ],
     [
+      "DELETE",
+      "/api/servidores/{}"
+    ],
+    [
       "GET",
       "/.well-known/verticelab"
     ],
     [
       "GET",
       "/api/app-backups/apps/{}"
-    ],
-    [
-      "GET",
-      "/api/app-backups/apps/{}/sizes"
     ],
     [
       "GET",
@@ -704,6 +708,14 @@
       "/api/komodo/status"
     ],
     [
+      "POST",
+      "/api/publish"
+    ],
+    [
+      "POST",
+      "/api/servidores"
+    ],
+    [
       "GET",
       "/api/servidores"
     ],
@@ -718,18 +730,6 @@
     [
       "GET",
       "/api/setup/tunnel"
-    ],
-    [
-      "DELETE",
-      "/api/servidores/{}"
-    ],
-    [
-      "POST",
-      "/api/servidores"
-    ],
-    [
-      "POST",
-      "/api/publish"
     ]
   ],
   "soNoRust": [

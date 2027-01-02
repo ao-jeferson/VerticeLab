@@ -55,7 +55,7 @@ Versão em inglês: [API.en.md](API.en.md).
 | PUT | `/api/app-backups/apps/{name}` | Update | Python |
 | POST | `/api/app-backups/apps/{name}/restore` | Restore | Rust (paridade provada) |
 | POST | `/api/app-backups/apps/{name}/run` | Run | Rust (paridade provada) |
-| GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Python (porte Rust aguardando paridade) |
+| GET | `/api/app-backups/apps/{name}/sizes` | Sizes | Rust (paridade provada) |
 | POST | `/api/app-backups/connect` | Connect | Python |
 | GET | `/api/app-backups/mirror-preview` | Mirror Preview | Python |
 | POST | `/api/app-backups/recovery-key` | Recovery Key | Python |
