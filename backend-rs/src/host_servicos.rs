@@ -127,18 +127,16 @@ pub fn caminho_socket() -> String {
         .unwrap_or_else(|| "/var/run/docker.sock".to_string())
 }
 
-/// Tira o cabeçalho HTTP e, se vier em partes, junta os pedaços. Recusa status diferente de 200.
-pub fn corpo_http(bruto: &[u8]) -> Result<Vec<u8>, String> {
+/// Tira o cabeçalho HTTP e devolve (status_code, corpo). Se vier em partes, junta os pedaços.
+fn corpo_http_com_status(bruto: &[u8]) -> Result<(u16, Vec<u8>), String> {
     let fim = bruto.windows(4).position(|w| w == b"\r\n\r\n").ok_or("resposta sem cabeçalho")?;
     let cabecalho = String::from_utf8_lossy(&bruto[..fim]).to_string();
     let corpo = &bruto[fim + 4..];
     let primeira = cabecalho.lines().next().unwrap_or("");
-    if !primeira.split_whitespace().nth(1).map(|c| c == "200").unwrap_or(false) {
-        return Err(format!("status inesperado: {primeira}"));
-    }
+    let status = primeira.split_whitespace().nth(1).and_then(|c| c.parse().ok()).unwrap_or(500);
     let em_partes = cabecalho.lines().any(|l| l.to_ascii_lowercase().starts_with("transfer-encoding:") && l.to_ascii_lowercase().contains("chunked"));
     if !em_partes {
-        return Ok(corpo.to_vec());
+        return Ok((status, corpo.to_vec()));
     }
     let mut saida = Vec::new();
     let mut resto = corpo;
@@ -147,7 +145,7 @@ pub fn corpo_http(bruto: &[u8]) -> Result<Vec<u8>, String> {
         let tamanho = usize::from_str_radix(String::from_utf8_lossy(&resto[..linha_fim]).trim(), 16).map_err(|_| "tamanho de pedaço inválido")?;
         resto = &resto[linha_fim + 2..];
         if tamanho == 0 {
-            return Ok(saida);
+            return Ok((status, saida));
         }
         if resto.len() < tamanho {
             return Err("pedaço incompleto".into());
@@ -155,6 +153,27 @@ pub fn corpo_http(bruto: &[u8]) -> Result<Vec<u8>, String> {
         saida.extend_from_slice(&resto[..tamanho]);
         resto = &resto[tamanho + 2..];
     }
+}
+
+/// Tira o cabeçalho HTTP e, se vier em partes, junta os pedaços. Recusa status diferente de 200.
+pub fn corpo_http(bruto: &[u8]) -> Result<Vec<u8>, String> {
+    let (status, corpo) = corpo_http_com_status(bruto)?;
+    if status != 200 {
+        return Err(format!("status inesperado: HTTP {status}"));
+    }
+    Ok(corpo)
+}
+
+/// GET genérico pelo socket do Docker; devolve (status, corpo em bytes) com chunked já tratado.
+/// Usado para rotas que precisam diferenciar status como 404 (container não existe) de erros reais.
+pub async fn get_bruto_com_status(caminho: &str) -> Result<(u16, Vec<u8>), String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut socket = tokio::net::UnixStream::connect(caminho_socket()).await.map_err(|e| format!("socket: {e}"))?;
+    let pedido = format!("GET {caminho} HTTP/1.0\r\nHost: docker\r\n\r\n");
+    socket.write_all(pedido.as_bytes()).await.map_err(|e| format!("envio: {e}"))?;
+    let mut bruto = Vec::new();
+    socket.read_to_end(&mut bruto).await.map_err(|e| format!("leitura: {e}"))?;
+    corpo_http_com_status(&bruto)
 }
 
 /// Chama GET /system/df com type=image e type=build-cache direto no socket, como o Python faz pelo SDK.

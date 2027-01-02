@@ -1580,15 +1580,19 @@ async fn app_diagnostico_rota(Extension(user): Extension<SessionUser>, Path(nome
     if !valido {
         return err(StatusCode::BAD_REQUEST, "Nome de app inválido.");
     }
-    let Ok(bruto) = host_servicos::get_bruto(&format!("/containers/{nome}/json")).await else {
-        return erro_interno_fastapi();
+    let (codigo, bruto) = match host_servicos::get_bruto_com_status(&format!("/containers/{nome}/json")).await {
+        Ok(result) => result,
+        Err(_) => return erro_interno_fastapi(),
     };
+    if codigo == 404 {
+        return Json(json!({"status": "missing", "problemas": []})).into_response();
+    }
+    if codigo != 200 {
+        return erro_interno_fastapi();
+    }
     let Ok(info) = serde_json::from_slice::<Value>(&bruto) else {
         return erro_interno_fastapi();
     };
-    if info.get("message").is_some() && info.get("State").is_none() {
-        return Json(json!({"status": "missing", "problemas": []})).into_response();
-    }
     let status = info["State"]["Status"].as_str().unwrap_or("").to_string();
     let logs = match host_servicos::get_bruto(&format!("/containers/{nome}/logs?stdout=1&stderr=1&tail=300")).await {
         Ok(quadros) => tunel_estado::logs_sem_quadros(&quadros),
