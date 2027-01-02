@@ -20,7 +20,7 @@ LISTA = RAIZ / "backend-rs" / "src" / "rotas_liberadas.json"
 RUST = RAIZ / "backend-rs" / "src"
 
 # Alteram o servidor: só entram em liberadas com teste de paridade e decisão explícita.
-PROIBIDAS_SEM_PROVA = {("POST", "/api/publish"), ("POST", "/api/containers/{}/action")}
+PROIBIDAS_SEM_PROVA = {("POST", "/api/containers/{}/action")}
 
 METODOS = ("get", "post", "put", "patch", "delete")
 

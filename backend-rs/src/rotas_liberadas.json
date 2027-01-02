@@ -636,6 +636,10 @@
     [
       "PUT",
       "/api/host/updates/automatic"
+    ],
+    [
+      "POST",
+      "/api/publish"
     ]
   ],
   "pendentes": [
@@ -718,10 +722,6 @@
     [
       "POST",
       "/api/containers/{}/action"
-    ],
-    [
-      "POST",
-      "/api/publish"
     ],
     [
       "POST",
