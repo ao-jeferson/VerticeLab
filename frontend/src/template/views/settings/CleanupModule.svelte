@@ -1,6 +1,6 @@
 <script>
   import { t, locale } from '../../../lib/i18n.js';
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { Trash2 } from 'lucide-svelte';
   import { api, apiPost } from '../../../lib/api.js';
   import Loading from '../../../components/Loading.svelte';
@@ -11,7 +11,8 @@
   // O Docker tem o próprio módulo, com as opções de imagens; aqui ficam as demais ações fixas.
   const SKIP = ['docker'];
 
-  let items = null, failed = false;
+  let items = null, failed = false, cancelled = false, calculating = false;
+  let controller = null; // cancelar/sair da seção aborta o cálculo, nunca a navegação
   let target = null, asking = false, busy = false, error = '', message = '';
 
   const size = (bytes) => bytes >= 1e9
@@ -20,8 +21,22 @@
 
   async function load() {
     failed = false;
-    try { items = (await api('/api/host/cleanup')).items.filter((i) => !SKIP.includes(i.id)); }
-    catch { failed = true; }
+    cancelled = false;
+    calculating = true;
+    controller?.abort();
+    controller = new AbortController();
+    try {
+      const data = await api('/api/host/cleanup', { signal: controller.signal, timeoutMs: 45000 });
+      items = data.items.filter((i) => !SKIP.includes(i.id));
+    } catch (e) {
+      if (e?.name === 'AbortError' && cancelled) items = null;
+      else if (e?.name !== 'AbortError') failed = true;
+    } finally { calculating = false; }
+  }
+
+  function cancelLoad() {
+    cancelled = true;
+    controller?.abort();
   }
 
   function ask(item) { target = item; asking = true; error = ''; message = ''; }
@@ -38,6 +53,7 @@
   }
 
   onMount(load);
+  onDestroy(() => controller?.abort());
 </script>
 
 <div class="panel vl-glass">
@@ -45,8 +61,15 @@
   {#if failed}
     <p class="msg-error" role="alert">{$t('clean.error')}</p>
     <div><button class="vl-btn" on:click={load}>{$t('common.retry')}</button></div>
+  {:else if cancelled && !items}
+    <p class="muted">{$t('clean.cancelled')}</p>
+    <div><button class="vl-btn" on:click={load}>{$t('clean.calculateAgain')}</button></div>
   {:else if !items}
-    <Loading inline text={$t('clean.calculating')} />
+    <div class="calculating">
+      <Loading inline text={$t('clean.calculating')} />
+      <button class="vl-btn vl-btn-sm" type="button" disabled={!calculating} on:click={cancelLoad}>{$t('common.cancel')}</button>
+    </div>
+    <p class="muted">{$t('clean.calculatingHelp')}</p>
   {:else}
     <p>{$t('clean.help')}</p>
     <ul>
@@ -88,6 +111,7 @@
   .hint { color: var(--vl-text-muted); font-size: 12px; }
   .msg-error { color: var(--vl-red); }
   .msg-ok { color: var(--vl-green); }
+  .calculating { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
   li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

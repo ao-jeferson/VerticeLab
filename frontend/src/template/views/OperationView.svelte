@@ -1,6 +1,7 @@
 <script>
   import { AlertTriangle, Server, Thermometer, Container, Rocket, Shield, Clock, RotateCcw, ChevronRight, Fan } from 'lucide-svelte';
   import { alerts as alertStore, system, containers, history, installedApps, network, backups, smart } from '../../lib/live.js';
+  import { matchesText } from '../../lib/search.js';
   import { formatUptime } from '../../lib/host.js';
   import { hostDetail, openAppPanel } from '../store.js';
   import { appOfContainer, statusLabel } from '../../lib/apps.js';
@@ -38,7 +39,7 @@
   $: classified = classifyContainers(list);
   $: annotated = (platform.others ?? []).map((c) => ({ ...c, ...(classified.get(c.name) ?? {}) }));
   $: searching = containerQuery.trim().length > 0;
-  $: matches = annotated.filter((c) => c.name.toLowerCase().includes(containerQuery.trim().toLowerCase()));
+  $: matches = annotated.filter((c) => matchesText(c.name, containerQuery));
   $: hiddenRows = matches.filter((c) => $prefs.hidden.includes(`c:${c.name}`));
   $: visibleRows = matches.filter((c) => searching || showHidden || !$prefs.hidden.includes(`c:${c.name}`));
   $: otherRows = visibleRows.filter((c) => searching || !c.accessory);

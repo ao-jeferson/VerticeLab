@@ -61,6 +61,9 @@ export const notifications = derived([alerts, activity, hidden], ([$alerts, $act
     })),
 ]);
 
+/** Ids já marcados como lidos neste navegador. */
+export const seenIds = derived(seen, ($seen) => new Set($seen));
+
 /** Itens ainda não vistos. Conta no sino. */
 export const unread = derived([notifications, seen], ([$items, $seen]) => $items.filter((n) => !$seen.includes(n.id)));
 

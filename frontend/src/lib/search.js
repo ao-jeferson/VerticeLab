@@ -1,5 +1,9 @@
 // Busca geral (Ctrl+K). Cada item: { id, group, label, hint, words, run }.
-const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+// Sem acento e sem caixa: "música" acha "Musica" e vice-versa. Vale para
+// Ctrl+K, Loja, Apps e qualquer filtro digitado.
+export const plain = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const matchesText = (haystack, query) => !plain(query).trim()
+  || plain(query).trim().split(/\s+/).every((word) => plain(haystack).includes(word));
 
 // Menor é melhor; null quando alguma palavra da busca não aparece.
 function rank(item, query, words) {

@@ -46,7 +46,7 @@
   }
   function onSearch() {
     clearTimeout(timer);
-    timer = setTimeout(() => load(1), 250);
+    timer = setTimeout(() => load(1), 150);
   }
   function pick(cat) {
     category = cat;
@@ -91,7 +91,7 @@
   <div class="mv-title-row">
     <div>
       <h1>{$t('nav.store')}</h1>
-      <div class="mv-sub">{total != null ? `${total} ${$t('mobile.storeApps')} · ` : ''}{$t('mobile.publishGit')}</div>
+      <div class="mv-sub">{total != null ? `${total} ${$t(total === 1 ? 'mobile.storeAppOne' : 'mobile.storeApps')} · ` : ''}{$t('mobile.publishGit')}</div>
     </div>
     <button type="button" class="mv-action" aria-pressed={onlyFavorites} aria-label={$t('mobile.favoritesOnly')} on:click={() => { onlyFavorites = !onlyFavorites; }}>
       <Star size={15} fill={onlyFavorites ? 'currentColor' : 'none'} /> {favoriteIds.length}
@@ -132,7 +132,7 @@
       {#each shown as item (item.id)}
         <article class="card">
           <button type="button" class="card-main" on:click={() => open(item)}>
-            <span class="mv-tile big"><SelfhIcon slug={item.id} url={item.icon} alt="" size={28} /></span>
+            <span class="mv-tile big"><SelfhIcon slug={item.id} url={item.icon} alt="" size={28} name={item.name} /></span>
             <span class="mv-name">{item.name}</span>
             <span class="mv-domain">{item.category || item.id}</span>
           </button>
@@ -154,10 +154,11 @@
       {#each shown as item (item.id)}
         <div class="row-wrap">
           <button type="button" class="mv-row main-row" on:click={() => open(item)}>
-            <span class="mv-tile"><SelfhIcon slug={item.id} url={item.icon} alt="" size={21} /></span>
+            <span class="mv-tile"><SelfhIcon slug={item.id} url={item.icon} alt="" size={21} name={item.name} /></span>
             <span class="mv-grow">
               <span class="mv-name">{item.name}</span>
               <span class="mv-domain">{item.category || item.id}</span>
+              {#if item.description}<span class="mv-desc">{item.description}</span>{/if}
             </span>
             {#if item.installed}<span class="installed">{$t('mobile.installedLabel')}</span>{:else}<span class="install-label">{$t('mobile.install')}</span>{/if}
             <ChevronRight size={16} />
@@ -186,6 +187,10 @@
   .card-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 96px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; width: 100%; }
   .mv-tile.big { width: 52px; height: 52px; border-radius: 10px; }
   .mv-domain { display: block; max-width: 100%; }
+  .mv-desc {
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 12px; color: #8b96a9; line-height: 1.35;
+  }
   .card-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
   .install { min-height: 40px; background: #d93a42; color: #fff; border: 0; font: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 15px; border-radius: 10px; cursor: pointer; }
   .install-label { background: #d93a42; color: #fff; font-size: 12.5px; font-weight: 700; padding: 8px 15px; border-radius: 10px; flex: none; }

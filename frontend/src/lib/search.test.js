@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { search } from './search.js';
+import { matchesText, plain, search } from './search.js';
 
 const items = [
   { id: 'tela', label: 'Loja', start: true },
@@ -20,3 +20,11 @@ test('acha pelo endereço e não inventa resultado', () => {
   assert.deepEqual(ids('xyz'), []);
 });
 test('sem texto mostra só os iniciais', () => assert.deepEqual(ids('  '), ['tela']));
+
+test('filtro digitado ignora acento e caixa (Loja, Apps, env)', () => {
+  assert.equal(plain('Música Vídeo'), 'musica video');
+  assert.equal(matchesText('Biblioteca de Musica', 'música'), true);
+  assert.equal(matchesText('Vídeos da família', 'videos familia'), true);
+  assert.equal(matchesText('Fotos', 'música'), false);
+  assert.equal(matchesText('Fotos', ''), true);
+});

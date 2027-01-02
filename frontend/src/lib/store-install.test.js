@@ -117,6 +117,7 @@ test('ordenação entra na consulta só quando escolhida', () => {
   assert.match(catalogQuery({ sort: 'za' }), /&sort=za$/);
   assert.doesNotMatch(catalogQuery({}), /sort/);
   assert.match(catalogQuery({ size: 0 }), /per_page=0/);
+  assert.match(catalogQuery({ q: 'Música Vídeo' }), /q=musica\+video/);
 });
 
 test('página da imagem no registro', () => {
