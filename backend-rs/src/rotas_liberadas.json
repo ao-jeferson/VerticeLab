@@ -728,6 +728,12 @@
     [
       "DELETE",
       "/api/servidores/{}"
+    ]
+  ],
+  "pendentes": [
+    [
+      "GET",
+      "/api/auth/totp"
     ],
     [
       "GET",
@@ -740,12 +746,6 @@
     [
       "DELETE",
       "/api/users/{}"
-    ]
-  ],
-  "pendentes": [
-    [
-      "GET",
-      "/api/auth/totp"
     ],
     [
       "POST",
