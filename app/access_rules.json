@@ -56,7 +56,10 @@
       "/api/widgets/{}/calendar",
       "/api/widgets/{}/rates",
       "/api/widgets/{}/vikunja",
-      "/api/home-layout"
+      "/api/home-layout",
+      "/api/servidores",
+      "/api/servidores/containers",
+      "/api/servidores/resumo"
     ],
     "POST": [
       "/api/auth/password",
