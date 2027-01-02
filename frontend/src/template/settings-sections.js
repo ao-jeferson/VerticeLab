@@ -9,16 +9,17 @@ export const SETTINGS_ALIASES = {
   avancadas: 'importar',
 };
 
+// Título do grupo é chave de tradução: nada de rótulo fixo em português no menu.
 export const SETTINGS_GROUPS = [
-  { title: 'Conta', ids: ['geral', 'pwa'] },
-  { title: 'Aparência', ids: ['aparencia', 'widgets'] },
-  { title: 'Apps', ids: ['servicos', 'atualizar-apps', 'ferramentas', 'backup'] },
-  { title: 'IA', ids: ['ia'] },
-  { title: 'Hosts e rede', ids: ['hosts', 'rede'] },
-  { title: 'Segurança', ids: ['usuarios', 'sso', 'chaves'] },
-  { title: 'Notificações', ids: ['notificacoes'] },
-  { title: 'Sistema', ids: ['servidor', 'armazenamento', 'importar'] },
-  { title: 'Zona de perigo', ids: ['perigo'] },
+  { id: 'conta', titleKey: 'settings.group.conta', ids: ['geral', 'pwa'] },
+  { id: 'aparencia', titleKey: 'settings.group.aparencia', ids: ['aparencia', 'widgets'] },
+  { id: 'apps', titleKey: 'settings.group.apps', ids: ['servicos', 'atualizar-apps', 'ferramentas', 'backup'] },
+  { id: 'ia', titleKey: 'settings.group.ia', ids: ['ia'] },
+  { id: 'hosts-rede', titleKey: 'settings.group.hosts-rede', ids: ['hosts', 'rede'] },
+  { id: 'seguranca', titleKey: 'settings.group.seguranca', ids: ['usuarios', 'sso', 'chaves'] },
+  { id: 'notificacoes', titleKey: 'settings.group.notificacoes', ids: ['notificacoes'] },
+  { id: 'sistema', titleKey: 'settings.group.sistema', ids: ['servidor', 'armazenamento', 'importar'] },
+  { id: 'perigo', titleKey: 'settings.group.perigo', ids: ['perigo'] },
 ];
 
 export const SETTINGS_SECTIONS = [
