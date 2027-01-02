@@ -2082,7 +2082,13 @@ def main():
     falhou = falhou or not confere_r7(python, rust, comum_py, comum_rs)
     falhou = falhou or not confere_escrita_r7(python, rust)
     # [Auth Promoção] Rotas de auth: language, logout (paridade provada); users CRUD (ainda em Python).
-    igual, detalhe = confere_auth_promocao(python, rust, comum_py, comum_rs)
+    # Logout destrói a sessão; teste em clientes separados para não afetar testes posteriores.
+    python_logout, rust_logout = Cliente(args.python), Cliente(args.rust)
+    for cookie in python.cookies:
+        python_logout.cookies.set_cookie(cookie)
+    for cookie in rust.cookies:
+        rust_logout.cookies.set_cookie(cookie)
+    igual, detalhe = confere_auth_promocao(python_logout, rust_logout, comum_py, comum_rs)
     print(f"{'ok  ' if igual else 'FALHA'} POST /api/auth/language, /api/auth/logout (language, logout, sem sessão)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
