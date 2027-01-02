@@ -514,10 +514,6 @@
       "/api/ai/connections/{}/check"
     ],
     [
-      "POST",
-      "/api/containers/{}/action"
-    ],
-    [
       "GET",
       "/dav/{}"
     ],
@@ -551,6 +547,10 @@
     ]
   ],
   "pendentes": [
+    [
+      "POST",
+      "/api/containers/{}/action"
+    ],
     [
       "DELETE",
       "/api/servidores/{}"
