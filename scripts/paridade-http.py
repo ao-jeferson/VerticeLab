@@ -2222,6 +2222,10 @@ def main():
     print(f"{'ok  ' if igual else 'FALHA'} POST /api/containers/{{}}/action (validações)"
           + ("" if igual else f" — {detalhe}"))
     falhou = falhou or not igual
+    igual, detalhe = confere_publish(python, rust)
+    print(f"{'ok  ' if igual else 'FALHA'} POST /api/publish (validação, GIT_REPO_URL vazio, sem sessão)"
+          + ("" if igual else f" — {detalhe}"))
+    falhou = falhou or not igual
     # Sem sessão, os dois fecham igual.
     anon_py, anon_rs = Cliente(args.python), Cliente(args.rust)
     for caminho in EXIGIDAS + ARQUIVOS + ["/api/widgets/places?q=Sao"] + R7_ROTAS + \
@@ -2238,6 +2242,70 @@ def main():
     for widget_id in ids_semeados:
         python.pede(f"/api/widgets/{widget_id}", "DELETE")
     return 1 if falhou else 0
+
+
+def confere_publish(python, rust):
+    """POST /api/publish: validação e erro de GIT_REPO_URL não configurada.
+
+    No CI, GIT_REPO_URL está vazio (não configurada), então ambos retornam 400.
+    Testes: sucesso (esperado 400), erro de validação, sem sessão.
+    Retorna (igual, detalhe).
+    """
+    cab = {"X-VerticeLab-Paridade": "rust"}
+    diffs = []
+
+    # 1. Corpo válido, mas GIT_REPO_URL não configurada: 400 igual nos dois lados
+    corpo_valido = {
+        "app_id": "paridade-publish-test",
+        "image": "nginx:latest",
+        "port": 80,
+    }
+    st_py, txt_py = python.pede("/api/publish", "POST", corpo_valido)
+    st_rs, txt_rs = rust.pede("/api/publish", "POST", corpo_valido, cabecalhos=cab)
+    igual_git_vazio = st_py == st_rs == 400
+    if igual_git_vazio and st_py == 400:
+        # Resposta de erro; compara a estrutura básica (tem "detail" ou "error")
+        try:
+            json_py, json_rs = json.loads(txt_py), json.loads(txt_rs)
+            # Apenas verifica que ambos têm uma chave de erro, não o texto exato (pode variar).
+            igual_git_vazio = ("detail" in json_py or "error" in json_py) and ("detail" in json_rs or "error" in json_rs)
+        except ValueError:
+            igual_git_vazio = False
+    print(f"{'ok  ' if igual_git_vazio else 'FALHA'} POST /api/publish (GIT_REPO_URL vazio): {st_py}/{st_rs}")
+    diffs.append("GIT_REPO_URL vazio diferente") if not igual_git_vazio else None
+
+    # 2. Validação de app_id (app_id vazio ou inválido): ambos recusam com 400 ou 422
+    corpo_app_vazio = {
+        "app_id": "",
+        "image": "nginx:latest",
+        "port": 80,
+    }
+    st_py, txt_py = python.pede("/api/publish", "POST", corpo_app_vazio)
+    st_rs, txt_rs = rust.pede("/api/publish", "POST", corpo_app_vazio, cabecalhos=cab)
+    igual_validacao = st_py == st_rs and st_py in (400, 422)
+    print(f"{'ok  ' if igual_validacao else 'FALHA'} POST /api/publish (app_id vazio): {st_py}/{st_rs}")
+    diffs.append("validação app_id diferente") if not igual_validacao else None
+
+    # 3. Campo obrigatório faltante (port): 422 (unprocessable entity) igual nos dois
+    corpo_incompleto = {
+        "app_id": "test",
+        "image": "nginx:latest",
+    }
+    st_py, txt_py = python.pede("/api/publish", "POST", corpo_incompleto)
+    st_rs, txt_rs = rust.pede("/api/publish", "POST", corpo_incompleto, cabecalhos=cab)
+    igual_incompleto = st_py == st_rs == 422
+    print(f"{'ok  ' if igual_incompleto else 'FALHA'} POST /api/publish (campo obrigatório faltante): {st_py}/{st_rs}")
+    diffs.append("validação de schema diferente") if not igual_incompleto else None
+
+    # 4. Sem sessão: 401 igual nos dois lados
+    anon_py, anon_rs = Cliente(python.base), Cliente(rust.base)
+    s_py, _ = anon_py.pede("/api/publish", "POST", corpo_valido)
+    s_rs, _ = anon_rs.pede("/api/publish", "POST", corpo_valido, cabecalhos=cab)
+    igual_anon = s_py == s_rs == 401
+    print(f"{'ok  ' if igual_anon else 'FALHA'} POST /api/publish (sem sessão): {s_py}/{s_rs}")
+    diffs.append("autenticação diferente") if not igual_anon else None
+
+    return not diffs, "; ".join(filter(None, diffs))
 
 
 def confere_apps(python, rust):
