@@ -206,14 +206,13 @@ mod testes {
 
     #[test]
     fn paridade_so_com_chave_cabecalho_e_leitura_pendente() {
-        // /api/history segue pendente na [R3]: serve de exemplo de candidata.
-        assert!(paridade_pedida(true, Some("rust"), "GET", "/api/history"));
-        assert!(!paridade_pedida(false, Some("rust"), "GET", "/api/history"));
-        assert!(!paridade_pedida(true, None, "GET", "/api/history"));
-        assert!(!paridade_pedida(true, Some("python"), "GET", "/api/history"));
-        // Sugestões pendente não cai no curinga liberado do catálogo.
-        assert!(pendente("GET", "/api/catalog/suggestions"));
-        assert!(liberada("GET", "/api/catalog/suggestions"));
+        // /api/auth/me é pendente: serve de exemplo de candidata.
+        assert!(paridade_pedida(true, Some("rust"), "GET", "/api/auth/me"));
+        assert!(!paridade_pedida(false, Some("rust"), "GET", "/api/auth/me"));
+        assert!(!paridade_pedida(true, None, "GET", "/api/auth/me"));
+        assert!(!paridade_pedida(true, Some("python"), "GET", "/api/auth/me"));
+        // /api/app-backups/apps/{} é pendente, cai em rotas genéricas mas não em curingas liberados.
+        assert!(pendente("GET", "/api/app-backups/apps/example"));
         // Escrita pendente também vai ao Rust com a chave (CI); sem a chave, não.
         assert!(paridade_pedida(true, Some("rust"), "POST", "/api/publish"));
         assert!(!paridade_pedida(false, Some("rust"), "POST", "/api/publish"));
@@ -223,10 +222,11 @@ mod testes {
 
     #[test]
     fn alertas_de_agora_sao_de_quem_avalia() {
-        // Com o Python avaliando, GET /api/alerts e o excluir seguem no Python (pendentes, fora de liberadas).
+        // GET /api/alerts e o excluir são liberadas, mas a lógica do avaliador ainda vale:
+        // se o Rust avalia, essas rotas vão para o Rust com a flag; se não, seguem as regras normais.
         for (m, c) in [("GET", "/api/alerts"), ("POST", "/api/alerts/delete")] {
-            assert!(pendente(m, c), "{m} {c}");
-            assert!(!liberada(m, c), "{m} {c}");
+            assert!(liberada(m, c), "{m} {c}");
+            assert!(do_avaliador(m, c), "{m} {c}");
             assert!(!pelo_avaliador(false, m, c));
             assert!(pelo_avaliador(true, m, c));
         }

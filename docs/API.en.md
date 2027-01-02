@@ -10,7 +10,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/.well-known/verticelab` | Address Check | Python (Rust port pending parity) |
+| GET | `/.well-known/verticelab` | Address Check | Rust (parity proven) |
 
 ## activity history / histórico de atividades
 
@@ -39,8 +39,8 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/alerts` | Get Alerts | Python (Rust port pending parity) |
-| POST | `/api/alerts/delete` | Delete Alerts | Python (Rust port pending parity) |
+| GET | `/api/alerts` | Get Alerts | Rust (parity proven) |
+| POST | `/api/alerts/delete` | Delete Alerts | Rust (parity proven) |
 | GET | `/api/alerts/history` | Get Alert History | Rust (parity proven) |
 | PUT | `/api/alerts/mute` | Mute Alerts | Rust (parity proven) |
 | GET | `/api/alerts/settings` | Get Alert Settings | Rust (parity proven) |
@@ -132,14 +132,14 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
 | GET | `/api/catalog` | Get Catalog | Rust (parity proven) |
-| GET | `/api/catalog/suggestions` | Get Catalog Suggestions | Python (Rust port pending parity) |
+| GET | `/api/catalog/suggestions` | Get Catalog Suggestions | Rust (parity proven) |
 | GET | `/api/catalog/{app_id}` | Get Catalog App | Rust (parity proven) |
 
 ## Cloudflare / Cloudflare
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/cloudflare` | Status | Python (Rust port pending parity) |
+| GET | `/api/cloudflare` | Status | Rust (parity proven) |
 | GET | `/api/cloudflare/address` | Plan | Python |
 | POST | `/api/cloudflare/address` | Create | Python |
 | POST | `/api/cloudflare/address/auto` | Create Auto | Python |
@@ -229,7 +229,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | POST | `/api/files/delete-many` | Files Delete Many | Python |
 | GET | `/api/files/details` | Files Details | Python |
 | GET | `/api/files/docker-mounts` | Files Docker Mounts | Python |
-| GET | `/api/files/download` | Files Download | Python (Rust port pending parity) |
+| GET | `/api/files/download` | Files Download | Rust (parity proven) |
 | GET | `/api/files/duplicates` | Files Duplicates | Rust (parity proven) |
 | GET | `/api/files/hash` | Files Hash | Python |
 | GET | `/api/files/image` | Files Image | Rust (parity proven) |
@@ -262,7 +262,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/history` | Get Deploy History | Python (Rust port pending parity) |
+| GET | `/api/history` | Get Deploy History | Rust (parity proven) |
 
 ## home layout / layout do Início
 
@@ -277,19 +277,19 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 |---|---|---|---|
 | GET | `/api/host/admin` | Host Admin State | Python |
 | GET | `/api/host/arquivos-orfaos` | Host Orphan Files | Rust (parity proven) |
-| GET | `/api/host/certificados-portas` | Host Certs Ports | Python (Rust port pending parity) |
+| GET | `/api/host/certificados-portas` | Host Certs Ports | Rust (parity proven) |
 | GET | `/api/host/cleanup` | Host Cleanup Preview | Rust (parity proven) |
 | POST | `/api/host/cleanup/run` | Host Cleanup Run | Python (Rust port pending parity) |
-| GET | `/api/host/conferencias` | Host Checks | Python (Rust port pending parity) |
+| GET | `/api/host/conferencias` | Host Checks | Rust (parity proven) |
 | GET | `/api/host/disk-usage` | Host Disk Usage | Python |
 | POST | `/api/host/disk-usage` | Host Disk Usage Start | Python |
 | GET | `/api/host/disk-usage/files` | Host Disk Usage Files | Python |
-| GET | `/api/host/docker` | Host Docker Usage | Python (Rust port pending parity) |
+| GET | `/api/host/docker` | Host Docker Usage | Rust (parity proven) |
 | POST | `/api/host/docker/clean` | Host Docker Clean | Python (Rust port pending parity) |
 | PUT | `/api/host/hostname` | Host Set Hostname | Python (Rust port pending parity) |
-| GET | `/api/host/logs` | Host Logs | Python (Rust port pending parity) |
+| GET | `/api/host/logs` | Host Logs | Rust (parity proven) |
 | GET | `/api/host/logs-tamanho` | Host Logs Size | Rust (parity proven) |
-| GET | `/api/host/networks` | List Networks | Python (Rust port pending parity) |
+| GET | `/api/host/networks` | List Networks | Rust (parity proven) |
 | POST | `/api/host/orphans/delete` | Host Orphan Delete | Python (Rust port pending parity) |
 | GET | `/api/host/panel-update` | Panel Update State | Python |
 | POST | `/api/host/panel-update/check` | Panel Update Check | Python |
@@ -341,9 +341,9 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 
 | Method | Route | Summary | Backend today |
 |---|---|---|---|
-| GET | `/api/komodo/stacks` | Get Komodo Stacks | Python (Rust port pending parity) |
+| GET | `/api/komodo/stacks` | Get Komodo Stacks | Rust (parity proven) |
 | POST | `/api/komodo/stacks/{name}/deploy` | Deploy Komodo Stack | Python |
-| GET | `/api/komodo/status` | Get Komodo Status | Python (Rust port pending parity) |
+| GET | `/api/komodo/status` | Get Komodo Status | Rust (parity proven) |
 
 ## legado / legado
 
@@ -434,7 +434,7 @@ Portuguese version: [API.pt-BR.md](API.pt-BR.md).
 | GET | `/api/setup/public-address` | Setup Public Address | Rust (parity proven) |
 | POST | `/api/setup/reset` | Setup Reset | Python |
 | GET | `/api/setup/status` | Setup Status | Rust (parity proven) |
-| GET | `/api/setup/tunnel` | Setup Tunnel | Python (Rust port pending parity) |
+| GET | `/api/setup/tunnel` | Setup Tunnel | Rust (parity proven) |
 | POST | `/api/setup/tunnel` | Setup Start Tunnel | Python |
 
 ## shortcuts / atalhos
