@@ -76,15 +76,6 @@ pub async fn checa(
     })
 }
 
-/// Identificador desta execução do backend Rust (o painel compara a prova de alcance com ele).
-pub fn boot_id() -> &'static str {
-    static BOOT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    BOOT.get_or_init(|| {
-        let agora = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        format!("{}-{agora}", std::process::id())
-    })
-}
-
 /// Endereço do Traefik: TRAEFIK_API_URL, com o mesmo padrão do Python.
 pub fn traefik_url() -> String {
     std::env::var("TRAEFIK_API_URL").unwrap_or_else(|_| "http://verticelab-traefik:8080".into())
@@ -132,9 +123,11 @@ pub fn passo_do_compose(lido: Result<Option<String>, ()>, dominio: &str, nome: &
     Ok(Some(host))
 }
 
-/// Corpo da prova de alcance (GET /.well-known/verticelab): o identificador desta execução.
-pub fn prova_de_alcance() -> Value {
-    json!({"boot_id": boot_id()})
+/// Corpo da prova de alcance (GET /.well-known/verticelab): o boot_id compartilhado
+/// com o Python (arquivo no volume, ver boot_id.rs), como BOOT_ID em app/main.py.
+/// Com um id próprio do processo a prova nunca bateria com o /api/setup/status.
+pub fn prova_de_alcance(boot: &str) -> Value {
+    json!({"boot_id": boot})
 }
 
 #[cfg(test)]
@@ -317,7 +310,7 @@ mod testes {
     }
 
     #[test]
-    fn prova_de_alcance_devolve_o_boot_desta_execucao() {
-        assert_eq!(prova_de_alcance()["boot_id"], json!(boot_id()));
+    fn prova_de_alcance_devolve_o_boot_compartilhado() {
+        assert_eq!(prova_de_alcance("abc123")["boot_id"], json!("abc123"));
     }
 }

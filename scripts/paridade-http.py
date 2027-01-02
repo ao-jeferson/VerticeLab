@@ -94,20 +94,21 @@ EXIGIDAS = [
     "/api/activity?search=" + "x" * 81,
     "/api/host/services",
     # [Metricas] Histórico de deploys (git log do clone): o CI monta o mesmo clone nos dois lados.
-    # Segue pendente: em produção o contêiner Rust não tem o clone (ver PLANO-API-RUST.md).
     "/api/history",
     # [Leituras3] Sugestões do catálogo: apps aleatórios com descrição, sem instalados.
     "/api/catalog/suggestions",
     "/api/catalog/suggestions?count=3",
     "/api/catalog/suggestions?count=24",
+    "/api/catalog/suggestions?count=0",
+    "/api/catalog/suggestions?count=25",
+    "/api/catalog/suggestions?count=x",
     # [Leituras3] Wellknown: prova de alcance do domínio.
     "/.well-known/verticelab",
     # [Leituras3] App-backups detalhe: status da fila do app de teste.
     "/api/app-backups/apps/vl-teste",
     # [Leituras3] Cloudflare: status do token.
     "/api/cloudflare",
-    # [Leituras3] Host: conferências, docker, certificados e portas.
-    "/api/host/conferencias",
+    # [Leituras3] Host: docker, certificados e portas.
     "/api/host/docker",
     "/api/host/certificados-portas",
     "/api/host/networks",
@@ -142,6 +143,9 @@ OBSERVADAS = [
     "/api/apps/meuapp/route",
     "/api/apps/naoexiste-paridade/protection",
     "/api/apps/nome%20invalido/route",
+    # Conferências: no CI o Python deu 502 (auxiliar) e o Rust 200; sem paridade
+    # provada a rota segue pendente e só observada. [LeiturasFinal]
+    "/api/host/conferencias",
     # Servidores do Komodo: sem Komodo falso ligado no CI, só relata.
     "/api/servidores",
     "/api/servidores/containers",
@@ -358,6 +362,43 @@ ERROS_EQUIVALENTES = [
 ]
 
 
+def confere_suggestions(caminho, corpo_py, corpo_rs):
+    """Sugestões são sorteio: os apps diferem entre chamadas, a forma não pode diferir.
+
+    Confere o contrato dos dois lados: mesma quantidade (count ou o padrão 6),
+    mesmos campos e tipos por app, ids sem repetir, descrição presente,
+    suggest não desligado e installed falso.
+    """
+    from urllib.parse import parse_qs, urlsplit
+    esperado = int(parse_qs(urlsplit(caminho).query).get("count", ["6"])[0])
+    diffs = []
+    formas = []
+    for lado, corpo in (("Python", corpo_py), ("Rust", corpo_rs)):
+        try:
+            apps = json.loads(corpo)["apps"]
+        except (ValueError, KeyError, TypeError):
+            return False, f"suggestions {lado}: corpo sem lista apps"
+        if len(apps) != esperado:
+            diffs.append(f"suggestions {lado}: {len(apps)} apps, esperado {esperado}")
+        ids = [a.get("id") for a in apps]
+        if len(set(ids)) != len(ids) or not all(ids):
+            diffs.append(f"suggestions {lado}: id repetido ou vazio")
+        for a in apps:
+            if not a.get("description"):
+                diffs.append(f"suggestions {lado}: {a.get('id')} sem descrição")
+            if a.get("suggest") is False:
+                diffs.append(f"suggestions {lado}: {a.get('id')} com suggest desligado")
+            if a.get("installed") is not False:
+                diffs.append(f"suggestions {lado}: {a.get('id')} installed não é falso")
+        formas.append({k: type(v).__name__ for a in apps for k, v in a.items()})
+        chaves = [set(a) for a in apps]
+        if chaves and any(c != chaves[0] for c in chaves):
+            diffs.append(f"suggestions {lado}: campos variam entre apps")
+    if formas[0] != formas[1]:
+        diffs.append(f"suggestions: campos/tipos {formas[0]} != {formas[1]}")
+    return not diffs, "; ".join(diffs[:10])
+
+
 def compara(python, rust, caminho):
     """Devolve (igual, detalhe). O Rust recebe o cabeçalho de paridade."""
     if caminho.startswith(ORDEM_INVERTIDA):
@@ -388,7 +429,15 @@ def compara(python, rust, caminho):
         except ValueError:
             pass
     if status_py != status_rs:
-        return False, f"status {status_py} no Python, {status_rs} no Rust"
+        detalhe = ""
+        for corpo in (corpo_py, corpo_rs):
+            try:
+                detalhe = json.loads(corpo).get("detail") or detalhe
+            except (ValueError, AttributeError):
+                pass
+        return False, f"status {status_py} no Python, {status_rs} no Rust" + (f" ({detalhe})" if detalhe else "")
+    if caminho.startswith("/api/catalog/suggestions") and status_py == 200:
+        return confere_suggestions(caminho, corpo_py, corpo_rs)
     try:
         json_py, json_rs = json.loads(corpo_py), json.loads(corpo_rs)
     except ValueError:
