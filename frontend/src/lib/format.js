@@ -1,11 +1,11 @@
 // Tamanho em unidades de 1024, com vírgula decimal: 1572864 vira "1,5 MB".
-export function formatBytes(bytes) {
+export function formatBytes(bytes, locale = 'pt-BR') {
   if (bytes == null) return '—';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;
   let value = bytes;
   while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
-  return `${value.toLocaleString('pt-BR', { maximumFractionDigits: i && value < 100 ? 1 : 0 })} ${units[i]}`;
+  return `${value.toLocaleString(locale, { maximumFractionDigits: i && value < 100 ? 1 : 0 })} ${units[i]}`;
 }
 
 // Tira cores e movimentos de cursor que alguns programas escrevem no log.
