@@ -2,7 +2,7 @@
 import { get } from 'svelte/store';
 import { DICT, locale } from './i18n.js';
 
-const tr = (key, values = {}) => Object.entries(values).reduce(
+const trModule = (key, values = {}) => Object.entries(values).reduce(
   (out, [name, value]) => out.replaceAll(`{${name}}`, String(value)),
   DICT[get(locale)]?.[key] ?? DICT['pt-BR'][key] ?? key,
 );
@@ -28,7 +28,11 @@ export function batchBody(rows, selected, consent) {
 }
 
 // Frase da revisão antes de confirmar: quantos apps, e quantos com dados em risco.
-export function batchReview(body) {
+export function batchReview(body, translator) {
+  // $t da tela (lote 4) nao substitui {count}; o tr do modulo (lote 2) substitui.
+  const tr = translator
+    ? (key, values = {}) => Object.entries(values).reduce((out, [name, value]) => out.replaceAll(`{${name}}`, String(value)), translator(key))
+    : trModule;
   const n = body.apps.length;
   const risk = body.accept_data_loss.length;
   if (!n) return tr('cfg.batch.none');

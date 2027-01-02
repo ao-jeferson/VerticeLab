@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { t } from '../lib/i18n.js';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import Loading from './Loading.svelte';
   import Collapsible from './Collapsible.svelte';
@@ -18,19 +19,19 @@
     try {
       apps = (await api('/api/catalog/suggestions?count=6')).apps;
     } catch (e) {
-      error = `Sugestões indisponíveis agora: ${e.message}`;
+      error = $t('st.suggestions.unavailable').replace('{error}', e.message);
     }
   }
   onMount(() => { if (!apps) load(); });
 </script>
 
 {#if error || !apps || apps.length}
-  <section class="suggestions" aria-label="Sugestões para instalar">
-    <Collapsible id="sugestoes-instalar" title="Sugestões para instalar" badge={apps ? countBadge(apps.length) : ''} forceOpen={!!error}>
+  <section class="suggestions" aria-label={$t('st.suggestions.title')}>
+    <Collapsible id="sugestoes-instalar" title={$t('st.suggestions.title')} badge={apps ? countBadge(apps.length) : ''} forceOpen={!!error}>
     {#if error}
-      <p class="sg-muted" role="alert">{error} <button class="vl-btn vl-btn-sm" type="button" on:click={load}>Tentar de novo</button></p>
+      <p class="sg-muted" role="alert">{error} <button class="vl-btn vl-btn-sm" type="button" on:click={load}>{$t('common.retry')}</button></p>
     {:else if !apps}
-      <Loading text="Escolhendo sugestões…" />
+      <Loading text={$t('st.suggestions.choosing')} />
     {:else}
       <div class="sg-grid">
         {#each apps as item (item.id)}

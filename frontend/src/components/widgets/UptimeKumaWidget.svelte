@@ -2,6 +2,7 @@
   // Monitores de uma página pública de status do Uptime Kuma. O servidor lê a página e guarda por 60 segundos.
   import { onDestroy } from 'svelte';
   import { api } from '../../lib/api.js';
+  import { t, locale } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let widget;
 
@@ -24,11 +25,11 @@
   const timer = setInterval(load, EVERY);
   onDestroy(() => { turn++; clearInterval(timer); });
 
-  const LABEL = { up: 'No ar', down: 'Fora do ar', pending: 'Verificando', maintenance: 'Manutenção', unknown: 'Sem dados' };
+  const LABEL = { up: 'hm.w.kuma.up', down: 'hm.w.kuma.down', pending: 'hm.w.kuma.pending', maintenance: 'hm.w.kuma.maintenance', unknown: 'hm.w.kuma.unknown' };
   const COLOR = { up: 'vl-dot-green', down: 'vl-dot-red' };
 </script>
 
-<section class="widget vl-glass" aria-label={`Status ${widget.title}`}>
+<section class="widget vl-glass" aria-label={$t('hm.w.kuma.aria').replace('{title}', widget.title)}>
   <header><strong>{data?.title || widget.title}</strong></header>
   {#if data}
     <ul>
@@ -36,17 +37,17 @@
         <li>
           <span class="vl-dot {COLOR[m.status] ?? ''}"></span>
           <span class="name">{m.name}</span>
-          <small>{LABEL[m.status]}{m.uptime != null ? ` · ${m.uptime}% em 24 h` : ''}</small>
+          <small>{LABEL[m.status] ? $t(LABEL[m.status]) : m.status}{m.uptime != null ? $t('hm.w.kuma.uptime').replace('{percent}', Number(m.uptime).toLocaleString($locale)) : ''}</small>
         </li>
       {:else}
-        <li class="muted">Nenhum monitor na página.</li>
+        <li class="muted">{$t('hm.w.kuma.none')}</li>
       {/each}
     </ul>
   {:else if error}
     <p role="alert">{error}</p>
-    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>Tentar de novo</button>
+    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>{$t('common.retry')}</button>
   {:else}
-    <Loading inline text="Lendo a página de status…" />
+    <Loading inline text={$t('hm.w.kuma.loading')} />
   {/if}
 </section>
 

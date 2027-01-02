@@ -74,7 +74,19 @@ export function backupState({ last, last_ok: lastOk }, tr, loc = get(locale)) {
 
 // Resumo de todos os apps, para o Início. labels opcional traduz os textos
 // (templates com {good}/{total}/{apps}/{when}); sem ele, chaves cfg.backup.* no idioma da conta.
-export function backupSummary(apps = [], labels = {}) {
+export function backupSummary(apps = [], labels = {}, localeCode) {
+  // Inicio (lote 4) passa o tradutor $t + locale; Visao/Configuracoes passam rotulos ou nada.
+  if (typeof labels === 'function') {
+    const tr = labels;
+    labels = {
+      title: tr('cfg.backup.summary.count'), noApps: tr('cfg.backup.summary.none'),
+      failedIn: tr('cfg.backup.summary.failedIn'), warnedIn: tr('cfg.backup.summary.warnedIn'),
+      newest: tr('cfg.backup.summary.newest'), noCopy: tr('cfg.backup.summary.noCopy'),
+      badgeFailed: tr('cfg.backup.summary.badgeRed'), badgeOk: tr('cfg.backup.summary.badgeGreen'),
+      badgeIncomplete: tr('cfg.backup.summary.badgeAmber'),
+      formatWhen: (iso) => formatWhen(iso, undefined, false, localeCode ?? get(locale)),
+    };
+  }
   const fill = (template, values) => Object.entries(values).reduce((s, [k, v]) => s.replace(`{${k}}`, v), template);
   const good = apps.filter((a) => a.last_ok);
   const failed = apps.filter((a) => a.last?.state === 'failed');

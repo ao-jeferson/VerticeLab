@@ -80,7 +80,7 @@
     </div>
   {:else}
     <div class="review" role="status">
-      <p><strong>{batchReview(body)}</strong></p>
+      <p><strong>{batchReview(body, $t)}</strong></p>
       <ul>{#each body.apps as app (app)}<li><strong>{app}</strong></li>{/each}</ul>
       <div class="row">
         <button class="vl-btn vl-btn-primary" type="button" disabled={busy} on:click={apply}>{busy ? $t('common.sending') : $t('upall.confirm')}</button>

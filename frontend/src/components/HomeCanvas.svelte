@@ -11,14 +11,14 @@
   import AppCard from './AppCard.svelte';
   import SelfhIcon from '../template/components/SelfhIcon.svelte';
   import StatusWidget from './widgets/StatusWidget.svelte';
-  import { t } from '../lib/i18n.js';
+  import { t, locale } from '../lib/i18n.js';
   import { apiPost } from '../lib/api.js';
   import { widgets } from '../lib/live.js';
   import { prefs, toggleHidden } from '../lib/prefs.js';
   import { resolveAppsLayout } from '../lib/apps-view.js';
   import { addGroup, placeApp, removeGroup, renameGroup, sectionsFor } from '../lib/layout.js';
   import { homeLayout, layoutError, changeLayout, changeHomeItems, changeHomeBoards, loadLayout } from '../lib/home-layout.js';
-  import { normalizeBoards, activeBoardOf } from '../lib/home-boards.js';
+  import { normalizeBoards, activeBoardOf, DEFAULT_BOARDS } from '../lib/home-boards.js';
   import HomeIntegrations from './HomeIntegrations.svelte';
   import { addHomeItem, buildCanvasItems, itemId, moveHomeItem, nudgeHomeItem, removeHomeItem, toggleHomeItemSpan } from '../lib/home-canvas.js';
   import { WIDGET_KINDS } from '../lib/widget-kinds.js';
@@ -230,18 +230,20 @@
     draft = null;
   }
 
+  // Quadro padrão ainda com o nome de fábrica acompanha o idioma da conta; nome trocado pela pessoa fica.
+  const boardLabel = (b) => { const d = DEFAULT_BOARDS.find((x) => x.id === b?.id && x.name === b?.name); return d ? $t(d.nameKey) : b?.name; };
   const labelOf = (item) => item.kind === 'app' ? (appByKey.get(item.key)?.name ?? item.key)
     : item.kind === 'group' ? (folderById.get(item.key)?.name ?? item.key)
     : (widgetById.get(item.key)?.title || widgetById.get(item.key)?.kind || item.key);
 </script>
 
 <div class="boards" role="tablist" aria-label={$t('home.board')}>
-  {#each boards as b (b.id)}<button type="button" role="tab" aria-selected={board === b.id} class="board-chip" class:sel={board === b.id} on:click={() => pickBoard(b.id)}>{b.name}</button>{/each}
+  {#each boards as b (b.id)}<button type="button" role="tab" aria-selected={board === b.id} class="board-chip" class:sel={board === b.id} on:click={() => pickBoard(b.id)}>{boardLabel(b)}</button>{/each}
   {#if editing}<form class="new-board" on:submit|preventDefault={createBoard}><input class="vl-input" maxlength="40" placeholder={$t('home.newBoard')} aria-label={$t('home.newBoard')} bind:value={newBoardName} /><button class="vl-btn vl-btn-sm" disabled={!newBoardName.trim()}><Plus size={14} /> {$t('home.board')}</button></form>{/if}
 </div>
 <HomeIntegrations {apps} />
 <div class="canvas-head">
-  <h2>{$t('home.canvas')} · {boards.find((b) => b.id === board)?.name}</h2>
+  <h2>{$t('home.canvas')} · {boardLabel(boards.find((b) => b.id === board))}</h2>
   {#if editing}
     <button type="button" class="vl-btn vl-btn-sm" on:click={() => widgetsDialog.set({})}><Plus size={14} /> {$t('home.addWidget')}</button>
     <button type="button" class="vl-btn vl-btn-sm" aria-pressed={addingApp} on:click={() => (addingApp = !addingApp)}><Plus size={14} /> {$t('home.addApp')}</button>
@@ -306,7 +308,7 @@
               {#if !folder.apps.length}<Folder size={34} />{/if}
             </span>
             <strong>{folder.name}</strong>
-            <small>{folder.apps.length} {folder.apps.length === 1 ? $t('home.appOne') : $t('home.apps')}</small>
+            <small>{folder.apps.length.toLocaleString($locale)} {folder.apps.length === 1 ? $t('home.appOne') : $t('home.apps')}</small>
           </button>
         {/if}
         {#if editing}
@@ -325,14 +327,14 @@
                 <option value="">{$t('home.toFolder')}…</option>
                 {#each $homeLayout.groups as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
               </select>
-              <select class="vl-input folder-select" aria-label={`Mover ${labelOf(item)} para quadro`} value="" on:change={(e) => moveToBoard(item, e.currentTarget.value)}>
-                <option value="">Quadro…</option>{#each boards.filter((b) => b.id !== board) as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+              <select class="vl-input folder-select" aria-label={$t('hm.moveToBoard').replace('{name}', labelOf(item))} value="" on:change={(e) => moveToBoard(item, e.currentTarget.value)}>
+                <option value="">{$t('hm.boardEllipsis')}</option>{#each boards.filter((b) => b.id !== board) as b (b.id)}<option value={b.id}>{boardLabel(b)}</option>{/each}
               </select>
               <button type="button" class="tool danger" aria-label={`${$t('home.removeFromHome')} ${labelOf(item)}`}
                 on:click={() => removeApp(appByKey.get(item.key))}><Trash2 size={15} /></button>
             {:else if item.kind === 'widget' && widgetById.get(item.key)}
-              <select class="vl-input folder-select" aria-label={`Mover ${labelOf(item)} para quadro`} value="" on:change={(e) => moveToBoard(item, e.currentTarget.value)}>
-                <option value="">Quadro…</option>{#each boards.filter((b) => b.id !== board) as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+              <select class="vl-input folder-select" aria-label={$t('hm.moveToBoard').replace('{name}', labelOf(item))} value="" on:change={(e) => moveToBoard(item, e.currentTarget.value)}>
+                <option value="">{$t('hm.boardEllipsis')}</option>{#each boards.filter((b) => b.id !== board) as b (b.id)}<option value={b.id}>{boardLabel(b)}</option>{/each}
               </select>
               <button type="button" class="tool danger" class:confirm={pendingRemoveWidget === widgetById.get(item.key).id}
                 aria-label={`${$t('home.removeFromHome')} ${labelOf(item)}`}

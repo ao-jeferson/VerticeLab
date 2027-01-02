@@ -1,8 +1,8 @@
 // Home v4: quadros estilo Homarr. Casa/Mídia/Monitoramento/Jogos por padrão;
 // item sem quadro salvo cai no primeiro quadro.
 export const DEFAULT_BOARDS = [
-  { id: 'casa', name: 'Casa' }, { id: 'midia', name: 'Mídia' },
-  { id: 'monitoramento', name: 'Monitoramento' }, { id: 'jogos', name: 'Jogos' },
+  { id: 'casa', name: 'Casa', nameKey: 'hm.board.casa' }, { id: 'midia', name: 'Mídia', nameKey: 'hm.board.midia' },
+  { id: 'monitoramento', name: 'Monitoramento', nameKey: 'hm.board.monitoramento' }, { id: 'jogos', name: 'Jogos', nameKey: 'hm.board.jogos' },
 ];
 export function normalizeBoards(raw) {
   if (!Array.isArray(raw) || !raw.length) return [...DEFAULT_BOARDS];
@@ -18,16 +18,17 @@ export const activeBoardOf = (home) => {
   const boards = normalizeBoards(home?.boards);
   return boards.some((b) => b.id === home?.activeBoard) ? home.activeBoard : boards[0].id;
 };
+// [tipo, nome (ou chave hm.* quando traduzível), chave do login, chave do uso]
 export const INTEGRATIONS = [
-  ['jellyfin', 'Jellyfin', 'URL + usuário/senha ou API key', 'sessões, continuar, novas mídias'],
-  ['sonarr', 'Sonarr', 'URL + API key', 'fila, calendário, pedidos'],
-  ['radarr', 'Radarr', 'URL + API key', 'fila, calendário, pedidos'],
-  ['qbittorrent', 'qBittorrent', 'URL + usuário/senha', 'downloads, pausa/retoma'],
-  ['home-assistant', 'Home Assistant', 'URL + token longo', 'entidades, cenas'],
-  ['pihole', 'Pi-hole / AdGuard', 'URL + senha/token', 'bloqueios, ligar/desligar'],
-  ['uptime-kuma', 'Uptime Kuma', 'URL + API key', 'monitores, incidentes'],
-  ['immich', 'Immich', 'URL + API key', 'fotos novas, foto do dia'],
-  ['calendar-rss', 'Calendário / RSS', 'iCal/CalDAV ou feed', 'hoje, lançamentos, notícias'],
+  ['jellyfin', 'Jellyfin', 'hm.integ.jellyfin.login', 'hm.integ.jellyfin.use'],
+  ['sonarr', 'Sonarr', 'hm.integ.sonarr.login', 'hm.integ.sonarr.use'],
+  ['radarr', 'Radarr', 'hm.integ.radarr.login', 'hm.integ.radarr.use'],
+  ['qbittorrent', 'qBittorrent', 'hm.integ.qbittorrent.login', 'hm.integ.qbittorrent.use'],
+  ['home-assistant', 'Home Assistant', 'hm.integ.home-assistant.login', 'hm.integ.home-assistant.use'],
+  ['pihole', 'Pi-hole / AdGuard', 'hm.integ.pihole.login', 'hm.integ.pihole.use'],
+  ['uptime-kuma', 'Uptime Kuma', 'hm.integ.uptime-kuma.login', 'hm.integ.uptime-kuma.use'],
+  ['immich', 'Immich', 'hm.integ.immich.login', 'hm.integ.immich.use'],
+  ['calendar-rss', 'hm.integ.calendarName', 'hm.integ.calendar-rss.login', 'hm.integ.calendar-rss.use'],
 ];
 export function suggestIntegration(app) {
   const hay = `${app?.id ?? ''} ${app?.name ?? ''} ${app?.icon ?? ''}`.toLowerCase();

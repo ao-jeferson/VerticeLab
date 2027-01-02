@@ -38,8 +38,9 @@ export function lastResult(last, tr, locale = 'pt-BR') {
 
 // Situação geral, para a etiqueta no topo da aba.
 export function updateState(data, tr) {
-  if (data.available) return { tone: 'amber', label: tr ? tr('ap.update.newVersion') : 'Versão nova' };
-  if (data.ignored) return { tone: 'green', label: tr ? tr('ap.update.stateIgnored') : 'Versão ignorada' };
-  if (data.services.length && data.services.every((s) => s.error)) return { tone: 'amber', label: tr ? tr('ap.update.stateUnchecked') : 'Não verificado' };
-  return { tone: 'green', label: tr ? tr('ap.update.stateCurrent') : 'Em dia' };
+  // labelKey (av.*, lote 4) segue junto do label (ap.*, lote 3): mesmo texto, chave de cada lote.
+  if (data.available) return { tone: 'amber', labelKey: 'av.update.stateNew', label: tr ? tr('ap.update.newVersion') : 'Versão nova' };
+  if (data.ignored) return { tone: 'green', labelKey: 'av.update.stateIgnored', label: tr ? tr('ap.update.stateIgnored') : 'Versão ignorada' };
+  if (data.services.length && data.services.every((s) => s.error)) return { tone: 'amber', labelKey: 'av.update.stateUnverified', label: tr ? tr('ap.update.stateUnchecked') : 'Não verificado' };
+  return { tone: 'green', labelKey: 'av.update.stateUpToDate', label: tr ? tr('ap.update.stateCurrent') : 'Em dia' };
 }

@@ -1,6 +1,7 @@
 <script>
   // Quanto falta até uma data. Atualiza a cada segundo; passada a data, mostra "chegou".
   import { onDestroy } from 'svelte';
+  import { t, locale } from '../../lib/i18n.js';
   export let widget;
   let now = Date.now();
   const timer = setInterval(() => (now = Date.now()), 1000);
@@ -18,9 +19,9 @@
 <section class="widget vl-glass">
   <div class="name">{widget.title}</div>
   {#if done}
-    <div class="big">Chegou</div>
+    <div class="big">{$t('hm.w.countdown.arrived')}</div>
   {:else}
-    <div class="big">{days} <span class="unit">dias</span></div>
+    <div class="big">{days.toLocaleString($locale)} <span class="unit">{$t(days === 1 ? 'hm.w.countdown.day' : 'hm.w.countdown.days')}</span></div>
     <div class="muted">{String(hours).padStart(2, '0')}:{String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}</div>
   {/if}
 </section>

@@ -1,5 +1,7 @@
 // Acompanha um deploy pedido ao Komodo, que roda em segundo plano no servidor.
 import { api } from './api.js';
+import { DICT } from './i18n.js';
+const pt = (key) => DICT['pt-BR'][key] ?? key;
 
 const LIMIT_MS = 10 * 60 * 1000;
 
@@ -34,14 +36,14 @@ export function deployResult(published, deploy, name, tr) {
 }
 
 // Testa o endereço do app no domínio, insistindo por `limit` ms enquanto ele não abre.
-export async function waitAddress(name, keepGoing = () => true, { fetcher = api, interval = 4000, limit = 0 } = {}) {
+export async function waitAddress(name, keepGoing = () => true, { fetcher = api, interval = 4000, limit = 0, tr = pt } = {}) {
   const deadline = Date.now() + limit;
   for (;;) {
     let r;
     try {
       r = await fetcher(`/api/apps/${encodeURIComponent(name)}/address`);
     } catch (e) {
-      r = { state: 'unknown', url: '', message: `Não foi possível testar o endereço. ${e.message}` };
+      r = { state: 'unknown', url: '', message: tr('av.deploy.addressFail').replace('{error}', e.message) };
     }
     if (r.state === 'ok' || r.state === 'none' || !keepGoing() || Date.now() + interval > deadline) return r;
     await new Promise((done) => setTimeout(done, interval));

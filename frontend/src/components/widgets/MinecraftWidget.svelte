@@ -2,6 +2,7 @@
   // Estado de um servidor Minecraft: online, jogadores e versão. O servidor consulta e guarda por 60 segundos.
   import { onDestroy } from 'svelte';
   import { api } from '../../lib/api.js';
+  import { t, locale } from '../../lib/i18n.js';
   import Loading from '../Loading.svelte';
   export let widget;
 
@@ -25,20 +26,20 @@
   onDestroy(() => { turn++; clearInterval(timer); });
 </script>
 
-<section class="widget vl-glass" aria-label={`Servidor ${widget.title}`}>
+<section class="widget vl-glass" aria-label={$t('hm.w.minecraft.aria').replace('{title}', widget.title)}>
   <header>
     <strong>{widget.title}</strong>
     {#if data}<span class="vl-dot {data.online ? 'vl-dot-green' : 'vl-dot-red'}"></span>{/if}
   </header>
   {#if data}
-    <div class="row"><b>{data.online ? 'Online' : 'Offline'}</b>{#if data.online}<span>{data.players} / {data.max} jogadores</span>{/if}</div>
-    {#if data.online && data.version}<small>Versão {data.version}</small>{/if}
+    <div class="row"><b>{data.online ? $t('hm.w.status.online') : 'Offline'}</b>{#if data.online}<span>{$t('hm.w.minecraft.players').replace('{players}', Number(data.players).toLocaleString($locale)).replace('{max}', Number(data.max).toLocaleString($locale))}</span>{/if}</div>
+    {#if data.online && data.version}<small>{$t('hm.w.minecraft.version').replace('{version}', data.version)}</small>{/if}
     {#if data.online && data.motd}<p>{data.motd}</p>{/if}
   {:else if error}
     <p role="alert">{error}</p>
-    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>Tentar de novo</button>
+    <button type="button" class="vl-btn vl-btn-sm" on:click={load}>{$t('common.retry')}</button>
   {:else}
-    <Loading inline text="Consultando o servidor…" />
+    <Loading inline text={$t('hm.w.minecraft.loading')} />
   {/if}
 </section>
 
