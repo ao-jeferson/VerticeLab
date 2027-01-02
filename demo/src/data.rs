@@ -35,7 +35,7 @@ pub struct FakeContainer {
 pub fn containers() -> Vec<FakeContainer> {
     vec![
         FakeContainer {
-            name: "verticelab-ui", image: "ghcr.io/ao-jeferson/verticelab-panel:prod",
+            name: "verticelab-ui", image: "ghcr.io/verticelab/verticelab-panel:prod",
             project: "verticelab", service: "verticelab-ui",
             description: "Painel do VerticeLab (demo)",
             host: Some("vertice.casa.example"), port: Some(8000),

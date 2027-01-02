@@ -56,7 +56,7 @@ visitante -> Cloudflare Tunnel -> Traefik (Orfeu) -> gateway -> painel
 |---|---|
 | Host fictício, gateway e seed (Rust) | `demo/src/` (`host.rs`, `gateway.rs`, `seed.rs`) |
 | Compose da demo | `infra/demo/compose.yml` |
-| Imagens GHCR | `ghcr.io/ao-jeferson/verticelab-panel:prod` e `ghcr.io/ao-jeferson/verticelab-demo:prod` (workflow `.github/workflows/demo.yml`) |
+| Imagens GHCR | `ghcr.io/verticelab/verticelab-panel:prod` e `ghcr.io/verticelab/verticelab-demo:prod` (workflow `.github/workflows/demo.yml`) |
 | Hospedagem | Orfeu, app `verticelab-demo` em `/srv/orfeu/apps/`, agente pull-only com health e rollback; reset por cron do usuário `orfeu` |
 
 ## Rodar localmente

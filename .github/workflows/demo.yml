@@ -49,8 +49,8 @@ jobs:
           build-args: |
             VERTICELAB_COMMIT=${{ github.sha }}
           tags: |
-            ghcr.io/ao-jeferson/verticelab-panel:prod
-            ghcr.io/ao-jeferson/verticelab-panel:sha-${{ github.sha }}
+            ghcr.io/verticelab/verticelab-panel:prod
+            ghcr.io/verticelab/verticelab-panel:sha-${{ github.sha }}
       - name: Demo (host fictício, gateway e seed)
         uses: docker/build-push-action@v6
         with:
@@ -58,5 +58,5 @@ jobs:
           file: demo/Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
-            ghcr.io/ao-jeferson/verticelab-demo:prod
-            ghcr.io/ao-jeferson/verticelab-demo:sha-${{ github.sha }}
+            ghcr.io/verticelab/verticelab-demo:prod
+            ghcr.io/verticelab/verticelab-demo:sha-${{ github.sha }}
