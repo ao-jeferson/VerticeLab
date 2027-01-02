@@ -669,10 +669,6 @@
     ],
     [
       "POST",
-      "/api/containers/{}/action"
-    ],
-    [
-      "POST",
       "/api/credentials/{}/reveal"
     ],
     [
